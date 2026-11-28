@@ -1,20 +1,119 @@
 import { Hono } from 'hono'
 import { articlesRouter } from './routes/articlesRouter'
+import { describeRoute } from "hono-openapi";
 import { fileURLToPath } from 'url'
+import { generateSpecs } from 'hono-openapi'
 import { graphqlRouter } from './routes/graphql'
 import path from 'path'
 import { publishersRouter } from './routes/publishersRouter'
+import { resolver } from 'hono-openapi'
 import { serve } from '@hono/node-server'
 import { streamRouter } from './routes/stream'
+import { swaggerUI } from '@hono/swagger-ui'
+import z from 'zod'
+import { validator as zValidator } from 'hono-openapi'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
 
-const app = new Hono()
+
+
+export const app = new Hono({})
   .route('/api/stream', streamRouter)
   .route('/api/graphql', graphqlRouter)
   .route('/api/publishers', publishersRouter)
   .route('/api/articles', articlesRouter)
+
+  .get(
+    '/api/hello',
+    describeRoute({
+      // operationId: (route) => `${route.method}-${route.path}`,
+
+      responses: {
+        200: {
+          description: 'Success',
+          content: {
+            'application/json': {
+              schema: resolver(z.string()),
+            },
+          },
+        },
+
+        400: {
+          description: 'Bad Request',
+          content: {
+            'application/json': {
+              schema: resolver(
+                z.object({
+                  status: z.number(),
+                  statusText: z.string(),
+                  message: z.string(),
+                })
+              ),
+            },
+          },
+        },
+
+        500: {
+          description: 'Internal Server Error',
+          content: {
+            'application/json': {
+              schema: resolver(
+                z.object({
+                  status: z.number(),
+                  statusText: z.string(),
+                  message: z.string(),
+                })
+              ),
+            },
+          },
+        },
+      },
+    }),
+    zValidator(
+      'query',
+      z.object({
+        name: z.string().optional(),
+      })
+    ),
+    (c) => {
+      const query = c.req.valid('query')
+      return c.text(`Hello ${query?.name ?? 'Hono'}!`)
+    },
+  )
+
+
+// https://swagger.io/specification/v2/
+const specs = await generateSpecs(app, {
+  documentation: {
+    info: {
+      title: 'API',
+      version: 'v1',
+      description: 'Desc.',
+      termsOfService: 'http://swagger.io/terms/',
+      contact: {
+        name: 'API Support',
+        url: 'http://www.swagger.io/support',
+        email: 'support@swagger.io',
+      },
+      license: {
+        name: 'Apache 2.0',
+        url: 'http://www.apache.org/licenses/LICENSE-2.0.html',
+      },
+    },
+  },
+})
+
+// Serve the OpenAPI document
+app.get('/api/openapi', (c) => c.json(specs))
+
+// Use the middleware to serve Swagger UI at /ui
+app.get('/api/swagger', swaggerUI({ url: '/api/openapi' }))
+
+app.get('/health', (c) => c.text('OK'))
+
+// fs.writeFileSync(path.join(dirname, 'openapi.json'), JSON.stringify(specs, null, 2))
+// fs.writeFileSync(path.join(dirname, 'openapi.yaml'), yaml.dump(specs))
 
 /////////////////////////////////////////////////
 /////////////////////////////////////////////////

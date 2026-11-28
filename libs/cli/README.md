@@ -30,10 +30,10 @@ npm install @bemoje/cli
 - **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
 - **Subcommand hierarchies** - Nest commands arbitrarily deep. Options are inherited by subcommands. Aliases are auto-generated.
 - **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
-- **Built-in `--help`, `--debug`, and `--version` flags** - Automatically added to root commands.
+- **Built-in `--help`, `--debug`, and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
 - **Option hooks** - Register side-effect actions that trigger when specific options are set (e.g., `--help` prints help and sets `process.exitCode`).
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `hooks`, and an `execute()` method. You control when and whether execution happens.
-- **Validation** - Missing required arguments, unknown options, and invalid choices are reported as errors on the result.
+- **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
 - **Environment variable defaults** - Options can fall back to environment variables via the `env` option.
 - **Argument and option choices** - Restrict allowed values with `choices` arrays; violations are reported as validation errors.
@@ -105,6 +105,8 @@ const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'stagi
 
 Options are named flags parsed from `argv`. The format is always `-<short>, --<long> [value-syntax]`.
 
+An option written with `<value>` is required: when it is not given and has no `defaultValue` and no `env` value, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out. Either way, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
+
 ```ts
 const cmd = new Command('build')
   .addOption('-o, --output <dir>', { description: 'Output directory' }) // required string
@@ -117,7 +119,7 @@ const cmd = new Command('build')
   })
 ```
 
-**Variadic options** collect multiple values into an array:
+**Variadic options** collect multiple values into an array, up to the next option or `--`. Given more than once, they keep the values of every time. An optional one (`[patterns...]`) given with no value is `[]`:
 
 ```ts
 const cmd = new Command('lint')
@@ -166,7 +168,7 @@ const cmd = new Command('server')
   .addOption('-v, --verbose', { description: 'Verbose logging', group: 'Logging:' })
 ```
 
-**Negatable flags** - any boolean option can be negated with `--no-<name>`:
+**Negatable flags** - any boolean option can be negated with `--no-<name>` (an option that takes a value cannot, and a boolean flag takes no value: `--color=false` is an error):
 
 ```ts
 const cmd = new Command('build').addOption('-c, --color', { description: 'Colorize output' })
@@ -188,7 +190,7 @@ cmd.parseArgv(['--output-dir', '/tmp'])
 
 Use `.command()` to create a subcommand and get it back, or `.addCommand()` to add one via callback and get the parent back for chaining.
 
-Options defined on the parent are automatically inherited by subcommands. Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`).
+Options defined on the parent are automatically inherited by subcommands, and may be given before the subcommand's name (`git -v clone url`). An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`. Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`).
 
 ```ts
 const cli = new Command('git')
@@ -283,6 +285,14 @@ const cli = new Command('tool')
 ```
 
 Hooks are evaluated in registration order. If a hook sets `process.exitCode`, subsequent hooks and the main action are skipped.
+
+**Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--debug`, `--version`) replaces it, its hook included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
+
+```ts
+const cli = new Command('server')
+  .addOption('-d, --debug', { description: 'Run in debug mode' }) // replaces -D, --debug
+  .addOption('-h, --host <addr>', { defaultValue: 'localhost' }) // --help keeps working, without -h
+```
 
 ### Help Output
 

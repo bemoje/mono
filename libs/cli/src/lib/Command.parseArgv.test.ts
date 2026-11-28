@@ -495,10 +495,10 @@ describe(Command.name, () => {
       ).toBe(true)
     })
 
-    it('should not report error when required option flag is not used at all', () => {
+    it('should report error when required option flag is not used at all', () => {
       const cmd = new Command('test').addOption('-f, --file <path>', { description: 'file' })
       const result = cmd.parseArgv([])
-      expect(result.errors).toBeUndefined()
+      expect(result.errors).toEqual(['Missing option -f, --file <path>'])
     })
 
     it('should report error for invalid option choices', () => {

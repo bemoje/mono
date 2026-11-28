@@ -25,9 +25,7 @@ export function timer<T>(
     return done(retval)
   }
 
-  return (retval as Promise<Awaited<T>>).then((result) => {
-    return done(result)
-  }) as T
+  return (retval as Promise<Awaited<T>>).then((result) => done(result)) as T
 
   function done(retval: T) {
     if (process.exitCode) {

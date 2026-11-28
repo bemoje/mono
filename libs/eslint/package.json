@@ -1,6 +1,6 @@
 {
   "name": "@mono/eslint",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "packageManager": "yarn@4.3.1",
   "type": "module",
   "module": "src/index.ts",
@@ -31,10 +31,6 @@
     "@typescript-eslint/utils": "^8.56.1"
   },
   "exports": {
-    ".": "./src/index.ts",
-    "./createRule": "./src/lib/createRule.ts",
-    "./eslintPluginBemoje": "./src/lib/eslintPluginBemoje.ts",
-    "./noBlankLineBetweenCommentAndDeclaration": "./src/rules/noBlankLineBetweenCommentAndDeclaration.ts",
-    "./splitImports": "./src/rules/splitImports.ts"
+    ".": "./src/index.ts"
   }
 }

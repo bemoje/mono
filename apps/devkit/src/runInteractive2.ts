@@ -26,11 +26,7 @@ async function promptOptionValue(opt: Option, argv: string[]) {
       .run({
         onSubmit: (_, selected) => {
           selected = [selected ?? []].flat(2)
-          const values = selected
-            .map((s: string) => {
-              return s.trim()
-            })
-            .filter(Boolean)
+          const values = selected.map((s: string) => s.trim()).filter(Boolean)
           if (values.length) {
             argv.push(`--${opt.long}`, ...values)
           }
@@ -94,27 +90,18 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
         getCommandAndAncestors(cli)
           .reverse()
           .slice(1)
-          .map((c) => {
-            return c.name
-          })
+          .map((c) => c.name)
           .join(' '),
         cli
       )
     } else {
-      commands.forEach((c: T) => {
-        return rec(c)
-      })
+      commands.forEach((c: T) => rec(c))
     }
   }
   rec(cli)
   const keys = Array.from(cmds.keys()).sort()
 
-  const padLen =
-    Math.max(
-      ...keys.map((k) => {
-        return k.length
-      })
-    ) + 2
+  const padLen = Math.max(...keys.map((k) => k.length)) + 2
 
   console.log('Command: ', colors.magenta(cli.name))
 
@@ -126,31 +113,27 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
     .limit(50)
     .searchStopSequence(':')
     .name('yarn')
-    .preRender((parsed) => {
-      return parsed.map((part) => {
+    .preRender((parsed) =>
+      parsed.map((part) => {
         const cmd = pkg.scripts?.[part]
         if (!cmd) {
           return part
         }
         return part.padEnd(padLen, ' ') + cmd
       })
-    })
+    )
   const res = await p.run()
   // const metadata = res.metadata
   const selected = res.selected
   const argv = selected
     .split(' ')
-    .map((a) => {
-      return a.trim()
-    })
+    .map((a) => a.trim())
     .filter(Boolean)
   const selectedCmd = cmds.get(selected)!
 
   /////////// OPTIONS AND ARGUMENTS ///////////
 
-  const userOptions = selectedCmd.options.filter((opt) => {
-    return !opt.hidden
-  })
+  const userOptions = selectedCmd.options.filter((opt) => !opt.hidden)
 
   const availableOptions = [...userOptions]
   let argIndex = 0
@@ -183,9 +166,7 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
     }
 
     // Check if selection is an option
-    const matchedOption = availableOptions.find((opt) => {
-      return `--${opt.long}` === value
-    })
+    const matchedOption = availableOptions.find((opt) => `--${opt.long}` === value)
 
     if (matchedOption) {
       const idx = availableOptions.indexOf(matchedOption)

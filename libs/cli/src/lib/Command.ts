@@ -1,4 +1,5 @@
 import type { ActionHandler } from './types'
+import type { ActionResult } from './types'
 import type { AllowedArgumentUsage } from './types'
 import type { Argument } from './types'
 import type { ArgumentOptions } from './types'
@@ -31,11 +32,14 @@ import type { SetFieldType } from 'type-fest'
 import type { SetRequired } from 'type-fest'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types'
+import { checkOptionValues } from './internal/checkOptionValues'
 import { collectVariadicOptionValues } from './internal/collectVariadicOptionValues'
 import colors from 'ansi-colors'
+import { createOption } from './internal/createOption'
 import { filterObject } from '@mono/object'
 import { findCommand } from './helpers/findCommand'
 import { findOption } from './helpers/findOption'
+import { findSubcommandIndex } from './internal/findSubcommandIndex'
 import { getCommandAncestors } from './helpers/getCommandAncestors'
 import { getCommandAndAncestors } from './helpers/getCommandAndAncestors'
 import { inspect } from 'util'
@@ -45,7 +49,6 @@ import { mergeOptionDefaults } from './internal/mergeOptionDefaults'
 import { normalizeArgv } from './internal/normalizeArgv'
 import { objSortKeys } from '@mono/object'
 import { parseArgs } from 'util'
-import { parseOptionFlags } from './helpers/parseOptionFlags'
 import { resolveArguments } from './internal/resolveArguments'
 import { setName } from '@mono/fn'
 import { timer } from '@mono/node'
@@ -54,6 +57,9 @@ import { upperFirst } from 'es-toolkit/string'
 import { validateParsed } from './internal/validateParsed'
 import { valuesOf } from '@mono/object'
 
+/** the built-in options (--help, --debug, --version), which an option of the user's may replace */
+const builtinOptions = new WeakSet<Option>()
+
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
  */
@@ -61,6 +67,8 @@ export class Command<
   A extends Arguments = [],
   O extends Options = { help?: boolean; debug?: boolean },
   Subs extends SubCommands = SubCommands,
+  /** what the action returns (see `setAction`), which `execute()` gives back */
+  R = unknown,
 > implements ICommand {
   /** parent command in the hierarchy, undefined for root command */
   parent?: Command<Arguments, Options & O>
@@ -85,7 +93,7 @@ export class Command<
   /** subcommands registered with this command */
   commands: Subs
   /** main action handler executed when command is invoked */
-  protected action?: ActionHandler<A, O, Subs>
+  protected action?: ActionHandler<A, O, Subs, R>
   /** option-driven actions (e.g., --help, --version) executed when their conditions match */
   protected hooks: HookDefinition<Arguments, Options & O>[]
 
@@ -102,17 +110,15 @@ export class Command<
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false })
 
     if (!parent) {
-      this.addOption('-D, --debug', { description: 'Display debug information' }) //
-        .addOptionHook('debug', ({ cmd, ...data }) => {
-          console.debug(inspect(cmd, { depth: 1, colors: true }))
-          console.debug(inspect(data, { depth: 3, colors: true }))
-        })
+      this.addBuiltinOption('-D, --debug', 'Display debug information', ({ cmd, ...data }) => {
+        data.logger.debug(inspect(cmd, { depth: 3, colors: true }))
+        data.logger.debug(inspect(data, { depth: 1, colors: true }))
+      })
 
-      this.addOption('-h, --help', { description: 'Display help information' }) //
-        .addOptionHook('help', ({ cmd }) => {
-          console.log(cmd.renderHelp())
-          process.exitCode = 0
-        })
+      this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd }) => {
+        console.log(cmd.renderHelp())
+        process.exitCode = 0
+      })
     }
   }
 
@@ -148,15 +154,9 @@ export class Command<
 
   /** adds aliases to existing ones */
   addAliases(...aliases: (string | string[])[]): this {
-    const taken = this.parent
-      ? valuesOf(this.parent.commands).flatMap((c) => {
-          return [c.name, ...c.aliases]
-        })
-      : []
+    const taken = this.parent ? valuesOf(this.parent.commands).flatMap((c) => [c.name, ...c.aliases]) : []
     uniq(aliases.flat())
-      .filter((a) => {
-        return !this.aliases.includes(a) && a !== this.name
-      })
+      .filter((a) => !this.aliases.includes(a) && a !== this.name)
       .forEach((a) => {
         if (taken.includes(a)) {
           throw new Error(
@@ -165,9 +165,7 @@ export class Command<
         }
         this.aliases.push(a)
       })
-    this.aliases.sort((a, b) => {
-      return a.length - b.length
-    })
+    this.aliases.sort((a, b) => a.length - b.length)
     return this
   }
 
@@ -175,17 +173,12 @@ export class Command<
   setVersion(version: string): InferAddOptionResult<A, O, { version?: boolean }, Subs> {
     this.version = version
     if (findOption(this, 'version')) {
-      return this
+      return this as never
     }
-    return this.addOption('-V, --version', { description: 'Display semver version' }) //
-      .addOptionHook('version', ({ cmd }) => {
-        console.log(
-          getCommandAndAncestors(cmd).find((c) => {
-            return c.version
-          })?.version
-        )
-        process.exitCode = 0
-      })
+    return this.addBuiltinOption('-V, --version', 'Display semver version', ({ cmd }) => {
+      console.log(getCommandAndAncestors(cmd).find((c) => c.version)?.version)
+      process.exitCode = 0
+    }) as never
   }
 
   /** sets the command summary */
@@ -227,36 +220,20 @@ export class Command<
     const inherit = this.options
     sub.options.push(...inherit)
 
-    const inheritHooks = this.hooks.filter((t) => {
-      return inherit.some((i) => {
-        return i.name === t.name
-      })
-    })
+    const inheritHooks = this.hooks.filter((t) => inherit.some((i) => i.name === t.name))
     sub.hooks.push(...inheritHooks)
 
-    const taken = valuesOf(this.commands).flatMap((c) => {
-      return [c.name, ...c.aliases]
-    })
+    const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
     if (taken.includes(name)) {
       throw new Error(
-        `Command name "${getCommandAndAncestors(sub).map((c) => {
-          return c.name
-        })}" is already used by this command or its aliases: ${taken.join(', ')}`
+        `Command name "${getCommandAndAncestors(sub).map((c) => c.name)}" is already used by this command or its aliases: ${taken.join(', ')}`
       )
     }
     const kebab = kebabCase(name)
     const words = kebab.split('-')
-    const initials = words
-      .map((s) => {
-        return s[0]
-      })
-      .join('')
+    const initials = words.map((s) => s[0]).join('')
     if (taken.includes(initials)) {
-      const initials = words
-        .map((s) => {
-          return s[0] + s[1]
-        })
-        .join('')
+      const initials = words.map((s) => s[0] + s[1]).join('')
       if (!taken.includes(initials)) {
         sub.addAliases(initials)
       }
@@ -347,108 +324,88 @@ export class Command<
     return this as never
   }
 
+  /** add optional variadic option with defaults (before the optional string option, whose `[path]` also matches `[patterns...]`), eg.: `-e, --exclude [patterns...]` */
+  addOption<Long extends string>(
+    flags: `-${string}, --${Long} [${string}...]`,
+    options?: OptionalVariadicOptionOptions
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs>
   /** add optional string option, eg.: `-o, --output [path]` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} [${string}]`,
     options?: SetFieldType<OptionalOptionOptions, 'defaultValue', undefined | never>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string } & O>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string } & Omit<O, CamelCase<Long>>>, Subs>
   /** add optional string option with default, eg.: `-o, --output [path]` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} [${string}]`,
     options: SetFieldType<SetRequired<OptionalOptionOptions, 'defaultValue'>, 'defaultValue', string>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & O>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs>
   /** add required variadic option, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} <${string}...>`,
     options?: RequiredVariadicOptionOptions
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & O>, Subs>
-  /** add optional variadic option with defaults, eg.: `-e, --exclude [patterns...]` */
-  addOption<Long extends string>(
-    flags: `-${string}, --${Long} [${string}...]`,
-    options?: OptionalVariadicOptionOptions
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & O>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs>
   /** add required string option, eg.: `-f, --file <path>` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} <${string}>`,
     options?: RequiredOptionOptions
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & O>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs>
   /** add boolean flag option with default, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long}`,
     options: SetFieldType<SetRequired<BooleanOptionOptions, 'defaultValue'>, 'defaultValue', boolean>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & O>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs>
   /** add boolean flag option, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long}`,
     options?: SetFieldType<BooleanOptionOptions, 'defaultValue', undefined | never>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & O>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs>
 
   /**
    * adds command-line option with type inference. Parses format: `-s, --long [<value>|[value]|<value...>|[value...]]`
    */
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}) {
-    const ins = {} as Option
+    const ins = createOption(flags, opts)
 
-    const { short, long, name, argName } = parseOptionFlags<Long>(flags)
-
+    // an option of the user's replaces a built-in of the same long name, hook included, and takes a built-in's short
+    // flag, which then keeps only its long name
     for (const opt of this.options) {
-      if (opt.long === long) {
-        throw new Error(`Option long name, --${long} already in use by: ${opt.flags}`)
-      }
-      if (opt.short === short) {
-        throw new Error(`Option short name, -${short} already in use by: ${opt.flags}`)
-      }
-    }
-
-    ins.flags = flags
-    ins.short = short
-    ins.long = long
-    ins.name = name
-    ins.description = ''
-    if (argName) {
-      ins.type = 'string'
-      ins.argName = argName
-      if (flags.endsWith('>')) {
-        if (flags.endsWith('...>')) {
-          ins.required = true
-          ins.variadic = true
-        } else {
-          ins.required = true
+      const builtin = builtinOptions.has(opt)
+      if (opt.long === ins.long) {
+        if (!builtin) {
+          throw new Error(`Option long name, --${ins.long} already in use by: ${opt.flags}`)
         }
-      } else if (flags.endsWith(']') && flags.endsWith('...]')) {
-        ins.variadic = true
-        ins.defaultValue = (opts.defaultValue ?? []) as string[]
+        this.options = this.options.filter((o) => o !== opt)
+        this.hooks = this.hooks.filter((h) => h.name !== opt.name)
+        continue
       }
-    } else {
-      ins.type = 'boolean'
-    }
-
-    // assign options
-    for (const [key, value] of Object.entries(opts)) {
-      if (value !== undefined) {
-        Reflect.set(ins, key, value)
-      }
-    }
-
-    // if defined, set environment variable as defaultValue
-    if (ins.env && ins.defaultValue === undefined && typeof process.env[ins.env] === 'string') {
-      ins.required = false
-      ins.flags = ins.flags.replace('<', '[').replace('>', ']')
-      if (ins.type === 'boolean') {
-        ins.defaultValue = /^(t(rue)?|y(es)?|1)$/i.test(process.env[ins.env]!)
-      } else if (ins.variadic) {
-        ins.defaultValue = process.env[ins.env]!.replace(/\[]/, '')
-          .split(',')
-          .map((v) => {
-            return v.trim()
-          })
-      } else {
-        ins.defaultValue = process.env[ins.env]!
+      if (opt.short === ins.short) {
+        if (!builtin) {
+          throw new Error(`Option short name, -${ins.short} already in use by: ${opt.flags}`)
+        }
+        const longOnly: Option = { ...opt, short: undefined, flags: `--${opt.long}` }
+        builtinOptions.add(longOnly)
+        this.options = this.options.map((o) => (o === opt ? longOnly : o))
       }
     }
 
     this.options.push(ins)
     return this as never
+  }
+
+  /** adds a built-in option with its hook; it goes without its short flag when an option already has that */
+  protected addBuiltinOption<Long extends string>(
+    flags: `-${string}, --${Long}`,
+    description: string,
+    action: HookActionHandler<Arguments, Options>
+  ): this {
+    const ins = createOption(flags, { description })
+    if (this.options.some((o) => o.short === ins.short)) {
+      ins.short = undefined
+      ins.flags = `--${ins.long}`
+    }
+    builtinOptions.add(ins)
+    this.options.push(ins)
+    return this.addOptionHook(ins.name as keyof O, action as HookActionHandler<Arguments, O>)
   }
 
   /**
@@ -459,39 +416,56 @@ export class Command<
    * are implemented as hooks.
    */
   addOptionHook(optionName: keyof O, action: HookActionHandler<Arguments, O>): this {
-    const def = findOption(this, optionName as string)!
+    const def = findOption(this, optionName as string)
+    if (!def) {
+      throw new Error(`Cannot add a hook for option "${String(optionName)}": ${this.name} has no such option`)
+    }
     if (!def.group && /process\.exitCode ?= ?.+;?\s*}$/.test(action.toString())) {
       def.group = 'Command Options'
     }
     this.hooks.push({
       name: optionName,
-      predicate: setName(`has${upperFirst(optionName as string)}`, (({ opts }) => {
-        return (
+      predicate: setName(
+        `has${upperFirst(optionName as string)}`,
+        (({ opts }) =>
           opts[optionName] !== undefined &&
           opts[optionName] !== false &&
-          !(Array.isArray(opts[optionName]) && opts[optionName].length === 0)
-        )
-      }) as HookPredicate<Arguments, Options & O>),
+          !(Array.isArray(opts[optionName]) && opts[optionName].length === 0)) as HookPredicate<
+          Arguments,
+          Options & O
+        >
+      ),
       action: setName(optionName as string, action),
     } as never)
     return this
   }
 
   /** parses command-line arguments with subcommand support and type-safe validation. */
-  parseArgv(argv: string[] = process.argv.slice(2)): ParseArgvResult<Arguments, Options & O> {
-    const sub = findCommand(this, argv[0])
-    if (sub) {
-      return sub.parseArgv(argv.slice(1)) as unknown as ParseArgvResult<Arguments, Options & O>
+  parseArgv(
+    argv: string[] = process.argv.slice(2)
+  ): ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>> {
+    type Result = ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>>
+    const subIndex = findSubcommandIndex(this, argv)
+    if (subIndex !== -1) {
+      const sub = findCommand(this, argv[subIndex])!
+      return sub.parseArgv(argv.filter((_, i) => i !== subIndex)) as unknown as Result
     }
 
     argv = normalizeArgv(argv, this.options)
+    const checked = checkOptionValues(argv, this.options)
 
     const parsed = parseArgs({
-      args: argv,
+      args: checked.argv,
       options: Object.fromEntries(
-        this.options.map((o) => {
-          return [o.name, { type: o.type, short: o.short, default: o.defaultValue, multiple: !!o.variadic }]
-        })
+        this.options.map((o) => [
+          o.name,
+          {
+            type: o.type,
+            default: o.defaultValue,
+            multiple: !!o.variadic,
+            ...(o.short ? { short: o.short } : {}),
+          },
+        ])
       ),
       allowPositionals: true,
       tokens: true,
@@ -502,18 +476,28 @@ export class Command<
     collectVariadicOptionValues(parsed, this.options)
     mergeOptionDefaults(parsed.values as Record<string, unknown>, this.options)
 
-    parsed.values = objSortKeys(parsed.values, (a, b) => {
-      return a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
-    })
+    parsed.values = objSortKeys(parsed.values, (a, b) =>
+      a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
+    )
 
     const args = resolveArguments(parsed.positionals, this.arguments)
-    const opts = filterObject(parsed.values, (value) => {
-      return value !== undefined
-    })
-    const errors = validateParsed(args, parsed.values, this.arguments, this.options)
-    const path = getCommandAncestors(this).map((c) => {
-      return c.name
-    })
+    const opts = filterObject(parsed.values, (value) => value !== undefined)
+    const rawNames = Object.fromEntries(
+      parsed.tokens.flatMap((t) => (t.kind === 'option' ? [[t.name, t.rawName] as const] : []))
+    )
+    const unexpected = this.arguments.some((a) => a.variadic)
+      ? []
+      : parsed.positionals.slice(this.arguments.length)
+    const errorList = checked.errors
+      .concat(validateParsed(args, parsed.values, this.arguments, this.options, rawNames, checked.invalid) ?? [])
+      .concat(
+        // a command with subcommands has no arguments of its own: the words after an unknown name were meant for it
+        Object.keys(this.commands).length
+          ? unexpected.slice(0, 1).map((word) => `Unknown command \`${word}\``)
+          : unexpected.map((word) => `Unexpected argument \`${word}\``)
+      )
+    const errors = errorList.length ? errorList : undefined
+    const path = getCommandAncestors(this).map((c) => c.name)
 
     const data = {
       path,
@@ -525,22 +509,25 @@ export class Command<
       cmd: this as Command<Arguments, Options & O>,
     }
 
-    const hooks = this.hooks.filter((t) => {
-      return t.predicate(data)
-    })
+    const hooks = this.hooks.filter((t) => t.predicate(data))
 
-    const execute = async () => {
-      for (const hook of hooks) {
-        await hook.action(data)
-        if (process.exitCode !== undefined) {
-          return
-        }
-      }
-      await timer([[...path, this.name].join(' '), this.description], async (logger) => {
-        if (errors) {
-          errors.forEach((msg) => {
-            return logger.error(colors.red(msg))
+    // What the action returned comes back to the caller; a hook or an error that stops before it gives undefined
+    const execute = async () =>
+      await timer([[...path, this.name].join(' '), this.summary || this.description], async (logger) => {
+        for (const hook of hooks) {
+          await hook.action({
+            ...data,
+            get logger() {
+              return logger
+            },
           })
+          if (process.exitCode !== undefined) {
+            return
+          }
+        }
+
+        if (errors) {
+          errors.forEach((msg) => logger.error(colors.red(msg)))
           process.exitCode = 1
           return
         }
@@ -550,23 +537,26 @@ export class Command<
             args: args as A,
             opts: opts as O,
             cmd: this,
-            logger,
+            get logger() {
+              return logger
+            },
           })
         }
         console.log(this.renderHelp())
       })
-    }
 
-    return { ...data, hooks, execute } as unknown as ParseArgvResult<Arguments, Options & O>
+    return { ...data, hooks, execute } as unknown as Result
   }
 
   /**
    * sets the main action handler for this command, which is executed after any matching option hooks when the command is invoked.
-   * The handler receives parsed arguments and options with correct typings.
+   * The handler receives parsed arguments and options with correct typings. It may return a value (or a promise of one):
+   * `execute()` of the parse result gives it back, typed.
    */
-  setAction(fn: ActionHandler<A, O, Subs>): this {
-    this.action = setName(this.name, fn as never)
-    return this
+  setAction<Result>(fn: ActionHandler<A, O, Subs, Result>): Command<A, O, Subs, Awaited<Result>> {
+    const typed = this as unknown as Command<A, O, Subs, Awaited<Result>>
+    typed.action = setName(this.name, fn as never)
+    return typed
   }
 
   /** returns a new Command instance. Override this method in subclasses. */

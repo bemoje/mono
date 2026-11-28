@@ -16,11 +16,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     super({
       options: opts.options,
       multiple: true,
-      filter:
-        opts.filter ??
-        ((search, opt) => {
-          return getFilteredOption(search, opt)
-        }),
+      filter: opts.filter ?? ((search, opt) => getFilteredOption(search, opt)),
       validate: (): Error | string | undefined => {
         if (opts.required && this.selectedValues.length === 0) {
           return 'Please select at least one item'
@@ -44,13 +40,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
 
     const result = this.prompt() as Promise<symbol | string[]>
     if (Array.isArray(result)) {
-      return result
-        .map((v) => {
-          return v.trim()
-        })
-        .filter((v): v is string => {
-          return !!v
-        })
+      return result.map((v) => v.trim()).filter((v): v is string => !!v)
     }
     return result
   }
@@ -58,9 +48,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   protected addCtrlAKeypressListener() {
     this.input.on('keypress', (_, key: Key) => {
       if (key.name === 'a' && key.ctrl) {
-        const allSelected = this.filteredOptions.every((option) => {
-          return this.selectedValues.includes(option.value)
-        })
+        const allSelected = this.filteredOptions.every((option) => this.selectedValues.includes(option.value))
         if (allSelected) {
           this.selectedValues.forEach((value) => {
             this.toggleSelected(value)
@@ -165,9 +153,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
                 ? 'select and confirm'
                 : 'select all and confirm'
           }`,
-        ].filter((s) => {
-          return s !== undefined
-        })
+        ].filter((s) => s !== undefined)
 
         // No results message
         const noResults =
@@ -194,9 +180,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
         const displayOptions = limitOptions({
           cursor: this.cursor,
           options: this.filteredOptions,
-          style: (option, active) => {
-            return formatOptionDefault(option, active, this.selectedValues)
-          },
+          style: (option, active) => formatOptionDefault(option, active, this.selectedValues),
           maxItems: opts.maxItems,
           output: opts.output,
           rowPadding: headerLines.length + footerLines.length,
@@ -205,9 +189,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
         // Build the prompt display
         return [
           ...headerLines,
-          ...displayOptions.map((option) => {
-            return `${styleText(barStyle, S_BAR)}  ${option}`
-          }),
+          ...displayOptions.map((option) => `${styleText(barStyle, S_BAR)}  ${option}`),
           ...footerLines,
         ].join('\n')
       }

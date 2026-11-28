@@ -75,6 +75,58 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
         `export const thing = 4`,
       ].join('\n'), //
     },
+    {
+      name: 'a file header, a blank line, then the doc comment of the first declaration',
+      code: [
+        `/**`, //
+        ` * What this file is for.`,
+        ` */`,
+        ``,
+        `/**`,
+        ` * What thing is.`,
+        ` */`,
+        `export const thing = 4`,
+      ].join('\n'),
+    },
+    {
+      name: 'a file header, a blank line, then a one-line block comment before the code',
+      code: [
+        `/**`, //
+        ` * What this file is for.`,
+        ` */`,
+        ``,
+        `/* A note in a one-line block comment */`,
+        `export const thing = 4`,
+      ].join('\n'),
+    },
+    {
+      name: 'a file header, a blank line, line comments, a blank line, then the code',
+      code: [
+        `/**`, //
+        ` * What this file is for.`,
+        ` */`,
+        ``,
+        `// A note of its own`,
+        `// over two lines`,
+        ``,
+        `export const thing = 4`,
+      ].join('\n'),
+    },
+    {
+      name: 'a plain block comment, a line comment and a doc comment after each other',
+      code: [
+        `/*`, //
+        ` * A license.`,
+        ` */`,
+        ``,
+        `// A note of its own`,
+        ``,
+        `/**`,
+        ` * What thing is.`,
+        ` */`,
+        `export const thing = 4`,
+      ].join('\n'),
+    },
   ],
 
   invalid: [
@@ -181,6 +233,64 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
         `  }`,
         `}`,
       ].join('\n'), //
+    },
+    {
+      name: 'only the comment right before the code is judged: the blank line after the file header stays',
+      code: [
+        `/**`, //
+        ` * What this file is for.`,
+        ` */`,
+        ``,
+        `/**`,
+        ` * What thing is.`,
+        ` */`,
+        ``,
+        `export const thing = 4`,
+      ].join('\n'),
+      errors: [{ messageId: 'no-blank-line-between-comment-and-declaration', line: 7 }],
+      output: [
+        `/**`, //
+        ` * What this file is for.`,
+        ` */`,
+        ``,
+        `/**`,
+        ` * What thing is.`,
+        ` */`,
+        `export const thing = 4`,
+      ].join('\n'),
+    },
+    {
+      name: 'the error is reported where the gap is, not at the top of the file',
+      code: [
+        `export const first = 1`, //
+        ``,
+        `/**`,
+        ` * What second is.`,
+        ` */`,
+        ``,
+        `export const second = 2`,
+      ].join('\n'),
+      errors: [{ messageId: 'no-blank-line-between-comment-and-declaration', line: 5 }],
+      output: [
+        `export const first = 1`, //
+        ``,
+        `/**`,
+        ` * What second is.`,
+        ` */`,
+        `export const second = 2`,
+      ].join('\n'),
+    },
+    {
+      name: 'Windows line endings',
+      code: [`/**`, ` * Blah`, ` */`, ``, `export const thing = 4`].join('\r\n'),
+      errors: [{ messageId: 'no-blank-line-between-comment-and-declaration' }],
+      output: [`/**`, ` * Blah`, ` */`, `export const thing = 4`].join('\r\n'),
+    },
+    {
+      name: 'a blank line that holds spaces',
+      code: [`class A {`, `  /**`, `   * Method`, `   */`, `  `, `  method() {}`, `}`].join('\n'),
+      errors: [{ messageId: 'no-blank-line-between-comment-and-declaration' }],
+      output: [`class A {`, `  /**`, `   * Method`, `   */`, `  method() {}`, `}`].join('\n'),
     },
   ],
 })

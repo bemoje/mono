@@ -56,12 +56,10 @@ export class CommandSearchPrompt extends SearchPrompt {
       type: 'autocomplete',
       name,
       message,
-      limit: this.data.limit ?? 50,
+      limit: this.data.limit ?? 100,
       clearFirst: true,
       choices: allChoices,
-      suggest: async (input: string): Promise<Choice[]> => {
-        return this.contextSuggest(String(input), allChoices)
-      },
+      suggest: async (input: string): Promise<Choice[]> => this.contextSuggest(String(input), allChoices),
     }
 
     const result = await prompts(promptObj, options)
@@ -151,9 +149,7 @@ export class CommandSearchPrompt extends SearchPrompt {
       return allChoices
     }
 
-    const doneChoices = allChoices.filter((c) => {
-      return c.value === DONE_VALUE
-    })
+    const doneChoices = allChoices.filter((c) => c.value === DONE_VALUE)
 
     if (trimmed.startsWith('--')) {
       return [...doneChoices, ...this.filterLongOptions(trimmed.slice(2), allChoices)]
@@ -184,9 +180,7 @@ export class CommandSearchPrompt extends SearchPrompt {
       if (!val.startsWith('--')) {
         return false
       }
-      const opt = this._cmdOptions.find((o) => {
-        return `--${o.long}` === val
-      })
+      const opt = this._cmdOptions.find((o) => `--${o.long}` === val)
       if (!opt?.short) {
         return false
       }

@@ -1,4 +1,3 @@
-import type { Arguments } from './types'
 import { Command } from './Command'
 import type { Options } from './types'
 import { describe } from 'vitest'
@@ -8,8 +7,9 @@ import { it } from 'vitest'
 
 // Helper to extract the A (Arguments) generic from a Command
 type CmdArgs<C> = C extends Command<infer A, Options> ? A : never
-// Helper to extract the O (Options) generic from a Command
-type CmdOpts<C> = C extends Command<Arguments, infer O> ? O : never
+// Helper to extract the O (Options) generic from a Command (inferring it against `Command<Arguments, infer O>` gave
+// never, against which every assertion below passed whatever the options were)
+type CmdOpts<C> = C extends Command<any, infer O, any, any> ? O : never
 
 // Compile-time assertion helper
 type AssertExtends<T extends Expected, Expected> = T
@@ -208,10 +208,10 @@ describe(`${Command.name} type inference`, () => {
       type _O = AssertExtends<CmdOpts<ResultCmd>, { verbose?: boolean }>
     })
 
-    it('should type execute as returning Promise<void>', () => {
+    it('should type execute as returning what the action returns, or undefined when it did not run', () => {
       const cmd = new Command('test').setAction(() => {})
       const result = cmd.parseArgv([])
-      expectTypeOf(result.execute).toEqualTypeOf<() => Promise<void>>()
+      expectTypeOf(result.execute).toEqualTypeOf<() => Promise<void | undefined>>()
     })
 
     it('should type errors as string array or undefined', () => {
@@ -311,9 +311,7 @@ describe(`${Command.name} type inference`, () => {
   describe('addCommand return type', () => {
     it('should return parent command type preserving opts', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose' })
-      const result = parent.addCommand('child', (cmd) => {
-        return cmd
-      })
+      const result = parent.addCommand('child', (cmd) => cmd)
       type _O = AssertExtends<CmdOpts<typeof result>, { verbose?: boolean }>
       type _A = AssertExtends<CmdArgs<typeof result>, []>
     })

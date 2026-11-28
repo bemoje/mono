@@ -30,6 +30,20 @@ npm install --save-dev @bemoje/eslint
 
 ## Usage
 
+### One rule at a time
+
+Each rule has a ready-made config entry. Import the ones you want and put them in the list: there is no plugin to register and no rule name to type.
+
+```js
+// eslint.config.mjs
+import { enforceNoBlankLineBetweenCommentAndDeclaration } from '@bemoje/eslint'
+import { enforceSplitImports } from '@bemoje/eslint'
+
+export default [enforceSplitImports, enforceNoBlankLineBetweenCommentAndDeclaration]
+```
+
+A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`.
+
 ### Plugin Setup (Flat Config)
 
 ```js

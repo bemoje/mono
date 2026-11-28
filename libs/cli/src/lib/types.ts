@@ -41,7 +41,7 @@ export interface Argument {
 export interface Option {
   type: 'boolean' | 'string'
   flags: string
-  short: string
+  short?: string
   long: string
   name: string
   argName?: string
@@ -257,8 +257,11 @@ export interface IHelp {
   render(): string
 }
 
-/** Action handler function type, which receives parsed arguments and options as well as metadata about the command execution context. */
-export type ActionHandler<A extends Arguments, O extends Options, Subs extends SubCommands> = (
+/**
+ * Action handler function type, which receives parsed arguments and options as well as metadata about the command execution context.
+ * What it returns (`R`, or a promise of it) is what `execute()` of the parse result gives back.
+ */
+export type ActionHandler<A extends Arguments, O extends Options, Subs extends SubCommands, R = unknown> = (
   ...args: [
     ...A,
     O,
@@ -273,7 +276,18 @@ export type ActionHandler<A extends Arguments, O extends Options, Subs extends S
       logger: Logger
     },
   ]
-) => Promise<void> | void
+) => Promise<R> | R
+
+/**
+ * What `execute()` gives for a command whose action returns `R`: the action's result, or undefined when a hook (such as
+ * --help) or a validation error stopped it before the action, or when the command has no action. A command with
+ * subcommands gives `unknown`: the subcommand that matched has a result type of its own.
+ */
+export type ActionResult<Subs extends SubCommands, R> = string extends keyof Subs
+  ? Awaited<R> | undefined
+  : [keyof Subs] extends [never]
+    ? Awaited<R> | undefined
+    : unknown
 
 /** Predicate function type for hooks, which receives the same metadata as action handlers and returns a boolean indicating whether the hook's action should be executed. */
 export type HookPredicate<
@@ -303,6 +317,7 @@ export type HookActionHandler<
   opts: O
   errors?: string[]
   cmd: Command<A, O, Subs>
+  logger: Logger
 }) => Promise<void> | void | never
 
 /** Hook definition type, which includes the option name that triggers the hook, a predicate function to determine when the hook should run, and an action handler to execute when triggered. */
@@ -319,6 +334,7 @@ export type ParseArgvResult<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
+  R = unknown,
 > = {
   /** The command or subcommand instance */
   get cmd(): Command<A, O, Subs>
@@ -337,8 +353,8 @@ export type ParseArgvResult<
   /** Names of all triggered hooks whose predicate returned true */
   hooks: HookDefinition<A, O, Subs>[]
 
-  /** Calls the action handler with its expected args */
-  execute: () => Promise<void>
+  /** Calls the action handler with its expected args, and gives back what it returned (see `ActionResult`) */
+  execute: () => Promise<R>
 }
 
 /** required variadic argument */
@@ -449,7 +465,7 @@ export type BooleanOptionOptions = ExtendAddOptionOptionsBase<{
 }>
 
 /** Required string option. Usage: `-f, --file <path>` */
-export type RequiredOptionOptions = ExtendAddOptionOptionsBase<{ env?: undefined }>
+export type RequiredOptionOptions = ExtendAddOptionOptionsBase
 
 /** Optional string option with default. Usage: `-o, --output [path]` */
 export type OptionalOptionOptions = ExtendAddOptionOptionsBase<{
@@ -458,7 +474,7 @@ export type OptionalOptionOptions = ExtendAddOptionOptionsBase<{
 }>
 
 /** Required option accepting variadic values. Usage: `-i, --include <patterns...>` */
-export type RequiredVariadicOptionOptions = ExtendAddOptionOptionsBase<{ env?: undefined }>
+export type RequiredVariadicOptionOptions = ExtendAddOptionOptionsBase
 
 /** Optional option accepting variadic values with defaults. Usage: `-e, --exclude [patterns...]` */
 export type OptionalVariadicOptionOptions = ExtendAddOptionOptionsBase<{

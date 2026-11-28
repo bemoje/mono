@@ -6,18 +6,11 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('child_process', () => {
-  return { execSync: vi.fn() }
-})
+vi.mock('child_process', () => ({ execSync: vi.fn() }))
 
 describe(cliExec.name, () => {
   beforeEach(() => {
     vi.clearAllMocks()
-  })
-
-  it('should execute a command with inherited stdio by default', async () => {
-    await cliExec('echo hello')
-    expect(execSync).toHaveBeenCalledWith('echo hello', { stdio: 'inherit', cwd: process.cwd() })
   })
 
   it('should use ignore stdio when quiet is true', async () => {

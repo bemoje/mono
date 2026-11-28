@@ -99,5 +99,8 @@
     "type": "git",
     "url": "git+https://github.com/bemoje/mono.git"
   },
-  "homepage": "https://github.com/bemoje/mono"
+  "homepage": "https://github.com/bemoje/mono",
+  "dependencies": {
+    "exiftool-vendored": "^39.2.0"
+  }
 }

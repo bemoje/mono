@@ -9,11 +9,7 @@ import fs from 'fs-extra'
 import { isCancel } from '@clack/prompts'
 import { onCancel } from './onCancel'
 
-if (
-  process.argv.slice(2).some((arg) => {
-    return ['-h', '--help'].includes(arg)
-  })
-) {
+if (process.argv.slice(2).some((arg) => ['-h', '--help'].includes(arg))) {
   console.log('Usage: pkg-runner [options]')
   console.log('')
   console.log('Options:')
@@ -24,9 +20,7 @@ if (
 export async function main() {
   clearTerminal()
 
-  process.argv = process.argv.filter((arg) => {
-    return !!arg.trim()
-  })
+  process.argv = process.argv.filter((arg) => !!arg.trim())
 
   if (!fs.existsSync('package.json')) {
     console.error('No package.json found in the current directory')
@@ -36,7 +30,9 @@ export async function main() {
   const pkg = JSON.parse(json)
   const scripts = (pkg.scripts || {}) as Record<string, string>
   const names = Object.keys(scripts) as unknown as (keyof typeof scripts)[]
-  const pkgManRun = pkg.yarn || pkg.packageManager?.includes('yarn') ? 'yarn' : 'npm run'
+  const knownPackageManagers = ['yarn', 'pnpm', 'npm']
+  const packageManager = knownPackageManagers.find((pm) => pkg.packageManager?.startsWith(`${pm}@`)) ?? 'npm'
+  const pkgManRun = packageManager === 'npm' ? 'npm run' : packageManager
   const hints = createHints(names, scripts)
   const filterMemoized = createFilterMemoized(names)
 
@@ -55,9 +51,7 @@ export async function main() {
           hint: hints.get(name) ?? '',
         }
         return Object.defineProperty(option, 'selected', {
-          get: () => {
-            return this.selectedValues.includes(name)
-          },
+          get: () => this.selectedValues.includes(name),
         })
       })
     },

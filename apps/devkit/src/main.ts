@@ -37,8 +37,8 @@ const cli = new Command('devkit')
   .setDescription(pkg.description)
 
   // config
-  .addCommand('config', (cmd) => {
-    return cmd
+  .addCommand('config', (cmd) =>
+    cmd
       .setDescription('Edit the config')
 
       .addOption('-f, --filepath', { description: 'Print the path the repo config file.' })
@@ -48,11 +48,11 @@ const cli = new Command('devkit')
       .addOptionHook('dirpath', configDirpathHook)
 
       .setAction(configAction)
-  })
+  )
 
   // dev
-  .addCommand('create-libs-workspace', (cmd) => {
-    return cmd
+  .addCommand('create-libs-workspace', (cmd) =>
+    cmd
       .setDescription('Create a new library in the libs folder.')
       .addArgument('<workspace>', { description: 'The name of the library to create.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
@@ -60,50 +60,50 @@ const cli = new Command('devkit')
       .addOption('-q, --quiet', { description: 'Omit output from package manager.' })
       .addOption('-s, --silent', { description: 'No output.' })
       .setAction(createLibsWorkspaceAction)
-  })
+  )
 
-  .addCommand('clear-node-modules', (cmd) => {
-    return cmd
+  .addCommand('clear-node-modules', (cmd) =>
+    cmd
       .setDescription('Completely removes and reinstalls all node_modules and lock files.')
       .setAction(clearNodeModulesAction)
-  })
+  )
 
   // build
-  .addCommand('build-readme', (cmd) => {
-    return cmd
+  .addCommand('build-readme', (cmd) =>
+    cmd
       .setGroup('Build Commands')
       .setDescription('Generate the root README.md from template.')
       .setAction(buildReadmeAction)
-  })
+  )
 
   // check
-  .addCommand('missing-tsdoc-files', (cmd) => {
-    return cmd
+  .addCommand('missing-tsdoc-files', (cmd) =>
+    cmd
       .setGroup('Check Commands')
       .setDescription('Validate TSDoc documentation for all library exports.')
       .setAction(missingTsdocFilesAction)
-  })
+  )
 
-  .addCommand('missing-coverage-files', (cmd) => {
-    return cmd
+  .addCommand('missing-coverage-files', (cmd) =>
+    cmd
       .setGroup('Check Commands')
       .setDescription('Show files with missing test coverage.')
       .addOption('-c, --check', { description: 'Exit with error code if files with missing coverage are found.' })
       .setAction(missingCoverageFilesAction)
-  })
+  )
 
   // fix
-  .addCommand('fix-missing-dependencies', (cmd) => {
-    return cmd
+  .addCommand('fix-missing-dependencies', (cmd) =>
+    cmd
       .setGroup('Fix Commands')
       .setDescription('Check for missing dependencies in workspaces and suggest commands to add them.')
       .addArgument('[wsPaths...]', { description: 'Workspace dirpaths' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
       .setAction(fixMissingDependencies)
-  })
-  .addCommand('fix-workspace-imports', (cmd) => {
-    return cmd
+  )
+  .addCommand('fix-workspace-imports', (cmd) =>
+    cmd
       .setGroup('Fix Commands')
       .setDescription('Fix incorrect workspace imports.')
 
@@ -120,10 +120,10 @@ const cli = new Command('devkit')
         defaultValue: ['imports'],
       })
       .setAction(fixWorkspaceImportsAction)
-  })
+  )
 
-  .addCommand('fix-vitest-imports', (cmd) => {
-    return cmd
+  .addCommand('fix-vitest-imports', (cmd) =>
+    cmd
       .setGroup('Fix Commands')
       .setDescription('Ensure all test files have necessary Vitest imports.')
       .addArgument('[glob]', {
@@ -131,113 +131,116 @@ const cli = new Command('devkit')
         defaultValue: '{libs,apps,packages}/*/src/**/*.test.{ts,tsx}',
       })
       .setAction(fixVitestImportsAction)
-  })
+  )
 
-  .addCommand('fix-index-ts', (cmd) => {
-    return cmd
+  .addCommand('fix-index-ts', (cmd) =>
+    cmd
       .setGroup('Fix Commands')
       .setDescription('Generate barrel export index.ts for a workspace.')
       .addArgument('[dirnames...]', { description: 'Workspace dirnames within libs/*', choices: libDirnames })
+      // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --ignore is now a validation error. Make it [value] or give it a default if it is optional.
       .addOption('-i, --ignore <dirnames...>', {
         description: 'Workspace dirnames to ignore (relative to repo root)',
       })
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
       .setAction(fixIndexTsAction)
-  })
+  )
 
-  .addCommand('fix-empty-files', (cmd) => {
-    return cmd
+  .addCommand('fix-empty-files', (cmd) =>
+    cmd
       .setGroup('Fix Commands')
       .setDescription('Remove empty files from all workspaces.')
       .setAction(fixEmptyFilesAction)
-  })
+  )
 
-  .addCommand('fix-dash-chars', (cmd) => {
-    return cmd
+  .addCommand('fix-dash-chars', (cmd) =>
+    cmd
       .setGroup('Fix Commands')
       .setDescription('Replace bad dash characters (em-dash) with regular dashes.')
       .setAction(fixDashCharsAction)
-  })
+  )
 
   // insights
-  .addCommand('list-import-statements', (cmd) => {
-    return cmd
+  .addCommand('list-import-statements', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List all import statements found in libs source files.')
       .setAction(listImportStatementsAction)
-  })
+  )
 
-  .addCommand('list-imported-files', (cmd) => {
-    return cmd
+  .addCommand('list-imported-files', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List the most imported files across the repo.')
       .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
       .setAction(listImportedFilesAction)
-  })
-  .addCommand('list-imports-recursively-for', (cmd) => {
-    return cmd
+  )
+  .addCommand('list-imports-recursively-for', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List imports recursively for specified entry points.')
       .addArgument('[entryPoints...]', { description: 'Entry points to analyze' })
       .setAction(listImportsRecursivelyForAction)
-  })
+  )
 
-  .addCommand('list-top-import-statements', (cmd) => {
-    return cmd
+  .addCommand('list-top-import-statements', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List the most used import statements across the repo.')
       .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
       .setAction(listTopImportStatementsAction)
-  })
+  )
 
-  .addCommand('list-imported-dependencies', (cmd) => {
-    return cmd
+  .addCommand('list-imported-dependencies', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List all imported internal and external dependencies for each workspace.')
       .setAction(listImportedDependenciesAction)
-  })
+  )
 
-  .addCommand('list-imported-node-dependencies', (cmd) => {
-    return cmd
+  .addCommand('list-imported-node-dependencies', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List all imported built-in node dependencies for each workspace.')
       .setAction(listImportedBuiltinNodeDependencies)
-  })
+  )
 
-  .addCommand('count-lines-of-code', (cmd) => {
-    return cmd
+  .addCommand('count-lines-of-code', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('Count lines of code in the repo.')
       .setAction(linesOfCodeAction)
-  })
+  )
 
-  .addCommand('list-lib-module-exports', (cmd) => {
-    return cmd
+  .addCommand('list-lib-module-exports', (cmd) =>
+    cmd
       .setGroup('Insight Commands')
       .setDescription('List all available modules and their exports from the libs directory.')
       .setAction(listLibModuleExportsAction)
-  })
+  )
 
-  .addCommand('wow', (cmd) => {
-    return cmd
+  .addCommand('wow', (cmd) =>
+    cmd
       .setDescription('Wow!')
-      .addCommand('such-command', (cmd) => {
-        return cmd
+      .addCommand('such-command', (cmd) =>
+        cmd
           .addArgument('<name>', { description: 'Your name' })
           .addArgument('[city]', { description: 'City name', choices: ['Herning', 'Ikast', 'Aarhus'] })
+          // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --age is now a validation error. Make it [value] or give it a default if it is optional.
           .addOption('-a, --age <int>', { description: 'The persons age' })
+          // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --friends is now a validation error. Make it [value] or give it a default if it is optional.
           .addOption('-f, --friends <names...>', { description: 'Names of friends' })
           .setDescription('Such command!')
           .setAction((arg1, arg, opts) => {
             console.log('Wow such command!', { arg1, arg2: arg, opts })
           })
-      })
-      .addCommand('many-commands', (cmd) => {
-        return cmd.setDescription('Many commands!').setAction(() => {
+      )
+      .addCommand('many-commands', (cmd) =>
+        cmd.setDescription('Many commands!').setAction(() => {
           console.log('Wow many commands!')
         })
-      })
-  })
+      )
+  )
 
 async function main() {
   if (process.argv.length === 2) {

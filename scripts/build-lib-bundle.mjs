@@ -1,6 +1,7 @@
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
+import { builtinModules } from 'node:module'
 import upath from 'upath'
 
 // const repoRootDirpath = (() => {
@@ -101,18 +102,12 @@ async function build() {
         // ...pkg.devDependencies,
       })
     )
-  ).filter((name) => {
-    return !name.startsWith('@types/') && !name.startsWith('@mono/') && !name.startsWith('type-fest')
-  })
+  ).filter((name) => !name.startsWith('@types/') && !name.startsWith('@mono/') && !name.startsWith('type-fest'))
 
   const externalArgs = externalDeps
-    .flatMap((name) => {
-      return [name, `${name}/*`]
-    })
+    .flatMap((name) => [name, `${name}/*`])
     .flat()
-    .map((name) => {
-      return `--external=${name}`
-    })
+    .map((name) => `--external=${name}`)
     .join(' ')
 
   cp.execSync(`yarn tsup --dts-resolve --config tsup.config.mjs ${externalArgs}`, {
@@ -128,21 +123,15 @@ async function build() {
   const dependencies = {
     ...Object.fromEntries(
       externalDeps
-        .filter((dep) => {
-          return !dep.startsWith('@mono/')
-        })
-        .filter((dep) => {
-          return new RegExp(` from ["']${dep}(["']|[/][^"']+["'])`).test(outCode)
-        })
-        .map((dep) => {
-          return [
-            dep,
-            pkg.dependencies?.[dep] ||
-              // || pkg.devDependencies?.[name]
-              rootPkg.dependencies?.[dep],
-            // || rootPkg.devDependencies?.[name]
-          ]
-        })
+        .filter((dep) => !dep.startsWith('@mono/'))
+        .filter((dep) => new RegExp(` from ["']${dep}(["']|[/][^"']+["'])`).test(outCode))
+        .map((dep) => [
+          dep,
+          pkg.dependencies?.[dep] ||
+            // || pkg.devDependencies?.[name]
+            rootPkg.dependencies?.[dep],
+          // || rootPkg.devDependencies?.[name]
+        ])
     ),
 
     ...pkg.dependencies,
@@ -152,6 +141,38 @@ async function build() {
     if (dep.startsWith('@mono/')) {
       delete dependencies[dep]
     }
+  }
+
+  // Every package the built files import by name is a dependency of the published package. A workspace library that
+  // is bundled in (@mono/*) brings its own imports along, and those are in its package.json, not in this one's: they
+  // were left out before (@bemoje/cli 4.0.1 imported humanize-duration and memoizee and listed neither, so a fresh
+  // install did not load). What no package.json of the workspace gives a version for stops the build.
+  const workspaceVersions = {}
+  for (const lib of await fs.readdir(upath.joinSafe(rootDirpath, 'libs'))) {
+    const libPkgPath = upath.joinSafe(rootDirpath, 'libs', lib, 'package.json')
+    if (await fs.pathExists(libPkgPath)) {
+      Object.assign(workspaceVersions, (await fs.readJson(libPkgPath)).dependencies)
+    }
+  }
+  const versions = { ...workspaceVersions, ...rootPkg.dependencies, ...pkg.dependencies }
+  const unlisted = []
+  for (const name of await importedPackages(['index.js', 'index.cjs', 'index.d.ts', 'index.d.cts'])) {
+    if (dependencies[name]) {
+      continue
+    }
+    if (name.startsWith('@mono/') || !versions[name]) {
+      unlisted.push(name)
+    } else {
+      dependencies[name] = versions[name]
+    }
+  }
+  if (unlisted.length) {
+    console.error(
+      colors.red(
+        `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not a dependency in any package.json of the workspace: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of the library that imports ${unlisted.length > 1 ? 'them' : 'it'}.`
+      )
+    )
+    process.exit(1)
   }
 
   const ALL_DEPS = {
@@ -199,12 +220,40 @@ async function build() {
     upath.joinSafe(distDir, 'README.md'),
     (await fs.readFile(upath.joinSafe(wsDirpath, 'README.md'), 'utf8')) //
 
-      .replaceAll(/\[(\*\*.+\*\*)\]\((.+)\)/g, (_, name) => {
-        return name
-      }) //
+      .replaceAll(/\[(\*\*.+\*\*)\]\((.+)\)/g, (_, name) => name) //
   )
 
   console.log(colors.green('✓ Build files created'))
+}
+
+/**
+ * The names of the packages that the built files of dist/lib import: every `from '...'`, `import('...')` and
+ * `require('...')` that is not a relative path and not one of node's own modules, cut down to the package's name.
+ */
+async function importedPackages(files) {
+  const names = new Set()
+  for (const file of files) {
+    const filepath = upath.joinSafe(distDir, 'lib', file)
+    if (!(await fs.pathExists(filepath))) {
+      continue
+    }
+    // Without comments: a bundled declaration file carries its packages' doc comments, whose examples import by name
+    // (type-fest's do), and those are not imports of the built file
+    const code = (await fs.readFile(filepath, 'utf8'))
+      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
+      .replaceAll(/^\s*\/\/.*$/gm, '')
+    for (const match of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"'\n]+)["']/g)) {
+      const specifier = match[1]
+      if (specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('node:')) {
+        continue
+      }
+      const name = specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0]
+      if (!builtinModules.includes(name)) {
+        names.add(name)
+      }
+    }
+  }
+  return [...names].sort()
 }
 
 /**

@@ -30,13 +30,9 @@ export class Help implements IHelp {
    */
   @lazyProp
   visibleCommands(): ICommand[] {
-    const res = Object.values(this.cmd.commands).filter((c) => {
-      return !c.hidden
-    })
+    const res = Object.values(this.cmd.commands).filter((c) => !c.hidden)
     if (this.sortSubcommands) {
-      res.sort((a: ICommand, b: ICommand) => {
-        return a.name.localeCompare(b.name)
-      })
+      res.sort((a: ICommand, b: ICommand) => a.name.localeCompare(b.name))
     }
     return res
   }
@@ -45,10 +41,10 @@ export class Help implements IHelp {
    * Compare options for sort.
    */
   compareOptions(a: Option, b: Option): number {
-    const getSortKey = (option: Option): string => {
+    const getSortKey = (option: Option): string =>
       // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
-      return option.short ? option.short.replace(/^-/, '') : option.long!.replace(/^--/, '')
-    }
+      option.short ? option.short.replace(/^-/, '') : option.long!.replace(/^--/, '')
+
     return getSortKey(a).localeCompare(getSortKey(b))
   }
 
@@ -57,9 +53,7 @@ export class Help implements IHelp {
    */
   @lazyProp
   visibleOptions(): Option[] {
-    const res = this.cmd.options.filter((option: Option) => {
-      return !option.hidden
-    })
+    const res = this.cmd.options.filter((option: Option) => !option.hidden)
     if (this.sortOptions) {
       res.sort(this.compareOptions)
     }
@@ -78,11 +72,7 @@ export class Help implements IHelp {
    * Get the command term to show in the list of subcommands.
    */
   subcommandTerm(sub: ICommand): string {
-    const args = sub.arguments
-      .map((arg) => {
-        return arg.usage
-      })
-      .join(' ')
+    const args = sub.arguments.map((arg) => arg.usage).join(' ')
     return (
       (sub.aliases[0] ? `${sub.aliases[0].padEnd(this.longestSubcommandAliasLength(), ' ')} | ` : '') +
       sub.name +
@@ -110,12 +100,7 @@ export class Help implements IHelp {
    */
   @lazyProp
   longestSubcommandAliasLength(): number {
-    return Math.max(
-      0,
-      ...this.visibleCommands().map((c) => {
-        return c.aliases[0]?.length || 0
-      })
-    )
+    return Math.max(0, ...this.visibleCommands().map((c) => c.aliases[0]?.length || 0))
   }
 
   /**
@@ -123,9 +108,11 @@ export class Help implements IHelp {
    */
   @lazyProp
   longestSubcommandTermLength(): number {
-    return this.visibleCommands().reduce((max: number, command) => {
-      return Math.max(max, this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(command))))
-    }, 0)
+    return this.visibleCommands().reduce(
+      (max: number, command) =>
+        Math.max(max, this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(command)))),
+      0
+    )
   }
 
   /**
@@ -133,9 +120,10 @@ export class Help implements IHelp {
    */
   @lazyProp
   longestOptionTermLength(): number {
-    return this.visibleOptions().reduce((max: number, option) => {
-      return Math.max(max, this.displayWidth(this.styleOptionTerm(this.optionTerm(option))))
-    }, 0)
+    return this.visibleOptions().reduce(
+      (max: number, option) => Math.max(max, this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))),
+      0
+    )
   }
 
   /**
@@ -143,9 +131,11 @@ export class Help implements IHelp {
    */
   @lazyProp
   longestArgumentTermLength(): number {
-    return this.visibleArguments().reduce((max: number, argument) => {
-      return Math.max(max, this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument))))
-    }, 0)
+    return this.visibleArguments().reduce(
+      (max: number, argument) =>
+        Math.max(max, this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument)))),
+      0
+    )
   }
 
   /**
@@ -161,15 +151,15 @@ export class Help implements IHelp {
     return `${path + this.cmd.name} ${[
       ...(Object.keys(this.cmd.commands).length ? [this.usageDisplaySubcommandAs] : []),
       ...(this.cmd.options.length ? [this.usageDisplayOptionsAs] : []),
-      ...this.cmd.arguments.map((arg) => {
-        return arg.required
+      ...this.cmd.arguments.map((arg) =>
+        arg.required
           ? arg.variadic
             ? `<${arg.name}...>`
             : `<${arg.name}>`
           : arg.variadic
             ? `[${arg.name}...]`
             : `[${arg.name}]`
-      }),
+      ),
     ].join(' ')}`.trim()
   }
 
@@ -555,27 +545,29 @@ export class Help implements IHelp {
     }
 
     // Arguments
-    const argumentList = this.visibleArguments().map((argument: Argument) => {
-      return this.formatItem(
+    const argumentList = this.visibleArguments().map((argument: Argument) =>
+      this.formatItem(
         this.styleArgumentTerm(this.argumentTerm(argument)),
         this.padWidth(),
         this.styleArgumentDescription(this.argumentDescription(argument))
       )
-    })
+    )
     output = output.concat(this.formatItemList('Arguments:', argumentList))
 
     // Options
-    const optionGroups = this.groupItems(this.cmd.options, this.visibleOptions(), (option: Option) => {
-      return option.group ?? 'Options:'
-    })
+    const optionGroups = this.groupItems(
+      this.cmd.options,
+      this.visibleOptions(),
+      (option: Option) => option.group ?? 'Options:'
+    )
     optionGroups.forEach((options, group) => {
-      const optionList = options.map((option: Option) => {
-        return this.formatItem(
+      const optionList = options.map((option: Option) =>
+        this.formatItem(
           this.styleOptionTerm(this.optionTerm(option)),
           this.padWidth(),
           this.styleOptionDescription(this.optionDescription(option))
         )
-      })
+      )
       output = output.concat(this.formatItemList(group, optionList))
     })
 
@@ -584,18 +576,16 @@ export class Help implements IHelp {
       Object.values(this.cmd.commands),
       this.visibleCommands(),
 
-      (sub: ICommand) => {
-        return sub.group || 'Commands:'
-      }
+      (sub: ICommand) => sub.group || 'Commands:'
     )
     commandGroups.forEach((commands, group) => {
-      const commandList = commands.map((sub: ICommand) => {
-        return this.formatItem(
+      const commandList = commands.map((sub: ICommand) =>
+        this.formatItem(
           this.styleSubcommandTerm(this.subcommandTerm(sub)),
           this.padWidth(),
           this.styleSubcommandDescription(this.subcommandDescription(sub))
         )
-      })
+      )
       output = output.concat(this.formatItemList(group, commandList))
     })
 

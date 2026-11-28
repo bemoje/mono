@@ -1,7 +1,9 @@
+import { AST_NODE_TYPES } from '@typescript-eslint/utils'
+import type { TSESTree } from '@typescript-eslint/utils'
 import { createRule } from '../lib/createRule'
 
 /**
- * Enforce no blank lines between block comments and the next declaration.
+ * Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
  */
 export const splitImports = createRule({
   name: 'split-imports',
@@ -19,44 +21,44 @@ export const splitImports = createRule({
         if (node.specifiers.length > 1) {
           const sourceCode = context.sourceCode
 
-          const insideBraces =
-            sourceCode
-              .getText(node)
-              .match(/{([^{}]+)}/)?.[1]
-              ?.split(',')
-              .map((s) => {
-                return s.trim()
-              })
-              .filter((s) => {
-                return !!s
-              }) ?? []
+          // What follows the imported names, as written: the module path in its own quotes, import attributes
+          // (`with { type: 'json' }`) and the semicolon, if the declaration has them.
+          const fromModule = sourceCode.getText(node).slice(node.source.range[0] - node.range[0])
 
-          const maybeWrapInBraces = (code: string) => {
-            return insideBraces.includes(code) ? `{ ${code} }` : code
+          // What kind of import a specifier is comes from the syntax tree, never from its text: a name inside the
+          // braces keeps its braces whether or not it carries the `type` keyword.
+          const importClause = (specifier: TSESTree.ImportClause) => {
+            const local = specifier.local.name
+
+            if (specifier.type === AST_NODE_TYPES.ImportDefaultSpecifier) {
+              return local
+            }
+
+            if (specifier.type === AST_NODE_TYPES.ImportNamespaceSpecifier) {
+              return `* as ${local}`
+            }
+
+            const imported = sourceCode.getText(specifier.imported)
+
+            return imported === local ? `{ ${local} }` : `{ ${imported} as ${local} }`
           }
 
-          const isType = (code: string) => {
-            return node.importKind === 'type' || code.startsWith('type ')
-          }
+          const isTypeImport = (specifier: TSESTree.ImportClause) =>
+            node.importKind === 'type' ||
+            (specifier.type === AST_NODE_TYPES.ImportSpecifier && specifier.importKind === 'type')
 
-          const stripTypeKeyword = (code: string) => {
-            return code.replace(/\btype\s+\b/, '').trim()
-          }
+          const importStrings = node.specifiers.map((specifier) =>
+            [isTypeImport(specifier) ? 'import type' : 'import', importClause(specifier), 'from', fromModule].join(
+              ' '
+            )
+          )
 
-          const importStrings = node.specifiers.map((specifier) => {
-            const code = sourceCode.getText(specifier).trim()
-
-            return [
-              isType(code) ? 'import type' : 'import',
-              maybeWrapInBraces(stripTypeKeyword(code)),
-              `from "${node.source.value}";`,
-            ].join(' ')
-          })
+          // A comment inside the declaration would be lost by the rewrite, so such a declaration is reported and
+          // left for a person to split.
+          const hasCommentInside = sourceCode.getCommentsInside(node).length > 0
 
           context.report({
-            fix: (fixer) => {
-              return fixer.replaceText(node, importStrings.join('\n'))
-            },
+            fix: hasCommentInside ? null : (fixer) => fixer.replaceText(node, importStrings.join('\n')),
             messageId: 'split-import',
             node,
           })

@@ -22,7 +22,7 @@ export function eslintPluginBemoje() {
         return { plugins, rules }
       },
     },
-    meta: { name: 'eslint-plugin-bemoje', version: '1.2.0' },
+    meta: { name: 'eslint-plugin-bemoje', version: '2.1.0' },
     rules,
   }
 }

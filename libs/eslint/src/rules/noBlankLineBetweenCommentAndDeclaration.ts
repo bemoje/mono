@@ -33,8 +33,14 @@ export const noBlankLineBetweenCommentAndDeclaration = createRule({
           }
 
           // skip if comment is last thing in file
-          const nextToken = context.sourceCode.getTokenAfter(comment)
+          const nextToken = context.sourceCode.getTokenAfter(comment, { includeComments: true })
           if (!nextToken) {
+            return
+          }
+
+          // Only the comment right before the code is judged. A comment followed by another comment of any kind (a
+          // file header before a doc comment, a license before a note) is not the comment of a declaration.
+          if (nextToken.type === AST_TOKEN_TYPES.Block || nextToken.type === AST_TOKEN_TYPES.Line) {
             return
           }
 
@@ -45,22 +51,17 @@ export const noBlankLineBetweenCommentAndDeclaration = createRule({
             return
           }
 
-          // ignore if there is a line comment between the block comment and the next token
-          const lineBeforeNextToken = context.sourceCode.lines[nextToken.loc.start.line - 1 - 1]
-          const hasLineCommentBetween = lineBeforeNextToken.trim().startsWith('//')
-          if (hasLineCommentBetween) {
-            return
-          }
-
           return context.report({
-            node: program,
+            // Where the gap is: from the end of the comment to the start of the code after it
+            loc: { start: comment.loc.end, end: nextToken.loc.start },
             messageId: 'no-blank-line-between-comment-and-declaration',
             fix(fixer) {
-              const start = comment.range[0]
-              const end = nextToken.range[1]
-              const rangeCode = context.sourceCode.text.slice(start, end)
-              const rangeCodeFixed = rangeCode.replaceAll(/\*\/\n\n+/gi, '*/\n')
-              return fixer.replaceTextRange([start, end], rangeCodeFixed)
+              // Between the comment and the code there is only whitespace: it becomes one line break, of the kind the
+              // file uses, and the indentation the code's line had.
+              const gap = context.sourceCode.text.slice(comment.range[1], nextToken.range[0])
+              const lineBreak = gap.includes('\r\n') ? '\r\n' : '\n'
+              const indentation = gap.slice(gap.lastIndexOf('\n') + 1)
+              return fixer.replaceTextRange([comment.range[1], nextToken.range[0]], lineBreak + indentation)
             },
           })
         })

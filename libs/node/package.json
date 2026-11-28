@@ -45,6 +45,7 @@
     "./createLogger": "./src/createLogger.ts",
     "./execOutput": "./src/execOutput.ts",
     "./execute": "./src/execute.ts",
+    "./initColorSettings": "./src/initColorSettings.ts",
     "./formatTableForTerminal": "./src/formatTableForTerminal.ts",
     "./getCurrentMemoryUsage": "./src/getCurrentMemoryUsage.ts",
     "./isTerminalColorSupported": "./src/isTerminalColorSupported.ts",
