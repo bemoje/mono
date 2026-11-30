@@ -22,7 +22,7 @@
     "check:missingTsdocFiles": "yarn dk missing-tsdoc-files",
     "build:all": "yarn build:libs && yarn build:apps",
     "build:libs": "yarn wsp 'libs/*' run build",
-    "build:apps": "yarn ws pkg-runner run build && yarn ws devkit run build",
+    "build:apps": "yarn wsp 'apps/{pkg-runner,devkit}' run build",
     "insight": "yarn run-s -n \"insight:*\"",
     "readme": "yarn dk build-readme",
     "lint": "eslint --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content",

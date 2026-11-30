@@ -56,6 +56,13 @@ describe(`${Command.name} action result`, () => {
     expect(await parsed.execute()).toBe('a b c+d 3 true')
   })
 
+  it('should give the action a logger, in what it is given after the options', async () => {
+    const cmd = new Command('tool').setAction((_opts, ctx) => ctx.logger)
+    const logger = await cmd.parseArgv([]).execute()
+    expect(logger?.log).toBeTypeOf('function')
+    expect(logger?.error).toBeTypeOf('function')
+  })
+
   it('should give undefined when the command has no action', async () => {
     const execute = new Command('bare').parseArgv([]).execute
     expectTypeOf(execute).returns.toEqualTypeOf<Promise<unknown>>()

@@ -1,5 +1,12 @@
 # linkedin-resume
 
+## 1.1.1
+
+### Patch Changes
+
+- Rebuilt with the current versions of the libraries that are bundled into it.
+- Build pipeline performance
+
 ## 1.1.0
 
 ### Minor Changes

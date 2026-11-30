@@ -27,6 +27,14 @@ describe(rexec.name, () => {
     expect(res).toHaveLength(2)
   })
 
+  it('should give the line and the column within that line for a match after the first line', () => {
+    const res = rexec(/b/g, 'a\nxb\n\nb')
+    expect(res.map((r) => r.location)).toEqual([
+      [2, 1],
+      [4, 0],
+    ])
+  })
+
   it('should correctly handle regex with groups', () => {
     const res = rexec(/a(b)c/g, 'abc')
     expect(res[0]).toEqual({ index: 0, lastIndex: 3, location: [1, 0], groups: {}, match: 'abc' })

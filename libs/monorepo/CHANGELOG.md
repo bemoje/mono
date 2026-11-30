@@ -1,5 +1,11 @@
 # @mono/monorepo
 
+## 3.0.1
+
+### Patch Changes
+
+- Build pipeline performance
+
 ## 3.0.0
 
 ### Major Changes

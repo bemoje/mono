@@ -128,6 +128,19 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
       ].join('\n'),
     },
     {
+      name: 'a block comment that is not the file header, a blank line, then a line comment before the code',
+      code: [
+        `export const before = 0`,
+        ``,
+        `/*`,
+        ` * A note about this part of the file.`,
+        ` */`,
+        ``,
+        `// A note of its own`,
+        `export const thing = 4`,
+      ].join('\n'),
+    },
+    {
       name: 'a file header, a blank line, then the code: the header is about the file and keeps its blank line',
       code: [`/**`, ` * What this file is for.`, ` */`, ``, `export const thing = 4`].join('\n'),
     },

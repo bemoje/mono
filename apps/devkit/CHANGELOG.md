@@ -1,5 +1,11 @@
 # devkit
 
+## 5.1.2
+
+### Patch Changes
+
+- Build pipeline performance
+
 ## 5.1.1
 
 ### Patch Changes

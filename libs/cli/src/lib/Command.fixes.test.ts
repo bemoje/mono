@@ -48,6 +48,12 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.opts).toEqual({ optionalArg: '3', force: true })
     })
 
+    it('should take a value written right after a short flag, -s3, like -s 3', () => {
+      const result = wowCool().parseArgv(['a', 'b', '-o3'])
+      expect(result.errors).toBeUndefined()
+      expect(result.opts).toEqual({ optionalArg: '3' })
+    })
+
     it('should check choices of a value given with =', () => {
       const cmd = new Command('x').addOption('-m, --run-mode <m>', { choices: ['a', 'b'], defaultValue: 'a' })
       expect(cmd.parseArgv(['--run-mode=b']).opts.runMode).toBe('b')
@@ -274,12 +280,26 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.errors).toBeUndefined()
       expect(result.opts.exclude).toEqual([])
     })
+
+    it('should do the same when the option is given by its long name', () => {
+      const cmd = new Command('x').addOption('-e, --exclude [globs...]', { defaultValue: ['node_modules'] })
+      const result = cmd.parseArgv(['--exclude'])
+      expect(result.errors).toBeUndefined()
+      expect(result.opts.exclude).toEqual([])
+    })
   })
 
   describe('words after --', () => {
     it('should not rename an option-like word after -- to its camelCase name', () => {
       const result = wowCool().parseArgv(['a', 'b', '-o', '1', '--', '--optional-arg', '--no-optional-arg'])
       expect(result.args).toEqual(['a', 'b', ['--optional-arg', '--no-optional-arg']])
+    })
+
+    it('should not take a word after -- for the name of a subcommand', () => {
+      const root = new Command('x')
+      const build = root.command('build')
+      expect(root.parseArgv(['build']).cmd).toBe(build)
+      expect(root.parseArgv(['--', 'build']).cmd).toBe(root)
     })
   })
 
