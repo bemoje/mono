@@ -137,9 +137,13 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Fix Commands')
       .setDescription('Generate barrel export index.ts for a workspace.')
-      .addArgument('[dirnames...]', { description: 'Workspace dirnames within libs/*', choices: libDirnames })
+      .addArgument('[dirnames...]', {
+        description: 'Workspace dirnames within libs/*',
+        choices: libDirnames,
+        defaultValue: libDirnames,
+      })
       // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --ignore is now a validation error. Make it [value] or give it a default if it is optional.
-      .addOption('-i, --ignore <dirnames...>', {
+      .addOption('-i, --ignore [dirnames...]', {
         description: 'Workspace dirnames to ignore (relative to repo root)',
       })
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
