@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -euo pipefail
+
 yarn fix:fixEmptyFiles
 yarn fix:fixDashChars
 yarn fix:fixIndexTs
