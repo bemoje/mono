@@ -1,4 +1,5 @@
-import 'dotenv/config'
+// Run with: yarn ts scripts/SMS.ts <recipient> <lines...>. yarn ts reads .env (node --env-file-if-exists), which is where
+// BREVO_API_KEY and BREVO_CONTACTS come from.
 import { setTimeout } from 'timers/promises'
 
 void (async () => {

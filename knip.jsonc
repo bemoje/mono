@@ -5,13 +5,13 @@
   // exported so that a caller can name it. Functions and constants get no such pass.
   "ignoreExportsUsedInFile": { "interface": true, "type": true },
 
-  // The root's vitest config picks up playground's test files although the workspace itself is ignored below.
-  "ignore": ["apps/playground/src/**/*"],
+  // Dependencies that are used in a way knip cannot see. Nothing else belongs here: an entry hides a dependency that
+  // nothing uses.
   "ignoreDependencies": [
-    "tsconfig-paths", //
+    // tsup loads it by itself, when the tsconfig has emitDecoratorMetadata, to write that metadata.
     "@swc/core",
-    "@mono/*",
-    "@types/*"
+    // eslint.config.mjs loads the plugin from its source through jiti, by a name in a string.
+    "@mono/eslint"
   ],
 
   "ignoreWorkspaces": ["apps/playground"],

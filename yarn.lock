@@ -2491,15 +2491,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/dotenv@npm:^8.2.3":
-  version: 8.2.3
-  resolution: "@types/dotenv@npm:8.2.3"
-  dependencies:
-    dotenv: "npm:*"
-  checksum: 10c0/af9178da617959cddc8259aaa3f16c474523ead469f4a03490de2f2d1cafc8615c5d0d1ed3fad837096218126421c38cd46b4065548bb5aee3cc002c518b69f7
-  languageName: node
-  linkType: hard
-
 "@types/eslint@npm:^7.2.13":
   version: 7.29.0
   resolution: "@types/eslint@npm:7.29.0"
@@ -3648,7 +3639,6 @@ __metadata:
     prompts: "npm:^2.4.2"
     string-argv: "npm:^0.4.0"
     strip-comments: "npm:^2.0.1"
-    tsconfig-paths: "npm:^4.2.0"
     typescript: "npm:^6.0.3"
     upath: "npm:^3.0.8"
   languageName: unknown
@@ -3674,15 +3664,6 @@ __metadata:
   dependencies:
     path-type: "npm:^4.0.0"
   checksum: 10c0/dcac00920a4d503e38bb64001acb19df4efc14536ada475725e12f52c16777afdee4db827f55f13a908ee7efc0cb282e2e3dbaeeb98c0993dd93d1802d3bf00c
-  languageName: node
-  linkType: hard
-
-"dotenv@npm:*, dotenv@npm:^18.0.10":
-  version: 18.0.10
-  resolution: "dotenv@npm:18.0.10"
-  bin:
-    dotenv: dist/cli.cjs
-  checksum: 10c0/f07945aeb35f78fe54495025fb10c155cbefa15bdd04a4063aba8519d2756c647ce43f3e0cacbab1e5a7200376f740cbe3e4e7432571ecf4d99eeade7c1dd3a7
   languageName: node
   linkType: hard
 
@@ -5912,10 +5893,8 @@ __metadata:
     "@mono/monorepo": "workspace:^"
     "@sngn/eslint-plugin-split-and-sort-imports": "npm:^0.4.3"
     "@swc/core": "npm:^1.16.22"
-    "@types/dotenv": "npm:^8.2.3"
     "@types/node": "npm:^24.19.4"
     "@vitest/coverage-v8": "npm:^5.1.2"
-    dotenv: "npm:^18.0.10"
     eslint: "npm:^10.16.0"
     eslint-config-prettier: "npm:^10.1.9"
     eslint-plugin-unicorn: "npm:^80.0.0"
@@ -5927,7 +5906,6 @@ __metadata:
     knip: "npm:^6.49.0"
     npm-run-all2: "npm:^9.1.0"
     prettier: "npm:^3.10.1"
-    tsconfig-paths: "npm:^4.2.0"
     tsx: "npm:^4.23.15"
     typescript: "npm:^6.0.3"
     typescript-eslint: "npm:^8.74.0"
@@ -7659,7 +7637,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tsconfig-paths@npm:^4.1.2, tsconfig-paths@npm:^4.2.0":
+"tsconfig-paths@npm:^4.1.2":
   version: 4.2.0
   resolution: "tsconfig-paths@npm:4.2.0"
   dependencies:
