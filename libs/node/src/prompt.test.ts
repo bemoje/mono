@@ -32,9 +32,10 @@ describe(prompt.name, () => {
 
   it('examples', async () => {
     expect(() => {
-      // Basic prompt without callback
+      // Basic prompt without callback. The answer is one that the validation below accepts: a prompt whose answer is
+      // refused every time asks again without end
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {
-        callback('user input')
+        callback('42')
       })
 
       const result = prompt('What is your name?')

@@ -47,11 +47,11 @@ export function tsExtractImports(code: string): TsExtractImportsResult[] {
 }
 
 function replaceImportStatementsInsideLiteralStrings(code: string) {
-  return code.replaceAll(/(["'`])(.*?)\1/gs, (match) => match.replaceAll(/\nimport /gs, '\nIMPORT '))
+  return code.replaceAll(/(["'`])(.*?)\1/gs, (match) => match.replaceAll('\nimport ', '\nIMPORT '))
 }
 
 function replaceImportStatementsInsideBlockComments(code: string) {
-  return code.replaceAll(/\/\*(.*?)\*\//gs, (match) => match.replaceAll(/\nimport /gs, '\nIMPORT '))
+  return code.replaceAll(/\/\*(.*?)\*\//gs, (match) => match.replaceAll('\nimport ', '\nIMPORT '))
 }
 
 /**

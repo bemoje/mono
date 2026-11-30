@@ -70,11 +70,8 @@ export async function fixMissingDependencies(
 
       for (const dep of Object.keys(external)) {
         if (!pkg.dependencies?.[dep] && !pkg.devDependencies?.[dep]) {
-          if (dep.startsWith('@types/') || dep === 'type-fest') {
-            addCommand(`yarn workspace ${pkg.name} add ${dep}@${external[dep]} -D`)
-          } else {
-            addCommand(`yarn workspace ${pkg.name} add ${dep}@${external[dep]}`)
-          }
+          const isTypesOnly = dep.startsWith('@types/') || dep === 'type-fest'
+          addCommand(`yarn workspace ${pkg.name} add ${dep}@${external[dep]}${isTypesOnly ? ' -D' : ''}`)
           staged.add(`git add ${dir}/${ws}/package.json`)
         }
       }

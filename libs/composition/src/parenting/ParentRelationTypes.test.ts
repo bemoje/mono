@@ -26,6 +26,15 @@ class IsolatedClass {
   static name = 'IsolatedClass'
 }
 
+// Two different classes that share one name
+class SameNameA {
+  static name = 'SameName'
+}
+
+class SameNameB {
+  static name = 'SameName'
+}
+
 // Mock console.log for testing print functionality
 const mockConsoleLog = vi.spyOn(console, 'log').mockImplementation(() => {})
 
@@ -179,6 +188,30 @@ describe(ParentRelationTypes.name, () => {
       expect(parentStats.TestChild.TestParent).toBe(1)
       expect(parentStats.TestGrandChild.TestChild).toBe(1)
       expect(parentStats.TestGrandChild.TestParent).toBe(1)
+    })
+
+    it('should keep the first count in child types stats when two child classes share a name', () => {
+      new ParentRelationTypes(SameNameA as any).registerParent(TestParent as FunctionPrototype)
+      new ParentRelationTypes(SameNameA as any).registerParent(TestParent as FunctionPrototype)
+      new ParentRelationTypes(SameNameB as any).registerParent(TestParent as FunctionPrototype)
+
+      const childStats = ParentRelationTypes.getAllChildTypesStats()
+
+      // SameNameA (registered twice) and SameNameB (once) are one key: the count of the first is kept
+      expect(childStats.TestParent.SameName).toBe(2)
+      expect(Object.keys(childStats.TestParent)).toEqual(['TestChild', 'TestGrandChild', 'SameName'])
+    })
+
+    it('should keep the first count in parent types stats when two parent classes share a name', () => {
+      childRelation.registerParent(SameNameA as FunctionPrototype)
+      childRelation.registerParent(SameNameA as FunctionPrototype)
+      childRelation.registerParent(SameNameB as FunctionPrototype)
+
+      const parentStats = ParentRelationTypes.getAllParentTypesStats()
+
+      // SameNameA (registered twice) and SameNameB (once) are one key: the count of the first is kept
+      expect(parentStats.TestChild.SameName).toBe(2)
+      expect(Object.keys(parentStats.TestChild)).toEqual(['TestParent', 'SameName'])
     })
 
     it('should return comprehensive stats', () => {

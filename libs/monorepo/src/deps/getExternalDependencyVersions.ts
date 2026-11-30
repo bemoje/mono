@@ -27,9 +27,9 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
 
     const typesName = `@types/${name.replace(/^@/, '').replace('/', '__')}`
     const typesPkg =
-      !name.startsWith('@types/') && !hasOwnTypes(packageDir, pkg)
-        ? readPackageJson(upath.join(root, NODE_MODULES, typesName))
-        : undefined
+      name.startsWith('@types/') || hasOwnTypes(packageDir, pkg)
+        ? undefined
+        : readPackageJson(upath.join(root, NODE_MODULES, typesName))
     if (typesPkg) {
       versions[typesName] = toCaretRange(typesPkg.version)
     }

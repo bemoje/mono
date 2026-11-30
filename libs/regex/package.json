@@ -1,7 +1,7 @@
 {
   "name": "@mono/regex",
   "version": "3.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,

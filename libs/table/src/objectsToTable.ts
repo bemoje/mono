@@ -23,11 +23,7 @@ export function objectsToTable<T extends object>(objects: T[], keys?: string[]) 
     const row: V[] = []
     for (const key of keys) {
       const value = object[key as K]
-      if (value == null) {
-        row.push('')
-      } else {
-        row.push(value)
-      }
+      row.push(value ?? '')
     }
     rows.push(row)
   }

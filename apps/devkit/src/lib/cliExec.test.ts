@@ -1,12 +1,16 @@
 import { beforeEach } from 'vitest'
 import { cliExec } from './cliExec'
 import { describe } from 'vitest'
-import { execaCommand } from 'execa'
+import { execa } from 'execa'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('execa', () => ({ execaCommand: vi.fn() }))
+// parseCommandString stays the real one: it is what splits the command into the file and its arguments
+vi.mock('execa', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('execa')>()),
+  execa: vi.fn(),
+}))
 
 describe(cliExec.name, () => {
   const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -16,11 +20,12 @@ describe(cliExec.name, () => {
     vi.clearAllMocks()
   })
 
-  const lastOptions = () => vi.mocked(execaCommand).mock.calls.at(-1)?.[1]
+  // The mock is typed by the last overload of execa (file, options); cliExec calls (file, arguments, options)
+  const lastOptions = () => (vi.mocked(execa).mock.calls.at(-1) as unknown[] | undefined)?.[2]
 
   it('should run the command and show its output by default', async () => {
     await cliExec('echo hello')
-    expect(execaCommand).toHaveBeenCalledExactlyOnceWith('echo hello', {
+    expect(execa).toHaveBeenCalledExactlyOnceWith('echo', ['hello'], {
       env: { FORCE_COLOR: 'true' },
       preferLocal: true,
       stdin: 'inherit',
@@ -52,20 +57,20 @@ describe(cliExec.name, () => {
   })
 
   it('should reject if the command fails', async () => {
-    vi.mocked(execaCommand).mockRejectedValueOnce(new Error('Command failed'))
+    vi.mocked(execa).mockRejectedValueOnce(new Error('Command failed'))
     await expect(cliExec('nope')).rejects.toThrow('Command failed')
   })
 
   it('should skip execution and log when dryRun is true', async () => {
     await cliExec('echo hello', { dryRun: true })
-    expect(execaCommand).not.toHaveBeenCalled()
+    expect(execa).not.toHaveBeenCalled()
     expect(logSpy).toHaveBeenCalledExactlyOnceWith('dryRun. Command skipped: echo hello')
   })
 
   it('should skip execution and suppress the log when dryRun and quiet or silent', async () => {
     await cliExec('echo hello', { dryRun: true, quiet: true })
     await cliExec('echo hello', { dryRun: true, silent: true })
-    expect(execaCommand).not.toHaveBeenCalled()
+    expect(execa).not.toHaveBeenCalled()
     expect(logSpy).not.toHaveBeenCalled()
   })
 })

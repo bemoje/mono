@@ -1,7 +1,7 @@
 {
   "name": "@mono/tschema",
   "version": "2.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -25,7 +25,7 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "@sinclair/typebox": "^0.34.48"
+    "@sinclair/typebox": "^0.34.52"
   },
   "exports": {
     ".": "./src/index.ts",

@@ -133,10 +133,9 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
 
     function isNextRoleTitle(spans: string[], idx: number): boolean {
       // A role title is followed by either a work type or a date range
-      if (idx + 1 >= spans.length) {
-        return false
-      }
-      return WORK_TYPE_RE.test(spans[idx + 1]) || DATE_RANGE_RE.test(spans[idx + 1])
+      return idx + 1 >= spans.length
+        ? false
+        : WORK_TYPE_RE.test(spans[idx + 1]) || DATE_RANGE_RE.test(spans[idx + 1])
     }
 
     function buildEntry(

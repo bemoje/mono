@@ -10,8 +10,5 @@ import upath from 'upath'
  */
 export async function scrapeReadJson<Ret>(section: ResumeSection) {
   const filepath = upath.join(SCRAPE_PATH, `${section}-scraped.json`)
-  if (!(await fs.pathExists(filepath))) {
-    return [] as unknown as Ret
-  }
-  return (await fs.readJson(filepath)) as Ret
+  return (await fs.pathExists(filepath)) ? ((await fs.readJson(filepath)) as Ret) : ([] as unknown as Ret)
 }

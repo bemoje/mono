@@ -82,6 +82,20 @@ describe(lazyProp.name, () => {
     expect(a.value).toBe(2)
   })
 
+  it('should still define a lazy property when the string maxAge cannot be parsed', () => {
+    let c = 0
+    class A {
+      @lazyProp('nonsense')
+      get value() {
+        return ++c
+      }
+    }
+
+    const a = new A()
+    expect(a.value).toBe(1)
+    expect(a.value).toBe(1)
+  })
+
   it('should throw an error if "get" is not a function', () => {
     const target = {}
     const key = 'prop'

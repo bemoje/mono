@@ -198,6 +198,21 @@ describe(OptionsConfigurator.name, () => {
     expect('tag' in options).toBe(false)
   })
 
+  it('should leave out a key whose default function returns undefined', () => {
+    const props = {
+      name: Type.String(),
+      tag: Type.Optional(
+        Type.String({
+          default: () => undefined,
+        })
+      ),
+    }
+    const configurator = OptionsConfigurator(props)
+    const options = configurator((o) => o.name('test').done())
+    expect(options).toEqual({ name: 'test' })
+    expect('tag' in options).toBe(false)
+  })
+
   it('should expose getDefaultKeys', () => {
     const props = {
       name: Type.String(),

@@ -185,6 +185,19 @@ describe(Command.name, () => {
 
       expect(cmd.options.pop()?.group).toBe('logging')
     })
+
+    it('should leave out an option property that is given as undefined', () => {
+      const cmd = new Command('test').addOption('-v, --verbose', { description: undefined, group: undefined })
+
+      expect(cmd.options.pop()).toEqual({
+        type: 'boolean',
+        short: 'v',
+        flags: '-v, --verbose',
+        long: 'verbose',
+        name: 'verbose',
+        description: '',
+      })
+    })
   })
 
   describe('validation error edge cases', () => {

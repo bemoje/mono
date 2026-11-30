@@ -1,5 +1,6 @@
 import type { Logger } from '@mono/node'
-import { execaCommand } from 'execa'
+import { execa } from 'execa'
+import { parseCommandString } from 'execa'
 
 export interface CliExecOptions {
   /** The directory to run the command in. Defaults to the current working directory. */
@@ -42,7 +43,9 @@ export async function cliExec(
 
   const output = debug ? 'inherit' : silent ? 'ignore' : quiet ? 'pipe' : 'inherit'
 
-  await execaCommand(command, {
+  const [file, ...args] = parseCommandString(command)
+
+  await execa(file, args, {
     ...(cwd && { cwd }),
     env: { FORCE_COLOR: 'true' },
     preferLocal: true,

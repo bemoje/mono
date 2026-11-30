@@ -8,7 +8,7 @@ import { isOptionLike } from './isOptionLike'
  * no subcommand, or when there is no such word before `--`.
  */
 export function findSubcommandIndex(cmd: ICommand, argv: string[]): number {
-  const takesNext = (next: string | undefined) => (next !== undefined && !isOptionLike(next) ? 1 : 0)
+  const takesNext = (next: string | undefined) => (next === undefined || isOptionLike(next) ? 0 : 1)
 
   for (let i = 0; i < argv.length; i++) {
     const word = argv[i]

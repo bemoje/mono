@@ -54,11 +54,9 @@ export function createFilterMemoized(names: string[]) {
 
       const { regexReplace, isValid } = getKeywordsMemoized(search)
 
-      if (!isValid(value)) {
-        return { result: false, label: value }
-      }
-
-      return { result: true, label: value.replace(regexReplace, colors.yellow) }
+      return isValid(value)
+        ? { result: true, label: value.replace(regexReplace, colors.yellow) }
+        : { result: false, label: value }
     },
     { length: 2 }
   )

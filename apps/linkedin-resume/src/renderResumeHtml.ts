@@ -377,8 +377,7 @@ function companyInitial(name: string): string {
 }
 
 function entryLogo(item: { logoUrl?: string; name: string }): string {
-  if (item.logoUrl) {
-    return `<img class="entry-logo-img" src="${esc(item.logoUrl)}" alt="${esc(item.name)}" />`
-  }
-  return companyInitial(item.name)
+  return item.logoUrl
+    ? `<img class="entry-logo-img" src="${esc(item.logoUrl)}" alt="${esc(item.name)}" />`
+    : companyInitial(item.name)
 }

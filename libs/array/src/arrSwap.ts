@@ -15,6 +15,8 @@ export function arrSwap<T>(input: Array<T>, from: number, to: number): Array<T> 
   if (from === to) {
     return input
   }
-  ;[input[from], input[to]] = [input[to], input[from]]
+  const moved = input[from]
+  input[from] = input[to]
+  input[to] = moved
   return input
 }

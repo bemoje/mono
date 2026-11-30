@@ -116,10 +116,7 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
     .preRender((parsed) =>
       parsed.map((part) => {
         const cmd = pkg.scripts?.[part]
-        if (!cmd) {
-          return part
-        }
-        return part.padEnd(padLen, ' ') + cmd
+        return cmd ? part.padEnd(padLen, ' ') + cmd : part
       })
     )
   const res = await p.run()

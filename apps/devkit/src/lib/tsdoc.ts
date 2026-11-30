@@ -9,7 +9,9 @@ export function* tsDocExtractAllComments(code: string) {
   while (true) {
     const indexStart = lines.findIndex((line) => reStart.test(line))
     const indexEnd = lines.findIndex((line) => reEnd.test(line))
-    if (indexStart !== -1 && indexEnd !== -1) {
+    if (indexStart === -1 || indexEnd === -1) {
+      break
+    } else {
       let nextLine: string | undefined
       if (indexEnd + 1 < lines.length) {
         nextLine = lines[indexEnd + 1]
@@ -25,8 +27,6 @@ export function* tsDocExtractAllComments(code: string) {
       }
       lines = lines.slice(indexEnd + 1)
       offset += indexEnd + 1
-    } else {
-      break
     }
   }
 }

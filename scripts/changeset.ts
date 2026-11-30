@@ -392,9 +392,9 @@ function judge(
   const { versionCommit } = unreleased
   const committed = packageJsonAt('HEAD', dir)
   const handBump =
-    committed !== undefined && committed.version !== pkg.version
-      ? `${committed.version} -> ${pkg.version}, not committed`
-      : ''
+    committed === undefined || committed.version === pkg.version
+      ? ''
+      : `${committed.version} -> ${pkg.version}, not committed`
   const bumpedAfter = named.filter(
     (cs) =>
       handBump || (cs.added && versionCommit && cs.added !== versionCommit && isAncestor(cs.added, versionCommit))
@@ -414,10 +414,7 @@ function judge(
     return { verdict: 'ok: bumped by hand', detail: handBump }
   }
   const reasons = reasonsOf(unreleased)
-  if (reasons.length) {
-    return { verdict: 'NEEDS A CHANGESET', detail: reasons.join('; ') }
-  }
-  return undefined
+  return reasons.length ? { verdict: 'NEEDS A CHANGESET', detail: reasons.join('; ') } : undefined
 }
 
 /** Why a workspace is unreleased, in words */

@@ -1,8 +1,2 @@
 export type ResumeSection =
-  | 'profile'
-  | 'recommendations'
-  | 'education'
-  | 'experience'
-  | 'projects'
-  | 'skills'
-  | 'languages'
+  'profile' | 'recommendations' | 'education' | 'experience' | 'projects' | 'skills' | 'languages'

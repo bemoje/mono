@@ -5,10 +5,7 @@ import { isValidNumber } from './isValidNumber'
  */
 export function createLteValidator(limit: number) {
   function func(value: unknown): value is number {
-    if (!isValidNumber(value)) {
-      return false
-    }
-    return value <= limit
+    return isValidNumber(value) ? value <= limit : false
   }
   Object.defineProperty(func, 'name', { configurable: true, value: `isLte${limit.toString()}` })
   return func

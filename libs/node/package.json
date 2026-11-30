@@ -1,7 +1,7 @@
 {
   "name": "@mono/node",
   "version": "2.1.1",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -34,9 +34,9 @@
   "dependencies": {
     "ansi-colors": "^4.1.3",
     "cli-table": "^0.3.11",
-    "es-toolkit": "^1.45.1",
-    "humanize-duration": "^3.33.2",
-    "upath": "^2.0.1"
+    "es-toolkit": "^1.53.2",
+    "humanize-duration": "^3.36.1",
+    "upath": "^3.0.8"
   },
   "exports": {
     ".": "./src/index.ts",

@@ -1,7 +1,7 @@
 {
   "name": "@mono/number",
   "version": "3.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -24,7 +24,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "dependencies": {
-    "es-toolkit": "^1.45.1"
+    "es-toolkit": "^1.53.2"
   },
   "devDependencies": {
     "tsup": "^8.5.1"

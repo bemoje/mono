@@ -1,7 +1,7 @@
 {
   "name": "@mono/date",
   "version": "2.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -28,8 +28,8 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "date-fns": "^4.1.0",
-    "enhanced-ms": "^4.2.0"
+    "date-fns": "^4.4.0",
+    "enhanced-ms": "^5.0.0"
   },
   "exports": {
     ".": "./src/index.ts",

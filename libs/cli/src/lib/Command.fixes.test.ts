@@ -333,5 +333,16 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.opts).toEqual({ verbose: true, name: 'build' })
       expect(result.args).toEqual(['t'])
     })
+
+    it('should find a subcommand given after a value written right after a short flag of the parent', () => {
+      const root = new Command('x').addOption('-v, --verbose').addOption('-n, --name <n>', { defaultValue: 'a' })
+      const build = root.command('build').addArgument('[target]')
+      // n takes a value and is not the last letter of the cluster: the rest of it is its value, not the next word
+      const result = root.parseArgv(['-nv', 'build', 't'])
+      expect(result.cmd).toBe(build)
+      expect(result.errors).toBeUndefined()
+      expect(result.opts).toEqual({ name: 'v' })
+      expect(result.args).toEqual(['t'])
+    })
   })
 })

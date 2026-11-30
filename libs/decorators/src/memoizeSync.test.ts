@@ -89,4 +89,17 @@ describe(memoizeSync.name, () => {
     expect(a.value()).toBe(1)
     expect(a.value()).toBe(1)
   })
+
+  it('should still memoize when the string maxAge cannot be parsed', () => {
+    let c = 0
+    class A {
+      @memoizeSync('nonsense')
+      value() {
+        return ++c
+      }
+    }
+    const a = new A()
+    expect(a.value()).toBe(1)
+    expect(a.value()).toBe(1)
+  })
 })

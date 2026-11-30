@@ -15,6 +15,8 @@
   ],
 
   "ignoreWorkspaces": ["apps/playground"],
+  // Commands of Windows itself, run by libs/os and libs/terminal: no package provides them.
+  "ignoreBinaries": ["reg", "cls"],
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
@@ -25,7 +27,7 @@
 
     "apps/devkit": {
       "entry": ["src/*.ts"],
-      // Imported by @mono/monorepo, which is bundled in. esbuild.mjs keeps it out of the bundle, so the published
+      // Imported by @mono/monorepo, which is bundled in. Its build script keeps it out of the bundle, so the published
       // package has to list it.
       "ignoreDependencies": ["dependency-cruiser"]
     },

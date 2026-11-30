@@ -25,7 +25,7 @@ export function lazyProp(
   descriptor?: PropertyDescriptor
 ) {
   if (typeof targetOrTimeout === 'number' || typeof targetOrTimeout === 'string') {
-    const maxAge = typeof targetOrTimeout === 'number' ? targetOrTimeout : ms(targetOrTimeout)
+    const maxAge = typeof targetOrTimeout === 'number' ? targetOrTimeout : (ms(targetOrTimeout) ?? 0)
     return createLazyPropDecorator(new TimeoutWeakMap(maxAge))
   } else {
     const decorator = createLazyPropDecorator(new WeakMap())

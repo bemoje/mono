@@ -1,0 +1,7 @@
+{
+  // The tsconfig that build-app-bundle.ts gives to tsup. With emitDecoratorMetadata on, tsup sends every file through
+  // swc to write that metadata, and with it keeps the name of every function by wrapping it in a call. No app reads
+  // decorator metadata, so it is off here: tsup then bundles with esbuild alone.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "emitDecoratorMetadata": false }
+}

@@ -23,7 +23,7 @@ export function memoizeAsync(
 
 //
 export function memoizeAsync(arg: (number | string) | MemoizeAsyncOptions = {}) {
-  const opts = typeof arg === 'object' ? arg : { maxAge: typeof arg === 'number' ? arg : ms(arg) }
+  const opts = typeof arg === 'object' ? arg : { maxAge: typeof arg === 'number' ? arg : (ms(arg) ?? 0) }
 
   return function decorator(target: unknown, key: string, descriptor?: PropertyDescriptor) {
     if (!descriptor) {

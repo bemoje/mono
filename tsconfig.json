@@ -7,10 +7,18 @@
     "noErrorTruncation": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    // TypeScript 6 refuses baseUrl unless told that the deprecation is known; TypeScript 7 will not have it at all.
+    // It stays for now: tsup 8 needs it to find the workspace libs (paths) when it writes a lib's declaration file,
+    // and tsup 9, which does not, runs out of memory on that same build.
     "baseUrl": "./",
+    "ignoreDeprecations": "6.0",
+    // TypeScript 6 no longer takes in every @types package by itself: node's types are named here.
+    "types": ["node"],
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "strict": true,
+    "incremental": true,
+    "tsBuildInfoFile": ".cache/tsc/tsconfig.tsbuildinfo",
     "forceConsistentCasingInFileNames": true,
     "skipDefaultLibCheck": true,
     "skipLibCheck": true,
@@ -21,5 +29,5 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "exclude": ["libs/*/dist/**/*", "apps/playground"]
+  "exclude": ["**/dist/", "apps/playground"]
 }

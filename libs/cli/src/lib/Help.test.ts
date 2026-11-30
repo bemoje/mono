@@ -132,6 +132,20 @@ describe(Help.name, () => {
       expect(result).toHaveLength(2)
       expect(result[0].name).toBe('alpha')
     })
+
+    it('should not sort when sortOptions is false', () => {
+      const cmd = mockCmd({
+        options: [
+          mockOption({ short: 'b', long: 'beta', name: 'beta' }),
+          mockOption({ short: 'a', long: 'alpha', name: 'alpha' }),
+          mockOption({ short: 'h', long: 'hidden', name: 'hidden', hidden: true }),
+        ],
+      })
+      const help = new Help(cmd)
+      help.sortOptions = false
+      const result = help.visibleOptions()
+      expect(result.map((option) => option.name)).toEqual(['beta', 'alpha'])
+    })
   })
 
   describe(Help.prototype.visibleArguments.name, () => {

@@ -32,4 +32,15 @@ describe(StringStream.name, () => {
       expect(stringStream.ended).toBe(false)
     })
   })
+
+  describe('_read', () => {
+    it('should push the string only once when it is called again after the stream ended', async () => {
+      const string = 'Hello, world!'
+      const stringStream = new StringStream(string)
+      stringStream._read()
+      expect(stringStream.ended).toBe(true)
+      stringStream._read()
+      expect(await streamToString(stringStream)).toBe(string)
+    })
+  })
 })

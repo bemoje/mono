@@ -113,10 +113,9 @@ export class Profiler {
     if (!func.name) {
       throw new Error(`Function must have a name:\n${func.toString()}`)
     }
-    if (Profiler.enabled) {
-      return profilerWrap(func, new FunctionProfiler(new StandaloneFunctionIdentifier(func)))
-    }
-    return func
+    return Profiler.enabled
+      ? profilerWrap(func, new FunctionProfiler(new StandaloneFunctionIdentifier(func)))
+      : func
   }
 
   static getResults(options?: GetProfilerResultsOptions): ProfilerResultReadableEntry[] {
@@ -133,10 +132,7 @@ export class Profiler {
 
     return results.sort((a: ProfilerResultReadableEntry, b: ProfilerResultReadableEntry) => {
       const comparision = sortValue1(a) - sortValue1(b)
-      if (comparision !== 0) {
-        return comparision
-      }
-      return sortValue2(a) - sortValue2(b)
+      return comparision === 0 ? sortValue2(a) - sortValue2(b) : comparision
     })
   }
 

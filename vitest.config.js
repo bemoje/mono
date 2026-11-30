@@ -28,8 +28,8 @@ export default defineConfig({
       exclude: [
         '{libs,apps}/*/{src,examples}/**/*{temp,wip,benchmark}*.ts',
         'apps/**',
-        'libs/prompt',
-        'libs/monorepo',
+        'libs/prompt/**',
+        'libs/monorepo/**',
       ],
       reportsDirectory: `.coverage/html`,
     },

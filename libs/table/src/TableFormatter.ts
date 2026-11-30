@@ -110,17 +110,13 @@ export class TableFormatter {
   get formattedRows(): string[][] {
     const result = this.stringsTable.map((row, r) => row.map((cell, c) => this.formatCell(cell, c, r)))
 
-    if (!this.options.color || !this.options.grayOutRow) {
-      return result
-    }
-
-    return result.map((row, r) => {
-      if (!this.options.grayOutRow!(this.table[r])) {
-        return row
-      }
-
-      return row.map((cell) => this.options.color.separator(colors.stripColor(cell)))
-    })
+    return this.options.color && this.options.grayOutRow
+      ? result.map((row, r) =>
+          this.options.grayOutRow!(this.table[r])
+            ? row.map((cell) => this.options.color.separator(colors.stripColor(cell)))
+            : row
+        )
+      : result
   }
 
   @lazyProp
@@ -214,10 +210,9 @@ export class TableFormatter {
 
   protected formatNumber(cell: string, originalCell: number | undefined, c: number) {
     cell = this.alignRight(cell, c)
-    if ((originalCell ?? 0) < 0) {
-      return this.options.color.negativeNumber(cell)
-    }
-    return this.options.color.positiveNumber(cell)
+    return (originalCell ?? 0) < 0
+      ? this.options.color.negativeNumber(cell)
+      : this.options.color.positiveNumber(cell)
   }
 
   protected alignLeft(cell: string, c: number) {

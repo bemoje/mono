@@ -3,7 +3,7 @@ import { expect } from 'vitest'
 import { getHomeDirectory } from './getHomeDirectory'
 import { it } from 'vitest'
 
-describe.sequential(getHomeDirectory.name, () => {
+describe(getHomeDirectory.name, { concurrent: false }, () => {
   it('gets the os home directory', () => {
     expect(typeof getHomeDirectory()).toBe('string')
   })

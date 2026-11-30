@@ -410,10 +410,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       const result: unknown = await node.definition.run(control)
       return { state: 'passed', result }
     } catch (error) {
-      if (control.stopSignal.aborted || control.killSignal.aborted) {
-        return { state: 'stopped', reason: this.stopReason ?? 'it was invalidated', thrownError: error }
-      }
-      return { state: 'failed', thrownError: error }
+      return control.stopSignal.aborted || control.killSignal.aborted
+        ? { state: 'stopped', reason: this.stopReason ?? 'it was invalidated', thrownError: error }
+        : { state: 'failed', thrownError: error }
     }
   }
 

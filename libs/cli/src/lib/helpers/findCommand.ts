@@ -7,6 +7,5 @@ import { valuesOf } from '@mono/object'
  */
 export function findCommand<C extends Command = Command>(cmd: ICommand, nameOrAlias: string): C | undefined {
   return (cmd.commands[nameOrAlias] ?? valuesOf(cmd.commands).find((c) => c.aliases.includes(nameOrAlias))) as
-    | C
-    | undefined
+    C | undefined
 }

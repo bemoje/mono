@@ -9,7 +9,11 @@ describe(functionSpy.name, () => {
   const data = {}
   const spyStrategy = {
     onInvoke: vitest.fn((_thisContext: unknown, _args: unknown[]): object => data),
-    onReturn: vitest.fn(<Ret>(data: object, retval: Ret): Ret => retval),
+    // Typed as the function it mocks: the type of a mock does not keep the type parameter
+    onReturn: vitest.fn(<Ret>(data: object, retval: Ret): Ret => retval) as <Ret>(
+      data: object,
+      retval: Ret
+    ) => Ret,
   }
 
   beforeEach(() => {

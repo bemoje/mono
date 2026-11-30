@@ -166,10 +166,7 @@ export class CommandSearchPrompt extends SearchPrompt {
     const q = query.toLowerCase()
     return allChoices.filter((c) => {
       const val = String(c.value ?? '')
-      if (!val.startsWith('--')) {
-        return false
-      }
-      return val.slice(2).toLowerCase().includes(q)
+      return val.startsWith('--') ? val.slice(2).toLowerCase().includes(q) : false
     })
   }
 
@@ -181,10 +178,7 @@ export class CommandSearchPrompt extends SearchPrompt {
         return false
       }
       const opt = this._cmdOptions.find((o) => `--${o.long}` === val)
-      if (!opt?.short) {
-        return false
-      }
-      return opt.short.toLowerCase().includes(q)
+      return opt?.short ? opt.short.toLowerCase().includes(q) : false
     })
   }
 
@@ -192,10 +186,7 @@ export class CommandSearchPrompt extends SearchPrompt {
     const q = query.toLowerCase()
     const matches = allChoices.filter((c) => {
       const val = String(c.value ?? '')
-      if (val === DONE_VALUE || val.startsWith('--')) {
-        return false
-      }
-      return c.title.toLowerCase().includes(q)
+      return val === DONE_VALUE || val.startsWith('--') ? false : c.title.toLowerCase().includes(q)
     })
 
     // Allow free text input when the current argument position is valid

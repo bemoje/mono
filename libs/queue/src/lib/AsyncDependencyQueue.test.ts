@@ -470,6 +470,38 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     expect(report.fatalReason).toBeUndefined()
   })
 
+  it('invalidate() names a task that waits on two of the invalidated ones once', async () => {
+    const order: string[] = []
+    const told: string[][] = []
+    const holder: { queue?: AsyncDependencyQueue<'a' | 'b' | 'c' | 'd'> } = {}
+    // A diamond: b and c wait on a, and d waits on both
+    const tasks: TaskDefinitions<'a' | 'b' | 'c' | 'd'> = {
+      a: { dependencies: [], run: async () => order.push('a') },
+      b: { dependencies: ['a'], run: async () => order.push('b') },
+      c: { dependencies: ['a'], run: async () => order.push('c') },
+      d: {
+        dependencies: ['b', 'c'],
+        run: async () => {
+          order.push('d')
+          if (order.filter((one) => one === 'd').length === 1) {
+            holder.queue?.invalidate('a', 'd changed what a made')
+          }
+        },
+      },
+    }
+    const queue = new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onInvalidate: (names) => told.push([...names]),
+    })
+    holder.queue = queue
+    const report = await queue.run()
+    expect(told).toEqual([['a', 'b', 'c', 'd']])
+    expect(order).toEqual(['a', 'b', 'c', 'd', 'a', 'b', 'c', 'd'])
+    expect(report.taskReports.get('d')).toMatchObject({ state: 'passed', rerunCount: 1 })
+    expect(report.fatalReason).toBeUndefined()
+  })
+
   it('ends the run when one task would be invalidated a second time', async () => {
     const holder: { queue?: AsyncDependencyQueue<'a' | 'b'> } = {}
     const tasks: TaskDefinitions<'a' | 'b'> = {

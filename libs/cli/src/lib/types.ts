@@ -371,10 +371,7 @@ export type OptionalArgumentUsage = `[${string}]`
 
 /** Union of all argument usage pattern types */
 export type ArgumentUsage =
-  | RequiredVariadicArgumentUsage
-  | OptionalVariadicArgumentUsage
-  | RequiredArgumentUsage
-  | OptionalArgumentUsage
+  RequiredVariadicArgumentUsage | OptionalVariadicArgumentUsage | RequiredArgumentUsage | OptionalArgumentUsage
 
 /** Helper type to infer allowed argument usage patterns based on the command's existing argument types */
 type InferArgumentUsage<T extends Command<any, any, any>> =

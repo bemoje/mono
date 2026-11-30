@@ -18,11 +18,7 @@ export async function scrapeOutputJson(
 ): Promise<void> {
   const filepath = upath.join(SCRAPE_PATH, `${section}-scraped.json`)
   await fs.outputFile(filepath, JSON.stringify(data, null, 2))
-  if (Array.isArray(data)) {
-    logger.log(`${section}:`, data.length)
-  } else {
-    logger.log(`${section}:`, 1)
-  }
+  logger.log(`${section}:`, Array.isArray(data) ? data.length : 1)
   if (options.debug) {
     logger.debug(filepath)
   }

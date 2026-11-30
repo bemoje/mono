@@ -75,12 +75,11 @@ export class Inspector extends View<InspectorTarget> {
         return value
       }
       if (Array.isArray(value)) {
-        return value.map((v) => {
-          if ((v as InspectorTarget).inspector && (v as InspectorTarget).inspector instanceof Inspector) {
-            return v.inspector.toObject(depth + 1)
-          }
-          return v
-        })
+        return value.map((v) =>
+          (v as InspectorTarget).inspector && (v as InspectorTarget).inspector instanceof Inspector
+            ? v.inspector.toObject(depth + 1)
+            : v
+        )
       }
       if ((value as InspectorTarget).inspector && (value as InspectorTarget).inspector instanceof Inspector) {
         return (value as InspectorTarget).inspector.toObject(depth + 1)

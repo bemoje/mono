@@ -11,11 +11,7 @@ export async function prompt(question: string, callback?: (input: string) => str
   while (!answer) {
     answer = await new Promise((resolve) => {
       rl.question(question, (input: string) => {
-        if (callback) {
-          resolve(callback(input.trim()))
-        } else {
-          resolve(input.trim())
-        }
+        resolve(callback ? callback(input.trim()) : input.trim())
       })
     })
   }

@@ -133,8 +133,7 @@ function toGraphDependency(
     return { ...base, kind: 'external', name: getDependencyName(pathInNodeModules) }
   }
   const workspace = findWorkspace(resolved)
-  if (workspace && workspace.name !== from?.name) {
-    return { ...base, kind: 'workspace', name: workspace.name }
-  }
-  return { ...base, kind: 'local' }
+  return workspace && workspace.name !== from?.name
+    ? { ...base, kind: 'workspace', name: workspace.name }
+    : { ...base, kind: 'local' }
 }

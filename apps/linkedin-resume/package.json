@@ -2,7 +2,7 @@
   "name": "linkedin-resume",
   "description": "A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.",
   "version": "1.1.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "preferGlobal": true,
   "keywords": [
@@ -18,18 +18,16 @@
     "access": "public"
   },
   "scripts": {
-    "build": "node esbuild.mjs",
+    "build": "node --import tsx '../../scripts/build-app-bundle.ts' --copy resume.schema.json",
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "dependencies": {
-    "@sinclair/typebox": "^0.34.48",
-    "ansi-colors": "^4.1.3",
-    "commander": "^14.0.3",
-    "es-toolkit": "^1.45.1",
-    "esbuild": "^0.25.12",
-    "fs-extra": "^11.3.4",
-    "puppeteer": "^24.38.0",
-    "upath": "^2.0.1"
+    "@sinclair/typebox": "^0.34.52",
+    "commander": "^15.1.0",
+    "es-toolkit": "^1.53.2",
+    "fs-extra": "^11.4.1",
+    "puppeteer": "^25.19.0",
+    "upath": "^3.0.8"
   },
   "devDependencies": {
     "@mono/config": "workspace:^",
@@ -39,7 +37,7 @@
     "@mono/stacktrace": "workspace:^",
     "@mono/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
-    "@types/node": "^24.3.1",
-    "typescript": "^5.5.4"
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.3"
   }
 }

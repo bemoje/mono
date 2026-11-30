@@ -13,8 +13,7 @@
  * ```
  */
 export function strReplaceAll(input: string, replace: string, replaceWith: string, flags = 'g'): string {
-  if (!input || !replace) {
-    return input
-  }
-  return input.replace(new RegExp(replace.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&'), flags), replaceWith)
+  return input && replace
+    ? input.replace(new RegExp(replace.replaceAll(/[$()*+.?[\\\]^{|}]/g, '\\$&'), flags), replaceWith)
+    : input
 }

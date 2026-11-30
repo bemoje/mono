@@ -91,6 +91,19 @@ describe(memoizeAsync.name, () => {
     expect(await a.value()).toBe(1)
   })
 
+  it('should still memoize when the string maxAge cannot be parsed', async () => {
+    let c = 0
+    class A {
+      @memoizeAsync('nonsense')
+      async value() {
+        return ++c
+      }
+    }
+    const a = new A()
+    expect(await a.value()).toBe(1)
+    expect(await a.value()).toBe(1)
+  })
+
   it('should memoize functions with parameters', async () => {
     const functionInvocations: Map<string, number> = new Map()
 

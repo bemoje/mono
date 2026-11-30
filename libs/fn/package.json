@@ -1,7 +1,7 @@
 {
   "name": "@mono/fn",
   "version": "2.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -12,10 +12,10 @@
   "devDependencies": {
     "@mono/types": "workspace:^",
     "tsup": "^8.5.1",
-    "type-fest": "^5.4.4"
+    "type-fest": "^6.0.3"
   },
   "dependencies": {
-    "es-toolkit": "^1.45.1"
+    "es-toolkit": "^1.53.2"
   },
   "scripts": {
     "build": "node --import tsx  '../../scripts/build-lib-bundle.ts'",

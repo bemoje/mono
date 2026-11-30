@@ -25,17 +25,13 @@ export function strSplitCamelCase(word: string): string[] {
   for (let i = 1; i < word.length; i++) {
     if (isWordSplitIndex(word, i)) {
       const sub = word.substring(lastSplitIndex, i)
-      if (sub) {
-        result.push(sub)
-        lastSplitIndex = i
-        foundCamelCase = true
-      }
+      result.push(sub)
+      lastSplitIndex = i
+      foundCamelCase = true
     }
     if (foundCamelCase && i === lastCharIndex) {
       const sub = word.substring(lastSplitIndex)
-      if (sub) {
-        result.push(sub)
-      }
+      result.push(sub)
     }
   }
   if (!foundCamelCase) {

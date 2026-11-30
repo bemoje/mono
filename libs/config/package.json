@@ -1,7 +1,7 @@
 {
   "name": "@mono/config",
   "version": "2.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -32,9 +32,9 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "@sinclair/typebox": "^0.34.48",
-    "fs-extra": "^11.3.4",
-    "upath": "^2.0.1"
+    "@sinclair/typebox": "^0.34.52",
+    "fs-extra": "^11.4.1",
+    "upath": "^3.0.8"
   },
   "exports": {
     ".": "./src/index.ts",

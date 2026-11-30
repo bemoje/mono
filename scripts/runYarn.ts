@@ -15,10 +15,9 @@ function runYarn(yarnArgs: string[]): SpawnSyncReturns<Buffer> {
     return spawnSync(process.execPath, [yarnJs, ...yarnArgs], { stdio: 'inherit' })
   }
   // Not started by corepack's yarn: only Windows needs the shell to resolve the shim.
-  if (process.platform !== 'win32') {
-    return spawnSync('yarn', yarnArgs, { stdio: 'inherit' })
-  }
-  return spawnSync(['yarn', ...yarnArgs].join(' '), { stdio: 'inherit', shell: true })
+  return process.platform === 'win32'
+    ? spawnSync(['yarn', ...yarnArgs].join(' '), { stdio: 'inherit', shell: true })
+    : spawnSync('yarn', yarnArgs, { stdio: 'inherit' })
 }
 
 /**

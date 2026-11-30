@@ -323,3 +323,21 @@ describe(inheritPrototypeMembers.name, () => {
     })
   })
 })
+
+describe('inheritPrototypeMembers, a prototype that names a key it does not have', () => {
+  it('should copy the members that are there and leave out the one that is not', () => {
+    // A Proxy may name a key in ownKeys for which it then gives no descriptor
+    function Source() {}
+    Source.prototype = new Proxy(
+      { real: () => 'real' },
+      { ownKeys: (target) => [...Reflect.ownKeys(target), 'ghost'] }
+    )
+    class Target {}
+
+    inheritPrototypeMembers(Target, Source as unknown as new () => object)
+
+    const instance = new Target() as any
+    expect(instance.real()).toBe('real')
+    expect('ghost' in instance).toBe(false)
+  })
+})

@@ -211,10 +211,7 @@ export class Help implements IHelp {
     }
     if (extraInfo.length > 0) {
       const extraDescription = `(${extraInfo.join(', ')})`
-      if (option.description) {
-        return `${option.description} ${extraDescription}`
-      }
-      return extraDescription
+      return option.description ? `${option.description} ${extraDescription}` : extraDescription
     }
 
     return option.description ?? ''
@@ -239,10 +236,7 @@ export class Help implements IHelp {
     }
     if (extraInfo.length > 0) {
       const extraDescription = `(${extraInfo.join(', ')})`
-      if (argument.description) {
-        return `${argument.description} ${extraDescription}`
-      }
-      return extraDescription
+      return argument.description ? `${argument.description} ${extraDescription}` : extraDescription
     }
     return argument.description ?? ''
   }
@@ -251,10 +245,7 @@ export class Help implements IHelp {
    * Format a list of items, given a heading and an array of formatted items.
    */
   formatItemList(heading: string, items: string[]): string[] {
-    if (items.length === 0) {
-      return []
-    }
-    return [this.styleTitle(heading), ...items, '']
+    return items.length === 0 ? [] : [this.styleTitle(heading), ...items, '']
   }
 
   /**

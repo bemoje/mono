@@ -150,6 +150,20 @@ describe(prettyStackTrace.name, () => {
       const result = prettyStackTrace(error)
       expect(result).toContain(colors.red('myFile.ts'))
     })
+
+    it('should render a frame that has no file', () => {
+      const error = new Error('No file test')
+      error.stack = ['Error: No file test', '    at Array.forEach (native)'].join('\n')
+      const result = prettyStackTrace(error)
+      const lines = result.split('\n')
+      const stackLineIndex = lines.indexOf(colors.magenta('stack:'))
+      const frameLines = lines.slice(stackLineIndex + 1).filter((line) => line !== '')
+
+      // the one frame is rendered, with no file path before its (unknown) line and column
+      expect(stackLineIndex).toBeGreaterThan(-1)
+      expect(frameLines).toHaveLength(1)
+      expect(frameLines[0].trim()).toBe(':null:null')
+    })
   })
 
   describe('custom properties rendering', () => {
@@ -204,6 +218,25 @@ describe(prettyStackTrace.name, () => {
       // Should contain custom property
       expect(result).toContain('customProp')
       expect(result).toContain('should appear')
+    })
+
+    it('should ignore a standard error property that is enumerable', () => {
+      const error = new Error('Enumerable name test') as Error & { customProp: string }
+      // assigning the name makes it an own enumerable property of the error
+      error.name = 'CustomError'
+      error.customProp = 'should appear'
+
+      const result = prettyStackTrace(error)
+
+      const lines = result.split('\n')
+      const stackLineIndex = lines.findIndex((line) => line.includes('stack:'))
+      const propsSection = lines.slice(1, stackLineIndex).join('\n')
+
+      expect(lines[0]).toBe(colors.red('CustomError: Enumerable name test'))
+      expect(propsSection).toContain('customProp')
+      expect(propsSection).toContain('should appear')
+      expect(propsSection).not.toContain('name')
+      expect(propsSection).not.toContain('CustomError')
     })
 
     it('should handle errors with no custom properties', () => {

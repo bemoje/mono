@@ -12,11 +12,7 @@ export function isLinuxProgramInstalled(name: string): Promise<boolean> {
       return resolve(false)
     }
     exec(`which ${name}`, (error) => {
-      if (error) {
-        resolve(false)
-      } else {
-        resolve(true)
-      }
+      resolve(!error)
     })
   })
 }

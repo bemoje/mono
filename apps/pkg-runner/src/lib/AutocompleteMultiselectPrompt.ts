@@ -1,5 +1,6 @@
 import type { AutocompleteMultiSelectOptions } from '@clack/prompts'
 import { AutocompletePrompt } from '@clack/core'
+import type { CANCEL_SYMBOL } from '@clack/core'
 import type { Key } from 'readline'
 import type { Option } from '@clack/prompts'
 import { S_BAR } from '@clack/prompts'
@@ -8,6 +9,7 @@ import { S_CHECKBOX_INACTIVE } from '@clack/prompts'
 import { S_CHECKBOX_SELECTED } from '@clack/prompts'
 import colors from 'ansi-colors'
 import { limitOptions } from '@clack/prompts'
+import { runValidation } from '@clack/core'
 import { styleText } from 'util'
 import { symbol } from '@clack/prompts'
 
@@ -17,14 +19,15 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       options: opts.options,
       multiple: true,
       filter: opts.filter ?? ((search, opt) => getFilteredOption(search, opt)),
-      validate: (): Error | string | undefined => {
+      validate: () => {
         if (opts.required && this.selectedValues.length === 0) {
           return 'Please select at least one item'
         }
         if (opts.validate) {
-          return opts.validate(this.selectedValues)
+          // A function or a Standard Schema: runValidation runs either
+          return runValidation(opts.validate, this.selectedValues)
         }
-        return undefined
+        return
       },
       initialValue: opts.initialValues,
       signal: opts.signal,
@@ -38,11 +41,8 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.addReturnKeypressListener()
     this.addCtrlAKeypressListener()
 
-    const result = this.prompt() as Promise<symbol | string[]>
-    if (Array.isArray(result)) {
-      return result.map((v) => v.trim()).filter((v): v is string => !!v)
-    }
-    return result
+    const result = this.prompt() as Promise<typeof CANCEL_SYMBOL | string[]>
+    return Array.isArray(result) ? result.map((v) => v.trim()).filter((v): v is string => !!v) : result
   }
 
   protected addCtrlAKeypressListener() {

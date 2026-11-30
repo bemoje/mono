@@ -6,10 +6,10 @@ export function toObjectIterable<K, V>(mapLike: Iterable<[K, V]>): Record<Extrac
 export function toObjectIterable<K, V>(mapLike: Iterable<[K, V]>) {
   const object = {} as Record<PropertyKey, V>
   for (const [key, value] of mapLike) {
-    if (typeof key !== 'string' && typeof key !== 'number' && typeof key !== 'symbol') {
-      object[String(key)] = value
-    } else {
+    if (typeof key === 'string' || typeof key === 'number' || typeof key === 'symbol') {
       object[key] = value
+    } else {
+      object[String(key)] = value
     }
   }
   return object

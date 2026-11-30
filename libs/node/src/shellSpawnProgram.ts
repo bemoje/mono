@@ -33,14 +33,8 @@ export function shellSpawnProgram(command: string, ...args: string[]): Promise<s
           resolve(command + (args.length > 0 ? ` ${args.join(' ')} ` : ' '))
         }
       } else {
-        // When no --no-inherit
-        if (originalArgsLength === 0) {
-          // No arguments at all, add trailing space
-          resolve(`${command} `)
-        } else {
-          // Has arguments, no trailing space
-          resolve(`${command} ${args.join(' ')}`)
-        }
+        // When no --no-inherit: with no arguments at all, add a trailing space; with arguments, none
+        resolve(originalArgsLength === 0 ? `${command} ` : `${command} ${args.join(' ')}`)
       }
     })
   })

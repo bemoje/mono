@@ -2,7 +2,7 @@
   "name": "@mono/array",
   "version": "4.1.2",
   "description": "Array manipulation and table processing utilities for TypeScript.",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,

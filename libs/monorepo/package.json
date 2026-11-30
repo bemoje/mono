@@ -1,7 +1,7 @@
 {
   "name": "@mono/monorepo",
   "version": "3.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -11,11 +11,11 @@
   },
   "dependencies": {
     "dependency-cruiser": "^18.9.0",
-    "es-toolkit": "^1.45.1",
-    "fs-extra": "^11.3.4",
-    "glob": "^11.1.0",
-    "typescript": "^5.5.4",
-    "upath": "^2.0.1"
+    "es-toolkit": "^1.53.2",
+    "fs-extra": "^11.4.1",
+    "glob": "^15.0.0",
+    "typescript": "^6.0.3",
+    "upath": "^3.0.8"
   },
   "description": "Monorepo workspace management, package discovery, and TypeScript code processing utilities.",
   "keywords": [
@@ -37,7 +37,7 @@
     "@mono/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1",
-    "type-fest": "^5.4.4"
+    "type-fest": "^6.0.3"
   },
   "exports": {
     ".": "./src/index.ts",

@@ -17,12 +17,7 @@ export const isIntRange = (v: unknown): boolean => {
     return false
   }
 
-  // Check if both elements are integers
+  // Check if both elements are integers, and in ascending order (equal values allowed)
   const [first, second] = v
-  if (!Number.isInteger(first) || !Number.isInteger(second)) {
-    return false
-  }
-
-  // Check if in ascending order (equal values allowed)
-  return first <= second
+  return Number.isInteger(first) && Number.isInteger(second) && first <= second
 }

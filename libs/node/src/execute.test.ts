@@ -1,3 +1,4 @@
+import type { MockInstance } from 'vitest'
 import { afterEach } from 'vitest'
 import assert from 'assert'
 import { beforeEach } from 'vitest'
@@ -19,7 +20,7 @@ const mockExecSync = vi.mocked(execSync)
 const mockPath = vi.mocked(upath)
 
 describe(execute.name, () => {
-  let consoleLogSpy: ReturnType<typeof vi.spyOn>
+  let consoleLogSpy: MockInstance<typeof console.log>
   let originalCwd: string
 
   beforeEach(() => {

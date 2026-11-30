@@ -9,8 +9,5 @@ export function objGetOrDefault<K extends PropertyKey, V>(
   factory: (key: K) => V
 ): V {
   const value = object[key]
-  if (value !== undefined || hasOwnProperty(object, key)) {
-    return value
-  }
-  return (object[key] = factory(key))
+  return value !== undefined || hasOwnProperty(object, key) ? value : (object[key] = factory(key))
 }

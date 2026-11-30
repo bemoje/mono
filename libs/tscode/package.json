@@ -1,7 +1,7 @@
 {
   "name": "@mono/tscode",
   "version": "2.0.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -29,9 +29,9 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "es-toolkit": "^1.45.1",
-    "strip-comments": "2.0.1",
-    "upath": "^2.0.1"
+    "es-toolkit": "^1.53.2",
+    "strip-comments": "^2.0.1",
+    "upath": "^3.0.8"
   },
   "exports": {
     ".": "./src/index.ts",

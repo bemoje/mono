@@ -10,8 +10,5 @@ import upath from 'upath'
  */
 export function getTsconfigPaths(root: string = getRepoRootDirpath()): Record<string, string[]> {
   const filepath = upath.join(root, 'tsconfig.paths.json')
-  if (!fs.existsSync(filepath)) {
-    return {}
-  }
-  return fs.readJsonSync(filepath).compilerOptions?.paths ?? {}
+  return fs.existsSync(filepath) ? (fs.readJsonSync(filepath).compilerOptions?.paths ?? {}) : {}
 }

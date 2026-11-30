@@ -1,7 +1,7 @@
 {
   "name": "@mono/map",
   "version": "2.1.2",
-  "packageManager": "yarn@4.3.1",
+  "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
@@ -29,12 +29,12 @@
     "@mono/iter": "workspace:^",
     "@mono/object": "workspace:^",
     "@mono/types": "workspace:^",
-    "tsd": "^0.31.2",
+    "tsd": "^0.33.0",
     "tsup": "^8.5.1"
   },
   "dependencies": {
     "iter-tools": "^7.5.4",
-    "mnemonist": "^0.40.3"
+    "mnemonist": "^0.40.8"
   },
   "exports": {
     ".": "./src/index.ts",
