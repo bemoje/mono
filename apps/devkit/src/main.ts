@@ -59,7 +59,11 @@ const cli = new Command('devkit')
       .addOption('-d, --dryRun', { description: 'Dry run. No changes made.' })
       .addOption('-q, --quiet', { description: 'Omit output from package manager.' })
       .addOption('-s, --silent', { description: 'No output.' })
-      .setAction(createLibsWorkspaceAction)
+
+      // .setAction(createLibsWorkspaceAction)
+      .setAction(async (args, opts) => {
+        return (await import('./commands/create_workspace')).createLibsWorkspaceAction(args, opts)
+      })
   )
 
   .addCommand('clear-node-modules', (cmd) =>
