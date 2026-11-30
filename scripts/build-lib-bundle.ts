@@ -71,7 +71,7 @@ async function createBuildHash() {
     process.exit(0)
   }
 
-  const buildHashFilepath = upath.joinSafe(rootDirpath, '.cache', `${wsDirname}.build.hash`)
+  const buildHashFilepath = upath.joinSafe(rootDirpath, '.cache', 'build', `${wsDirname}.build.hash`)
 
   console.log(`Changes detected. New hash: ${buildHash}`)
 

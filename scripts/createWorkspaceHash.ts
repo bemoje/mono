@@ -111,7 +111,7 @@ export async function createWorkspaceHash(wsDirpath: string) {
 
   const buildHash = objectHash(sourceFileContents)
 
-  const buildHashFilepath = upath.joinSafe(rootDirpath, '.cache', `${wsDirname}.build.hash`)
+  const buildHashFilepath = upath.joinSafe(rootDirpath, '.cache', 'build', `${wsDirname}.build.hash`)
   const currentBuildHash = fs.existsSync(buildHashFilepath)
     ? (await fs.readFile(buildHashFilepath, 'utf8')).trim()
     : ''

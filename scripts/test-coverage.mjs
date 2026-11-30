@@ -7,9 +7,9 @@ import objectHash from 'object-hash'
 import { uniq } from 'es-toolkit'
 import upath from 'upath'
 
-const srcHashFilepath = upath.joinSafe('.cache', '.test-coverage.src.hash')
-const outLogFilepath = upath.joinSafe('.cache', '.test-coverage.out.log')
-const covHashFilepath = upath.joinSafe('.cache', '.test-coverage.cov.hash')
+const srcHashFilepath = upath.joinSafe('.cache', 'test-coverage', '.test-coverage.src.hash')
+const outLogFilepath = upath.joinSafe('.cache', 'test-coverage', '.test-coverage.out.log')
+const covHashFilepath = upath.joinSafe('.cache', 'test-coverage', '.test-coverage.cov.hash')
 
 const filepaths = uniq(
   await glob(
