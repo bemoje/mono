@@ -148,7 +148,7 @@ async function renderLibsExportedModules({ logger: log }: { logger: Logger }): P
       ''
     )
 
-    await outputFileIfChanged(`libs/${libName}/README.md`, libReadmeLines.join('\n'), log)
+    await outputFileIfChanged(`libs/${libName}/README.md`, libReadmeLines.join('\n'))
   }
   return libsExports.join('\n')
 }

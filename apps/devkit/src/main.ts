@@ -86,6 +86,25 @@ const cli = new Command('devkit')
   )
 
   // fix
+
+  // .addCommand('fix-all', (cmd) =>
+  //   cmd
+  //     .setGroup('Fix Commands')
+  //     .setDescription('Run all fix commands for the workspaces.')
+  //     .addArgument('[wsPaths...]', { description: 'Workspace dirpaths' })
+  //     .addOption('-y, --yes', { description: 'Skip confirmation.' })
+  //     .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
+  //     .setAction(async (wsPaths, opts, ctx) => {
+  //       const promises = [
+  //         (await import('./commands/fix_empty_files')).fixEmptyFilesAction(opts, ctx),
+  //         (await import('./commands/fix_dash_chars')).fixDashCharsAction(opts, ctx),
+  //         (await import('./commands/fix_index_ts')).fixIndexTsAction(wsPaths, opts, ctx),
+  //         (await import('./commands/fix_workspace_imports')).fixWorkspaceImportsAction(opts, ctx),
+  //       ]
+  //       await Promise.all(promises)
+  //       await (await import('./commands/fix_missing_dependencies')).fixMissingDependencies(wsPaths, opts, ctx)
+  //     })
+  // )
   .addCommand('fix-missing-dependencies', (cmd) =>
     cmd
       .setGroup('Fix Commands')
