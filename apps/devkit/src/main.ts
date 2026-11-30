@@ -129,7 +129,7 @@ const cli = new Command('devkit')
       .setDescription('Ensure all test files have necessary Vitest imports.')
       .addArgument('[glob]', {
         description: 'File glob pattern',
-        defaultValue: '{libs,apps,packages}/*/src/**/*.test.{ts,tsx}',
+        defaultValue: '{libs,apps,packages}/*/src/**/*.{test,spec}.{ts,tsx}',
       })
       .setAction(
         async (glob, opts, ctx) =>
@@ -181,7 +181,8 @@ const cli = new Command('devkit')
       .setGroup('Insight Commands')
       .setDescription('List all import statements found in libs source files.')
       .setAction(
-        async () => await (await import('./commands/list_import_statements')).listImportStatementsAction()
+        async (opts, ctx) =>
+          await (await import('./commands/list_import_statements')).listImportStatementsAction(opts, ctx)
       )
   )
 
@@ -272,13 +273,13 @@ const cli = new Command('devkit')
           // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --friends is now a validation error. Make it [value] or give it a default if it is optional.
           .addOption('-f, --friends <names...>', { description: 'Names of friends' })
           .setDescription('Such command!')
-          .setAction((arg1, arg, opts) => {
-            console.log('Wow such command!', { arg1, arg2: arg, opts })
+          .setAction((arg1, arg, opts, ctx) => {
+            ctx.logger.log('Wow such command!', { arg1, arg2: arg, opts })
           })
       )
       .addCommand('many-commands', (cmd) =>
-        cmd.setDescription('Many commands!').setAction(() => {
-          console.log('Wow many commands!')
+        cmd.setDescription('Many commands!').setAction((opts, ctx) => {
+          ctx.logger.log('Wow many commands!')
         })
       )
   )
@@ -289,13 +290,7 @@ async function main() {
     await runInteractive2(cli)
   }
 
-  await cli
-    .parseArgv()
-    .execute()
-    .catch((error) => {
-      console.error(error)
-      process.exit(1)
-    })
+  await cli.parseArgv().execute()
 }
 
 void main()

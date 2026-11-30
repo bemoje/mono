@@ -1,4 +1,4 @@
-import type { ConfigForEslint } from '../lib/forEslint'
+import type { ConfigForEslint } from '../lib/ruleForEslint'
 import { bemojePlugin } from '../lib/bemojePlugin'
 
 /**

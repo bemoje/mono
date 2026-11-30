@@ -1,4 +1,4 @@
-import type { PluginForEslint } from './forEslint'
+import type { PluginForEslint } from './ruleForEslint'
 import { bemojePlugin } from './bemojePlugin'
 
 /** What `eslintPluginBemoje()` returns: the plugin, and a config that registers it and turns every rule on. */

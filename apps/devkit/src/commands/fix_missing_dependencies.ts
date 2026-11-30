@@ -89,7 +89,7 @@ export async function fixMissingDependencies(
         try {
           cp.execSync(cmd, { stdio: 'inherit' })
         } catch (error) {
-          console.error(toError(error).message)
+          logger.error(toError(error).message)
         }
       }
     }

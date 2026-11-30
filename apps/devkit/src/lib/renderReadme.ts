@@ -69,9 +69,9 @@ async function renderTOC(readmeMarkdown: string): Promise<string> {
 }
 
 async function renderLibsExportedModules({ logger: log }: { logger: Logger }): Promise<string> {
-  const { validSummaries } = await parseLibsTsDocSummaries()
+  const { validSummaries } = await parseLibsTsDocSummaries({ logger: log })
 
-  const libsModulesMap = await importLibs()
+  const libsModulesMap = await importLibs({ logger: log })
 
   const librarySummaries = new Map<string, { fileName: string; functionName: string; summary: string }[]>()
 

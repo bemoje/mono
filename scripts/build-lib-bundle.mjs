@@ -151,10 +151,6 @@ async function build() {
     }
   }
 
-  // Every package the built files import by name is a dependency of the published package. A workspace library that
-  // is bundled in (@mono/*) brings its own imports along, and those are in its package.json, not in this one's: they
-  // were left out before (@bemoje/cli 4.0.1 imported humanize-duration and memoizee and listed neither, so a fresh
-  // install did not load). What no package.json of the workspace gives a version for stops the build.
   const workspaceVersions = {}
   for (const lib of await fs.readdir(upath.joinSafe(rootDirpath, 'libs'))) {
     const libPkgPath = upath.joinSafe(rootDirpath, 'libs', lib, 'package.json')

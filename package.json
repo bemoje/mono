@@ -19,6 +19,7 @@
     "fix:fixMissingDependencies": "yarn dk fix-missing-dependencies -y",
     "check": "yarn run-s -n \"check:*\"",
     "check:knip": "yarn knip --config knip.jsonc --cache --no-config-hints",
+    "check:missingTsdocFiles": "yarn dk missing-tsdoc-files",
     "build:all": "yarn build:libs && yarn build:apps",
     "build:libs": "yarn wsp 'libs/*' build",
     "build:apps": "yarn wsp 'apps/{dev-kit,package-runner}' build",

@@ -1,6 +1,6 @@
-import type { PluginForEslint } from './forEslint'
+import type { PluginForEslint } from './ruleForEslint'
 import { noBlankLineBetweenCommentAndDeclaration } from '../rules/noBlankLineBetweenCommentAndDeclaration'
-import { ruleForEslint } from './forEslint'
+import { ruleForEslint } from './ruleForEslint'
 import { splitImports } from '../rules/splitImports'
 
 /**

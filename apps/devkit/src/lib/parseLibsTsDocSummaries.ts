@@ -7,7 +7,11 @@ import { importLibs } from './importLibs'
 import { once } from 'es-toolkit'
 import upath from 'upath'
 
-export const parseLibsTsDocSummaries = once(async () => {
+/**
+ * Parses TSDoc summaries for all named exports in the monorepo's library files.
+ * Returns information about valid summaries, exports not in dedicated files, and files missing documentation.
+ */
+export const parseLibsTsDocSummaries = once(async ({ logger }: { logger: Logger }) => {
   const logActions: ((log: Logger | Console) => void)[] = []
   const printLogs = (log: Logger | Console = console) => {
     logActions.forEach((f) => f(log))
@@ -16,7 +20,7 @@ export const parseLibsTsDocSummaries = once(async () => {
   const logError = (...args: unknown[]) => logActions.push((log) => log.error(...args))
   const logInfo = (...args: unknown[]) => logActions.push((log) => log.info(...args))
 
-  const libsModulesMap = await importLibs()
+  const libsModulesMap = await importLibs({ logger })
 
   const libs = Array.from(libsModulesMap.entries()).flatMap(([wsName, mod]) =>
     Object.keys(mod)

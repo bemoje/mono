@@ -1,4 +1,5 @@
 import { execaCommand } from 'execa'
+import type { Logger } from '@mono/node'
 
 export interface CliExecOptions {
   /** The directory to run the command in. Defaults to the current working directory. */
@@ -21,18 +22,22 @@ export interface CliExecOptions {
  *
  * @throws If the command fails.
  */
-export async function cliExec(command: string, options: CliExecOptions = {}): Promise<void> {
+export async function cliExec(
+  command: string,
+  options: CliExecOptions = {},
+  { logger }: { logger: Logger }
+): Promise<void> {
   const { cwd, dryRun, quiet, silent, debug } = options
 
   if (dryRun) {
     if (debug || (!quiet && !silent)) {
-      console.log(`dryRun. Command skipped: ${command}`)
+      logger.log(`dryRun. Command skipped: ${command}`)
     }
     return
   }
 
   if (debug) {
-    console.debug(`Executing command: ${command}`)
+    logger.debug(`Executing command: ${command}`)
   }
 
   const output = debug ? 'inherit' : silent ? 'ignore' : quiet ? 'pipe' : 'inherit'

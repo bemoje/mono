@@ -8,10 +8,14 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 
 <!-- EXPORTS_START -->
 
+- [**bemojePlugin**](./src/lib/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
 - [**createRule**](./src/lib/createRule.ts): Helper to create an ESLint rule with a consistent format.
+- [**enforceNoBlankLineBetweenCommentAndDeclaration**](./src/configs/enforceNoBlankLineBetweenCommentAndDeclaration.ts): A ready-made ESLint flat config entry that turns the rule `no-blank-line-between-comment-and-declaration` on as an error: a block comment over several lines has no blank line between it and the code right after it. Put it in the list a config file exports, with no plugin to register and no rule name to type.
+- [**enforceSplitImports**](./src/configs/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**eslintPluginBemoje**](./src/lib/eslintPluginBemoje.ts): ESLint plugin for Bemoje projects.
-- [**noBlankLineBetweenCommentAndDeclaration**](./src/rules/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration.
-- [**splitImports**](./src/rules/splitImports.ts): Enforce no blank lines between block comments and the next declaration.
+- [**noBlankLineBetweenCommentAndDeclaration**](./src/rules/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
+- [**ruleForEslint**](./src/lib/ruleForEslint.ts): A rule written with typescript-eslint, as the type ESLint's config asks for. The one cast of this package: the two rule types differ only in the node types their listeners name (a listener of typescript-eslint takes its own node types, and in 8.57 its catch-all listener takes `never`), never in what runs.
+- [**splitImports**](./src/rules/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
 
 <!-- EXPORTS_END -->
 

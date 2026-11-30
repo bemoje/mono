@@ -10,18 +10,18 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 6838  | 6838    | 100%       |
-| Functions | 692   | 692     | 100%       |
-| Branches  | 2262  | 2262    | 100%       |
+| Lines     | 6643  | 6634    | 99.86%     |
+| Functions | 711   | 710     | 99.85%     |
+| Branches  | 2430  | 2424    | 99.75%     |
 
 **Lines of Code**
 
 | file type | files | lines of code |
 | --------- | ----- | ------------- |
-| source    | 648   | 16285         |
-| test      | 451   | 31295         |
+| source    | 675   | 15645         |
+| test      | 462   | 28592         |
 | examples  | 1     | 48            |
-| total     | 1100  | 47628         |
+| total     | 1138  | 44285         |
 
 ## Table of Contents
 
@@ -90,7 +90,7 @@ Before introducing a new dependency, check if if one of the library packages alr
 - **es-toolkit**: A state-of-the-art, high-performance JavaScript utility library with a small bundle size and strong type annotations.
 - **iter-tools**: The iterable toolbox
 - **type-fest**: A collection of essential TypeScript types
-- **upath**: A proxy to `path`, replacing `\` with `/` for all results (supports UNC paths) & new methods to normalize & join keeping leading `./` and add, change, default, trim file extensions.
+- **upath**: A drop-in replacement / proxy to Node.js path, replacing \\ with / for all results & adding file extension functions.
 - **fs-extra**: fs-extra contains methods that aren't included in the vanilla Node.js fs package. Such as recursive mkdir, copy, and remove.
 - **ansi-colors**: Easily add ANSI colors to your text and symbols in the terminal. A faster drop-in replacement for chalk, kleur and turbocolor (without the dependencies and rendering bugs).
 

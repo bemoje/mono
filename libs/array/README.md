@@ -24,6 +24,7 @@ Array manipulation and table processing utilities for TypeScript.
 - [**arrTableIterateAsObjects**](./src/arrTableIterateAsObjects.ts): Generator that iterates through a 2D array table, yielding objects with header keys and row values.
 - [**arrTableRemoveColumns**](./src/arrTableRemoveColumns.ts): Removes specified columns from a 2D array table.
 - [**arrTableToCsv**](./src/arrTableToCsv.ts): Converts a 2D array to a CSV string.
+- [**arrTableToMarkdown**](./src/arrTableToMarkdown.ts): Converts a 2D table to a markdown table string.
 - [**arrTableToObjects**](./src/arrTableToObjects.ts): Converts a 2D array representing a table into an array of objects.
 
 <!-- EXPORTS_END -->
