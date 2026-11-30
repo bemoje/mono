@@ -189,7 +189,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/eslint@npm:^2.x.x":
+"@bemoje/eslint@npm:2.1.6":
   version: 2.1.6
   resolution: "@bemoje/eslint@npm:2.1.6"
   dependencies:
@@ -9043,7 +9043,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "mono@workspace:."
   dependencies:
-    "@bemoje/eslint": "npm:^2.x.x"
+    "@bemoje/eslint": "npm:2.1.6"
     "@changesets/cli": "npm:^2.30.0"
     "@eslint/compat": "npm:^2.1.1"
     "@eslint/js": "npm:^10.0.1"
