@@ -84,8 +84,6 @@ git commit -m "<type>: <what changed>"
 
 The message follows the recent history: a conventional commit, `fix:`, `feat:`, `refactor:`, `docs:`, `test:` or `chore:`, then what changed, in one line. Add a body only when the reason for the change is not plain from the line. A commit that holds nothing but changesets is `chore: add changesets`.
 
-The pre-commit hook runs lint-staged on the staged files: eslint with `--fix`, prettier, and the fixers for `index.ts` and for missing dependencies. What they fix goes into the commit. When the hook fails, nothing is committed: read the error, fix its cause and commit again. Never pass `--no-verify`. When the cause is in the code and the fix is not a mechanical one, stop and show the user the error instead.
-
 Do not push.
 
 ## 5. Report

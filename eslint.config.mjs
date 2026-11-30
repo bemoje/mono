@@ -1,13 +1,35 @@
-import { bemojePlugin } from '@bemoje/eslint'
+import { createHash } from 'node:crypto'
+import { createJiti } from 'jiti'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { fileURLToPath } from 'node:url'
+import fs from 'node:fs'
 import globals from 'globals'
 import { includeIgnoreFile } from '@eslint/compat'
 import pluginJs from '@eslint/js'
 import splitAndSortImports from '@sngn/eslint-plugin-split-and-sort-imports'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
+
+// The plugin of this repo, from its source in libs/eslint and not from npm: a change to a rule applies here at once,
+// with no publish in between. The source is TypeScript that node cannot load by itself (its imports name no file
+// extension), so jiti loads it: the loader that ESLint itself uses for a config file written in TypeScript.
+const { bemojePlugin: bemojePluginSource } = await createJiti(import.meta.url).import('@mono/eslint')
+
+// ESLint's cache (--cache) keeps the result of a file for as long as the file and the config stay the same, and of a
+// plugin it compares only the name and the version. So the version given here is a hash of the plugin's source:
+// after a change to a rule, no cached result counts any more.
+const bemojePluginSrcDir = fileURLToPath(new URL('libs/eslint/src', import.meta.url))
+const bemojePluginSrcHash = createHash('sha1')
+for (const file of fs.readdirSync(bemojePluginSrcDir, { recursive: true }).sort()) {
+  if (file.endsWith('.ts') && !file.endsWith('.test.ts')) {
+    bemojePluginSrcHash.update(file).update(fs.readFileSync(`${bemojePluginSrcDir}/${file}`))
+  }
+}
+const bemojePlugin = {
+  ...bemojePluginSource,
+  meta: { ...bemojePluginSource.meta, version: bemojePluginSrcHash.digest('hex') },
+}
 
 export default [
   // Everything git ignores is not linted either: node_modules, dist, temp and wip files, worktrees etc.
