@@ -1,7 +1,7 @@
 import type { ActionReason } from './reasons'
 import type { AnyState } from './defineState'
 import type { AnyTask } from './task'
-import type { Decision } from './queue'
+import type { Decision } from '@mono/queue'
 import { EDGE_KINDS_REQUIRING_PASS } from './plan'
 import type { Edge } from './plan'
 import type { EdgeKind } from './plan'

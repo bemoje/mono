@@ -1,3 +1,5 @@
 export * from './lib/AsyncDependencyQueue'
+export * from './lib/findCycle'
 export * from './lib/hasCircularDependencies'
+export * from './lib/topologicalOrder'
 export * from './lib/types'

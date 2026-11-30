@@ -1,3 +1,4 @@
+import type { TaskDefinitions } from './types'
 import type { TaskMap } from './types'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -60,6 +61,17 @@ describe('hasCircularDependencies', () => {
       taskB: { dependencies: ['taskD'], run: async () => {} },
       taskC: { dependencies: ['taskD'], run: async () => {} },
       taskD: { dependencies: ['taskA'], run: async () => {} },
+    }
+
+    expect(hasCircularDependencies(taskDefinitions)).toBe(true)
+  })
+})
+
+describe('hasCircularDependencies, what version 2 added', () => {
+  it('counts what a task is ordered after', () => {
+    const taskDefinitions: TaskDefinitions<'taskA' | 'taskB'> = {
+      taskA: { dependencies: ['taskB'], run: async () => {} },
+      taskB: { dependencies: [], runsAfterEndOf: ['taskA'], run: async () => {} },
     }
 
     expect(hasCircularDependencies(taskDefinitions)).toBe(true)

@@ -3,6 +3,9 @@
   "description": "TypeScript utility libraries monorepo. Libraries are published to npm under the @bemoje scope.",
   "packageManager": "yarn@4.3.1",
   "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
   "workspaces": [
     "libs/*",
     "apps/*",
@@ -10,7 +13,7 @@
     "scripts"
   ],
   "scripts": {
-    "ci": "&& yarn install && yarn fix && yarn check && yarn readme",
+    "ci": "yarn install && yarn fix && yarn check && yarn readme",
     "release": "scripts/release.sh",
     "fix": "run-p --max-parallel 10 --aggregate-output fix:fixEmptyFiles fix:fixDashChars fix:fixIndexTs fix:fixWorkspaceImports fix:fixMissingDependencies && yarn lint:fix:all && yarn format:write:all",
     "fix:fixEmptyFiles": "yarn dk fix-empty-files",

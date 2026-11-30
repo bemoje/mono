@@ -1,0 +1,44 @@
+/**
+ * Sorts `names` into a topological order: a name never comes before one it waits on (`waitsOn`).
+ *
+ * @remarks
+ * Of the names free to go, the one with the highest priority comes first, then the one that became free first (at the
+ * start: the one given first). So with nothing declared the order is the order given, and with one at a time it is the
+ * order the queue runs them in: this is the order the queue looks at its tasks in, for a caller that shows a plan
+ * before it runs. Names on a cycle cannot be ordered: they come last, as given.
+ */
+export function topologicalOrder<Name>(
+  names: readonly Name[],
+  waitsOn: (name: Name) => Iterable<Name>,
+  priority: (name: Name) => number = () => 0
+): Name[] {
+  const index = new Set(names)
+  /** A name with how many of the names it waits on are not placed yet. */
+  const entries = names.map((name) => ({ name, remainingDependencyCount: 0 }))
+  const dependents = new Map<Name, typeof entries>()
+  for (const entry of entries) {
+    const before = [...new Set(waitsOn(entry.name))].filter((one) => index.has(one))
+    entry.remainingDependencyCount = before.length
+    for (const one of before) {
+      dependents.set(one, [...(dependents.get(one) ?? []), entry])
+    }
+  }
+  let freed = 0
+  const free = entries
+    .filter((entry) => entry.remainingDependencyCount === 0)
+    .map(({ name }) => ({ name, since: freed++ }))
+  const takeNext = () => free.sort((a, b) => priority(b.name) - priority(a.name) || a.since - b.since).shift()
+  const sorted: Name[] = []
+  const placed = new Set<Name>()
+  for (let next = takeNext(); next !== undefined; next = takeNext()) {
+    sorted.push(next.name)
+    placed.add(next.name)
+    for (const dependent of dependents.get(next.name) ?? []) {
+      dependent.remainingDependencyCount--
+      if (dependent.remainingDependencyCount === 0) {
+        free.push({ name: dependent.name, since: freed++ })
+      }
+    }
+  }
+  return [...sorted, ...names.filter((name) => !placed.has(name))]
+}

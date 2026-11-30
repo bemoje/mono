@@ -28,13 +28,12 @@
     "typescript"
   ],
   "description": "Async task queue with dependency resolution, priority scheduling, and concurrency control.",
-  "dependencies": {
-    "p-queue": "^9.1.0"
-  },
   "exports": {
     ".": "./src/index.ts",
     "./AsyncDependencyQueue": "./src/lib/AsyncDependencyQueue.ts",
+    "./findCycle": "./src/lib/findCycle.ts",
     "./hasCircularDependencies": "./src/lib/hasCircularDependencies.ts",
+    "./topologicalOrder": "./src/lib/topologicalOrder.ts",
     "./types": "./src/lib/types.ts"
   }
 }

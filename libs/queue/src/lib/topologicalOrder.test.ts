@@ -1,11 +1,7 @@
-/**
- * The order the queue looks at its nodes in, and the plan's (tools/tasks/queue/topologicalOrder.ts), from the queue's
- * folder alone.
- */
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { topologicalOrder } from '../../../../tools/tasks/queue'
+import { topologicalOrder } from './topologicalOrder'
 
 describe('topologicalOrder', () => {
   it('keeps the order given when nothing is declared', () => {

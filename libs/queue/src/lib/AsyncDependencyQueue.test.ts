@@ -1,4 +1,5 @@
 import { AsyncDependencyQueue } from './AsyncDependencyQueue'
+import type { TaskDefinitions } from './types'
 import type { TaskMap } from './types'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -10,6 +11,7 @@ function getSpies() {
   return { spy1: vi.fn(), spy2: vi.fn(), spy3: vi.fn(), spy4: vi.fn() }
 }
 
+// The tests of version 1, as they were, with the names version 1 had (TaskMap): what they ask still holds.
 describe('AsyncDependencyQueue', () => {
   const TaskNames = { task1: 'task1', task2: 'task2', task3: 'task3', task4: 'task4' } as const
   type TaskNames = keyof typeof TaskNames
@@ -263,3 +265,573 @@ describe('AsyncDependencyQueue', () => {
 function flushPromises() {
   return new Promise(setImmediate)
 }
+
+/** What version 2 added: states, failure as a result, its own limit, stopping, invalidate(). */
+describe('AsyncDependencyQueue, what version 2 added', () => {
+  const later = (ms: number, value?: unknown) => async () => {
+    await setTimeout(ms)
+    return value
+  }
+  const fails = async () => {
+    throw new Error('boom')
+  }
+  const failsLater = async () => {
+    await setTimeout(5)
+    throw new Error('boom')
+  }
+
+  it('reports a failed task as a result, and what depends on it as not run', async () => {
+    const tasks: TaskDefinitions<'a' | 'b' | 'c'> = {
+      a: { dependencies: [], run: fails },
+      b: { dependencies: ['a'], run: vi.fn() },
+      c: { dependencies: ['b'], run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks }).run()
+    expect(report.taskReports.get('a')?.state).toBe('failed')
+    expect(report.taskReports.get('b')).toMatchObject({ state: 'not run', reason: 'a failed' })
+    expect(report.taskReports.get('c')).toMatchObject({ state: 'not run', reason: 'b was not run' })
+    expect(tasks.b.run).not.toHaveBeenCalled()
+  })
+
+  it('gives back what a task returned', async () => {
+    const tasks: TaskDefinitions<'a'> = { a: { dependencies: [], run: async () => ({ made: 3 }) } }
+    const report = await new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks }).run()
+    expect(report.taskReports.get('a')).toMatchObject({ state: 'passed', result: { made: 3 } })
+  })
+
+  it('refuses a dependency that is not a task, when it is made', () => {
+    const tasks = { a: { dependencies: ['nope'], run: vi.fn() } }
+    expect(() => new AsyncDependencyQueue<string>({ concurrency: 1, taskDefinitions: tasks })).toThrow(
+      'a depends on nope, which is not a task of this queue'
+    )
+  })
+
+  it('names the cycle it refuses, what a task is ordered after counted', async () => {
+    const tasks: TaskDefinitions<'a' | 'b' | 'c'> = {
+      a: { dependencies: ['c'], run: vi.fn() },
+      b: { dependencies: ['a'], run: vi.fn() },
+      c: { dependencies: [], runsAfterEndOf: ['b'], run: vi.fn() },
+    }
+    await expect(new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks }).run()).rejects.toThrow(
+      'Circular dependencies detected in task definitions: a -> c -> b -> a'
+    )
+  })
+
+  it('starts nothing new after a failure, awaits what runs, and runs cleanup', async () => {
+    const tasks: TaskDefinitions<'slow' | 'bad' | 'next' | 'clean'> = {
+      slow: { dependencies: [], run: vi.fn(later(30, 'slow')) },
+      bad: { dependencies: [], run: fails },
+      next: { dependencies: [], run: vi.fn() },
+      clean: { dependencies: [], runsAfterEndOf: ['bad', 'next'], runsEvenAfterFailure: true, run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks }).run()
+    expect(report.taskReports.get('slow')?.state).toBe('passed')
+    expect(report.taskReports.get('bad')?.state).toBe('failed')
+    expect(report.taskReports.get('next')).toMatchObject({
+      state: 'not run',
+      reason: 'the run stopped: bad failed',
+    })
+    expect(report.taskReports.get('clean')?.state).toBe('passed')
+    expect(tasks.next.run).not.toHaveBeenCalled()
+  })
+
+  // The README's example: a server for end-to-end tests, stopped however they end
+  describe('a server for end-to-end tests', () => {
+    type Step = 'install' | 'build' | 'startServer' | 'endToEndTests' | 'stopServer'
+    const steps = (testsPass: boolean): TaskDefinitions<Step> => ({
+      install: { dependencies: [], run: vi.fn() },
+      build: { dependencies: ['install'], run: vi.fn() },
+      startServer: { dependencies: ['build'], run: vi.fn() },
+      endToEndTests: {
+        dependencies: ['startServer'],
+        run: async () => {
+          if (!testsPass) {
+            throw new Error('2 tests failed')
+          }
+          return 'all passed'
+        },
+      },
+      stopServer: {
+        dependencies: [],
+        runsAfterEndOf: ['endToEndTests'],
+        runsEvenAfterFailure: true,
+        run: vi.fn(),
+      },
+    })
+    const states = (report: { taskReports: ReadonlyMap<Step, { state: string }> }) =>
+      Object.fromEntries([...report.taskReports].map(([name, taskReport]) => [name, taskReport.state]))
+
+    it('runs them in order and stops the server when the tests pass', async () => {
+      const tasks = steps(true)
+      const report = await new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks }).run()
+      expect(states(report)).toEqual({
+        install: 'passed',
+        build: 'passed',
+        startServer: 'passed',
+        endToEndTests: 'passed',
+        stopServer: 'passed',
+      })
+      expect(report.taskReports.get('endToEndTests')?.result).toBe('all passed')
+      expect(report.fatalReason).toBeUndefined()
+    })
+
+    it('still stops the server when the tests fail', async () => {
+      const tasks = steps(false)
+      const report = await new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks }).run()
+      expect(states(report)).toEqual({
+        install: 'passed',
+        build: 'passed',
+        startServer: 'passed',
+        endToEndTests: 'failed',
+        stopServer: 'passed',
+      })
+      expect(String(report.taskReports.get('endToEndTests')?.thrownError)).toBe('Error: 2 tests failed')
+      expect(tasks.stopServer.run).toHaveBeenCalledOnce()
+    })
+  })
+
+  it('goes on with what does not need the failed one when asked to keep going', async () => {
+    const tasks: TaskDefinitions<'bad' | 'needsBad' | 'other' | 'afterBad'> = {
+      bad: { dependencies: [], run: fails },
+      needsBad: { dependencies: ['bad'], run: vi.fn() },
+      other: { dependencies: [], run: vi.fn() },
+      afterBad: { dependencies: [], runsAfterEndOf: ['bad'], run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      keepGoing: true,
+    }).run()
+    expect(report.taskReports.get('needsBad')?.state).toBe('not run')
+    expect(report.taskReports.get('other')?.state).toBe('passed')
+    expect(report.taskReports.get('afterBad')?.state).toBe('passed')
+  })
+
+  it('never runs more at once than its limit', async () => {
+    let now = 0
+    let most = 0
+    const counted = async () => {
+      now++
+      most = Math.max(most, now)
+      await setTimeout(5)
+      now--
+    }
+    const tasks: TaskDefinitions<'a' | 'b' | 'c' | 'd' | 'e' | 'f'> = {
+      a: { dependencies: [], run: counted },
+      b: { dependencies: [], run: counted },
+      c: { dependencies: [], run: counted },
+      d: { dependencies: [], run: counted },
+      e: { dependencies: [], run: counted },
+      f: { dependencies: [], run: counted },
+    }
+    await new AsyncDependencyQueue({ concurrency: 3, taskDefinitions: tasks }).run()
+    expect(most).toBe(3)
+  })
+
+  it('skips a task its decision says no to, and runs what depends on it', async () => {
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: vi.fn() },
+      b: { dependencies: ['a'], run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks }).run()
+    expect(report.taskReports.get('a')).toMatchObject({ state: 'skipped', reason: 'same key' })
+    expect(report.taskReports.get('b')?.state).toBe('passed')
+    expect(tasks.a.run).not.toHaveBeenCalled()
+  })
+
+  it('invalidate() sets a task and what waits on it back, each once, and they run again', async () => {
+    const order: string[] = []
+    const told: string[][] = []
+    const holder: { queue?: AsyncDependencyQueue<'a' | 'b' | 'c'> } = {}
+    const tasks: TaskDefinitions<'a' | 'b' | 'c'> = {
+      a: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: async () => order.push('a') },
+      b: { dependencies: ['a'], run: async () => order.push('b') },
+      c: {
+        dependencies: ['b'],
+        run: async () => {
+          order.push('c')
+          if (order.filter((one) => one === 'c').length === 1) {
+            holder.queue?.invalidate('a', 'c changed what a made')
+          }
+        },
+      },
+    }
+    const queue = new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onInvalidate: (names) => told.push([...names]),
+    })
+    holder.queue = queue
+    const report = await queue.run()
+    // a was skipped by its decision; invalidated, it runs whatever its decision says
+    expect(order).toEqual(['b', 'c', 'a', 'b', 'c'])
+    expect(told).toEqual([['a', 'b', 'c']])
+    expect(report.taskReports.get('a')).toMatchObject({ state: 'passed', rerunCount: 1 })
+    expect(report.fatalReason).toBeUndefined()
+  })
+
+  it('ends the run when one task would be invalidated a second time', async () => {
+    const holder: { queue?: AsyncDependencyQueue<'a' | 'b'> } = {}
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: vi.fn() },
+      b: { dependencies: ['a'], run: async () => holder.queue?.invalidate('a', 'b undoes a') },
+    }
+    const queue = new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks })
+    holder.queue = queue
+    const report = await queue.run()
+    expect(report.fatalReason).toBe(
+      'a would be invalidated a second time in this run: b undoes a; then b undoes a. The tasks that invalidate it undo each other'
+    )
+    expect(tasks.a.run).toHaveBeenCalledTimes(2)
+  })
+
+  it('lets a task that may only be waited for end, and runs it again when it was invalidated while it ran', async () => {
+    const holder: { queue?: AsyncDependencyQueue<'long' | 'other'> } = {}
+    let runs = 0
+    const tasks: TaskDefinitions<'long' | 'other'> = {
+      long: {
+        dependencies: [],
+        run: async (control) => {
+          runs++
+          await setTimeout(20)
+          return control.stopSignal.aborted
+        },
+      },
+      other: {
+        dependencies: [],
+        run: async () => {
+          if (runs === 1) {
+            holder.queue?.invalidate('long', 'other changed its input')
+          }
+        },
+      },
+    }
+    const queue = new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks })
+    holder.queue = queue
+    const report = await queue.run()
+    expect(runs).toBe(2)
+    expect(report.taskReports.get('long')).toMatchObject({ state: 'passed', result: false, rerunCount: 1 })
+  })
+
+  it('asks a task that stops on a signal to stop, and ends one that may be killed at once', async () => {
+    const tasks: TaskDefinitions<'asked' | 'killed' | 'bad'> = {
+      asked: {
+        dependencies: [],
+        stopMode: 'signal',
+        run: (control) =>
+          new Promise((_resolve, reject) =>
+            control.stopSignal.addEventListener('abort', () => reject(new Error('asked')))
+          ),
+      },
+      killed: {
+        dependencies: [],
+        stopMode: 'kill',
+        run: (control) =>
+          new Promise((_resolve, reject) =>
+            control.killSignal.addEventListener('abort', () => reject(new Error('killed')))
+          ),
+      },
+      bad: { dependencies: [], run: failsLater },
+    }
+    const report = await new AsyncDependencyQueue({ concurrency: 3, taskDefinitions: tasks }).run()
+    expect(report.taskReports.get('asked')?.state).toBe('stopped')
+    expect(report.taskReports.get('killed')?.state).toBe('stopped')
+    expect(report.fatalReason).toBeUndefined()
+  })
+
+  it('asks a task with signalAndWait to stop, and waits for it past the grace period, never ending it', async () => {
+    let wasKilled = false
+    const tasks: TaskDefinitions<'closing' | 'bad'> = {
+      closing: {
+        dependencies: [],
+        stopMode: 'signalAndWait',
+        run: (control) =>
+          new Promise((resolve) => {
+            control.killSignal.addEventListener('abort', () => {
+              wasKilled = true
+            })
+            control.stopSignal.addEventListener('abort', () => void setTimeout(200).then(() => resolve('closed')))
+          }),
+      },
+      bad: { dependencies: [], run: failsLater },
+    }
+    const report = await new AsyncDependencyQueue({
+      concurrency: 2,
+      taskDefinitions: tasks,
+      stopGracePeriodMs: 20,
+      killGracePeriodMs: 20,
+    }).run()
+    expect(report.taskReports.get('closing')).toMatchObject({ state: 'passed', result: 'closed' })
+    expect(wasKilled).toBe(false)
+    expect(report.fatalReason).toBeUndefined()
+  })
+
+  it('ends the run when a task that was ended does not stop', async () => {
+    const tasks: TaskDefinitions<'stuck' | 'bad'> = {
+      stuck: { dependencies: [], stopMode: 'kill', run: () => new Promise(() => {}) },
+      bad: { dependencies: [], run: failsLater },
+    }
+    const report = await new AsyncDependencyQueue({
+      concurrency: 2,
+      taskDefinitions: tasks,
+      killGracePeriodMs: 10,
+    }).run()
+    expect(report.taskReports.get('stuck')).toMatchObject({
+      state: 'stopped',
+      reason: 'it was ended and did not stop',
+    })
+    expect(report.fatalReason).toBe('stuck does not stop')
+  })
+
+  it('stops when asked from outside: what waits is not run', async () => {
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: later(10) },
+      b: { dependencies: ['a'], run: vi.fn() },
+    }
+    const queue = new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks })
+    const running = queue.run()
+    queue.stop('Ctrl+C')
+    const report = await running
+    expect(report.taskReports.get('a')?.state).toBe('passed')
+    expect(report.taskReports.get('b')).toMatchObject({ state: 'not run', reason: 'the run stopped: Ctrl+C' })
+  })
+
+  it('ends the run, and leaves no unhandled rejection, when what it tells throws', async () => {
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: vi.fn() },
+      b: { dependencies: ['a'], run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onStateChange: (name, state) => {
+        if (name === 'a' && state.state === 'passed') {
+          throw new Error('the record cannot be written')
+        }
+      },
+    }).run()
+    expect(report.taskReports.get('a')?.state).toBe('passed')
+    expect(report.taskReports.get('b')?.state).toBe('not run')
+    expect(report.fatalReason).toBe('telling of a (passed) threw: the record cannot be written')
+    expect(tasks.b.run).not.toHaveBeenCalled()
+  })
+
+  it('tells every change of state, and keeps the dependents for lookup', async () => {
+    const seen: string[] = []
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: vi.fn() },
+      b: { dependencies: ['a'], run: vi.fn() },
+    }
+    const queue = new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onStateChange: (name, report) => seen.push(`${name} ${report.state}`),
+    })
+    expect(queue.dependentsOf('a')).toEqual(['b'])
+    await queue.run()
+    expect(seen).toEqual(['a running', 'a passed', 'b running', 'b passed'])
+  })
+
+  it('refuses a concurrency that is not a number, and counts one below 1 as 1', async () => {
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: later(5) },
+      b: { dependencies: [], run: later(5) },
+    }
+    expect(() => new AsyncDependencyQueue({ concurrency: Number.NaN, taskDefinitions: tasks })).toThrow(
+      new TypeError('Expected `concurrency` to be a number, got `NaN`')
+    )
+    const seen: string[] = []
+    await new AsyncDependencyQueue({
+      concurrency: 0,
+      taskDefinitions: tasks,
+      onStateChange: (name, report) => seen.push(`${name} ${report.state}`),
+    }).run()
+    expect(seen).toEqual(['a running', 'b ready', 'a passed', 'b running', 'b passed'])
+  })
+
+  it('runs once: a second run is refused', async () => {
+    const tasks: TaskDefinitions<'a'> = { a: { dependencies: [], run: vi.fn() } }
+    const queue = new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks })
+    await queue.run()
+    await expect(queue.run()).rejects.toThrow('This queue has run already')
+    expect(tasks.a.run).toHaveBeenCalledOnce()
+  })
+
+  it('gives the report of one task so far, and refuses a name that is not a task', async () => {
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: later(10, 'made') },
+      b: { dependencies: ['a'], run: vi.fn() },
+    }
+    const queue = new AsyncDependencyQueue<string>({ concurrency: 1, taskDefinitions: tasks })
+    expect(queue.reportOf('a')).toEqual({ state: 'waiting', rerunCount: 0 })
+    const running = queue.run()
+    expect(queue.reportOf('a').state).toBe('running')
+    expect(queue.reportOf('b').state).toBe('waiting')
+    await running
+    expect(queue.reportOf('a')).toMatchObject({ state: 'passed', result: 'made' })
+    expect(() => queue.reportOf('nope')).toThrow('nope is not a task of this queue')
+  })
+
+  it('shows a task in its messages by the name it is given for that', async () => {
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], run: fails },
+      b: { dependencies: ['a'], run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      displayNameOf: (name) => `the task ${name}`,
+    }).run()
+    expect(report.taskReports.get('b')).toMatchObject({ state: 'not run', reason: 'the task a failed' })
+  })
+
+  it('runs a task its decision says yes to, with why as its reason when the decision gives one', async () => {
+    const seen: string[] = []
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: {
+        dependencies: [],
+        decideAtTurn: () => ({ shouldRun: true, runReason: 'its key changed' }),
+        run: vi.fn(),
+      },
+      b: { dependencies: ['a'], decideAtTurn: async () => ({ shouldRun: true }), run: vi.fn() },
+    }
+    const report = await new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onStateChange: (name, taskReport) => seen.push(`${name} ${taskReport.state} ${taskReport.reason}`),
+    }).run()
+    expect(seen).toEqual([
+      'a running its key changed',
+      'a passed undefined',
+      'b running undefined',
+      'b passed undefined',
+    ])
+    expect(report.taskReports.get('a')?.state).toBe('passed')
+    expect(tasks.b.run).toHaveBeenCalledOnce()
+  })
+
+  it('invalidate() before the run makes a task run whatever its decision says, and after the run does nothing', async () => {
+    const told: string[][] = []
+    const tasks: TaskDefinitions<'a' | 'b'> = {
+      a: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: vi.fn() },
+      b: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: vi.fn() },
+    }
+    const queue = new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onInvalidate: (names) => told.push([...names]),
+    })
+    queue.invalidate('a', 'its input changed')
+    const report = await queue.run()
+    expect(report.taskReports.get('a')).toMatchObject({ state: 'passed', rerunCount: 0 })
+    expect(report.taskReports.get('b')).toMatchObject({ state: 'skipped', reason: 'same key' })
+
+    queue.invalidate('b', 'too late')
+    expect(told).toEqual([['a']])
+    expect(queue.reportOf('b').state).toBe('skipped')
+    expect(tasks.b.run).not.toHaveBeenCalled()
+  })
+
+  it('runs a task again that was ended because it was invalidated while it ran', async () => {
+    const holder: { queue?: AsyncDependencyQueue<'long' | 'other'> } = {}
+    let runs = 0
+    const tasks: TaskDefinitions<'long' | 'other'> = {
+      long: {
+        dependencies: [],
+        stopMode: 'kill',
+        run: (control) => {
+          runs++
+          return runs === 1
+            ? new Promise((_resolve, reject) =>
+                control.killSignal.addEventListener('abort', () => reject(new Error('killed')))
+              )
+            : 'made again'
+        },
+      },
+      other: { dependencies: [], run: async () => holder.queue?.invalidate('long', 'other changed its input') },
+    }
+    const queue = new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks })
+    holder.queue = queue
+    const report = await queue.run()
+    expect(runs).toBe(2)
+    expect(report.taskReports.get('long')).toMatchObject({ state: 'passed', result: 'made again', rerunCount: 1 })
+    expect(report.fatalReason).toBeUndefined()
+  })
+
+  it('leaves a task that ends after the run gave up on it as it was reported', async () => {
+    const tasks: TaskDefinitions<'late' | 'bad'> = {
+      late: { dependencies: [], stopMode: 'kill', run: later(60, 'too late') },
+      bad: { dependencies: [], run: failsLater },
+    }
+    const queue = new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks, killGracePeriodMs: 10 })
+    const report = await queue.run()
+    expect(report.taskReports.get('late')?.state).toBe('stopped')
+    expect(report.fatalReason).toBe('late does not stop')
+    await setTimeout(80)
+    expect(queue.reportOf('late')).toMatchObject({ state: 'stopped', reason: 'it was ended and did not stop' })
+  })
+
+  it('gives up once on a task that was ended twice and does not stop', async () => {
+    const tasks: TaskDefinitions<'stuck'> = {
+      stuck: { dependencies: [], stopMode: 'kill', run: () => new Promise(() => {}) },
+    }
+    const seen: string[] = []
+    const queue = new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      killGracePeriodMs: 10,
+      onStateChange: (name, report) => seen.push(`${name} ${report.state}`),
+    })
+    const running = queue.run()
+    // Ended twice at once: the time of each is up after 10 ms, and only the first finds it running
+    queue.invalidate('stuck', 'its input changed')
+    queue.stop('Ctrl+C')
+    const report = await running
+    await setTimeout(30)
+    expect(seen).toEqual(['stuck running', 'stuck stopped'])
+    expect(report.fatalReason).toBe('stuck does not stop')
+  })
+
+  it('does not end a task again whose time to stop is up after the run gave up on it', async () => {
+    const tasks: TaskDefinitions<'stuck'> = {
+      stuck: { dependencies: [], stopMode: 'signal', run: () => new Promise(() => {}) },
+    }
+    const seen: string[] = []
+    const queue = new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      stopGracePeriodMs: 100,
+      killGracePeriodMs: 10,
+      onStateChange: (name, report) => seen.push(`${name} ${report.state}`),
+    })
+    const running = queue.run()
+    // Asked to stop now: its time is up after 100 ms, it is ended, and after 10 ms more the run gives up on it
+    queue.invalidate('stuck', 'its input changed')
+    await setTimeout(60)
+    // Asked again: this time is up after 160 ms, when the run has given up on it already
+    queue.stop('Ctrl+C')
+    const report = await running
+    expect(report.taskReports.get('stuck')).toMatchObject({
+      state: 'stopped',
+      reason: 'it was ended and did not stop',
+    })
+    await setTimeout(90)
+    expect(seen).toEqual(['stuck running', 'stuck stopped'])
+    expect(report.fatalReason).toBe('stuck does not stop')
+  })
+
+  it('says what was thrown when what it tells throws something that is not an error', async () => {
+    const tasks: TaskDefinitions<'a'> = { a: { dependencies: [], run: vi.fn() } }
+    const notAnError: unknown = 'the disk is full'
+    const report = await new AsyncDependencyQueue({
+      concurrency: 1,
+      taskDefinitions: tasks,
+      onStateChange: (_name, state) => {
+        if (state.state === 'passed') {
+          throw notAnError
+        }
+      },
+    }).run()
+    expect(report.fatalReason).toBe('telling of a (passed) threw: the disk is full')
+  })
+})

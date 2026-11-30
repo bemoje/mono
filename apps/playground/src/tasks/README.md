@@ -562,7 +562,7 @@ export const runner = createRunner({ filesImportedBy: ourFilesImportedBy })
 
 ## The queue alone
 
-`queue/` stands alone: it imports nothing outside its folder (dependency-cruiser's rule `tasks-queue-alone` keeps it so), and the rest of the tool imports it only through `queue/index.ts`. Copy the folder, or import it, to order and run any async work. For example, end-to-end tests against a server that must be stopped however the tests end:
+The queue is a package of its own, `@mono/queue` (`libs/queue`, on npm as `@bemoje/queue`): it imports nothing of this tool, and orders and runs any async work. For example, end-to-end tests against a server that must be stopped however the tests end:
 
 ```ts
 import {
@@ -570,7 +570,7 @@ import {
   type QueueReport,
   type RunControl,
   type TaskDefinitions,
-} from '../tools/tasks/queue'
+} from '@mono/queue'
 import { build, install, runEndToEndTests, startServer, stopServer } from './lib/server'
 
 type Step = 'install' | 'build' | 'startServer' | 'endToEndTests' | 'stopServer'
@@ -595,7 +595,7 @@ const report: QueueReport<Step> = await new AsyncDependencyQueue({ concurrency: 
 // Tests fail: install, build and startServer 'passed', endToEndTests 'failed' (with what it threw), stopServer 'passed'.
 ```
 
-Both outcomes are tested in `tests/unit/tools/tasks/AsyncDependencyQueue.test.ts`, under "a server for end-to-end tests".
+Both outcomes are tested in `libs/queue/src/lib/AsyncDependencyQueue.test.ts`, under "a server for end-to-end tests".
 
 - `dependencies` must have passed first; when one fails, the steps that need it are `not run`. `runsAfterEndOf` only waits for the other step to end, however it ended. A name that is no step is refused when the queue is made; a cycle is refused, with its links, when it runs.
 - Of the steps free to start, the one with the higher `priority` starts first, then the one that became free first. At most `concurrency` run at once.
@@ -608,7 +608,7 @@ Both outcomes are tested in `tests/unit/tools/tasks/AsyncDependencyQueue.test.ts
 
 Each file imports only from the lines above its own, so a lower part works without the higher ones:
 
-1. `queue/`: nothing outside its folder.
+1. `@mono/queue` (`libs/queue`): nothing of this tool.
 2. `plainData.ts`, `filesImportedBy.ts`, `takeWholeRepositoryFingerprint.ts`, `duration.ts`: Node only.
 3. `parser.ts`, `commandParser.ts`, `runRecord.ts`, `defineState.ts`.
 4. `task.ts`, then `runningTask.ts`, `discover.ts`.
@@ -630,7 +630,7 @@ Each file imports only from the lines above its own, so a lower part works witho
 | `commandParser.ts` | The adapter for a `@bemoje/cli` `Command`, typed by its shape (it does not import the package). |
 | `plainData.ts` | Plain data: what may be copied to and from a worker. |
 | `plan.ts` | Finding every invocation, the dependencies between them, the refusals, the order, the plan. |
-| `queue/` | The owner's `AsyncDependencyQueue` (from `@bemoje/queue`), grown with states, its own limit, stopping and `invalidate()`; the cycle check and the order. It stands alone. |
+| `@mono/queue` (`libs/queue`) | `AsyncDependencyQueue`, with states, its own limit, stopping and `invalidate()`; the cycle check and the order. Not a file of this folder: a package of its own. |
 | `execute.ts` | Running a plan through the queue, each task inside the repository's wrapper; the executor that runs tasks in this process. |
 | `workers.ts`, `worker.ts` | The executor that runs each task in a worker thread, and a worker's entry file. |
 | `defineState.ts` | A state: its three kinds, `whenChanged`, and its types. |
