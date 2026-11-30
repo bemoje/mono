@@ -17,7 +17,7 @@ cd dist || exit 1
 name=$(node -p "require('./package.json').name") || exit 1
 version=$(node -p "require('./package.json').version") || exit 1
 if [ "$(npm view "$name@$version" version 2>/dev/null)" = "$version" ]; then
-  echo "$name@$version is already on npm. Nothing to publish."
+  echo "$name@$version already published"
   exit 0
 fi
 
