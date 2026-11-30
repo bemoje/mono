@@ -7,7 +7,7 @@ yarn ts scripts/changeset.ts version || exit 1
 yarn ci || exit 1
 git add . || true
 git commit -m "chore: auto-fixes" || true
-git push || true
+git push || exit 1
 yarn build:libs || exit 1
 yarn build:apps || exit 1
 yarn npmPublish:libs || exit 1
