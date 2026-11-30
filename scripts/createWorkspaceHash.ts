@@ -3,6 +3,7 @@ import { glob } from 'glob'
 import { mapAsync } from 'es-toolkit'
 import objectHash from 'object-hash'
 import upath from 'upath'
+import { stripComments } from './stripComments'
 
 if (!process.argv[2]) {
   throw new Error('Workspace directory path is required. Usage: node createWorkspaceHash.ts <workspace-dirpath>')
@@ -20,7 +21,12 @@ const filepaths = new Set<string>()
 
 const repoRootFiles = (
   await glob(
-    ['{tsconfig,tsconfig.paths}.json', 'scripts/build-lib-bundle.mjs', 'scripts/createWorkspaceHash.ts'],
+    [
+      '{tsconfig,tsconfig.paths,yarn.lock,.yarnrc.yml,package}.json',
+      'scripts/build-lib-bundle.mjs',
+      'scripts/createWorkspaceHash.ts',
+      'scripts/stripComments.ts',
+    ],
     { nodir: true, nocase: true, magicalBraces: true }
   )
 ).map(upath.normalizeSafe)
@@ -35,7 +41,9 @@ async function getWorkspaceFiles(wsDirpath: string, seen = new Set<string>()) {
   }
   seen.add(wsDirpath)
 
-  const wsRootFiles = (await glob([`${wsDirpath}/*.{mjs,json}`], { nodir: true })).map(upath.normalizeSafe)
+  const wsRootFiles = (await glob([`${wsDirpath}/*`], { nodir: true, ignore: '**/*.package.json' })).map(
+    upath.normalizeSafe
+  )
   wsRootFiles.forEach((fp) => filepaths.add(fp))
 
   const wsSourceFiles = (
@@ -57,14 +65,21 @@ async function getWorkspaceFiles(wsDirpath: string, seen = new Set<string>()) {
 
 const sorted = [...filepaths].toSorted()
 
-const sourceFileContents = await mapAsync(sorted, async (filepath) => {
-  try {
-    const content = filepath.endsWith('.json')
-      ? JSON.parse((await fs.readFile(filepath, 'utf8')).trim()) //
-      : (await fs.readFile(filepath, 'utf8')).trim()
-    return { filepath, content }
-  } catch (_) {
-    return { filepath, content: (await fs.readFile(filepath, 'utf8')).trim() }
+const sourceFileContents = (
+  await mapAsync(sorted, async (filepath) => {
+    try {
+      const content = filepath.endsWith('.json')
+        ? JSON.parse((await fs.readFile(filepath, 'utf8')).trim()) //
+        : (await fs.readFile(filepath, 'utf8')).trim()
+      return { filepath, content }
+    } catch (_) {
+      return { filepath, content: (await fs.readFile(filepath, 'utf8')).trim() }
+    }
+  })
+).map(({ filepath, content }) => {
+  return {
+    filepath,
+    content: typeof content === 'string' ? stripComments(content) : content,
   }
 })
 

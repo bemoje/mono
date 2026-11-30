@@ -4,7 +4,6 @@ import type { OptionalKeysOf } from 'type-fest'
 import type { RequiredKeysOf } from 'type-fest'
 import { ReturnType } from '@sinclair/typebox'
 import type { SetFieldType } from 'type-fest'
-import type { SetOptional } from 'type-fest'
 import type { Simplify } from 'type-fest'
 import type { Static } from '@sinclair/typebox'
 import type { TObject } from '@sinclair/typebox'
@@ -14,6 +13,13 @@ import { Value } from '@sinclair/typebox/value'
 import { assertValidSchema } from '@mono/tschema'
 import { entriesOf } from '@mono/object'
 import { keysOf } from '@mono/object'
+
+/**
+ * Makes the given keys optional. Declared here instead of taken from type-fest: type-fest's `SetOptional` is built
+ * on a type it does not export (`HomomorphicPick`), so the types inferred in this file could only name it by its
+ * path in node_modules, which ended up as an import in the built declaration file.
+ */
+type SetOptional<T, K extends keyof T> = Simplify<Omit<T, K> & Partial<Pick<T, K>>>
 
 /**
  * A utility function to configure options based on a given schema or properties.
