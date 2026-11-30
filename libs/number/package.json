@@ -1,6 +1,6 @@
 {
   "name": "@mono/number",
-  "version": "3.0.2",
+  "version": "3.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

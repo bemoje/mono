@@ -1,7 +1,7 @@
 {
   "name": "devkit",
   "description": "Development utilities for the monorepo.",
-  "version": "5.1.6",
+  "version": "5.2.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "publishConfig": {

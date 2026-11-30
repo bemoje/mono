@@ -1,6 +1,6 @@
 {
   "name": "@mono/eslint",
-  "version": "2.1.8",
+  "version": "2.2.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

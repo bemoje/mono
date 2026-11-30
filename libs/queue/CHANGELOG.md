@@ -1,5 +1,11 @@
 # @mono/queue
 
+## 2.0.1
+
+### Patch Changes
+
+- 3dfecf8: Internal refactoring only, for the rules of a newer `eslint-plugin-unicorn`: an `if`/`else` that only picks one of two values is written as a conditional expression. No change in behaviour or in the API.
+
 ## 2.0.0
 
 ### Major Changes

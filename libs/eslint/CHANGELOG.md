@@ -1,5 +1,11 @@
 # @mono/eslint
 
+## 2.2.0
+
+### Minor Changes
+
+- 3dfecf8: TypeScript 6.0 is accepted as a peer dependency: the range is now `>=4.8.4 <6.1.0`, which is what `@typescript-eslint/utils` 8.74 supports.
+
 ## 2.1.8
 
 ### Patch Changes

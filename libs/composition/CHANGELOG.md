@@ -1,5 +1,11 @@
 # @mono/composition
 
+## 3.0.3
+
+### Patch Changes
+
+- 3dfecf8: Internal refactoring only, for the rules of a newer `eslint-plugin-unicorn`: an `if`/`else` that only picks one of two values is written as a conditional expression. No change in behaviour or in the API.
+
 ## 3.0.2
 
 ### Patch Changes

@@ -1,5 +1,12 @@
 # @mono/table
 
+## 2.0.4
+
+### Patch Changes
+
+- 3dfecf8: Internal refactoring only, for the rules of a newer `eslint-plugin-unicorn`: an `if`/`else` that only picks one of two values is written as a conditional expression. No change in behaviour or in the API.
+- 3dfecf8: The dependencies are upgraded to their latest versions; where the package uses `upath`, that is now version 3. No change in behaviour or in the API.
+
 ## 2.0.3
 
 ### Patch Changes

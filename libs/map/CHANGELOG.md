@@ -1,5 +1,11 @@
 # @mono/map
 
+## 2.1.3
+
+### Patch Changes
+
+- 3dfecf8: The dependencies are upgraded to their latest versions; where the package uses `upath`, that is now version 3. No change in behaviour or in the API.
+
 ## 2.1.2
 
 ### Patch Changes
