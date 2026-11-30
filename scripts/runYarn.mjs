@@ -9,7 +9,7 @@ import { spawnSync } from 'node:child_process'
  *
  * @param {string[]} yarnArgs
  */
-export function runYarn(yarnArgs) {
+function runYarn(yarnArgs) {
   const { COREPACK_ROOT } = process.env
   if (COREPACK_ROOT) {
     const yarnJs = join(COREPACK_ROOT, 'dist', 'yarn.js')

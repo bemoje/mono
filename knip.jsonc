@@ -1,7 +1,11 @@
 {
   "include": ["nsTypes", "nsExports"],
 
-  "ignoreFiles": [],
+  // A type that is used only in its own file is the type of an exported function's parameters or result: it is
+  // exported so that a caller can name it. Functions and constants get no such pass.
+  "ignoreExportsUsedInFile": { "interface": true, "type": true },
+
+  // The root's vitest config picks up playground's test files although the workspace itself is ignored below.
   "ignore": ["apps/playground/src/**/*"],
   "ignoreDependencies": [
     "tsconfig-paths", //
@@ -11,7 +15,6 @@
     "@types/*"
   ],
 
-  "ignoreBinaries": [],
   "ignoreWorkspaces": [
     "apps/skryv",
     "apps/skryv-server",
@@ -19,17 +22,58 @@
     "apps/office"
   ],
 
+  // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
+  // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
   "workspaces": {
+    ".": {
+      // dotenv's own CLI is `dotenv run -- <command>`; knip reads `run` as the command that it starts.
+      "ignoreBinaries": ["run"]
+    },
+
     "apps/*": {
-      "entry": [
-        "src/*.ts", //
-        "**/*.examples.ts"
+      "entry": ["src/*.ts"]
+    },
+
+    "apps/devkit": {
+      "entry": ["src/*.ts"],
+      "ignoreDependencies": [
+        // Imported by @mono/monorepo, which is bundled in. esbuild.mjs keeps it out of the bundle, so the published
+        // package has to list it.
+        "dependency-cruiser",
+        // The binary that the build:bun script runs. knip takes `bun` for a globally installed binary and does not
+        // count the script as a use of the package.
+        "bun"
       ]
     },
-    "libs/*": {
+
+    "libs/cli": {
+      // Imported by @mono/date and @mono/decorators, which are bundled in, and so imported by the published package.
+      "ignoreDependencies": ["enhanced-ms"]
+    },
+
+    "libs/prompt": {
+      // Run by hand.
+      "entry": ["examples/*.ts"]
+    },
+
+    // The files that are run or loaded from outside this folder. knip finds most of them in the scripts of the other
+    // package.json files, but it does not follow what such a file imports into this workspace, so a helper that only
+    // they import (runYarn.mjs, stripComments.ts) was reported as unused. Named here, their imports are followed.
+    "scripts": {
       "entry": [
-        "src/index.ts", //
-        "**/*.examples.ts"
+        "build-lib-bundle.mjs",
+        "createWorkspaceHash.ts",
+        "enablePrettyStackTrace.ts",
+        "npmEnsureLoggedIn.mjs",
+        "publish-all.mjs",
+        "test-coverage.mjs",
+        "ws.mjs",
+        "wsp.mjs",
+        "wss.mjs",
+        // Imported by the tsup.config.mjs that devkit's lib template writes (apps/devkit/src/core/templates/lib/files.ts).
+        "parseBarrelExportIndexFile.mjs",
+        // Run by hand.
+        "SMS.ts"
       ]
     }
   },

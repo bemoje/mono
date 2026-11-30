@@ -9,7 +9,7 @@ import { outputFileIfChanged } from './outputFileIfChanged'
 import { parseLibsTsDocSummaries } from './parseLibsTsDocSummaries'
 import upath from 'upath'
 
-export const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
+const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
 
 /**
  * Renders the full README content.
@@ -49,7 +49,7 @@ export async function renderReadme({ logger: log }: { logger: Logger }): Promise
   return md
 }
 
-export async function renderTOC(readmeMarkdown: string): Promise<string> {
+async function renderTOC(readmeMarkdown: string): Promise<string> {
   return readmeMarkdown
     .replaceAll(/\n```\w+\n[^`]+\n```\n/gs, '\n')
     .split('\n')
@@ -68,7 +68,7 @@ export async function renderTOC(readmeMarkdown: string): Promise<string> {
     .join('\n')
 }
 
-export async function renderLibsExportedModules({ logger: log }: { logger: Logger }): Promise<string> {
+async function renderLibsExportedModules({ logger: log }: { logger: Logger }): Promise<string> {
   const { validSummaries } = await parseLibsTsDocSummaries()
 
   const libsModulesMap = await importLibs()
@@ -153,7 +153,7 @@ export async function renderLibsExportedModules({ logger: log }: { logger: Logge
   return libsExports.join('\n')
 }
 
-export async function getNpmPkgDescription(name: string): Promise<string> {
+async function getNpmPkgDescription(name: string): Promise<string> {
   return new Promise((resolve, reject) => {
     cp.exec(`npm view ${name} description`, (error, stdout) => {
       if (error) {
@@ -165,15 +165,15 @@ export async function getNpmPkgDescription(name: string): Promise<string> {
   })
 }
 
-export async function getRepoDescription(): Promise<string> {
+async function getRepoDescription(): Promise<string> {
   return (await getRootPackageJson()).description
 }
 
-export async function getRepoName(): Promise<string> {
+async function getRepoName(): Promise<string> {
   return (await getRootPackageJson()).name
 }
 
-export async function renderCoverageSummary(): Promise<string> {
+async function renderCoverageSummary(): Promise<string> {
   const coverageJsonPath = '.coverage/html/coverage-summary.json'
   if (!fs.existsSync(coverageJsonPath)) {
     throw new Error('Coverage summary not found. Please run "yarn test-coverage" first.')
@@ -189,7 +189,7 @@ export async function renderCoverageSummary(): Promise<string> {
   ])
 }
 
-export async function getNpmPkgDescriptions(placeholders: [string, string][]) {
+async function getNpmPkgDescriptions(placeholders: [string, string][]) {
   return await Promise.all(
     placeholders.map(async ([placeholder, name]) => ({
       placeholder,
@@ -199,7 +199,7 @@ export async function getNpmPkgDescriptions(placeholders: [string, string][]) {
   )
 }
 
-export async function renderLinesOfCodeTable(): Promise<string> {
+async function renderLinesOfCodeTable(): Promise<string> {
   const counts = await getLinesOfCode()
   return arrTableToMarkdown([
     ['file type', 'files', 'lines of code'],
