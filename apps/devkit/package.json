@@ -17,6 +17,7 @@
     "@sinclair/typebox": "^0.34.48",
     "ansi-colors": "^4.1.3",
     "cli-table": "^0.3.11",
+    "dependency-cruiser": "^18.9.0",
     "es-toolkit": "^1.45.1",
     "esbuild": "^0.25.12",
     "execa": "^9.6.1",

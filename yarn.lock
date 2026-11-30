@@ -5860,6 +5860,7 @@ __metadata:
     ansi-colors: "npm:^4.1.3"
     bun: "npm:^1.3.11"
     cli-table: "npm:^0.3.11"
+    dependency-cruiser: "npm:^18.9.0"
     es-toolkit: "npm:^1.45.1"
     esbuild: "npm:^0.25.12"
     execa: "npm:^9.6.1"

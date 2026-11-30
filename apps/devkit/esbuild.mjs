@@ -46,6 +46,15 @@ if (process.env.CI) {
   }
 }
 
+// Packages that are not bundled, but installed together with the published package.
+// dependency-cruiser is ESM-only and uses top-level await, which a CJS bundle cannot contain.
+const external = ['dependency-cruiser']
+for (const name of external) {
+  if (!pkg.dependencies?.[name]) {
+    throw new Error(`External package "${name}" must be listed in the dependencies of ${packageJsonFilepath}`)
+  }
+}
+
 // build with esbuild
 console.log('Build started')
 await fs.emptyDir(distDir)
@@ -61,7 +70,7 @@ await esbuild.build({
   minify: false,
   mainFields: ['module', 'main'],
   treeShaking: true,
-  // external: Object.keys(pkg.dependencies),
+  external,
   banner: { js: '#!/usr/bin/env node' },
   logOverride: { 'empty-import-meta': 'silent' },
 })
@@ -83,7 +92,7 @@ await fs.outputFile(
       author: rootPkg.author,
       repository: { ...rootPkg.repository, directory: `apps/${wsDirname}` },
       scripts: undefined,
-      dependencies: undefined,
+      dependencies: Object.fromEntries(external.map((name) => [name, pkg.dependencies[name]])),
       devDependencies: undefined,
       packageManager: undefined,
       publishConfig: undefined,
