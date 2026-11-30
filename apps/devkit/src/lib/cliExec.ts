@@ -25,7 +25,7 @@ export interface CliExecOptions {
 export async function cliExec(
   command: string,
   options: CliExecOptions = {},
-  { logger }: { logger: Logger }
+  { logger }: { logger: Pick<Logger, 'log' | 'debug'> } = { logger: console }
 ): Promise<void> {
   const { cwd, dryRun, quiet, silent, debug } = options
 

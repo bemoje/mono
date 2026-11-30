@@ -4,7 +4,7 @@ import { importLibs } from '../lib/importLibs'
 import { inspect } from 'util'
 
 export async function listLibModuleExportsAction(_opts: unknown, { logger: log }: { logger: Logger }) {
-  const libs = Array.from((await importLibs()).entries())
+  const libs = Array.from((await importLibs({ logger: log })).entries())
   log.log(
     libs
       .map(
