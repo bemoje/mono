@@ -19,6 +19,7 @@ temp/
 .claude/worktrees/
 tsconfig.tsbuildinfo
 .eslintcache
+notes/
 
 .next/
 tsconfig.tsbuildinfo
