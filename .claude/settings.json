@@ -1,0 +1,19 @@
+{
+  "cleanupPeriodDays": 90,
+  "permissions": {
+    "allow": [
+      "ClaudeInChromeDomain",
+      "Read(//c/Users/bmj/**)",
+      "Bash",
+      "PowerShell",
+      "ClaudeInChromeDomain(localhost:3000)",
+      "ClaudeInChromeDomain(claude.ai)",
+      "mcp__claude-in-chrome__tabs_context_mcp",
+      "mcp__claude-in-chrome__tabs_create_mcp",
+      "ClaudeInChromeDomain(127.0.0.1:3000)"
+    ]
+  },
+  "allowAllClaudeAiMcps": true,
+  "allowClaudeInChromeWithManagedMcp": true,
+  "autoCompactEnabled": true
+}
