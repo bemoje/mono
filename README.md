@@ -18,10 +18,10 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | file type | files | lines of code |
 | --------- | ----- | ------------- |
-| source    | 675   | 15660         |
+| source    | 669   | 15213         |
 | test      | 464   | 28659         |
 | examples  | 1     | 48            |
-| total     | 1140  | 44367         |
+| total     | 1134  | 43920         |
 
 ## Table of Contents
 

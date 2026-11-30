@@ -11,5 +11,5 @@ const libsDir = fileURLToPath(new URL('../libs/', import.meta.url))
  * @param {string} name
  */
 export function toWorkspaceName(name) {
-  return existsSync(join(libsDir, name, 'package.json')) ? `@mono/${name}` : name
+  return name === 'scripts' || existsSync(join(libsDir, name, 'package.json')) ? `@mono/${name}` : name
 }

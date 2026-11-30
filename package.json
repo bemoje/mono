@@ -18,7 +18,7 @@
     "fix:fixIndexTs": "yarn dk fix-index-ts",
     "fix:fixWorkspaceImports": "yarn dk fix-workspace-imports -y",
     "fix:fixMissingDependencies": "yarn dk fix-missing-dependencies -y",
-    "check": "run-p --max-parallel 3 --aggregate-output  typecheck check:knip check:missingTsdocFiles",
+    "check": "run-p --max-parallel 4 --aggregate-output  typecheck check:knip check:missingTsdocFiles test-coverage && yarn test-coverage-full",
     "check:knip": "yarn knip --config knip.jsonc --cache --cache-location .cache/knip --no-config-hints",
     "check:missingTsdocFiles": "yarn dk missing-tsdoc-files",
     "build:all": "yarn build:libs && yarn build:apps",

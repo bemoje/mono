@@ -11,7 +11,6 @@
     "tsconfig-paths", //
     "@swc/core",
     "@mono/*",
-    "exiftool-vendored",
     "@types/*"
   ],
 
@@ -46,21 +45,7 @@
     // package.json files, but it does not follow what such a file imports into this workspace, so a helper that only
     // they import (runYarn.mjs, stripComments.ts) was reported as unused. Named here, their imports are followed.
     "scripts": {
-      "entry": [
-        "build-lib-bundle.ts",
-        "createWorkspaceHash.ts",
-        "enablePrettyStackTrace.ts",
-        "npmEnsureLoggedIn.mjs",
-        "publish-all.mjs",
-        "test-coverage.mjs",
-        "ws.mjs",
-        "wsp.mjs",
-        "wss.mjs",
-        // Imported by the tsup.config.mjs that devkit's lib template writes (apps/devkit/src/core/templates/lib/files.ts).
-        "parseBarrelExportIndexFile.mjs",
-        // Run by hand.
-        "SMS.ts"
-      ]
+      "entry": ["*.mjs", "*.ts"]
     }
   },
 
