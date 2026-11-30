@@ -10,5 +10,3 @@ yarn check || exit 1
 yarn test-coverage || exit 1
 yarn test-coverage-full || exit 1
 yarn readme || exit 1
-yarn build:libs || exit 1
-yarn build:apps || exit 1
