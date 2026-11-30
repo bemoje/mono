@@ -93,6 +93,12 @@ async function build() {
 
   await fs.emptyDir(distDir)
 
+  // What the library's package.json asks the installing project to provide. It goes to the published package.json as
+  // it is: a peer dependency is never bundled and never repeated as a dependency. Without it a package manager warns
+  // on every install that the published package does not provide what its own dependencies ask for (@bemoje/eslint
+  // 2.1.2 and eslint, typescript).
+  const peerDependencies = pkg.peerDependencies ?? {}
+
   const externalDeps = Array.from(
     new Set(
       Object.keys({
@@ -100,6 +106,7 @@ async function build() {
         // ...rootPkg.devDependencies,
         ...pkg.dependencies,
         // ...pkg.devDependencies,
+        ...peerDependencies,
       })
     )
   ).filter((name) => !name.startsWith('@types/') && !name.startsWith('@mono/') && !name.startsWith('type-fest'))
@@ -124,6 +131,7 @@ async function build() {
     ...Object.fromEntries(
       externalDeps
         .filter((dep) => !dep.startsWith('@mono/'))
+        .filter((dep) => !peerDependencies[dep])
         .filter((dep) => new RegExp(` from ["']${dep}(["']|[/][^"']+["'])`).test(outCode))
         .map((dep) => [
           dep,
@@ -157,7 +165,7 @@ async function build() {
   const versions = { ...workspaceVersions, ...rootPkg.dependencies, ...pkg.dependencies }
   const unlisted = []
   for (const name of await importedPackages(['index.js', 'index.cjs', 'index.d.ts', 'index.d.cts'])) {
-    if (dependencies[name]) {
+    if (dependencies[name] || peerDependencies[name]) {
       continue
     }
     if (name.startsWith('@mono/') || !versions[name]) {
@@ -203,6 +211,8 @@ async function build() {
       sideEffects: pkg.sideEffects,
       publishConfig: { access: 'public' },
       dependencies,
+      ...(Object.keys(peerDependencies).length ? { peerDependencies } : {}),
+      ...(pkg.peerDependenciesMeta ? { peerDependenciesMeta: pkg.peerDependenciesMeta } : {}),
       keywords: pkg.keywords,
       main: './lib/index.cjs',
       module: './lib/index.js',

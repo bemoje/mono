@@ -1,7 +1,7 @@
 ---
 'linkedin-resume': minor
 'pkg-runner': minor
-'dev-kit': minor
+'devkit': minor
 '@mono/map': minor
 '@mono/monorepo': minor
 '@mono/node': minor

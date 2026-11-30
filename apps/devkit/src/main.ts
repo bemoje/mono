@@ -1,28 +1,9 @@
 import { Command } from '@mono/cli'
-import { buildReadmeAction } from './commands/build_readme'
-import { clearNodeModulesAction } from './commands/clear_node_modules'
 import { configAction } from './commands/config'
 import { configDirpathHook } from './commands/config'
 import { configFile } from './core/config/config'
 import { configFilepathHook } from './commands/config'
-import { createLibsWorkspaceAction } from './commands/create_workspace'
-import { fixDashCharsAction } from './commands/fix_dash_chars'
-import { fixEmptyFilesAction } from './commands/fix_empty_files'
-import { fixIndexTsAction } from './commands/fix_index_ts'
-import { fixMissingDependencies } from './commands/fix_missing_dependencies'
-import { fixVitestImportsAction } from './commands/fix_vitest_imports'
-import { fixWorkspaceImportsAction } from './commands/fix_workspace_imports'
 import fs from 'fs-extra'
-import { linesOfCodeAction } from './commands/lines_of_code'
-import { listImportStatementsAction } from './commands/list_import_statements'
-import { listImportedBuiltinNodeDependencies } from './commands/listImportedBuiltinNodeDependencies'
-import { listImportedDependenciesAction } from './commands/list_imported_dependencies'
-import { listImportedFilesAction } from './commands/list_imported_files'
-import { listImportsRecursivelyForAction } from './commands/list_imports_recursively_for'
-import { listLibModuleExportsAction } from './commands/list_lib_module_exports'
-import { listTopImportStatementsAction } from './commands/list_top_import_statements'
-import { missingCoverageFilesAction } from './commands/missing_coverage_files'
-import { missingTsdocFilesAction } from './commands/missing_tsdoc_files'
 import { runInteractive2 } from './runInteractive2'
 import upath from 'upath'
 
@@ -61,15 +42,19 @@ const cli = new Command('devkit')
       .addOption('-s, --silent', { description: 'No output.' })
 
       // .setAction(createLibsWorkspaceAction)
-      .setAction(async (args, opts) => {
-        return (await import('./commands/create_workspace')).createLibsWorkspaceAction(args, opts)
-      })
+      .setAction(
+        async (args, opts, ctx) =>
+          await (await import('./commands/create_workspace')).createLibsWorkspaceAction(args, opts, ctx)
+      )
   )
 
   .addCommand('clear-node-modules', (cmd) =>
     cmd
       .setDescription('Completely removes and reinstalls all node_modules and lock files.')
-      .setAction(clearNodeModulesAction)
+      .setAction(
+        async (opts, ctx) =>
+          await (await import('./commands/clear_node_modules')).clearNodeModulesAction(opts, ctx)
+      )
   )
 
   // build
@@ -77,7 +62,7 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription('Generate the root README.md from template.')
-      .setAction(buildReadmeAction)
+      .setAction(async (opts, ctx) => await (await import('./commands/build_readme')).buildReadmeAction(opts, ctx))
   )
 
   // check
@@ -85,7 +70,10 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Check Commands')
       .setDescription('Validate TSDoc documentation for all library exports.')
-      .setAction(missingTsdocFilesAction)
+      .setAction(
+        async (opts, ctx) =>
+          await (await import('./commands/missing_tsdoc_files')).missingTsdocFilesAction(opts, ctx)
+      )
   )
 
   .addCommand('missing-coverage-files', (cmd) =>
@@ -93,7 +81,10 @@ const cli = new Command('devkit')
       .setGroup('Check Commands')
       .setDescription('Show files with missing test coverage.')
       .addOption('-c, --check', { description: 'Exit with error code if files with missing coverage are found.' })
-      .setAction(missingCoverageFilesAction)
+      .setAction(
+        async (opts, ctx) =>
+          await (await import('./commands/missing_coverage_files')).missingCoverageFilesAction(opts, ctx)
+      )
   )
 
   // fix
@@ -104,7 +95,10 @@ const cli = new Command('devkit')
       .addArgument('[wsPaths...]', { description: 'Workspace dirpaths' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
-      .setAction(fixMissingDependencies)
+      .setAction(
+        async (wsPaths, opts, ctx) =>
+          await (await import('./commands/fix_missing_dependencies')).fixMissingDependencies(wsPaths, opts, ctx)
+      )
   )
   .addCommand('fix-workspace-imports', (cmd) =>
     cmd
@@ -123,7 +117,10 @@ const cli = new Command('devkit')
         choices: ['imports'],
         defaultValue: ['imports'],
       })
-      .setAction(fixWorkspaceImportsAction)
+      .setAction(
+        async (opts, ctx) =>
+          await (await import('./commands/fix_workspace_imports')).fixWorkspaceImportsAction(opts, ctx)
+      )
   )
 
   .addCommand('fix-vitest-imports', (cmd) =>
@@ -134,7 +131,10 @@ const cli = new Command('devkit')
         description: 'File glob pattern',
         defaultValue: '{libs,apps,packages}/*/src/**/*.test.{ts,tsx}',
       })
-      .setAction(fixVitestImportsAction)
+      .setAction(
+        async (glob, opts, ctx) =>
+          await (await import('./commands/fix_vitest_imports')).fixVitestImportsAction(glob, opts, ctx)
+      )
   )
 
   .addCommand('fix-index-ts', (cmd) =>
@@ -151,21 +151,28 @@ const cli = new Command('devkit')
         description: 'Workspace dirnames to ignore (relative to repo root)',
       })
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
-      .setAction(fixIndexTsAction)
+      .setAction(
+        async (dirnames, opts, ctx) =>
+          await (await import('./commands/fix_index_ts')).fixIndexTsAction(dirnames, opts, ctx)
+      )
   )
 
   .addCommand('fix-empty-files', (cmd) =>
     cmd
       .setGroup('Fix Commands')
       .setDescription('Remove empty files from all workspaces.')
-      .setAction(fixEmptyFilesAction)
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/fix_empty_files')).fixEmptyFilesAction(opts, ctx)
+      )
   )
 
   .addCommand('fix-dash-chars', (cmd) =>
     cmd
       .setGroup('Fix Commands')
       .setDescription('Replace bad dash characters (em-dash) with regular dashes.')
-      .setAction(fixDashCharsAction)
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/fix_dash_chars')).fixDashCharsAction(opts, ctx)
+      )
   )
 
   // insights
@@ -173,7 +180,9 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Insight Commands')
       .setDescription('List all import statements found in libs source files.')
-      .setAction(listImportStatementsAction)
+      .setAction(
+        async () => await (await import('./commands/list_import_statements')).listImportStatementsAction()
+      )
   )
 
   .addCommand('list-imported-files', (cmd) =>
@@ -181,14 +190,22 @@ const cli = new Command('devkit')
       .setGroup('Insight Commands')
       .setDescription('List the most imported files across the repo.')
       .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
-      .setAction(listImportedFilesAction)
+      .setAction(
+        async (n, opts, ctx) =>
+          await (await import('./commands/list_imported_files')).listImportedFilesAction(n, opts, ctx)
+      )
   )
   .addCommand('list-imports-recursively-for', (cmd) =>
     cmd
       .setGroup('Insight Commands')
       .setDescription('List imports recursively for specified entry points.')
       .addArgument('[entryPoints...]', { description: 'Entry points to analyze' })
-      .setAction(listImportsRecursivelyForAction)
+      .setAction(
+        async (entryPoints, opts, ctx) =>
+          await (
+            await import('./commands/list_imports_recursively_for')
+          ).listImportsRecursivelyForAction(entryPoints, opts, ctx)
+      )
   )
 
   .addCommand('list-top-import-statements', (cmd) =>
@@ -196,35 +213,51 @@ const cli = new Command('devkit')
       .setGroup('Insight Commands')
       .setDescription('List the most used import statements across the repo.')
       .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
-      .setAction(listTopImportStatementsAction)
+      .setAction(
+        async (n, opts, ctx) =>
+          await (await import('./commands/list_top_import_statements')).listTopImportStatementsAction(n, opts, ctx)
+      )
   )
 
   .addCommand('list-imported-dependencies', (cmd) =>
     cmd
       .setGroup('Insight Commands')
       .setDescription('List all imported internal and external dependencies for each workspace.')
-      .setAction(listImportedDependenciesAction)
+      .setAction(
+        async (opts, ctx) =>
+          await (await import('./commands/list_imported_dependencies')).listImportedDependenciesAction(opts, ctx)
+      )
   )
 
   .addCommand('list-imported-node-dependencies', (cmd) =>
     cmd
       .setGroup('Insight Commands')
       .setDescription('List all imported built-in node dependencies for each workspace.')
-      .setAction(listImportedBuiltinNodeDependencies)
+      .setAction(
+        async (opts, ctx) =>
+          await (
+            await import('./commands/listImportedBuiltinNodeDependencies')
+          ).listImportedBuiltinNodeDependencies(opts, ctx)
+      )
   )
 
   .addCommand('count-lines-of-code', (cmd) =>
     cmd
       .setGroup('Insight Commands')
       .setDescription('Count lines of code in the repo.')
-      .setAction(linesOfCodeAction)
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/lines_of_code')).linesOfCodeAction(opts, ctx)
+      )
   )
 
   .addCommand('list-lib-module-exports', (cmd) =>
     cmd
       .setGroup('Insight Commands')
       .setDescription('List all available modules and their exports from the libs directory.')
-      .setAction(listLibModuleExportsAction)
+      .setAction(
+        async (opts, ctx) =>
+          await (await import('./commands/list_lib_module_exports')).listLibModuleExportsAction(opts, ctx)
+      )
   )
 
   .addCommand('wow', (cmd) =>

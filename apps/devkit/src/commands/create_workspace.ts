@@ -4,6 +4,7 @@ import { repoRootPackageJsonPath } from '../core/constants/paths'
 import { templates } from '../core/templates/templates'
 import { tsconfigBasePathsJsonPath } from '../core/constants/paths'
 import upath from 'upath'
+import type { Logger } from '@mono/node'
 
 export interface CreateWorkspaceOptions {
   yes?: boolean
@@ -18,7 +19,13 @@ export interface CreateWorkspaceOptions {
  *
  * @param workspaceName - The name of the library to create.
  */
-export async function createLibsWorkspaceAction(workspaceName: string, options: CreateWorkspaceOptions = {}) {
+export async function createLibsWorkspaceAction(
+  workspaceName: string,
+  options: CreateWorkspaceOptions = {},
+  ctx: { logger: Logger }
+) {
+  ctx.logger.info(`Creating workspace: ${workspaceName}`)
+
   // lib dirpaths
   const CWD = upath.normalize(process.cwd())
   const rootPath = upath.join(CWD, 'libs', workspaceName)
