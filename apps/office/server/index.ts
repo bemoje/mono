@@ -1,6 +1,6 @@
 import { Hono } from 'hono'
 import { articlesRouter } from './routes/articlesRouter'
-import { describeRoute } from "hono-openapi";
+import { describeRoute } from 'hono-openapi'
 import { fileURLToPath } from 'url'
 import { generateSpecs } from 'hono-openapi'
 import { graphqlRouter } from './routes/graphql'
@@ -15,8 +15,6 @@ import { validator as zValidator } from 'hono-openapi'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
-
-
 
 export const app = new Hono({})
   .route('/api/stream', streamRouter)
@@ -79,9 +77,8 @@ export const app = new Hono({})
     (c) => {
       const query = c.req.valid('query')
       return c.text(`Hello ${query?.name ?? 'Hono'}!`)
-    },
+    }
   )
-
 
 // https://swagger.io/specification/v2/
 const specs = await generateSpecs(app, {

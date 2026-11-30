@@ -8,7 +8,7 @@ async function main() {
 
   await prompt
     .number('How old are you?')
-    .validate((value) => value < 18 ? `Nightclub is 18+ only` : true)
+    .validate((value) => (value < 18 ? `Nightclub is 18+ only` : true))
     .run()
 
   await prompt
@@ -28,7 +28,7 @@ async function main() {
   await prompt
     .list('Enter some keywords')
     .separator(' ')
-    .validate((arr) => arr.length > 1 ? true : 'Please enter more than one')
+    .validate((arr) => (arr.length > 1 ? true : 'Please enter more than one'))
     .run()
 
   await prompt
@@ -73,7 +73,7 @@ async function main() {
   await prompt
     .date('Select a date in the future')
     .initial(new Date())
-    .validate((date) => date > new Date() ? true : 'Date must be in the future')
+    .validate((date) => (date > new Date() ? true : 'Date must be in the future'))
     .run()
 
   await prompt
