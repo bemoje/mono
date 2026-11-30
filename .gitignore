@@ -16,6 +16,7 @@ temp/
 .npmrc
 .yarn/install-state.gz
 .claude/worktrees/
+tsconfig.tsbuildinfo
 
 # Turborepo
 .turbo
