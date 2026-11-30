@@ -5,13 +5,10 @@ import { globSync } from 'glob'
 import tsconfigPaths from 'vite-tsconfig-paths'
 import upath from 'upath'
 
+// This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,
+// where it finds the main checkout and runs its tests.
 function getRepoRoot() {
-  const parts = upath.normalizeSafe(import.meta.dirname).split('/')
-  const i = parts.lastIndexOf('mono')
-  if (i === -1) {
-    throw new Error('Could not find repo root directory')
-  }
-  return parts.slice(0, i + 1).join('/')
+  return upath.normalizeSafe(import.meta.dirname)
 }
 
 // @type {import('vitest/config').UserConfig}

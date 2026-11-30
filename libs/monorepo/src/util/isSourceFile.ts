@@ -1,0 +1,10 @@
+import { hasExtnamePrefix } from './hasExtnamePrefix'
+import { hasParentDirname } from '@mono/path'
+
+/**
+ * Whether the file is a source file: located in a 'src' directory and without a semantic extname prefix.
+ * So not a test file, example file, declaration file etc.
+ */
+export function isSourceFile(filepath: string): boolean {
+  return hasParentDirname(filepath, 'src') && !hasExtnamePrefix(filepath)
+}

@@ -3,6 +3,7 @@
 import type { Logger } from '@mono/node'
 import { confirmPrompt } from '@mono/terminal'
 import cp from 'child_process'
+import { createDependencyGraph } from '@mono/monorepo'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@mono/monorepo'
 import { glob } from 'glob'
@@ -32,6 +33,9 @@ export async function fixMissingDependencies(
 
   const dirs = ['libs', 'apps']
 
+  // Analyzed once for the whole repo, instead of once per workspace.
+  const graph = await createDependencyGraph()
+
   for (const dir of dirs) {
     const basename = dir === 'apps' ? 'main.ts' : 'index.ts'
 
@@ -44,13 +48,12 @@ export async function fixMissingDependencies(
       }
 
       const entryPoint = `${dir}/${ws}/src/${basename}`
+      if (!fs.existsSync(entryPoint)) {
+        continue
+      }
 
-      const imports = await getImportsRecursively([entryPoint])
-      // const usesBuiltin = imports.recursive.builtin.length > 0
-      const external = imports.local.external?.length
-        ? JSON.parse(`{${imports.local.external.join('').slice(0, -1)}}`)
-        : {}
-      const internal = imports.local.internal ?? []
+      const imports = await getImportsRecursively([entryPoint], { graph })
+      const { external, internal } = imports.local
 
       const pkg = fs.readJsonSync(`${dir}/${ws}/package.json`)
 

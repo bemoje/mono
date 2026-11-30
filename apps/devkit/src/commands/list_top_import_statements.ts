@@ -1,5 +1,4 @@
 import type { Logger } from '@mono/node'
-import { MonoRepo } from '@mono/monorepo'
 import { topImports } from '../lib/topImports'
 
 export async function listTopImportStatementsAction(
@@ -7,6 +6,6 @@ export async function listTopImportStatementsAction(
   _opts: unknown,
   { logger: log }: { logger: Logger }
 ) {
-  const res = topImports(new MonoRepo(), Number(n)).reverse()
+  const res = topImports(Number(n)).reverse()
   res.forEach((e) => log.info(e.count, e.code))
 }

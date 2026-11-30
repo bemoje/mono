@@ -1,17 +1,15 @@
 import type { Logger } from '@mono/node'
-import { MonoRepo } from '@mono/monorepo'
 import { countUniques } from '@mono/map'
-import { getAllImports } from '@mono/monorepo'
-import { resolveModuleImportPath } from '@mono/monorepo'
+import { createDependencyGraph } from '@mono/monorepo'
 
 export async function listImportedFilesAction(n = '5000', _opts: unknown, { logger: log }: { logger: Logger }) {
-  const imports = getAllImports(new MonoRepo())
-  const resolved = imports
-    .flatMap((i) => {
-      const resolvedFileName = resolveModuleImportPath(i.parent.parent.path, i.module.from)?.resolvedFileName
-      return i.split().map(() => resolvedFileName)
-    })
-    .filter((s) => !!s) as string[]
-  const res = countUniques(resolved).reverse().entriesArray().slice(0, Number(n))
+  const graph = await createDependencyGraph()
+  const resolved = [...graph.modules.values()].flatMap((module) =>
+    module.dependencies
+      .filter((dep) => dep.kind !== 'builtin' && dep.kind !== 'unresolved')
+      .map((dep) => dep.resolved)
+  )
+  // The n most imported files, printed with the most imported one last.
+  const res = countUniques(resolved).entriesArray().slice(0, Number(n)).reverse()
   res.forEach(([v, c]) => log.info(c, v))
 }

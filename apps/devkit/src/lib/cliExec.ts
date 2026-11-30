@@ -1,48 +1,48 @@
-import { $ } from 'execa'
+import { execaCommand } from 'execa'
 
-export async function cliExec(
-  command: string,
-  opts: Parameters<typeof $>[1] & {
-    dryRun?: boolean
-    quiet?: boolean
-    cwd?: string
-    silent?: boolean
-    debug?: boolean
-  } = {}
-) {
-  const defaults = {
-    env: { FORCE_COLOR: 'true' },
-    preferLocal: true,
-    lines: true,
-    // reject: false,
-    // detatch: true,
-  }
+export interface CliExecOptions {
+  /** The directory to run the command in. Defaults to the current working directory. */
+  cwd?: string
+  /** Log the command instead of running it. */
+  dryRun?: boolean
+  /** Hide the output of the command. If the command fails, the output is still part of the error. */
+  quiet?: boolean
+  /** Hide the output of the command and log nothing. */
+  silent?: boolean
+  /** Log the command before running it and always show its output, also when `quiet` or `silent` is set. */
+  debug?: boolean
+}
 
-  if (opts.debug) {
-    console.debug(`Executing command: ${command}`)
-    console.debug(`defaults:`, defaults)
-    console.debug(`options:`, { defaults, opts })
-  }
+/**
+ * Runs a command line, e.g. 'yarn install', and waits for it to finish.
+ * Binaries of locally installed packages can be run by name.
+ *
+ * The command is split into arguments on spaces and run without a shell, so quotes are not interpreted.
+ *
+ * @throws If the command fails.
+ */
+export async function cliExec(command: string, options: CliExecOptions = {}): Promise<void> {
+  const { cwd, dryRun, quiet, silent, debug } = options
 
-  const merged = {
-    ...defaults,
-    ...opts,
-
-    verbose: opts.debug ? 'full' : 'none',
-    silent: opts.silent && !opts.debug,
-    quiet: (opts.quiet || opts.silent) && !opts.debug,
-
-    stdout: opts.debug ? 'inherit' : opts.silent ? 'ignore' : opts.quiet ? 'pipe' : 'inherit',
-    stderr: opts.debug ? 'inherit' : opts.silent ? 'ignore' : opts.quiet ? 'pipe' : 'inherit',
-    cwd: opts.cwd ?? process.cwd(),
-  } as const
-
-  if (opts.dryRun) {
-    if (!opts.quiet) {
-      console.log(`dryRun enabled. Skipping command: ${command}`)
+  if (dryRun) {
+    if (debug || (!quiet && !silent)) {
+      console.log(`dryRun. Command skipped: ${command}`)
     }
     return
   }
 
-  await $(command, merged)
+  if (debug) {
+    console.debug(`Executing command: ${command}`)
+  }
+
+  const output = debug ? 'inherit' : silent ? 'ignore' : quiet ? 'pipe' : 'inherit'
+
+  await execaCommand(command, {
+    ...(cwd && { cwd }),
+    env: { FORCE_COLOR: 'true' },
+    preferLocal: true,
+    stdin: 'inherit',
+    stdout: output,
+    stderr: output,
+  })
 }

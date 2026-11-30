@@ -15,6 +15,7 @@ temp/
 .env.*
 .npmrc
 .yarn/install-state.gz
+.claude/worktrees/
 
 # Turborepo
 .turbo

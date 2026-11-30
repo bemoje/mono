@@ -1,0 +1,133 @@
+import type { DependencyGraph } from './DependencyGraph'
+import { afterAll } from 'vitest'
+import { beforeAll } from 'vitest'
+import { createDependencyGraph } from './createDependencyGraph'
+import { createFixtureRepo } from '../internal/createFixtureRepo'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import upath from 'upath'
+
+describe(createDependencyGraph.name, () => {
+  let fixture: ReturnType<typeof createFixtureRepo>
+  let graph: DependencyGraph
+
+  beforeAll(async () => {
+    fixture = createFixtureRepo()
+    graph = await createDependencyGraph({ root: fixture.root })
+  })
+  afterAll(() => fixture.cleanup())
+
+  const dependenciesOf = (path: string) =>
+    graph.modules.get(path)!.dependencies.map(({ specifier, resolved, kind, name }) => ({
+      specifier,
+      resolved,
+      kind,
+      name,
+    }))
+
+  it('should hold the repo root and its workspaces', () => {
+    expect(graph.root).toBe(fixture.root)
+    expect(graph.workspaces.map((ws) => ws.name)).toEqual(['app', '@fix/a', '@fix/b'])
+  })
+
+  it('should have a module for every source file of the workspaces, and nothing else', () => {
+    expect([...graph.modules.keys()].sort()).toEqual([
+      'apps/app/src/main.ts',
+      'libs/a/src/index.ts',
+      'libs/a/src/nested/self.ts',
+      'libs/a/src/one.ts',
+      'libs/a/src/two.ts',
+      'libs/b/src/bee.ts',
+      'libs/b/src/index.ts',
+    ])
+  })
+
+  it('should tell which workspace a module belongs to', () => {
+    expect(graph.modules.get('libs/a/src/one.ts')?.workspace?.name).toBe('@fix/a')
+    expect(graph.modules.get('apps/app/src/main.ts')?.workspace?.name).toBe('app')
+  })
+
+  it('should classify builtin, external and local dependencies', () => {
+    expect(dependenciesOf('libs/a/src/one.ts')).toEqual(
+      expect.arrayContaining([
+        { specifier: './two', resolved: 'libs/a/src/two.ts', kind: 'local', name: undefined },
+        {
+          specifier: 'ext-one',
+          resolved: expect.stringContaining('node_modules/ext-one/'),
+          kind: 'external',
+          name: 'ext-one',
+        },
+        // dependency-cruiser drops the 'node:' prefix.
+        { specifier: 'fs', resolved: 'fs', kind: 'builtin', name: 'fs' },
+      ])
+    )
+    expect(dependenciesOf('libs/a/src/one.ts')).toHaveLength(3)
+  })
+
+  it('should resolve tsconfig paths to other workspaces and package exports to packages', () => {
+    expect(dependenciesOf('libs/a/src/two.ts')).toEqual(
+      expect.arrayContaining([
+        { specifier: '@fix/b', resolved: 'libs/b/src/index.ts', kind: 'workspace', name: '@fix/b' },
+        {
+          specifier: '@scope/pkg/sub',
+          resolved: expect.stringContaining('node_modules/@scope/pkg/sub'),
+          kind: 'external',
+          name: '@scope/pkg',
+        },
+      ])
+    )
+  })
+
+  it('should mark type-only imports', () => {
+    const dependencies = graph.modules.get('libs/a/src/two.ts')!.dependencies
+    expect(dependencies.find((dep) => dep.specifier === '@fix/b')?.typeOnly).toBe(true)
+    expect(dependencies.find((dep) => dep.specifier === '@scope/pkg/sub')?.typeOnly).toBe(false)
+  })
+
+  it('should treat an import of the own workspace by package name as local', () => {
+    expect(dependenciesOf('libs/a/src/nested/self.ts')).toEqual([
+      { specifier: '@fix/a', resolved: 'libs/a/src/index.ts', kind: 'local', name: undefined },
+    ])
+  })
+
+  it('should keep imports that cannot be resolved', () => {
+    expect(dependenciesOf('apps/app/src/main.ts')).toEqual(
+      expect.arrayContaining([
+        { specifier: '@fix/a', resolved: 'libs/a/src/index.ts', kind: 'workspace', name: '@fix/a' },
+        { specifier: './missing', resolved: './missing', kind: 'unresolved', name: undefined },
+      ])
+    )
+  })
+
+  it('should include test files only when asked to', async () => {
+    expect(graph.modules.has('libs/a/src/one.test.ts')).toBe(false)
+
+    const withTests = await createDependencyGraph({ root: fixture.root, includeTests: true })
+    expect(
+      withTests.modules.get('libs/a/src/one.test.ts')?.dependencies.map((dep) => dep.name ?? dep.resolved)
+    ).toEqual(expect.arrayContaining(['libs/a/src/one.ts', 'ext-two']))
+    expect(withTests.modules.has('libs/a/src/thing.examples.ts')).toBe(false)
+  })
+
+  it('should start from the given entries and follow their imports into other workspaces', async () => {
+    const fromEntry = await createDependencyGraph({
+      root: fixture.root,
+      entries: [upath.join(fixture.root, 'libs/a/src/one.ts')],
+    })
+    expect([...fromEntry.modules.keys()].sort()).toEqual([
+      'libs/a/src/one.ts',
+      'libs/a/src/two.ts',
+      'libs/b/src/bee.ts',
+      'libs/b/src/index.ts',
+    ])
+
+    const fromRelativeEntry = await createDependencyGraph({ root: fixture.root, entries: ['libs/b/src/index.ts'] })
+    expect([...fromRelativeEntry.modules.keys()].sort()).toEqual(['libs/b/src/bee.ts', 'libs/b/src/index.ts'])
+  })
+
+  it('should return an empty graph when there is nothing to analyze', async () => {
+    const empty = await createDependencyGraph({ root: fixture.root, entries: [] })
+    expect(empty.modules.size).toBe(0)
+  })
+})

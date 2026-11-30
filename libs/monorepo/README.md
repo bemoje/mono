@@ -8,70 +8,117 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 
 <!-- EXPORTS_START -->
 
-- [**AbstractBase**](./src/common/AbstractBase.ts): Abstract base class that provides common functionality for monorepo management including parenting and inspection capabilities.
-- [**AbstractCode**](./src/code/AbstractCode.ts): Abstract base class for representing code structures in the monorepo with inspection and preview capabilities.
-- [**CodeBlock**](./src/code/CodeBlock.ts): Represents a block of code within a larger code structure, defined by an index range.
-- [**File**](libs/config/src/core/ConfigFile.ts): Represents a file in a workspace with various utility methods to check file types and read contents.
-- [**ImportKeywords**](./src/code/imports/ImportKeywords.ts): Represents the imported keywords/specifiers in an import statement.
-- [**ImportSpecifiers**](./src/code/imports/ImportSpecifiers.ts): Represents and analyzes import specifiers in TypeScript/JavaScript code. This class parses and categorizes different types of import statements such as default imports, named imports, namespace imports, mixed imports, and side effect imports. It provides methods to retrieve specific parts of import statements and to manipulate them.
-- [**ImportStatement**](./src/code/imports/ImportStatement.ts): Represents an import statement in TypeScript code with parsing and manipulation capabilities.
-- [**ModuleSpecifier**](./src/code/imports/ModuleSpecifier.ts): Represents a module specifier in an import statement. Module specifiers are the strings that indicate where to import from, such as './path/to/file', '
-- [**MonoRepo**](./src/MonoRepo.ts): Represents a monorepo with workspace management, TypeScript configuration, and dependency analysis capabilities.
+- [**DependencyGraph**](./src/deps/DependencyGraph.ts): The files of the repo and what they import. Created by `createDependencyGraph`.
 - [**SemanticExtnamePrefix**](./src/util/SemanticExtnamePrefix.ts): Constants for semantic filename prefixes used to categorize files by their purpose.
 - [**SemanticExtnamePrefixDescriptions**](./src/util/SemanticExtnamePrefixDescriptions.ts): A record mapping semantic extname prefixes to their descriptions. - `d`: Declaration files - `test`: Vitest test suite files - `examples`: Files containing working and tested example usage code (included in git, but ignored by most repo tools) - `benchmark`: Benchmark files (included in git, but ignored by most repo tools) - `temp`: Temporary files (ignored by git, build, tests, etc.) - `wip`: Work in progress files (ignored by git, build, tests, etc.)
-- [**TestFile**](./src/file/TestFile.ts): Represents a test file in the monorepo with TypeScript code analysis capabilities.
-- [**TsCode**](./src/code/TsCode.ts): Represents TypeScript code with import parsing and manipulation capabilities.
-- [**TsFile**](./src/file/TsFile.ts): Represents a TypeScript file in the monorepo with code analysis and dependency tracking capabilities.
-- [**Workspace**](./src/repo/Workspace.ts): Represents a workspace within a monorepo, providing functionality to analyze and manage workspace dependencies. A workspace is a directory containing a package.json file and typically source code files. This class provides methods and properties for analyzing: - Source and test files in the workspace - Dependencies declared in package.json - Dependencies imported in source and test files - Missing, unused, and incorrectly imported dependencies
+- [**Workspace**](./src/workspace/Workspace.ts): A workspace of the monorepo: a directory with a package.json that is matched by the root package.json's 'workspaces' patterns. Plain data, created by `readWorkspace` or `getWorkspaces`.
+- [**createDependencyGraph**](./src/deps/createDependencyGraph.ts): Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
+- [**findWorkspace**](./src/workspace/findWorkspace.ts): Finds a workspace by its package name, its directory name or its path relative to the repo root.
 - [**findWorkspacePackageName**](./src/methods/findWorkspacePackageName.ts): Finds the full package name for a workspace given a partial name.
-- [**getAllImports**](./src/methods/getAllImports.ts): Retrieves all import statements from TypeScript source files across all workspaces in the monorepo.
+- [**getAllImports**](./src/imports/getAllImports.ts): Parses the import statements of every source file in the given workspaces.
 - [**getAllWorkspacePackageJsonPaths**](./src/methods/getAllWorkspacePackageJsonPaths.ts): Gets all workspace package.json file paths.
 - [**getAllWorkspacePackageJsons**](./src/methods/getAllWorkspacePackageJsons.ts): Gets all workspace package.json contents.
 - [**getAllWorkspacePackageNames**](./src/methods/getAllWorkspacePackageNames.ts): Gets all workspace package names.
 - [**getAllWorkspacePaths**](./src/methods/getAllWorkspacePaths.ts): Returns an array of all workspace directory paths.
-- [**getImportsRecursively**](./src/methods/getImportsRecursively.ts): Recursively retrieves all imports for the given entry points, categorizing them into external, builtin, and internal dependencies.
+- [**getDependencyName**](./src/deps/getDependencyName.ts): Returns the package name part of a module specifier.
+- [**getExternalDependencyVersions**](./src/deps/getExternalDependencyVersions.ts): Maps every package the given modules import to a caret range of its installed version, ready to be put in the 'dependencies' of a package.json. Sorted by package name.
+- [**getFileImports**](./src/imports/getFileImports.ts): Reads a TypeScript file and parses its import statements.
+- [**getImportsRecursively**](./src/deps/getImportsRecursively.ts): Follows the imports of the given entry points through the repo and lists what is depended on along the way.
+- [**getReachableModules**](./src/deps/getReachableModules.ts): Returns the given modules and every module they import, directly or through other modules, in the order they are discovered. Each module is returned once.
+- [**getRepoRootDirpath**](./src/util/getRepoRootDirpath.ts): Get the root directory path of the monorepo by finding the package.json with workspaces configuration.
 - [**getRootPackageJson**](./src/methods/getRootPackageJson.ts): Reads the repository's root package.json file.
 - [**getRootPackageJsonPath**](./src/methods/getRootPackageJsonPath.ts): Gets the absolute path to the repository's package.json file.
-- [**getRepoRootDirpath**](./src/util/getRepoRootDirpath.ts): Get the root directory path of the monorepo by finding the package.json with workspaces configuration.
+- [**getTsconfigPaths**](./src/util/getTsconfigPaths.ts): Reads the 'compilerOptions.paths' of the tsconfig.paths.json file in the repo root. Returns an empty object if the file does not exist.
+- [**getWorkspaceDependencies**](./src/deps/getWorkspaceDependencies.ts): Lists what the source files of a workspace depend on: node built-ins, packages and other workspaces. Test files are not counted.
+- [**getWorkspaceDependencyProblems**](./src/deps/getWorkspaceDependencyProblems.ts): Compares what the files of a workspace import with what its package.json lists, and returns what does not add up. Returns undefined if there are no problems.
 - [**getWorkspaceDirpaths**](./src/util/getWorkspaceDirpaths.ts): Get all workspace directory paths by reading the workspace patterns from the root package.json.
+- [**getWorkspaceFiles**](./src/workspace/getWorkspaceFiles.ts): Lists the absolute paths of all TypeScript files in the 'src' directory of a workspace, sorted. This includes test files and other files with a semantic extname prefix. Filter with `isSourceFile` or `isTestFile`, or use `getWorkspaceSourceFiles` or `getWorkspaceTestFiles`.
+- [**getWorkspaceModules**](./src/deps/getWorkspaceModules.ts): Returns the modules of the dependency graph that belong to the given workspace.
+- [**getWorkspaceSelfImports**](./src/imports/getWorkspaceSelfImports.ts): Finds the imports in a workspace's files that import the workspace itself by its package name. Such imports should be relative instead.
+- [**getWorkspaceSourceFiles**](./src/workspace/getWorkspaceSourceFiles.ts): Lists the absolute paths of the source files of a workspace: the TypeScript files in its 'src' directory that have no semantic extname prefix. So no test files, example files, declaration files etc.
+- [**getWorkspaceTestFiles**](./src/workspace/getWorkspaceTestFiles.ts): Lists the absolute paths of the test files (\*.test.\*) in the 'src' directory of a workspace.
+- [**getWorkspaces**](./src/workspace/getWorkspaces.ts): Reads every workspace matched by the 'workspaces' patterns of the root package.json. The repo root itself is not included.
 - [**hasExtnamePrefix**](./src/util/hasExtnamePrefix.ts): Checks if a file path has any of the specified semantic extension prefixes (e.g., .test.ts).
+- [**isSourceFile**](./src/util/isSourceFile.ts): Whether the file is a source file: located in a 'src' directory and without a semantic extname prefix. So not a test file, example file, declaration file etc.
+- [**isTestFile**](./src/util/isTestFile.ts): Whether the file is a test file, e.g. 'foo.test.ts'.
+- [**readWorkspace**](./src/workspace/readWorkspace.ts): Reads the package.json of a workspace directory and returns the workspace as plain data.
 - [**resolveModuleImportPath**](./src/util/resolveModuleImportPath.ts): Returns the resolved import path (relative from repo root)
 - [**semverVersionBump**](./src/util/semverVersionBump.ts): Bumps the semantic versioning (SemVer) of a given version string or array based on the specified level. The function supports 'major', 'minor', and 'patch' levels.
+- [**summarizeDependencies**](./src/deps/summarizeDependencies.ts): Lists the names of everything the given modules import directly, grouped by kind.
 
 <!-- EXPORTS_END -->
 
 ## Usage
 
-### Managing the Repository & Workspaces
+Everything is a plain function that takes and returns plain data. Nothing has to be instantiated first, and each function reads only what it needs.
 
-The `MonoRepo` class allows structured, automated tasks against packages and workspaces in a typical monorepo environment (e.g. yarn, npm, pnpm workspaces).
+### Workspaces and their files
 
 ```ts
-import { MonoRepo } from '@mono/monorepo'
+import { findWorkspace, getWorkspaceSourceFiles, getWorkspaces } from '@mono/monorepo'
 
-const repo = new MonoRepo()
+// Every workspace matched by the 'workspaces' patterns of the root package.json
+const workspaces = getWorkspaces()
+console.log(workspaces.map((ws) => ws.name))
 
-// Access all registered packages/workspaces
-const workspaces = repo.workspaces
-console.log(`Found ${workspaces.length} workspaces`)
-
-// Get specific workspaces by name or type
-const packageJson = repo.getWorkspace('my-package')?.packageJson
-
-// Bump version for all packages (semver)
-repo.bumpVersions('patch')
+// A single workspace, by package name, directory name or path
+const ws = findWorkspace('string', workspaces)
+if (ws) {
+  console.log(ws.name) // '@mono/string'
+  console.log(ws.relativePath) // 'libs/string'
+  console.log(ws.packageJson.dependencies)
+  console.log(getWorkspaceSourceFiles(ws)) // absolute paths, without tests and examples
+}
 ```
 
-### Script & File Operations
+### Import statements
+
+Import statements are parsed with `@mono/tscode`.
 
 ```ts
-import { TsFile, findWorkspacePackageName } from '@mono/monorepo'
+import { getAllImports, getFileImports } from '@mono/monorepo'
 
-const tsFile = new TsFile('path/to/my-file.ts')
+for (const { statement } of getFileImports('libs/string/src/lib/strRepeat.ts')) {
+  console.log(statement.modulePath.path, statement.getNames())
+}
 
-// Read structural code representations (imports, blocks, components)
-const imports = tsFile.imports
+// The import statements of every source file in the repo
+const imports = getAllImports()
+```
 
-// Use utility functions independently of classes
-const packageName = findWorkspacePackageName('libs/my-feature')
+### Dependencies
+
+Which files import what is analyzed by [dependency-cruiser](https://github.com/sverweij/dependency-cruiser). `createDependencyGraph` runs it with the repo's tsconfig paths and returns the result as plain data. Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that read from it.
+
+```ts
+import {
+  createDependencyGraph,
+  getImportsRecursively,
+  getWorkspaceDependencies,
+  getWorkspaceDependencyProblems,
+} from '@mono/monorepo'
+
+const graph = await createDependencyGraph({ includeTests: true })
+
+for (const ws of graph.workspaces) {
+  // { builtin: ['fs'], external: ['upath'], internal: ['@mono/path'] }
+  console.log(ws.name, getWorkspaceDependencies(ws, graph))
+
+  // The same, but following the imports into other workspaces
+  console.log(getWorkspaceDependencies(ws, graph, { recursive: true }))
+
+  // { unused: [...], missing: [...], missingDev: [...] } or undefined
+  console.log(getWorkspaceDependencyProblems(ws, graph))
+}
+
+// Everything that is reached from an entry point, and what it depends on
+const { filepaths, local, recursive } = await getImportsRecursively(['libs/string/src/index.ts'], { graph })
+console.log(local.external) // { 'es-toolkit': '^1.45.1' }
+```
+
+The graph itself is a `Map` of modules by their path relative to the repo root. Each module lists its dependencies with a `kind`: `local`, `workspace`, `external`, `builtin` or `unresolved`.
+
+```ts
+const module = graph.modules.get('libs/string/src/lib/strRepeat.ts')
+console.log(module?.dependencies.filter((dep) => dep.kind === 'external').map((dep) => dep.name))
 ```

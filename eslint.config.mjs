@@ -1,13 +1,18 @@
 import { bemojePlugin } from '@bemoje/eslint'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
+import { fileURLToPath } from 'node:url'
 import globals from 'globals'
+import { includeIgnoreFile } from '@eslint/compat'
 import pluginJs from '@eslint/js'
 import splitAndSortImports from '@sngn/eslint-plugin-split-and-sort-imports'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
 
 export default [
+  // Everything git ignores is not linted either: node_modules, dist, temp and wip files, worktrees etc.
+  includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url))),
+
   pluginJs.configs.recommended,
   ...tseslint.configs.recommended,
   eslintConfigPrettier,
