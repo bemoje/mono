@@ -28,12 +28,12 @@ A clean working tree is not the end: step 2 may still find workspaces that earli
 
 It counts what differs from the commit that last changed the workspace's version: the files in its `src` folder (not tests), the dependencies in its package.json, and the `src` folder of every lib it bundles. So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, script, README or config, and those need no changeset.
 
-| Verdict | What to do |
-| --- | --- |
-| `NEEDS A CHANGESET` | Write one, step 3. |
-| `ok: changeset` | A changeset names it. Nothing, with the one exception in step 3. |
-| `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice. |
-| `DOUBLE BUMP` | Stop. Commit nothing, show the user those lines and the two ways out that the script prints. |
+| Verdict              | What to do                                                                                   |
+| -------------------- | -------------------------------------------------------------------------------------------- |
+| `NEEDS A CHANGESET`  | Write one, step 3.                                                                           |
+| `ok: changeset`      | A changeset names it. Nothing, with the one exception in step 3.                             |
+| `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice.    |
+| `DOUBLE BUMP`        | Stop. Commit nothing, show the user those lines and the two ways out that the script prints. |
 
 The table decides. Do not write a changeset for a workspace it does not list.
 
