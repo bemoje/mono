@@ -114,10 +114,5 @@ export async function createWorkspaceHash(wsDirpath: string) {
     : ''
 
   const shouldBuild = !currentBuildHash || currentBuildHash !== buildHash
-  if (shouldBuild) {
-    return buildHash
-  } else {
-    // console.debug({ currentBuildHash, buildHash })
-    return null
-  }
+  return shouldBuild ? buildHash : null
 }

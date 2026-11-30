@@ -12,7 +12,7 @@
   "scripts": {
     "ci": "scripts/ci.sh",
     "release": "scripts/release.sh",
-    "fix": "run-p --max-parallel 10 --aggregate-output fix:fixEmptyFiles fix:fixDashChars fix:fixIndexTs fix:fixWorkspaceImports fix:fixMissingDependencies",
+    "fix": "run-p --max-parallel 10 --aggregate-output fix:fixEmptyFiles fix:fixDashChars fix:fixIndexTs fix:fixWorkspaceImports fix:fixMissingDependencies && yarn lint:fix:all && yarn format:write:all",
     "fix:fixEmptyFiles": "yarn dk fix-empty-files",
     "fix:fixDashChars": "yarn dk fix-dash-chars",
     "fix:fixIndexTs": "yarn dk fix-index-ts",
