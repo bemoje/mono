@@ -6,9 +6,9 @@
  */
 export function arrFindIndices<T>(input: Array<T>, predicate: (value: T) => boolean): number[] {
   const result: number[] = []
-  for (const [i, element] of input.entries()) {
+  for (const [index, element] of input.entries()) {
     if (predicate(element)) {
-      result.push(i)
+      result.push(index)
     }
   }
   return result
