@@ -18,7 +18,7 @@
     "typescript"
   ],
   "scripts": {
-    "build": "node '../../scripts/build-lib-bundle.mjs'",
+    "build": "node '../../scripts/build-lib-bundle.ts'",
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {

@@ -21,7 +21,7 @@
     "tsup": "^8.5.1"
   },
   "scripts": {
-    "build": "node '../../scripts/build-lib-bundle.mjs'",
+    "build": "node '../../scripts/build-lib-bundle.ts'",
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "keywords": [

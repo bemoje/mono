@@ -21,7 +21,7 @@
     "check:knip": "yarn knip --config knip.jsonc --cache --no-config-hints",
     "check:missingTsdocFiles": "yarn dk missing-tsdoc-files",
     "build:all": "yarn build:libs && yarn build:apps",
-    "build:libs": "yarn wsp 'libs/*' run build",
+    "build:libs": "yarn wss 'libs/*' run build",
     "build:apps": "yarn ws pkg-runner run build && yarn ws devkit run build",
     "insight": "yarn run-s -n \"insight:*\"",
     "readme": "yarn dk build-readme",

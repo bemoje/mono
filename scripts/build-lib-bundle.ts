@@ -19,13 +19,13 @@ const wsDirpath = upath.normalizeSafe(process.cwd())
 const distDir = upath.joinSafe(wsDirpath, 'dist')
 const wsDirname = upath.basename(wsDirpath)
 const wsPkgPath = upath.joinSafe(wsDirpath, 'package.json')
-console.log({
-  wsDirpath,
-  distDir,
-  wsDirname,
-  rootDirpath,
-  wsPkgPath,
-})
+// console.log({
+//   wsDirpath,
+//   distDir,
+//   wsDirname,
+//   rootDirpath,
+//   wsPkgPath,
+// })
 const pkg = await fs.readJson(wsPkgPath)
 
 const distPkgName = [
