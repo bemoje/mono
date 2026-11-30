@@ -15,6 +15,7 @@ yarn check:missingTsdocFiles
 yarn check:knip
 yarn test-coverage
 # yarn test-coverage-full
+yarn readme
 yarn build:libs
 yarn build:apps
 yarn readme
