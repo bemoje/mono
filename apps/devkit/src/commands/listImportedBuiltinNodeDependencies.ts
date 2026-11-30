@@ -1,19 +1,15 @@
 import type { Logger } from '@mono/cli'
-import { MonoRepo } from '@mono/monorepo'
+import { createDependencyGraph } from '@mono/monorepo'
+import { getWorkspaceDependencies } from '@mono/monorepo'
 
 export async function listImportedBuiltinNodeDependencies(_opts: object, { logger: log }: { logger: Logger }) {
   const withNodeDeps = [] as [string, string[]][]
   const withoutNodeDeps = [] as [string, string[]][]
 
-  new MonoRepo().workspaces.forEach((ws) => {
-    const deps = Array.from(
-      new Set(
-        ws.tsFiles
-          .filter((f) => f.isSourceFile)
-          .map((f) => f.tsCode.imports.filter((i) => i.module.isBuiltin).map((i) => i.module.from))
-          .flat(3)
-      )
-    )
+  const graph = await createDependencyGraph()
+
+  graph.workspaces.forEach((ws) => {
+    const deps = getWorkspaceDependencies(ws, graph).builtin
 
     if (deps.length) {
       withNodeDeps.push([ws.name, deps])

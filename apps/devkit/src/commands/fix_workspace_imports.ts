@@ -1,8 +1,9 @@
 import type { Logger } from '@mono/node'
-import { MonoRepo } from '@mono/monorepo'
 import colors from 'ansi-colors'
 import { confirmPrompt } from '@mono/terminal'
 import fs from 'fs-extra'
+import { getWorkspaceSelfImports } from '@mono/monorepo'
+import { getWorkspaces } from '@mono/monorepo'
 import upath from 'upath'
 
 export interface FixWorkspaceImportsOptions {
@@ -31,14 +32,14 @@ export async function fixWorkspaceImportsAction(
       : [options.workspaces]
     : undefined
 
-  for (const ws of new MonoRepo().workspaces) {
+  for (const ws of getWorkspaces()) {
     if (workspaces && !workspaces.includes(upath.basename(ws.path))) {
       continue
     }
     if (options.fixes && !options.fixes.includes('imports')) {
       continue
     }
-    for (const { filepath, replaceValue, withValue } of ws.incorrectlyImportedRepoWorkspaces) {
+    for (const { filepath, replaceValue, withValue } of getWorkspaceSelfImports(ws)) {
       if (!options.silent) {
         log.info(
           `\nIncorrect import in ${colors.magenta(filepath)}. Replace '${colors.red(replaceValue)}' with '${colors.green(withValue)}'`
