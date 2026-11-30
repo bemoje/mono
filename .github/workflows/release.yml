@@ -1,9 +1,11 @@
 name: Release
 
+# Started by hand only: no push starts it. A release is normally made from a developer's machine with the /release
+# command (.claude/commands/release.md); this is the same release, run on GitHub, for when that is wanted.
+# To start it: the "Run workflow" button of the Actions tab, or `gh workflow run release.yml --ref <branch>`.
+# GitHub offers both only once this file is on the default branch.
 on:
-  push:
-    branches:
-      - main
+  workflow_dispatch:
 
 concurrency: ${{ github.workflow }}-${{ github.ref }}
 
@@ -30,9 +32,9 @@ jobs:
       - name: Install dependencies
         run: corepack enable && yarn install
 
-      # A push to main with changesets in it: this step opens the "Version Packages" pull request, or updates it, and
-      # every step after it is skipped. Merging that pull request is a push to main without changesets: this step
-      # then does nothing, and the steps after it release what the pull request versioned.
+      # Run on a branch with changesets in it: this step opens the "Version Packages" pull request, or updates it, and
+      # every step after it is skipped. Merging that pull request leaves the branch without changesets: run the
+      # workflow again, and this step does nothing and the steps after it release what the pull request versioned.
       # It also sets the git user that the commit below is made as.
       - name: Create the "Version Packages" pull request
         id: changesets
@@ -45,7 +47,7 @@ jobs:
         run: yarn changeset status
 
       # yarn fix, which is part of yarn ci, may rewrite files. What it rewrote is committed, so that what is
-      # published is what is on main.
+      # published is what is on the branch.
       - name: Run ci, and commit and push what it fixed
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: |

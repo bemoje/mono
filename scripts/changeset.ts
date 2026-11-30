@@ -22,10 +22,9 @@
  * in package.json, so a package that was bumped by hand and is still named in a changeset is bumped twice. Step 1
  * reports that as DOUBLE BUMP and step 5 refuses to run while there is one.
  *
- * Step 5 also happens without this script: a push to main with changesets in it makes GitHub open a "Version
- * Packages" pull request, and merging that one runs ci, builds and publishes. See .github/workflows/release.yml. Do
- * step 5 here only when releasing from your own machine; what comes after it (ci, commit, push, build, publish) is
- * then the /release command (.claude/commands/release.md).
+ * What comes after step 5 (commit, push, build, publish) is the /release command (.claude/commands/release.md), which
+ * runs step 5 too. The same release can be run on GitHub: .github/workflows/release.yml, which only runs when it is
+ * started by hand.
  */
 import { execFileSync } from 'node:child_process'
 import { execSync } from 'node:child_process'
