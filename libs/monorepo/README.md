@@ -34,7 +34,7 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 - [**getWorkspaceModules**](./src/deps/getWorkspaceModules.ts): Returns the modules of the dependency graph that belong to the given workspace.
 - [**getWorkspaceSelfImports**](./src/imports/getWorkspaceSelfImports.ts): Finds the imports in a workspace's files that import the workspace itself by its package name. Such imports should be relative instead. The suggested replacement points at the source file named after the first imported name, if there is one. Otherwise it points at the workspace's src/index file.
 - [**getWorkspaceSourceFiles**](./src/workspace/getWorkspaceSourceFiles.ts): Lists the absolute paths of the source files of a workspace: the TypeScript files in its 'src' directory that have no semantic extname prefix. So no test files, example files, declaration files etc.
-- [**getWorkspaceTestFiles**](./src/workspace/getWorkspaceTestFiles.ts): Lists the absolute paths of the test files (_.test._) in the 'src' directory of a workspace.
+- [**getWorkspaceTestFiles**](./src/workspace/getWorkspaceTestFiles.ts): Lists the absolute paths of the test files (*.test.*) in the 'src' directory of a workspace.
 - [**getWorkspaces**](./src/workspace/getWorkspaces.ts): Reads every workspace matched by the 'workspaces' patterns of the root package.json. The repo root itself is not included.
 - [**hasExtnamePrefix**](./src/util/hasExtnamePrefix.ts): Checks if a file path has any of the specified semantic extension prefixes (e.g., .test.ts).
 - [**isSourceFile**](./src/util/isSourceFile.ts): Whether the file is a source file: located in a 'src' directory and without a semantic extname prefix. So not a test file, example file, declaration file etc.

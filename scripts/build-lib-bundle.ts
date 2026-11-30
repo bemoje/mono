@@ -2,8 +2,8 @@ import { builtinModules } from 'node:module'
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
-import upath from 'upath'
 import { getRepoRootDirpath } from '@mono/monorepo'
+import upath from 'upath'
 
 // const repoRootDirpath = (() => {
 //   const parts = upath.normalizeSafe(import.meta.dirname).split('/')

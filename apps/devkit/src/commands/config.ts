@@ -1,8 +1,8 @@
+import type { Logger } from '@mono/node'
 import { configFile } from '../core/config/config'
 import { execSync } from 'child_process'
 import { templates } from '../core/templates/templates'
 import upath from 'upath'
-import type { Logger } from '@mono/node'
 
 export function configAction(opts: object, { logger }: { logger: Logger }) {
   execSync(

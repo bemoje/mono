@@ -4,7 +4,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra/esm'
 import { it } from 'vitest'
 import { resolveModuleName } from 'typescript'
-import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('upath', () => ({

@@ -1,7 +1,6 @@
 import fs from 'fs-extra'
 import { memoize } from 'es-toolkit'
 import upath from 'upath'
-import { spawnSync } from 'child_process'
 
 /**
  * Get the root directory path of the monorepo by finding the package.json with workspaces configuration.

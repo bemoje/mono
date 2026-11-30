@@ -35,9 +35,21 @@ export async function fixIndexTsAction(
         .map((fp) => upath.dirname(`${fp}/index`))
         .sort()
 
-      const exportFilepaths = filepaths
+      const candidateFilepaths = filepaths
         .filter((fp) => !exportDirpaths.some((dp) => fp.startsWith(upath.dirname(dp))))
         .filter((fp) => fp !== OUTFILE)
+
+      // A file that exports nothing has nothing to re-export: `export *` from it only runs it. libs/stacktrace's
+      // main.ts is such a file, made to be loaded with `node --import`. Through the index it ran, and turned pretty
+      // stack traces on, in every program that imported the package.
+      const hasExports = await Promise.all(
+        candidateFilepaths.map(async (fp) =>
+          /^\s*export\b/m.test(await fs.readFile(upath.joinSafe(WS_ROOT, fp), 'utf8'))
+        )
+      )
+
+      const exportFilepaths = candidateFilepaths
+        .filter((_, i) => hasExports[i])
         .map((fp) => fp.replace(/\.ts$/, ''))
         .sort()
 

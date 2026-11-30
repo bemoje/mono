@@ -1,5 +1,5 @@
-import { execaCommand } from 'execa'
 import type { Logger } from '@mono/node'
+import { execaCommand } from 'execa'
 
 export interface CliExecOptions {
   /** The directory to run the command in. Defaults to the current working directory. */

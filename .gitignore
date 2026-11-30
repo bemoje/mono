@@ -17,6 +17,7 @@ temp/
 .yarn/install-state.gz
 .claude/worktrees/
 tsconfig.tsbuildinfo
+.eslintcache
 
 # Turborepo
 .turbo
