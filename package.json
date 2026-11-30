@@ -23,6 +23,8 @@
     "build:all": "yarn build:libs && yarn build:apps",
     "build:libs": "yarn wsp 'libs/*' run build",
     "build:apps": "yarn wsp 'apps/{pkg-runner,devkit}' run build",
+    "npmPublish:libs": "yarn wsp 'libs/*' run npmPublish",
+    "npmPublish:apps": "yarn wsp 'apps/{pkg-runner,devkit}' run npmPublish",
     "insight": "yarn run-s -n \"insight:*\"",
     "readme": "yarn dk build-readme",
     "lint": "eslint --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content",
