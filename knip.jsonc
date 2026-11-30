@@ -51,7 +51,7 @@
     // they import (runYarn.mjs, stripComments.ts) was reported as unused. Named here, their imports are followed.
     "scripts": {
       "entry": [
-        "build-lib-bundle.mjs",
+        "build-lib-bundle.ts",
         "createWorkspaceHash.ts",
         "enablePrettyStackTrace.ts",
         "npmEnsureLoggedIn.mjs",

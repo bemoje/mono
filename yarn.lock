@@ -189,23 +189,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/devkit@npm:5.0.2":
-  version: 5.0.2
-  resolution: "@bemoje/devkit@npm:5.0.2"
-  dependencies:
-    dependency-cruiser: "npm:^18.9.0"
-  bin:
-    devkit: devkit.cjs
-  checksum: 10c0/95f6b95b2b695b4817bf3ea4f635b41423f08aeef85358c709be7b521d3ada843e34583c49f918ef7a50739ab1579e47ca1f1707a9fa2ee815fe6f5d3cfdefee
-  languageName: node
-  linkType: hard
-
-"@bemoje/eslint@npm:2.1.2":
-  version: 2.1.2
-  resolution: "@bemoje/eslint@npm:2.1.2"
+"@bemoje/eslint@npm:^2.x.x":
+  version: 2.1.6
+  resolution: "@bemoje/eslint@npm:2.1.6"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.56.1"
-  checksum: 10c0/e1a871cfc7b3ec1482ed67003eab96c9a314a19d671b2c6a61fc0edc9647a4d5b65a6e2140269a45cb224e9d2f4651c26cb3ac790bbc8526dd9450f684fa6adb
+  peerDependencies:
+    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+    typescript: ">=4.8.4 <6.0.0"
+  checksum: 10c0/25bc12953f3343087efb30563c2f92feece190e6cef55222b7a2363556fb32c416f327a4b9c45e22bde24c3a28635b430ba5babbc1b5e984f5ee770697954f35
   languageName: node
   linkType: hard
 
@@ -9051,8 +9043,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "mono@workspace:."
   dependencies:
-    "@bemoje/devkit": "npm:5.0.2"
-    "@bemoje/eslint": "npm:2.1.2"
+    "@bemoje/eslint": "npm:^2.x.x"
     "@changesets/cli": "npm:^2.30.0"
     "@eslint/compat": "npm:^2.1.1"
     "@eslint/js": "npm:^10.0.1"

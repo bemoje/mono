@@ -30,6 +30,7 @@ const FILES: Record<string, string | object> = {
     name: '@fix/a',
     dependencies: { 'ext-one': '^1.0.0', 'unused-dep': '^1.0.0' },
     devDependencies: { '@fix/b': 'workspace:^' },
+    peerDependencies: {},
   },
   'libs/a/src/index.ts': "export * from './one'\nexport * from './two'\n",
   'libs/a/src/one.ts': [

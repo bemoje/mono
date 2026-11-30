@@ -3,6 +3,7 @@ import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
 import upath from 'upath'
+import { getRepoRootDirpath } from '@mono/monorepo'
 
 // const repoRootDirpath = (() => {
 //   const parts = upath.normalizeSafe(import.meta.dirname).split('/')
@@ -13,11 +14,19 @@ import upath from 'upath'
 //   return parts.slice(0, i + 1).join('/')
 // })()
 
-const wsDirpath = process.cwd()
+const rootDirpath = getRepoRootDirpath()
+const wsDirpath = upath.normalizeSafe(process.cwd())
 const distDir = upath.joinSafe(wsDirpath, 'dist')
 const wsDirname = upath.basename(wsDirpath)
-const rootDirpath = upath.joinSafe(wsDirpath, '..', '..')
-const pkg = await fs.readJson(upath.joinSafe(wsDirpath, 'package.json'))
+const wsPkgPath = upath.joinSafe(wsDirpath, 'package.json')
+console.log({
+  wsDirpath,
+  distDir,
+  wsDirname,
+  rootDirpath,
+  wsPkgPath,
+})
+const pkg = await fs.readJson(wsPkgPath)
 
 const distPkgName = [
   pkg.publishConfig?.scope ?? (pkg.name.includes('/') ? pkg.name.split('/')[0] : undefined),
@@ -25,6 +34,10 @@ const distPkgName = [
 ]
   .filter(Boolean)
   .join('/')
+
+// `yarn ws <lib> run build --force` builds no matter what: a build is otherwise skipped when no file changed since
+// the last one, and when the version in package.json is already on npm.
+const force = process.argv.includes('--force')
 
 ////
 
@@ -47,25 +60,24 @@ if (process.env.CI) {
 async function createBuildHash() {
   console.log('Checking for changes...')
 
-  const buildHash = cp.execSync(`yarn createWorkspaceHash libs/${wsDirname}`, {
-    cwd: rootDirpath,
-    // stdio: 'inherit',
-    encoding: 'utf8',
-    // shell: 'powershell',
-  })
+  const buildHash = await import('./createWorkspaceHash').then((mod) => mod.createWorkspaceHash(wsDirpath))
 
   if (!buildHash) {
-    console.log(colors.yellow('No changes detected. Skipping build.'))
+    if (force) {
+      console.log('No changes detected. Building anyway (--force).')
+      return async () => {}
+    }
+    console.log('No changes detected. Skipping build.')
     process.exit(0)
   }
 
   const buildHashFilepath = upath.joinSafe(rootDirpath, '.cache', `${wsDirname}.build.hash`)
 
-  console.log(colors.green(`Changes detected. New hash: ${buildHash}`))
+  console.log(`Changes detected. New hash: ${buildHash}`)
 
   return async () => {
     await fs.outputFile(buildHashFilepath, buildHash)
-    console.log(colors.green(`Build hash updated`))
+    console.log(colors.green(`✓ Hash updated`))
   }
 }
 
@@ -76,7 +88,7 @@ async function build() {
   const rootPkg = await fs.readJson(upath.joinSafe(rootDirpath, 'package.json'))
   const pkg = await fs.readJson(upath.joinSafe(wsDirpath, 'package.json'))
 
-  if (process.env.CI) {
+  if (!force) {
     let npmVersion
     try {
       npmVersion = cp.execSync(`npm view ${distPkgName} version`, { encoding: 'utf8' })
@@ -86,7 +98,9 @@ async function build() {
     }
 
     if (npmVersion.toString().trim() === pkg.version) {
-      console.log(colors.green(`Package ${distPkgName}@${pkg.version} is already published. Skipping build.`))
+      console.log(
+        `Package ${distPkgName}@${pkg.version} is already published. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
+      )
       process.exit(0)
     }
   }
@@ -117,9 +131,8 @@ async function build() {
     .map((name) => `--external=${name}`)
     .join(' ')
 
-  cp.execSync(`yarn tsup --dts-resolve --config tsup.config.mjs ${externalArgs}`, {
+  cp.execSync(`yarn tsup --dts-resolve --silent --config tsup.config.mjs ${externalArgs}`, {
     cwd: wsDirpath,
-    stdio: 'inherit',
   })
 
   const outCode = [
@@ -158,7 +171,11 @@ async function build() {
       Object.assign(workspaceVersions, (await fs.readJson(libPkgPath)).dependencies)
     }
   }
-  const versions = { ...workspaceVersions, ...rootPkg.dependencies, ...pkg.dependencies }
+  const versions = {
+    ...workspaceVersions,
+    ...rootPkg.dependencies,
+    ...pkg.dependencies,
+  }
   const unlisted = []
   for (const name of await importedPackages(['index.js', 'index.cjs', 'index.d.ts', 'index.d.cts'])) {
     if (dependencies[name] || peerDependencies[name]) {
@@ -236,7 +253,7 @@ async function build() {
  * The names of the packages that the built files of dist/lib import: every `from '...'`, `import('...')` and
  * `require('...')` that is not a relative path and not one of node's own modules, cut down to the package's name.
  */
-async function importedPackages(files) {
+async function importedPackages(files: string[]) {
   const names = new Set()
   for (const file of files) {
     const filepath = upath.joinSafe(distDir, 'lib', file)
@@ -261,7 +278,7 @@ async function importedPackages(files) {
       }
     }
   }
-  return [...names].sort()
+  return [...names].sort().filter(Boolean) as string[]
 }
 
 /**
@@ -270,12 +287,9 @@ async function importedPackages(files) {
 async function validateBuild() {
   cp.execSync('npx --yes publint --level warning --pack npm', {
     cwd: distDir,
-    stdio: 'inherit',
   })
 
-  cp.execSync('npx --yes @arethetypeswrong/cli --pack dist', {
-    stdio: 'inherit',
-  })
+  cp.execSync('npx --yes @arethetypeswrong/cli --pack dist --quiet', {})
 
   // CJS
   const cjsFilepath = upath.joinSafe(distDir, 'index.cjs')
