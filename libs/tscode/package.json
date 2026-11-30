@@ -20,7 +20,7 @@
     "utilities"
   ],
   "scripts": {
-    "build": "node '../../scripts/build-lib-bundle.ts'",
+    "build": "node --import tsx  '../../scripts/build-lib-bundle.ts'",
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
