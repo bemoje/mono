@@ -16,5 +16,5 @@ yarn check:knip
 yarn test-coverage
 # yarn test-coverage-full
 yarn build:libs
-yarn build:aspps
+yarn build:apps
 yarn readme
