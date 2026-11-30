@@ -21,6 +21,7 @@
     "apps/playground",
     "apps/office"
   ],
+  "ignoreBinaries": ["scripts/ci.sh"],
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
@@ -71,7 +72,6 @@
   "rules": {
     "nsTypes": "error",
     "nsExports": "error",
-
     "files": "error",
     "dependencies": "error",
     "devDependencies": "error",

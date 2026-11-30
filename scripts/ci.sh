@@ -2,19 +2,19 @@
 
 set -euo pipefail
 
-yarn fix:fixEmptyFiles && \
-yarn fix:fixDashChars && \
-yarn fix:fixIndexTs && \
-yarn fix:fixVitestImports && \
-yarn fix:fixWorkspaceImports && \
-yarn fix:fixMissingDependencies && \
-yarn lint:fix && \
-yarn format:write:all && \
-yarn typecheck && \
-yarn check:knip && \
-yarn check:missingTsdocFiles && \
-yarn test-coverage && \
-yarn readme && \
-yarn build:libs && \
-yarn build:apps && \
-yarn readme
+yarn install || exit 1
+yarn fix:fixEmptyFiles || exit 1
+yarn fix:fixDashChars || exit 1
+yarn fix:fixIndexTs || exit 1
+yarn fix:fixWorkspaceImports || exit 1
+yarn fix:fixMissingDependencies || exit 1
+yarn lint:fix:all || exit 1
+yarn format:write:all || exit 1
+yarn typecheck || exit 1
+yarn check:knip || exit 1
+yarn check:missingTsdocFiles || exit 1
+yarn test-coverage || exit 1
+yarn test-coverage-full || exit 1
+yarn readme || exit 1
+yarn build:libs || exit 1
+yarn build:apps || exit 1
