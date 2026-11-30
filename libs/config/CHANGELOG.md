@@ -1,5 +1,12 @@
 # @mono/config
 
+## 2.0.1
+
+### Patch Changes
+
+- d7a97e3: Added `upath` to the dependencies: the code of `@mono/os` that is bundled into this package imports it.
+- fix build pipeline
+
 ## 2.0.0
 
 ### Major Changes

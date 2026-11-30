@@ -1,5 +1,16 @@
 # linkedin-resume
 
+## 1.1.0
+
+### Minor Changes
+
+- a3d0340: - Improved esm and cjs interop compatibility.
+  - Pruned dependencies for better stability and performance.
+
+### Patch Changes
+
+- fix build pipeline
+
 ## 1.0.0
 
 ### Major Changes

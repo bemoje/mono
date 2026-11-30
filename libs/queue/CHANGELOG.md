@@ -1,5 +1,12 @@
 # @mono/queue
 
+## 1.0.1
+
+### Patch Changes
+
+- fix build pipeline
+- d7a97e3: Internal refactoring only: callbacks that do nothing but return a value are written as arrow functions without a body. No change in behaviour or in the API.
+
 ## 1.0.0
 
 ### Major Changes

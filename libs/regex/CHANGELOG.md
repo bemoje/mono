@@ -1,5 +1,11 @@
 # @mono/regex
 
+## 3.0.1
+
+### Patch Changes
+
+- fix build pipeline
+
 ## 3.0.0
 
 ### Major Changes

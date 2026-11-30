@@ -11,10 +11,9 @@ yarn fix:fixMissingDependencies
 yarn lint:fix
 yarn format:write:all
 yarn typecheck
-yarn check:missingTsdocFiles
 yarn check:knip
+yarn check:missingTsdocFiles
 yarn test-coverage
-# yarn test-coverage-full
 yarn readme
 yarn build:libs
 yarn build:apps

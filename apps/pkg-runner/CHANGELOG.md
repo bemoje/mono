@@ -1,5 +1,11 @@
 # pkg-runner
 
+## 1.1.2
+
+### Patch Changes
+
+- fix build pipeline
+
 ## 1.0.0
 
 ### Major Changes

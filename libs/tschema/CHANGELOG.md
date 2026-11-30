@@ -1,5 +1,11 @@
 # @mono/tschema
 
+## 2.0.1
+
+### Patch Changes
+
+- fix build pipeline
+
 ## 2.0.0
 
 ### Major Changes

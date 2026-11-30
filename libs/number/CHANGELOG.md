@@ -1,5 +1,12 @@
 # @mono/number
 
+## 3.0.1
+
+### Patch Changes
+
+- fix build pipeline
+- d7a97e3: `round` is re-exported from `es-toolkit` instead of from `es-toolkit/math`, and `es-toolkit` is now in the package's dependencies.
+
 ## 3.0.0
 
 ### Major Changes

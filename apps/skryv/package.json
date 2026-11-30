@@ -2,7 +2,7 @@
   "name": "@mono/skryv",
   "description": "End-to-end encrypted messaging app - Vue frontend.",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "packageManager": "yarn@4.3.1",
   "type": "module",
   "scripts": {

@@ -1,5 +1,12 @@
 # @mono/profiler
 
+## 3.0.1
+
+### Patch Changes
+
+- fix build pipeline
+- d7a97e3: Added `ansi-colors` to the dependencies: the code of `@mono/table` that is bundled into this package imports it.
+
 ## 3.0.0
 
 ### Major Changes

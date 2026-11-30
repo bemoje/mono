@@ -1,5 +1,11 @@
 # devkit
 
+## 5.1.1
+
+### Patch Changes
+
+- fix build pipeline
+
 ## 5.0.0
 
 ### Major Changes

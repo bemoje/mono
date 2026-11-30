@@ -12,7 +12,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 | --------- | ----- | ------- | ---------- |
 | Lines     | 6643  | 6634    | 99.86%     |
 | Functions | 711   | 710     | 99.85%     |
-| Branches  | 2429  | 2423    | 99.75%     |
+| Branches  | 2431  | 2425    | 99.75%     |
 
 **Lines of Code**
 

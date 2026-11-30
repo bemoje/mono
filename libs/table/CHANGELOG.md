@@ -1,5 +1,12 @@
 # @mono/table
 
+## 2.0.1
+
+### Patch Changes
+
+- fix build pipeline
+- d7a97e3: Added `es-toolkit` and `date-fns` to the dependencies. The code of `@mono/number` that is bundled into this package imports `es-toolkit`.
+
 ## 2.0.0
 
 ### Major Changes

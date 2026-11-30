@@ -1,5 +1,12 @@
 # @mono/iter
 
+## 2.0.1
+
+### Patch Changes
+
+- fix build pipeline
+- d7a97e3: Rebuilt with the current versions of the libraries that are bundled into it. Its own code changed in style at most: no change in its own behaviour or API.
+
 ## 2.0.0
 
 ### Major Changes
