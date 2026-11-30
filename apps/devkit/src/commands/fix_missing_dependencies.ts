@@ -30,7 +30,7 @@ export async function fixMissingDependencies(
   const staged = new Set<string>()
   const commands = [] as string[]
   const addCommand = (cmd: string) => {
-    logger.log(cmd)
+    logger.info(cmd)
     commands.push(cmd)
   }
 

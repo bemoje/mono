@@ -10,7 +10,6 @@
     "scripts"
   ],
   "scripts": {
-    "wow": "npx dotenv run -- bash wow.sh",
     "fix": "yarn run-s \"fix:*\"",
     "fix:indexts": "yarn dk fix-index-ts",
     "fix:fixMissingDependencies": "yarn dk fix-missing-dependencies",

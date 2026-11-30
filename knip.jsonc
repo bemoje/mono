@@ -25,25 +25,15 @@
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
   "workspaces": {
-    ".": {
-      // dotenv's own CLI is `dotenv run -- <command>`; knip reads `run` as the command that it starts.
-      "ignoreBinaries": ["run"]
-    },
-
     "apps/*": {
       "entry": ["src/*.ts"]
     },
 
     "apps/devkit": {
       "entry": ["src/*.ts"],
-      "ignoreDependencies": [
-        // Imported by @mono/monorepo, which is bundled in. esbuild.mjs keeps it out of the bundle, so the published
-        // package has to list it.
-        "dependency-cruiser",
-        // The binary that the build:bun script runs. knip takes `bun` for a globally installed binary and does not
-        // count the script as a use of the package.
-        "bun"
-      ]
+      // Imported by @mono/monorepo, which is bundled in. esbuild.mjs keeps it out of the bundle, so the published
+      // package has to list it.
+      "ignoreDependencies": ["dependency-cruiser"]
     },
 
     "libs/cli": {

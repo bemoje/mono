@@ -34,7 +34,7 @@ const packageJson = new Template({
     module: 'src/index.ts',
     sideEffects: false,
     scripts: {
-      build: "node --import '../../scripts/build-lib.mjs'",
+      build: "node '../../scripts/build-lib-bundle.mjs'",
       npmPublish: 'yarn build && cd dist && npm publish && cd ../../',
     },
     dependencies: {},
