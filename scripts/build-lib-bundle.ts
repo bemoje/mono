@@ -104,7 +104,10 @@ async function build() {
   if (!force) {
     let npmVersion
     try {
-      npmVersion = cp.execSync(`npm view ${distPkgName} version`, { encoding: 'utf8' })
+      // --workspaces=false: this runs in a workspace's folder, where npm takes the command to be about that workspace
+      // and then warns "Ignoring workspaces for specified package(s)", because a package named on the command line
+      // is looked up on the registry either way.
+      npmVersion = cp.execSync(`npm view ${distPkgName} version --workspaces=false`, { encoding: 'utf8' })
     } catch (_) {
       console.error(`Package @bemoje/${wsDirname} not found in npm registry.`)
       process.exit(1)

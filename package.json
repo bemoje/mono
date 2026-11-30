@@ -53,6 +53,7 @@
     "DK": "npx -y @bemoje/devkit@5.1.4",
     "script:npmEnsureLoggedIn": "node ./scripts/npmEnsureLoggedIn.mjs",
     "createWorkspaceHash": "yarn tsx ./scripts/createWorkspaceHash.ts",
+    "changeset": "yarn ts scripts/changeset.ts",
     "prepare": "husky"
   },
   "devDependencies": {
