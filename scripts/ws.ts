@@ -1,5 +1,5 @@
-import { forwardToYarn } from './runYarn.mjs'
-import { toWorkspaceName } from './toWorkspaceName.mjs'
+import { forwardToYarn } from './runYarn'
+import { toWorkspaceName } from './toWorkspaceName'
 
 const [name, ...args] = process.argv.slice(2)
 

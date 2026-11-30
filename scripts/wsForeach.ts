@@ -1,5 +1,5 @@
-import { forwardToYarn } from './runYarn.mjs'
-import { toWorkspaceName } from './toWorkspaceName.mjs'
+import { forwardToYarn } from './runYarn'
+import { toWorkspaceName } from './toWorkspaceName'
 
 /**
  * Runs a command in every selected workspace, in topological order, via `yarn workspaces foreach`.
@@ -7,10 +7,10 @@ import { toWorkspaceName } from './toWorkspaceName.mjs'
  * The first cli arg selects the workspaces: one or more comma-separated libs/ dirnames, workspace names or globs,
  * e.g. `string,array`, `@bemoje/devkit` or `'@mono/st*'`. The rest is the command to run in each of them.
  *
- * @param {string} scriptName name of the package.json script, for the usage message
- * @param {string[]} foreachFlags extra flags for `yarn workspaces foreach`
+ * @param scriptName name of the package.json script, for the usage message
+ * @param foreachFlags extra flags for `yarn workspaces foreach`
  */
-export function wsForeach(scriptName, foreachFlags = []) {
+export function wsForeach(scriptName: string, foreachFlags: string[] = []): void {
   const [selectors, ...args] = process.argv.slice(2)
 
   if (!selectors) {

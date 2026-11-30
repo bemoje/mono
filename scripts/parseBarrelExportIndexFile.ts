@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
 
-export function parseBarrelExportIndexFile() {
+export function parseBarrelExportIndexFile(): string[] {
   return (fs.existsSync('src/index.ts') ? fs.readFileSync('src/index.ts', 'utf8').split('\n') : [])
     .filter((line) => line.startsWith('export * from '))
     .map((line) =>

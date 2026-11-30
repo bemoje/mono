@@ -3,7 +3,7 @@
  * command for the list (USAGE below).
  *
  * Steps 1 to 4 change nothing but the files in .changeset/, except `add --all`, which also commits. Step 5 rewrites
- * package.json files. Step 6 commits, pushes and publishes.
+ * package.json files. Nothing here publishes.
  *
  * A changeset is a markdown file in .changeset/: the packages it bumps and by how much, then the text that goes into
  * their changelogs. It is committed together with the change it describes. Writing one by hand is fine:
@@ -22,9 +22,10 @@
  * in package.json, so a package that was bumped by hand and is still named in a changeset is bumped twice. Step 1
  * reports that as DOUBLE BUMP and step 5 refuses to run while there is one.
  *
- * Steps 5 and 6 also happen without this script: a push to main with changesets in it makes GitHub open a
- * "Version Packages" pull request (step 5), and merging that one runs `yarn release` (step 6). See
- * .github/workflows/release.yml. Do them here only when releasing from your own machine.
+ * Step 5 also happens without this script: a push to main with changesets in it makes GitHub open a "Version
+ * Packages" pull request, and merging that one runs ci, builds and publishes. See .github/workflows/release.yml. Do
+ * step 5 here only when releasing from your own machine; what comes after it (ci, commit, push, build, publish) is
+ * then the /release command (.claude/commands/release.md).
  */
 import { execFileSync } from 'node:child_process'
 import { execSync } from 'node:child_process'
@@ -39,7 +40,6 @@ const USAGE = `How a change gets from a commit to a new version on npm, one step
   yarn changeset add       3. write a changeset (asks which packages, which bump, and a summary)
   yarn changeset plan      4. the versions that the changesets add up to
   yarn changeset version   5. apply them: bump versions, write CHANGELOG.md, delete the changesets
-  yarn changeset release   6. step 5, yarn ci, commit, push, build and publish (scripts/release.sh)
 
 Step 3 without the questions, for everything at once:
 
@@ -132,11 +132,6 @@ switch (command) {
     run('yarn install')
     run('git status --short')
     console.log('\nLook the changes over and commit them. Nothing is published yet.')
-    break
-  }
-
-  case 'release': {
-    run('yarn release')
     break
   }
 

@@ -63,11 +63,11 @@ export default [
       // manually enabled in: `.lintstagedrc.json`
       'arrow-body-style': ['error', 'as-needed'],
 
-      // unused-imports
-      'unused-imports/no-unused-imports': 'error',
-
       // split-and-sort-imports
       'split-and-sort-imports/sort-imports': 'error',
+
+      // unused-imports
+      'unused-imports/no-unused-imports': 'error',
 
       // unicorn
       'unicorn/template-indent': 'off',
@@ -126,7 +126,7 @@ export default [
   {
     files: [
       '{apps,libs}/*/src/**/*.ts', //
-      'scripts/**/*.{ts,mjs}',
+      'scripts/**/*.ts',
     ],
     rules: {
       'no-empty': ['error', { allowEmptyCatch: true }],

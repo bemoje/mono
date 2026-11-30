@@ -21,24 +21,50 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Setup Node.js 21.x
+      # The scripts need node 24: `yarn ts` runs node with --env-file-if-exists, and package.json asks for >=24.
+      - name: Setup Node.js 24.x
         uses: actions/setup-node@v3
         with:
-          node-version: 21.x
+          node-version: 24.x
 
       - name: Install dependencies
         run: corepack enable && yarn install
 
-      - name: Create Release Pull Request or Publish to npm
+      # A push to main with changesets in it: this step opens the "Version Packages" pull request, or updates it, and
+      # every step after it is skipped. Merging that pull request is a push to main without changesets: this step
+      # then does nothing, and the steps after it release what the pull request versioned.
+      # It also sets the git user that the commit below is made as.
+      - name: Create the "Version Packages" pull request
         id: changesets
         uses: changesets/action@v1
-        with:
-          # This expects you to have a script called release which does a build for your packages and calls changeset publish
-          publish: yarn release
+
+      # Fails when a workspace has changes that no changeset covers, or a version bumped both by hand and by a
+      # changeset: nothing is published then.
+      - name: Check that everything unreleased is accounted for
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: yarn changeset status
+
+      # yarn fix, which is part of yarn ci, may rewrite files. What it rewrote is committed, so that what is
+      # published is what is on main.
+      - name: Run ci, and commit and push what it fixed
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: |
+          yarn ci
+          git add .
+          git commit -m "chore: auto-fixes" || true
+          git push
+
+      - name: Build
+        if: steps.changesets.outputs.hasChangesets == 'false'
+        run: |
+          yarn build:libs
+          yarn build:apps
+
+      # A version that is already on npm is skipped, so running this again after a failure is safe.
+      - name: Publish to npm
+        if: steps.changesets.outputs.hasChangesets == 'false'
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
-
-      # - name: Send a Slack notification if a publish happens
-      #   if: steps.changesets.outputs.published == 'true'
-      #   # You can do something when a publish happens.
-      #   run: my-slack-bot send-notification --message "A new version of ${GITHUB_REPOSITORY} was published!"
+        run: |
+          yarn npmPublish:libs
+          yarn npmPublish:apps

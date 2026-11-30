@@ -17,7 +17,7 @@ const filepaths = uniq(
       'tsconfig.json',
       'vitest.config.js',
       'eslint.config.mjs',
-      'scripts/test-coverage.mjs',
+      'scripts/test-coverage.ts',
       '*{apps,libs}/*/src/**/*.ts',
       '*{apps,libs}/*/{tsconfig,package}.json',
     ],
@@ -39,7 +39,7 @@ const curSrcHash = objectHash(sourceFileContents)
 
 const curCovHash = objectHash(
   uniq(
-    await glob('.coverage/**/*', { noDir: true, magicalBraces: true, posix: true }) //
+    await glob('.coverage/**/*', { nodir: true, magicalBraces: true, posix: true }) //
   ).toSorted()
 )
 
@@ -66,7 +66,7 @@ const child = $(`yarn vitest --run --coverage --cache --bail 1 --reporter=dot`, 
   // lines: true,
 })
 
-const newOutLog = []
+const newOutLog: string[] = []
 let isSummary = false
 for await (const line of child.iterable()) {
   console.log(line)
@@ -87,7 +87,7 @@ for await (const line of child.iterable()) {
 
 const newCovHash = objectHash(
   uniq(
-    await glob('.coverage/**/*', { noDir: true, magicalBraces: true, posix: true }) //
+    await glob('.coverage/**/*', { nodir: true, magicalBraces: true, posix: true }) //
   ).toSorted()
 )
 

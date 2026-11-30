@@ -1,4 +1,4 @@
-import { wsForeach } from './wsForeach.mjs'
+import { wsForeach } from './wsForeach'
 
 // Sequential: one workspace at a time.
 wsForeach('wss')

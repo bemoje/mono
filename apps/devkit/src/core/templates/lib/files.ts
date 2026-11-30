@@ -48,7 +48,7 @@ const tsup = new Template({
   optionsSchema: Type.Object({}),
   template: [
     `import { defineConfig } from 'tsup'`,
-    `import { parseBarrelExportIndexFile } from '../../scripts/parseBarrelExportIndexFile.mjs'`,
+    `import { parseBarrelExportIndexFile } from '../../scripts/parseBarrelExportIndexFile.ts'`,
     ``,
     `export default defineConfig({`,
     `  entryPoints: parseBarrelExportIndexFile(),`,
