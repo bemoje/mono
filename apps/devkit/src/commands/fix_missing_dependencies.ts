@@ -1,6 +1,6 @@
 /* eslint-disable complexity */
 
-import { toError, type Logger } from '@mono/node'
+import type { Logger } from '@mono/node'
 import { confirmPrompt } from '@mono/terminal'
 import cp from 'child_process'
 import { createDependencyGraph } from '@mono/monorepo'
@@ -8,6 +8,7 @@ import fs from 'fs-extra'
 import { getImportsRecursively } from '@mono/monorepo'
 import { glob } from 'glob'
 import { toCwdRelative } from '@mono/path'
+import { toError } from '@mono/node'
 import { uniq } from 'es-toolkit'
 
 /**
