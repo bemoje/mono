@@ -157,7 +157,7 @@ const cli = new Command('devkit')
   .addCommand('fix-index-ts', (cmd) =>
     cmd
       .setGroup('Fix Commands')
-      .setDescription('Generate barrel export index.ts for a workspace.')
+      .setDescription('Generate barrel export index.ts for a workspace, and the exports of its package.json.')
       .addArgument('[dirnames...]', {
         description: 'Workspace dirnames within libs/*',
         choices: libDirnames,

@@ -58,6 +58,34 @@ export async function fixIndexTsAction(
 
       const lines = relative.flatMap((fp) => `export * from '${fp.replace(/\/index$/, '')}'`).concat('')
 
+      // Every one of those files also gets an entry in the `exports` of the lib's package.json, under its own name, so
+      // that it can be imported by itself ('@mono/object/entriesOf'). So does a file that exports nothing: it is not
+      // in the index, which leaves this as the only way to load it ('@mono/stacktrace/main'). The package.json is
+      // written only when the entries differ: JSON.stringify does not lay the file out the way prettier does.
+      const wsPkgPath = upath.joinSafe(WS_ROOT, 'package.json')
+      const pkg = await fs.readJson(wsPkgPath)
+      const entryFilepaths = [
+        ...exportDirpaths.map((dp) => upath.removeExt(dp, '.ts')),
+        ...candidateFilepaths.map((fp) => fp.replace(/\.ts$/, '')).sort(),
+      ].map((fp) => fp.replace(/^src/, '.'))
+      const pkgExports = {
+        '.': './src/index.ts',
+        ...Object.fromEntries(
+          entryFilepaths.map((fp) => [
+            `./${upath.basename(fp.replace(/\/index$/, ''))}`,
+            `${fp.replace('.', './src')}.ts`,
+          ])
+        ),
+      }
+      const changedPackageJson =
+        JSON.stringify(pkg.exports) === JSON.stringify(pkgExports)
+          ? undefined
+          : await outputFileIfChanged(
+              wsPkgPath,
+              `${JSON.stringify({ ...pkg, exports: pkgExports }, null, 2)}\n`,
+              logger
+            )
+
       const testLines = [
         `import * as EXPORTS from './index'`,
         `import { describe } from 'vitest'`,
@@ -86,7 +114,7 @@ export async function fixIndexTsAction(
         logger
       )
 
-      return [changedIndexFile, changedIndexTestFile]
+      return [changedIndexFile, changedIndexTestFile, changedPackageJson]
         .filter((fp) => fp !== undefined)
         .map((fp) => toCwdRelative(fp))
     },

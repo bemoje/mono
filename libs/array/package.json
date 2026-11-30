@@ -48,6 +48,7 @@
     "./arrTableIterateAsObjects": "./src/arrTableIterateAsObjects.ts",
     "./arrTableRemoveColumns": "./src/arrTableRemoveColumns.ts",
     "./arrTableToCsv": "./src/arrTableToCsv.ts",
+    "./arrTableToMarkdown": "./src/arrTableToMarkdown.ts",
     "./arrTableToObjects": "./src/arrTableToObjects.ts"
   }
 }

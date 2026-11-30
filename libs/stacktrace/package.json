@@ -36,8 +36,8 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./main": "./src/main.ts",
     "./enablePrettyStackTrace": "./src/enablePrettyStackTrace.ts",
+    "./main": "./src/main.ts",
     "./prettyStackTrace": "./src/prettyStackTrace.ts"
   }
 }

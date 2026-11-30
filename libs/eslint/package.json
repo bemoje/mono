@@ -37,6 +37,14 @@
     "typescript": ">=4.8.4 <6.1.0"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/configs/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
+    "./enforceSplitImports": "./src/configs/enforceSplitImports.ts",
+    "./bemojePlugin": "./src/lib/bemojePlugin.ts",
+    "./createRule": "./src/lib/createRule.ts",
+    "./eslintPluginBemoje": "./src/lib/eslintPluginBemoje.ts",
+    "./ruleForEslint": "./src/lib/ruleForEslint.ts",
+    "./noBlankLineBetweenCommentAndDeclaration": "./src/rules/noBlankLineBetweenCommentAndDeclaration.ts",
+    "./splitImports": "./src/rules/splitImports.ts"
   }
 }
