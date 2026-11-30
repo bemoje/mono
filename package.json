@@ -11,10 +11,10 @@
   ],
   "scripts": {
     "fix": "yarn run-s \"fix:*\"",
-    "fix:indexts": "yarn dk fix-index-ts",
-    "fix:fixMissingDependencies": "yarn dk fix-missing-dependencies",
     "fix:replaceBadDashChars": "yarn dk fix-dash-chars",
     "fix:removeEmptyWsFiles": "yarn dk fix-empty-files",
+    "fix:indexts": "yarn dk fix-index-ts",
+    "fix:fixMissingDependencies": "yarn dk fix-missing-dependencies -y",
     "check": "yarn run-s -n \"check:*\"",
     "check:knip": "yarn knip --config knip.jsonc --cache --no-config-hints",
     "build:all": "yarn build:libs && yarn build:apps",
