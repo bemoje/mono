@@ -1,5 +1,12 @@
 # devkit
 
+## 5.1.5
+
+### Patch Changes
+
+- 551acf1: `build-readme` now also formats the `README.md` of every app, and no longer prints the output of the formatter.
+- 551acf1: The package now includes a source map, and the command turns source maps on when it starts: the stack trace of an error names the line in the TypeScript source.
+
 ## 5.1.4
 
 ### Patch Changes

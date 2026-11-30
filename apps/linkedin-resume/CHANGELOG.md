@@ -1,5 +1,11 @@
 # linkedin-resume
 
+## 1.1.2
+
+### Patch Changes
+
+- 551acf1: The package now includes a source map, and the command turns source maps on when it starts: the stack trace of an error names the line in the TypeScript source.
+
 ## 1.1.1
 
 ### Patch Changes

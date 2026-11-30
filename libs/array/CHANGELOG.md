@@ -1,5 +1,11 @@
 # @mono/array
 
+## 4.1.2
+
+### Patch Changes
+
+- 551acf1: The package now includes source maps (`index.js.map` and `index.cjs.map`) that hold the TypeScript source. A debugger shows that source, and with `node --enable-source-maps` the stack trace of an error names the line in it.
+
 ## 4.1.1
 
 ### Patch Changes

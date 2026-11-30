@@ -1,5 +1,12 @@
 # @mono/table
 
+## 2.0.3
+
+### Patch Changes
+
+- 551acf1: The package now includes source maps (`index.js.map` and `index.cjs.map`) that hold the TypeScript source. A debugger shows that source, and with `node --enable-source-maps` the stack trace of an error names the line in it.
+- 551acf1: `date-fns` is no longer installed with the package. Only a test used it.
+
 ## 2.0.2
 
 ### Patch Changes

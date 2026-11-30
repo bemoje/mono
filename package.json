@@ -50,7 +50,7 @@
     "ws": "node scripts/ws.mjs",
     "ts": "node --env-file-if-exists=.env --import 'tsx' --import 'scripts/enablePrettyStackTrace.ts'",
     "dk": "node --env-file-if-exists=.env --import 'tsx' --import 'scripts/enablePrettyStackTrace.ts' 'apps/devkit/src/main.ts'",
-    "DK": "npx -y @bemoje/devkit@5.1.4",
+    "DK": "npx -y @bemoje/devkit@5.1.5",
     "script:npmEnsureLoggedIn": "node ./scripts/npmEnsureLoggedIn.mjs",
     "createWorkspaceHash": "yarn tsx ./scripts/createWorkspaceHash.ts",
     "changeset": "yarn ts scripts/changeset.ts",
