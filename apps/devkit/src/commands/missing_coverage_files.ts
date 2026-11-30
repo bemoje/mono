@@ -14,9 +14,7 @@ export async function missingCoverageFilesAction(opts: { check?: boolean }, { lo
   const coverageDirectory = fs
     .readFileSync(vitestConfigFilepath, 'utf-8')
     .split('\n')
-    .find((line) => {
-      return line.includes('reportsDirectory:')
-    })
+    .find((line) => line.includes('reportsDirectory:'))
     ?.match(/reportsDirectory:\s*["'`](.+?)["'`]/)?.[1]
     ?.trim()
 
@@ -44,20 +42,10 @@ export async function missingCoverageFilesAction(opts: { check?: boolean }, { lo
   )
 
   const result = Object.entries(coverageSummary)
-    .filter(([filepath]) => {
-      return filepath !== 'total'
-    })
-    .filter(([_, metrics]) => {
-      return metrics.lines.total > 0
-    })
-    .filter(([_, metrics]) => {
-      return Object.values(metrics).some((metric) => {
-        return metric.pct < 100 && metric.total > 0
-      })
-    })
-    .map(([filepath]) => {
-      return filepath.replaceAll(/\\+/g, '/').replace(repoRoot, '')
-    })
+    .filter(([filepath]) => filepath !== 'total')
+    .filter(([_, metrics]) => metrics.lines.total > 0)
+    .filter(([_, metrics]) => Object.values(metrics).some((metric) => metric.pct < 100 && metric.total > 0))
+    .map(([filepath]) => filepath.replaceAll(/\\+/g, '/').replace(repoRoot, ''))
 
   result.forEach((filepath) => {
     log.log(filepath)

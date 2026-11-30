@@ -44,17 +44,11 @@ describe(encrypt.name, () => {
   it('should throw on incorrect key for decryption', () => {
     const message = 'secret'
     const encrypted = encrypt('key1', message)
-    expect(() => {
-      return decrypt('key2', encrypted)
-    }).toThrow()
+    expect(() => decrypt('key2', encrypted)).toThrow()
   })
 
   it('should throw on malformed encrypted data', () => {
-    expect(() => {
-      return decrypt('key', 'not-valid-hex')
-    }).toThrow()
-    expect(() => {
-      return decrypt('key', `${'0'.repeat(32)}not-hex`)
-    }).toThrow()
+    expect(() => decrypt('key', 'not-valid-hex')).toThrow()
+    expect(() => decrypt('key', `${'0'.repeat(32)}not-hex`)).toThrow()
   })
 })

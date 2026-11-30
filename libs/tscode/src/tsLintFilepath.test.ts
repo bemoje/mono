@@ -7,9 +7,7 @@ import { tsLintFilepath } from './tsLintFilepath'
 import { vi } from 'vitest'
 
 // Mock execSync to avoid actual command execution in tests
-vi.mock('child_process', () => {
-  return { execSync: vi.fn() }
-})
+vi.mock('child_process', () => ({ execSync: vi.fn() }))
 
 const mockExecSync = vi.mocked(execSync)
 
@@ -24,9 +22,7 @@ describe(tsLintFilepath.name, () => {
       tsLintFilepath('test.ts')
 
       // Should execute without errors
-      mockExecSync.mockImplementationOnce(() => {
-        return 'success'
-      })
+      mockExecSync.mockImplementationOnce(() => 'success')
       tsLintFilepath('test.ts')
 
       assert(true, 'Function should handle both success and error cases')
@@ -35,9 +31,7 @@ describe(tsLintFilepath.name, () => {
 
   describe('successful execution', () => {
     it('should call eslint with correct parameters', () => {
-      mockExecSync.mockImplementationOnce(() => {
-        return 'success'
-      })
+      mockExecSync.mockImplementationOnce(() => 'success')
 
       tsLintFilepath('/path/to/file.ts')
 
@@ -45,9 +39,7 @@ describe(tsLintFilepath.name, () => {
     })
 
     it('should handle relative paths', () => {
-      mockExecSync.mockImplementationOnce(() => {
-        return 'success'
-      })
+      mockExecSync.mockImplementationOnce(() => 'success')
 
       tsLintFilepath('src/test.ts')
 
@@ -61,9 +53,7 @@ describe(tsLintFilepath.name, () => {
         throw new Error('ESLint failed')
       })
 
-      expect(() => {
-        return tsLintFilepath('test.ts')
-      }).not.toThrow()
+      expect(() => tsLintFilepath('test.ts')).not.toThrow()
     })
 
     it('should suppress all errors silently', () => {
@@ -82,9 +72,7 @@ describe(tsLintFilepath.name, () => {
 
   describe('file path handling', () => {
     it('should handle paths with spaces', () => {
-      mockExecSync.mockImplementationOnce(() => {
-        return 'success'
-      })
+      mockExecSync.mockImplementationOnce(() => 'success')
 
       tsLintFilepath('path with spaces/file.ts')
 
@@ -94,13 +82,9 @@ describe(tsLintFilepath.name, () => {
     })
 
     it('should handle empty string path', () => {
-      mockExecSync.mockImplementationOnce(() => {
-        return 'success'
-      })
+      mockExecSync.mockImplementationOnce(() => 'success')
 
-      expect(() => {
-        return tsLintFilepath('')
-      }).not.toThrow()
+      expect(() => tsLintFilepath('')).not.toThrow()
 
       expect(mockExecSync).toHaveBeenCalledWith('yarn run eslint --fix ', { stdio: 'ignore' })
     })

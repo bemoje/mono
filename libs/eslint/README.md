@@ -42,6 +42,8 @@ import { enforceSplitImports } from '@bemoje/eslint'
 export default [enforceSplitImports, enforceNoBlankLineBetweenCommentAndDeclaration]
 ```
 
+The entries fit ESLint's own config type, so a typed `eslint.config.ts` (`const config: Linter.Config[] = [...]`) takes them with no cast.
+
 A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`.
 
 ### Plugin Setup (Flat Config)
@@ -99,3 +101,5 @@ export function add(a: number, b: number) {
 ```
 
 Single-line block comments and line comments between the block comment and the declaration are ignored.
+
+A file's header is left alone: the block comment that nothing comes before (a shebang line aside) is about the file, so it keeps the blank line after it.

@@ -35,33 +35,23 @@ describe(decrypt.name, () => {
   it('should throw on incorrect key', () => {
     const message = 'secret message'
     const encrypted = encrypt('correct-key', message)
-    expect(() => {
-      return decrypt('wrong-key', encrypted)
-    }).toThrow()
+    expect(() => decrypt('wrong-key', encrypted)).toThrow()
   })
 
   it('should throw on malformed encrypted data', () => {
     const key = 'test-key'
 
     // Too short (IV requires 32 hex chars)
-    expect(() => {
-      return decrypt(key, '0'.repeat(31))
-    }).toThrow()
+    expect(() => decrypt(key, '0'.repeat(31))).toThrow()
 
     // Invalid hex characters
-    expect(() => {
-      return decrypt(key, `${'g'.repeat(32)}abcd`)
-    }).toThrow()
+    expect(() => decrypt(key, `${'g'.repeat(32)}abcd`)).toThrow()
 
     // Valid IV but invalid encrypted data
-    expect(() => {
-      return decrypt(key, `${'0'.repeat(32)}invalid-hex`)
-    }).toThrow()
+    expect(() => decrypt(key, `${'0'.repeat(32)}invalid-hex`)).toThrow()
 
     // Empty string
-    expect(() => {
-      return decrypt(key, '')
-    }).toThrow()
+    expect(() => decrypt(key, '')).toThrow()
   })
 
   it('should handle different key types', () => {

@@ -36,12 +36,8 @@ export function execute(commands: string[] | string, options: IExecuteCommandOpt
   if (!silent) {
     const out = string
       .split(/\r*\n/)
-      .filter((line) => {
-        return !fadedOutput || line.trim()
-      })
-      .map((line) => {
-        return fadedOutput ? colors.dim(`- ${line}`).trim() : line
-      })
+      .filter((line) => !fadedOutput || line.trim())
+      .map((line) => (fadedOutput ? colors.dim(`- ${line}`).trim() : line))
       .join('\n')
       .trim()
     if (out) {

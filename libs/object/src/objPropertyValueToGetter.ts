@@ -31,9 +31,7 @@ export function objPropertyValueToGetter<V, T extends Record<PropertyKey, V>>(
     Object.defineProperty(object, propertyName, {
       enumerable,
       configurable,
-      get: () => {
-        return value
-      },
+      get: () => value,
     })
   }
   return object

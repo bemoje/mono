@@ -13,9 +13,7 @@ export function objectsToTable<T extends object>(objects: T[], keys?: string[]) 
     keys ??
     (Array.from(
       objects.reduce((set, obj) => {
-        Object.keys(obj).forEach((key) => {
-          return set.add(key as K)
-        })
+        Object.keys(obj).forEach((key) => set.add(key as K))
         return set
       }, new Set<K>())
     ).sort() as K[])

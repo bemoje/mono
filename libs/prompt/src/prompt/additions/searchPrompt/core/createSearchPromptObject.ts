@@ -130,9 +130,7 @@ export function createSearchPromptObject(
  * Split string by delimiter, remove empty strings
  */
 function strSplitBy(string: string, delimiter = ' '): string[] {
-  return string.split(delimiter).filter((i) => {
-    return !!i
-  })
+  return string.split(delimiter).filter((i) => !!i)
 }
 
 /**
@@ -144,8 +142,8 @@ function createRenderer(keywordDelimiter: string, filtering: ISearchPromptFilter
     preRendered: string[],
     keywords: string[],
     callback: (parsed: string, word: string, kw: string) => string
-  ): string => {
-    return preRendered
+  ): string =>
+    preRendered
       .map((word: string, i) => {
         for (const kw of keywords) {
           word = callback(parsed[i], word, kw)
@@ -153,10 +151,9 @@ function createRenderer(keywordDelimiter: string, filtering: ISearchPromptFilter
         return word
       })
       .join(keywordDelimiter)
-  }
 
-  return (parsed: string[], preRendered: string[], keywords: string[]): string => {
-    return iterate(parsed, preRendered, keywords, (parsed: string, word: string, kw: string) => {
+  return (parsed: string[], preRendered: string[], keywords: string[]): string =>
+    iterate(parsed, preRendered, keywords, (parsed: string, word: string, kw: string) => {
       if (filtering.startsWith && parsed.startsWith(kw)) {
         return word.replace(kw, colors.magenta(kw))
       }
@@ -165,7 +162,6 @@ function createRenderer(keywordDelimiter: string, filtering: ISearchPromptFilter
       }
       return word
     })
-  }
 }
 
 /**
@@ -190,9 +186,7 @@ async function search(
   let temp: Choice[] = []
 
   // Exact match always from beginning of searched strings/words
-  const exactMatch = choices.find((choice) => {
-    return latestData.keywords.join(' ') === choice.value
-  })
+  const exactMatch = choices.find((choice) => latestData.keywords.join(' ') === choice.value)
   if (exactMatch) {
     latestData.result.push(exactMatch)
     return latestData.result
@@ -256,12 +250,8 @@ function someWordStartsWithEveryKw(
   filtering: ISearchPromptFilteringOptions
 ): boolean {
   if (!filtering.caseSensitive) {
-    keywords = keywords.map((kw) => {
-      return kw.toLowerCase()
-    })
-    parsed = parsed.map((p) => {
-      return p.toLowerCase()
-    })
+    keywords = keywords.map((kw) => kw.toLowerCase())
+    parsed = parsed.map((p) => p.toLowerCase())
   }
   let lastP = 0
   for (const kw of keywords) {
@@ -286,16 +276,8 @@ function someWordStartsWithEveryKw(
  */
 function everyKwInWord(keywords: string[], parsed: string[], filtering: ISearchPromptFilteringOptions): boolean {
   if (!filtering.caseSensitive) {
-    keywords = keywords.map((kw) => {
-      return kw.toLowerCase()
-    })
-    parsed = parsed.map((p) => {
-      return p.toLowerCase()
-    })
+    keywords = keywords.map((kw) => kw.toLowerCase())
+    parsed = parsed.map((p) => p.toLowerCase())
   }
-  return keywords.every((kw: string) => {
-    return parsed.some((c: string) => {
-      return c.includes(kw)
-    })
-  })
+  return keywords.every((kw: string) => parsed.some((c: string) => c.includes(kw)))
 }

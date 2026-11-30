@@ -37,12 +37,8 @@ const cli = new Command('linkedin-resume')
       }
 
       if (!options.render) {
-        await timer('login', (logger) => {
-          return userLogin(options, logger)
-        })
-        await timer('scrape', (logger) => {
-          return scrapeLinkedIn(options, logger)
-        })
+        await timer('login', (logger) => userLogin(options, logger))
+        await timer('scrape', (logger) => scrapeLinkedIn(options, logger))
       }
 
       await timer('render', async (logger) => {

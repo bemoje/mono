@@ -13,9 +13,7 @@ describe(filterMap.name, () => {
         ['b', 2],
         ['c', 3],
       ])
-      const filtered = filterMap(map, (value) => {
-        return value > 1
-      })
+      const filtered = filterMap(map, (value) => value > 1)
       assert.deepStrictEqual(
         [...filtered],
         [
@@ -26,9 +24,7 @@ describe(filterMap.name, () => {
       )
 
       // filter by key
-      const filtered2 = filterMap(map, (value, key) => {
-        return key !== 'b'
-      })
+      const filtered2 = filterMap(map, (value, key) => key !== 'b')
       assert.deepStrictEqual(
         [...filtered2],
         [
@@ -39,9 +35,7 @@ describe(filterMap.name, () => {
       )
 
       // empty result
-      const empty = filterMap(map, () => {
-        return false
-      })
+      const empty = filterMap(map, () => false)
       assert.deepStrictEqual([...empty], [], 'empty result')
     }).not.toThrow()
   })
@@ -53,9 +47,7 @@ describe(filterMap.name, () => {
       ['c', 3],
       ['d', 4],
     ])
-    const result = filterMap(map, (value) => {
-      return value % 2 === 0
-    })
+    const result = filterMap(map, (value) => value % 2 === 0)
     expect([...result]).toEqual([
       ['b', 2],
       ['d', 4],
@@ -68,9 +60,7 @@ describe(filterMap.name, () => {
       ['banana', 2],
       ['cherry', 3],
     ])
-    const result = filterMap(map, (_, key) => {
-      return key.startsWith('a')
-    })
+    const result = filterMap(map, (_, key) => key.startsWith('a'))
     expect([...result]).toEqual([['apple', 1]])
   })
 
@@ -80,16 +70,12 @@ describe(filterMap.name, () => {
       ['b', 20],
       ['c', 30],
     ])
-    const result = filterMap(map, (value, key) => {
-      return value > 15 && key !== 'c'
-    })
+    const result = filterMap(map, (value, key) => value > 15 && key !== 'c')
     expect([...result]).toEqual([['b', 20]])
   })
 
   it('should handle empty map', () => {
-    const result = filterMap(new Map(), () => {
-      return true
-    })
+    const result = filterMap(new Map(), () => true)
     expect([...result]).toEqual([])
   })
 
@@ -98,9 +84,7 @@ describe(filterMap.name, () => {
       ['a', 1],
       ['b', 2],
     ])
-    const result = filterMap(map, (value) => {
-      return value > 10
-    })
+    const result = filterMap(map, (value) => value > 10)
     expect([...result]).toEqual([])
   })
 
@@ -110,9 +94,7 @@ describe(filterMap.name, () => {
       ['b', 2],
       ['c', 3],
     ])
-    const result = filterMap(map, () => {
-      return true
-    })
+    const result = filterMap(map, () => true)
     expect([...result]).toEqual([
       ['a', 1],
       ['b', 2],
@@ -126,9 +108,7 @@ describe(filterMap.name, () => {
       [2, 'two'],
       [3, 'three'],
     ])
-    const result = filterMap(map, (_, key) => {
-      return key > 1
-    })
+    const result = filterMap(map, (_, key) => key > 1)
     expect([...result]).toEqual([
       [2, 'two'],
       [3, 'three'],
@@ -141,9 +121,7 @@ describe(filterMap.name, () => {
       ['b', { count: 2 }],
       ['c', { count: 3 }],
     ])
-    const result = filterMap(map, (value) => {
-      return value.count > 1
-    })
+    const result = filterMap(map, (value) => value.count > 1)
     expect([...result]).toEqual([
       ['b', { count: 2 }],
       ['c', { count: 3 }],
@@ -157,9 +135,7 @@ describe(filterMap.name, () => {
       ['c', 3],
     ])
     const originalEntries = [...map]
-    filterMap(map, (value) => {
-      return value > 1
-    })
+    filterMap(map, (value) => value > 1)
     expect([...map]).toEqual(originalEntries)
   })
 
@@ -169,9 +145,7 @@ describe(filterMap.name, () => {
       ['b', 2],
       ['c', 3],
     ])
-    const result = filterMap(map, (value) => {
-      return value > 1
-    })
+    const result = filterMap(map, (value) => value > 1)
     expect([...result]).toEqual([
       ['b', 2],
       ['c', 3],

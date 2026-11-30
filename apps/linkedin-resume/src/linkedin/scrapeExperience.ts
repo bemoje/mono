@@ -57,9 +57,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       return topLevelItems.map((li) => {
         const { mediaLinks, mediaTexts } = extractMedia(li)
         const mediaTextSet = new Set(mediaTexts)
-        const spans = getVisibleSpans(li).filter((text) => {
-          return !mediaTextSet.has(text)
-        })
+        const spans = getVisibleSpans(li).filter((text) => !mediaTextSet.has(text))
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
@@ -154,9 +152,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
       const location = locationRaw.replace(/\s*·\s*(hybrid|remote|on-site|on site)$/i, '').trim()
 
       // Parse date range: "Mon YYYY - Mon YYYY · X yrs Y mos"
-      const timeInfoParts = dateStr.split(/\s*·\s*/g).map((s) => {
-        return s.trim()
-      })
+      const timeInfoParts = dateStr.split(/\s*·\s*/g).map((s) => s.trim())
       const datePart = timeInfoParts[0] ?? ''
       const dateMatch = datePart.split(/\s*-\s*/g)
       const startDate = parseDate(dateMatch[0]?.trim())
@@ -169,18 +165,14 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         skillsStr
           ?.replace(/^Skills:\s*/, '')
           .split(' · ')
-          .map((s) => {
-            return s.trim()
-          })
+          .map((s) => s.trim())
           .filter(Boolean) ?? []
       if (!skillsStr) {
         skills.length = 0
       }
 
       // Summary / highlights
-      const filtered = contentLines.filter((l) => {
-        return !ARRANGEMENT_RE.test(l)
-      })
+      const filtered = contentLines.filter((l) => !ARRANGEMENT_RE.test(l))
       const fullText = filtered.join('\n')
 
       let summary: string
@@ -194,9 +186,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         const startsWithSummary = filtered.length > 0 && !fullText.trimStart().startsWith('-')
         const parts = fullText
           .split(/(?:^|\n)\s*-\s*/)
-          .map((s) => {
-            return s.trim()
-          })
+          .map((s) => s.trim())
           .filter(Boolean)
         summary = startsWithSummary ? (parts.shift() ?? '') : ''
         highlights = parts

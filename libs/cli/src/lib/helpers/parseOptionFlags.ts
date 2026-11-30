@@ -19,9 +19,9 @@ export function parseOptionFlags<Long extends string>(
 
   const long = match[2] as Long
   const argName = (match[4] || match[5])?.replace(/\.{3}$/, '') || undefined
-  const name = long.split('-').reduce((str, word) => {
-    return str + word[0].toUpperCase() + word.slice(1)
-  }) as CamelCase<Long>
+  const name = long
+    .split('-')
+    .reduce((str, word) => str + word[0].toUpperCase() + word.slice(1)) as CamelCase<Long>
 
   return { short, long, name, argName }
 }

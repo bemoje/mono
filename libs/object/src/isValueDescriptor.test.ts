@@ -12,9 +12,7 @@ describe(isValueDescriptor.name, () => {
 
       // Accessor descriptor
       const accessorDescriptor = {
-        get: () => {
-          return 'test'
-        },
+        get: () => 'test',
         enumerable: true,
         configurable: true,
       }
@@ -29,9 +27,7 @@ describe(isValueDescriptor.name, () => {
 
     it('when descriptor has a getter', () => {
       const descriptor = {
-        get: () => {
-          return 'value'
-        },
+        get: () => 'value',
         enumerable: true,
         configurable: true,
       }
@@ -45,9 +41,7 @@ describe(isValueDescriptor.name, () => {
 
     it('when descriptor has both getter and setter', () => {
       const descriptor = {
-        get: () => {
-          return 'value'
-        },
+        get: () => 'value',
         set: (v: string) => {},
         enumerable: true,
         configurable: true,

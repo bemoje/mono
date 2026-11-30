@@ -56,12 +56,7 @@ export async function userLogin(options: CliOptions, logger: Logger): Promise<vo
       timeout: 20_000,
     })
 
-    await page.waitForFunction(
-      () => {
-        return globalThis.location.href.includes('/feed')
-      },
-      { timeout: 0 }
-    )
+    await page.waitForFunction(() => globalThis.location.href.includes('/feed'), { timeout: 0 })
 
     logger.info('LinkedIn login detected. You are now logged in.')
   } catch (error) {

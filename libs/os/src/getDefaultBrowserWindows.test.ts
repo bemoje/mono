@@ -7,9 +7,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock child_process
-vi.mock('child_process', () => {
-  return { execSync: vi.fn() }
-})
+vi.mock('child_process', () => ({ execSync: vi.fn() }))
 
 const mockExecSync = vi.mocked(execSync)
 

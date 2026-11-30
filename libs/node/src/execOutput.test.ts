@@ -8,9 +8,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('child_process', () => {
-  return { exec: vi.fn() }
-})
+vi.mock('child_process', () => ({ exec: vi.fn() }))
 
 describe('execOutput', () => {
   afterAll(() => {

@@ -88,32 +88,22 @@ export class MonoRepo<P extends null = null> extends AbstractBase<P> {
       throw new Error(`MonoRepo package.json missing 'workspaces' field: ${this.packageJsonPath}`)
     }
     return this.packageJson.workspaces
-      .filter((ws) => {
-        return ws !== '.'
-      })
-      .map((workspacePath: string) => {
-        return path.join(this.path, workspacePath.replace(/\*$/, ''))
-      })
+      .filter((ws) => ws !== '.')
+      .map((workspacePath: string) => path.join(this.path, workspacePath.replace(/\*$/, '')))
   }
 
   @lazyProp(5000)
   get workspacePaths() {
-    return this.workspacesRootPaths.flatMap((workspacePath: string) => {
-      return fs
+    return this.workspacesRootPaths.flatMap((workspacePath: string) =>
+      fs
         .readdirSync(workspacePath, { withFileTypes: true })
-        .filter((dirent: fs.Dirent) => {
-          return dirent.isDirectory()
-        })
-        .map((dirent: fs.Dirent) => {
-          return path.join(workspacePath, dirent.name)
-        })
-    })
+        .filter((dirent: fs.Dirent) => dirent.isDirectory())
+        .map((dirent: fs.Dirent) => path.join(workspacePath, dirent.name))
+    )
   }
 
   @lazyProp
   get workspaces(): Workspace[] {
-    return this.workspacePaths.map((dirpath) => {
-      return new Workspace(this, dirpath)
-    })
+    return this.workspacePaths.map((dirpath) => new Workspace(this, dirpath))
   }
 }

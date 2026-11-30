@@ -1,3 +1,12 @@
+import type { CallOutcome } from '../../../../tools/tasks/runner'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { call } from '../../../../tools/tasks/runner'
+import { createRunner } from '../../../../tools/tasks/runner'
+import { describe } from 'vitest'
+import { exampleRunner } from './fixtures/exampleRunner'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 /**
  * The TypeScript call and a repository's own runner (tools/tasks/runner.ts), with the example runner
  * (fixtures/exampleRunner.ts): arguments checked by the compiler, results typed per task, the wrapper around every
@@ -5,13 +14,12 @@
  * command line of it.
  */
 import fs from 'node:fs'
+import { gatherNotes } from './fixtures/tasks/gatherNotes'
+import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, expectTypeOf, it } from 'vitest'
-import { call, createRunner, type CallOutcome } from '../../../../tools/tasks/runner'
-import { exampleRunner, readExampleMetadata } from './fixtures/exampleRunner'
-import { gatherNotes } from './fixtures/tasks/gatherNotes'
 import { publishSummary } from './fixtures/tasks/publishSummary'
+import { readExampleMetadata } from './fixtures/exampleRunner'
 import { sneakyCount } from './fixtures/tasks/sneakyCount'
 import { tallyWords } from './fixtures/tasks/tallyWords'
 
@@ -34,11 +42,13 @@ describe('the TypeScript call', () => {
     const [summary, count] = report.callOutcomes
     expect(summary).toMatchObject({ state: 'passed', result: 'TIDES: 3 WORDS (NOW)' })
     expect(count).toMatchObject({ state: 'passed', result: { words: 3 } })
-    if (summary.state === 'passed') expectTypeOf(summary.result).toEqualTypeOf<string>()
+    if (summary.state === 'passed') {
+      expectTypeOf(summary.result).toEqualTypeOf<string>()
+    }
     expect(report.allOutcomes.map((one) => [one.invocation.displayName, one.state])).toEqual([
-      ['gatherNotes tides --dir ' + dir, 'passed'],
-      ['tallyWords tides --dir ' + dir, 'passed'],
-      ['publishSummary tides now --dir ' + dir + ' --loud', 'passed'],
+      [`gatherNotes tides --dir ${dir}`, 'passed'],
+      [`tallyWords tides --dir ${dir}`, 'passed'],
+      [`publishSummary tides now --dir ${dir} --loud`, 'passed'],
     ])
     // @ts-expect-error a topic is a string
     call(publishSummary, 3, [], { dir, loud: true })

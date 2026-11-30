@@ -1,3 +1,6 @@
+import type { RunnerInvocation } from '../../../../../tools/tasks/runner'
+import type { TaskResult } from '../../../../../tools/tasks/runner'
+import { createRunner } from '../../../../../tools/tasks/runner'
 /**
  * A fixture of the task runner's tests, and the working example the README points to: how a repository makes its own
  * runner. It hands in the type of its tasks' `metadata` (read and checked before anything starts), a wrapper around
@@ -5,7 +8,6 @@
  * task), and where its tasks are.
  */
 import path from 'node:path'
-import { createRunner, type RunnerInvocation, type TaskResult } from '../../../../../tools/tasks/runner'
 import { workerExecutor } from '../../../../../tools/tasks/workers'
 
 /** What a task of this example repository may say of itself in its `metadata` field. */
@@ -18,11 +20,14 @@ export interface ExampleMetadata {
  * Reads a task's `metadata` as `ExampleMetadata`: none means it does not need the database; anything else is refused.
  */
 export function readExampleMetadata(metadata: unknown, taskName: string): ExampleMetadata {
-  if (metadata === undefined) return { needsDatabase: false }
+  if (metadata === undefined) {
+    return { needsDatabase: false }
+  }
   const needsDatabase: unknown =
     typeof metadata === 'object' && metadata !== null ? Reflect.get(metadata, 'needsDatabase') : undefined
-  if (typeof needsDatabase !== 'boolean')
-    throw new Error(`${taskName}: metadata is { needsDatabase: boolean }, not ${JSON.stringify(metadata)}`)
+  if (typeof needsDatabase !== 'boolean') {
+    throw new TypeError(`${taskName}: metadata is { needsDatabase: boolean }, not ${JSON.stringify(metadata)}`)
+  }
   return { needsDatabase }
 }
 

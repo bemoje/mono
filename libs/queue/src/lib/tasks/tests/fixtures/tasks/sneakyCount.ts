@@ -1,5 +1,6 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/sneakyCount.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const sneakyCount = defineTask(import.meta.url, {
   description: 'Write a count without declaring it: found only while running',

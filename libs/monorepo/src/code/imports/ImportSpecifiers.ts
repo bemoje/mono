@@ -58,12 +58,8 @@ export class ImportSpecifiers<P extends ImportStatement = ImportStatement> exten
         .replace('\n', ' ')
         .match(/{([^}]+)}/)?.[1]
         .split(',')
-        .map((specifier) => {
-          return specifier.trim()
-        })
-        .filter((s) => {
-          return !!s
-        }) || []
+        .map((specifier) => specifier.trim())
+        .filter((s) => !!s) || []
     )
   }
 
@@ -73,9 +69,7 @@ export class ImportSpecifiers<P extends ImportStatement = ImportStatement> exten
    */
   splitSpecifiers() {
     return this.isNamedImport
-      ? this.namedImportsArray.map((n) => {
-          return this.code.startsWith('type ') ? 'type ' + `{ ${n} }` : `{ ${n} }`
-        })
+      ? this.namedImportsArray.map((n) => (this.code.startsWith('type ') ? 'type ' + `{ ${n} }` : `{ ${n} }`))
       : [this.code]
   }
 
@@ -84,14 +78,10 @@ export class ImportSpecifiers<P extends ImportStatement = ImportStatement> exten
    */
   get importedNamesArray() {
     return this.codeWithoutTypeKeyword
-      .replace(/[\w*]+ as \w+/, (m) => {
-        return m.split(' as ')[1]
-      })
+      .replace(/[\w*]+ as \w+/, (m) => m.split(' as ')[1])
       .replaceAll(/[{}]/g, ' ')
       .split(',')
-      .map((s) => {
-        return s.trim()
-      })
+      .map((s) => s.trim())
       .filter(Boolean)
   }
 

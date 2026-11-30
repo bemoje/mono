@@ -11,55 +11,37 @@ import { it } from 'vitest'
 import { resolveModuleImportPath } from '../util/resolveModuleImportPath'
 import { vi } from 'vitest'
 
-vi.mock('mnemonist', () => {
-  return {
-    DefaultMap: class DefaultMap<K, V> extends Map<K, V> {
-      factory: () => V
-      constructor(factory: () => V) {
-        super()
-        this.factory = factory
+vi.mock('mnemonist', () => ({
+  DefaultMap: class DefaultMap<K, V> extends Map<K, V> {
+    factory: () => V
+    constructor(factory: () => V) {
+      super()
+      this.factory = factory
+    }
+    override get(key: K): V {
+      if (!this.has(key)) {
+        this.set(key, this.factory())
       }
-      override get(key: K): V {
-        if (!this.has(key)) {
-          this.set(key, this.factory())
-        }
-        return super.get(key) as V
-      }
-    },
-  }
-})
-vi.mock('../MonoRepo', () => {
-  return { MonoRepo: vi.fn() }
-})
-vi.mock('fs-extra', () => {
-  return { default: { readJsonSync: vi.fn(), readFileSync: vi.fn() } }
-})
-vi.mock('./getAllWorkspacePackageJsonPaths', () => {
-  return { getAllWorkspacePackageJsonPaths: vi.fn() }
-})
-vi.mock('./getRootPackageJson', () => {
-  return { getRootPackageJson: vi.fn() }
-})
-vi.mock('../util/resolveModuleImportPath', () => {
-  return { resolveModuleImportPath: vi.fn() }
-})
-vi.mock('@mono/path', () => {
-  return {
-    toCwdRelative: vi.fn((p: string) => {
-      return p
+      return super.get(key) as V
+    }
+  },
+}))
+vi.mock('../MonoRepo', () => ({ MonoRepo: vi.fn() }))
+vi.mock('fs-extra', () => ({ default: { readJsonSync: vi.fn(), readFileSync: vi.fn() } }))
+vi.mock('./getAllWorkspacePackageJsonPaths', () => ({ getAllWorkspacePackageJsonPaths: vi.fn() }))
+vi.mock('./getRootPackageJson', () => ({ getRootPackageJson: vi.fn() }))
+vi.mock('../util/resolveModuleImportPath', () => ({ resolveModuleImportPath: vi.fn() }))
+vi.mock('@mono/path', () => ({
+  toCwdRelative: vi.fn((p: string) => p),
+}))
+vi.mock('upath', () => ({
+  default: {
+    basename: vi.fn((p: string) => {
+      const parts = p.split('/')
+      return parts[parts.length - 1]
     }),
-  }
-})
-vi.mock('upath', () => {
-  return {
-    default: {
-      basename: vi.fn((p: string) => {
-        const parts = p.split('/')
-        return parts[parts.length - 1]
-      }),
-    },
-  }
-})
+  },
+}))
 
 const mockMonoRepo = vi.mocked(MonoRepo)
 const mockFs = vi.mocked(fs)
@@ -98,12 +80,8 @@ function createMockTsFile(filepath: string, imports: MockImport[], wsName = 'ws'
 }
 
 function setupMonoRepo(tsFilesByWs: Record<string, ReturnType<typeof createMockTsFile>[]>) {
-  const workspaces = Object.entries(tsFilesByWs).map(([, files]) => {
-    return { tsFiles: files }
-  })
-  mockMonoRepo.mockImplementation(() => {
-    return { workspaces } as unknown as MonoRepo
-  })
+  const workspaces = Object.entries(tsFilesByWs).map(([, files]) => ({ tsFiles: files }))
+  mockMonoRepo.mockImplementation(() => ({ workspaces }) as unknown as MonoRepo)
 }
 
 describe(getImportsRecursively.name, () => {

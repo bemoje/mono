@@ -223,12 +223,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/eslint@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@bemoje/eslint@npm:2.0.0"
+"@bemoje/eslint@npm:2.1.2":
+  version: 2.1.2
+  resolution: "@bemoje/eslint@npm:2.1.2"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.56.1"
-  checksum: 10c0/b923e8769bcb86fb3937b6e26ea58cb1ef8a5524399892ed21c6372909721f1d12c70311b0753aa5366ac5d663c9381fece921bb898b863eacb2602bf51fdf90
+  checksum: 10c0/e1a871cfc7b3ec1482ed67003eab96c9a314a19d671b2c6a61fc0edc9647a4d5b65a6e2140269a45cb224e9d2f4651c26cb3ac790bbc8526dd9450f684fa6adb
   languageName: node
   linkType: hard
 
@@ -247,6 +247,22 @@ __metadata:
   dependencies:
     iter-tools: "npm:^7.5.4"
   checksum: 10c0/9d1a65036b90c080e802d7fe2764b8f08e19fff1c462713eaa251187ea5419ed001711f5d4193646833f36eb34dadb0bcd49c5f4f88e3e0fcff6d20fe202fc6e
+  languageName: node
+  linkType: hard
+
+"@bemoje/node@npm:^2.0.0":
+  version: 2.0.0
+  resolution: "@bemoje/node@npm:2.0.0"
+  dependencies:
+    "@types/cli-table": "npm:^0.3.4"
+    "@types/humanize-duration": "npm:^3.27.4"
+    ansi-colors: "npm:^4.1.3"
+    cli-table: "npm:^0.3.11"
+    es-toolkit: "npm:^1.45.1"
+    humanize-duration: "npm:^3.33.2"
+    onetime: "npm:^7.0.0"
+    upath: "npm:^2.0.1"
+  checksum: 10c0/eaccce0d737abd3ec045a9af371291ff5236d1743da10c0d4bc1acfdcf79b9ec7947927a8cbd9c721e28f9cd1ffc817d99fd80215a61b5c2ce7aede138eb1ea0
   languageName: node
   linkType: hard
 
@@ -2181,6 +2197,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mono/stacktrace@workspace:libs/stacktrace"
   dependencies:
+    "@bemoje/node": "npm:^2.0.0"
+    "@mono/node": "workspace:^"
     ansi-colors: "npm:^4.1.3"
     stacktrace-parser: "npm:^0.1.11"
     tsup: "npm:^8.5.1"
@@ -3667,6 +3685,15 @@ __metadata:
   version: 4.0.2
   resolution: "@types/deep-eql@npm:4.0.2"
   checksum: 10c0/bf3f811843117900d7084b9d0c852da9a044d12eb40e6de73b552598a6843c21291a8a381b0532644574beecd5e3491c5ff3a0365ab86b15d59862c025384844
+  languageName: node
+  linkType: hard
+
+"@types/dotenv@npm:^8.2.3":
+  version: 8.2.3
+  resolution: "@types/dotenv@npm:8.2.3"
+  dependencies:
+    dotenv: "npm:*"
+  checksum: 10c0/af9178da617959cddc8259aaa3f16c474523ead469f4a03490de2f2d1cafc8615c5d0d1ed3fad837096218126421c38cd46b4065548bb5aee3cc002c518b69f7
   languageName: node
   linkType: hard
 
@@ -6072,10 +6099,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dotenv@npm:^17.3.1":
-  version: 17.3.1
-  resolution: "dotenv@npm:17.3.1"
-  checksum: 10c0/c78e0c2d5a549c751e544cc60e2b95e7cb67e0c551f42e094d161c6b297aa44b630a3c2dcacf5569e529a6c2a6b84e2ab9be8d37b299d425df5a18b81ce4a35f
+"dotenv@npm:*, dotenv@npm:^18.0.10":
+  version: 18.0.10
+  resolution: "dotenv@npm:18.0.10"
+  bin:
+    dotenv: dist/cli.cjs
+  checksum: 10c0/f07945aeb35f78fe54495025fb10c155cbefa15bdd04a4063aba8519d2756c647ce43f3e0cacbab1e5a7200376f740cbe3e4e7432571ecf4d99eeade7c1dd3a7
   languageName: node
   linkType: hard
 
@@ -9246,15 +9275,16 @@ __metadata:
   resolution: "mono@workspace:."
   dependencies:
     "@bemoje/devkit": "npm:^5.0.1"
-    "@bemoje/eslint": "npm:^2.0.0"
+    "@bemoje/eslint": "npm:2.1.2"
     "@changesets/cli": "npm:^2.30.0"
     "@eslint/js": "npm:^10.0.1"
     "@mono/monorepo": "workspace:^"
     "@sngn/eslint-plugin-split-and-sort-imports": "npm:^0.4.3"
     "@swc/core": "npm:^1.15.17"
+    "@types/dotenv": "npm:^8.2.3"
     "@types/node": "npm:^24.3.1"
     "@vitest/coverage-v8": "npm:3.2.4"
-    dotenv: "npm:^17.3.1"
+    dotenv: "npm:^18.0.10"
     eslint: "npm:^10.0.2"
     eslint-config-prettier: "npm:^9.1.0"
     eslint-plugin-unicorn: "npm:^63.0.0"

@@ -9,8 +9,6 @@
 export function strTrimLinesRight(string: string): string {
   return string
     .split(/\r?\n/)
-    .map((line) => {
-      return line.trimEnd()
-    })
+    .map((line) => line.trimEnd())
     .join('\n')
 }

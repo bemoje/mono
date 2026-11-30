@@ -23,9 +23,11 @@
   ],
   "scripts": {
     "build": "node '../../scripts/build-lib-bundle.mjs'",
-    "npmPublish": "cd dist && npm publish && cd ../../"
+    "npmPublish": "sh npmPublish.sh"
   },
   "devDependencies": {
+    "@bemoje/node": "^2.0.0",
+    "@mono/node": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {

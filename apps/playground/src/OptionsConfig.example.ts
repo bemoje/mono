@@ -7,9 +7,7 @@ const props = {
   city: Type.String(),
   state: Type.Optional(
     Type.String({
-      default: () => {
-        return 'WA'
-      },
+      default: () => 'WA',
     })
   ),
   disabled: Type.Optional(Type.Boolean()),
@@ -17,12 +15,12 @@ const props = {
 
 const configurator = OptionsConfigurator(props)
 
-const options = configurator((o) => {
-  return o
+const options = configurator((o) =>
+  o
     .name('Alice') //
     .age(2)
     .city('Seattle')
     .done()
-})
+)
 
 console.log(options)

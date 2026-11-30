@@ -5,12 +5,5 @@ import { getAllWorkspacePackageNames } from './getAllWorkspacePackageNames'
  */
 export async function findWorkspacePackageName(name: string): Promise<string | undefined> {
   const wsPkgNames = await getAllWorkspacePackageNames()
-  return (
-    wsPkgNames.find((n) => {
-      return n === name
-    }) ||
-    wsPkgNames.find((n) => {
-      return n === `@mono/${name}`
-    })
-  )
+  return wsPkgNames.find((n) => n === name) || wsPkgNames.find((n) => n === `@mono/${name}`)
 }

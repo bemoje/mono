@@ -6,8 +6,11 @@
  * action set with `setAction` is called as `(arg1, ..., variadic, opts, context)`, which is P3's shape followed by a
  * context, so the task's arguments are the action's parameters without that context.
  */
-import type { ParseOutcome, TaskParser } from './parser'
-import { findNonPlainValue, type PlainData, type TaskArguments } from './plainData'
+import type { ParseOutcome } from './parser'
+import type { PlainData } from './plainData'
+import type { TaskArguments } from './plainData'
+import type { TaskParser } from './parser'
+import { findNonPlainValue } from './plainData'
 
 /** A positional as a command declares it. */
 export interface CliCommandArgument {
@@ -54,14 +57,20 @@ function parseWithCliCommand<A extends TaskArguments>(
   commandLineArguments: readonly string[]
 ): ParseOutcome<A> {
   const parsed = command.parseArgv([...commandLineArguments])
-  if (parsed.hooks.some((hook) => hook.name === 'help')) return { helpRequested: true }
-  if (parsed.errors?.length) return { errorMessages: parsed.errors }
+  if (parsed.hooks.some((hook) => hook.name === 'help')) {
+    return { helpRequested: true }
+  }
+  if (parsed.errors?.length) {
+    return { errorMessages: parsed.errors }
+  }
   const actionArguments: unknown[] = [...parsed.args, parsed.opts]
   const problem = describeArgumentShapeMismatch(command.arguments, actionArguments)
-  if (problem !== undefined)
+  if (problem !== undefined) {
     return { errorMessages: [`the command gave arguments of another shape than it declares: ${problem}`] }
-  if (!isActionArguments<A>(command.arguments, actionArguments))
+  }
+  if (!isActionArguments<A>(command.arguments, actionArguments)) {
     return { errorMessages: ['the command gave arguments of another shape than it declares'] }
+  }
   return { taskArguments: actionArguments }
 }
 
@@ -72,18 +81,22 @@ function describeArgumentShapeMismatch(
   declared: readonly CliCommandArgument[],
   actionArguments: readonly unknown[]
 ): string | undefined {
-  if (actionArguments.length !== declared.length + 1)
+  if (actionArguments.length !== declared.length + 1) {
     return `${actionArguments.length - 1} positionals for the ${declared.length} declared`
+  }
   for (const [i, one] of declared.entries()) {
     const value = actionArguments[i]
     const fits = one.variadic
       ? Array.isArray(value) && value.every((item) => typeof item === 'string')
       : typeof value === 'string' || (!one.required && value === undefined)
-    if (!fits) return `<${one.name}> is ${JSON.stringify(value)}`
+    if (!fits) {
+      return `<${one.name}> is ${JSON.stringify(value)}`
+    }
   }
   const options = actionArguments[declared.length]
-  if (typeof options !== 'object' || options === null || Array.isArray(options))
+  if (typeof options !== 'object' || options === null || Array.isArray(options)) {
     return 'the options are not an object'
+  }
   return findNonPlainValue(options, 'the options')
 }
 

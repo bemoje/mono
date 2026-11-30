@@ -1,6 +1,7 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/tallyWords.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
 import { gatherNotes } from './gatherNotes'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const tallyWords = defineTask(import.meta.url, {
   description: 'Count the words of the gathered notes',

@@ -16,12 +16,8 @@ export async function fixIndexTsAction(
   const repoRoot = getRepoRootDirpath()
 
   const libWorkspacePaths = (dirnames.length ? dirnames : await fs.readdir('libs'))
-    .filter((dirname) => {
-      return !opts.ignore || !opts.ignore.includes(dirname)
-    })
-    .map((d) => {
-      return upath.joinSafe('libs', d)
-    })
+    .filter((dirname) => !opts.ignore || !opts.ignore.includes(dirname))
+    .map((d) => upath.joinSafe('libs', d))
 
   const changedFiles = await flatMapAsync(
     libWorkspacePaths,
@@ -31,51 +27,24 @@ export async function fixIndexTsAction(
       const WS_ROOT = upath.joinSafe(repoRoot, wsDirpath)
 
       const filepaths = (await glob('src/**/*.ts', { cwd: WS_ROOT }))
-        .map((fp) => {
-          return upath.normalizeSafe(fp)
-        })
-        .filter((fp) => {
-          return !/[./](test|wip|old|examples?|benchmark|temp|internal)[./]/.test(fp)
-        })
+        .map((fp) => upath.normalizeSafe(fp))
+        .filter((fp) => !/[./](test|wip|old|examples?|benchmark|temp|internal)[./]/.test(fp))
 
       const exportDirpaths = filepaths
-        .filter((fp) => {
-          return fp.endsWith('/index.ts') && fp !== OUTFILE
-        })
-        .map((fp) => {
-          return upath.dirname(`${fp}/index`)
-        })
+        .filter((fp) => fp.endsWith('/index.ts') && fp !== OUTFILE)
+        .map((fp) => upath.dirname(`${fp}/index`))
         .sort()
 
       const exportFilepaths = filepaths
-        .filter((fp) => {
-          return !exportDirpaths.some((dp) => {
-            return fp.startsWith(upath.dirname(dp))
-          })
-        })
-        .filter((fp) => {
-          return fp !== OUTFILE
-        })
-        .map((fp) => {
-          return fp.replace(/\.ts$/, '')
-        })
+        .filter((fp) => !exportDirpaths.some((dp) => fp.startsWith(upath.dirname(dp))))
+        .filter((fp) => fp !== OUTFILE)
+        .map((fp) => fp.replace(/\.ts$/, ''))
         .sort()
 
-      const relative = [
-        ...exportDirpaths.map((dp) => {
-          return upath.removeExt(dp, '.ts')
-        }),
-        ...exportFilepaths,
-      ] //
-        .map((fp) => {
-          return fp.replace(/^src/, '.')
-        })
+      const relative = [...exportDirpaths.map((dp) => upath.removeExt(dp, '.ts')), ...exportFilepaths] //
+        .map((fp) => fp.replace(/^src/, '.'))
 
-      const lines = relative
-        .flatMap((fp) => {
-          return `export * from '${fp.replace(/\/index$/, '')}'`
-        })
-        .concat('')
+      const lines = relative.flatMap((fp) => `export * from '${fp.replace(/\/index$/, '')}'`).concat('')
 
       const testLines = [
         `import * as EXPORTS from './index'`,
@@ -106,12 +75,8 @@ export async function fixIndexTsAction(
       )
 
       return [changedIndexFile, changedIndexTestFile]
-        .filter((fp) => {
-          return fp !== undefined
-        })
-        .map((fp) => {
-          return toCwdRelative(fp)
-        })
+        .filter((fp) => fp !== undefined)
+        .map((fp) => toCwdRelative(fp))
     },
     { concurrency: 10 }
   )

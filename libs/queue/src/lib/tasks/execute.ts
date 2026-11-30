@@ -1,22 +1,23 @@
+import type { AnyTask } from './task'
+import { AsyncDependencyQueue } from './queue'
+import type { Decision } from './queue'
+import { EDGE_KINDS_REQUIRING_PASS } from './plan'
+import type { PlainData } from './plainData'
+import type { Plan } from './plan'
+import type { RunControl } from './queue'
+import type { StopMode } from './queue'
+import type { TaskDefinitions } from './queue'
+import type { TaskInvocation } from './plan'
+import type { TaskReport } from './queue'
+import type { TaskResult } from './plainData'
+import type { TaskState } from './queue'
+import { formatReason } from './reasons'
 /**
  * Running a plan (design 6). The plan's invocations and edges become the queue's task definitions; when an invocation's
  * turn comes, its condition and then whether it is up to date decide whether it runs; an executor runs it inside the
  * repository's wrapper; and the outcome of every invocation is reported.
  */
 import { runAsTask } from './runningTask'
-import {
-  AsyncDependencyQueue,
-  type Decision,
-  type TaskReport,
-  type RunControl,
-  type StopMode,
-  type TaskDefinitions,
-  type TaskState,
-} from './queue'
-import { EDGE_KINDS_REQUIRING_PASS, type TaskInvocation, type Plan } from './plan'
-import type { PlainData, TaskResult } from './plainData'
-import { formatReason } from './reasons'
-import type { AnyTask } from './task'
 
 /**
  * An executor runs one invocation and gives back its result: in a worker thread of its own (`workerExecutor`,
@@ -170,7 +171,9 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
       const visited = new Set(todo)
       for (let next = todo.pop(); next !== undefined; next = todo.pop()) {
         for (const before of waitsOn(next)) {
-          if (before === earlier.invocationId) return true
+          if (before === earlier.invocationId) {
+            return true
+          }
           if (!visited.has(before)) {
             visited.add(before)
             todo.push(before)
@@ -225,8 +228,12 @@ export async function executePlan(plan: Plan, options: ExecuteOptions): Promise<
     ...(options.killGracePeriodMs === undefined ? {} : { killGracePeriodMs: options.killGracePeriodMs }),
     onStateChange: (invocationId, report) => {
       const invocation = invocationsById.get(invocationId)
-      if (!invocation) return
-      if (report.state === 'failed' || report.state === 'stopped') options.onFailed?.(invocation)
+      if (!invocation) {
+        return
+      }
+      if (report.state === 'failed' || report.state === 'stopped') {
+        options.onFailed?.(invocation)
+      }
       options.onTaskStateChange?.(invocation, report)
     },
     onInvalidate: (invocationIds) =>
@@ -281,19 +288,24 @@ async function decideTurn(
       (edge) => edge.firstInvocationId === invocation.invocationId && edge.edgeKind === 'dependsOn'
     )
     const isWanted = dependentEdges.some((edge) => !edge.onlyWhen || edge.onlyWhen())
-    if (!isWanted)
+    if (!isWanted) {
       return {
         skipReason: formatReason({
           kind: 'conditionSaidNo',
           dependentDisplayNames: dependentEdges.map((edge) => edge.declaredBy),
         }),
       }
+    }
   }
-  if (!decideAtTurn) return { shouldRun: true }
+  if (!decideAtTurn) {
+    return { shouldRun: true }
+  }
   const decision = await decideAtTurn(invocation)
   // Why it runs is told only where the plan could not say it: where it said maybe
   const plannedAction = plan.plannedInvocations.find((entry) => entry.invocation === invocation)?.action
-  if ('shouldRun' in decision && plannedAction !== 'maybe') return { shouldRun: true }
+  if ('shouldRun' in decision && plannedAction !== 'maybe') {
+    return { shouldRun: true }
+  }
   return decision
 }
 
@@ -316,6 +328,8 @@ export const inProcessExecutor: Executor = {
  * safe to kill gets the signal and is waited for, however long it takes.
  */
 export function stopModeOf(task: Pick<AnyTask, 'listensToStopSignal' | 'isSafeToKill'>): StopMode {
-  if (task.listensToStopSignal) return task.isSafeToKill ? 'signal' : 'signalAndWait'
+  if (task.listensToStopSignal) {
+    return task.isSafeToKill ? 'signal' : 'signalAndWait'
+  }
   return task.isSafeToKill ? 'kill' : 'wait'
 }

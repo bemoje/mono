@@ -7,13 +7,9 @@ import { it } from 'vitest'
 import os from 'os'
 import { vi } from 'vitest'
 
-vi.mock('./getOS', () => {
-  return {
-    getOS: vi.fn(() => {
-      return 'windows'
-    }),
-  }
-})
+vi.mock('./getOS', () => ({
+  getOS: vi.fn(() => 'windows'),
+}))
 const getOSMock = vi.mocked(getOS)
 
 describe(getAppDataPath.name, () => {
@@ -56,9 +52,7 @@ describe(getAppDataPath.name, () => {
     it('should throw for unknown OS', () => {
       delete process.env.APPDATA
       getOSMock.mockReturnValue('unknown')
-      expect(() => {
-        return getAppDataPath()
-      }).toThrow('Could not find an appropriate app data path')
+      expect(() => getAppDataPath()).toThrow('Could not find an appropriate app data path')
     })
   })
 

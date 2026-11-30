@@ -1,5 +1,6 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/announceDone.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
+import { plainParser } from '../../../../../../tools/tasks'
 import { surveyRepository } from './surveyRepository'
 
 export const announceSurvey = defineTask(import.meta.url, {

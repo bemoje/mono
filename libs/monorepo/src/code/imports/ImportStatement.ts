@@ -56,9 +56,9 @@ export class ImportStatement<P extends TsCode = TsCode> extends CodeBlock<P> {
 
   split() {
     return (
-      this.specifiers?.splitSpecifiers().map((specifier) => {
-        return `import ${specifier} from '${this.module.from}'`
-      }) ?? [this.code]
+      this.specifiers?.splitSpecifiers().map((specifier) => `import ${specifier} from '${this.module.from}'`) ?? [
+        this.code,
+      ]
     )
   }
 

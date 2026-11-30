@@ -6,7 +6,5 @@ import upath from 'upath'
  */
 export async function getAllWorkspacePackageJsonPaths(): Promise<string[]> {
   const paths = await getAllWorkspacePaths()
-  return paths.map((p) => {
-    return upath.join(p, 'package.json')
-  })
+  return paths.map((p) => upath.join(p, 'package.json'))
 }

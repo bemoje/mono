@@ -127,12 +127,28 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
         `export const thing = 4`,
       ].join('\n'),
     },
+    {
+      name: 'a file header, a blank line, then the code: the header is about the file and keeps its blank line',
+      code: [`/**`, ` * What this file is for.`, ` */`, ``, `export const thing = 4`].join('\n'),
+    },
+    {
+      name: 'a file header after a shebang line keeps its blank line',
+      code: [`#!/usr/bin/env node`, `/**`, ` * What this file is for.`, ` */`, ``, `export const thing = 4`].join(
+        '\n'
+      ),
+    },
+    {
+      name: 'a file header after blank lines keeps its blank line',
+      code: [``, ``, `/**`, ` * What this file is for.`, ` */`, ``, `export const thing = 4`].join('\n'),
+    },
   ],
 
   invalid: [
     {
       name: 'export function declaration',
       code: [
+        `export const before = 0`,
+        ``,
         `/**`, //
         ` * Blah`,
         ` */`,
@@ -143,6 +159,8 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
       ].join('\n'), //
       errors: [{ messageId: 'no-blank-line-between-comment-and-declaration' }], //
       output: [
+        `export const before = 0`,
+        ``,
         `/**`, //
         ` * Blah`,
         ` */`,
@@ -154,6 +172,8 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
     {
       name: 'function declaration',
       code: [
+        `export const before = 0`,
+        ``,
         `/**`, //
         ` * Blah`,
         ` */`,
@@ -164,6 +184,8 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
       ].join('\n'), //
       errors: [{ messageId: 'no-blank-line-between-comment-and-declaration' }], //
       output: [
+        `export const before = 0`,
+        ``,
         `/**`, //
         ` * Blah`,
         ` */`,
@@ -175,6 +197,8 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
     {
       name: 'const declaration',
       code: [
+        `export const before = 0`,
+        ``,
         `/**`, //
         ` * Blah`,
         ` */`,
@@ -183,6 +207,8 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
       ].join('\n'), //
       errors: [{ messageId: 'no-blank-line-between-comment-and-declaration' }], //
       output: [
+        `export const before = 0`,
+        ``,
         `/**`, //
         ` * Blah`,
         ` */`,
@@ -282,9 +308,9 @@ ruleTester.run('no-blank-line-between-comment-and-declaration', noBlankLineBetwe
     },
     {
       name: 'Windows line endings',
-      code: [`/**`, ` * Blah`, ` */`, ``, `export const thing = 4`].join('\r\n'),
+      code: [`export const before = 0`, ``, `/**`, ` * Blah`, ` */`, ``, `export const thing = 4`].join('\r\n'),
       errors: [{ messageId: 'no-blank-line-between-comment-and-declaration' }],
-      output: [`/**`, ` * Blah`, ` */`, `export const thing = 4`].join('\r\n'),
+      output: [`export const before = 0`, ``, `/**`, ` * Blah`, ` */`, `export const thing = 4`].join('\r\n'),
     },
     {
       name: 'a blank line that holds spaces',

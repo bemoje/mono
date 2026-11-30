@@ -20,7 +20,5 @@ export function filterIterable<T, S extends T>(
 ): Iterable<S>
 export function filterIterable<T>(collection: Iterable<T>, predicate: (value: T) => boolean): Iterable<T>
 export function filterIterable<T>(collection: Iterable<T>, predicate: (value: T) => boolean): Iterable<T> {
-  return filter((value: T) => {
-    return predicate(value)
-  }, collection)
+  return filter((value: T) => predicate(value), collection)
 }

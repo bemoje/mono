@@ -19,9 +19,7 @@ describe(getAllWorkspacePaths.name, () => {
 
   it('should include known workspace directories', async () => {
     const result = await getAllWorkspacePaths()
-    const hasLibs = result.some((p) => {
-      return p.includes('libs/')
-    })
+    const hasLibs = result.some((p) => p.includes('libs/'))
     expect(hasLibs).toBe(true)
   })
 })

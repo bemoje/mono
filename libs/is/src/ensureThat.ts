@@ -30,21 +30,15 @@ export function ensureThat<T extends Validator, V extends Parameters<T>[0]>(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
 ): Promise<any> extends ReturnType<T> ? Promise<V> : V {
   const validators = [validator].flat(2) as T[]
-  const retvals = validators.map((v) => {
-    return v(value)
-  })
+  const retvals = validators.map((v) => v(value))
   const isAsync = retvals.some(isPromise)
 
   // eslint-disable-next-line unicorn/prefer-ternary
   if (isAsync) {
-    return Promise.all(
-      retvals.map(async (r) => {
-        return await r
-      })
-    ).then((awaited) => {
-      return handleResult(validators, awaited, value, options)
+    return Promise.all(retvals.map(async (r) => await r)).then(
+      (awaited) => handleResult(validators, awaited, value, options)
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    }) as Promise<any> extends ReturnType<T> ? Promise<V> : V
+    ) as Promise<any> extends ReturnType<T> ? Promise<V> : V
   } else {
     return handleResult(validators, retvals as ValidatorResult[], value, options)
   }
@@ -69,9 +63,7 @@ function handleResult<T extends Validator, V extends Parameters<T>[0]>(
         return [name || `[${i}]`, res]
       }
     })
-    .filter((v): v is [string, string] => {
-      return !!v
-    })
+    .filter((v): v is [string, string] => !!v)
 
   if (!causeEntries.length) {
     return value as Parameters<T>[0]
@@ -80,11 +72,7 @@ function handleResult<T extends Validator, V extends Parameters<T>[0]>(
   const message =
     opts?.message?.trim() ||
     [
-      `Expected [${validators
-        .map((o, i) => {
-          return o.name || `[${i}]`
-        })
-        .join(', ')}]`,
+      `Expected [${validators.map((o, i) => o.name || `[${i}]`).join(', ')}]`,
       `to return '${expected}'`,
       `for input: '${String(value).slice(0, 30)}'`,
     ]

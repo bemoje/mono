@@ -12,22 +12,10 @@ describe(reduceMap.name, () => {
         ['b', 2],
         ['c', 3],
       ])
-      const sum = reduceMap(
-        map,
-        (acc, v) => {
-          return acc + v
-        },
-        0
-      )
+      const sum = reduceMap(map, (acc, v) => acc + v, 0)
       assert.strictEqual(sum, 6, 'sum of values')
 
-      const keys = reduceMap(
-        map,
-        (acc, v, k) => {
-          return acc + k
-        },
-        ''
-      )
+      const keys = reduceMap(map, (acc, v, k) => acc + k, '')
       assert.strictEqual(keys, 'abc', 'concatenated keys')
     }).not.toThrow()
   })
@@ -38,13 +26,7 @@ describe(reduceMap.name, () => {
       ['b', 2],
       ['c', 3],
     ])
-    const result = reduceMap(
-      map,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
+    const result = reduceMap(map, (acc, value) => acc + value, 0)
     expect(result).toBe(6)
   })
 
@@ -54,24 +36,12 @@ describe(reduceMap.name, () => {
       ['y', 2],
       ['z', 3],
     ])
-    const result = reduceMap(
-      map,
-      (acc, value, key) => {
-        return acc + key
-      },
-      ''
-    )
+    const result = reduceMap(map, (acc, value, key) => acc + key, '')
     expect(result).toBe('xyz')
   })
 
   it('should handle empty map', () => {
-    const result = reduceMap(
-      new Map<string, number>(),
-      (acc, value) => {
-        return acc + value
-      },
-      10
-    )
+    const result = reduceMap(new Map<string, number>(), (acc, value) => acc + value, 10)
     expect(result).toBe(10)
   })
 
@@ -80,13 +50,7 @@ describe(reduceMap.name, () => {
       ['a', 1],
       ['b', 2],
     ])
-    const result = reduceMap(
-      map,
-      (acc, value) => {
-        return acc + value
-      },
-      0
-    )
+    const result = reduceMap(map, (acc, value) => acc + value, 0)
     expect(result).toBe(3)
   })
 
@@ -95,13 +59,7 @@ describe(reduceMap.name, () => {
       ['a', 1],
       ['b', 2],
     ])
-    const result = reduceMap(
-      map,
-      (acc, value) => {
-        return acc + String(value)
-      },
-      ''
-    )
+    const result = reduceMap(map, (acc, value) => acc + String(value), '')
     expect(result).toBe('12')
   })
 })

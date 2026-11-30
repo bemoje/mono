@@ -1,13 +1,16 @@
+import type { TaskParser } from '../../../../tools/tasks/parser'
+import { cliCommandParser } from '../../../../tools/tasks/commandParser'
+import { defineTask } from '../../../../tools/tasks/task'
 /**
  * The adapter for a `Command` of @bemoje/cli 5.0.0 (tools/tasks/commandParser.ts), against a small hand-made object of
  * that shape: the tool does not depend on the package, and neither does this test. What the object does is what the
  * package's 5.0.0 does for the owner's sketch: args in order with the variadic as an array, opts by camelCase name,
  * errors collected, `--help` as a hook named help.
  */
-import { describe, expect, expectTypeOf, it } from 'vitest'
-import { cliCommandParser } from '../../../../tools/tasks/commandParser'
-import type { TaskParser } from '../../../../tools/tasks/parser'
-import { defineTask } from '../../../../tools/tasks/task'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
 
 type Opts = { optionalArg?: string; force?: boolean; help?: boolean; debug?: boolean }
 type Context = { path: string[]; name: string; argv: string[] }

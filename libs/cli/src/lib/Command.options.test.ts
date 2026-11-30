@@ -261,36 +261,28 @@ describe(Command.name, () => {
     it('should set boolean defaultValue from env when truthy', () => {
       process.env.TEST_BOOL = 'true'
       const cmd = new Command('test').addOption('-b, --bflag', { description: 'bool', env: 'TEST_BOOL' })
-      const opt = cmd.options.find((o) => {
-        return o.name === 'bflag'
-      })!
+      const opt = cmd.options.find((o) => o.name === 'bflag')!
       expect(opt.defaultValue).toBe(true)
     })
 
     it('should set boolean defaultValue from env when falsy', () => {
       process.env.TEST_BOOL = 'no'
       const cmd = new Command('test').addOption('-b, --bflag', { description: 'bool', env: 'TEST_BOOL' })
-      const opt = cmd.options.find((o) => {
-        return o.name === 'bflag'
-      })!
+      const opt = cmd.options.find((o) => o.name === 'bflag')!
       expect(opt.defaultValue).toBe(false)
     })
 
     it('should set variadic defaultValue from env', () => {
       process.env.TEST_VAR = 'a, b, c'
       const cmd = new Command('test').addOption('-t, --tags <vals...>', { description: 'tags', env: 'TEST_VAR' })
-      const opt = cmd.options.find((o) => {
-        return o.name === 'tags'
-      })!
+      const opt = cmd.options.find((o) => o.name === 'tags')!
       expect(opt.defaultValue).toEqual(['a', 'b', 'c'])
     })
 
     it('should set string defaultValue from env', () => {
       process.env.TEST_STR = '/tmp/output'
       const cmd = new Command('test').addOption('-o, --output <path>', { description: 'output', env: 'TEST_STR' })
-      const opt = cmd.options.find((o) => {
-        return o.name === 'output'
-      })!
+      const opt = cmd.options.find((o) => o.name === 'output')!
       expect(opt.defaultValue).toBe('/tmp/output')
     })
 
@@ -301,9 +293,7 @@ describe(Command.name, () => {
         env: 'TEST_STR',
         defaultValue: 'explicit',
       })
-      const opt = cmd.options.find((o) => {
-        return o.name === 'output'
-      })!
+      const opt = cmd.options.find((o) => o.name === 'output')!
       expect(opt.defaultValue).toBe('explicit')
     })
   })

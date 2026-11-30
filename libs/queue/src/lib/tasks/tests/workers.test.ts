@@ -1,3 +1,13 @@
+// Whole, as the tasks do: a function and its task share a name (P4)
+import * as exitEarlyFunction from './fixtures/functions/exitEarly'
+import * as refreshNotesFunction from './fixtures/functions/refreshNotes'
+import * as spinOnFunction from './fixtures/functions/spinOn'
+import * as waitForStopFunction from './fixtures/functions/waitForStop'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { checkUpToDateWithRunRecord } from '../../../../tools/tasks/upToDate'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
 /**
  * Each task in a worker of its own (tools/tasks/workers.ts, worker.ts), and stopping (design 6.4): real task files
  * (fixtures/) loaded as TypeScript in workers started with `--import tsx`, their results back as data, a failure and an
@@ -5,17 +15,12 @@
  * state from a worker.
  */
 import fs from 'node:fs'
+import { it } from 'vitest'
+import { moduleLoadingFlags } from '../../../../tools/tasks/workers'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { runCommandLine } from '../../../../tools/tasks/commandLine'
-import { checkUpToDateWithRunRecord } from '../../../../tools/tasks/upToDate'
-import { moduleLoadingFlags, workerExecutor } from '../../../../tools/tasks/workers'
-// Whole, as the tasks do: a function and its task share a name (P4)
-import * as exitEarlyFunction from './fixtures/functions/exitEarly'
-import * as refreshNotesFunction from './fixtures/functions/refreshNotes'
-import * as spinOnFunction from './fixtures/functions/spinOn'
-import * as waitForStopFunction from './fixtures/functions/waitForStop'
+import { workerExecutor } from '../../../../tools/tasks/workers'
 
 const TASKS = path.join(import.meta.dirname, 'fixtures', 'tasks')
 

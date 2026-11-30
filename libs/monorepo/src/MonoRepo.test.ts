@@ -16,11 +16,9 @@ vi.mock('./util/getRepoRootDirpath')
 // Mock dependencies
 vi.mock('fs')
 vi.mock('fs-extra/esm')
-vi.mock('upath', () => {
-  return {
-    default: { normalize: vi.fn(), join: vi.fn(), joinSafe: vi.fn(), normalizeSafe: vi.fn(), dirname: vi.fn() },
-  }
-})
+vi.mock('upath', () => ({
+  default: { normalize: vi.fn(), join: vi.fn(), joinSafe: vi.fn(), normalizeSafe: vi.fn(), dirname: vi.fn() },
+}))
 
 const mockPath = vi.mocked(path)
 const mockFs = vi.mocked(fs)
@@ -40,12 +38,8 @@ describe(MonoRepo.name, () => {
     mockPath.dirname.mockReturnValue(mockRootPath)
     mockPath.normalize.mockReturnValue(normalizedPath)
     mockPath.normalizeSafe.mockReturnValue(normalizedPath)
-    mockPath.join.mockImplementation((...args: string[]) => {
-      return args.join('/')
-    })
-    mockPath.joinSafe.mockImplementation((...args: string[]) => {
-      return args.join('/')
-    })
+    mockPath.join.mockImplementation((...args: string[]) => args.join('/'))
+    mockPath.joinSafe.mockImplementation((...args: string[]) => args.join('/'))
   })
 
   afterEach(() => {
@@ -206,9 +200,7 @@ describe(MonoRepo.name, () => {
 
       const repo = new MonoRepo()
 
-      expect(() => {
-        return repo.name
-      }).toThrow(`MonoRepo package.json missing 'name' field: ${repo.packageJsonPath}`)
+      expect(() => repo.name).toThrow(`MonoRepo package.json missing 'name' field: ${repo.packageJsonPath}`)
     })
   })
 
@@ -255,9 +247,9 @@ describe(MonoRepo.name, () => {
 
       const repo = new MonoRepo()
 
-      expect(() => {
-        return repo.workspacesRootPaths
-      }).toThrow(`MonoRepo package.json missing 'workspaces' field: ${repo.packageJsonPath}`)
+      expect(() => repo.workspacesRootPaths).toThrow(
+        `MonoRepo package.json missing 'workspaces' field: ${repo.packageJsonPath}`
+      )
     })
   })
 
@@ -267,21 +259,15 @@ describe(MonoRepo.name, () => {
 
       const mockDirent1 = {
         name: 'package1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
       const mockDirent2 = {
         name: 'package2',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
       const mockDirent3 = {
         name: 'app1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
 
       mockFse.readJsonSync.mockReturnValue(mockPackageJson)
@@ -307,21 +293,15 @@ describe(MonoRepo.name, () => {
 
       const mockDirent1 = {
         name: 'package1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
       const mockDirent2 = {
         name: 'file.txt',
-        isDirectory: () => {
-          return false
-        },
+        isDirectory: () => false,
       }
       const mockDirent3 = {
         name: 'package2',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
 
       mockFse.readJsonSync.mockReturnValue(mockPackageJson)
@@ -344,15 +324,11 @@ describe(MonoRepo.name, () => {
 
       const mockDirent1 = {
         name: 'lib1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
       const mockDirent2 = {
         name: 'app1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
 
       mockFse.readJsonSync.mockReturnValue(mockPackageJson)
@@ -379,9 +355,7 @@ describe(MonoRepo.name, () => {
 
       const mockDirent = {
         name: 'package1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
 
       mockFse.readJsonSync.mockReturnValue(mockPackageJson)
@@ -406,15 +380,11 @@ describe(MonoRepo.name, () => {
 
       const mockDirent1 = {
         name: 'lib1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
       const mockDirent2 = {
         name: 'app1',
-        isDirectory: () => {
-          return true
-        },
+        isDirectory: () => true,
       }
 
       mockFse.readJsonSync.mockReturnValue(mockPackageJson)
@@ -444,9 +414,7 @@ describe(MonoRepo.name, () => {
 
       const repo = new MonoRepo()
 
-      expect(() => {
-        return repo.packageJson
-      }).toThrow('File not found')
+      expect(() => repo.packageJson).toThrow('File not found')
     })
   })
 

@@ -150,15 +150,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
    */
   private getTaskNamesByPriority(nodes: TaskNames[]): TaskNames[] {
     return nodes
-      .map((task) => {
-        return { task, taskDef: this.taskDefinitions[task] }
-      })
-      .sort((a, b) => {
-        return (b.taskDef.priority ?? 0) - (a.taskDef.priority ?? 0)
-      })
-      .map((task) => {
-        return task.task
-      })
+      .map((task) => ({ task, taskDef: this.taskDefinitions[task] }))
+      .sort((a, b) => (b.taskDef.priority ?? 0) - (a.taskDef.priority ?? 0))
+      .map((task) => task.task)
   }
 
   /**

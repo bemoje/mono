@@ -10,35 +10,17 @@ describe(defineGetter.name, () => {
       const obj: any = {}
 
       // Basic getter definition
-      defineGetter(obj, 'value', () => {
-        return 42
-      })
+      defineGetter(obj, 'value', () => 42)
       assert.strictEqual(obj.value, 42)
 
       // Getter with custom descriptor options
-      defineGetter(
-        obj,
-        'computed',
-        () => {
-          return 'hello'
-        },
-        { enumerable: true }
-      )
+      defineGetter(obj, 'computed', () => 'hello', { enumerable: true })
       assert.strictEqual(obj.computed, 'hello')
       assert.strictEqual(Object.propertyIsEnumerable.call(obj, 'computed'), true)
 
       // Getter that can be reconfigured
-      defineGetter(
-        obj,
-        'dynamic',
-        () => {
-          return 'initial'
-        },
-        { configurable: true }
-      )
-      defineGetter(obj, 'dynamic', () => {
-        return 'updated'
-      })
+      defineGetter(obj, 'dynamic', () => 'initial', { configurable: true })
+      defineGetter(obj, 'dynamic', () => 'updated')
       assert.strictEqual(obj.dynamic, 'updated')
     }).not.toThrow()
   })
@@ -59,9 +41,7 @@ describe(defineGetter.name, () => {
 
     it('should return the modified object', () => {
       const obj: any = {}
-      const result = defineGetter(obj, 'prop', () => {
-        return 'value'
-      })
+      const result = defineGetter(obj, 'prop', () => 'value')
 
       expect(result).toBe(obj)
     })
@@ -70,9 +50,7 @@ describe(defineGetter.name, () => {
       const obj: any = {}
       const sym = Symbol('test')
 
-      defineGetter(obj, sym, () => {
-        return 'symbol-value'
-      })
+      defineGetter(obj, sym, () => 'symbol-value')
 
       expect(obj[sym]).toBe('symbol-value')
     })
@@ -80,9 +58,7 @@ describe(defineGetter.name, () => {
     it('should work with number keys', () => {
       const obj: any = {}
 
-      defineGetter(obj, 42, () => {
-        return 'number-key'
-      })
+      defineGetter(obj, 42, () => 'number-key')
 
       expect(obj[42]).toBe('number-key')
     })
@@ -91,9 +67,7 @@ describe(defineGetter.name, () => {
   describe('descriptor handling', () => {
     it('should use default descriptor options', () => {
       const obj: any = {}
-      defineGetter(obj, 'prop', () => {
-        return 'value'
-      })
+      defineGetter(obj, 'prop', () => 'value')
 
       const descriptor = Object.getOwnPropertyDescriptor(obj, 'prop')
 
@@ -108,14 +82,7 @@ describe(defineGetter.name, () => {
     it('should allow overriding descriptor options', () => {
       const obj: any = {}
 
-      defineGetter(
-        obj,
-        'prop',
-        () => {
-          return 'value'
-        },
-        { enumerable: true, configurable: false }
-      )
+      defineGetter(obj, 'prop', () => 'value', { enumerable: true, configurable: false })
 
       const descriptor = Object.getOwnPropertyDescriptor(obj, 'prop')
 
@@ -133,9 +100,7 @@ describe(defineGetter.name, () => {
       const obj: any = {}
       let callCount = 0
 
-      defineGetter(obj, 'counter', () => {
-        return ++callCount
-      })
+      defineGetter(obj, 'counter', () => ++callCount)
 
       expect(obj.counter).toBe(1)
       expect(obj.counter).toBe(2)
@@ -157,9 +122,7 @@ describe(defineGetter.name, () => {
     it('should work with existing objects that have properties', () => {
       const obj: any = { existing: 'prop' }
 
-      defineGetter(obj, 'getter', () => {
-        return 'new-prop'
-      })
+      defineGetter(obj, 'getter', () => 'new-prop')
 
       expect(obj.existing).toBe('prop')
       expect(obj.getter).toBe('new-prop')
@@ -171,9 +134,7 @@ describe(defineGetter.name, () => {
       }
 
       const instance: any = new TestClass('instance-value')
-      defineGetter(instance, 'computed', () => {
-        return `computed-${instance.value}`
-      })
+      defineGetter(instance, 'computed', () => `computed-${instance.value}`)
 
       expect(instance.computed).toBe('computed-instance-value')
     })
@@ -185,9 +146,7 @@ describe(defineGetter.name, () => {
         throw new Error('getter error')
       })
 
-      expect(() => {
-        return obj.throwing
-      }).toThrow('getter error')
+      expect(() => obj.throwing).toThrow('getter error')
     })
   })
 })

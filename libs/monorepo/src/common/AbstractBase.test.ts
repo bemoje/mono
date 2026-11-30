@@ -37,18 +37,14 @@ describe(AbstractBase.name, () => {
       const grandparent = new ConcreteBase(null)
       const parent = new ConcreteBase(grandparent)
       const child = new ConcreteBase(parent)
-      const found = child.findParentDeep((p) => {
-        return p === grandparent
-      })
+      const found = child.findParentDeep((p) => p === grandparent)
       expect(found).toBe(grandparent)
     })
 
     it('should return undefined when no parent matches', () => {
       const parent = new ConcreteBase(null)
       const child = new ConcreteBase(parent)
-      const found = child.findParentDeep(() => {
-        return false
-      })
+      const found = child.findParentDeep(() => false)
       expect(found).toBeUndefined()
     })
   })
@@ -67,9 +63,7 @@ describe(AbstractBase.name, () => {
         }
       }
       const child = new ConcreteBase(null)
-      expect(() => {
-        return child.getParentDeep(OtherBase)
-      }).toThrow('Parent of type OtherBase not found.')
+      expect(() => child.getParentDeep(OtherBase)).toThrow('Parent of type OtherBase not found.')
     })
   })
 })

@@ -9,9 +9,7 @@ export async function importLibs(): Promise<Map<string, Record<string, unknown>>
   const mod = Object.fromEntries(
     await Promise.all(
       Object.keys(paths)
-        .filter((p) => {
-          return p.startsWith('@mono/')
-        })
+        .filter((p) => p.startsWith('@mono/'))
         .map(async (ws) => {
           try {
             const imps = await import(ws)
@@ -32,13 +30,9 @@ export async function importLibs(): Promise<Map<string, Record<string, unknown>>
  */
 export async function getLibsImportStatements(): Promise<string[]> {
   const map = await importLibs()
-  return [...map.entries()].flatMap(([lib, mod]) => {
-    return Object.keys(mod)
-      .filter((name) => {
-        return name !== 'default'
-      })
-      .map((name) => {
-        return `import { ${name} } from '@mono/${lib}'`
-      })
-  })
+  return [...map.entries()].flatMap(([lib, mod]) =>
+    Object.keys(mod)
+      .filter((name) => name !== 'default')
+      .map((name) => `import { ${name} } from '@mono/${lib}'`)
+  )
 }

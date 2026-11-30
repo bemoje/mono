@@ -1,5 +1,5 @@
+import { bemojePlugin } from '@bemoje/eslint'
 import eslintConfigPrettier from 'eslint-config-prettier'
-import { eslintPluginBemoje } from '@bemoje/eslint'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import globals from 'globals'
 import pluginJs from '@eslint/js'
@@ -22,10 +22,16 @@ export default [
       'split-and-sort-imports': splitAndSortImports,
       'unused-imports': unusedImports,
       'unicorn': eslintPluginUnicorn,
-      'eslint-plugin-bemoje': eslintPluginBemoje(),
+      'bemoje': bemojePlugin,
+      // 'bemoje/split-imports': enforceSplitImports,
+      // 'bemoje/no-blank-line-between-comment-and-declaration': enforceNoBlankLineBetweenCommentAndDeclaration,
     },
 
     rules: {
+      // eslint-plugin-bemoje
+      'bemoje/no-blank-line-between-comment-and-declaration': 'error',
+      'bemoje/split-imports': 'error',
+
       // manually enabled in: `.lintstagedrc.json`
       'arrow-body-style': ['error', 'as-needed'],
 
@@ -34,10 +40,6 @@ export default [
 
       // split-and-sort-imports
       'split-and-sort-imports/sort-imports': 'error',
-
-      // eslint-plugin-bemoje
-      'eslint-plugin-bemoje/no-blank-line-between-comment-and-declaration': 'error',
-      'eslint-plugin-bemoje/split-imports': 'error',
 
       // unicorn
       'unicorn/template-indent': 'off',
@@ -115,7 +117,7 @@ export default [
       'preserve-caught-error': ['error', { requireCatchParameter: false }],
 
       'unicorn/consistent-empty-array-spread': ['error'],
-      'unicorn/custom-error-definition': ['error'],
+      'unicorn/custom-error-definition': ['off'],
       'unicorn/new-for-builtins': ['error'],
       'unicorn/no-for-loop': ['error'],
       'unicorn/no-hex-escape': ['error'],

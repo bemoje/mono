@@ -40,11 +40,7 @@ describe(parseOptionFlags.name, () => {
   })
 
   it('should throw for invalid option format', () => {
-    expect(() => {
-      return parseOptionFlags('--verbose' as never)
-    }).toThrow('Invalid option format')
-    expect(() => {
-      return parseOptionFlags('invalid' as never)
-    }).toThrow('Invalid option format')
+    expect(() => parseOptionFlags('--verbose' as never)).toThrow('Invalid option format')
+    expect(() => parseOptionFlags('invalid' as never)).toThrow('Invalid option format')
   })
 })

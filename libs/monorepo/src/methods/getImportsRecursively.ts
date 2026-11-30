@@ -18,11 +18,7 @@ import upath from 'upath'
  * @returns An object containing the file paths of all imports and categorized dependencies.
  */
 export async function getImportsRecursively(entryPoints: string[]): Promise<Result> {
-  const entryPointWsDirpaths = new Set(
-    entryPoints.map((ep) => {
-      return ep.split('/').slice(0, 2).join('/')
-    })
-  )
+  const entryPointWsDirpaths = new Set(entryPoints.map((ep) => ep.split('/').slice(0, 2).join('/')))
   if (entryPointWsDirpaths.size !== 1) {
     throw new Error(`All entry points must be in the same workspace. Got: ${[...entryPointWsDirpaths].join(', ')}`)
   }
@@ -30,9 +26,7 @@ export async function getImportsRecursively(entryPoints: string[]): Promise<Resu
 
   const rootPkg = await getRootPackageJson()
   const allPkgJsonPaths = await getAllWorkspacePackageJsonPaths()
-  const allPkgJsons = allPkgJsonPaths.map((p) => {
-    return fs.readJsonSync(p)
-  })
+  const allPkgJsons = allPkgJsonPaths.map((p) => fs.readJsonSync(p))
 
   const files = new Map<string, TsFile>()
   const repo = new MonoRepo()
@@ -46,18 +40,14 @@ export async function getImportsRecursively(entryPoints: string[]): Promise<Resu
     })
   })
 
-  const wsFilenames = new DefaultMap(() => {
-    return new DefaultMap<string, Set<string>>(() => {
-      return new Set<string>()
-    })
-  })
+  const wsFilenames = new DefaultMap(() => new DefaultMap<string, Set<string>>(() => new Set<string>()))
 
-  Array.from(files.keys()).forEach((filepath) => {
-    return wsFilenames
+  Array.from(files.keys()).forEach((filepath) =>
+    wsFilenames
       .get(filepath.split('/').slice(0, 2).join('/'))
       .get(upath.basename(filepath).replace(/\.ts$/, ''))
       .add(filepath)
-  })
+  )
 
   const seen = new Set<string>()
 
@@ -69,9 +59,7 @@ export async function getImportsRecursively(entryPoints: string[]): Promise<Resu
   const builtinsRecursive = new Set<string>()
   const internalsRecursive = new Set<string>()
 
-  const sort = (s: Set<string>) => {
-    return Array.from(s).sort()
-  }
+  const sort = (s: Set<string>) => Array.from(s).sort()
 
   function recurse(curFilepath: string, wsDirpath: string) {
     if (seen.has(curFilepath)) {
@@ -138,9 +126,7 @@ export async function getImportsRecursively(entryPoints: string[]): Promise<Resu
           version = version ? `^${version}` : ''
           externals.add(`"${pkgName}": "${version}",`)
           if (depName !== pkgName) {
-            const found = allPkgJsons.find((p) => {
-              return p.dependencies?.[depName] || p.devDependencies?.[depName]
-            })
+            const found = allPkgJsons.find((p) => p.dependencies?.[depName] || p.devDependencies?.[depName])
             const depVersion =
               rootPkg.dependencies?.[depName] ||
               rootPkg.devDependencies?.[depName] ||
@@ -170,9 +156,7 @@ export async function getImportsRecursively(entryPoints: string[]): Promise<Resu
     }
 
     const code = await fs.readFile(entryPoint, 'utf8')
-    const lines = code.split('\n').filter((line) => {
-      return line.startsWith('export * from ')
-    })
+    const lines = code.split('\n').filter((line) => line.startsWith('export * from '))
     for (const line of lines) {
       const moduleFrom = line
         .split('export * from ')[1]!
@@ -187,15 +171,9 @@ export async function getImportsRecursively(entryPoints: string[]): Promise<Resu
     }
   }
 
-  externalsLocal.forEach((v) => {
-    return externalsRecursive.add(v)
-  })
-  builtinsLocal.forEach((v) => {
-    return builtinsRecursive.add(v)
-  })
-  internalsLocal.forEach((v) => {
-    return internalsRecursive.add(v)
-  })
+  externalsLocal.forEach((v) => externalsRecursive.add(v))
+  builtinsLocal.forEach((v) => builtinsRecursive.add(v))
+  internalsLocal.forEach((v) => internalsRecursive.add(v))
 
   const result: Result = {
     filepaths: Array.from(seen),

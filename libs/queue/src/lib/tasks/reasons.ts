@@ -154,50 +154,65 @@ function formatActionReason(reason: ActionReason): string {
       const age = formatAge(Math.max(0, reason.checkedAtMs - reason.passedAtMs))
       return `unchanged, passed ${age} ago${reason.hasIrrelevantStateChanges ? ' (state changes judged irrelevant)' : ''}`
     }
-    case 'forced':
+    case 'forced': {
       return 'forced'
-    case 'neverPassed':
+    }
+    case 'neverPassed': {
       return 'no pass recorded'
+    }
     case 'inputFileChanged': {
       const others = reason.otherChangedFileCount > 0 ? ` +${reason.otherChangedFileCount}` : ''
       const writer = reason.writtenBy === undefined ? '' : ` by ${reason.writtenBy}`
       return `input changed: ${reason.filePath}${others}${writer}`
     }
-    case 'stateChanged':
+    case 'stateChanged': {
       return `state changed: ${reason.stateName}${reason.changedBy === undefined ? '' : ` by ${reason.changedBy}`}`
-    case 'stateChangedMoreThanRecorded':
+    }
+    case 'stateChangedMoreThanRecorded': {
       return `state changed: ${reason.stateName} (more changes than recorded)`
-    case 'repositoryChanged':
+    }
+    case 'repositoryChanged': {
       return 'repository changed'
-    case 'dependencyChanged':
+    }
+    case 'dependencyChanged': {
       return 'dependency changed'
-    case 'outputFileChanged':
+    }
+    case 'outputFileChanged': {
       return `output changed: ${reason.filePath}`
-    case 'stateCannotBeChecked':
+    }
+    case 'stateCannotBeChecked': {
       return `cannot check state: ${reason.stateName}`
-    case 'repositoryCannotBeChecked':
+    }
+    case 'repositoryCannotBeChecked': {
       return `cannot check repository: ${reason.whyUnavailable}`
-    case 'notChecked':
+    }
+    case 'notChecked': {
       return 'not checked'
-    case 'conditionSaidNo':
+    }
+    case 'conditionSaidNo': {
       return `condition said no (for ${listNames(reason.dependentDisplayNames)})`
+    }
   }
 }
 
 /** What follows `unless` for a cause decided at its turn. */
 function formatDecidedAtTurnCause(cause: DecidedAtTurnCause): string {
   switch (cause.kind) {
-    case 'earlierInvocationMayRun':
+    case 'earlierInvocationMayRun': {
       return `${cause.displayName} runs`
-    case 'fingerprintsTakenAtTurn':
+    }
+    case 'fingerprintsTakenAtTurn': {
       return `${cause.stateNames.join(', ')} changed`
+    }
   }
 }
 
 /** Names separated by commas, the first three and how many more when there are more than three. */
 function listNames(names: readonly string[]): string {
   const unique = [...new Set(names)]
-  if (unique.length <= NAMES_SHOWN_IN_A_GROUP) return unique.join(', ')
+  if (unique.length <= NAMES_SHOWN_IN_A_GROUP) {
+    return unique.join(', ')
+  }
   return `${unique.slice(0, NAMES_SHOWN_IN_A_GROUP).join(', ')} +${unique.length - NAMES_SHOWN_IN_A_GROUP}`
 }
 
@@ -211,20 +226,27 @@ interface InclusionGroupPart {
 /** The part of a group that an inclusion reason adds. */
 function inclusionGroupPartOf(reason: InclusionReason): InclusionGroupPart {
   switch (reason.kind) {
-    case 'dependencyOf':
+    case 'dependencyOf': {
       return { before: 'for', name: reason.displayName, after: reason.isConditional ? ' (conditional)' : '' }
-    case 'runsBefore':
+    }
+    case 'runsBefore': {
       return { before: 'before', name: reason.displayName, after: '' }
-    case 'runsAfter':
+    }
+    case 'runsAfter': {
       return { before: 'after', name: reason.displayName, after: '' }
-    case 'runsAfterEvenOnFailure':
+    }
+    case 'runsAfterEvenOnFailure': {
       return { before: 'after', name: reason.displayName, after: ' ends' }
-    case 'readsStateChangedBy':
+    }
+    case 'readsStateChangedBy': {
       return { before: 'after', name: `${reason.displayName} (${reason.stateName})`, after: '' }
-    case 'readsFileWrittenBy':
+    }
+    case 'readsFileWrittenBy': {
       return { before: 'after', name: `${reason.displayName} (${reason.files})`, after: '' }
-    case 'namedByHook':
+    }
+    case 'namedByHook': {
       return { before: 'named by a hook', name: undefined, after: '' }
+    }
   }
 }
 
@@ -239,7 +261,9 @@ export function formatInclusionReasons(reasons: readonly InclusionReason[]): str
     const part = inclusionGroupPartOf(reason)
     const groupKey = `${reason.kind}${part.after}`
     const group = groups.get(groupKey) ?? { part, names: [] }
-    if (part.name !== undefined) group.names.push(part.name)
+    if (part.name !== undefined) {
+      group.names.push(part.name)
+    }
     groups.set(groupKey, group)
   }
   return [...groups.values()]

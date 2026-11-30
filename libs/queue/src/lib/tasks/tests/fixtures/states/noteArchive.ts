@@ -1,3 +1,4 @@
+import { defineState } from '../../../../../../tools/tasks'
 /**
  * A fixture of the task runner's tests: a state with a fingerprint. The note archive is a folder outside the tasks'
  * files (named by the environment, as a local database is by its address); anything may change it, and the runner
@@ -5,7 +6,6 @@
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { defineState } from '../../../../../../tools/tasks'
 
 /** The environment variable that names the archive's folder. */
 export const NOTE_ARCHIVE_FOLDER_VARIABLE = 'NOTE_ARCHIVE_FOLDER'
@@ -18,7 +18,9 @@ export function noteArchiveFolder(): string {
 /** Each file of the archive as `name:size`, sorted, one per line; empty when the archive has none. */
 function listArchive(): string {
   const folder = noteArchiveFolder()
-  if (!fs.existsSync(folder)) return ''
+  if (!fs.existsSync(folder)) {
+    return ''
+  }
   return fs
     .readdirSync(folder)
     .sort()

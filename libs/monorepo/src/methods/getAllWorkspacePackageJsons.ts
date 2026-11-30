@@ -6,7 +6,5 @@ import { getAllWorkspacePackageJsonPaths } from './getAllWorkspacePackageJsonPat
  */
 export async function getAllWorkspacePackageJsons() {
   const paths = await getAllWorkspacePackageJsonPaths()
-  return paths.map((p) => {
-    return fs.readJsonSync(p)
-  })
+  return paths.map((p) => fs.readJsonSync(p))
 }

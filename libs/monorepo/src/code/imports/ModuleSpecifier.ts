@@ -50,15 +50,9 @@ export class ModuleSpecifier<P extends ImportStatement = ImportStatement> extend
    */
   get isOtherRepoWorkspace() {
     return this.getParentDeep(MonoRepo)
-      .workspaces.map((ws) => {
-        return ws.name
-      })
-      .filter((name) => {
-        return name !== this.getParentDeep(Workspace).name
-      })
-      .some((name) => {
-        return this.code.includes(name)
-      })
+      .workspaces.map((ws) => ws.name)
+      .filter((name) => name !== this.getParentDeep(Workspace).name)
+      .some((name) => this.code.includes(name))
   }
 
   get isRelative() {

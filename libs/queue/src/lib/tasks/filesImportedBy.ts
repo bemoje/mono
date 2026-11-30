@@ -33,9 +33,13 @@ export function directImportsOf(file: string, text: string): string[] {
   const importedFiles: string[] = []
   for (const match of text.matchAll(IMPORT_PATTERN)) {
     const specifier = match[2] ?? match[4] ?? match[6]
-    if (!specifier || !(specifier.startsWith('.') || path.isAbsolute(specifier))) continue
+    if (!specifier || !(specifier.startsWith('.') || path.isAbsolute(specifier))) {
+      continue
+    }
     const resolved = resolveImport(path.resolve(path.dirname(file), specifier))
-    if (resolved) importedFiles.push(resolved)
+    if (resolved) {
+      importedFiles.push(resolved)
+    }
   }
   return importedFiles
 }
@@ -64,7 +68,9 @@ export function followRelativeImports(): FilesImportedBy {
   const directImportsByFile = new Map<string, readonly string[]>()
   const directImportsOfCached = (file: string): readonly string[] => {
     const cached = directImportsByFile.get(file)
-    if (cached) return cached
+    if (cached) {
+      return cached
+    }
     let text = ''
     try {
       text = fs.readFileSync(file, 'utf8')

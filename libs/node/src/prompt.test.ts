@@ -7,14 +7,13 @@ import { it } from 'vitest'
 import { prompt } from './prompt'
 import { vi } from 'vitest'
 
-const { mockCreateInterface } = vi.hoisted(() => {
-  return { mockCreateInterface: vi.fn() }
-})
+const { mockCreateInterface } = vi.hoisted(() => ({ mockCreateInterface: vi.fn() }))
 
 // Mock readline
-vi.mock('readline', async () => {
-  return { default: { createInterface: mockCreateInterface }, createInterface: mockCreateInterface }
-})
+vi.mock('readline', async () => ({
+  default: { createInterface: mockCreateInterface },
+  createInterface: mockCreateInterface,
+}))
 
 describe(prompt.name, () => {
   let mockRl: any
@@ -292,9 +291,7 @@ describe(prompt.name, () => {
 
   describe('complex validation scenarios', () => {
     it('should handle validation that transforms input', async () => {
-      const upperCaseValidator = (input: string) => {
-        return input.length > 0 ? input.toUpperCase() : ''
-      }
+      const upperCaseValidator = (input: string) => (input.length > 0 ? input.toUpperCase() : '')
 
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {
         callback('hello world')
@@ -349,9 +346,7 @@ describe(prompt.name, () => {
 
   describe('async callback behavior', () => {
     it('should handle synchronous callback correctly', async () => {
-      const syncCallback = (input: string) => {
-        return input.trim().toLowerCase()
-      }
+      const syncCallback = (input: string) => input.trim().toLowerCase()
 
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {
         callback('  HELLO WORLD  ')
@@ -363,9 +358,7 @@ describe(prompt.name, () => {
     })
 
     it('should work with callback that always returns empty (infinite loop protection)', async () => {
-      const alwaysFailCallback = () => {
-        return ''
-      }
+      const alwaysFailCallback = () => ''
 
       let callCount = 0
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {

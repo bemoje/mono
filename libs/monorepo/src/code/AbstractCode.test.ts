@@ -29,9 +29,7 @@ describe(AbstractCode.name, () => {
   describe('path', () => {
     it('should throw when no File ancestor exists', () => {
       const tsCode = createTsCode('const a = 1')
-      expect(() => {
-        return tsCode.path
-      }).toThrow()
+      expect(() => tsCode.path).toThrow()
     })
   })
 
@@ -70,9 +68,7 @@ describe(AbstractCode.name, () => {
 
     it('should throw when code is not found', () => {
       const tsCode = createTsCode('const a = 1')
-      expect(() => {
-        return tsCode.codeIndexRangeOf('not found')
-      }).toThrow('Code not found')
+      expect(() => tsCode.codeIndexRangeOf('not found')).toThrow('Code not found')
     })
   })
 
@@ -99,9 +95,7 @@ describe(AbstractCode.name, () => {
     })
 
     it('should return an array for multi-line code', () => {
-      const lines = Array.from({ length: 20 }, (_, i) => {
-        return `line ${i + 1}`
-      })
+      const lines = Array.from({ length: 20 }, (_, i) => `line ${i + 1}`)
       const tsCode = createTsCode(lines.join('\n'))
       const preview = tsCode.codePreview as string[]
       expect(Array.isArray(preview)).toBe(true)

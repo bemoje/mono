@@ -53,9 +53,7 @@ export async function renderTOC(readmeMarkdown: string): Promise<string> {
   return readmeMarkdown
     .replaceAll(/\n```\w+\n[^`]+\n```\n/gs, '\n')
     .split('\n')
-    .filter((line) => {
-      return /^#+ /.test(line)
-    })
+    .filter((line) => /^#+ /.test(line))
     .map((line) => {
       const level = line.match(/^#+/)![0].length
       const indent = '  '.repeat(level - 1)
@@ -109,9 +107,7 @@ export async function renderLibsExportedModules({ logger: log }: { logger: Logge
     }
 
     const namedExports = Object.keys(libModule)
-      .filter((name) => {
-        return name !== 'default'
-      })
+      .filter((name) => name !== 'default')
       .sort()
 
     if (namedExports.length === 0) {
@@ -125,19 +121,14 @@ export async function renderLibsExportedModules({ logger: log }: { logger: Logge
     )
 
     const summaries = librarySummaries.get(libName) || []
-    const summaryMap = new Map(
-      summaries.map((s) => {
-        return [s.functionName, s.summary]
-      })
-    )
+    const summaryMap = new Map(summaries.map((s) => [s.functionName, s.summary]))
     libsModulesMap.get(libName)
     const libExports: string[] = []
 
     for (const exportName of namedExports) {
       const filepath =
-        validSummaries.find((o) => {
-          return o.filepath.endsWith(`${exportName}.ts`)
-        })?.filepath ?? `libs/${libName}/src/index.ts`
+        validSummaries.find((o) => o.filepath.endsWith(`${exportName}.ts`))?.filepath ??
+        `libs/${libName}/src/index.ts`
       const summary = summaryMap.get(exportName) || '?'
       libExports.push(`- [**${exportName}**](${filepath.replace(`libs/${libName}`, '.')}): ${summary}`)
     }
@@ -200,9 +191,11 @@ export async function renderCoverageSummary(): Promise<string> {
 
 export async function getNpmPkgDescriptions(placeholders: [string, string][]) {
   return await Promise.all(
-    placeholders.map(async ([placeholder, name]) => {
-      return { placeholder, name, description: await getNpmPkgDescription(name) }
-    })
+    placeholders.map(async ([placeholder, name]) => ({
+      placeholder,
+      name,
+      description: await getNpmPkgDescription(name),
+    }))
   )
 }
 
@@ -210,8 +203,6 @@ export async function renderLinesOfCodeTable(): Promise<string> {
   const counts = await getLinesOfCode()
   return arrTableToMarkdown([
     ['file type', 'files', 'lines of code'],
-    ...Object.entries(counts).map(([k, v]) => {
-      return [k, String(v.files), String(v.lines)]
-    }),
+    ...Object.entries(counts).map(([k, v]) => [k, String(v.files), String(v.lines)]),
   ])
 }

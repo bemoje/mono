@@ -18,7 +18,5 @@ export function mapIterableKeys<K, V, K2>(
   mapLike: Iterable<[K, V]>,
   mapper: (key: K, value: V) => K2
 ): Iterable<[K2, V]> {
-  return map(([k, v]: [K, V]) => {
-    return [mapper(k, v), v] as [K2, V]
-  }, mapLike)
+  return map(([k, v]: [K, V]) => [mapper(k, v), v] as [K2, V], mapLike)
 }

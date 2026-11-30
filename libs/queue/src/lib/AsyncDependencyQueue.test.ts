@@ -69,28 +69,20 @@ describe('AsyncDependencyQueue', () => {
     const tasks: TaskMap<TaskNames> = {
       task1: {
         dependencies: [],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
       },
       task2: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
         priority: 1,
       },
       task3: {
         dependencies: ['task2'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
       },
       task4: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
       },
     }
 

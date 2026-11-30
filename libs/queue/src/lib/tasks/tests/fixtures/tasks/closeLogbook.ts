@@ -1,5 +1,6 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/closeLogbook.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const closeLogbook = defineTask(import.meta.url, {
   description: 'Keep the logbook open, and close it properly when asked to stop',

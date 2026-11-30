@@ -132,9 +132,7 @@ import { a } from 'a'`
     it('should handle CRLF line endings', () => {
       const code = "import { b } from 'b'\r\nimport { a } from 'a'\r\n\r\nconst test = 'value'"
 
-      expect(() => {
-        return tsSortImports(code)
-      }).not.toThrow()
+      expect(() => tsSortImports(code)).not.toThrow()
     })
   })
 

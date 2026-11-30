@@ -13,9 +13,7 @@ const cmd = new Command('myapp')
     group: 'Output Options',
   })
 cmd.helpConfiguration((help) => {
-  help.styleUsage = (str) => {
-    return `>>> ${str} <<<`
-  }
+  help.styleUsage = (str) => `>>> ${str} <<<`
 })
 
 cmd.command('licka').setGroup('CAT B')

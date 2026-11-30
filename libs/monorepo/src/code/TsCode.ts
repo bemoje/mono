@@ -32,40 +32,26 @@ export class TsCode<P extends TsFile = TsFile> extends AbstractCode<P> {
 
   requires(format: 'lines' | 'modules' = 'modules') {
     if (format === 'lines') {
-      return this.code.split(/\r*\n/).filter((line) => {
-        return this.requireRegex.test(line)
-      })
+      return this.code.split(/\r*\n/).filter((line) => this.requireRegex.test(line))
     }
-    return uniq(
-      Array.from(this.code.matchAll(this.requireRegex)).map((o) => {
-        return o[1]
-      })
-    )
+    return uniq(Array.from(this.code.matchAll(this.requireRegex)).map((o) => o[1]))
   }
 
   @lazyProp
   get imports(): ImportStatement[] {
-    const statements = tsExtractImports(this.code).map((o) => {
-      return o.match
-    })
-    return statements.map((line) => {
-      return new ImportStatement(this, this.codeIndexRangeOf(line))
-    })
+    const statements = tsExtractImports(this.code).map((o) => o.match)
+    return statements.map((line) => new ImportStatement(this, this.codeIndexRangeOf(line)))
   }
 
   get exportedClassNames() {
     return rexec(/^export (abstract )?class (?<name>\w+)/gm, this.code)
-      .map((o) => {
-        return o.groups?.name
-      })
+      .map((o) => o.groups?.name)
       .filter(Boolean)
   }
 
   get dependencies(): string[] {
     return this.imports
-      .map((imp) => {
-        return imp.module.dependency
-      })
+      .map((imp) => imp.module.dependency)
       .filter(Boolean)
       .sort() as string[]
   }

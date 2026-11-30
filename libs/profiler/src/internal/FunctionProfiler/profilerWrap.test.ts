@@ -10,9 +10,9 @@ import { profilerWrap } from './profilerWrap'
 import { vitest } from 'vitest'
 
 describe('profilerWrap', () => {
-  const functionSpyMock = vitest.spyOn(fnLib, 'functionSpy').mockImplementation(((arg: unknown) => {
-    return arg
-  }) as typeof fnLib.functionSpy)
+  const functionSpyMock = vitest
+    .spyOn(fnLib, 'functionSpy')
+    .mockImplementation(((arg: unknown) => arg) as typeof fnLib.functionSpy)
 
   beforeEach(() => {
     vitest.clearAllMocks()

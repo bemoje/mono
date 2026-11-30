@@ -1,21 +1,24 @@
+import type { AnyTask } from '../../../../tools/tasks/task'
+import type { NamedInvocation } from '../../../../tools/tasks/plan'
+import type { Plan } from '../../../../tools/tasks/plan'
+import type { PlannedInvocation } from '../../../../tools/tasks/plan'
+import { bindCommandLineArguments } from '../../../../tools/tasks/task'
+import { defineState } from '../../../../tools/tasks/defineState'
+import { defineTask } from '../../../../tools/tasks/task'
 /**
  * The plan and its run (tools/tasks/plan.ts, execute.ts, summary.ts): the walk, the refusals, the cycle named link by
  * link, the order, what the plan says and why, and a run in this process with its failures, conditions and hooks.
  */
-import { describe, expect, it } from 'vitest'
-import { executePlan, inProcessExecutor } from '../../../../tools/tasks/execute'
-import { plainParser } from '../../../../tools/tasks/parser'
-import {
-  planRun,
-  formatPlan,
-  type NamedInvocation,
-  type Plan,
-  type PlannedInvocation,
-} from '../../../../tools/tasks/plan'
+import { describe } from 'vitest'
+import { executePlan } from '../../../../tools/tasks/execute'
+import { expect } from 'vitest'
 import { findNonPlainValue } from '../../../../tools/tasks/plainData'
+import { formatPlan } from '../../../../tools/tasks/plan'
 import { formatSummary } from '../../../../tools/tasks/summary'
-import { defineState } from '../../../../tools/tasks/defineState'
-import { bindCommandLineArguments, defineTask, type AnyTask } from '../../../../tools/tasks/task'
+import { inProcessExecutor } from '../../../../tools/tasks/execute'
+import { it } from 'vitest'
+import { plainParser } from '../../../../tools/tasks/parser'
+import { planRun } from '../../../../tools/tasks/plan'
 
 const url = (name: string) => `file:///repo/tasks/${name}.ts`
 const ran: string[] = []
@@ -25,14 +28,17 @@ const record = (name: string) => () => {
 
 const named = (task: AnyTask, ...commandLineArguments: string[]): NamedInvocation => {
   const outcome = bindCommandLineArguments(task, commandLineArguments)
-  if (!('typedInvocation' in outcome))
+  if (!('typedInvocation' in outcome)) {
     throw new Error(`${task.name} ${commandLineArguments.join(' ')} did not parse`)
+  }
   return { typedInvocation: outcome.typedInvocation, commandLineArguments }
 }
 
 const planOf = (...namedInvocations: NamedInvocation[]): Plan => {
   const plan = planRun(namedInvocations)
-  if ('refusalMessages' in plan) throw new Error(plan.refusalMessages.join('\n'))
+  if ('refusalMessages' in plan) {
+    throw new Error(plan.refusalMessages.join('\n'))
+  }
   return plan
 }
 
@@ -130,14 +136,16 @@ describe('the walk and the plan', () => {
     const plan = planOf(...steps.map((step) => named(step)))
     const lines = formatPlan({
       ...plan,
-      plannedInvocations: plan.plannedInvocations.map((entry, index): PlannedInvocation => ({
-        ...entry,
-        reason:
-          index === 9
-            ? { kind: 'inputFileChanged', filePath: 'src/a.ts', otherChangedFileCount: 2 }
-            : { kind: 'neverPassed' },
-        inclusionReasons: [{ kind: 'dependencyOf', displayName: 'all', isConditional: false }],
-      })),
+      plannedInvocations: plan.plannedInvocations.map(
+        (entry, index): PlannedInvocation => ({
+          ...entry,
+          reason:
+            index === 9
+              ? { kind: 'inputFileChanged', filePath: 'src/a.ts', otherChangedFileCount: 2 }
+              : { kind: 'neverPassed' },
+          inclusionReasons: [{ kind: 'dependencyOf', displayName: 'all', isConditional: false }],
+        })
+      ),
     }).split('\n')
     expect(lines.slice(0, 3)).toEqual([
       'plan',
@@ -161,11 +169,13 @@ describe('the walk and the plan', () => {
     ]
     const lines = formatPlan({
       ...plan,
-      plannedInvocations: plan.plannedInvocations.map((entry, index): PlannedInvocation => ({
-        ...entry,
-        reason: reasons[index] ?? { kind: 'neverPassed' },
-        inclusionReasons: [{ kind: 'dependencyOf', displayName: 'all', isConditional: false }],
-      })),
+      plannedInvocations: plan.plannedInvocations.map(
+        (entry, index): PlannedInvocation => ({
+          ...entry,
+          reason: reasons[index] ?? { kind: 'neverPassed' },
+          inclusionReasons: [{ kind: 'dependencyOf', displayName: 'all', isConditional: false }],
+        })
+      ),
     }).split('\n')
     expect(lines).toEqual([
       'plan',

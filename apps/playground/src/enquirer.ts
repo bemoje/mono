@@ -4,11 +4,7 @@ import fs from 'fs-extra'
 const json = await fs.readFile('./package.json', 'utf-8')
 const pkg = JSON.parse(json)
 const keys = Object.keys(pkg.scripts || {})
-const padLen = Math.max(
-  ...keys.map((k) => {
-    return k.length
-  })
-)
+const padLen = Math.max(...keys.map((k) => k.length))
 const run = pkg.yarn || pkg.packageManager?.includes('yarn') ? 'yarn' : 'npm run'
 const choices = keys.map((name) => {
   const termWidth = process.stdout.columns
@@ -34,11 +30,7 @@ const choices = keys.map((name) => {
         arr.push(current)
       }
     })
-    hint += arr
-      .map((line, i) => {
-        return i === 0 ? line : `${''.padEnd(padLen + 3, ' ')}${line}`
-      })
-      .join('\n')
+    hint += arr.map((line, i) => (i === 0 ? line : `${''.padEnd(padLen + 3, ' ')}${line}`)).join('\n')
   } else {
     hint += body
   }
@@ -55,9 +47,7 @@ const selected = (
     choices,
     align: 'left',
   })) as { scripts: string[] }
-).scripts.map((name) => {
-  return `${run} ${name}`
-})
+).scripts.map((name) => `${run} ${name}`)
 
 selected.forEach((cmd) => {
   console.log('>', cmd)

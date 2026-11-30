@@ -11,13 +11,9 @@ import upath from 'upath'
 import { vi } from 'vitest'
 
 // Mock dependencies
-vi.mock('child_process', () => {
-  return { execSync: vi.fn() }
-})
+vi.mock('child_process', () => ({ execSync: vi.fn() }))
 
-vi.mock('upath', () => {
-  return { default: { relative: vi.fn(), basename: vi.fn() } }
-})
+vi.mock('upath', () => ({ default: { relative: vi.fn(), basename: vi.fn() } }))
 
 const mockExecSync = vi.mocked(execSync)
 const mockPath = vi.mocked(upath)
@@ -200,12 +196,8 @@ describe(execute.name, () => {
       execute('test', { fadedOutput: true })
 
       // Should only log non-empty lines
-      const logCalls = consoleLogSpy.mock.calls.map((call) => {
-        return call[0]
-      })
-      const outputCall = logCalls.find((call) => {
-        return typeof call === 'string' && call.includes('- line1')
-      })
+      const logCalls = consoleLogSpy.mock.calls.map((call) => call[0])
+      const outputCall = logCalls.find((call) => typeof call === 'string' && call.includes('- line1'))
       expect(outputCall).toBeDefined()
     })
 
@@ -294,9 +286,7 @@ describe(execute.name, () => {
         throw error
       })
 
-      expect(() => {
-        return execute('failing-command')
-      }).toThrow('Command failed')
+      expect(() => execute('failing-command')).toThrow('Command failed')
     })
 
     it('should handle execSync returning non-buffer values', () => {

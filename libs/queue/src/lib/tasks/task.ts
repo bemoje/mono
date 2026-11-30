@@ -1,3 +1,11 @@
+import type { AnyState } from './defineState'
+import type { ParseOutcome } from './parser'
+import type { StateReadDeclaration } from './defineState'
+import type { StateReading } from './defineState'
+import type { TaskArguments } from './plainData'
+import type { TaskParser } from './parser'
+import type { TaskResult } from './plainData'
+import { noArgumentsParser } from './parser'
 /**
  * A task: a declaration around one function (design 4.2). It holds no logic, only how its command-line arguments are
  * parsed, how its function is called, and what the runner must know of it. The types of its arguments come from its
@@ -5,9 +13,7 @@
  * parameters.
  */
 import path from 'node:path'
-import { noArgumentsParser, type ParseOutcome, type TaskParser } from './parser'
-import { toStateReadings, type AnyState, type StateReadDeclaration, type StateReading } from './defineState'
-import type { TaskArguments, TaskResult } from './plainData'
+import { toStateReadings } from './defineState'
 
 /**
  * The mark of a task. `Symbol.for`, so that two copies of this module (two URLs of one file) know each other's tasks.
@@ -22,7 +28,8 @@ export type TaskList = readonly AnyTask[] | (() => readonly AnyTask[])
  * giving the list, for a task whose files depend on what it is asked to do.
  */
 export type FileGlobs<Arguments extends TaskArguments> =
-  readonly string[] | ((...taskArguments: Arguments) => readonly string[])
+  | readonly string[]
+  | ((...taskArguments: Arguments) => readonly string[])
 
 /**
  * A task bound to its arguments while their type is still known, so that the runner can start it without knowing that
@@ -146,7 +153,8 @@ interface DeclarationFields<Arguments extends TaskArguments, Metadata> {
    *   ]
    */
   readonly dependsOn?:
-    readonly AnyTask[] | ((dependency: DependencyMaker<Arguments>) => readonly (AnyTask | Dependency<Arguments>)[])
+    | readonly AnyTask[]
+    | ((dependency: DependencyMaker<Arguments>) => readonly (AnyTask | Dependency<Arguments>)[])
   /**
    * A hook: this task runs before every invocation (the task with its arguments) of the tasks listed in the run. When
    * the run has no invocation of one, one with no arguments is added.
@@ -256,7 +264,9 @@ export function defineTask<Arguments extends TaskArguments, Result extends TaskR
   url: string,
   declaration: DeclarationWithArguments<Arguments, Result, Metadata> | NoArgumentsDeclaration<Result, Metadata>
 ): Task<Arguments, Result, Metadata | undefined> | Task<[], Result, Metadata | undefined> {
-  if (declaration.parser === undefined) return buildTask(url, noArgumentsParser, declaration, false)
+  if (declaration.parser === undefined) {
+    return buildTask(url, noArgumentsParser, declaration, false)
+  }
   return buildTask(url, declaration.parser, declaration, true)
 }
 
@@ -301,13 +311,16 @@ function buildTask<Arguments extends TaskArguments, Result extends TaskResult, M
     run: async (...taskArguments) => run(...taskArguments),
     dependsOn: () => {
       const { dependsOn: declaredDependencies } = declaration
-      if (declaredDependencies === undefined) return []
+      if (declaredDependencies === undefined) {
+        return []
+      }
       const dependencyList =
         typeof declaredDependencies === 'function' ? declaredDependencies(makeDependency) : declaredDependencies
-      return dependencyList.map((taskOrDependency): Dependency<Arguments> =>
-        'invocationFor' in taskOrDependency
-          ? taskOrDependency
-          : { task: taskOrDependency, invocationFor: undefined, onlyWhen: undefined }
+      return dependencyList.map(
+        (taskOrDependency): Dependency<Arguments> =>
+          'invocationFor' in taskOrDependency
+            ? taskOrDependency
+            : { task: taskOrDependency, invocationFor: undefined, onlyWhen: undefined }
       )
     },
     inputFilesFor: resolveFileList(declaration.inputFiles),
@@ -386,8 +399,9 @@ export function bindCommandLineArguments(
   | Exclude<ParseOutcome<TaskArguments>, { readonly taskArguments: TaskArguments }> {
   return task.withTypes((typed) => {
     const outcome = typed.parser.parse(commandLineArguments)
-    if ('taskArguments' in outcome)
+    if ('taskArguments' in outcome) {
       return { taskArguments: outcome.taskArguments, typedInvocation: bindArguments(typed, outcome.taskArguments) }
+    }
     return outcome
   })
 }

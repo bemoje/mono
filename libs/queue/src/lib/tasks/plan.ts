@@ -1,3 +1,4 @@
+import type { ActionReason } from './reasons'
 /**
  * The plan (design 5.3, 5.4, 9.2). Starting from the invocations named on the command line, it walks to every
  * invocation they depend on or name in a hook, records an edge for each declaration that orders two of them (a state
@@ -6,17 +7,19 @@
  * in this file runs a task.
  */
 import type { AnyState } from './defineState'
+import type { AnyTask } from './task'
+import type { DecidedAtTurnCause } from './reasons'
+import type { InclusionReason } from './reasons'
+import type { TaskArguments } from './plainData'
+import type { TaskResult } from './plainData'
+import type { TypedInvocation } from './task'
+import { bindCommandLineArguments } from './task'
+import { findCycle } from './queue'
+import { findNonPlainValue } from './plainData'
+import { formatInclusionReasons } from './reasons'
+import { formatReason } from './reasons'
 import { taskFileIdentity } from './discover'
-import { findCycle, topologicalOrder } from './queue'
-import { findNonPlainValue, type TaskArguments, type TaskResult } from './plainData'
-import {
-  formatInclusionReasons,
-  formatReason,
-  type ActionReason,
-  type DecidedAtTurnCause,
-  type InclusionReason,
-} from './reasons'
-import { bindCommandLineArguments, type AnyTask, type TypedInvocation } from './task'
+import { topologicalOrder } from './queue'
 
 /**
  * The declaration that puts one invocation before another, named as the field of the task that declares it
@@ -25,7 +28,12 @@ import { bindCommandLineArguments, type AnyTask, type TypedInvocation } from './
  * it when one invocation writes a file that another reads.
  */
 export type EdgeKind =
-  'dependsOn' | 'runsBefore' | 'runsAfter' | 'runsAfterEvenOnFailure' | 'changesStateItReads' | 'writesWhatItReads'
+  | 'dependsOn'
+  | 'runsBefore'
+  | 'runsAfter'
+  | 'runsAfterEvenOnFailure'
+  | 'changesStateItReads'
+  | 'writesWhatItReads'
 
 /**
  * An edge of the plan: one invocation must come before another. The queue uses the edges to decide when an invocation
@@ -175,7 +183,9 @@ export function taskIdentityOf(task: AnyTask): string {
  */
 export function jsonWithSortedKeys(value: unknown): string {
   return JSON.stringify(value, (_key, one: unknown) => {
-    if (one === null || typeof one !== 'object' || Array.isArray(one)) return one
+    if (one === null || typeof one !== 'object' || Array.isArray(one)) {
+      return one
+    }
     return Object.fromEntries(Object.entries(one).sort(([a], [b]) => a.localeCompare(b)))
   })
 }
@@ -187,16 +197,23 @@ export function jsonWithSortedKeys(value: unknown): string {
  */
 export function argumentsAsCommandLine(taskArguments: TaskArguments): string {
   const commandLineArguments = taskArguments.flatMap((one): string[] => {
-    if (one === undefined || one === null) return []
-    if (Array.isArray(one)) return one.map((item) => (typeof item === 'string' ? item : jsonWithSortedKeys(item)))
-    if (typeof one === 'object')
+    if (one === undefined || one === null) {
+      return []
+    }
+    if (Array.isArray(one)) {
+      return one.map((item) => (typeof item === 'string' ? item : jsonWithSortedKeys(item)))
+    }
+    if (typeof one === 'object') {
       return Object.entries(one).flatMap(([key, value]): string[] => {
-        if (value === false || value === undefined) return []
-        const flag = `--${key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
+        if (value === false || value === undefined) {
+          return []
+        }
+        const flag = `--${key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)}`
         return value === true
           ? [flag]
           : [`${flag} ${typeof value === 'string' ? value : jsonWithSortedKeys(value)}`]
       })
+    }
     return [String(one)]
   })
   return commandLineArguments.join(' ')
@@ -236,7 +253,9 @@ export function planRun(
   ) => {
     const invocationId = invocationIdOf(typedInvocation.task, typedInvocation.taskArguments)
     const known = invocationsById.get(invocationId)
-    if (known) return known
+    if (known) {
+      return known
+    }
     const argumentsText =
       reachOptions.commandLineArguments === undefined
         ? argumentsAsCommandLine(typedInvocation.taskArguments)
@@ -253,8 +272,9 @@ export function planRun(
     invocationsById.set(invocationId, invocation)
     invocations.push(invocation)
     const problem = findNonPlainValue(typedInvocation.taskArguments, 'its arguments')
-    if (problem)
+    if (problem) {
       refusals.push(`${invocation.displayName}: ${problem}; arguments cross to a worker, so they are plain data`)
+    }
     return invocation
   }
 
@@ -265,7 +285,9 @@ export function planRun(
   ): TaskInvocation | undefined => {
     const invocationId = invocationIdOf(typedInvocation.task, typedInvocation.taskArguments)
     const known = invocationsById.get(invocationId)
-    if (known) return known
+    if (known) {
+      return known
+    }
     if (typedInvocation.task.isDestructive) {
       refusals.push(
         `${typedInvocation.task.name} is destructive (isDestructive), and ${reachedBecause} without it being named: a destructive task runs only when it is named on the command line`
@@ -281,7 +303,9 @@ export function planRun(
     isHookTarget: boolean
   ): TaskInvocation | undefined => {
     const outcome = bindCommandLineArguments(task, [])
-    if ('typedInvocation' in outcome) return reach(outcome.typedInvocation, reachedBecause, isHookTarget)
+    if ('typedInvocation' in outcome) {
+      return reach(outcome.typedInvocation, reachedBecause, isHookTarget)
+    }
     const reason = 'errorMessages' in outcome ? outcome.errorMessages.join('; ') : 'it asks for help'
     refusals.push(
       `${task.name} cannot run without arguments (${reason}), and ${reachedBecause}: name it with its arguments, or give them where it is depended on (dependency(${task.name}, { taskArguments }))`
@@ -289,23 +313,26 @@ export function planRun(
     return undefined
   }
 
-  for (const one of namedInvocations)
+  for (const one of namedInvocations) {
     add(one.typedInvocation, {
       isNamedOnCommandLine: true,
       isAddedAsHookTarget: false,
       ...(one.commandLineArguments ? { commandLineArguments: one.commandLineArguments } : {}),
     })
+  }
 
-  for (let next = 0; ;) {
+  for (let next = 0; ; ) {
     for (; next < invocations.length; next++) {
       const invocation = invocations[next]
-      if (!invocation) continue
+      if (!invocation) {
+        continue
+      }
       for (const dependency of invocation.typedInvocation.dependencies()) {
         const reachedBecause = `${invocation.displayName} depends on it`
         const target = dependency.typedInvocation
           ? reach(dependency.typedInvocation, reachedBecause, false)
           : reachWithoutArguments(dependency.task, reachedBecause, false)
-        if (target)
+        if (target) {
           edges.push({
             firstInvocationId: target.invocationId,
             thenInvocationId: invocation.invocationId,
@@ -313,19 +340,29 @@ export function planRun(
             declaredBy: invocation.displayName,
             ...(dependency.onlyWhen ? { onlyWhen: dependency.onlyWhen } : {}),
           })
+        }
       }
       const { task } = invocation
-      for (const target of task.runsBefore()) hooks.push({ declarer: invocation, edgeKind: 'runsBefore', target })
-      for (const target of task.runsAfter()) hooks.push({ declarer: invocation, edgeKind: 'runsAfter', target })
-      for (const target of task.runsAfterEvenOnFailure())
+      for (const target of task.runsBefore()) {
+        hooks.push({ declarer: invocation, edgeKind: 'runsBefore', target })
+      }
+      for (const target of task.runsAfter()) {
+        hooks.push({ declarer: invocation, edgeKind: 'runsAfter', target })
+      }
+      for (const target of task.runsAfterEvenOnFailure()) {
         hooks.push({ declarer: invocation, edgeKind: 'runsAfterEvenOnFailure', target })
+      }
     }
     const missing = hooks.filter((hook) => !invocations.some((one) => isSameTask(one.task, hook.target)))
     for (const hook of missing) {
-      if (invocations.some((one) => isSameTask(one.task, hook.target))) continue
+      if (invocations.some((one) => isSameTask(one.task, hook.target))) {
+        continue
+      }
       reachWithoutArguments(hook.target, `${hook.declarer.displayName} names it (${hook.edgeKind})`, true)
     }
-    if (next >= invocations.length) break
+    if (next >= invocations.length) {
+      break
+    }
   }
 
   for (const hook of hooks) {
@@ -341,7 +378,9 @@ export function planRun(
   }
 
   refusals.push(...findStatesSharingAName(invocations))
-  if (refusals.length) return { refusalMessages: refusals }
+  if (refusals.length) {
+    return { refusalMessages: refusals }
+  }
 
   edges.push(...findStateEdges(invocations))
   const impliedEdges = options.findImpliedEdges?.(invocations, edges) ?? { edges: [], notes: [] }
@@ -353,7 +392,9 @@ export function planRun(
     invocations.map((one) => one.invocationId),
     waitsOn
   )
-  if (cycle) return { refusalMessages: [formatCycle(cycle, edges, invocationsById)] }
+  if (cycle) {
+    return { refusalMessages: [formatCycle(cycle, edges, invocationsById)] }
+  }
 
   const order = topologicalOrder(
     invocations.map((one) => one.invocationId),
@@ -365,7 +406,9 @@ export function planRun(
   const plannedInvocations: PlannedInvocation[] = []
   for (const invocationId of order) {
     const invocation = invocationsById.get(invocationId)
-    if (!invocation) continue
+    if (!invocation) {
+      continue
+    }
     const predictedAction = isSettledOnlyAtTurn(
       predictAction(invocation, plannedActions),
       invocationId,
@@ -409,11 +452,13 @@ function findStatesSharingAName(invocations: readonly TaskInvocation[]): string[
     const { task } = invocation
     for (const state of [...task.readsState.map((reading) => reading.state), ...task.changesState]) {
       const known = statesByName.get(state.name)
-      if (!known) statesByName.set(state.name, { state, namedBy: task.name })
-      else if (known.state !== state)
+      if (!known) {
+        statesByName.set(state.name, { state, namedBy: task.name })
+      } else if (known.state !== state) {
         refusals.push(
           `two states are named ${state.name} (one named by ${known.namedBy}, one by ${task.name}): give each state its own name, or let both tasks import the one`
         )
+      }
     }
   }
   return [...new Set(refusals)]
@@ -428,8 +473,12 @@ function findStateEdges(invocations: readonly TaskInvocation[]): Edge[] {
   for (const changer of invocations) {
     for (const state of changer.task.changesState) {
       for (const reader of invocations) {
-        if (isSameTask(reader.task, changer.task)) continue
-        if (!reader.task.readsState.some((reading) => reading.state.name === state.name)) continue
+        if (isSameTask(reader.task, changer.task)) {
+          continue
+        }
+        if (!reader.task.readsState.some((reading) => reading.state.name === state.name)) {
+          continue
+        }
         edges.push({
           firstInvocationId: changer.invocationId,
           thenInvocationId: reader.invocationId,
@@ -454,14 +503,18 @@ function isSettledOnlyAtTurn(
   plannedActions: ReadonlyMap<string, PredictedAction>,
   invocationsById: ReadonlyMap<string, TaskInvocation>
 ): PredictedAction {
-  if (predictedAction.action !== 'skipped') return predictedAction
+  if (predictedAction.action !== 'skipped') {
+    return predictedAction
+  }
   const first = edges.find(
     (edge) =>
       edge.thenInvocationId === invocationId &&
       (edge.edgeKind === 'changesStateItReads' || edge.edgeKind === 'writesWhatItReads') &&
       plannedActions.get(edge.firstInvocationId)?.action !== 'skipped'
   )
-  if (!first) return predictedAction
+  if (!first) {
+    return predictedAction
+  }
   return {
     action: 'maybe',
     reason: predictedAction.reason,
@@ -482,32 +535,35 @@ function inclusionReasonsOf(
   const displayName = (invocationId: string) => invocationsById.get(invocationId)?.displayName ?? invocationId
   const reasons: InclusionReason[] = []
   for (const edge of edges) {
-    if (edge.edgeKind === 'dependsOn' && edge.firstInvocationId === invocation.invocationId)
+    if (edge.edgeKind === 'dependsOn' && edge.firstInvocationId === invocation.invocationId) {
       reasons.push({
         kind: 'dependencyOf',
         displayName: displayName(edge.thenInvocationId),
         isConditional: edge.onlyWhen !== undefined,
       })
-    else if (edge.edgeKind === 'runsBefore' && edge.firstInvocationId === invocation.invocationId)
+    } else if (edge.edgeKind === 'runsBefore' && edge.firstInvocationId === invocation.invocationId) {
       reasons.push({ kind: 'runsBefore', displayName: displayName(edge.thenInvocationId) })
-    else if (edge.edgeKind === 'runsAfter' && edge.thenInvocationId === invocation.invocationId)
+    } else if (edge.edgeKind === 'runsAfter' && edge.thenInvocationId === invocation.invocationId) {
       reasons.push({ kind: 'runsAfter', displayName: displayName(edge.firstInvocationId) })
-    else if (edge.edgeKind === 'runsAfterEvenOnFailure' && edge.thenInvocationId === invocation.invocationId)
+    } else if (edge.edgeKind === 'runsAfterEvenOnFailure' && edge.thenInvocationId === invocation.invocationId) {
       reasons.push({ kind: 'runsAfterEvenOnFailure', displayName: displayName(edge.firstInvocationId) })
-    else if (edge.edgeKind === 'changesStateItReads' && edge.thenInvocationId === invocation.invocationId)
+    } else if (edge.edgeKind === 'changesStateItReads' && edge.thenInvocationId === invocation.invocationId) {
       reasons.push({
         kind: 'readsStateChangedBy',
         displayName: displayName(edge.firstInvocationId),
         stateName: edge.explanation ?? 'a state',
       })
-    else if (edge.edgeKind === 'writesWhatItReads' && edge.thenInvocationId === invocation.invocationId)
+    } else if (edge.edgeKind === 'writesWhatItReads' && edge.thenInvocationId === invocation.invocationId) {
       reasons.push({
         kind: 'readsFileWrittenBy',
         displayName: displayName(edge.firstInvocationId),
         files: edge.explanation ?? 'a file',
       })
+    }
   }
-  if (invocation.isAddedAsHookTarget && !reasons.length) reasons.push({ kind: 'namedByHook' })
+  if (invocation.isAddedAsHookTarget && !reasons.length) {
+    reasons.push({ kind: 'namedByHook' })
+  }
   return reasons
 }
 
@@ -535,18 +591,24 @@ function formatCycle(
 /** One link of a cycle: the declaration that orders the two invocations. */
 function formatEdge(edge: Edge): string {
   switch (edge.edgeKind) {
-    case 'dependsOn':
+    case 'dependsOn': {
       return `${edge.declaredBy} depends on it (dependsOn${edge.onlyWhen ? ', with onlyWhen' : ''})`
-    case 'runsBefore':
+    }
+    case 'runsBefore': {
       return `${edge.declaredBy} runs before it (runsBefore)`
-    case 'runsAfter':
+    }
+    case 'runsAfter': {
       return `${edge.declaredBy} runs after it (runsAfter)`
-    case 'runsAfterEvenOnFailure':
+    }
+    case 'runsAfterEvenOnFailure': {
       return `${edge.declaredBy} runs after it ends (runsAfterEvenOnFailure)`
-    case 'changesStateItReads':
+    }
+    case 'changesStateItReads': {
       return `${edge.declaredBy} reads ${edge.explanation ?? 'a state'}, which it changes (readsState, changesState)`
-    case 'writesWhatItReads':
+    }
+    case 'writesWhatItReads': {
       return `it writes what ${edge.declaredBy} reads${edge.explanation ? ` (${edge.explanation})` : ''}`
+    }
   }
 }
 

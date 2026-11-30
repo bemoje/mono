@@ -29,12 +29,8 @@ export function tsSortImports(code: string, imports?: ReturnType<typeof tsExtrac
   code = tsCrlfToLf(code)
   const imps = imports ?? tsExtractImports(code)
   const withoutImports = tsStripImports(code, imps)
-  const onlyImports = imps.map((imp) => {
-    return imp.match
-  })
-  const sortedImports = sortBy(onlyImports, (line) => {
-    return line.replace(/.* from '/, '') + line
-  })
+  const onlyImports = imps.map((imp) => imp.match)
+  const sortedImports = sortBy(onlyImports, (line) => line.replace(/.* from '/, '') + line)
   return `${[sortedImports.join('\n'), withoutImports]
     .join('\n\n')
     .replaceAll(/\n\n\n+/g, '\n\n')

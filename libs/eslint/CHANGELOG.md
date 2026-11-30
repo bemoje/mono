@@ -1,5 +1,18 @@
 # @mono/eslint
 
+## 2.1.2
+
+### Patch Changes
+
+- `no-blank-line-between-comment-and-declaration`: a file's header is left alone. The block comment that nothing comes before (a shebang line aside) is about the file, not about the first declaration, so a blank line after it is no longer reported or removed. Before, the fix glued the header onto the first declaration, and an editor then showed the file's header as that declaration's documentation.
+
+## 2.1.1
+
+### Patch Changes
+
+- Everything this package offers for a config now fits ESLint's own config type, so a typed `eslint.config.ts` (`const config: Linter.Config[] = [...]`) takes it with no cast: `enforceSplitImports`, `enforceNoBlankLineBetweenCommentAndDeclaration`, `bemojePlugin` and what `eslintPluginBemoje()` returns. Before, each was a type error there, because a rule typed by typescript-eslint does not fit ESLint's rule type.
+- `eslintPluginBemoje().configs.recommended` is now a config that works: its `rules` turn every rule on (`'eslint-plugin-bemoje/<rule>': 'error'`). It held the rule objects themselves, which ESLint refuses as a config.
+
 ## 2.1.0
 
 ### Minor Changes

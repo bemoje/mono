@@ -22,17 +22,14 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
       return text.trim()
     }
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    ;(globalThis as any).__getVisibleSpans = (el: Element): string[] => {
-      return Array.from(el.querySelectorAll('span'))
-        .filter((span) => {
-          return !span.className.includes('visually-hidden') && span.hasAttribute('aria-hidden')
-        })
+    ;(globalThis as any).__getVisibleSpans = (el: Element): string[] =>
+      Array.from(el.querySelectorAll('span'))
+        .filter((span) => !span.className.includes('visually-hidden') && span.hasAttribute('aria-hidden'))
 
-        .map((span) => {
+        .map((span) =>
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          return (globalThis as any).__getTextWithBreaks(span)
-        })
-    }
+          (globalThis as any).__getTextWithBreaks(span)
+        )
 
     /**
      * Extracts media items (images, external links) from a LinkedIn detail list item.
@@ -107,9 +104,7 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
       // --- Build mediaTexts: everything from the first filename onward is media ---
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const allSpans: string[] = (globalThis as any).__getVisibleSpans(li)
-      const cutIdx = allSpans.findIndex((s: string) => {
-        return FILENAME_RE.test(s)
-      })
+      const cutIdx = allSpans.findIndex((s: string) => FILENAME_RE.test(s))
       const mediaTexts = cutIdx === -1 ? [] : allSpans.slice(cutIdx)
 
       // Also mark the common noise label that appears in media sections

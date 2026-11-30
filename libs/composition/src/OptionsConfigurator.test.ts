@@ -12,9 +12,7 @@ describe(OptionsConfigurator.name, () => {
       city: Type.String(),
       state: Type.Optional(
         Type.String({
-          default: () => {
-            return 'WA'
-          },
+          default: () => 'WA',
         })
       ),
       disabled: Type.Optional(Type.Boolean()),
@@ -22,9 +20,7 @@ describe(OptionsConfigurator.name, () => {
 
     const configurator = OptionsConfigurator(props)
 
-    const options = configurator((o) => {
-      return o.name('Alice').age(30).city('Seattle').done()
-    })
+    const options = configurator((o) => o.name('Alice').age(30).city('Seattle').done())
 
     expect(options).toEqual({ name: 'Alice', age: 30, city: 'Seattle', state: 'WA' })
   })
@@ -34,18 +30,14 @@ describe(OptionsConfigurator.name, () => {
       name: Type.String(),
       state: Type.Optional(
         Type.String({
-          default: () => {
-            return 'CA'
-          },
+          default: () => 'CA',
         })
       ),
     }
 
     const configurator = OptionsConfigurator(props)
 
-    const options = configurator((o) => {
-      return o.name('Bob').done()
-    })
+    const options = configurator((o) => o.name('Bob').done())
 
     expect(options).toEqual({ name: 'Bob', state: 'CA' })
   })
@@ -55,18 +47,14 @@ describe(OptionsConfigurator.name, () => {
       name: Type.String(),
       state: Type.Optional(
         Type.String({
-          default: () => {
-            return 'CA'
-          },
+          default: () => 'CA',
         })
       ),
     }
 
     const configurator = OptionsConfigurator(props)
 
-    const options = configurator((o) => {
-      return o.name('Charlie').state('NY').done()
-    })
+    const options = configurator((o) => o.name('Charlie').state('NY').done())
 
     expect(options).toEqual({ name: 'Charlie', state: 'NY' })
   })
@@ -76,9 +64,7 @@ describe(OptionsConfigurator.name, () => {
 
     const configurator = OptionsConfigurator(props)
 
-    const options = configurator((o) => {
-      return o.name('Dana').done()
-    })
+    const options = configurator((o) => o.name('Dana').done())
 
     expect(options).toEqual({ name: 'Dana' })
   })
@@ -88,9 +74,7 @@ describe(OptionsConfigurator.name, () => {
 
     const configurator = OptionsConfigurator(schema)
 
-    const options = configurator((o) => {
-      return o.name('test').done()
-    })
+    const options = configurator((o) => o.name('test').done())
 
     expect(options).toEqual({ name: 'test', count: 5 })
   })
@@ -115,9 +99,7 @@ describe(OptionsConfigurator.name, () => {
       name: Type.String(),
       state: Type.Optional(
         Type.String({
-          default: () => {
-            return 'WA'
-          },
+          default: () => 'WA',
         })
       ),
     }
@@ -157,9 +139,7 @@ describe(OptionsConfigurator.name, () => {
       name: Type.String(),
       state: Type.Optional(
         Type.String({
-          default: () => {
-            return 'CA'
-          },
+          default: () => 'CA',
         })
       ),
     }
@@ -188,9 +168,7 @@ describe(OptionsConfigurator.name, () => {
   it('should handle a non-function default value', () => {
     const props = { name: Type.String(), count: Type.Optional(Type.Integer({ default: 42 })) }
     const configurator = OptionsConfigurator(props)
-    const options = configurator((o) => {
-      return o.name('test').done()
-    })
+    const options = configurator((o) => o.name('test').done())
     expect(options.count).toBe(42)
   })
 
@@ -199,9 +177,7 @@ describe(OptionsConfigurator.name, () => {
       name: Type.String(),
       state: Type.Optional(
         Type.String({
-          default: () => {
-            return 'WA'
-          },
+          default: () => 'WA',
         })
       ),
     }
@@ -216,9 +192,7 @@ describe(OptionsConfigurator.name, () => {
   it('should handle applyDefaults skipping undefined defaults', () => {
     const props = { name: Type.String(), tag: Type.Optional(Type.String()) }
     const configurator = OptionsConfigurator(props)
-    const options = configurator((o) => {
-      return o.name('test').done()
-    })
+    const options = configurator((o) => o.name('test').done())
     // tag has no default, so it should not appear
     expect(options).toEqual({ name: 'test' })
     expect('tag' in options).toBe(false)
@@ -228,9 +202,7 @@ describe(OptionsConfigurator.name, () => {
     const props = {
       name: Type.String(),
       state: Type.String({
-        default: () => {
-          return 'WA'
-        },
+        default: () => 'WA',
       }),
     }
     const configurator = OptionsConfigurator(props, ['state'])
@@ -247,21 +219,15 @@ describe(OptionsConfigurator.name, () => {
     it('should create a function that accepts a builder callback', () => {
       const props = { name: Type.String(), age: Type.Integer() }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => {
-        return `${options.name} is ${options.age}`
-      })
-      const result = fn((o) => {
-        return o.name('Alice').age(30).done()
-      })
+      const fn = configurator.createFunction((options) => `${options.name} is ${options.age}`)
+      const result = fn((o) => o.name('Alice').age(30).done())
       expect(result).toBe('Alice is 30')
     })
 
     it('should create a function that accepts plain options', () => {
       const props = { name: Type.String(), count: Type.Optional(Type.Integer({ default: 5 })) }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => {
-        return { name: options.name, count: options.count }
-      })
+      const fn = configurator.createFunction((options) => ({ name: options.name, count: options.count }))
       const result = fn({ name: 'test' })
       expect(result).toEqual({ name: 'test', count: 5 })
     })
@@ -269,9 +235,7 @@ describe(OptionsConfigurator.name, () => {
     it('should apply Value.Default when plain options are passed', () => {
       const props = { name: Type.String(), state: Type.Optional(Type.String({ default: 'WA' })) }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => {
-        return options
-      })
+      const fn = configurator.createFunction((options) => options)
       const result = fn({ name: 'test' })
       expect(result).toEqual({ name: 'test', state: 'WA' })
     })
@@ -288,18 +252,14 @@ describe(OptionsConfigurator.name, () => {
     it('should expose OptionsConfigurator property', () => {
       const props = { name: Type.String() }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => {
-        return options
-      })
+      const fn = configurator.createFunction((options) => options)
       expect(fn.OptionsConfigurator).toBe(configurator)
     })
 
     it('should throw on invalid options', () => {
       const props = { name: Type.String(), age: Type.Integer() }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => {
-        return options
-      })
+      const fn = configurator.createFunction((options) => options)
       expect(() => {
         fn({ name: 'test' } as any)
       }).toThrow()
@@ -308,13 +268,9 @@ describe(OptionsConfigurator.name, () => {
     it('should validate builder callback results', () => {
       const props = { name: Type.String(), age: Type.Integer() }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => {
-        return options
-      })
+      const fn = configurator.createFunction((options) => options)
       expect(() => {
-        fn((o) => {
-          return o.name('test').done() as any
-        })
+        fn((o) => o.name('test').done() as any)
       }).toThrow()
     })
   })
@@ -324,9 +280,7 @@ describe(OptionsConfigurator.name, () => {
       const props = { name: Type.String(), age: Type.Integer() }
       const configurator = OptionsConfigurator(props)
       const Base = configurator.createBaseClass()
-      const instance = new Base((o) => {
-        return o.name('Alice').age(30).done()
-      })
+      const instance = new Base((o) => o.name('Alice').age(30).done())
       expect(instance.options).toEqual({ name: 'Alice', age: 30 })
     })
 
@@ -387,9 +341,7 @@ describe(OptionsConfigurator.name, () => {
         }
       }
 
-      const person = new Person((o) => {
-        return o.name('Bob').age(25).done()
-      })
+      const person = new Person((o) => o.name('Bob').age(25).done())
       expect(person.greet()).toBe("Hi, I'm Bob")
       expect(person.options).toEqual({ name: 'Bob', age: 25 })
     })
@@ -401,15 +353,11 @@ describe(OptionsConfigurator.name, () => {
         name: Type.String(),
         age: Type.Integer(),
         state: Type.String({
-          default: () => {
-            return 'WA'
-          },
+          default: () => 'WA',
         }),
       }
       const configurator = OptionsConfigurator(props, ['state'])
-      const fn = configurator.createFunction((options) => {
-        return options
-      })
+      const fn = configurator.createFunction((options) => options)
       // state has a default and is listed in defaultKeys, so it can be omitted
       const result = fn({ name: 'test', age: 10 })
       expect(result).toEqual({ name: 'test', age: 10, state: 'WA' })
@@ -419,15 +367,11 @@ describe(OptionsConfigurator.name, () => {
       const props = {
         name: Type.String(),
         city: Type.String({
-          default: () => {
-            return 'Seattle'
-          },
+          default: () => 'Seattle',
         }),
       }
       const configurator = OptionsConfigurator(props, ['city'])
-      const result = configurator((o) => {
-        return o.name('Alice').done()
-      })
+      const result = configurator((o) => o.name('Alice').done())
       expect(result).toEqual({ name: 'Alice', city: 'Seattle' })
     })
   })

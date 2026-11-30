@@ -1,3 +1,16 @@
+import * as announceDoneFunction from './fixtures/functions/announceDone'
+import * as clearOutputFunction from './fixtures/functions/clearOutput'
+import * as cycleEastFunction from './fixtures/functions/cycleEast'
+import * as cycleWestFunction from './fixtures/functions/cycleWest'
+import * as freshStartFunction from './fixtures/functions/freshStart'
+// Whole, as the tasks do (`(await import(...)).name`): a function and its task share a name (P4)
+import * as gatherNotesFunction from './fixtures/functions/gatherNotes'
+import * as publishSummaryFunction from './fixtures/functions/publishSummary'
+import * as tallyWordsFunction from './fixtures/functions/tallyWords'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
 /**
  * The command line of the task runner (tools/tasks/commandLine.ts), with real task files (fixtures/tasks/, whose
  * functions are fixtures/functions/), run in this process: the command-line arguments split at task file names, help,
@@ -5,19 +18,12 @@
  * arguments.
  */
 import fs from 'node:fs'
+import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runCommandLine, runnerFlagsParser, splitCommandLineByTask } from '../../../../tools/tasks/commandLine'
-// Whole, as the tasks do (`(await import(...)).name`): a function and its task share a name (P4)
-import * as gatherNotesFunction from './fixtures/functions/gatherNotes'
-import * as publishSummaryFunction from './fixtures/functions/publishSummary'
-import * as tallyWordsFunction from './fixtures/functions/tallyWords'
-import * as clearOutputFunction from './fixtures/functions/clearOutput'
-import * as freshStartFunction from './fixtures/functions/freshStart'
-import * as cycleEastFunction from './fixtures/functions/cycleEast'
-import * as cycleWestFunction from './fixtures/functions/cycleWest'
-import * as announceDoneFunction from './fixtures/functions/announceDone'
+import { runCommandLine } from '../../../../tools/tasks/commandLine'
+import { runnerFlagsParser } from '../../../../tools/tasks/commandLine'
+import { splitCommandLineByTask } from '../../../../tools/tasks/commandLine'
 
 const TASKS = path.join(import.meta.dirname, 'fixtures', 'tasks')
 

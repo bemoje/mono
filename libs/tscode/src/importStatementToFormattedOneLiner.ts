@@ -16,9 +16,7 @@ import { importStatementToOneLiner } from './importStatementToOneLiner'
  */
 export function importStatementToFormattedOneLiner(code: string) {
   return importStatementToOneLiner(code)
-    .replaceAll(/[{}]|\bfrom\b|\*|\bas\b/g, (m) => {
-      return ` ${m} `
-    })
+    .replaceAll(/[{}]|\bfrom\b|\*|\bas\b/g, (m) => ` ${m} `)
     .replaceAll(/\s+,\s*/g, ', ')
     .replaceAll(/\s\s+/g, ' ')
     .trim()

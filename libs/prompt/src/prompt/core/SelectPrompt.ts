@@ -48,11 +48,11 @@ export class SelectPrompt extends AbstractUserPrompt<ISelectPrompt<number>, stri
   choices(choices: string[]): this
   choices(choices: IChoice<number>[]): this
   choices(choices: string[] | IChoice<number>[]) {
-    this.data.choices = choices.map((choice, i) => {
-      return typeof choice === 'string'
+    this.data.choices = choices.map((choice, i) =>
+      typeof choice === 'string'
         ? { title: choice, value: i, disabled: false, selected: false, description: `[${i}] ${choice}` }
         : { value: i, disabled: false, selected: false, description: `[${i}] ${choice.title}`, ...choice }
-    })
+    )
     return this
   }
 

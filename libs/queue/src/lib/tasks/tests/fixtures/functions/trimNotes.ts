@@ -9,8 +9,10 @@ import path from 'node:path'
 export async function trimNotes(topic: string, options: { dir: string }): Promise<boolean> {
   const file = path.join(options.dir, 'in', `${topic}.txt`)
   const text = await fs.readFile(file, 'utf8')
-  const trimmed = text.replace(/[ \t]+$/gm, '')
-  if (trimmed === text) return false
+  const trimmed = text.replaceAll(/[ \t]+$/gm, '')
+  if (trimmed === text) {
+    return false
+  }
   await fs.writeFile(file, trimmed)
   return true
 }

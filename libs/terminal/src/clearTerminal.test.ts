@@ -7,9 +7,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock child_process module
-vi.mock('child_process', () => {
-  return { execSync: vi.fn() }
-})
+vi.mock('child_process', () => ({ execSync: vi.fn() }))
 
 const mockedExecSync = vi.mocked(execSync)
 
@@ -45,9 +43,7 @@ describe(clearTerminal.name, () => {
         throw new Error('Command failed')
       })
 
-      expect(() => {
-        return clearTerminal()
-      }).toThrow('Command failed')
+      expect(() => clearTerminal()).toThrow('Command failed')
     })
   })
 

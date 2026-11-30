@@ -8,12 +8,7 @@ import { uniq } from 'es-toolkit/array'
 const pkg = await fs.readJson('./package.json')
 
 const keys = Object.keys(pkg.scripts || {})
-const padLen =
-  Math.max(
-    ...keys.map((k) => {
-      return k.length
-    })
-  ) + 3
+const padLen = Math.max(...keys.map((k) => k.length)) + 3
 
 let exit = false
 
@@ -25,8 +20,8 @@ const builder = prompt
   .limit(process.stdout.rows ? Math.max(process.stdout.rows - 5, 5) : 50)
   .searchStopSequence(' -- ')
   .name('yarn')
-  .preRender((parsed) => {
-    return parsed.map((part) => {
+  .preRender((parsed) =>
+    parsed.map((part) => {
       let descr = pkg.scripts?.[part] ?? ('' as string)
       if (!descr) {
         return part
@@ -40,7 +35,7 @@ const builder = prompt
       }
       return padded + colors.gray.dim(descr)
     })
-  })
+  )
   .onState((state) => {
     if (state.aborted || state.exited) {
       exit = true
@@ -57,15 +52,7 @@ const metadata = res.metadata
 const args = metadata.inputAfterStop?.replace(/^\s?--\s+/, '').trim() || ''
 const isSingleSelection = res.selected && res.selected !== '>>'
 const selection = isSingleSelection ? [res.selected] : res.matches
-const cmds = selection.map((cmd) => {
-  return uniq(
-    ['yarn', cmd, args]
-      .map((s) => {
-        return s.trim()
-      })
-      .filter(Boolean)
-  ).join(' ')
-})
+const cmds = selection.map((cmd) => uniq(['yarn', cmd, args].map((s) => s.trim()).filter(Boolean)).join(' '))
 
 if (selection.length === keys.length && !args) {
   process.exit(0)
@@ -98,9 +85,7 @@ if (confirmed) {
     process.exitCode ??= await spawnChildProcess(program, args, {
       stdio: 'inherit', //
       shell: true,
-    }).catch(() => {
-      return 1
-    })
+    }).catch(() => 1)
 
     if (process.exitCode) {
       break

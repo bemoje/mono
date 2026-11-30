@@ -10,15 +10,9 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock dependencies
-vi.mock('./isLinux', () => {
-  return { isLinux: vi.fn() }
-})
-vi.mock('./isOSX', () => {
-  return { isOSX: vi.fn() }
-})
-vi.mock('./isWindows', () => {
-  return { isWindows: vi.fn() }
-})
+vi.mock('./isLinux', () => ({ isLinux: vi.fn() }))
+vi.mock('./isOSX', () => ({ isOSX: vi.fn() }))
+vi.mock('./isWindows', () => ({ isWindows: vi.fn() }))
 
 const mockIsLinux = vi.mocked(isLinux)
 const mockIsOSX = vi.mocked(isOSX)

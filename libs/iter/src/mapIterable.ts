@@ -15,7 +15,5 @@ import { map } from 'iter-tools'
  * ```
  */
 export function mapIterable<T, R>(collection: Iterable<T>, mapper: (value: T) => R): Iterable<R> {
-  return map((value: T) => {
-    return mapper(value)
-  }, collection)
+  return map((value: T) => mapper(value), collection)
 }

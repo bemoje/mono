@@ -1,12 +1,17 @@
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { directImportsOf } from '../../../../tools/tasks/filesImportedBy'
+import { expect } from 'vitest'
+import { followRelativeImports } from '../../../../tools/tasks/filesImportedBy'
 /**
  * The task runner's own way to find the files a file imports (tools/tasks/filesImportedBy.ts): what it follows, and
  * what it leaves (its limits).
  */
 import fs from 'node:fs'
+import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { followRelativeImports, directImportsOf } from '../../../../tools/tasks/filesImportedBy'
 
 let dir = ''
 beforeEach(() => {

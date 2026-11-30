@@ -23,39 +23,34 @@ function isOtherRepoOwnPath(line: string) {
   return /from '@(dn|bmj|bemoje|rfmain|mono)\//.test(line)
 }
 
-const defaultImports = new DefaultMap<string, MultiSet<string>>(() => {
-  return new MultiSet()
-})
+const defaultImports = new DefaultMap<string, MultiSet<string>>(() => new MultiSet())
 
 // const lines = globSync('{mono,tsmono,dn,ts}/{libs,apps,packages}/*/src/**/*.ts', {
 //   cwd: 'C:/Users/bemoj/repos',
 //   absolute: true,
 // })
 const lines = globSync('{libs,apps,packages}/*/src/**/*.ts')
-  .filter((p) => {
-    return !/[./\\](test|wip|old|examples?|benchmark|temp)[./\\]/.test(p)
-  })
+  .filter((p) => !/[./\\](test|wip|old|examples?|benchmark|temp)[./\\]/.test(p))
   .flatMap((p) => {
     const code = fs.readFileSync(p, 'utf8')
     const imports = tsExtractImports(code)
     return imports
-      .map((imp) => {
-        return imp.matchOneLine
+      .map((imp) =>
+        imp.matchOneLine
           .replaceAll('"', "'")
           .replace(/;$/, '')
           .replaceAll(/\s{2,}/g, ' ')
-      })
-      .filter((line) => {
-        return (
+      )
+      .filter(
+        (line) =>
           line.includes(' from ') &&
           !isRelativeImport(line) &&
           !isOtherRepoOwnPath(line) &&
           !line.includes("from 'lodash/") &&
           !line.includes("from 'mnemonist/")
-        )
-      })
-      .map((imp) => {
-        return imp
+      )
+      .map((imp) =>
+        imp
           .replace(/\* as /, '')
           .replaceAll(/ as \S+ /g, '')
           .replaceAll('type ', '')
@@ -69,10 +64,8 @@ const lines = globSync('{libs,apps,packages}/*/src/**/*.ts')
           .replace(" child_process from 'child_process'", " cp from 'child_process'")
           .replace(" path from '@mono/path'", " mpath from '@mono/path'")
           .replaceAll(/\s{2,}/g, ' ')
-      })
-      .sort((a, b) => {
-        return b.includes('{') && !a.includes('{') ? -1 : b.includes('{') ? 1 : 0
-      })
+      )
+      .sort((a, b) => (b.includes('{') && !a.includes('{') ? -1 : b.includes('{') ? 1 : 0))
       .flatMap((line) => {
         const strImp = 'import '
         const [specifiers, modulePath] = line.replace(strImp, '').split(' from ')
@@ -87,22 +80,16 @@ const lines = globSync('{libs,apps,packages}/*/src/**/*.ts')
           .replace(/import /, '')
           .replaceAll(/[{}]/g, '')
           .split(',')
-          .map((s) => {
-            return s.trim()
-          })
+          .map((s) => s.trim())
           .filter(Boolean)
-          .map((specifier) => {
-            return `${strImp}{ ${specifier} } from ${modulePath}`
-          })
+          .map((specifier) => `${strImp}{ ${specifier} } from ${modulePath}`)
       })
   })
   .map((line) => {
     if (!defaultImports.has(line)) {
       return line
     }
-    return Array.from(defaultImports.get(line).multiplicities()).sort((a, b) => {
-      return b[1] - a[1]
-    })[0][0]
+    return Array.from(defaultImports.get(line).multiplicities()).sort((a, b) => b[1] - a[1])[0][0]
   })
   .concat(...cp.execSync(`yarn devkit imports statements`).toString().trim().split('\n'))
 
@@ -118,18 +105,12 @@ counts.keysArray().forEach((line) => {
 })
 
 const _result = Array.from(nameToStatementMap.values()).flat().reverse()
-const defaults = _result.filter((line) => {
-  return !line.includes('{')
-})
-const named = _result.filter((line) => {
-  return line.includes('{')
-})
+const defaults = _result.filter((line) => !line.includes('{'))
+const named = _result.filter((line) => line.includes('{'))
 
 const result = [...named, ...defaults]
 
-result.forEach((p) => {
-  return console.log(p)
-})
+result.forEach((p) => console.log(p))
 
 // console.log([...nameToStatementMap.keys()])
 console.log()
@@ -145,12 +126,8 @@ function countUniques<V>(arr: Iterable<V>) {
   return new ExtMap<V, number>(
     reduce(
       new MultiSet<V>(), //
-      (acc, imp) => {
-        return acc.add(imp)
-      },
+      (acc, imp) => acc.add(imp),
       arr
     ).multiplicities()
-  ).sortByValues((a, b) => {
-    return b - a
-  })
+  ).sortByValues((a, b) => b - a)
 }

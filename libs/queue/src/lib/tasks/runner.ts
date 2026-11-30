@@ -1,3 +1,20 @@
+import type { Executor } from './execute'
+import type { FilesImportedBy } from './filesImportedBy'
+import type { InvocationOutcome } from './execute'
+import type { Output } from './commandLine'
+import type { Plan } from './plan'
+import type { RunReport } from './execute'
+import type { RunnerFlags } from './commandLine'
+import type { RunnerSetup } from './commandLine'
+import type { Task } from './task'
+import type { TaskArguments } from './plainData'
+import type { TaskInvocation } from './plan'
+import type { TaskResult } from './plainData'
+import type { TypedInvocation } from './task'
+import { bindArguments } from './task'
+import { checkUpToDateWithRunRecord } from './upToDate'
+import { invocationIdOf } from './plan'
+import { isPlainData } from './plainData'
 /**
  * A repository's own runner (design 8.2): the command line and the call from TypeScript, with what the repository hands
  * in: a wrapper around every task's run, functions called at the start, the end and a failure of the run, the function
@@ -6,19 +23,8 @@
  * everything the command line does, and gives back each result typed as its task's.
  */
 import path from 'node:path'
-import {
-  runCommandLine,
-  runNamedInvocations,
-  type Output,
-  type RunnerFlags,
-  type RunnerSetup,
-} from './commandLine'
-import type { Executor, InvocationOutcome, RunReport } from './execute'
-import { checkUpToDateWithRunRecord } from './upToDate'
-import type { FilesImportedBy } from './filesImportedBy'
-import { invocationIdOf, type TaskInvocation, type Plan } from './plan'
-import { isPlainData, type TaskArguments, type TaskResult } from './plainData'
-import { bindArguments, type TypedInvocation, type Task } from './task'
+import { runCommandLine } from './commandLine'
+import { runNamedInvocations } from './commandLine'
 import { workerExecutor } from './workers'
 
 // The types a repository's runner is written with, so that it imports them all from this file
@@ -191,14 +197,21 @@ function callOutcomeOf<Result extends TaskResult>(
   requestedCall: Call<Result>,
   outcome: InvocationOutcome | undefined
 ): CallOutcome<Result> {
-  if (!outcome) return { state: 'not run', reason: 'it was not part of the run' }
+  if (!outcome) {
+    return { state: 'not run', reason: 'it was not part of the run' }
+  }
   if (outcome.state === 'passed') {
-    if (isResultOfCall(requestedCall, outcome.result))
+    if (isResultOfCall(requestedCall, outcome.result)) {
       return { state: 'passed', result: outcome.result, durationMs: outcome.durationMs ?? 0 }
+    }
     return { state: 'failed', thrownError: new Error('its result did not come back as plain data') }
   }
-  if (outcome.state === 'failed') return { state: 'failed', thrownError: outcome.thrownError }
-  if (outcome.state === 'skipped') return { state: 'skipped', reason: outcome.reason ?? '' }
+  if (outcome.state === 'failed') {
+    return { state: 'failed', thrownError: outcome.thrownError }
+  }
+  if (outcome.state === 'skipped') {
+    return { state: 'skipped', reason: outcome.reason ?? '' }
+  }
   return { state: outcome.state === 'stopped' ? 'stopped' : 'not run', reason: outcome.reason ?? '' }
 }
 
@@ -227,7 +240,9 @@ function mapCalls<Calls extends readonly Call<TaskResult>[]>(
   outcomeOfCall: <Result extends TaskResult>(requestedCall: Call<Result>) => CallOutcome<Result>
 ): CallOutcomes<Calls> {
   const callOutcomes: CallOutcome<TaskResult>[] = calls.map((requestedCall) => outcomeOfCall(requestedCall))
-  if (isCallOutcomes(calls, callOutcomes)) return callOutcomes
+  if (isCallOutcomes(calls, callOutcomes)) {
+    return callOutcomes
+  }
   throw new Error('the outcomes do not match the calls (a bug of the runner)')
 }
 
@@ -238,7 +253,7 @@ function isCallOutcomes<Calls extends readonly Call<TaskResult>[]>(
   return callOutcomes.length === calls.length
 }
 
-const SILENT_OUTPUT: Output = { stdout: () => undefined, stderr: () => undefined }
+const SILENT_OUTPUT: Output = { stdout: () => {}, stderr: () => {} }
 
 /** Makes a runner whose tasks' `metadata` is not read: the wrapper sees it as undefined. */
 export function createRunner(options?: RunnerOptions<undefined> & { readonly readMetadata?: undefined }): Runner
@@ -254,7 +269,9 @@ export function createRunner<Metadata>(
     | (RunnerOptions<undefined> & { readonly readMetadata?: undefined })
     | (RunnerOptions<Metadata> & { readonly readMetadata: ReadMetadata<Metadata> }) = {}
 ): Runner {
-  if (options.readMetadata === undefined) return makeRunner<undefined>(options, () => undefined)
+  if (options.readMetadata === undefined) {
+    return makeRunner<undefined>(options, () => {})
+  }
   return makeRunner(options, options.readMetadata)
 }
 
@@ -334,9 +351,12 @@ function makeRunner<Metadata>(options: RunnerOptions<Metadata>, readMetadata: Re
         calls,
         new Map(allOutcomes.map((outcome) => [outcome.invocation.invocationId, outcome]))
       )
-      if ('refusalMessages' in runResult)
+      if ('refusalMessages' in runResult) {
         return { callOutcomes, allOutcomes, allPassed: false, refusalMessages: runResult.refusalMessages }
-      if ('plan' in runResult) return { callOutcomes, allOutcomes, allPassed: true }
+      }
+      if ('plan' in runResult) {
+        return { callOutcomes, allOutcomes, allPassed: true }
+      }
       return {
         callOutcomes,
         allOutcomes,

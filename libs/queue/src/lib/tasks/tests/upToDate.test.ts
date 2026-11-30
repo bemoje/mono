@@ -1,3 +1,36 @@
+// Whole, as the tasks do: a function and its task share a name (P4)
+import * as checkTideFunction from './fixtures/functions/checkTide'
+import * as copyCountFunction from './fixtures/functions/copyCount'
+import * as countArchiveFunction from './fixtures/functions/countArchive'
+import * as fileToArchiveFunction from './fixtures/functions/fileToArchive'
+import * as listNotesFunction from './fixtures/functions/listNotes'
+import * as sneakyCountFunction from './fixtures/functions/sneakyCount'
+import * as surveyRepositoryFunction from './fixtures/functions/surveyRepository'
+import type { FilesImportedBy } from '../../../../tools/tasks/filesImportedBy'
+import { KEPT_STATE_CHANGE_COUNT } from '../../../../tools/tasks/runRecord'
+import { NOTE_ARCHIVE_FOLDER_VARIABLE } from './fixtures/states/noteArchive'
+import type { Plan } from '../../../../tools/tasks/plan'
+import type { PlannedInvocation } from '../../../../tools/tasks/plan'
+import type { RunRecord } from '../../../../tools/tasks/runRecord'
+import type { StateChangeLog } from '../../../../tools/tasks/runRecord'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { bindCommandLineArguments } from '../../../../tools/tasks/task'
+import { checkUpToDateWithRunRecord } from '../../../../tools/tasks/upToDate'
+import { defineTask } from '../../../../tools/tasks/task'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { followRelativeImports } from '../../../../tools/tasks/filesImportedBy'
+import fs from 'node:fs'
+import { invocationIdOf } from '../../../../tools/tasks/plan'
+import { it } from 'vitest'
+import os from 'node:os'
+import path from 'node:path'
+import { plainParser } from '../../../../tools/tasks/parser'
+import { planRun } from '../../../../tools/tasks/plan'
+import { readRunRecord } from '../../../../tools/tasks/runRecord'
+import { refreshNotes } from './fixtures/tasks/refreshNotes'
+import { runCommandLine } from '../../../../tools/tasks/commandLine'
 /**
  * The up-to-date check (tools/tasks/upToDate.ts, runRecord.ts): a second run skips what passed with the same input
  * hash, the plan saying why; a change runs what it reaches; a run after a failure goes on from the failure; `--force`;
@@ -7,37 +40,10 @@
  * and what a group's input hash covers. Real task files (fixtures/), in this process.
  */
 import { spawnSync } from 'node:child_process'
-import fs from 'node:fs'
-import os from 'node:os'
-import path from 'node:path'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { runCommandLine } from '../../../../tools/tasks/commandLine'
-
-import type { FilesImportedBy } from '../../../../tools/tasks/filesImportedBy'
-import { followRelativeImports } from '../../../../tools/tasks/filesImportedBy'
-import { invocationIdOf, planRun, type Plan, type PlannedInvocation } from '../../../../tools/tasks/plan'
-import {
-  KEPT_STATE_CHANGE_COUNT,
-  readRunRecord,
-  withStateChange,
-  writeRunRecord,
-  type RunRecord,
-  type StateChangeLog,
-} from '../../../../tools/tasks/runRecord'
-import { plainParser } from '../../../../tools/tasks/parser'
-import { bindCommandLineArguments, defineTask } from '../../../../tools/tasks/task'
 import { takeWholeRepositoryFingerprint } from '../../../../tools/tasks/takeWholeRepositoryFingerprint'
-import { checkUpToDateWithRunRecord } from '../../../../tools/tasks/upToDate'
-import { NOTE_ARCHIVE_FOLDER_VARIABLE } from './fixtures/states/noteArchive'
-// Whole, as the tasks do: a function and its task share a name (P4)
-import * as checkTideFunction from './fixtures/functions/checkTide'
-import * as copyCountFunction from './fixtures/functions/copyCount'
-import * as countArchiveFunction from './fixtures/functions/countArchive'
-import * as fileToArchiveFunction from './fixtures/functions/fileToArchive'
-import * as listNotesFunction from './fixtures/functions/listNotes'
-import * as sneakyCountFunction from './fixtures/functions/sneakyCount'
-import * as surveyRepositoryFunction from './fixtures/functions/surveyRepository'
-import { refreshNotes } from './fixtures/tasks/refreshNotes'
+import { vi } from 'vitest'
+import { withStateChange } from '../../../../tools/tasks/runRecord'
+import { writeRunRecord } from '../../../../tools/tasks/runRecord'
 
 const TASKS = path.join(import.meta.dirname, 'fixtures', 'tasks')
 
@@ -85,7 +91,9 @@ async function run(line: string, filesImportedBy?: FilesImportedBy) {
 /** The line of a run's plan at `position` (from 1), as data. */
 function plannedAt(result: { plan: Plan | undefined }, position: number): PlannedInvocation {
   const planned = result.plan?.plannedInvocations[position - 1]
-  if (!planned) throw new Error(`the plan has no line ${position}`)
+  if (!planned) {
+    throw new Error(`the plan has no line ${position}`)
+  }
   return planned
 }
 
@@ -220,11 +228,15 @@ describe('one task file, two spellings of its drive letter', () => {
     )
     const named = [upper, lower].map((task) => {
       const outcome = bindCommandLineArguments(task, ['--dir', dir])
-      if (!('typedInvocation' in outcome)) throw new Error('the arguments should parse')
+      if (!('typedInvocation' in outcome)) {
+        throw new Error('the arguments should parse')
+      }
       return { typedInvocation: outcome.typedInvocation, commandLineArguments: ['--dir', dir] }
     })
     const plan = planRun(named)
-    if ('refusalMessages' in plan) throw new Error(plan.refusalMessages.join('\n'))
+    if ('refusalMessages' in plan) {
+      throw new Error(plan.refusalMessages.join('\n'))
+    }
     expect(plan.plannedInvocations).toHaveLength(1)
   })
 })
@@ -403,14 +415,20 @@ describe('a state that only tasks change', () => {
       ignoreRunRecord: false,
     })
     const outcome = bindCommandLineArguments(refreshNotes, ['tides', '--dir', dir, '--count', '1'])
-    if (!('typedInvocation' in outcome)) throw new Error('the arguments should parse')
+    if (!('typedInvocation' in outcome)) {
+      throw new Error('the arguments should parse')
+    }
     const plan = planRun(
       [{ typedInvocation: outcome.typedInvocation, commandLineArguments: undefined }],
       check.planOptions
     )
-    if ('refusalMessages' in plan) throw new Error(plan.refusalMessages.join('\n'))
+    if ('refusalMessages' in plan) {
+      throw new Error(plan.refusalMessages.join('\n'))
+    }
     const [planned] = plan.plannedInvocations
-    if (!planned) throw new Error('refreshNotes should be planned')
+    if (!planned) {
+      throw new Error('refreshNotes should be planned')
+    }
     expect(await check.executeOptions.decideAtTurn?.(planned.invocation)).toMatchObject({ shouldRun: true })
     expect(plannedAt(await run('--plan listNotes.ts --dir $DIR'), 1)).toMatchObject({
       action: 'run',
@@ -426,16 +444,19 @@ describe('a state that only tasks change', () => {
     await run('listNotes.ts --dir $DIR')
     const record = runRecordOf()
     const [readerEntry] = Object.values(record.passedInvocations)
-    if (!readerEntry) throw new Error('listNotes should have passed')
+    if (!readerEntry) {
+      throw new Error('listNotes should have passed')
+    }
     /** The run record with `count` changes after the reader's pass, each judged not to matter to it. */
     const withChanges = (count: number): RunRecord => {
       let log: StateChangeLog | undefined
-      for (let index = 1; index <= count; index++)
+      for (let index = 1; index <= count; index++) {
         log = withStateChange(log, {
           changedAtMs: readerEntry.passedAtMs + index,
           changedBy: 'refreshNotes',
           reportedChanges: [{ addedNoteCount: 0 }],
         })
+      }
       const stateChangeLogs: Record<string, StateChangeLog> = log ? { 'notes.index': log } : {}
       return { ...record, stateChangeLogs }
     }
@@ -487,7 +508,9 @@ describe('the whole repository', () => {
       ['-c', 'user.name=Harbour Master', '-c', 'user.email=harbour@example.com', ...gitArguments],
       { cwd: dir, encoding: 'utf8' }
     )
-    if (result.status !== 0) throw new Error(`git ${gitArguments.join(' ')}: ${result.stderr}`)
+    if (result.status !== 0) {
+      throw new Error(`git ${gitArguments.join(' ')}: ${result.stderr}`)
+    }
   }
   const makeRepository = () => {
     git('init', '--quiet')
@@ -582,7 +605,9 @@ describe('the whole repository', () => {
     makeRepository()
     const fingerprint = () => {
       const taken = takeWholeRepositoryFingerprint(dir)
-      if (!('fingerprint' in taken)) throw new Error(taken.whyUnavailable)
+      if (!('fingerprint' in taken)) {
+        throw new Error(taken.whyUnavailable)
+      }
       return taken.fingerprint
     }
     const clean = fingerprint()
@@ -603,7 +628,9 @@ describe('the whole repository', () => {
     spawnSync('git', ['init', '--quiet'], { cwd: path.join(dir, 'charts') })
     const fingerprint = () => {
       const taken = takeWholeRepositoryFingerprint(dir)
-      if (!('fingerprint' in taken)) throw new Error(taken.whyUnavailable)
+      if (!('fingerprint' in taken)) {
+        throw new Error(taken.whyUnavailable)
+      }
       return taken.fingerprint
     }
     const before = fingerprint()
@@ -696,7 +723,9 @@ describe("a group's input hash", () => {
       const [entry] = Object.entries(runRecordOf().passedInvocations)
         .filter(([invocationId]) => invocationId.includes('#publishSummary '))
         .map(([, one]) => one)
-      if (!entry) throw new Error('publishSummary should have passed')
+      if (!entry) {
+        throw new Error('publishSummary should have passed')
+      }
       return entry
     }
     const filesBefore = Object.keys(summaryEntry().inputFileHashes)

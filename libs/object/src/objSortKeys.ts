@@ -11,9 +11,7 @@ export function objSortKeys<T extends object>(
   if (compare) {
     entries.sort(compare)
   } else {
-    entries.sort((a, b) => {
-      return a[0].localeCompare(b[0])
-    })
+    entries.sort((a, b) => a[0].localeCompare(b[0]))
   }
   return Object.fromEntries(entries) as T
 }

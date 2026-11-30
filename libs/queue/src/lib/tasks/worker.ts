@@ -1,18 +1,19 @@
+import type { PlainData } from './plainData'
+import type { Task } from './task'
+import type { TaskArguments } from './plainData'
+import type { TaskResult } from './plainData'
+import { findNonPlainValue } from './plainData'
 /**
  * A worker's entry (design 6.1): it loads one task by its file URL and export, runs it with the arguments it was given
  * as data, and posts back its result as data, or what it threw. The stop signal and `reportStateChange` reach the parent
  * through messages. Loaded by ./workers.ts; it runs nothing when imported elsewhere.
  */
-import { isMainThread, parentPort, workerData } from 'node:worker_threads'
+import { isMainThread } from 'node:worker_threads'
+import { isTask } from './task'
+import { isTaskArguments } from './plainData'
+import { parentPort } from 'node:worker_threads'
 import { runAsTask } from './runningTask'
-import {
-  isTaskArguments,
-  findNonPlainValue,
-  type PlainData,
-  type TaskArguments,
-  type TaskResult,
-} from './plainData'
-import { isTask, type Task } from './task'
+import { workerData } from 'node:worker_threads'
 
 /** What the runner gives a worker when it starts it: which task to run, and with what arguments. */
 export interface WorkerTaskRequest {
@@ -54,8 +55,9 @@ function areArgumentsOfTask<A extends TaskArguments, R extends TaskResult>(
 async function main(taskRequest: WorkerTaskRequest, port: NonNullable<typeof parentPort>): Promise<void> {
   const stopController = new AbortController()
   port.on('message', (message: unknown) => {
-    if (typeof message === 'object' && message !== null && Reflect.get(message, 'messageType') === 'stop')
+    if (typeof message === 'object' && message !== null && Reflect.get(message, 'messageType') === 'stop') {
       stopController.abort()
+    }
   })
   try {
     const taskModule: unknown = await import(taskRequest.taskFileUrl)
@@ -63,8 +65,9 @@ async function main(taskRequest: WorkerTaskRequest, port: NonNullable<typeof par
       typeof taskModule === 'object' && taskModule !== null
         ? Reflect.get(taskModule, taskRequest.taskName)
         : undefined
-    if (!isTask(exported))
+    if (!isTask(exported)) {
       throw new Error(`${taskRequest.taskFileUrl} has no task exported as ${taskRequest.taskName}`)
+    }
     const result = await runAsTask(
       {
         stopSignal: stopController.signal,
@@ -77,13 +80,16 @@ async function main(taskRequest: WorkerTaskRequest, port: NonNullable<typeof par
       },
       () =>
         exported.withTypes(async (task): Promise<TaskResult> => {
-          if (!areArgumentsOfTask(task, taskRequest.taskArguments))
+          if (!areArgumentsOfTask(task, taskRequest.taskArguments)) {
             throw new Error('its arguments did not come across as plain data')
+          }
           return task.run(...taskRequest.taskArguments)
         })
     )
     const problem = findNonPlainValue(result, 'its result')
-    if (problem) throw new Error(`${problem}: a result comes back from a worker as plain data`)
+    if (problem) {
+      throw new Error(`${problem}: a result comes back from a worker as plain data`)
+    }
     await waitForOutputToFlush()
     port.postMessage({ messageType: 'result', result } satisfies WorkerToRunnerMessage)
   } catch (error) {
@@ -115,14 +121,19 @@ async function waitForOutputToFlush(): Promise<void> {
 
 /** The task request the runner sent, read from the worker's data. */
 function parseWorkerTaskRequest(data: unknown): WorkerTaskRequest | undefined {
-  if (typeof data !== 'object' || data === null) return undefined
+  if (typeof data !== 'object' || data === null) {
+    return undefined
+  }
   const taskFileUrl: unknown = Reflect.get(data, 'taskFileUrl')
   const taskName: unknown = Reflect.get(data, 'taskName')
   const taskArguments: unknown = Reflect.get(data, 'taskArguments')
-  if (typeof taskFileUrl !== 'string' || typeof taskName !== 'string' || !isTaskArguments(taskArguments))
+  if (typeof taskFileUrl !== 'string' || typeof taskName !== 'string' || !isTaskArguments(taskArguments)) {
     return undefined
+  }
   return { taskFileUrl, taskName, taskArguments }
 }
 
 const taskRequest = isMainThread ? undefined : parseWorkerTaskRequest(workerData)
-if (taskRequest && parentPort) await main(taskRequest, parentPort)
+if (taskRequest && parentPort) {
+  await main(taskRequest, parentPort)
+}

@@ -2,7 +2,8 @@ import { AST_TOKEN_TYPES } from '@typescript-eslint/utils'
 import { createRule } from '../lib/createRule.js'
 
 /**
- * Enforce no blank lines between block comments and the next declaration.
+ * Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing
+ * comes before, is left alone.
  */
 export const noBlankLineBetweenCommentAndDeclaration = createRule({
   name: 'no-blank-line-between-comment-and-declaration',
@@ -29,6 +30,13 @@ export const noBlankLineBetweenCommentAndDeclaration = createRule({
 
           // ignore single line block comments
           if (Math.abs(comment.loc.start.line - comment.loc.end.line) < 2) {
+            return
+          }
+
+          // A file's header is about the file, not about the first declaration: the comment that nothing comes before
+          // (a shebang line aside) keeps its blank line, so the editor does not show it as that declaration's own.
+          const before = context.sourceCode.getTokenBefore(comment, { includeComments: true })
+          if (!before || (before.type as string) === 'Shebang') {
             return
           }
 

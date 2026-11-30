@@ -49,9 +49,7 @@ export abstract class AbstractBase<P extends object | null = object | null> impl
   }
 
   getParentDeep<T extends AbstractBase>(instanceOf: new (...args: any[]) => T): T {
-    const parent = this.findParentDeep((p) => {
-      return p instanceof instanceOf
-    })
+    const parent = this.findParentDeep((p) => p instanceof instanceOf)
     if (!parent) {
       throw new Error(`Parent of type ${instanceOf.name} not found.`)
     }

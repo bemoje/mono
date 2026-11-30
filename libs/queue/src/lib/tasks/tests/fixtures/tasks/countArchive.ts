@@ -1,6 +1,7 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/countArchive.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
 import { noteArchive } from '../states/noteArchive'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const countArchive = defineTask(import.meta.url, {
   description: 'Count the notes of the note archive',

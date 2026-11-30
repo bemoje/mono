@@ -10,45 +10,25 @@ import upath from 'upath'
 export const parseLibsTsDocSummaries = once(async () => {
   const logActions: ((log: Logger | Console) => void)[] = []
   const printLogs = (log: Logger | Console = console) => {
-    logActions.forEach((f) => {
-      return f(log)
-    })
+    logActions.forEach((f) => f(log))
     logActions.length = 0
   }
-  const logError = (...args: unknown[]) => {
-    return logActions.push((log) => {
-      return log.error(...args)
-    })
-  }
-  const logInfo = (...args: unknown[]) => {
-    return logActions.push((log) => {
-      return log.info(...args)
-    })
-  }
+  const logError = (...args: unknown[]) => logActions.push((log) => log.error(...args))
+  const logInfo = (...args: unknown[]) => logActions.push((log) => log.info(...args))
 
   const libsModulesMap = await importLibs()
 
-  const libs = Array.from(libsModulesMap.entries()).flatMap(([wsName, mod]) => {
-    return Object.keys(mod)
-      .filter((s) => {
-        return s !== 'default'
-      })
-      .map((expName) => {
-        return [`libs/${wsName}`, expName]
-      })
-  })
-
-  const exportsNotInDedicatedFileSet = new Set(
-    libs.map(([wsPath, expName]) => {
-      return `${wsPath} => ${expName}.ts`
-    })
+  const libs = Array.from(libsModulesMap.entries()).flatMap(([wsName, mod]) =>
+    Object.keys(mod)
+      .filter((s) => s !== 'default')
+      .map((expName) => [`libs/${wsName}`, expName])
   )
+
+  const exportsNotInDedicatedFileSet = new Set(libs.map(([wsPath, expName]) => `${wsPath} => ${expName}.ts`))
 
   const repoRoot = getRepoRootDirpath()
   const tsFiles = (await glob(['libs/*/src/**/*.ts'], { absolute: true }))
-    .map((fp) => {
-      return upath.relative(repoRoot, fp)
-    })
+    .map((fp) => upath.relative(repoRoot, fp))
     .filter(Boolean)
 
   if (tsFiles.length === 0) {
@@ -88,22 +68,14 @@ export const parseLibsTsDocSummaries = once(async () => {
   }
 
   const filesNotDocumented = Array.from(summaries.entries())
-    .map(([filepath, summary]) => {
-      return { filepath, summary }
-    })
-    .filter((o) => {
-      return o.summary === '???'
-    })
-    .map((o) => {
-      return o.filepath
-    })
+    .map(([filepath, summary]) => ({ filepath, summary }))
+    .filter((o) => o.summary === '???')
+    .map((o) => o.filepath)
     .sort()
 
   if (filesNotDocumented.length) {
     logError(`${filesNotDocumented.length} named exports missing TSDoc in libs:`)
-    filesNotDocumented.forEach((filepath) => {
-      return logError(` ${filepath}`)
-    })
+    filesNotDocumented.forEach((filepath) => logError(` ${filepath}`))
   } else {
     logInfo(`${filesNotDocumented.length} named exports missing TSDoc in libs.`)
   }
@@ -112,23 +84,15 @@ export const parseLibsTsDocSummaries = once(async () => {
     logError(`${exportsNotInDedicatedFileSet.size} named exports without dedicated files:`)
     Array.from(exportsNotInDedicatedFileSet)
       .sort()
-      .forEach((s) => {
-        return logError(`  ${s}`)
-      })
+      .forEach((s) => logError(`  ${s}`))
   } else {
     logInfo(`${exportsNotInDedicatedFileSet.size} named exports without dedicated files.`)
   }
 
   const validSummaries = Array.from(summaries.entries())
-    .map(([filepath, summary]) => {
-      return { filepath, summary }
-    })
-    .filter((o) => {
-      return o.summary !== '???'
-    })
-    .sort((a, b) => {
-      return a.filepath.localeCompare(b.filepath)
-    })
+    .map(([filepath, summary]) => ({ filepath, summary }))
+    .filter((o) => o.summary !== '???')
+    .sort((a, b) => a.filepath.localeCompare(b.filepath))
 
   logInfo(`${validSummaries.length} TSDoc summaries parsed in libs.`)
 

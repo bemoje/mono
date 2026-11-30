@@ -18,7 +18,5 @@ export async function loadUserConfig(): Promise<UserConfig> {
     process.exit(1)
   }
 
-  return userConfigFile.update((config) => {
-    return { ...config, username }
-  })
+  return userConfigFile.update((config) => ({ ...config, username }))
 }

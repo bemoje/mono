@@ -8,9 +8,7 @@ export async function fixVitestImportsAction(
   _opts: unknown,
   { logger: log }: { logger: Logger }
 ) {
-  const filepaths = globSync(fileGlob, { cwd: process.cwd() }).map((fp) => {
-    return upath.normalizeSafe(fp)
-  })
+  const filepaths = globSync(fileGlob, { cwd: process.cwd() }).map((fp) => upath.normalizeSafe(fp))
 
   log.info(`Found ${filepaths.length} files matching glob: ${fileGlob}`)
   if (filepaths.length === 0) {
@@ -27,13 +25,7 @@ export async function fixVitestImportsAction(
       return !(isEmpty || o.code.includes(`from 'vitest'`))
     })
 
-  filesWithCode
-    .map((o) => {
-      return o.filepath
-    })
-    .forEach((f) => {
-      return log.info(f)
-    })
+  filesWithCode.map((o) => o.filepath).forEach((f) => log.info(f))
   log.info(`Found ${filesWithCode.length} files missing vitest import`)
 
   if (filesWithCode.length === 0) {

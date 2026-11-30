@@ -1,20 +1,18 @@
+import type { AsyncDependencyQueueOptions } from './queueTypes'
+import type { Decision } from './queueTypes'
+import type { EndedState } from './queueTypes'
+import type { QueueReport } from './queueTypes'
+import type { RunControl } from './queueTypes'
+import type { StopMode } from './queueTypes'
+import type { StoredTaskDefinition } from './queueTypes'
+import type { TaskDefinitions } from './queueTypes'
+import type { TaskReport } from './queueTypes'
+import { findCycle } from './cycles'
 // From the owner's @bemoje/queue (mono/libs/queue/src/lib/AsyncDependencyQueue.ts), grown for the task runner: a node
 // per task with its state, what it waits on and what waits on it; its own limit on how many run at once (no p-queue); a
 // failed task is a result, never an unhandled rejection; a dependency that is not a node is refused when the queue is
 // made; stopping, and invalidate().
 import { topologicalOrder } from './topologicalOrder'
-import { findCycle } from './cycles'
-import type {
-  Decision,
-  EndedState,
-  AsyncDependencyQueueOptions,
-  TaskReport,
-  QueueReport,
-  RunControl,
-  StopMode,
-  StoredTaskDefinition,
-  TaskDefinitions,
-} from './queueTypes'
 
 /** What a node waits for of another: that it passed (or was skipped), or only that it ended. */
 type WaitsUntil = 'passed' | 'ended'
@@ -77,8 +75,12 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     for (const name in definitions) {
       const definition: StoredTaskDefinition<TaskNames> = definitions[name]
       const waitsOn = new Map<TaskNames, WaitsUntil>()
-      for (const other of definition.runsAfterEndOf ?? []) waitsOn.set(other, 'ended')
-      for (const other of definition.dependencies) waitsOn.set(other, 'passed')
+      for (const other of definition.runsAfterEndOf ?? []) {
+        waitsOn.set(other, 'ended')
+      }
+      for (const other of definition.dependencies) {
+        waitsOn.set(other, 'passed')
+      }
       this.nodes.set(name, {
         name,
         definition,
@@ -94,7 +96,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     for (const node of this.nodes.values()) {
       for (const other of node.waitsOn.keys()) {
         const target = this.nodes.get(other)
-        if (!target) throw new Error(`${node.name} depends on ${other}, which is not a task of this queue`)
+        if (!target) {
+          throw new Error(`${node.name} depends on ${other}, which is not a task of this queue`)
+        }
         target.waitedOnBy.add(node.name)
       }
     }
@@ -108,10 +112,16 @@ export class AsyncDependencyQueue<TaskNames extends string> {
    * @throws {Error} If the task definitions are empty, or contain a cycle (named).
    */
   async run(): Promise<QueueReport<TaskNames>> {
-    if (this.nodes.size === 0) throw new Error('The task definitions contain a cycle or are empty')
+    if (this.nodes.size === 0) {
+      throw new Error('The task definitions contain a cycle or are empty')
+    }
     const cycle = findCycle(this.nodes.keys(), (name) => this.nodeOf(name).waitsOn.keys())
-    if (cycle) throw new Error(`Circular dependencies detected in task definitions: ${cycle.join(' -> ')}`)
-    if (this.started) throw new Error('This queue has run already')
+    if (cycle) {
+      throw new Error(`Circular dependencies detected in task definitions: ${cycle.join(' -> ')}`)
+    }
+    if (this.started) {
+      throw new Error('This queue has run already')
+    }
     this.started = true
     return new Promise((resolve) => {
       this.finish = resolve
@@ -135,7 +145,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
    * allows and runs again when it has ended. A task invalidated a second time in a run ends the run (P7).
    */
   invalidate(name: TaskNames, invalidationReason: string): void {
-    if (this.finish === undefined && this.started) return
+    if (this.finish === undefined && this.started) {
+      return
+    }
     const affected = this.withDependents(name)
     this.options.onInvalidate?.(affected)
     for (const affectedName of affected) {
@@ -192,10 +204,14 @@ export class AsyncDependencyQueue<TaskNames extends string> {
 
   /** The stop's own work, for a step that pumps after it. */
   private stopWithoutPump(reason: string): void {
-    if (this.stopReason !== undefined) return
+    if (this.stopReason !== undefined) {
+      return
+    }
     this.stopReason = reason
     for (const node of this.nodes.values()) {
-      if (node.report.state === 'running') this.stopNode(node)
+      if (node.report.state === 'running') {
+        this.stopNode(node)
+      }
     }
   }
 
@@ -206,7 +222,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
 
   private nodeOf(name: TaskNames): Node<TaskNames> {
     const node = this.nodes.get(name)
-    if (!node) throw new Error(`${name} is not a task of this queue`)
+    if (!node) {
+      throw new Error(`${name} is not a task of this queue`)
+    }
     return node
   }
 
@@ -259,24 +277,34 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   private blockerOf(node: Node<TaskNames>): { name: TaskNames; state: string } | undefined {
     for (const [other, until] of node.waitsOn) {
       const { state } = this.nodeOf(other).report
-      if (until === 'passed' && BLOCKING.has(state)) return { name: other, state }
+      if (until === 'passed' && BLOCKING.has(state)) {
+        return { name: other, state }
+      }
     }
     return undefined
   }
 
   private allEnded(node: Node<TaskNames>): boolean {
-    for (const other of node.waitsOn.keys()) if (!ENDED.has(this.nodeOf(other).report.state)) return false
+    for (const other of node.waitsOn.keys()) {
+      if (!ENDED.has(this.nodeOf(other).report.state)) {
+        return false
+      }
+    }
     return true
   }
 
   /** Starts what may start, ends what cannot, and finishes the run when nothing runs and nothing can start. */
   private pump(): void {
-    if (!this.finish) return
+    if (!this.finish) {
+      return
+    }
     const candidates: Node<TaskNames>[] = []
     for (const name of this.order) {
       const node = this.nodeOf(name)
       const { state } = node.report
-      if (state !== 'waiting' && state !== 'ready') continue
+      if (state !== 'waiting' && state !== 'ready') {
+        continue
+      }
       const blocker = this.blockerOf(node)
       if (blocker) {
         this.setEnded(node, {
@@ -289,7 +317,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
         this.setEnded(node, { state: 'not run', reason: `the run stopped: ${this.stopReason}` })
         continue
       }
-      if (!this.allEnded(node)) continue
+      if (!this.allEnded(node)) {
+        continue
+      }
       node.readySince ??= this.readyCount++
       candidates.push(node)
     }
@@ -299,8 +329,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
         (b.definition.priority ?? 0) - (a.definition.priority ?? 0) || (a.readySince ?? 0) - (b.readySince ?? 0)
     )
     for (const node of candidates) {
-      if (this.runningCount < this.concurrency) this.start(node)
-      else if (node.report.state !== 'ready') {
+      if (this.runningCount < this.concurrency) {
+        this.start(node)
+      } else if (node.report.state !== 'ready') {
         node.report = { ...node.report, state: 'ready' }
         this.changed(node)
       }
@@ -310,8 +341,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       this.finish = undefined
       const taskReports = new Map<TaskNames, Readonly<TaskReport>>()
       for (const [name, node] of this.nodes) {
-        if (!ENDED.has(node.report.state))
+        if (!ENDED.has(node.report.state)) {
           this.setEnded(node, { state: 'not run', reason: this.stopReason ?? 'nothing it waits on ended' })
+        }
         taskReports.set(name, node.report)
       }
       finish({ taskReports, ...(this.fatalReason === undefined ? {} : { fatalReason: this.fatalReason }) })
@@ -329,9 +361,13 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     node.report = { state: 'running', startedAtMs, rerunCount: node.report.rerunCount }
     const control: RunControl = { stopSignal: stopController.signal, killSignal: killController.signal }
     void this.runNode(node, control).then((report) => {
-      for (const timer of node.timers) clearTimeout(timer)
+      for (const timer of node.timers) {
+        clearTimeout(timer)
+      }
       node.timers = []
-      if (node.report.state !== 'running') return // ended already: it did not stop, and the run went on without it
+      if (node.report.state !== 'running') {
+        return
+      } // ended already: it did not stop, and the run went on without it
       this.runningCount--
       const durationMs = Date.now() - startedAtMs
       if (node.shouldRerunWhenEnded) {
@@ -346,8 +382,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
         this.changed(node)
       } else {
         this.setEnded(node, { ...report, startedAtMs, durationMs })
-        if (report.state === 'failed' && !this.options.keepGoing)
+        if (report.state === 'failed' && !this.options.keepGoing) {
           this.stop(`${this.displayNameOf(node.name)} failed`)
+        }
       }
       this.pump()
     })
@@ -358,16 +395,21 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     try {
       if (!node.isForcedToRun && node.definition.decideAtTurn) {
         const decision: Decision = await node.definition.decideAtTurn()
-        if ('skipReason' in decision) return { state: 'skipped', reason: decision.skipReason }
+        if ('skipReason' in decision) {
+          return { state: 'skipped', reason: decision.skipReason }
+        }
         // Why it runs, when the decision says so, is the running node's reason, which onStateChange is told
-        if (decision.runReason !== undefined) node.report = { ...node.report, reason: decision.runReason }
+        if (decision.runReason !== undefined) {
+          node.report = { ...node.report, reason: decision.runReason }
+        }
       }
       this.changed(node)
       const result: unknown = await node.definition.run(control)
       return { state: 'passed', result }
     } catch (error) {
-      if (control.stopSignal.aborted || control.killSignal.aborted)
+      if (control.stopSignal.aborted || control.killSignal.aborted) {
         return { state: 'stopped', reason: this.stopReason ?? 'it was invalidated', thrownError: error }
+      }
       return { state: 'failed', thrownError: error }
     }
   }
@@ -378,7 +420,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
    */
   private stopNode(node: Node<TaskNames>): void {
     const stopMode: StopMode = node.definition.stopMode ?? 'wait'
-    if (stopMode === 'wait') return
+    if (stopMode === 'wait') {
+      return
+    }
     if (stopMode === 'signalAndWait') {
       node.stopController?.abort()
       return
@@ -392,15 +436,19 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   }
 
   private killNode(node: Node<TaskNames>): void {
-    if (node.report.state !== 'running') return
+    if (node.report.state !== 'running') {
+      return
+    }
     node.killController?.abort()
     node.timers.push(
       setTimeout(() => {
-        if (node.report.state !== 'running') return
+        if (node.report.state !== 'running') {
+          return
+        }
         this.runningCount--
         this.setEnded(node, { state: 'stopped', reason: 'it was ended and did not stop' })
         this.end(`${this.displayNameOf(node.name)} does not stop`)
-      }, this.options.killGracePeriodMs ?? 5_000)
+      }, this.options.killGracePeriodMs ?? 5000)
     )
   }
 }

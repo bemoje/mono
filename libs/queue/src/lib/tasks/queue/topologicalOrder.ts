@@ -19,7 +19,9 @@ export function topologicalOrder<Name>(
   for (const name of names) {
     const before = [...new Set(waitsOn(name))].filter((one) => index.has(one))
     remainingDependencyCounts.set(name, before.length)
-    for (const one of before) dependents.set(one, [...(dependents.get(one) ?? []), name])
+    for (const one of before) {
+      dependents.set(one, [...(dependents.get(one) ?? []), name])
+    }
   }
   let freed = 0
   const free = names
@@ -30,13 +32,17 @@ export function topologicalOrder<Name>(
   while (free.length) {
     free.sort((a, b) => priority(b.name) - priority(a.name) || a.since - b.since)
     const next = free.shift()
-    if (next === undefined) break
+    if (next === undefined) {
+      break
+    }
     sorted.push(next.name)
     placed.add(next.name)
     for (const dependent of dependents.get(next.name) ?? []) {
       const count = (remainingDependencyCounts.get(dependent) ?? 0) - 1
       remainingDependencyCounts.set(dependent, count)
-      if (count === 0) free.push({ name: dependent, since: freed++ })
+      if (count === 0) {
+        free.push({ name: dependent, since: freed++ })
+      }
     }
   }
   return [...sorted, ...names.filter((name) => !placed.has(name))]

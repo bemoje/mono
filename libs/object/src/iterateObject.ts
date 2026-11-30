@@ -58,9 +58,7 @@ export function* iterateObject<T extends object = object, V = unknown>(
           root,
           propertyPathArray,
           propertyPath: propertyPathArray
-            .map((s) => {
-              return typeof s === 'string' ? s : `[${s}]`
-            })
+            .map((s) => (typeof s === 'string' ? s : `[${s}]`))
             .join('.')
             .replaceAll('.[', '['),
           isLeaf: false,
@@ -90,9 +88,7 @@ export function* iterateObject<T extends object = object, V = unknown>(
         root,
         propertyPathArray,
         propertyPath: propertyPathArray
-          .map((s) => {
-            return typeof s === 'string' ? s : `[${s}]`
-          })
+          .map((s) => (typeof s === 'string' ? s : `[${s}]`))
           .join('.')
           .replaceAll('.[', '['),
         isLeaf: true,

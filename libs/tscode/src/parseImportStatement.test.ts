@@ -118,9 +118,7 @@ describe(parseImportStatement.name, () => {
 
     it('should correctly identify workspace imports via isWorkspacePath option', () => {
       const result = parseImportStatement("import foo from '@mono/utils'", {
-        isWorkspacePath: (p) => {
-          return p.startsWith('@mono/')
-        },
+        isWorkspacePath: (p) => p.startsWith('@mono/'),
       })
       expect(result.modulePath.type).toBe('workspace')
       expect(result.modulePath.path).toBe('@mono/utils')

@@ -7,7 +7,5 @@ export function forEachIterableEntries<K, V>(
   mapLike: Iterable<[K, V]>,
   callback: (value: V, key: K) => void
 ): void {
-  return forEach(([k, v]: [K, V]) => {
-    return callback(v, k)
-  }, mapLike)
+  return forEach(([k, v]: [K, V]) => callback(v, k), mapLike)
 }

@@ -9,12 +9,8 @@ export function countUniques<V>(input: Iterable<V>) {
   return new ExtMap<V, number>(
     reduce(
       new MultiSet<V>(), //
-      (acc, imp) => {
-        return acc.add(imp)
-      },
+      (acc, imp) => acc.add(imp),
       input
     ).multiplicities()
-  ).sortByValues((a, b) => {
-    return b - a
-  })
+  ).sortByValues((a, b) => b - a)
 }

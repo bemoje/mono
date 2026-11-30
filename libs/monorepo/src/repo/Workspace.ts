@@ -102,26 +102,10 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
    */
   get importedDependenciesRecursive(): { internal: string[]; external: string[] } {
     const repo = this.parent
-    const wsNames = new Set(
-      repo.workspaces.map((w) => {
-        return w.name
-      })
-    )
-    const allDeps = recurse(
-      this.tsFiles.filter((f) => {
-        return f.isSourceFile
-      })
-    )
-    const internal = [...allDeps]
-      .filter((d) => {
-        return wsNames.has(d)
-      })
-      .sort()
-    const external = [...allDeps]
-      .filter((d) => {
-        return !wsNames.has(d)
-      })
-      .sort()
+    const wsNames = new Set(repo.workspaces.map((w) => w.name))
+    const allDeps = recurse(this.tsFiles.filter((f) => f.isSourceFile))
+    const internal = [...allDeps].filter((d) => wsNames.has(d)).sort()
+    const external = [...allDeps].filter((d) => !wsNames.has(d)).sort()
 
     /** Collect all deps reachable from a set of files, recursing into local workspace files. */
     function recurse(
@@ -140,20 +124,14 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
           allDeps.add(dep)
 
           // If the dep is an internal workspace, recurse into its source files
-          const depWs = repo.workspaces.find((w) => {
-            return w.name === dep
-          })
+          const depWs = repo.workspaces.find((w) => w.name === dep)
           if (depWs) {
             recurse(
-              depWs.tsFiles.filter((f) => {
-                return f.isSourceFile
-              }),
+              depWs.tsFiles.filter((f) => f.isSourceFile),
               allDeps,
               visited,
               depth + 1
-            ).forEach((d) => {
-              return allDeps.add(d)
-            })
+            ).forEach((d) => allDeps.add(d))
           }
         }
       }
@@ -186,12 +164,8 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
         return true
       },
     })
-      .filter(([fspath]) => {
-        return hasParentDirname(fspath, 'src') && !hasExtnamePrefix(fspath)
-      })
-      .map(([fspath]) => {
-        return new TsFile(this, fspath)
-      })
+      .filter(([fspath]) => hasParentDirname(fspath, 'src') && !hasExtnamePrefix(fspath))
+      .map(([fspath]) => new TsFile(this, fspath))
   }
 
   /**
@@ -215,12 +189,10 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
         return true
       },
     })
-      .filter(([fspath]) => {
-        return hasParentDirname(fspath, 'src') && !hasExtnamePrefix(fspath, SemanticExtnamePrefix.test)
-      })
-      .map(([fspath]) => {
-        return new TestFile(this, fspath)
-      })
+      .filter(
+        ([fspath]) => hasParentDirname(fspath, 'src') && !hasExtnamePrefix(fspath, SemanticExtnamePrefix.test)
+      )
+      .map(([fspath]) => new TestFile(this, fspath))
   }
 
   get files(): (TsFile | TestFile)[] {
@@ -232,11 +204,7 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
    */
   @lazyProp(1000)
   get importedDependenciesByFile(): Map<string, string[]> {
-    return new Map(
-      this.tsFiles.map((file) => {
-        return [path.relative(process.cwd(), file.path), file.dependencies]
-      })
-    )
+    return new Map(this.tsFiles.map((file) => [path.relative(process.cwd(), file.path), file.dependencies]))
   }
 
   /**
@@ -244,11 +212,7 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
    */
   @lazyProp(1000)
   get importedTestDependenciesByFile(): Map<string, string[]> {
-    return new Map(
-      this.testFiles.map((file) => {
-        return [path.relative(process.cwd(), file.path), file.dependencies]
-      })
-    )
+    return new Map(this.testFiles.map((file) => [path.relative(process.cwd(), file.path), file.dependencies]))
   }
 
   /**
@@ -270,12 +234,8 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
    */
   get missingDependencies(): string[] {
     return difference(this.importedDependencies, this.installedDependencies)
-      .filter((dep) => {
-        return !this.parent.packageJson.dependencies?.[dep]
-      })
-      .filter((dep) => {
-        return !this.parent.tsconfigBasePaths?.[dep]
-      })
+      .filter((dep) => !this.parent.packageJson.dependencies?.[dep])
+      .filter((dep) => !this.parent.tsconfigBasePaths?.[dep])
   }
 
   /**
@@ -286,15 +246,9 @@ export class Workspace<P extends MonoRepo = MonoRepo> extends AbstractBase<P> {
       this.importedTestDependencies,
       union(this.installedDependencies, this.installedDevDependencies)
     )
-      .filter((dep) => {
-        return !this.parent.packageJson.devDependencies?.[dep]
-      })
-      .filter((dep) => {
-        return !this.parent.packageJson.dependencies?.[dep]
-      })
-      .filter((dep) => {
-        return !this.parent.tsconfigBasePaths?.[dep]
-      })
+      .filter((dep) => !this.parent.packageJson.devDependencies?.[dep])
+      .filter((dep) => !this.parent.packageJson.dependencies?.[dep])
+      .filter((dep) => !this.parent.tsconfigBasePaths?.[dep])
   }
 
   /**

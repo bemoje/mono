@@ -13,9 +13,7 @@ export function importStatementGetKeywords(line: string) {
     line
       .match(/^import +(type +)?/)?.[1]
       ?.split(/ +/g)
-      .map((s) => {
-        return s.trim()
-      })
+      .map((s) => s.trim())
       .filter(Boolean) || []
   )
 }

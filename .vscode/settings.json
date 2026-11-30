@@ -30,9 +30,8 @@
 
     // "**/LICENSE": true
   },
+  "editor.formatOnSave": true,
   "workbench.settings.showAISearchToggle": true,
-  "typescript.tsdk": "node_modules/typescript/lib",
-  "typescript.enablePromptUseWorkspaceTsdk": true,
   "prettier.prettierPath": ".yarn/sdks/prettier/index.cjs",
   "eslint.nodePath": ".yarn/sdks",
   "types-autoinstaller.useYarn": true,

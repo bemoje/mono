@@ -6,9 +6,7 @@ export async function linesOfCodeAction(_opts: unknown, { logger: log }: { logge
   const counts = await getLinesOfCode()
   log.info(
     `\n${formatTableForTerminal(
-      Object.entries(counts).map(([k, v]) => {
-        return [k, String(v.files), String(v.lines)]
-      }),
+      Object.entries(counts).map(([k, v]) => [k, String(v.files), String(v.lines)]),
       ['file type', 'files', 'lines of code']
     )}`
   )

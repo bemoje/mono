@@ -39,12 +39,7 @@ export default defineConfig({
   },
   plugins: [
     tsconfigPaths({
-      projects: [
-        'tsconfig.json',
-        ...globSync('{apps,libs,packages}/*/tsconfig.json').map((dp) => {
-          return `./${dp}`
-        }),
-      ],
+      projects: ['tsconfig.json', ...globSync('{apps,libs,packages}/*/tsconfig.json').map((dp) => `./${dp}`)],
     }),
   ],
 })

@@ -15,7 +15,9 @@ export async function publishSummary(
     () => true,
     () => false
   )
-  if (refuse) throw new Error(`the summary of ${topic} is refused while in/refuse-summary exists`)
+  if (refuse) {
+    throw new Error(`the summary of ${topic} is refused while in/refuse-summary exists`)
+  }
   const count = (await fs.readFile(path.join(options.dir, 'out', `count-${topic}.txt`), 'utf8')).trim()
   const line = `${topic}: ${count} words${extra.length ? ` (${extra.join(', ')})` : ''}`
   const summary = options.loud ? line.toUpperCase() : line

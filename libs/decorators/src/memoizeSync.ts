@@ -39,9 +39,7 @@ export function memoizeSync(arg: (number | string) | MemoizeSyncOptions = {}) {
     } else {
       const wmap = new WeakMap()
       descriptor.value = function (...args: any[]) {
-        const memoized = mapGetOrDefault(wmap, this, () => {
-          return memoizee(orig, options)
-        })
+        const memoized = mapGetOrDefault(wmap, this, () => memoizee(orig, options))
         return memoized.apply(this, args)
       }
     }

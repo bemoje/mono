@@ -9,7 +9,9 @@ const stopController = new AbortController()
 let interruptCount = 0
 process.on('SIGINT', () => {
   interruptCount++
-  if (interruptCount > 1) process.exit(130)
+  if (interruptCount > 1) {
+    process.exit(130)
+  }
   process.stderr.write(
     '\nstopping: what runs is stopped as it allows (listensToStopSignal, isSafeToKill), what waits is not run (Ctrl+C again ends at once)\n'
   )

@@ -1,34 +1,45 @@
-/** What a run says while it goes and at its end (design 9.3): a line per invocation that ended, and the summary. */
-import { formatDuration } from './duration'
-import type { InvocationOutcome, RunReport } from './execute'
+import type { InvocationOutcome } from './execute'
+import type { RunReport } from './execute'
 import type { TaskInvocation } from './plan'
 import type { TaskReport } from './queue'
+/** What a run says while it goes and at its end (design 9.3): a line per invocation that ended, and the summary. */
+import { formatDuration } from './duration'
 
 /** What was thrown, in one line. */
 export function describeThrown(thrown: unknown): string {
-  if (thrown instanceof Error) return `${thrown.name}: ${thrown.message}`
-  if (typeof thrown === 'object' && thrown !== null && 'message' in thrown && typeof thrown.message === 'string')
+  if (thrown instanceof Error) {
+    return `${thrown.name}: ${thrown.message}`
+  }
+  if (typeof thrown === 'object' && thrown !== null && 'message' in thrown && typeof thrown.message === 'string') {
     return thrown.message
+  }
   return String(thrown)
 }
 
 /** The line said when an invocation starts or ends, or undefined for a change not worth a line. */
 export function formatProgressLine(invocation: TaskInvocation, report: Readonly<TaskReport>): string | undefined {
   switch (report.state) {
-    case 'running':
+    case 'running': {
       return `> ${invocation.displayName}${report.reason ? ` (${report.reason})` : ''}`
-    case 'passed':
+    }
+    case 'passed': {
       return `  ${invocation.displayName}: passed${report.durationMs === undefined ? '' : ` (${formatDuration(report.durationMs)})`}`
-    case 'failed':
+    }
+    case 'failed': {
       return `  ${invocation.displayName}: failed: ${describeThrown(report.thrownError)}`
-    case 'skipped':
+    }
+    case 'skipped': {
       return `  ${invocation.displayName}: skipped: ${report.reason ?? ''}`
-    case 'stopped':
+    }
+    case 'stopped': {
       return `  ${invocation.displayName}: stopped${report.reason ? `: ${report.reason}` : ''}`
-    case 'waiting':
+    }
+    case 'waiting': {
       return report.rerunCount ? `  ${invocation.displayName}: invalidated: ${report.reason ?? ''}` : undefined
-    default:
+    }
+    default: {
       return undefined
+    }
   }
 }
 

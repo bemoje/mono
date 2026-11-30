@@ -51,9 +51,7 @@ describe(TsCode.name, () => {
     it('should return sorted dependencies from imports with dependencies', () => {
       const code = "import { foo } from 'zlib'\nimport bar from 'alpha-lib'"
       const tsCode = createTsCode(code)
-      expect(() => {
-        return tsCode.dependencies
-      }).toThrow()
+      expect(() => tsCode.dependencies).toThrow()
     })
   })
 

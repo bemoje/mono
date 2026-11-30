@@ -32,11 +32,7 @@ Profiler.class(Workspace)
 Profiler.class(MonoRepo)
 
 // console.log(
-Object.fromEntries(
-  new MonoRepo().workspaces.map((ws) => {
-    return [ws.name, ws.importedDependenciesRecursive]
-  })
-)
+Object.fromEntries(new MonoRepo().workspaces.map((ws) => [ws.name, ws.importedDependenciesRecursive]))
 // )
 
 // ParentRelationTypes.printAllStats()

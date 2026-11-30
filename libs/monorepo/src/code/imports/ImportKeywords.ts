@@ -13,12 +13,8 @@ export class ImportKeywords<P extends ImportStatement = ImportStatement> extends
   get keywords() {
     return this.code
       .split(/\s+/)
-      .map((s) => {
-        return s.trim()
-      })
-      .filter((s) => {
-        return !!s
-      })
+      .map((s) => s.trim())
+      .filter((s) => !!s)
   }
 
   has(kw: string) {

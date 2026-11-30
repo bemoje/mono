@@ -6,18 +6,10 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock dependencies
-vi.mock('fs-extra', () => {
-  return { default: { exists: vi.fn(), stat: vi.fn() }, exists: vi.fn(), stat: vi.fn() }
-})
-vi.mock('child_process', () => {
-  return { spawn: vi.fn() }
-})
-vi.mock('util', () => {
-  return { default: { promisify: vi.fn() } }
-})
-vi.mock('./isWindows', () => {
-  return { isWindows: vi.fn() }
-})
+vi.mock('fs-extra', () => ({ default: { exists: vi.fn(), stat: vi.fn() }, exists: vi.fn(), stat: vi.fn() }))
+vi.mock('child_process', () => ({ spawn: vi.fn() }))
+vi.mock('util', () => ({ default: { promisify: vi.fn() } }))
+vi.mock('./isWindows', () => ({ isWindows: vi.fn() }))
 
 describe('winExplorerOpenDirectory', () => {
   let mockFs: any
@@ -50,9 +42,7 @@ describe('winExplorerOpenDirectory', () => {
       mockIsWindows.mockReturnValue(true)
       ;(mockFs.exists as any).mockResolvedValue(true)
       ;(mockFs.stat as any).mockResolvedValue({
-        isFile: () => {
-          return false
-        },
+        isFile: () => false,
       })
       const mockPromisifiedSpawn = vi.fn().mockResolvedValue(undefined)
       mockUtil.promisify.mockReturnValue(mockPromisifiedSpawn)
@@ -67,9 +57,7 @@ describe('winExplorerOpenDirectory', () => {
     mockIsWindows.mockReturnValue(true)
     ;(mockFs.exists as any).mockResolvedValue(true)
     ;(mockFs.stat as any).mockResolvedValue({
-      isFile: () => {
-        return false
-      },
+      isFile: () => false,
     })
     const mockPromisifiedSpawn = vi.fn().mockResolvedValue(undefined)
     mockUtil.promisify.mockReturnValue(mockPromisifiedSpawn)
@@ -83,9 +71,7 @@ describe('winExplorerOpenDirectory', () => {
     mockIsWindows.mockReturnValue(true)
     ;(mockFs.exists as any).mockResolvedValue(true)
     ;(mockFs.stat as any).mockResolvedValue({
-      isFile: () => {
-        return true
-      },
+      isFile: () => true,
     })
     const mockPromisifiedSpawn = vi.fn().mockResolvedValue(undefined)
     mockUtil.promisify.mockReturnValue(mockPromisifiedSpawn)

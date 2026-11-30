@@ -1,5 +1,6 @@
-import type { TSESLint } from '@typescript-eslint/utils'
+import type { PluginForEslint } from './forEslint'
 import { noBlankLineBetweenCommentAndDeclaration } from '../rules/noBlankLineBetweenCommentAndDeclaration'
+import { ruleForEslint } from './forEslint'
 import { splitImports } from '../rules/splitImports'
 
 /**
@@ -7,10 +8,10 @@ import { splitImports } from '../rules/splitImports'
  * ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the
  * entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
  */
-export const bemojePlugin = {
+export const bemojePlugin: PluginForEslint = {
   meta: { name: '@bemoje/eslint' },
   rules: {
-    'no-blank-line-between-comment-and-declaration': noBlankLineBetweenCommentAndDeclaration,
-    'split-imports': splitImports,
+    'no-blank-line-between-comment-and-declaration': ruleForEslint(noBlankLineBetweenCommentAndDeclaration),
+    'split-imports': ruleForEslint(splitImports),
   },
-} satisfies TSESLint.FlatConfig.Plugin
+}

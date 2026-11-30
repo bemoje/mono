@@ -1,6 +1,8 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/listNotes.ts
-import { defineTask, plainParser, whenChanged } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
 import { notesIndex } from '../states/notesIndex'
+import { plainParser } from '../../../../../../tools/tasks'
+import { whenChanged } from '../../../../../../tools/tasks'
 
 export const listNotes = defineTask(import.meta.url, {
   description: 'List the notes of the notes index, when notes were added to it',

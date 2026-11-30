@@ -271,9 +271,7 @@ describe(inheritPrototypeMembers.name, () => {
         }
       }
 
-      expect(() => {
-        return inheritPrototypeMembers(Target, Source)
-      }).not.toThrow()
+      expect(() => inheritPrototypeMembers(Target, Source)).not.toThrow()
 
       const instance = new Target()
       expect(instance.targetMethod()).toBe('target')
@@ -303,9 +301,7 @@ describe(inheritPrototypeMembers.name, () => {
 
       class Target {}
 
-      expect(() => {
-        return inheritPrototypeMembers(Target, Source, [])
-      }).not.toThrow()
+      expect(() => inheritPrototypeMembers(Target, Source, [])).not.toThrow()
 
       const instance = new Target() as any
       expect(instance.sourceMethod()).toBe('source')
@@ -320,9 +316,7 @@ describe(inheritPrototypeMembers.name, () => {
 
       class Target {}
 
-      expect(() => {
-        return inheritPrototypeMembers(Target, Source)
-      }).not.toThrow()
+      expect(() => inheritPrototypeMembers(Target, Source)).not.toThrow()
 
       const instance = new Target() as any
       expect(instance.sourceMethod()).toBe('source')

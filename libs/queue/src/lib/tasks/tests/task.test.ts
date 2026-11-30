@@ -1,18 +1,19 @@
+import type { AnyTask } from '../../../../tools/tasks/task'
+import type { Task } from '../../../../tools/tasks/task'
+import { bindCommandLineArguments } from '../../../../tools/tasks/task'
+import { defineTask } from '../../../../tools/tasks/task'
 /**
  * A task's declaration (tools/tasks/task.ts): what it gives the runner, and the types the compiler infers and checks.
  * The type tests are `expectTypeOf` and `@ts-expect-error` lines: `task check` (tsc) fails when an inferred type widens
  * or a wrong argument compiles; at run time they do nothing.
  */
-import { describe, expect, expectTypeOf, it } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { isTask } from '../../../../tools/tasks/task'
+import { it } from 'vitest'
 import { plainParser } from '../../../../tools/tasks/parser'
-import {
-  bindCommandLineArguments,
-  defineTask,
-  isTask,
-  taskNameOfFile,
-  type AnyTask,
-  type Task,
-} from '../../../../tools/tasks/task'
+import { taskNameOfFile } from '../../../../tools/tasks/task'
 
 const url = (name: string) => `file:///repo/tasks/${name}.ts`
 
@@ -181,7 +182,9 @@ describe('what a task gives the runner', () => {
       outputFiles: (database) => [`schema/${database}.json`],
     })
     const outcome = bindCommandLineArguments(migrateOne, ['tenant', '7'])
-    if (!('typedInvocation' in outcome)) throw new Error('the command-line arguments should have parsed')
+    if (!('typedInvocation' in outcome)) {
+      throw new Error('the command-line arguments should have parsed')
+    }
     expect(outcome.typedInvocation.inputFiles).toEqual(['migrations/tenant/7/*.sql'])
     expect(outcome.typedInvocation.outputFiles).toEqual(['schema/tenant.json'])
     defineTask(url('wrongFiles'), {
@@ -211,7 +214,9 @@ describe('what a task gives the runner', () => {
 
   it('binds its command-line arguments through its parser, and runs its function with them', async () => {
     const outcome = bindCommandLineArguments(deploy, ['1.2', 'eu', 'us', '--region', 'north'])
-    if (!('typedInvocation' in outcome)) throw new Error('the command-line arguments should have parsed')
+    if (!('typedInvocation' in outcome)) {
+      throw new Error('the command-line arguments should have parsed')
+    }
     expect(outcome.taskArguments).toEqual(['1.2', ['eu', 'us'], { force: false, region: 'north' }])
     expect(await outcome.typedInvocation.run()).toEqual({ deployed: ['1.2@eu', '1.2@us'], region: 'north' })
     expect(bindCommandLineArguments(deploy, ['--nope'])).toEqual({

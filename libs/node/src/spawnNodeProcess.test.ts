@@ -9,9 +9,7 @@ import { spawnNodeProcess } from './spawnNodeProcess'
 import { vi } from 'vitest'
 
 // Mock the spawnChildProcess function
-vi.mock('./spawnChildProcess', () => {
-  return { spawnChildProcess: vi.fn() }
-})
+vi.mock('./spawnChildProcess', () => ({ spawnChildProcess: vi.fn() }))
 
 const mockSpawnChildProcess = vi.mocked(spawnChildProcess)
 

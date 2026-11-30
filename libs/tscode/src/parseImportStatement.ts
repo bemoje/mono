@@ -49,36 +49,26 @@ export function parseImportStatement(
         ...specifiers
           .replace(/{[^}]+}/, '')
           .split(',')
-          .map((s) => {
-            return s.trim()
-          })
-          .filter((s) => {
-            return !!s
-          })
-          .map((code) => {
-            return {
-              code: code.trim(),
-              type: code.trim().startsWith('* as ') ? ('namespace' as const) : ('default' as const),
-              name: code.replace('* as ', '').trim(),
-              isType: keywords.hasTypeKeyword || /\btype /.test(code),
-            }
-          })
+          .map((s) => s.trim())
+          .filter((s) => !!s)
+          .map((code) => ({
+            code: code.trim(),
+            type: code.trim().startsWith('* as ') ? ('namespace' as const) : ('default' as const),
+            name: code.replace('* as ', '').trim(),
+            isType: keywords.hasTypeKeyword || /\btype /.test(code),
+          }))
       )
 
       children.push(
         ...(specifiers.match(/{([^}]+)}/)?.[1] || '')
           .split(',')
-          .filter((s) => {
-            return !!s.trim()
-          })
-          .map((code) => {
-            return {
-              code: code.trim(),
-              type: 'named' as const,
-              name: code.replace(/ as \w+\b/, '').trim(),
-              isType: keywords.hasTypeKeyword || /\btype /.test(code),
-            }
-          })
+          .filter((s) => !!s.trim())
+          .map((code) => ({
+            code: code.trim(),
+            type: 'named' as const,
+            name: code.replace(/ as \w+\b/, '').trim(),
+            isType: keywords.hasTypeKeyword || /\btype /.test(code),
+          }))
           .map((o) => {
             if (o.isType && !o.name.startsWith('type ')) {
               o.name = `type ${o.name}`
@@ -117,9 +107,7 @@ export function parseImportStatement(
         : specifiers.children.length === 1 && specifiers.children[0].type === 'namespace'
           ? 'namespace'
           : specifiers.children.length > 0 &&
-              specifiers.children.filter((s) => {
-                return s.type === 'named'
-              }).length === specifiers.children.length
+              specifiers.children.filter((s) => s.type === 'named').length === specifiers.children.length
             ? 'named'
             : 'mixed'
 
@@ -143,15 +131,15 @@ class ImportStatementParser implements ImportStatement {
    * The names that this import statement declares in the global namespace.
    */
   getNames(options?: { unaliasNamedImports?: boolean }) {
-    return this.splitBySpecifier(options).flatMap((ins) => {
-      return ins.specifiers.children
-        .map((s) => {
-          return s.type === 'named' && options?.unaliasNamedImports
+    return this.splitBySpecifier(options).flatMap((ins) =>
+      ins.specifiers.children
+        .map((s) =>
+          s.type === 'named' && options?.unaliasNamedImports
             ? s.code.replaceAll(/ as \w+/g, '')
             : s.code.replaceAll(/[\w*]+ as /g, '')
-        })
+        )
         .filter(Boolean)
-    })
+    )
   }
 
   /**

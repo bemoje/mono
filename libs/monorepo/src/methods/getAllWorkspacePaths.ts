@@ -8,19 +8,9 @@ import upath from 'upath'
 export async function getAllWorkspacePaths(): Promise<string[]> {
   const pkg = await getRootPackageJson()
   return (
-    await Promise.all(
-      pkg.workspaces
-        .filter((ws: string) => {
-          return ws !== '.'
-        })
-        .map((pattern: string) => {
-          return glob(pattern)
-        })
-    )
+    await Promise.all(pkg.workspaces.filter((ws: string) => ws !== '.').map((pattern: string) => glob(pattern)))
   )
     .flat()
 
-    .map((fp) => {
-      return upath.normalizeSafe(fp)
-    })
+    .map((fp) => upath.normalizeSafe(fp))
 }

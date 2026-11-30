@@ -5,7 +5,5 @@ import { getAllWorkspacePackageJsons } from './getAllWorkspacePackageJsons'
  */
 export async function getAllWorkspacePackageNames(): Promise<string[]> {
   const pkgs = await getAllWorkspacePackageJsons()
-  return pkgs.map((p) => {
-    return p.name
-  })
+  return pkgs.map((p) => p.name)
 }

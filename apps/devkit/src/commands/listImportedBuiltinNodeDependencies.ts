@@ -9,18 +9,8 @@ export async function listImportedBuiltinNodeDependencies(_opts: object, { logge
     const deps = Array.from(
       new Set(
         ws.tsFiles
-          .filter((f) => {
-            return f.isSourceFile
-          })
-          .map((f) => {
-            return f.tsCode.imports
-              .filter((i) => {
-                return i.module.isBuiltin
-              })
-              .map((i) => {
-                return i.module.from
-              })
-          })
+          .filter((f) => f.isSourceFile)
+          .map((f) => f.tsCode.imports.filter((i) => i.module.isBuiltin).map((i) => i.module.from))
           .flat(3)
       )
     )

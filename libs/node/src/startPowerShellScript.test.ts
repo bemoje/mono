@@ -8,22 +8,14 @@ import { vi } from 'vitest'
 
 const startPowerShellScriptEmitter = startPowerShellScript.emitterSync
 
-const { mockExec, mockExecAsync } = vi.hoisted(() => {
-  return { mockExec: vi.fn(), mockExecAsync: vi.fn() }
-})
+const { mockExec, mockExecAsync } = vi.hoisted(() => ({ mockExec: vi.fn(), mockExecAsync: vi.fn() }))
 
 // Mock child_process and util
-vi.mock('child_process', async () => {
-  return { exec: mockExec }
-})
+vi.mock('child_process', async () => ({ exec: mockExec }))
 
-vi.mock('util', async () => {
-  return {
-    promisify: vi.fn(() => {
-      return mockExecAsync
-    }),
-  }
-})
+vi.mock('util', async () => ({
+  promisify: vi.fn(() => mockExecAsync),
+}))
 
 describe('startPowerShellScript', () => {
   beforeEach(() => {

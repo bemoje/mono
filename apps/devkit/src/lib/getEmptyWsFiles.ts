@@ -6,12 +6,8 @@ import upath from 'upath'
  */
 export async function getEmptyWsFiles(): Promise<string[]> {
   return (await glob('{libs,apps}/**/*', { withFileTypes: true, stat: true }))
-    .filter((d) => {
-      return d.isFile() && (d as unknown as { size: number }).size === 0
-    })
-    .map((d) => {
-      return upath.relative(process.cwd(), upath.joinSafe(d.parentPath, d.name))
-    })
+    .filter((d) => d.isFile() && (d as unknown as { size: number }).size === 0)
+    .map((d) => upath.relative(process.cwd(), upath.joinSafe(d.parentPath, d.name)))
 }
 
 //

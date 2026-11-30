@@ -51,9 +51,7 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
       return topLevelItems.map((li) => {
         const { mediaLinks, mediaTexts } = extractMedia(li)
         const mediaTextSet = new Set(mediaTexts)
-        const spans = getVisibleSpans(li).filter((text) => {
-          return !mediaTextSet.has(text)
-        })
+        const spans = getVisibleSpans(li).filter((text) => !mediaTextSet.has(text))
 
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
@@ -106,9 +104,7 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
         ? skillsStr
             .replace(/^Skills:\s*/, '')
             .split(' · ')
-            .map((s) => {
-              return s.trim()
-            })
+            .map((s) => s.trim())
             .filter(Boolean)
         : []
 
@@ -127,9 +123,7 @@ export async function scrapeProjects(browser: Browser, options: CliOptions, logg
         const startsWithDesc = allText.length > 0 && !fullText.trimStart().startsWith('-')
         const parts = fullText
           .split(/(?:^|\n)\s*-\s*/)
-          .map((s) => {
-            return s.trim()
-          })
+          .map((s) => s.trim())
           .filter(Boolean)
         description = startsWithDesc ? (parts.shift() ?? '') : ''
         highlights = parts

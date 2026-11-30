@@ -1,3 +1,4 @@
+import { Linter } from 'eslint'
 import { describe } from 'vitest'
 import { eslintPluginBemoje } from './eslintPluginBemoje'
 import { expect } from 'vitest'
@@ -22,5 +23,19 @@ describe(eslintPluginBemoje.name, () => {
     const recommended = plugin.configs.recommended
     const inner = recommended.plugins['eslint-plugin-bemoje']
     expect(inner.meta.name).toBe('eslint-plugin-bemoje')
+  })
+  it('is a plugin that the config type of ESLint takes with no cast, and its recommended config turns the rules on', () => {
+    const plugin = eslintPluginBemoje()
+    const registered: Linter.Config[] = [
+      { plugins: { bemoje: plugin }, rules: { 'bemoje/split-imports': 'error' } },
+    ]
+    expect(new Linter().verify(`import { a, b } from "mod";`, registered, 'file.js').map((m) => m.ruleId)).toEqual(
+      ['bemoje/split-imports']
+    )
+
+    const recommended: Linter.Config[] = [plugin.configs.recommended]
+    expect(
+      new Linter().verify(`import { a, b } from "mod";`, recommended, 'file.js').map((m) => m.ruleId)
+    ).toEqual(['eslint-plugin-bemoje/split-imports'])
   })
 })

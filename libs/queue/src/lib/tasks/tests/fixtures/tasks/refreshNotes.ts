@@ -1,6 +1,7 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/refreshNotes.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
 import { notesIndex } from '../states/notesIndex'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const refreshNotes = defineTask(import.meta.url, {
   description: 'Add notes on a topic to the notes index, which only tasks change',

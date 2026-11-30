@@ -9,15 +9,9 @@ export async function listImportedFilesAction(n = '5000', _opts: unknown, { logg
   const resolved = imports
     .flatMap((i) => {
       const resolvedFileName = resolveModuleImportPath(i.parent.parent.path, i.module.from)?.resolvedFileName
-      return i.split().map(() => {
-        return resolvedFileName
-      })
+      return i.split().map(() => resolvedFileName)
     })
-    .filter((s) => {
-      return !!s
-    }) as string[]
+    .filter((s) => !!s) as string[]
   const res = countUniques(resolved).reverse().entriesArray().slice(0, Number(n))
-  res.forEach(([v, c]) => {
-    return log.info(c, v)
-  })
+  res.forEach(([v, c]) => log.info(c, v))
 }

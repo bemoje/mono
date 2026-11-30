@@ -1,20 +1,22 @@
+import type { State } from '../../../../tools/tasks/defineState'
+import { defineState } from '../../../../tools/tasks/defineState'
+import { defineTask } from '../../../../tools/tasks/task'
 /**
  * A state (tools/tasks/defineState.ts) and what a task says of it: the three kinds, a judgement of a reported change
  * (`whenChanged`), a report (`reportStateChange`, tools/tasks/runningTask.ts) checked by the compiler against the
  * state's type, and the two stop facts as the queue's stop mode (tools/tasks/execute.ts). The type tests are
  * `expectTypeOf` and `@ts-expect-error` lines: `task check` (tsc) fails when a wrong one compiles.
  */
-import { describe, expect, expectTypeOf, it } from 'vitest'
-import {
-  defineState,
-  isState,
-  toStateReadings,
-  whenChanged,
-  type State,
-} from '../../../../tools/tasks/defineState'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { isState } from '../../../../tools/tasks/defineState'
+import { it } from 'vitest'
+import { reportStateChange } from '../../../../tools/tasks/runningTask'
+import { runAsTask } from '../../../../tools/tasks/runningTask'
 import { stopModeOf } from '../../../../tools/tasks/execute'
-import { reportStateChange, runAsTask } from '../../../../tools/tasks/runningTask'
-import { defineTask } from '../../../../tools/tasks/task'
+import { toStateReadings } from '../../../../tools/tasks/defineState'
+import { whenChanged } from '../../../../tools/tasks/defineState'
 
 const usersTable = defineState<{ changedRowCount: number }>('database.users', {
   fingerprint: () => 'seed 2026-11-27',

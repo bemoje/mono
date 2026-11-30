@@ -147,9 +147,7 @@ describe(dethisify.name, () => {
     it('should handle async methods', async () => {
       class AsyncClass {
         async getData(delay: number) {
-          await new Promise((resolve) => {
-            return setTimeout(resolve, delay)
-          })
+          await new Promise((resolve) => setTimeout(resolve, delay))
           return 'data'
         }
       }

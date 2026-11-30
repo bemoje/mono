@@ -16,8 +16,6 @@ export function getWsPaths(importMetaDirname: string) {
   const indexTs = upath.joinSafe(srcDir, 'index.ts')
   const indexCjs = upath.joinSafe(distDir, `${wsDirname}.cjs`)
   const indexMjs = upath.joinSafe(distDir, `${wsDirname}.mjs`)
-  const toRelative = (path: string) => {
-    return upath.relative(repoRootDir, path)
-  }
+  const toRelative = (path: string) => upath.relative(repoRootDir, path)
   return { wsDir, wsDirname, distDir, tsconfig, pkg, srcDir, indexTs, indexCjs, indexMjs, toRelative }
 }

@@ -1,3 +1,24 @@
+import type { ActionReason } from './reasons'
+import type { AnyState } from './defineState'
+import type { AnyTask } from './task'
+import type { Decision } from './queue'
+import { EDGE_KINDS_REQUIRING_PASS } from './plan'
+import type { Edge } from './plan'
+import type { EdgeKind } from './plan'
+import type { ExecuteOptions } from './execute'
+import type { FilesImportedBy } from './filesImportedBy'
+import type { PassedRunEntry } from './runRecord'
+import type { PlanOptions } from './plan'
+import type { PredictedAction } from './plan'
+import type { ReportedStateChange } from './execute'
+import type { RunProgress } from './execute'
+import type { RunRecord } from './runRecord'
+import type { RunReport } from './execute'
+import type { StateChangeLog } from './runRecord'
+import type { StateChangeRecord } from './runRecord'
+import type { StateReading } from './defineState'
+import type { TaskInvocation } from './plan'
+import type { WholeRepositoryFingerprint } from './takeWholeRepositoryFingerprint'
 /**
  * The up-to-date check (design 7): it decides which invocations can be skipped, from the facts each task states of
  * itself. An invocation's input hash is a hash over its task and arguments, every file its task's file imports
@@ -10,28 +31,18 @@
  * only while the run goes.
  */
 import { createHash } from 'node:crypto'
-import fs from 'node:fs'
-import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { AnyState, StateReading } from './defineState'
+import { followRelativeImports } from './filesImportedBy'
+import { formatReason } from './reasons'
+import fs from 'node:fs'
+import { jsonWithSortedKeys } from './plan'
 import { normalizePathForComparison } from './discover'
-import type { ExecuteOptions, ReportedStateChange, RunReport, RunProgress } from './execute'
-import { followRelativeImports, type FilesImportedBy } from './filesImportedBy'
-import type { Edge, EdgeKind, PredictedAction, TaskInvocation, PlanOptions } from './plan'
-import { EDGE_KINDS_REQUIRING_PASS, jsonWithSortedKeys, taskIdentityOf } from './plan'
-import type { Decision } from './queue'
-import { formatReason, type ActionReason } from './reasons'
-import {
-  readRunRecord,
-  withStateChange,
-  writeRunRecord,
-  type PassedRunEntry,
-  type RunRecord,
-  type StateChangeLog,
-  type StateChangeRecord,
-} from './runRecord'
-import { takeWholeRepositoryFingerprint, type WholeRepositoryFingerprint } from './takeWholeRepositoryFingerprint'
-import type { AnyTask } from './task'
+import path from 'node:path'
+import { readRunRecord } from './runRecord'
+import { takeWholeRepositoryFingerprint } from './takeWholeRepositoryFingerprint'
+import { taskIdentityOf } from './plan'
+import { withStateChange } from './runRecord'
+import { writeRunRecord } from './runRecord'
 
 /**
  * The up-to-date check of one run: what it adds to the plan (predictions and edges), to the run (a decision at each
@@ -101,7 +112,7 @@ const pathForRunRecord = (rootFolder: string, file: string) => {
   const relativePath = path.relative(rootFolder, file)
   return relativePath.startsWith('..') || path.isAbsolute(relativePath)
     ? normalizePathForComparison(file)
-    : relativePath.replace(/\\/g, '/')
+    : relativePath.replaceAll('\\', '/')
 }
 const hasGlob = (pattern: string) => /[*?[\]{}]/.test(pattern)
 
@@ -118,8 +129,9 @@ function filesMatching(rootFolder: string, patterns: readonly string[]): string[
     }
     for (const match of fs.globSync(pattern, { cwd: rootFolder })) {
       const fullPath = path.resolve(rootFolder, match)
-      if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile())
+      if (fs.statSync(fullPath, { throwIfNoEntry: false })?.isFile()) {
         files.add(pathForRunRecord(rootFolder, fullPath))
+      }
     }
   }
   return [...files].sort()
@@ -141,15 +153,21 @@ const readingsOfKind = (task: AnyTask, kind: AnyState['kind']): StateReading[] =
 /** The first state of a task that cannot be checked, as the reason it then always runs. */
 function describeStateThatCannotBeChecked(task: AnyTask): ActionReason | undefined {
   const read = task.readsState.find((reading) => reading.state.kind === 'cannotBeChecked')
-  if (read) return { kind: 'stateCannotBeChecked', stateName: read.state.name, access: 'reads' }
+  if (read) {
+    return { kind: 'stateCannotBeChecked', stateName: read.state.name, access: 'reads' }
+  }
   const changed = task.changesState.find((state) => state.kind === 'cannotBeChecked')
-  if (changed) return { kind: 'stateCannotBeChecked', stateName: changed.name, access: 'changes' }
+  if (changed) {
+    return { kind: 'stateCannotBeChecked', stateName: changed.name, access: 'changes' }
+  }
   return undefined
 }
 
 /** A state's fingerprint now; what it throws becomes the failure of the invocation whose turn it is, naming the state. */
 async function takeFingerprintOf(state: AnyState): Promise<string> {
-  if (!state.takeFingerprint) return FINGERPRINT_NOT_TAKEN
+  if (!state.takeFingerprint) {
+    return FINGERPRINT_NOT_TAKEN
+  }
   try {
     return await state.takeFingerprint()
   } catch (error) {
@@ -163,8 +181,11 @@ async function takeFingerprintOf(state: AnyState): Promise<string> {
 /** The fingerprints now of the given states with a fingerprint, by name. */
 async function takeFingerprints(states: readonly AnyState[]): Promise<Record<string, string>> {
   const fingerprints: Record<string, string> = {}
-  for (const state of states)
-    if (state.kind === 'withFingerprint') fingerprints[state.name] = await takeFingerprintOf(state)
+  for (const state of states) {
+    if (state.kind === 'withFingerprint') {
+      fingerprints[state.name] = await takeFingerprintOf(state)
+    }
+  }
   return fingerprints
 }
 
@@ -226,8 +247,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
   const recordedReadStateFingerprints = (invocation: TaskInvocation): Record<string, string> => {
     const entry = runRecord.passedInvocations[invocation.invocationId]
     const fingerprints: Record<string, string> = {}
-    for (const { state } of readingsOfKind(invocation.task, 'withFingerprint'))
+    for (const { state } of readingsOfKind(invocation.task, 'withFingerprint')) {
       fingerprints[state.name] = entry?.readStateFingerprints[state.name] ?? FINGERPRINT_NOT_TAKEN
+    }
     return fingerprints
   }
 
@@ -242,7 +264,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
     visited: ReadonlySet<string> = new Set()
   ): ComputedInputHash => {
     const inputFileHashes: Record<string, string> = {}
-    for (const file of inputFilesOf(invocation)) inputFileHashes[file] = hashFile(path.resolve(rootFolder, file))
+    for (const file of inputFilesOf(invocation)) {
+      inputFileHashes[file] = hashFile(path.resolve(rootFolder, file))
+    }
     const dependencyInputHashes = dependenciesOf(invocation)
       .filter((dependency) => !visited.has(dependency.invocationId))
       .map(
@@ -295,12 +319,17 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
     )
     const hasRewrittenRepository =
       invocation.task.readsWholeRepository && invocation.typedInvocation.outputFiles.length > 0
-    if (!rewritten.length && !ownStates.length && !hasRewrittenRepository) return atTurn
+    if (!rewritten.length && !ownStates.length && !hasRewrittenRepository) {
+      return atTurn
+    }
     const inputFileHashes = { ...atTurn.inputFileHashes }
-    for (const file of rewritten) inputFileHashes[file] = outputFileHashes[file] ?? MISSING_FILE_HASH
+    for (const file of rewritten) {
+      inputFileHashes[file] = outputFileHashes[file] ?? MISSING_FILE_HASH
+    }
     const readStateFingerprints = { ...atTurn.readStateFingerprints }
-    for (const name of ownStates)
+    for (const name of ownStates) {
       readStateFingerprints[name] = changedStateFingerprints[name] ?? FINGERPRINT_NOT_TAKEN
+    }
     const repository = hasRewrittenRepository ? takeRepositoryFingerprint() : undefined
     const parts = {
       inputFileHashes,
@@ -322,17 +351,22 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
       .filter((file) => entry.inputFileHashes[file] !== inputFileHashes[file])
       .sort()
     const firstChangedFile = changedFiles[0]
-    if (firstChangedFile !== undefined)
+    if (firstChangedFile !== undefined) {
       return {
         kind: 'inputFileChanged',
         filePath: firstChangedFile,
         otherChangedFileCount: changedFiles.length - 1,
       }
+    }
     const changedState = Object.keys(computed.readStateFingerprints)
       .sort()
       .find((name) => entry.readStateFingerprints[name] !== computed.readStateFingerprints[name])
-    if (changedState !== undefined) return { kind: 'stateChanged', stateName: changedState }
-    if (computed.wholeRepositoryFingerprint !== undefined) return { kind: 'repositoryChanged' }
+    if (changedState !== undefined) {
+      return { kind: 'stateChanged', stateName: changedState }
+    }
+    if (computed.wholeRepositoryFingerprint !== undefined) {
+      return { kind: 'repositoryChanged' }
+    }
     return { kind: 'dependencyChanged' }
   }
 
@@ -367,22 +401,28 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
     for (const reading of readingsOfKind(invocation.task, 'changedOnlyByTasks')) {
       const { name } = reading.state
       const log = runRecord.stateChangeLogs[name]
-      if (!log) continue
+      if (!log) {
+        continue
+      }
       const oldestKept = log.changes[0]
-      if (log.hasDroppedOlderChanges && (oldestKept === undefined || oldestKept.changedAtMs > entry.passedAtMs))
+      if (log.hasDroppedOlderChanges && (oldestKept === undefined || oldestKept.changedAtMs > entry.passedAtMs)) {
         return { relevantChange: { kind: 'stateChangedMoreThanRecorded', stateName: name }, hasIrrelevantChanges }
+      }
       const isRelevant = (change: StateChangeRecord) =>
         change.reportedChanges.length === 0 ||
         reading.isReportedChangeRelevant === undefined ||
         change.reportedChanges.some((reported) => reading.isReportedChangeRelevant?.(reported) ?? true)
       const changesSince = log.changes.filter((change) => change.changedAtMs > entry.passedAtMs)
       const relevant = changesSince.find(isRelevant)
-      if (relevant)
+      if (relevant) {
         return {
           relevantChange: { kind: 'stateChanged', stateName: name, changedBy: relevant.changedBy },
           hasIrrelevantChanges,
         }
-      if (changesSince.length) hasIrrelevantChanges = true
+      }
+      if (changesSince.length) {
+        hasIrrelevantChanges = true
+      }
     }
     return { relevantChange: undefined, hasIrrelevantChanges }
   }
@@ -397,31 +437,44 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
     computed: ComputedInputHash,
     changedStateFingerprintsAtTurn?: Readonly<Record<string, string>>
   ): PredictedAction => {
-    if (flags.ignoreRunRecord) return { action: 'run', reason: { kind: 'forced' } }
+    if (flags.ignoreRunRecord) {
+      return { action: 'run', reason: { kind: 'forced' } }
+    }
     const { task } = invocation
     const stateThatCannotBeChecked = describeStateThatCannotBeChecked(task)
-    if (stateThatCannotBeChecked) return { action: 'run', reason: stateThatCannotBeChecked }
+    if (stateThatCannotBeChecked) {
+      return { action: 'run', reason: stateThatCannotBeChecked }
+    }
     if (task.readsWholeRepository) {
       const repository = wholeRepositoryNow()
-      if ('whyUnavailable' in repository)
+      if ('whyUnavailable' in repository) {
         return {
           action: 'run',
           reason: { kind: 'repositoryCannotBeChecked', whyUnavailable: repository.whyUnavailable },
         }
+      }
     }
     const entry = runRecord.passedInvocations[invocation.invocationId]
-    if (!entry) return { action: 'run', reason: { kind: 'neverPassed' } }
-    if (entry.inputHash !== computed.inputHash)
+    if (!entry) {
+      return { action: 'run', reason: { kind: 'neverPassed' } }
+    }
+    if (entry.inputHash !== computed.inputHash) {
       return { action: 'run', reason: describeInputHashChange(entry, computed) }
+    }
     const changedOutputFile = findChangedOutputFile(entry)
-    if (changedOutputFile)
+    if (changedOutputFile) {
       return { action: 'run', reason: { kind: 'outputFileChanged', filePath: changedOutputFile } }
+    }
     if (changedStateFingerprintsAtTurn) {
       const stateNotAsLeft = findStateNotAsLeft(entry, changedStateFingerprintsAtTurn)
-      if (stateNotAsLeft) return { action: 'run', reason: { kind: 'stateChanged', stateName: stateNotAsLeft } }
+      if (stateNotAsLeft) {
+        return { action: 'run', reason: { kind: 'stateChanged', stateName: stateNotAsLeft } }
+      }
     }
     const { relevantChange, hasIrrelevantChanges } = findRelevantStateChange(invocation, entry)
-    if (relevantChange) return { action: 'run', reason: relevantChange }
+    if (relevantChange) {
+      return { action: 'run', reason: relevantChange }
+    }
     const unchanged: ActionReason = {
       kind: 'unchanged',
       passedAtMs: entry.passedAtMs,
@@ -433,12 +486,13 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
         ...readingsOfKind(task, 'withFingerprint').map((reading) => reading.state),
         ...task.changesState.filter((state) => state.kind === 'withFingerprint'),
       ].map((state) => state.name)
-      if (statesToLookAt.length)
+      if (statesToLookAt.length) {
         return {
           action: 'maybe',
           reason: unchanged,
           decidedAtTurnBecause: { kind: 'fingerprintsTakenAtTurn', stateNames: [...new Set(statesToLookAt)] },
         }
+      }
     }
     return { action: 'skipped', reason: unchanged }
   }
@@ -466,7 +520,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
     for (const file of filesMatching(rootFolder, invocation.typedInvocation.outputFiles)) {
       const fullPath = path.resolve(rootFolder, file)
       const stat = fs.statSync(fullPath, { throwIfNoEntry: false })
-      if (stat && stat.mtimeMs >= startedAtMs - 5) outputFileHashes[file] = hashFile(fullPath)
+      if (stat && stat.mtimeMs >= startedAtMs - 5) {
+        outputFileHashes[file] = hashFile(fullPath)
+      }
     }
     return outputFileHashes
   }
@@ -477,13 +533,19 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
    */
   const invalidateLateReaders = (writer: TaskInvocation, run: RunProgress) => {
     for (const reader of run.passedInvocations()) {
-      if (reader.invocationId === writer.invocationId || run.isOrderedBefore(writer, reader)) continue
+      if (reader.invocationId === writer.invocationId || run.isOrderedBefore(writer, reader)) {
+        continue
+      }
       const readerAtTurn = inputHashesAtTurn.get(reader.invocationId)
-      if (!readerAtTurn) continue
+      if (!readerAtTurn) {
+        continue
+      }
       const changedFile = Object.entries(readerAtTurn.inputFileHashes).find(
         ([file, hash]) => hashFile(path.resolve(rootFolder, file)) !== hash
       )
-      if (!changedFile) continue
+      if (!changedFile) {
+        continue
+      }
       const [file] = changedFile
       lateReaderNotes.push(
         `${writer.displayName} wrote ${file}, which ${reader.displayName} reads, and nothing ordered them: declare it in the outputFiles of ${writer.task.name} and the inputFiles of ${reader.task.name}; ${reader.displayName} was invalidated and runs again`
@@ -512,16 +574,19 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
    */
   const recordChangeStarted = (invocation: TaskInvocation) => {
     const states = statesChangedOnlyByTasksOf(invocation)
-    if (!states.length) return
+    if (!states.length) {
+      return
+    }
     const startedAtMs = currentTimeMs()
     changeStartedAtMsById.set(invocation.invocationId, startedAtMs)
     const stateChangeLogs = { ...runRecord.stateChangeLogs }
-    for (const state of states)
+    for (const state of states) {
       stateChangeLogs[state.name] = withStateChange(stateChangeLogs[state.name], {
         changedAtMs: startedAtMs,
         changedBy: invocation.displayName,
         reportedChanges: [],
       })
+    }
     const passedInvocations = { ...runRecord.passedInvocations }
     delete passedInvocations[invocation.invocationId]
     runRecord = { passedInvocations, stateChangeLogs }
@@ -534,7 +599,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
     invocation: TaskInvocation
   ): StateChangeLog | undefined => {
     const startedAtMs = changeStartedAtMsById.get(invocation.invocationId)
-    if (!log || startedAtMs === undefined) return log
+    if (!log || startedAtMs === undefined) {
+      return log
+    }
     return {
       ...log,
       changes: log.changes.filter(
@@ -588,16 +655,26 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
   const findWholeRepositoryEdges = (invocations: readonly TaskInvocation[], declared: readonly Edge[]): Edge[] => {
     const edges: Edge[] = []
     for (const reader of invocations) {
-      if (!reader.task.readsWholeRepository) continue
+      if (!reader.task.readsWholeRepository) {
+        continue
+      }
       for (const writer of invocations) {
-        if (writer.task === reader.task || !writer.typedInvocation.outputFiles.length) continue
+        if (writer.task === reader.task || !writer.typedInvocation.outputFiles.length) {
+          continue
+        }
         // Two tasks that both read the whole repository and write files (two fixers) are not ordered by it: each
         // would have to come first. A fixer still comes before a check over everything that writes nothing
-        if (writer.task.readsWholeRepository && reader.typedInvocation.outputFiles.length) continue
-        if (isBeforeThroughDeclaredEdges(declared, writer.invocationId, reader.invocationId)) continue
+        if (writer.task.readsWholeRepository && reader.typedInvocation.outputFiles.length) {
+          continue
+        }
+        if (isBeforeThroughDeclaredEdges(declared, writer.invocationId, reader.invocationId)) {
+          continue
+        }
         // Declared to come after the reader (a build that needs the lint to have passed): the declaration stands, and
         // what the writer changes is in the reader's fingerprint at its next run
-        if (isBeforeThroughDeclaredEdges(declared, reader.invocationId, writer.invocationId)) continue
+        if (isBeforeThroughDeclaredEdges(declared, reader.invocationId, writer.invocationId)) {
+          continue
+        }
         edges.push({
           firstInvocationId: writer.invocationId,
           thenInvocationId: reader.invocationId,
@@ -622,19 +699,26 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
         const impliedEdgeNotes: string[] = []
         for (const writer of invocations) {
           const writtenFiles = writer.typedInvocation.outputFiles
-          if (!writtenFiles.length) continue
+          if (!writtenFiles.length) {
+            continue
+          }
           for (const reader of invocations) {
-            if (reader.task === writer.task || taskIdentityOf(reader.task) === taskIdentityOf(writer.task))
+            if (reader.task === writer.task || taskIdentityOf(reader.task) === taskIdentityOf(writer.task)) {
               continue
+            }
             const reads = [...reader.typedInvocation.inputFiles, ...inputFilesOf(reader)]
             const matchingPatterns = writtenFiles.flatMap((written) =>
               reads.filter((read) => mayNameSameFile(written, read)).map((read) => [written, read])
             )
             const firstMatch = matchingPatterns[0]
-            if (!firstMatch) continue
+            if (!firstMatch) {
+              continue
+            }
             // Ordered already by what the tasks declare, directly or through other invocations: no edge, no note. A
             // note is for an order the runner had to add because nobody declared it
-            if (isBeforeThroughDeclaredEdges(declared, writer.invocationId, reader.invocationId)) continue
+            if (isBeforeThroughDeclaredEdges(declared, writer.invocationId, reader.invocationId)) {
+              continue
+            }
             const explanation =
               firstMatch[0] === firstMatch[1] ? firstMatch[0] : `${firstMatch[0]}, read as ${firstMatch[1]}`
             edges.push({
@@ -646,10 +730,11 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
             })
             // Ordered already by a hook, which does not wait for a pass: the edge makes the reader wait for the writer
             // to pass and the plan say maybe, but the runner put nothing in an order nobody declared
-            if (!isBeforeThroughDeclaredEdges(declared, writer.invocationId, reader.invocationId, () => true))
+            if (!isBeforeThroughDeclaredEdges(declared, writer.invocationId, reader.invocationId, () => true)) {
               impliedEdgeNotes.push(
                 `${reader.displayName} reads what ${writer.displayName} writes (${explanation}): the runner put it after it`
               )
+            }
           }
         }
         edges.push(...findWholeRepositoryEdges(invocations, [...declared, ...edges]))
@@ -657,11 +742,13 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
       },
       predictAction: (invocation, plannedBefore) => {
         const predicted = predictFromRunRecord(invocation, computeInputHash(invocation))
-        if (predicted.action !== 'skipped') return predicted
+        if (predicted.action !== 'skipped') {
+          return predicted
+        }
         const runsFirst = dependenciesOf(invocation).find(
           (dependency) => plannedBefore.get(dependency.invocationId)?.action !== 'skipped'
         )
-        if (runsFirst)
+        if (runsFirst) {
           return {
             action: 'maybe',
             reason: predicted.reason,
@@ -671,6 +758,7 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
               edgeKind: 'dependsOn',
             },
           }
+        }
         return predicted
       },
     },
@@ -687,7 +775,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
         const predicted = predictFromRunRecord(invocation, computed, changedStateFingerprints)
         // The queue keeps a reason as text: it is given the short text the plan prints
         const reasonText = formatReason(predicted.reason, predicted.decidedAtTurnBecause)
-        if (predicted.action === 'skipped') return { skipReason: reasonText }
+        if (predicted.action === 'skipped') {
+          return { skipReason: reasonText }
+        }
         recordChangeStarted(invocation)
         return { shouldRun: true, runReason: reasonText }
       },
@@ -702,7 +792,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
           )
         // Taken after its pass: the fingerprints it leaves the states it changed with
         const changedStateFingerprints = await takeFingerprints(task.changesState)
-        if (invocation.typedInvocation.outputFiles.length) wholeRepository = undefined
+        if (invocation.typedInvocation.outputFiles.length) {
+          wholeRepository = undefined
+        }
         const computed = withOwnChanges(invocation, atTurn, outputFileHashes, changedStateFingerprints)
         // Its own changes are no change by another task for invalidateLateReaders, nor for those that depend on it
         inputHashesAtTurn.set(invocation.invocationId, computed)
@@ -717,7 +809,9 @@ export function checkUpToDateWithRunRecord(flags: UpToDateFlags, options: UpToDa
           startedAtMsById.set(invocation.invocationId, Date.now())
         }
         dropFromRunRecord(invocations.map((invocation) => invocation.invocationId))
-        for (const invocation of invocations) recordChangeStarted(invocation)
+        for (const invocation of invocations) {
+          recordChangeStarted(invocation)
+        }
       },
     },
     checkAfterRun: () => lateReaderNotes.splice(0),
@@ -739,8 +833,12 @@ function isBeforeThroughDeclaredEdges(
   const visited = new Set(toVisit)
   for (let next = toVisit.pop(); next !== undefined; next = toVisit.pop()) {
     for (const edge of edges) {
-      if (edge.thenInvocationId !== next || !isCounted(edge.edgeKind)) continue
-      if (edge.firstInvocationId === earlierInvocationId) return true
+      if (edge.thenInvocationId !== next || !isCounted(edge.edgeKind)) {
+        continue
+      }
+      if (edge.firstInvocationId === earlierInvocationId) {
+        return true
+      }
       if (!visited.has(edge.firstInvocationId)) {
         visited.add(edge.firstInvocationId)
         toVisit.push(edge.firstInvocationId)

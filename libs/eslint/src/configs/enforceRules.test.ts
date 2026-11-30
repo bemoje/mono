@@ -5,8 +5,11 @@ import { enforceSplitImports } from './enforceSplitImports'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-/** The config entries as ESLint's own types name them: the rules are typed by typescript-eslint, which ESLint's types do not know. */
-const asConfig = (...entries: unknown[]) => entries as Linter.Config[]
+/**
+ * ESLint's own config type takes the entries as they are, with no cast: the type checker holds this line to it
+ * (`yarn typecheck`), which is what a typed eslint.config.ts does with them.
+ */
+const asConfig = (...entries: Linter.Config[]) => entries
 
 describe('the ready-made config entries', () => {
   it('enforceSplitImports alone turns the rule on, under the name bemoje/split-imports', () => {
@@ -16,9 +19,11 @@ describe('the ready-made config entries', () => {
   })
 
   it('enforceNoBlankLineBetweenCommentAndDeclaration alone turns its rule on', () => {
-    const code = [`/**`, ` * Blah`, ` */`, ``, `export const a = 1`].join('\n')
+    const code = [`export const before = 0`, `/**`, ` * Blah`, ` */`, ``, `export const a = 1`].join('\n')
     const messages = new Linter().verify(code, asConfig(enforceNoBlankLineBetweenCommentAndDeclaration), 'file.js')
-    expect(messages.map((message) => message.ruleId)).toEqual(['bemoje/no-blank-line-between-comment-and-declaration'])
+    expect(messages.map((message) => message.ruleId)).toEqual([
+      'bemoje/no-blank-line-between-comment-and-declaration',
+    ])
   })
 
   it('both in one list work together, each fixing its own problem: they register the same plugin object', () => {
@@ -30,9 +35,14 @@ describe('the ready-made config entries', () => {
     )
     expect(fixed.messages).toEqual([])
     expect(fixed.output).toBe(
-      [`import { a } from "mod";`, `import { b } from "mod";`, `/**`, ` * Blah`, ` */`, `export const c = a + b`].join(
-        '\n'
-      )
+      [
+        `import { a } from "mod";`,
+        `import { b } from "mod";`,
+        `/**`,
+        ` * Blah`,
+        ` */`,
+        `export const c = a + b`,
+      ].join('\n')
     )
   })
 

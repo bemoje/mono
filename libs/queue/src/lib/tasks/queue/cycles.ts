@@ -13,13 +13,19 @@ export function findCycle<Name>(
   const onPath = new Set<Name>()
 
   const dfs = (node: Name): Name[] | undefined => {
-    if (onPath.has(node)) return [...path.slice(path.indexOf(node)), node]
-    if (done.has(node)) return undefined
+    if (onPath.has(node)) {
+      return [...path.slice(path.indexOf(node)), node]
+    }
+    if (done.has(node)) {
+      return undefined
+    }
     onPath.add(node)
     path.push(node)
     for (const next of edgesOf(node)) {
       const found = dfs(next)
-      if (found) return found
+      if (found) {
+        return found
+      }
     }
     path.pop()
     onPath.delete(node)
@@ -29,7 +35,9 @@ export function findCycle<Name>(
 
   for (const node of nodes) {
     const found = dfs(node)
-    if (found) return found
+    if (found) {
+      return found
+    }
   }
   return undefined
 }
@@ -42,7 +50,9 @@ export function hasCircularDependencies<TaskNames extends string>(taskDefinition
   [K in TaskNames]: { dependencies: readonly TaskNames[]; runsAfterEndOf?: readonly TaskNames[] }
 }): boolean {
   const names: TaskNames[] = []
-  for (const name in taskDefinitions) names.push(name)
+  for (const name in taskDefinitions) {
+    names.push(name)
+  }
   const edgesOf = (name: TaskNames) => [
     ...taskDefinitions[name].dependencies,
     ...(taskDefinitions[name].runsAfterEndOf ?? []),

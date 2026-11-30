@@ -33,17 +33,9 @@ export async function searchPrompt(
   const selected = oSelected.search
   const input = metadata.originalInput
   const matches = metadata.result
-    .map((choice) => {
-      return choice.value
-    })
-    .map((s) => {
-      return s.trim()
-    })
-    .filter((m) => {
-      return !!m
-    })
-    .filter((m) => {
-      return m !== '>>'
-    })
+    .map((choice) => choice.value)
+    .map((s) => s.trim())
+    .filter((m) => !!m)
+    .filter((m) => m !== '>>')
   return { input, matches, selected, metadata }
 }

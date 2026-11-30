@@ -5,8 +5,8 @@
  * and a report goes nowhere, so a function works the same whoever calls it (P2).
  */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import type { State } from './defineState'
 import type { PlainData } from './plainData'
+import type { State } from './defineState'
 
 /** What the executor running a task gives it: its stop signal, and where a report of a state's change goes. */
 export interface RunningTask {

@@ -1,7 +1,8 @@
 import type { TaskDefinitions } from '../../../../tools/tasks/queue'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findCycle, hasCircularDependencies } from '../../../../tools/tasks/queue'
+import { findCycle } from '../../../../tools/tasks/queue'
+import { hasCircularDependencies } from '../../../../tools/tasks/queue'
 import { it } from 'vitest'
 
 describe('hasCircularDependencies', () => {

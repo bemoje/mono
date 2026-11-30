@@ -1,5 +1,6 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/publishSummary.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
+import { plainParser } from '../../../../../../tools/tasks'
 import { tallyWords } from './tallyWords'
 
 export const publishSummary = defineTask(import.meta.url, {

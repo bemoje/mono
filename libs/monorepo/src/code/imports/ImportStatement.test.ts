@@ -72,9 +72,7 @@ describe(ImportStatement.name, () => {
   describe('filepath', () => {
     it('should throw when no TsFile ancestor exists', () => {
       const stmt = getImportStatement("import { Foo } from 'bar'")
-      expect(() => {
-        return stmt.filepath
-      }).toThrow()
+      expect(() => stmt.filepath).toThrow()
     })
   })
 

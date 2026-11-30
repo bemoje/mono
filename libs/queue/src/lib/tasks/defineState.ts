@@ -1,3 +1,4 @@
+import type { PlainData } from './plainData'
 /**
  * A piece of state: something a task reads or changes that is not a file, such as a table of a local database, a cache
  * folder that only tasks touch, or what a web service publishes. It is defined in a file of its own, which the task
@@ -16,7 +17,7 @@
  * the state; a task that reads it may judge those reports with `whenChanged`. The runner's use of all this is in
  * ./upToDate.ts.
  */
-import { isPlainData, type PlainData } from './plainData'
+import { isPlainData } from './plainData'
 
 /**
  * The mark of a state. `Symbol.for`, so that two copies of this module (two URLs of one file) know each other's

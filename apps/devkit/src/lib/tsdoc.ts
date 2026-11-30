@@ -7,12 +7,8 @@ export function* tsDocExtractAllComments(code: string) {
   let lines = code.split(/\r?\n/)
   let offset = 0
   while (true) {
-    const indexStart = lines.findIndex((line) => {
-      return reStart.test(line)
-    })
-    const indexEnd = lines.findIndex((line) => {
-      return reEnd.test(line)
-    })
+    const indexStart = lines.findIndex((line) => reStart.test(line))
+    const indexEnd = lines.findIndex((line) => reEnd.test(line))
     if (indexStart !== -1 && indexEnd !== -1) {
       let nextLine: string | undefined
       if (indexEnd + 1 < lines.length) {
@@ -42,12 +38,8 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
   for (const c of tsDocExtractAllComments(
     code
       .split('\n')
-      .map((l) => {
-        return l.trim()
-      })
-      .filter((l) => {
-        return l && !/^(@|\/\/)/.test(l)
-      })
+      .map((l) => l.trim())
+      .filter((l) => l && !/^(@|\/\/)/.test(l))
       .join('\n')
   )) {
     if (c.nextLine?.startsWith('export default ')) {
@@ -62,9 +54,7 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
     return c.match
       .split('\n')
       .slice(1, -1)
-      .map((l: string) => {
-        return l.substring(2).trim()
-      })
+      .map((l: string) => l.substring(2).trim())
       .filter(Boolean)
       .join(' ')
       .split('@')[0]

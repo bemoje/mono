@@ -187,15 +187,9 @@ describe(ParentRelationTypes.name, () => {
       expect(allStats).toBeInstanceOf(Array)
       expect(allStats.length).toBeGreaterThan(0)
 
-      const parentStats = allStats.find((stat) => {
-        return stat.class === 'TestParent'
-      })
-      const childStats = allStats.find((stat) => {
-        return stat.class === 'TestChild'
-      })
-      const grandChildStats = allStats.find((stat) => {
-        return stat.class === 'TestGrandChild'
-      })
+      const parentStats = allStats.find((stat) => stat.class === 'TestParent')
+      const childStats = allStats.find((stat) => stat.class === 'TestChild')
+      const grandChildStats = allStats.find((stat) => stat.class === 'TestGrandChild')
 
       expect(parentStats?.children).toBeDefined()
       expect(childStats?.parents).toBeDefined()

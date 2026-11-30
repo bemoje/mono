@@ -9,20 +9,16 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock cli-table
-vi.mock('cli-table', () => {
-  return {
-    default: vi.fn().mockImplementation(() => {
-      return {
-        push: vi.fn(),
-        toString: vi
-          .fn()
-          .mockReturnValue(
-            '│ Header 1 │ Header 2 │\n├──────────┼──────────┤\n│ Row 1    │ Data 1   │\n│ Row 2    │ Data 2   │'
-          ),
-      }
-    }),
-  }
-})
+vi.mock('cli-table', () => ({
+  default: vi.fn().mockImplementation(() => ({
+    push: vi.fn(),
+    toString: vi
+      .fn()
+      .mockReturnValue(
+        '│ Header 1 │ Header 2 │\n├──────────┼──────────┤\n│ Row 1    │ Data 1   │\n│ Row 2    │ Data 2   │'
+      ),
+  })),
+}))
 
 const MockTable = vi.mocked(Table)
 
@@ -211,9 +207,7 @@ describe(formatTableForTerminal.name, () => {
 
       expect(result).not.toContain('\x1B[90m\x1B[39m')
       // Should reduce empty lines, but might not eliminate all of them
-      const emptyLineCount = result.split('\n').filter((line) => {
-        return line.trim() === ''
-      }).length
+      const emptyLineCount = result.split('\n').filter((line) => line.trim() === '').length
       expect(emptyLineCount).toBeLessThanOrEqual(2)
     })
 

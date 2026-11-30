@@ -1,7 +1,7 @@
+import { builtinModules } from 'node:module'
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
-import { builtinModules } from 'node:module'
 import upath from 'upath'
 
 // const repoRootDirpath = (() => {
@@ -242,7 +242,9 @@ async function importedPackages(files) {
     const code = (await fs.readFile(filepath, 'utf8'))
       .replaceAll(/\/\*[\s\S]*?\*\//g, '')
       .replaceAll(/^\s*\/\/.*$/gm, '')
-    for (const match of code.matchAll(/(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"'\n]+)["']/g)) {
+    for (const match of code.matchAll(
+      /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"'\n]+)["']/g
+    )) {
       const specifier = match[1]
       if (specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('node:')) {
         continue

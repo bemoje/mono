@@ -1,9 +1,9 @@
 /** A fixture of the task runner's tests: the logic of a task, a plain function (P1 to P4). */
 import fs from 'node:fs/promises'
-import path from 'node:path'
-import { reportStateChange } from '../../../../../../tools/tasks'
 import { noteArchive } from '../states/noteArchive'
 import { notesIndex } from '../states/notesIndex'
+import path from 'node:path'
+import { reportStateChange } from '../../../../../../tools/tasks'
 
 /**
  * Adds `count` lines on `topic` to the notes index, `<dir>/notes-index.txt`, which no task lists as a file: only this
@@ -17,7 +17,13 @@ export async function refreshNotes(
 ): Promise<void> {
   await fs.mkdir(options.dir, { recursive: true })
   await fs.appendFile(path.join(options.dir, 'notes-index.txt'), `fresh note on ${topic}\n`.repeat(options.count))
-  if (options.breakOff) throw new Error('it broke off once the notes were added')
-  if (!options.silent) reportStateChange(notesIndex, { addedNoteCount: options.count })
-  if (options.strict) reportStateChange(noteArchive, { filedNoteName: topic })
+  if (options.breakOff) {
+    throw new Error('it broke off once the notes were added')
+  }
+  if (!options.silent) {
+    reportStateChange(notesIndex, { addedNoteCount: options.count })
+  }
+  if (options.strict) {
+    reportStateChange(noteArchive, { filedNoteName: topic })
+  }
 }

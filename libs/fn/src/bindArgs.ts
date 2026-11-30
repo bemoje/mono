@@ -36,23 +36,13 @@ export function bindArgs<
     const boundIndex = index as keyof BoundArgs
     const unboundIndex = index - (isBound ? offset++ : offset)
     return isBound
-      ? () => {
-          return boundArgs[boundIndex]
-        } //
-      : (args: NewArgs) => {
-          return args[unboundIndex]
-        }
+      ? () => boundArgs[boundIndex] //
+      : (args: NewArgs) => args[unboundIndex]
   })
 
   return setNameAndLength(
     fn,
-    (...args: NewArgs): ReturnType<T> => {
-      return fn(
-        ...argGetters.map((get) => {
-          return get(args)
-        })
-      )
-    },
+    (...args: NewArgs): ReturnType<T> => fn(...argGetters.map((get) => get(args))),
     boundIndices.length * -1
   )
 }

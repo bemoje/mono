@@ -1,5 +1,6 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/trimNotes.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const tidyRepository = defineTask(import.meta.url, {
   description: 'Trim the notes on the tides in place, as a formatter that reads the whole repository does',

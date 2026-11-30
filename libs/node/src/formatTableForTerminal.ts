@@ -10,11 +10,7 @@ export function formatTableForTerminal(rows: string[][], headers?: string[], opt
   }
   const table = new Table()
   if (headers && headers.length) {
-    table.push(
-      headers.map((s) => {
-        return colors.yellow(s)
-      })
-    )
+    table.push(headers.map((s) => colors.yellow(s)))
   }
   for (const row of rows) {
     table.push(row)
@@ -24,12 +20,8 @@ export function formatTableForTerminal(rows: string[][], headers?: string[], opt
         .toString()
         .replaceAll(/[─│┌┐└┘├┤┬┴┼]/g, '')
         .split('\n')
-        .map((line) => {
-          return line.trim()
-        })
-        .filter((line) => {
-          return line !== '\u001B[90m\u001B[39m'
-        })
+        .map((line) => line.trim())
+        .filter((line) => line !== '\u001B[90m\u001B[39m')
         .join('\n')
     : table.toString()
 }

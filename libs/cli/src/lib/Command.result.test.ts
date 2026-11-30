@@ -79,7 +79,7 @@ describe(`${Command.name} action result`, () => {
     expect(process.exitCode).toBe(1)
   })
 
-  it('should give the matched subcommand\'s result, typed unknown at the parent', async () => {
+  it("should give the matched subcommand's result, typed unknown at the parent", async () => {
     const cli = new Command('app').addCommand('add', (sub) =>
       sub
         .addArgument('<a>')

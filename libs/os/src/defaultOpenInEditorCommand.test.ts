@@ -7,15 +7,9 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock dependencies first
-vi.mock('./isOSX', () => {
-  return { isOSX: vi.fn() }
-})
-vi.mock('./isVsCodeInstalled', () => {
-  return { isVsCodeInstalled: vi.fn() }
-})
-vi.mock('./isWindows', () => {
-  return { isWindows: vi.fn() }
-})
+vi.mock('./isOSX', () => ({ isOSX: vi.fn() }))
+vi.mock('./isVsCodeInstalled', () => ({ isVsCodeInstalled: vi.fn() }))
+vi.mock('./isWindows', () => ({ isWindows: vi.fn() }))
 
 describe('defaultOpenInEditorCommand', () => {
   let mockIsOSX: any

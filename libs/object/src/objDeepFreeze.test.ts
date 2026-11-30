@@ -19,9 +19,7 @@ describe('objDeepFreeze', () => {
         c: 2,
         d: {
           e: 3,
-          f: () => {
-            return 1
-          },
+          f: () => 1,
         },
       },
     }
@@ -33,24 +31,14 @@ describe('objDeepFreeze', () => {
   })
 
   it('should throw an error if the argument is not an object or function', () => {
-    expect(() => {
-      return objDeepFreeze(123 as any)
-    }).toThrow()
-    expect(() => {
-      return objDeepFreeze('string' as any)
-    }).toThrow()
-    expect(() => {
-      return objDeepFreeze(true as any)
-    }).toThrow()
+    expect(() => objDeepFreeze(123 as any)).toThrow()
+    expect(() => objDeepFreeze('string' as any)).toThrow()
+    expect(() => objDeepFreeze(true as any)).toThrow()
   })
 
   it('should not throw an error if the argument is a function', () => {
-    const func = () => {
-      return 1
-    }
-    expect(() => {
-      return objDeepFreeze(func as any)
-    }).not.toThrow()
+    const func = () => 1
+    expect(() => objDeepFreeze(func as any)).not.toThrow()
     expect(Object.isFrozen(func)).toBe(true)
   })
 })

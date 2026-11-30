@@ -1,3 +1,20 @@
+import type { AnyTask } from './task'
+import type { Executor } from './execute'
+import type { NamedInvocation } from './plan'
+import type { Plan } from './plan'
+import type { RunReport } from './execute'
+import type { TaskInvocation } from './plan'
+import type { UpToDateCheck } from './upToDate'
+import type { UpToDateFlags } from './upToDate'
+import type { Wrapper } from './execute'
+import { bindCommandLineArguments } from './task'
+import { executePlan } from './execute'
+import { findTaskFiles } from './discover'
+import { formatPlan } from './plan'
+import { formatProgressLine } from './summary'
+import { formatSummary } from './summary'
+import { inProcessExecutor } from './execute'
+import { loadTask } from './discover'
 /**
  * The command line (design 8.1): the runner's own flags, then tasks by their file names, each followed by its own
  * command-line arguments. Every task file is loaded, every part parsed, the plan made and checked before anything
@@ -5,13 +22,8 @@
  * to print and the signal to stop on are handed in (./cli.ts hands in the process's).
  */
 import path from 'node:path'
-import { loadTask, findTaskFiles } from './discover'
-import { executePlan, inProcessExecutor, type Wrapper, type Executor, type RunReport } from './execute'
-import type { UpToDateCheck, UpToDateFlags } from './upToDate'
 import { plainParser } from './parser'
-import { planRun, formatPlan, type TaskInvocation, type NamedInvocation, type Plan } from './plan'
-import { formatProgressLine, formatSummary } from './summary'
-import { bindCommandLineArguments, type AnyTask } from './task'
+import { planRun } from './plan'
 
 /**
  * Where a run prints: `stdout` for what was asked (help, a list, the plan alone), `stderr` for what it says while it
@@ -127,10 +139,14 @@ export function splitCommandLineByTask(
     if (
       argument === '--' &&
       (i + 1 >= commandLineArguments.length || isTaskFile(commandLineArguments[i + 1] ?? ''))
-    )
+    ) {
       continue
-    if (current) current.commandLineArguments.push(argument)
-    else runnerArguments.push(argument)
+    }
+    if (current) {
+      current.commandLineArguments.push(argument)
+    } else {
+      runnerArguments.push(argument)
+    }
   }
   return { runnerArguments, taskParts }
 }
@@ -195,7 +211,9 @@ export async function runCommandLine(
   const errors: string[] = []
   const loadedTasks = new Map<string, AnyTask>()
   for (const part of taskParts) {
-    if (loadedTasks.has(part.taskFile)) continue
+    if (loadedTasks.has(part.taskFile)) {
+      continue
+    }
     const taskFilePaths = taskFiles.get(part.taskFile) ?? []
     if (taskFilePaths.length !== 1) {
       errors.push(
@@ -204,8 +222,11 @@ export async function runCommandLine(
       continue
     }
     const outcome = await loadTask(taskFilePaths[0] ?? '')
-    if ('error' in outcome) errors.push(outcome.error)
-    else loadedTasks.set(part.taskFile, outcome.task)
+    if ('error' in outcome) {
+      errors.push(outcome.error)
+    } else {
+      loadedTasks.set(part.taskFile, outcome.task)
+    }
   }
   if (errors.length) {
     output.stderr(errors.map((one) => `error: ${one}`).join('\n'))
@@ -215,7 +236,9 @@ export async function runCommandLine(
   const namedInvocations: NamedInvocation[] = []
   for (const part of taskParts) {
     const task = loadedTasks.get(part.taskFile)
-    if (!task) continue
+    if (!task) {
+      continue
+    }
     const outcome = bindCommandLineArguments(task, part.commandLineArguments)
     if ('helpRequested' in outcome) {
       output.stdout(formatTaskHelp(task, part.taskFile))
@@ -279,9 +302,13 @@ export async function runNamedInvocations(
     ...(setup.wrapper ? { wrapper: setup.wrapper } : {}),
     ...upToDateCheck?.executeOptions,
     onTaskStateChange: (invocation, taskReport) => {
-      if (taskReport.state === 'failed') setup.onFailure?.(invocation, taskReport.thrownError)
+      if (taskReport.state === 'failed') {
+        setup.onFailure?.(invocation, taskReport.thrownError)
+      }
       const line = formatProgressLine(invocation, taskReport)
-      if (line) output.stderr(line)
+      if (line) {
+        output.stderr(line)
+      }
     },
     ...(stopSignal ? { stopSignal } : {}),
   })
@@ -368,7 +395,9 @@ async function formatTaskList(taskFiles: ReadonlyMap<string, readonly string[]>)
     const outcome = await loadTask(taskFilePaths[0] ?? '')
     rows.push([file, 'task' in outcome ? outcome.task.description : `(${outcome.error})`])
   }
-  if (!rows.length) return 'no tasks found'
+  if (!rows.length) {
+    return 'no tasks found'
+  }
   const width = Math.max(...rows.map(([file]) => file.length))
   return rows.map(([file, text]) => `${file.padEnd(width)}  ${text}`).join('\n')
 }

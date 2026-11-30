@@ -8,9 +8,7 @@ import { updateFile } from './updateFile'
 import { vi } from 'vitest'
 
 // Mock fs-extra
-vi.mock('fs-extra', () => {
-  return { default: { ensureFile: vi.fn(), readFile: vi.fn(), outputFile: vi.fn() } }
-})
+vi.mock('fs-extra', () => ({ default: { ensureFile: vi.fn(), readFile: vi.fn(), outputFile: vi.fn() } }))
 
 const mockFs = fs as any
 
@@ -27,17 +25,13 @@ describe(updateFile.name, () => {
       mockFs.readFile.mockResolvedValue('Hello, World!')
 
       // Create and update a file
-      await updateFile(testFile, () => {
-        return 'Hello, World!'
-      })
+      await updateFile(testFile, () => 'Hello, World!')
       let content = await fs.readFile(testFile, 'utf8')
       assert.deepStrictEqual(content, 'Hello, World!')
 
       // Update existing content - mock different return value
       mockFs.readFile.mockResolvedValue('HELLO, WORLD!')
-      await updateFile(testFile, (content) => {
-        return content.toUpperCase()
-      })
+      await updateFile(testFile, (content) => content.toUpperCase())
       content = await fs.readFile(testFile, 'utf8')
       assert.deepStrictEqual(content, 'HELLO, WORLD!')
     }).not.toThrow()
@@ -48,9 +42,7 @@ describe(updateFile.name, () => {
 
     mockFs.readFile.mockResolvedValue('')
 
-    await updateFile(testFile, () => {
-      return 'test content'
-    })
+    await updateFile(testFile, () => 'test content')
 
     expect(mockFs.ensureFile).toHaveBeenCalledWith(testFile)
     expect(mockFs.outputFile).toHaveBeenCalledWith(testFile, 'test content')
@@ -61,16 +53,12 @@ describe(updateFile.name, () => {
 
     mockFs.readFile.mockResolvedValueOnce('')
 
-    await updateFile(testFile, () => {
-      return 'initial'
-    })
+    await updateFile(testFile, () => 'initial')
 
     mockFs.readFile.mockResolvedValueOnce('initial')
 
     await updateFile(testFile, async (content) => {
-      await new Promise((resolve) => {
-        return setTimeout(resolve, 10)
-      })
+      await new Promise((resolve) => setTimeout(resolve, 10))
       return `${content} async`
     })
 

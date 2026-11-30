@@ -9,9 +9,7 @@ const PersonBuilder = OptionsConfigurator(
     age: Type.Integer(),
     city: Type.String(),
     state: Type.String({
-      default: () => {
-        return 'N/A'
-      },
+      default: () => 'N/A',
     }),
     disabled: Type.Optional(Type.Boolean()),
   },
@@ -27,13 +25,13 @@ class Person extends PersonBuilder.createBaseClass() {
   }
 }
 
-new Person((o) => {
-  return o
+new Person((o) =>
+  o
     .name('Alice') //
     .age(2)
     .city('Seattle')
     .done()
-}).print()
+).print()
 
 new Person({
   name: 'Charlie', //
@@ -46,14 +44,14 @@ const createPerson = PersonBuilder.createFunction((options) => {
   console.log('Creating person with options:', options)
 })
 
-createPerson((o) => {
-  return o
+createPerson((o) =>
+  o
     .name('Bob') //
     .age(25)
     .city('Los Angeles')
 
     .done()
-})
+)
 
 createPerson({
   name: 'Dave', //

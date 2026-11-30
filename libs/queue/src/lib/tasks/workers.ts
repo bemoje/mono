@@ -1,3 +1,6 @@
+import type { Executor } from './execute'
+import type { RunnerToWorkerMessage } from './worker'
+import type { TaskResult } from './plainData'
 /**
  * The executor that runs each invocation in a worker thread of its own (design 6.1): named by its file and export,
  * given its arguments as data, its result back as data. A worker gets the parent's environment and, of its `execArgv`,
@@ -7,9 +10,9 @@
  * Stopping (design 6.4): asked through a message, ended with `terminate()`.
  */
 import { Worker } from 'node:worker_threads'
-import type { Executor } from './execute'
-import { isPlainData, type TaskResult } from './plainData'
-import type { WorkerToRunnerMessage, RunnerToWorkerMessage, WorkerTaskRequest } from './worker'
+import type { WorkerTaskRequest } from './worker'
+import type { WorkerToRunnerMessage } from './worker'
+import { isPlainData } from './plainData'
 
 export interface WorkerOptions {
   /** The flags a worker's Node starts with, whole. Default: this process's that load modules (`moduleFlags`). */
@@ -57,14 +60,13 @@ export function moduleLoadingFlags(execArgv: readonly string[]): string[] {
   const keptFlags: string[] = []
   for (let index = 0; index < execArgv.length; index++) {
     const flag = execArgv[index]!
-    if (isModuleLoadingSwitch(flag)) keptFlags.push(flag)
-    else if (MODULE_LOADING_FLAGS_WITH_VALUE.some((flagWithValue) => flag.startsWith(`${flagWithValue}=`)))
+    if (isModuleLoadingSwitch(flag)) {
       keptFlags.push(flag)
-    else if (
-      MODULE_LOADING_FLAGS_WITH_VALUE.some((flagWithValue) => flag === flagWithValue) &&
-      index + 1 < execArgv.length
-    )
+    } else if (MODULE_LOADING_FLAGS_WITH_VALUE.some((flagWithValue) => flag.startsWith(`${flagWithValue}=`))) {
+      keptFlags.push(flag)
+    } else if (MODULE_LOADING_FLAGS_WITH_VALUE.includes(flag as never) && index + 1 < execArgv.length) {
       keptFlags.push(flag, execArgv[++index]!)
+    }
   }
   return keptFlags
 }
@@ -74,13 +76,17 @@ export class ErrorThrownInWorker extends Error {
   constructor(name: string, message: string, stack: string | undefined) {
     super(message)
     this.name = name
-    if (stack) this.stack = stack
+    if (stack) {
+      this.stack = stack
+    }
   }
 }
 
 /** A worker's message, read and checked; undefined when it is none of the runner's. */
 function parseWorkerMessage(raw: unknown): WorkerToRunnerMessage | undefined {
-  if (typeof raw !== 'object' || raw === null) return undefined
+  if (typeof raw !== 'object' || raw === null) {
+    return undefined
+  }
   const messageType: unknown = Reflect.get(raw, 'messageType')
   if (messageType === 'result') {
     const result: unknown = Reflect.get(raw, 'result')
@@ -97,7 +103,9 @@ function parseWorkerMessage(raw: unknown): WorkerToRunnerMessage | undefined {
     const errorName: unknown = Reflect.get(raw, 'errorName')
     const errorMessage: unknown = Reflect.get(raw, 'errorMessage')
     const errorStack: unknown = Reflect.get(raw, 'errorStack')
-    if (typeof errorName !== 'string' || typeof errorMessage !== 'string') return undefined
+    if (typeof errorName !== 'string' || typeof errorMessage !== 'string') {
+      return undefined
+    }
     return { messageType, errorName, errorMessage, ...(typeof errorStack === 'string' ? { errorStack } : {}) }
   }
   return undefined
@@ -121,7 +129,9 @@ export function workerExecutor(options: WorkerOptions = {}): Executor {
         })
         let isSettled = false
         const settle = (outcome: () => void) => {
-          if (isSettled) return
+          if (isSettled) {
+            return
+          }
           isSettled = true
           control.stopSignal.removeEventListener('abort', askToStop)
           control.killSignal.removeEventListener('abort', killWorker)
@@ -136,16 +146,21 @@ export function workerExecutor(options: WorkerOptions = {}): Executor {
         control.killSignal.addEventListener('abort', killWorker)
         worker.on('message', (raw: unknown) => {
           const message = parseWorkerMessage(raw)
-          if (!message) settle(() => reject(new Error('its worker sent a message that is not one of the runner')))
-          else if (message.messageType === 'stateChange')
+          if (!message) {
+            settle(() => reject(new Error('its worker sent a message that is not one of the runner')))
+          } else if (message.messageType === 'stateChange') {
             context.reportStateChange(message.stateName, message.reportedChange)
-          else if (message.messageType === 'result') settle(() => resolve(message.result))
-          else
+          } else if (message.messageType === 'result') {
+            settle(() => resolve(message.result))
+          } else {
             settle(() =>
               reject(new ErrorThrownInWorker(message.errorName, message.errorMessage, message.errorStack))
             )
+          }
           // Its work is done and its output flushed (./worker.ts); a loader it was started with may keep it alive
-          if (message?.messageType !== 'stateChange') void worker.terminate()
+          if (message?.messageType !== 'stateChange') {
+            void worker.terminate()
+          }
         })
         worker.on('error', (error) => settle(() => reject(error)))
         worker.on('exit', (code) =>

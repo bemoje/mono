@@ -9,12 +9,8 @@ export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
     const env = { ...process.env, INITIAL_VALUES: prompt.selectedValues.join(',') }
 
     const exitCode = filepath.endsWith('.ts')
-      ? await spawnChildProcess('tsx', spawnArgs, { stdio: 'inherit', env, shell: true }).catch(() => {
-          return 1
-        })
-      : await spawnNodeProcess(spawnArgs, { stdio: 'inherit', env }).catch(() => {
-          return 1
-        })
+      ? await spawnChildProcess('tsx', spawnArgs, { stdio: 'inherit', env, shell: true }).catch(() => 1)
+      : await spawnNodeProcess(spawnArgs, { stdio: 'inherit', env }).catch(() => 1)
 
     process.exitCode = process.exitCode || exitCode
     process.exit(process.exitCode)

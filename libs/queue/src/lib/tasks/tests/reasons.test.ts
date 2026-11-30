@@ -1,15 +1,15 @@
+import type { ActionReason } from '../../../../tools/tasks/reasons'
+import type { InclusionReason } from '../../../../tools/tasks/reasons'
 /**
  * The short text of a reason (tools/tasks/reasons.ts): what each kind of action reason prints, the cause decided at an
  * invocation's turn that follows it, and why an invocation is in the run, grouped by kind.
  */
-import { describe, expect, it } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { formatAge } from '../../../../tools/tasks/duration'
-import {
-  formatInclusionReasons,
-  formatReason,
-  type ActionReason,
-  type InclusionReason,
-} from '../../../../tools/tasks/reasons'
+import { formatInclusionReasons } from '../../../../tools/tasks/reasons'
+import { formatReason } from '../../../../tools/tasks/reasons'
+import { it } from 'vitest'
 
 const PASSED_AT_MS = 1_795_788_495_979
 

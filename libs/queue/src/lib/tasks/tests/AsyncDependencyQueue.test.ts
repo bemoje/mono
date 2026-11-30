@@ -68,28 +68,20 @@ describe('AsyncDependencyQueue', () => {
     const tasks: TaskDefinitions<TaskNames> = {
       task1: {
         dependencies: [],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
       },
       task2: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
         priority: 1,
       },
       task3: {
         dependencies: ['task2'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
       },
       task4: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {
-          return await setTimeout(10)
-        }),
+        run: vi.fn(async () => await setTimeout(10)),
       },
     }
 
@@ -351,7 +343,9 @@ describe('AsyncDependencyQueue, as the task runner grows it', () => {
       endToEndTests: {
         dependencies: ['startServer'],
         run: async () => {
-          if (!testsPass) throw new Error('2 tests failed')
+          if (!testsPass) {
+            throw new Error('2 tests failed')
+          }
           return 'all passed'
         },
       },
@@ -454,8 +448,9 @@ describe('AsyncDependencyQueue, as the task runner grows it', () => {
         dependencies: ['b'],
         run: async () => {
           order.push('c')
-          if (order.filter((one) => one === 'c').length === 1)
+          if (order.filter((one) => one === 'c').length === 1) {
             holder.queue?.invalidate('a', 'c changed what a made')
+          }
         },
       },
     }
@@ -503,7 +498,9 @@ describe('AsyncDependencyQueue, as the task runner grows it', () => {
       other: {
         dependencies: [],
         run: async () => {
-          if (runs === 1) holder.queue?.invalidate('long', 'other changed its input')
+          if (runs === 1) {
+            holder.queue?.invalidate('long', 'other changed its input')
+          }
         },
       },
     }
@@ -606,7 +603,9 @@ describe('AsyncDependencyQueue, as the task runner grows it', () => {
       concurrency: 1,
       taskDefinitions: tasks,
       onStateChange: (name, state) => {
-        if (name === 'a' && state.state === 'passed') throw new Error('the record cannot be written')
+        if (name === 'a' && state.state === 'passed') {
+          throw new Error('the record cannot be written')
+        }
       },
     }).run()
     expect(report.taskReports.get('a')?.state).toBe('passed')

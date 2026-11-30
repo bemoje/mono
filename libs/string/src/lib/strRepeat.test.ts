@@ -37,14 +37,10 @@ describe('strRepeat', () => {
   })
 
   it('should throw an error if n is negative', () => {
-    expect(() => {
-      return strRepeat('abc', -1)
-    }).toThrow()
+    expect(() => strRepeat('abc', -1)).toThrow()
   })
 
   it('should throw an error if n is not an integer', () => {
-    expect(() => {
-      return strRepeat('abc', 1.5)
-    }).toThrow()
+    expect(() => strRepeat('abc', 1.5)).toThrow()
   })
 })

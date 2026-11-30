@@ -9,8 +9,6 @@
 export function strRemoveEmptyLines(string: string): string {
   return string
     .split(/\r?\n/)
-    .filter((l) => {
-      return !!l.trim()
-    })
+    .filter((l) => !!l.trim())
     .join('\n')
 }

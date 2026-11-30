@@ -82,9 +82,7 @@ export function useSkryv() {
 
     // If we're the joiner, the creator sends salt with their public key
     if (data.salt && !bootstrapSalt) {
-      bootstrapSalt = Uint8Array.from(atob(data.salt), (c) => {
-        return c.charCodeAt(0)
-      }).buffer
+      bootstrapSalt = Uint8Array.from(atob(data.salt), (c) => c.charCodeAt(0)).buffer
       // Re-derive HMAC key with the received salt
       const newHmacKey = await deriveHmacKey(passphrase, bootstrapSalt)
       hmacKey = newHmacKey // eslint-disable-line require-atomic-updates
@@ -193,9 +191,7 @@ export function useSkryv() {
 
     state.value = 'connecting'
     ws = new WebSocket(WS_URL)
-    ws.onopen = () => {
-      return sendToServer({ type: 'create-room', roomId })
-    }
+    ws.onopen = () => sendToServer({ type: 'create-room', roomId })
     ws.onmessage = handleServerMessage
     ws.onclose = () => {
       if (state.value !== 'disconnected') {
@@ -218,17 +214,13 @@ export function useSkryv() {
     messages.value = []
     relayedBlobs.value = []
 
-    bootstrapSalt = Uint8Array.from(atob(saltB64), (c) => {
-      return c.charCodeAt(0)
-    }).buffer
+    bootstrapSalt = Uint8Array.from(atob(saltB64), (c) => c.charCodeAt(0)).buffer
     hmacKey = await deriveHmacKey(phrase, bootstrapSalt)
     keyPair = await generateKeyPair()
 
     state.value = 'connecting'
     ws = new WebSocket(WS_URL)
-    ws.onopen = () => {
-      return sendToServer({ type: 'join-room', roomId })
-    }
+    ws.onopen = () => sendToServer({ type: 'join-room', roomId })
     ws.onmessage = handleServerMessage
     ws.onclose = () => {
       if (state.value !== 'disconnected') {

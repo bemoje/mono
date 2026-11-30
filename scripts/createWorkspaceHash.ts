@@ -25,9 +25,7 @@ const repoRootFiles = (
   )
 ).map(upath.normalizeSafe)
 
-repoRootFiles.forEach((fp) => {
-  return filepaths.add(fp)
-})
+repoRootFiles.forEach((fp) => filepaths.add(fp))
 
 await getWorkspaceFiles(wsDirpath)
 
@@ -38,27 +36,19 @@ async function getWorkspaceFiles(wsDirpath: string, seen = new Set<string>()) {
   seen.add(wsDirpath)
 
   const wsRootFiles = (await glob([`${wsDirpath}/*.{mjs,json}`], { nodir: true })).map(upath.normalizeSafe)
-  wsRootFiles.forEach((fp) => {
-    return filepaths.add(fp)
-  })
+  wsRootFiles.forEach((fp) => filepaths.add(fp))
 
   const wsSourceFiles = (
     await glob([`${wsDirpath}/src/**/*.ts`], { nodir: true, magicalBraces: true, ignore: ['**/*.test.ts'] })
   ).map(upath.normalizeSafe)
 
-  wsSourceFiles.forEach((fp) => {
-    return filepaths.add(fp)
-  })
+  wsSourceFiles.forEach((fp) => filepaths.add(fp))
 
   const pkg = await fs.readJson(upath.joinSafe(wsDirpath, 'package.json'))
 
   const wsDirpaths = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })
-    .filter((dep) => {
-      return dep.startsWith('@mono/')
-    })
-    .map((dep) => {
-      return dep.replace('@mono/', 'libs/')
-    })
+    .filter((dep) => dep.startsWith('@mono/'))
+    .map((dep) => dep.replace('@mono/', 'libs/'))
 
   for (const depWsDirpath of wsDirpaths) {
     await getWorkspaceFiles(depWsDirpath, seen)

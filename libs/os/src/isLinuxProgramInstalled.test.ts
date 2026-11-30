@@ -6,12 +6,8 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock dependencies
-vi.mock('child_process', () => {
-  return { exec: vi.fn() }
-})
-vi.mock('./getOS', () => {
-  return { getOS: vi.fn() }
-})
+vi.mock('child_process', () => ({ exec: vi.fn() }))
+vi.mock('./getOS', () => ({ getOS: vi.fn() }))
 
 describe('isLinuxProgramInstalled', () => {
   let mockExec: any

@@ -3,7 +3,13 @@
  * gives back exactly such a value: strings, numbers, booleans, null, undefined, arrays and plain objects of them).
  */
 export type PlainData =
-  string | number | boolean | null | undefined | readonly PlainData[] | { readonly [key: string]: PlainData }
+  | string
+  | number
+  | boolean
+  | null
+  | undefined
+  | readonly PlainData[]
+  | { readonly [key: string]: PlainData }
 
 /** A task's arguments: a list of plain data. */
 export type TaskArguments = readonly PlainData[]
@@ -20,8 +26,12 @@ export function findNonPlainValue(value: unknown, valueName = 'value'): string |
   // (a structured clone keeps it), so they are taken off again on the way up
   const objectsOnPath = new Set<object>()
   const visit = (one: unknown, path: string): string | undefined => {
-    if (typeof one !== 'object' || one === null) return describeNonPlainScalar(one, path)
-    if (objectsOnPath.has(one)) return `${path} refers back to itself`
+    if (typeof one !== 'object' || one === null) {
+      return describeNonPlainScalar(one, path)
+    }
+    if (objectsOnPath.has(one)) {
+      return `${path} refers back to itself`
+    }
     objectsOnPath.add(one)
     const problem = objectProblem(one, path)
     objectsOnPath.delete(one)
@@ -31,7 +41,9 @@ export function findNonPlainValue(value: unknown, valueName = 'value'): string |
     if (Array.isArray(one)) {
       for (const [i, item] of one.entries()) {
         const problem = visit(item, `${path}[${i}]`)
-        if (problem) return problem
+        if (problem) {
+          return problem
+        }
       }
       return undefined
     }
@@ -42,7 +54,9 @@ export function findNonPlainValue(value: unknown, valueName = 'value'): string |
     }
     for (const [key, item] of Object.entries(one)) {
       const problem = visit(item, `${path}.${key}`)
-      if (problem) return problem
+      if (problem) {
+        return problem
+      }
     }
     return undefined
   }
@@ -51,9 +65,13 @@ export function findNonPlainValue(value: unknown, valueName = 'value'): string |
 
 /** What is wrong with a value that is no object, or undefined when it is plain data. */
 function describeNonPlainScalar(one: unknown, path: string): string | undefined {
-  if (one === null || one === undefined) return undefined
+  if (one === null || one === undefined) {
+    return undefined
+  }
   const kind = typeof one
-  if (kind === 'string' || kind === 'number' || kind === 'boolean') return undefined
+  if (kind === 'string' || kind === 'number' || kind === 'boolean') {
+    return undefined
+  }
   return `${path} is a ${kind}`
 }
 

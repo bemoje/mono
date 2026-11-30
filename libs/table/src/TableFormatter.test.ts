@@ -103,9 +103,7 @@ describe(TableFormatter.name, () => {
       ],
       {
         color: {
-          separator: (s: string) => {
-            return `[${s}]`
-          },
+          separator: (s: string) => `[${s}]`,
         },
       }
     )
@@ -122,9 +120,7 @@ describe(TableFormatter.name, () => {
       ],
       {
         color: true,
-        grayOutRow: (row) => {
-          return row[0] === 'Bob'
-        },
+        grayOutRow: (row) => row[0] === 'Bob',
       }
     )
     const actual = table.toString()
@@ -140,9 +136,7 @@ describe(TableFormatter.name, () => {
       ],
       {
         color: true,
-        grayOutRow: () => {
-          return false
-        },
+        grayOutRow: () => false,
       }
     )
     const actual = table.toString()
@@ -178,9 +172,7 @@ describe(TableFormatter.name, () => {
       ['Name', 'Value'],
       ['Alice', Symbol('test') as never],
     ])
-    expect(() => {
-      return table.toString()
-    }).toThrow('Unexpected cell value type')
+    expect(() => table.toString()).toThrow('Unexpected cell value type')
   })
 
   it('should handle negative float numbers', () => {
@@ -203,9 +195,7 @@ describe(TableFormatter.name, () => {
     void table.stringsTable
     // Mutate table data to inject unexpected type after cellToString has already run
     ;(table.table[1] as unknown[])[1] = Symbol('test')
-    expect(() => {
-      return table.formattedRows
-    }).toThrow('Unexpected cell value type')
+    expect(() => table.formattedRows).toThrow('Unexpected cell value type')
   })
 
   it('should throw on unexpected boolean representation in formatBoolean', () => {
@@ -216,9 +206,7 @@ describe(TableFormatter.name, () => {
     // Access stringsTable to populate it, then mutate the string representation
     const strings = table.stringsTable
     strings[1][1] = 'maybe'
-    expect(() => {
-      return table.formattedRows
-    }).toThrow('Unexpected boolean representation')
+    expect(() => table.formattedRows).toThrow('Unexpected boolean representation')
   })
 
   it('should handle grayOutRow for header row', () => {
@@ -229,9 +217,7 @@ describe(TableFormatter.name, () => {
       ],
       {
         color: true,
-        grayOutRow: () => {
-          return true
-        },
+        grayOutRow: () => true,
       }
     )
     const actual = table.toString()

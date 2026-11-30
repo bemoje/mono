@@ -36,19 +36,15 @@ export async function scrapeRecommendations(browser: Browser, options: CliOption
       }
       const topLevelItems = Array.from(container.querySelector('ul')?.children ?? [])
 
-      const getVisibleSpans = (el: Element): string[] => {
-        return Array.from(el.querySelectorAll('span'))
-          .filter((span) => {
-            return !span.className.includes('visually-hidden') && span.hasAttribute('aria-hidden')
-          })
-          .map((span) => {
-            return span.textContent!.trim()
-          })
-      }
+      const getVisibleSpans = (el: Element): string[] =>
+        Array.from(el.querySelectorAll('span'))
+          .filter((span) => !span.className.includes('visually-hidden') && span.hasAttribute('aria-hidden'))
+          .map((span) => span.textContent!.trim())
 
-      return topLevelItems.map((li) => {
-        return { spans: getVisibleSpans(li), logoUrl: li.querySelector('img')?.src ?? '' }
-      })
+      return topLevelItems.map((li) => ({
+        spans: getVisibleSpans(li),
+        logoUrl: li.querySelector('img')?.src ?? '',
+      }))
     })
 
     // Each recommendation entry spans:

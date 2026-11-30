@@ -1,5 +1,6 @@
 // A fixture of the task runner's tests: a task file only declares (P1); its function is ../functions/trimNotes.ts
-import { defineTask, plainParser } from '../../../../../../tools/tasks'
+import { defineTask } from '../../../../../../tools/tasks'
+import { plainParser } from '../../../../../../tools/tasks'
 
 export const trimNotes = defineTask(import.meta.url, {
   description: 'Trim the spaces at the ends of the lines of the notes on a topic, in place',

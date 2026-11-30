@@ -56,11 +56,11 @@ export class MultiselectPrompt extends AbstractUserPrompt<IMultiselectPrompt<num
   choices(choices: string[]): this
   choices(choices: IChoice<number>[]): this
   choices(choices: string[] | IChoice<number>[]) {
-    this.data.choices = choices.map((choice, i) => {
-      return typeof choice === 'string'
+    this.data.choices = choices.map((choice, i) =>
+      typeof choice === 'string'
         ? { title: choice, value: i, disabled: false, selected: false, description: `[${i}] ${choice}` }
         : { value: i, disabled: false, selected: false, description: `[${i}] ${choice.title}`, ...choice }
-    })
+    )
     return this
   }
 
@@ -106,9 +106,7 @@ export class MultiselectPrompt extends AbstractUserPrompt<IMultiselectPrompt<num
     }
     const rval = await prompts(this.data, options)
     const indices = rval.value
-    const titles = indices.map((index: number) => {
-      return choices[index].title
-    })
+    const titles = indices.map((index: number) => choices[index].title)
     return titles
   }
 }

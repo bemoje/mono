@@ -6,12 +6,8 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 // Mock dependencies
-vi.mock('./getOS', () => {
-  return { getOS: vi.fn() }
-})
-vi.mock('./getDefaultBrowserWindows', () => {
-  return { getDefaultBrowserWindows: vi.fn() }
-})
+vi.mock('./getOS', () => ({ getOS: vi.fn() }))
+vi.mock('./getDefaultBrowserWindows', () => ({ getDefaultBrowserWindows: vi.fn() }))
 
 describe('openInDefaultBrowserCommand', () => {
   let mockGetOS: any
@@ -104,9 +100,7 @@ describe('openInDefaultBrowserCommand', () => {
   it('should throw error for unknown OS', () => {
     mockGetOS.mockReturnValue('unknown')
 
-    expect(() => {
-      return openInDefaultBrowserCommand()
-    }).toThrow('Unknown OS: unknown')
+    expect(() => openInDefaultBrowserCommand()).toThrow('Unknown OS: unknown')
     expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
   })
 })

@@ -22,9 +22,7 @@ describe(prettyStackTrace.name, () => {
   afterEach(() => {
     // Remove all uncaughtException listeners and restore originals
     process.removeAllListeners('uncaughtException')
-    originalListeners.forEach((listener) => {
-      return process.on('uncaughtException', listener)
-    })
+    originalListeners.forEach((listener) => process.on('uncaughtException', listener))
     consoleErrorSpy.mockRestore()
   })
 
@@ -197,9 +195,7 @@ describe(prettyStackTrace.name, () => {
       // Should not contain standard properties as separate props in the props section
       // The 'stack:' that appears is the stack trace section header, not a property
       const lines = result.split('\n')
-      const stackLineIndex = lines.findIndex((line) => {
-        return line.includes('stack:')
-      })
+      const stackLineIndex = lines.findIndex((line) => line.includes('stack:'))
       const propsSection = lines.slice(0, stackLineIndex).join('\n')
 
       expect(propsSection).not.toContain('name:')
@@ -309,9 +305,7 @@ describe(enablePrettyStackTrace.name, () => {
   afterEach(() => {
     // Remove all uncaughtException listeners and restore originals
     process.removeAllListeners('uncaughtException')
-    originalListeners.forEach((listener) => {
-      return process.on('uncaughtException', listener)
-    })
+    originalListeners.forEach((listener) => process.on('uncaughtException', listener))
     consoleErrorSpy.mockRestore()
   })
 
@@ -328,9 +322,9 @@ describe(enablePrettyStackTrace.name, () => {
       const testError = new Error('Test uncaught error')
 
       // Manually trigger the listener to test it
-      const addedListeners = process.listeners('uncaughtException').filter((listener) => {
-        return !originalListeners.includes(listener)
-      })
+      const addedListeners = process
+        .listeners('uncaughtException')
+        .filter((listener) => !originalListeners.includes(listener))
 
       assert(addedListeners.length === 1, 'should add exactly one listener')
 
@@ -375,9 +369,9 @@ describe(enablePrettyStackTrace.name, () => {
 
     // Get the added listener and call it directly
     const listeners = process.listeners('uncaughtException')
-    const addedListener = listeners.find((listener) => {
-      return !originalListeners.includes(listener)
-    }) as (error: Error) => void
+    const addedListener = listeners.find((listener) => !originalListeners.includes(listener)) as (
+      error: Error
+    ) => void
 
     expect(addedListener).toBeDefined()
 
@@ -408,9 +402,9 @@ describe(enablePrettyStackTrace.name, () => {
     delete testError.stack
 
     const listeners = process.listeners('uncaughtException')
-    const addedListener = listeners.find((listener) => {
-      return !originalListeners.includes(listener)
-    }) as (error: Error) => void
+    const addedListener = listeners.find((listener) => !originalListeners.includes(listener)) as (
+      error: Error
+    ) => void
 
     expect(() => {
       addedListener(testError)

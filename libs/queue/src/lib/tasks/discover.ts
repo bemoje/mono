@@ -1,11 +1,14 @@
+import type { AnyTask } from './task'
+import { fileURLToPath } from 'node:url'
 /**
  * The task files of the folders a runner is given, and a task loaded from its file: imported by file URL, its export
  * named as the file looked up (P4), and refused when it is no task or says it is declared elsewhere.
  */
 import fs from 'node:fs'
+import { isTask } from './task'
 import path from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { isTask, taskNameOfFile, type AnyTask } from './task'
+import { pathToFileURL } from 'node:url'
+import { taskNameOfFile } from './task'
 
 /** The extensions a task file may have. */
 const TASK_FILE = /\.(?:ts|mts|js|mjs)$/
@@ -13,7 +16,7 @@ const NOT_A_TASK_FILE = /\.(?:d|test|spec)\.[cm]?[jt]s$/
 
 /** A path in one form, to compare: absolute, forward slashes, and on Windows in lower case. */
 export function normalizePathForComparison(file: string): string {
-  const absolute = path.resolve(file).replace(/\\/g, '/')
+  const absolute = path.resolve(file).replaceAll('\\', '/')
   return process.platform === 'win32' ? absolute.toLowerCase() : absolute
 }
 
@@ -24,7 +27,9 @@ export function normalizePathForComparison(file: string): string {
  * on this machine stays as it is.
  */
 export function taskFileIdentity(fileUrl: string): string {
-  if (!fileUrl.startsWith('file:')) return fileUrl
+  if (!fileUrl.startsWith('file:')) {
+    return fileUrl
+  }
   try {
     return normalizePathForComparison(fileURLToPath(fileUrl))
   } catch {
@@ -48,13 +53,17 @@ export function findTaskFiles(taskFolders: readonly string[], rootFolder: string
     for (const entry of entries) {
       const fullPath = path.join(dir, entry.name)
       if (entry.isDirectory()) {
-        if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) visit(fullPath)
+        if (entry.name !== 'node_modules' && !entry.name.startsWith('.')) {
+          visit(fullPath)
+        }
       } else if (TASK_FILE.test(entry.name) && !NOT_A_TASK_FILE.test(entry.name)) {
         taskFilesByName.set(entry.name, [...(taskFilesByName.get(entry.name) ?? []), fullPath])
       }
     }
   }
-  for (const folder of taskFolders) visit(path.resolve(rootFolder, folder))
+  for (const folder of taskFolders) {
+    visit(path.resolve(rootFolder, folder))
+  }
   return taskFilesByName
 }
 
@@ -70,17 +79,20 @@ export async function loadTask(file: string): Promise<{ task: AnyTask } | { erro
       error: `${displayName} could not be loaded: ${error instanceof Error ? error.message : String(error)}`,
     }
   }
-  if (typeof taskModule !== 'object' || taskModule === null || !Object.hasOwn(taskModule, taskName))
+  if (typeof taskModule !== 'object' || taskModule === null || !Object.hasOwn(taskModule, taskName)) {
     return {
       error: `${displayName} has no export named ${taskName}: a task is exported under its file's name (P4)`,
     }
+  }
   const exported: unknown = Reflect.get(taskModule, taskName)
-  if (!isTask(exported))
+  if (!isTask(exported)) {
     return { error: `${displayName} exports ${taskName}, which is not a task: declare it with defineTask` }
+  }
   const declaredIn = exported.fileUrl.startsWith('file:') ? fileURLToPath(exported.fileUrl) : exported.fileUrl
-  if (normalizePathForComparison(declaredIn) !== normalizePathForComparison(file))
+  if (normalizePathForComparison(declaredIn) !== normalizePathForComparison(file)) {
     return {
       error: `${displayName}: its task says it is declared in ${declaredIn}: give defineTask import.meta.url`,
     }
+  }
   return { task: exported }
 }

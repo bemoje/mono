@@ -13,11 +13,7 @@ describe(mapIterableValues.name, () => {
         ['b', 2],
         ['c', 3],
       ]
-      const transformed = [
-        ...mapIterableValues(entries, (value) => {
-          return value * 2
-        }),
-      ]
+      const transformed = [...mapIterableValues(entries, (value) => value * 2)]
       assert.deepStrictEqual(
         transformed,
         [
@@ -29,11 +25,7 @@ describe(mapIterableValues.name, () => {
       )
 
       // use both key and value in transformation
-      const indexed = [
-        ...mapIterableValues(entries, (value, key) => {
-          return `${key}:${value}`
-        }),
-      ]
+      const indexed = [...mapIterableValues(entries, (value, key) => `${key}:${value}`)]
       assert.deepStrictEqual(
         indexed,
         [
@@ -45,11 +37,7 @@ describe(mapIterableValues.name, () => {
       )
 
       // empty iterable
-      const empty = [
-        ...mapIterableValues([], (v: any, k: any) => {
-          return v
-        }),
-      ]
+      const empty = [...mapIterableValues([], (v: any, k: any) => v)]
       assert.deepStrictEqual(empty, [], 'empty result')
     }).not.toThrow()
   })
@@ -59,11 +47,7 @@ describe(mapIterableValues.name, () => {
       ['x', 10],
       ['y', 20],
     ]
-    const result = [
-      ...mapIterableValues(entries, (value) => {
-        return value / 2
-      }),
-    ]
+    const result = [...mapIterableValues(entries, (value) => value / 2)]
     expect(result).toEqual([
       ['x', 5],
       ['y', 10],
@@ -75,11 +59,7 @@ describe(mapIterableValues.name, () => {
       ['item', 5],
       ['data', 10],
     ]
-    const result = [
-      ...mapIterableValues(entries, (value, key) => {
-        return `${key}_${value}`
-      }),
-    ]
+    const result = [...mapIterableValues(entries, (value, key) => `${key}_${value}`)]
     expect(result).toEqual([
       ['item', 'item_5'],
       ['data', 'data_10'],
@@ -91,11 +71,7 @@ describe(mapIterableValues.name, () => {
       ['a', 1],
       ['b', 2],
     ]
-    const result = [
-      ...mapIterableValues(entries, (value) => {
-        return value.toString()
-      }),
-    ]
+    const result = [...mapIterableValues(entries, (value) => value.toString())]
     expect(result).toEqual([
       ['a', '1'],
       ['b', '2'],
@@ -103,11 +79,7 @@ describe(mapIterableValues.name, () => {
   })
 
   it('should handle empty iterable', () => {
-    const result = [
-      ...mapIterableValues([], (value: any) => {
-        return value
-      }),
-    ]
+    const result = [...mapIterableValues([], (value: any) => value)]
     expect(result).toEqual([])
   })
 
@@ -116,11 +88,7 @@ describe(mapIterableValues.name, () => {
       ['key1', 100],
       ['key2', 200],
     ])
-    const result = [
-      ...mapIterableValues(map, (value) => {
-        return value * 0.01
-      }),
-    ]
+    const result = [...mapIterableValues(map, (value) => value * 0.01)]
     expect(result).toEqual([
       ['key1', 1],
       ['key2', 2],
@@ -133,11 +101,7 @@ describe(mapIterableValues.name, () => {
       [keyObjects[0], 10],
       [keyObjects[1], 20],
     ]
-    const result = [
-      ...mapIterableValues(entries, (value) => {
-        return value + 1
-      }),
-    ]
+    const result = [...mapIterableValues(entries, (value) => value + 1)]
 
     expect(result[0][0]).toBe(keyObjects[0]) // Same reference
     expect(result[1][0]).toBe(keyObjects[1]) // Same reference
@@ -152,11 +116,7 @@ describe(mapIterableValues.name, () => {
       ['item1', { count: 5, name: 'first' }],
       ['item2', { count: 10, name: 'second' }],
     ]
-    const result = [
-      ...mapIterableValues(entries, (value, key) => {
-        return { ...value, count: value.count * 2, key }
-      }),
-    ]
+    const result = [...mapIterableValues(entries, (value, key) => ({ ...value, count: value.count * 2, key }))]
     expect(result).toEqual([
       ['item1', { count: 10, name: 'first', key: 'item1' }],
       ['item2', { count: 20, name: 'second', key: 'item2' }],

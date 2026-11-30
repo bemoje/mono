@@ -28,8 +28,12 @@ export interface TaskParser<Arguments extends TaskArguments> {
 /** The parser of a task that takes no command-line arguments: any argument given is an error. */
 export const noArgumentsParser: TaskParser<[]> = {
   parse: (commandLineArguments) => {
-    if (commandLineArguments.length === 0) return { taskArguments: [] }
-    if (commandLineArguments.some(isHelpFlag)) return { helpRequested: true }
+    if (commandLineArguments.length === 0) {
+      return { taskArguments: [] }
+    }
+    if (commandLineArguments.some(isHelpFlag)) {
+      return { helpRequested: true }
+    }
     return {
       errorMessages: [
         `it takes no arguments, and was given ${commandLineArguments.map((argument) => JSON.stringify(argument)).join(' ')}`,
@@ -75,7 +79,8 @@ type ValueOf<S extends OptionDefinition> = S['valueType'] extends 'boolean'
     ? number
     : string
 type IsAlwaysPresent<S extends OptionDefinition> = S extends
-  { readonly valueType: 'boolean' } | { readonly isRequired: true }
+  | { readonly valueType: 'boolean' }
+  | { readonly isRequired: true }
   ? true
   : false
 
@@ -114,7 +119,7 @@ export interface PlainParserDefinition<
   readonly options?: O
 }
 
-const toKebabCase = (key: string) => key.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
+const toKebabCase = (key: string) => key.replaceAll(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`)
 
 /**
  * Makes a plain parser: positionals in order, a variadic one last (zero or more arguments), then the options as one
@@ -129,8 +134,9 @@ export function plainParser<
   const positionals: readonly PositionalDefinition[] = spec.positionals ?? []
   const options: Readonly<Record<string, OptionDefinition>> = spec.options ?? {}
   positionals.forEach((one, i) => {
-    if (one.isVariadic && i < positionals.length - 1)
+    if (one.isVariadic && i < positionals.length - 1) {
       throw new Error(`${one.name}: a variadic positional must be last`)
+    }
   })
   const optionsByLongFlag = new Map(
     Object.entries(options).map(([key, option]) => [toKebabCase(key), { key, option }])
@@ -156,7 +162,9 @@ export function plainParser<
         isAfterDoubleDash = true
         continue
       }
-      if (isHelpFlag(argument)) return { helpRequested: true }
+      if (isHelpFlag(argument)) {
+        return { helpRequested: true }
+      }
       const isLongFlag = argument.startsWith('--')
       const [rawName = '', inline] = isLongFlag ? splitOnce(argument.slice(2)) : [argument.slice(1), undefined]
       const isNegated = isLongFlag && rawName.startsWith('no-') && !optionsByLongFlag.has(rawName)
@@ -174,10 +182,13 @@ export function plainParser<
         continue
       }
       if (option.valueType === 'boolean') {
-        if (inline === undefined) givenOptionValues[key] = !isNegated
-        else if (inline === 'true' || inline === 'false')
+        if (inline === undefined) {
+          givenOptionValues[key] = !isNegated
+        } else if (inline === 'true' || inline === 'false') {
           givenOptionValues[key] = (inline === 'true') !== isNegated
-        else errors.push(`${flag} is a flag: it takes true or false, not ${JSON.stringify(inline)}`)
+        } else {
+          errors.push(`${flag} is a flag: it takes true or false, not ${JSON.stringify(inline)}`)
+        }
         continue
       }
       if (isNegated) {
@@ -196,32 +207,47 @@ export function plainParser<
       }
       if (option.valueType === 'number') {
         const number = Number(value)
-        if (value.trim() === '' || !Number.isFinite(number))
+        if (value.trim() === '' || !Number.isFinite(number)) {
           errors.push(`${flag} takes a number, not ${JSON.stringify(value)}`)
-        else givenOptionValues[key] = number
-      } else givenOptionValues[key] = value
+        } else {
+          givenOptionValues[key] = number
+        }
+      } else {
+        givenOptionValues[key] = value
+      }
     }
     const taskArguments: (string | string[])[] = []
     for (const one of positionals) {
-      if (one.isVariadic) taskArguments.push(positionalArguments.splice(0))
-      else {
+      if (one.isVariadic) {
+        taskArguments.push(positionalArguments.splice(0))
+      } else {
         const argument = positionalArguments.shift()
-        if (argument === undefined) errors.push(`missing <${one.name}>`)
-        else taskArguments.push(argument)
+        if (argument === undefined) {
+          errors.push(`missing <${one.name}>`)
+        } else {
+          taskArguments.push(argument)
+        }
       }
     }
-    if (positionalArguments.length)
+    if (positionalArguments.length) {
       errors.push(
         `${positionalArguments.length === 1 ? 'an argument' : 'arguments'} too many: ${positionalArguments.join(' ')}`
       )
+    }
     const values: Record<string, string | number | boolean> = {}
     for (const [key, option] of Object.entries(options)) {
       const value = givenOptionValues[key]
-      if (value !== undefined) values[key] = value
-      else if (option.valueType === 'boolean') values[key] = false
-      else if (option.isRequired) errors.push(`missing --${toKebabCase(key)}`)
+      if (value !== undefined) {
+        values[key] = value
+      } else if (option.valueType === 'boolean') {
+        values[key] = false
+      } else if (option.isRequired) {
+        errors.push(`missing --${toKebabCase(key)}`)
+      }
     }
-    if (errors.length) return { errorMessages: errors }
+    if (errors.length) {
+      return { errorMessages: errors }
+    }
     return matchPositionals(taskArguments, values, spec)
   }
 
@@ -243,7 +269,9 @@ function matchPositionals<
   spec: PlainParserDefinition<P, O>
 ): ParseOutcome<PlainParserArguments<P, O>> {
   const all = [...taskArguments, values]
-  if (isPlainParserArguments(all, spec)) return { taskArguments: all }
+  if (isPlainParserArguments(all, spec)) {
+    return { taskArguments: all }
+  }
   return {
     errorMessages: [
       'the command-line arguments did not parse into the shape the parser declares (a bug of the parser)',
@@ -256,7 +284,9 @@ function isPlainParserArguments<
   O extends Readonly<Record<string, OptionDefinition>>,
 >(all: readonly unknown[], spec: PlainParserDefinition<P, O>): all is PlainParserArguments<P, O> {
   const positionals: readonly PositionalDefinition[] = spec.positionals ?? []
-  if (all.length !== positionals.length + 1) return false
+  if (all.length !== positionals.length + 1) {
+    return false
+  }
   const fits = positionals.every((one, i) => {
     const value = all[i]
     return one.isVariadic
@@ -264,10 +294,14 @@ function isPlainParserArguments<
       : typeof value === 'string'
   })
   const values = all[positionals.length]
-  if (!fits || typeof values !== 'object' || values === null) return false
+  if (!fits || typeof values !== 'object' || values === null) {
+    return false
+  }
   return Object.entries(spec.options ?? {}).every(([key, option]) => {
     const value: unknown = Object.getOwnPropertyDescriptor(values, key)?.value
-    if (value === undefined) return option.valueType !== 'boolean' && !option.isRequired
+    if (value === undefined) {
+      return option.valueType !== 'boolean' && !option.isRequired
+    }
     return option.valueType === 'string' ? typeof value === 'string' : typeof value === option.valueType
   })
 }

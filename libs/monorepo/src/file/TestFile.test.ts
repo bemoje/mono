@@ -5,28 +5,22 @@ import fs from 'fs'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('fs', () => {
-  return {
-    default: {
-      statSync: vi.fn(),
-      existsSync: vi.fn().mockReturnValue(true),
-      readFileSync: vi.fn().mockReturnValue('const a = 1'),
-    },
-  }
-})
-vi.mock('@mono/path', () => {
-  return {
-    default: {
-      normalize: vi.fn((p: string) => {
-        return p
-      }),
-      hasExtname: vi.fn(),
-      parse: vi.fn(),
-      hasParentDirname: vi.fn(),
-    },
+vi.mock('fs', () => ({
+  default: {
+    statSync: vi.fn(),
+    existsSync: vi.fn().mockReturnValue(true),
+    readFileSync: vi.fn().mockReturnValue('const a = 1'),
+  },
+}))
+vi.mock('@mono/path', () => ({
+  default: {
+    normalize: vi.fn((p: string) => p),
+    hasExtname: vi.fn(),
+    parse: vi.fn(),
     hasParentDirname: vi.fn(),
-  }
-})
+  },
+  hasParentDirname: vi.fn(),
+}))
 
 function createTestFile(filepath = '/workspace/src/file.test.ts') {
   return new TestFile({} as any, filepath)

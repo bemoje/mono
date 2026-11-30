@@ -1,9 +1,14 @@
+import type { TaskParser } from '../../../../tools/tasks/parser'
 /**
  * The plain parser of the task runner (tools/tasks/parser.ts): what it makes of command-line arguments, its errors, its
  * help, its types.
  */
-import { describe, expect, expectTypeOf, it } from 'vitest'
-import { noArgumentsParser, plainParser, type TaskParser } from '../../../../tools/tasks/parser'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
+import { it } from 'vitest'
+import { noArgumentsParser } from '../../../../tools/tasks/parser'
+import { plainParser } from '../../../../tools/tasks/parser'
 
 const parser = plainParser({
   positionals: [

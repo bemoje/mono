@@ -12,9 +12,7 @@ export function shellSpawnProgram(command: string, ...args: string[]): Promise<s
     const originalArgsLength = args.length
 
     if (hasNoInherit) {
-      args = args.filter((arg) => {
-        return arg !== '--no-inherit'
-      })
+      args = args.filter((arg) => arg !== '--no-inherit')
       child = spawn(command, args, { shell: true })
     } else {
       child = spawn(command, args, { stdio: 'inherit', shell: true })

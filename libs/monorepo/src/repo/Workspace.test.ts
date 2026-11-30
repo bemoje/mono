@@ -23,9 +23,9 @@ vi.mock('fs-extra/esm')
 vi.mock('@mono/fs')
 vi.mock('child_process')
 vi.mock('util')
-vi.mock('upath', () => {
-  return { default: { normalize: vi.fn(), basename: vi.fn(), dirname: vi.fn(), join: vi.fn(), relative: vi.fn() } }
-})
+vi.mock('upath', () => ({
+  default: { normalize: vi.fn(), basename: vi.fn(), dirname: vi.fn(), join: vi.fn(), relative: vi.fn() },
+}))
 vi.mock('../file/TsFile')
 vi.mock('../file/TestFile')
 vi.mock('../util/resolveModuleImportPath')
@@ -33,18 +33,14 @@ vi.mock('@mono/path', async (importOriginal) => {
   const actual = await importOriginal()
   return { ...(actual as object), hasParentDirname: vi.fn() }
 })
-vi.mock('../util/hasExtnamePrefix', () => {
-  return { hasExtnamePrefix: vi.fn() }
-})
+vi.mock('../util/hasExtnamePrefix', () => ({ hasExtnamePrefix: vi.fn() }))
 const mockPath = vi.mocked(path)
 const mockFsExtra = vi.mocked(fsExtra)
 const mockFs = vi.mocked(fs)
 const mockPromisify = vi.mocked(promisify)
 const mockTestFile = vi.mocked(TestFile)
 
-vi.mock('../util/resolveModuleImportPath', () => {
-  return { resolveModuleImportPath: vi.fn() }
-})
+vi.mock('../util/resolveModuleImportPath', () => ({ resolveModuleImportPath: vi.fn() }))
 
 const mockResolveModuleImportPath = vi.mocked(resolveModuleImportPath)
 const mockHasParentDirname = vi.mocked(hasParentDirname)
@@ -83,13 +79,11 @@ describe(Workspace.name, () => {
       const parts = p.split('/')
       return parts.slice(0, -1).join('/')
     })
-    mockPath.join.mockImplementation((...args: string[]) => {
-      return args.join('/')
-    })
-    mockPath.relative.mockImplementation((from: string, to: string) => {
+    mockPath.join.mockImplementation((...args: string[]) => args.join('/'))
+    mockPath.relative.mockImplementation((from: string, to: string) =>
       // Simple mock implementation
-      return to.replace(`${from}/`, '')
-    })
+      to.replace(`${from}/`, '')
+    )
 
     // Mock fs-extra
     mockFsExtra.readJsonSync.mockReturnValue(mockPackageJson)
@@ -180,9 +174,7 @@ describe(Workspace.name, () => {
     it('should throw error when name is missing', () => {
       mockFsExtra.readJsonSync.mockReturnValue({} as PackageJson)
 
-      expect(() => {
-        return workspace.name
-      }).toThrow("Workspace package.json missing 'name' field")
+      expect(() => workspace.name).toThrow("Workspace package.json missing 'name' field")
     })
   })
 
@@ -283,9 +275,7 @@ describe(Workspace.name, () => {
       ] as TsFile[]
 
       vi.spyOn(workspace, 'tsFiles', 'get').mockReturnValue(mockTsFiles)
-      mockPath.relative.mockImplementation((from, to) => {
-        return to.replace('/test/repo/', '')
-      })
+      mockPath.relative.mockImplementation((from, to) => to.replace('/test/repo/', ''))
 
       const result = workspace.importedDependenciesByFile
 
@@ -305,9 +295,7 @@ describe(Workspace.name, () => {
       ] as TestFile[]
 
       vi.spyOn(workspace, 'testFiles', 'get').mockReturnValue(mockTestFiles)
-      mockPath.relative.mockImplementation((from, to) => {
-        return to.replace('/test/repo/', '')
-      })
+      mockPath.relative.mockImplementation((from, to) => to.replace('/test/repo/', ''))
 
       const result = workspace.importedTestDependenciesByFile
 

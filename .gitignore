@@ -13,6 +13,7 @@ temp/
 .coverage/
 .env
 .env.*
+.npmrc
 .yarn/install-state.gz
 
 # Turborepo

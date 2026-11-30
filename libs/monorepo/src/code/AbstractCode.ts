@@ -35,9 +35,8 @@ export abstract class AbstractCode<P extends AbstractBase = AbstractBase> extend
   get codePreview() {
     const maxLines = AbstractCode.codePreviewOptions.maxLines
     const maxLineLength = AbstractCode.codePreviewOptions.maxLineLength
-    const applyMaxLineLength = (line: string) => {
-      return line.length > maxLineLength ? `${line.substring(0, maxLineLength - 3)}...` : line
-    }
+    const applyMaxLineLength = (line: string) =>
+      line.length > maxLineLength ? `${line.substring(0, maxLineLength - 3)}...` : line
     return this.isMultiLine ? this.lines.slice(0, maxLines).map(applyMaxLineLength) : applyMaxLineLength(this.code)
   }
 

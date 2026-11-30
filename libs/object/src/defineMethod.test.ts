@@ -16,33 +16,17 @@ describe(defineMethod.name, () => {
       assert.strictEqual(obj.greet('World'), 'Hello, World!')
 
       // Method with custom descriptor options
-      defineMethod(
-        obj,
-        'compute',
-        () => {
-          return 42
-        },
-        { enumerable: true }
-      )
+      defineMethod(obj, 'compute', () => 42, { enumerable: true })
       assert.strictEqual(obj.compute(), 42)
       assert.strictEqual(Object.propertyIsEnumerable.call(obj, 'compute'), true)
 
       // Non-writable method
-      defineMethod(
-        obj,
-        'constant',
-        () => {
-          return 'fixed'
-        },
-        { writable: false }
-      )
+      defineMethod(obj, 'constant', () => 'fixed', { writable: false })
       assert.strictEqual(obj.constant(), 'fixed')
 
       // Attempting to overwrite should throw in strict mode
       assert.throws(() => {
-        obj.constant = () => {
-          return 'changed'
-        }
+        obj.constant = () => 'changed'
       }, TypeError)
     }).not.toThrow()
   })
@@ -62,9 +46,7 @@ describe(defineMethod.name, () => {
 
     it('should return the modified object', () => {
       const obj: any = {}
-      const result = defineMethod(obj, 'method', () => {
-        return 'value'
-      })
+      const result = defineMethod(obj, 'method', () => 'value')
 
       expect(result).toBe(obj)
     })
@@ -72,9 +54,7 @@ describe(defineMethod.name, () => {
     it('should work with symbol keys', () => {
       const obj: any = {}
       const sym = Symbol('method')
-      const methodFn = () => {
-        return 'symbol-method'
-      }
+      const methodFn = () => 'symbol-method'
 
       defineMethod(obj, sym, methodFn)
 
@@ -84,9 +64,7 @@ describe(defineMethod.name, () => {
 
     it('should work with number keys', () => {
       const obj: any = {}
-      const methodFn = () => {
-        return 'number-method'
-      }
+      const methodFn = () => 'number-method'
 
       defineMethod(obj, 42, methodFn)
 
@@ -98,9 +76,7 @@ describe(defineMethod.name, () => {
   describe('descriptor handling', () => {
     it('should use default descriptor options', () => {
       const obj: any = {}
-      const methodFn = () => {
-        return 'value'
-      }
+      const methodFn = () => 'value'
 
       defineMethod(obj, 'prop', methodFn)
 
@@ -111,9 +87,7 @@ describe(defineMethod.name, () => {
 
     it('should allow overriding descriptor options', () => {
       const obj: any = {}
-      const methodFn = () => {
-        return 'value'
-      }
+      const methodFn = () => 'value'
 
       defineMethod(obj, 'prop', methodFn, { enumerable: true, writable: false, configurable: false })
 
@@ -124,9 +98,7 @@ describe(defineMethod.name, () => {
 
     it('should handle value descriptor options', () => {
       const obj: any = {}
-      const methodFn = () => {
-        return 'test'
-      }
+      const methodFn = () => 'test'
 
       defineMethod(obj, 'method', methodFn, { writable: false, enumerable: true })
 
@@ -151,9 +123,7 @@ describe(defineMethod.name, () => {
 
     it('should work with arrow functions', () => {
       const obj: any = {}
-      const arrowFn = () => {
-        return 'arrow'
-      }
+      const arrowFn = () => 'arrow'
 
       defineMethod(obj, 'arrow', arrowFn)
 
@@ -176,9 +146,7 @@ describe(defineMethod.name, () => {
 
     it('should work with async functions', async () => {
       const obj: any = {}
-      const asyncFn = async () => {
-        return 'async-result'
-      }
+      const asyncFn = async () => 'async-result'
 
       defineMethod(obj, 'async', asyncFn)
 
@@ -233,12 +201,8 @@ describe(defineMethod.name, () => {
   describe('method overriding', () => {
     it('should allow overriding when writable is true', () => {
       const obj: any = {}
-      const original = () => {
-        return 'original'
-      }
-      const replacement = () => {
-        return 'replacement'
-      }
+      const original = () => 'original'
+      const replacement = () => 'replacement'
 
       defineMethod(obj, 'method', original, { writable: true })
       obj.method = replacement
@@ -249,12 +213,8 @@ describe(defineMethod.name, () => {
 
     it('should prevent overriding when writable is false', () => {
       const obj: any = {}
-      const original = () => {
-        return 'original'
-      }
-      const replacement = () => {
-        return 'replacement'
-      }
+      const original = () => 'original'
+      const replacement = () => 'replacement'
 
       defineMethod(obj, 'method', original, { writable: false })
 
@@ -270,9 +230,7 @@ describe(defineMethod.name, () => {
   describe('edge cases', () => {
     it('should work with existing objects that have properties', () => {
       const obj: any = { existing: 'prop' }
-      const methodFn = () => {
-        return 'new-method'
-      }
+      const methodFn = () => 'new-method'
 
       defineMethod(obj, 'method', methodFn)
 

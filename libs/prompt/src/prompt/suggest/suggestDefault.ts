@@ -59,18 +59,12 @@ function getResult(
   color: StyleFunction,
   regex: (opts: SuggestOptions, kw: string) => RegExp
 ) {
-  const s = data.filter((choice) => {
-    return keywords.every((kw) => {
-      return choice.meta.words.some((word) => {
-        return regex(opts, kw).test(word)
-      })
-    })
-  })
+  const s = data.filter((choice) =>
+    keywords.every((kw) => choice.meta.words.some((word) => regex(opts, kw).test(word)))
+  )
   s.forEach((choice) => {
     if (!result.includes(choice)) {
-      choice.title.replace(regex(opts, keywords.join('|')), (match) => {
-        return color(match)
-      })
+      choice.title.replace(regex(opts, keywords.join('|')), (match) => color(match))
       result.push(choice)
     }
   })

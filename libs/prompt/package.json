@@ -22,7 +22,7 @@
   },
   "scripts": {
     "build": "node '../../scripts/build-lib-bundle.mjs'",
-    "npmPublish": "cd dist && npm publish && cd ../../"
+    "npmPublish": "sh npmPublish.sh"
   },
   "keywords": [
     "prompt",

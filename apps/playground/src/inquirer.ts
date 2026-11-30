@@ -6,12 +6,7 @@ const json = await fs.readFile('./package.json', 'utf-8')
 const pkg = JSON.parse(json)
 
 const keys = Object.keys(pkg.scripts || {})
-const padLen =
-  Math.max(
-    ...keys.map((k) => {
-      return k.length
-    })
-  ) + 2
+const padLen = Math.max(...keys.map((k) => k.length)) + 2
 
 const run = pkg.yarn || pkg.packageManager?.includes('yarn') ? 'yarn' : 'npm run'
 
@@ -60,11 +55,7 @@ const answers = await checkboxPlus({
   message: 'Select scripts to run',
   searchable: true,
   pageSize: 50,
-  source: async (_, input) => {
-    return choices.filter((c) => {
-      return c.name.includes(input) || c.checked
-    })
-  },
+  source: async (_, input) => choices.filter((c) => c.name.includes(input) || c.checked),
 })
 
 console.log('Answer:', answers)

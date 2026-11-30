@@ -82,9 +82,10 @@ ruleTester.run('split-imports', splitImports, {
       name: 'import attributes stay on every declaration',
       code: `import a, { b } from "mod" with { type: "json" };`,
       errors: [{ messageId: 'split-import' }],
-      output: [`import a from "mod" with { type: "json" };`, `import { b } from "mod" with { type: "json" };`].join(
-        '\n'
-      ),
+      output: [
+        `import a from "mod" with { type: "json" };`,
+        `import { b } from "mod" with { type: "json" };`,
+      ].join('\n'),
     },
     {
       name: 'a comment inside the declaration is reported and not fixed, so the comment is not lost',
