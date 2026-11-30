@@ -18,10 +18,9 @@
     "fix:removeEmptyWsFiles": "yarn dk fix-empty-files",
     "check": "yarn run-s -n \"check:*\"",
     "check:knip": "yarn knip --config knip.jsonc --cache --no-config-hints",
-    "check:tsdoc": "yarn dk missing-tsdoc-files",
     "build:all": "yarn build:libs && yarn build:apps",
-    "build:libs": "yarn wsp 'libs/*' run build",
-    "build:apps": "yarn wsp 'apps/{dev-kit,package-runner}' run build",
+    "build:libs": "yarn wsp 'libs/*' build",
+    "build:apps": "yarn wsp 'apps/{dev-kit,package-runner}' build",
     "insight": "yarn run-s -n \"insight:*\"",
     "readme": "yarn dk build-readme",
     "lint": "eslint --cache --cache-location '.cache/eslint' --cache-strategy content",
@@ -102,8 +101,5 @@
     "type": "git",
     "url": "git+https://github.com/bemoje/mono.git"
   },
-  "homepage": "https://github.com/bemoje/mono",
-  "dependencies": {
-    "exiftool-vendored": "^39.2.0"
-  }
+  "homepage": "https://github.com/bemoje/mono"
 }

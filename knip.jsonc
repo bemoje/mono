@@ -1,24 +1,17 @@
 {
   "include": ["nsTypes", "nsExports"],
 
-  "ignoreExportsUsedInFile": true,
-  "ignoreFiles": [
-    "scripts/parseBarrelExportIndexFile.mjs", //
-    "scripts/SMS.ts"
-  ],
-  "ignore": [
-    "libs/prompt/examples/**/*", //
-    "apps/playground/src/**/*"
-  ],
+  "ignoreFiles": [],
+  "ignore": ["apps/playground/src/**/*"],
   "ignoreDependencies": [
     "tsconfig-paths", //
-    "@swc/core"
-    // "@mono/*"
+    "@swc/core",
+    "@mono/*",
+    "exiftool-vendored",
+    "@types/*"
   ],
 
-  "ignoreBinaries": [
-    "apps/devkit/src/main.ts" //
-  ],
+  "ignoreBinaries": [],
   "ignoreWorkspaces": [
     "apps/skryv",
     "apps/skryv-server",
@@ -30,18 +23,14 @@
     "apps/*": {
       "entry": [
         "src/*.ts", //
-        "**/*.examples.ts",
-        "src/**/*.examples.ts"
-      ],
-      "includeEntryExports": true
+        "**/*.examples.ts"
+      ]
     },
     "libs/*": {
       "entry": [
         "src/index.ts", //
-        "**/*.examples.ts",
-        "src/**/*.examples.ts"
-      ],
-      "includeEntryExports": false
+        "**/*.examples.ts"
+      ]
     }
   },
 

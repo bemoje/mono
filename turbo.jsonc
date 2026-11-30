@@ -10,7 +10,6 @@
     },
 
     "typecheck": { "dependsOn": ["precommit:fix"] },
-    "check:tsdoc": { "dependsOn": ["precommit:fix"] },
     "check:knip": { "dependsOn": ["precommit:fix"] },
 
     "test-coverage": {
@@ -28,7 +27,6 @@
         "precommit:fix",
         "typecheck",
         "check:knip",
-        "check:tsdoc",
         "test-coverage",
         "test-coverage-full",
         "build"

@@ -23,5 +23,8 @@
     "strip-comments": "2.0.1",
     "typescript": "^5.5.4",
     "upath": "^2.0.1"
+  },
+  "dependencies": {
+    "exiftool-vendored": "^39.4.0"
   }
 }
