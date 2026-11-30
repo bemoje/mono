@@ -2,8 +2,8 @@
 
 set -euo pipefail
 
-yarn tsx scripts/changeset.ts status || exit 1
-yarn tsx scripts/changeset.ts version || exit 1
+yarn ts scripts/changeset.ts status || exit 1
+yarn ts scripts/changeset.ts version || exit 1
 yarn ci || exit 1
 git add . || exit 1
 git commit -m "chore: auto-fixes" || exit 1
