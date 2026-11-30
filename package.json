@@ -51,7 +51,7 @@
     "ws": "yarn ts scripts/ws.ts",
     "ts": "node --env-file-if-exists=.env --import 'tsx' --import 'scripts/enablePrettyStackTrace.ts'",
     "dk": "yarn ts 'apps/devkit/src/main.ts'",
-    "DK": "npx -y @bemoje/devkit@5.1.5",
+    "DK": "npx -y @bemoje/devkit@5.1.6",
     "createWorkspaceHash": "yarn tsx ./scripts/createWorkspaceHash.ts",
     "changeset": "yarn ts scripts/changeset.ts",
     "prepare": "husky"

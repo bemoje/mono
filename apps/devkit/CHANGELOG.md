@@ -1,5 +1,11 @@
 # devkit
 
+## 5.1.6
+
+### Patch Changes
+
+- 57dc2d8: The `tsup.config.mjs` that the template of a new lib writes imports `scripts/parseBarrelExportIndexFile.ts`: the helper is a TypeScript file now, where it was `parseBarrelExportIndexFile.mjs`.
+
 ## 5.1.5
 
 ### Patch Changes
