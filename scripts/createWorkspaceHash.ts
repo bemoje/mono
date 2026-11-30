@@ -82,14 +82,11 @@ export async function createWorkspaceHash(wsDirpath: string) {
   const sourceFileContents = await mapAsync(sorted, async (filepath) => {
     const src = (await fs.readFile(upath.joinSafe(rootDirpath, filepath), 'utf8')).trim()
 
-    const code = (code: string) => {
-      try {
-        return stripComments(code)
-      } catch (_) {
-        return code
-      }
-    }
+    // A source file counts as it is written, comments included: doc comments go into the built index.d.ts, so a
+    // change to one is a change to the build. Only the line endings are evened out, which git may check out either way.
+    const code = (code: string) => code.replaceAll('\r\n', '\n')
 
+    // A JSON file counts by what it holds, so its comments and its formatting do not.
     const parse = (json: string) => {
       try {
         return JSON.parse(stripComments(json))

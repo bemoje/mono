@@ -1,4 +1,1 @@
-{
-  "extends": "../../tsconfig.json",
-  "compilerOptions": { "allowJs": true, "jsx": "preserve" }
-}
+{ "extends": "../../tsconfig.json", "compilerOptions": { "allowJs": true } }

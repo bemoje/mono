@@ -39,6 +39,12 @@ const distPkgName = [
 // the last one, and when the version in package.json is already on npm.
 const force = process.argv.includes('--force')
 
+// The files of the published package, in dist/lib
+const libFiles = ['index.js', 'index.d.ts', 'index.cjs', 'index.d.cts']
+
+// Every file a build writes to dist
+const builtFiles = ['package.json', 'README.md', ...libFiles.map((file) => `lib/${file}`)]
+
 ////
 
 if (process.env.CI) {
@@ -65,6 +71,13 @@ async function createBuildHash() {
   if (!buildHash) {
     if (force) {
       console.log('No changes detected. Building anyway (--force).')
+      return async () => {}
+    }
+    // The saved hash only says that a build was made from these files, not that it is still there: with dist deleted,
+    // or part of it, there is nothing to skip to.
+    const missing = builtFiles.filter((file) => !fs.existsSync(upath.joinSafe(distDir, file)))
+    if (missing.length) {
+      console.log(`No changes detected, but dist is missing ${missing.join(', ')}. Building.`)
       return async () => {}
     }
     console.log('No changes detected. Skipping build.')
@@ -177,7 +190,7 @@ async function build() {
     ...pkg.dependencies,
   }
   const unlisted = []
-  for (const name of await importedPackages(['index.js', 'index.cjs', 'index.d.ts', 'index.d.cts'])) {
+  for (const name of await importedPackages(libFiles)) {
     if (dependencies[name] || peerDependencies[name]) {
       continue
     }
@@ -230,7 +243,7 @@ async function build() {
       main: './lib/index.cjs',
       module: './lib/index.js',
       types: './lib/index.d.ts',
-      files: ['./lib/index.js', './lib/index.d.ts', './lib/index.cjs', './lib/index.d.cts'],
+      files: libFiles.map((file) => `./lib/${file}`),
       exports: { '.': exportDef, './*': exportDef },
       repository: { ...rootPkg.repository, directory: `libs/${wsDirname}` },
       author: rootPkg.author,

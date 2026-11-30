@@ -19,10 +19,5 @@ temp/
 tsconfig.tsbuildinfo
 .eslintcache
 
-# Turborepo
-.turbo
 .next/
-apps/office/test-results
-apps/office/data
-apps/office/playwright-report
 tsconfig.tsbuildinfo
