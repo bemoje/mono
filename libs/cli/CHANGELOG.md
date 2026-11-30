@@ -1,5 +1,12 @@
 # @mono/cli
 
+## 5.0.2
+
+### Patch Changes
+
+- deps
+- ebad3dd: Use local workspace map dep
+
 ## 5.0.1
 
 ### Patch Changes

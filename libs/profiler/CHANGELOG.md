@@ -1,5 +1,12 @@
 # @mono/profiler
 
+## 3.0.2
+
+### Patch Changes
+
+- deps
+- ebad3dd: Use local workspace map dep
+
 ## 3.0.1
 
 ### Patch Changes

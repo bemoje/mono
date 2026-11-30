@@ -1,5 +1,12 @@
 # @mono/table
 
+## 2.0.2
+
+### Patch Changes
+
+- deps
+- ebad3dd: Use local workspace map dep
+
 ## 2.0.1
 
 ### Patch Changes

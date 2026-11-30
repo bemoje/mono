@@ -1,5 +1,11 @@
 # devkit
 
+## 5.1.3
+
+### Patch Changes
+
+- ebad3dd: Use local workspace map dep
+
 ## 5.1.2
 
 ### Patch Changes
