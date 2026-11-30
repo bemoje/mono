@@ -11,6 +11,7 @@
   ],
   "scripts": {
     "ci": "scripts/ci.sh",
+    "release": "scripts/release.sh",
     "fix": "run-p --max-parallel 10 --aggregate-output fix:fixEmptyFiles fix:fixDashChars fix:fixIndexTs fix:fixWorkspaceImports fix:fixMissingDependencies",
     "fix:fixEmptyFiles": "yarn dk fix-empty-files",
     "fix:fixDashChars": "yarn dk fix-dash-chars",
@@ -48,9 +49,6 @@
     "precommit": "yarn install && yarn turbo run precommit:all",
     "precommit:fix": "echo 'Fixes applied'",
     "precommit:check": "echo 'Checks passed'",
-    "publish:pkg-runner": "yarn workspace pkg-runner run build && cd apps/pkg-runner/dist && npm publish && cd ../../../",
-    "publish:devkit": "yarn workspace devkit run build && cd apps/devkit/dist && npm publish && cd ../../../",
-    "publish-all": "node scripts/publish-all.mjs",
     "wsp": "node scripts/wsp.mjs",
     "wss": "node scripts/wss.mjs",
     "ws": "node scripts/ws.mjs",
@@ -60,7 +58,6 @@
     "script:npmEnsureLoggedIn": "node ./scripts/npmEnsureLoggedIn.mjs",
     "createWorkspaceHash": "yarn tsx ./scripts/createWorkspaceHash.ts",
     "prepare": "husky",
-    "release": "yarn build:all && yarn publish-all",
     "office": "yarn workspace @mono/office"
   },
   "devDependencies": {
