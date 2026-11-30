@@ -58,7 +58,7 @@ if (!shouldRun) {
 
 console.log(ansiColors.yellow(`Changes detected. New hash: ${curSrcHash}`))
 
-const child = $(`yarn vitest --run --coverage --cache --bail 1 --reporter=dot`, {
+const child = $(`yarn vitest --run --coverage --cache --reporter=dot`, {
   env: { FORCE_COLOR: 'true' },
   preferLocal: true,
   detatch: true,
