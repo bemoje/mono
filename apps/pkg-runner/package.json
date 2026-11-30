@@ -35,7 +35,7 @@
   ],
   "scripts": {
     "build": "node esbuild.mjs",
-    "npmPublish": "cd dist && npm publish"
+    "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "preferGlobal": true,
   "devDependencies": {

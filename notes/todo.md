@@ -1,4 +1,4 @@
-# ad
+# todo
 
 ---
 
@@ -71,7 +71,6 @@ Your `devkit` CLI is impressive (index.ts generation, README generation, coverag
 
 - Index generation -> [barrelsby](https://github.com/bencoves/barrelsby) or [ctix](https://github.com/imjuni/ctix)
 - Dependency analysis -> knip (with more rules enabled)
-- Build orchestration -> turborepo
 
 Keep devkit for the things that are truly custom to your workflow. Every line of tooling code is code you maintain.
 
@@ -104,4 +103,3 @@ If I had to pick the top 5 highest-value, lowest-effort improvements:
 2. **Enable more Knip rules** - 5 min, you already have it installed
 3. **Renovate** - 5 min to enable on GitHub, keeps deps current automatically
 4. **Changesets** - 1 hour setup, proper versioning + changelogs + automated publish
-5. **Turborepo** - 30 min setup, faster builds with caching

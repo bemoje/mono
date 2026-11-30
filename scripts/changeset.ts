@@ -34,16 +34,16 @@ import readline from 'node:readline/promises'
 
 const USAGE = `How a change gets from a commit to a new version on npm, one step per command:
 
-  yarn tsx scripts/changeset.ts status    1. what is unreleased, what has a changeset, what would go wrong
-  yarn tsx scripts/changeset.ts rebundle  2. write the changeset for workspaces that only bundle a changed lib
-  yarn tsx scripts/changeset.ts add       3. write a changeset (asks which packages, which bump, and a summary)
-  yarn tsx scripts/changeset.ts plan      4. the versions that the changesets add up to
-  yarn tsx scripts/changeset.ts version   5. apply them: bump versions, write CHANGELOG.md, delete the changesets
-  yarn tsx scripts/changeset.ts release   6. step 5, yarn ci, commit, push, build and publish (scripts/release.sh)
+  yarn changeset status    1. what is unreleased, what has a changeset, what would go wrong
+  yarn changeset rebundle  2. write the changeset for workspaces that only bundle a changed lib
+  yarn changeset add       3. write a changeset (asks which packages, which bump, and a summary)
+  yarn changeset plan      4. the versions that the changesets add up to
+  yarn changeset version   5. apply them: bump versions, write CHANGELOG.md, delete the changesets
+  yarn changeset release   6. step 5, yarn ci, commit, push, build and publish (scripts/release.sh)
 
 Step 3 without the questions, for everything at once:
 
-  yarn tsx scripts/changeset.ts add --all -m "<summary>" [--bump patch|minor|major]
+  yarn changeset add --all -m "<summary>" [--bump patch|minor|major]
 
   Writes a changeset for every workspace that step 1 marks NEEDS A CHANGESET, then stages every change in the repo
   and commits it, with the summary as the commit message. The summary is asked for when -m is left out.
@@ -80,6 +80,10 @@ const BUMPS: Bump[] = ['patch', 'minor', 'major']
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries that are bundled into it.'
 
+// The changesets CLI. `yarn changeset` is this script: the script of that name in package.json comes before the
+// binary of that name. -B leaves the scripts out, so it is the binary that runs.
+const CLI = 'yarn run -B changeset'
+
 const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 2 ** 28 }).trim()
 const lines = (text: string) => text.split('\n').filter(Boolean)
 const readJson = (file: string): PackageJson => JSON.parse(fs.readFileSync(file, 'utf8'))
@@ -115,7 +119,7 @@ switch (command) {
   }
 
   case 'plan': {
-    run('yarn changeset status --verbose')
+    run(`${CLI} status --verbose`)
     break
   }
 
@@ -124,7 +128,7 @@ switch (command) {
     if (!printStatus()) {
       process.exit(1)
     }
-    run('yarn changeset version')
+    run(`${CLI} version`)
     run('yarn install')
     run('git status --short')
     console.log('\nLook the changes over and commit them. Nothing is published yet.')
@@ -170,7 +174,7 @@ async function add(args: string[]) {
     if (message || parsed.values.bump) {
       fail('A summary and --bump go with --all. Without --all the changesets CLI asks for them itself.')
     }
-    run('yarn changeset')
+    run(CLI)
     return
   }
 

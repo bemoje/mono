@@ -13,6 +13,7 @@ temp/
 .coverage/
 .env
 .env.*
+!.env.yarn
 .npmrc
 .yarn/install-state.gz
 .claude/worktrees/

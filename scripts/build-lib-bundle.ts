@@ -39,11 +39,15 @@ const distPkgName = [
 // the last one, and when the version in package.json is already on npm.
 const force = process.argv.includes('--force')
 
-// The files of the published package, in dist/lib
+// The code of the published package, in dist/lib
 const libFiles = ['index.js', 'index.d.ts', 'index.cjs', 'index.d.cts']
 
+// Their source maps, published next to them. Each holds the source it maps to (sourcesContent), so a debugger shows
+// the TypeScript also where the package is installed and libs/*/src is not there.
+const mapFiles = ['index.js.map', 'index.cjs.map']
+
 // Every file a build writes to dist
-const builtFiles = ['package.json', 'README.md', ...libFiles.map((file) => `lib/${file}`)]
+const builtFiles = ['package.json', 'README.md', ...[...libFiles, ...mapFiles].map((file) => `lib/${file}`)]
 
 ////
 
@@ -147,7 +151,7 @@ async function build() {
     .map((name) => `--external=${name}`)
     .join(' ')
 
-  cp.execSync(`yarn tsup --dts-resolve --silent --config tsup.config.mjs ${externalArgs}`, {
+  cp.execSync(`yarn tsup --dts-resolve --sourcemap --silent --config tsup.config.mjs ${externalArgs}`, {
     cwd: wsDirpath,
   })
 
@@ -246,7 +250,7 @@ async function build() {
       main: './lib/index.cjs',
       module: './lib/index.js',
       types: './lib/index.d.ts',
-      files: libFiles.map((file) => `./lib/${file}`),
+      files: [...libFiles, ...mapFiles].map((file) => `./lib/${file}`),
       exports: { '.': exportDef, './*': exportDef },
       repository: { ...rootPkg.repository, directory: `libs/${wsDirname}` },
       author: rootPkg.author,

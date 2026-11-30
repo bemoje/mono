@@ -19,7 +19,7 @@
   },
   "scripts": {
     "build": "node esbuild.mjs",
-    "npmPublish": "cd dist && npm publish"
+    "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "dependencies": {
     "@sinclair/typebox": "^0.34.48",

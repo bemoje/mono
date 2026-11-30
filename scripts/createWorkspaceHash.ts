@@ -70,6 +70,7 @@ export async function createWorkspaceHash(wsDirpath: string) {
 
     const wsDirpaths = Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies })
       .filter((dep) => dep.startsWith('@mono/'))
+      .map((dep) => dep.replace('@mono/scripts', 'scripts'))
       .map((dep) => dep.replace('@mono/', 'libs/'))
 
     for (const depWsDirpath of wsDirpaths) {

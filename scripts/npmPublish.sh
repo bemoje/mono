@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Publishes ./dist of the current workspace to npm, authenticating with NPM_TOKEN.
 # Does nothing, and succeeds, when the version in ./dist/package.json is already on npm.
-# Refuses to publish while `yarn changeset status` shows version bumps that are not applied yet.
+# Refuses to publish while the changesets CLI shows version bumps that are not applied yet.
 #
 # NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root.
 # For npm not to ask for a one-time password, it must be a granular access token with "Bypass 2FA" enabled.
@@ -24,7 +24,8 @@ fi
 # Second: no version bump may be waiting in .changeset. `yarn changeset version` adds its bump to the version that is
 # in package.json, so publishing before it runs gives a package two releases for one change.
 status_file=".cache/changeset-status.$$.json"
-status_out=$(cd "$root" && mkdir -p .cache && yarn changeset status --output="$status_file" 2>&1)
+# `yarn run -B changeset` is the changesets CLI. `yarn changeset` is scripts/changeset.ts, which writes no such file.
+status_out=$(cd "$root" && mkdir -p .cache && yarn run -B changeset status --output="$status_file" 2>&1)
 status_code=$?
 if [ "$status_code" -ne 0 ]; then
   case "$status_out" in
@@ -32,7 +33,7 @@ if [ "$status_code" -ne 0 ]; then
     *"no changesets were found"*) ;;
     *)
       echo "$status_out" >&2
-      echo "Could not tell whether version bumps are pending: \`yarn changeset status\` failed." >&2
+      echo "Could not tell whether version bumps are pending: \`yarn run -B changeset status\` failed." >&2
       exit 1
       ;;
   esac

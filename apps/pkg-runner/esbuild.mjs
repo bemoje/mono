@@ -67,13 +67,17 @@ await esbuild.build({
   treeShaking: true,
   external: Object.keys(pkg.dependencies),
   banner: { js: '#!/usr/bin/env node' },
+  // Writes <name>.cjs.map next to the bundle, with the source it maps to inside it (sourcesContent).
+  sourcemap: true,
   logOverride: { 'empty-import-meta': 'silent' },
 })
 
-// create bin wrapper for cross-platform npx support
+// The file that the bin of the package points to. It turns source maps on and then loads the bundle, in that order:
+// node reads the map of a file only if source maps are on when it loads the file, so the bundle cannot do it for
+// itself. With them on, the stack trace of an error names the line in the TypeScript source.
 await fs.outputFile(
   upath.joinSafe(distDir, `${wsDirname}.mjs`),
-  `#!/usr/bin/env node\nimport("./${wsDirname}.cjs");\n`
+  `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${wsDirname}.cjs");\n`
 )
 
 await fs.outputFile(
@@ -82,10 +86,10 @@ await fs.outputFile(
     {
       ...pkg,
       name: distPkgName,
-      bin: { [wsDirname]: `./${wsDirname}.cjs` },
+      bin: { [wsDirname]: `./${wsDirname}.mjs` },
       main: `./${wsDirname}.cjs`,
       module: `./${wsDirname}.mjs`,
-      files: [`${wsDirname}.mjs`, `${wsDirname}.cjs`],
+      files: [`${wsDirname}.mjs`, `${wsDirname}.cjs`, `${wsDirname}.cjs.map`],
       license: rootPkg.license,
       author: rootPkg.author,
       repository: { ...rootPkg.repository, directory: `apps/${wsDirname}` },

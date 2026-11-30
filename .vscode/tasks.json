@@ -6,7 +6,7 @@
     {
       "label": "run_tsx",
       "type": "shell",
-      "command": "tsx --import 'tsconfig-paths/register' --import 'scripts/enablePrettyStackTrace.ts' --import 'dotenv/config' ${relativeFile}",
+      "command": "yarn ts ${relativeFile}",
       "args": [],
       "detail": "Run file (.ts, .mjs)",
       "presentation": {
