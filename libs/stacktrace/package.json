@@ -26,7 +26,6 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/node": "^2.0.0",
     "@mono/node": "workspace:^",
     "tsup": "^8.5.1"
   },

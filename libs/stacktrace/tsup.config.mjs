@@ -11,7 +11,7 @@ export default defineConfig({
   cjsInterop: true,
   tsconfig: 'tsconfig.json',
   target: 'esnext',
-  noExternal: ['type-fest', '@types/*', '@mono/*'],
+  noExternal: ['type-fest', '@types/*', '@mono/*', '@mono/node'],
   format: ['esm', 'cjs'],
   dts: 'src/index.ts',
   dtsResolve: true,

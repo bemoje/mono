@@ -204,22 +204,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/node@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@bemoje/node@npm:2.0.0"
-  dependencies:
-    "@types/cli-table": "npm:^0.3.4"
-    "@types/humanize-duration": "npm:^3.27.4"
-    ansi-colors: "npm:^4.1.3"
-    cli-table: "npm:^0.3.11"
-    es-toolkit: "npm:^1.45.1"
-    humanize-duration: "npm:^3.33.2"
-    onetime: "npm:^7.0.0"
-    upath: "npm:^2.0.1"
-  checksum: 10c0/eaccce0d737abd3ec045a9af371291ff5236d1743da10c0d4bc1acfdcf79b9ec7947927a8cbd9c721e28f9cd1ffc817d99fd80215a61b5c2ce7aede138eb1ea0
-  languageName: node
-  linkType: hard
-
 "@bemoje/object@npm:^3.0.0":
   version: 3.0.0
   resolution: "@bemoje/object@npm:3.0.0"
@@ -1812,10 +1796,10 @@ __metadata:
     "@mono/object": "workspace:^"
     "@mono/tschema": "workspace:^"
     "@mono/types": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.48"
+    "@sinclair/typebox": "npm:^0.34.52"
     ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.45.1"
-    mnemonist: "npm:^0.40.3"
+    es-toolkit: "npm:^1.53.2"
+    mnemonist: "npm:^0.40.8"
     tsup: "npm:^8.5.1"
     type-fest: "npm:^5.4.4"
   languageName: unknown
@@ -2169,7 +2153,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mono/stacktrace@workspace:libs/stacktrace"
   dependencies:
-    "@bemoje/node": "npm:^2.0.0"
     "@mono/node": "workspace:^"
     ansi-colors: "npm:^4.1.3"
     stacktrace-parser: "npm:^0.1.11"
@@ -3129,6 +3112,13 @@ __metadata:
   version: 0.34.48
   resolution: "@sinclair/typebox@npm:0.34.48"
   checksum: 10c0/e09f26d8ad471a07ee64004eea7c4ec185349a1f61c03e87e71ea33cbe98e97959940076c2e52968a955ffd4c215bf5ba7035e77079511aac7935f25e989e29d
+  languageName: node
+  linkType: hard
+
+"@sinclair/typebox@npm:^0.34.52":
+  version: 0.34.52
+  resolution: "@sinclair/typebox@npm:0.34.52"
+  checksum: 10c0/03e9be17ffb536ddd6dc35b6131c88eb113b2ce6cbec4fa60b1d5219de99e59b2649fc40ad70a85db561104395faa3406608971dc7b0abef529b80fb001dc821
   languageName: node
   linkType: hard
 
@@ -6330,6 +6320,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"es-toolkit@npm:^1.53.2":
+  version: 1.53.2
+  resolution: "es-toolkit@npm:1.53.2"
+  dependenciesMeta:
+    vitepress-plugin-sandpack@1.1.4:
+      unplugged: true
+  checksum: 10c0/5b0cad13f54e010d84fabd74dbc016a3db09cd9d3992bd97bc06fe54568af439333a61692e68494751c71fd2f453f882711cceb9c61239658a231f013882452a
+  languageName: node
+  linkType: hard
+
 "es5-ext@npm:^0.10.35, es5-ext@npm:^0.10.46, es5-ext@npm:^0.10.62, es5-ext@npm:^0.10.64, es5-ext@npm:~0.10.14, es5-ext@npm:~0.10.2":
   version: 0.10.64
   resolution: "es5-ext@npm:0.10.64"
@@ -9130,6 +9130,15 @@ __metadata:
   dependencies:
     obliterator: "npm:^2.0.4"
   checksum: 10c0/8c061d692dc4c45b04045e710e696f94ce6ea819769ed378636523e021ae2bb397945513e9265757b6f2fd29713b7315bc6bb74452df5508fc270bf49f1d1636
+  languageName: node
+  linkType: hard
+
+"mnemonist@npm:^0.40.8":
+  version: 0.40.8
+  resolution: "mnemonist@npm:0.40.8"
+  dependencies:
+    obliterator: "npm:^2.0.4"
+  checksum: 10c0/bae9f30f50444d1ba52730278fe71e8244d5bddd73bcaa16c7037c9f8079fe7a7f1ad93c3ac95dc32294fbad37b280e30f31b77afe696e205262ced7045d59da
   languageName: node
   linkType: hard
 

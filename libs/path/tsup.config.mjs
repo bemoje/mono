@@ -11,7 +11,11 @@ export default defineConfig({
   cjsInterop: true,
   tsconfig: 'tsconfig.json',
   target: 'esnext',
-  noExternal: ['type-fest', '@types/*', '@mono/*'],
+  noExternal: [
+    'type-fest',
+    '@types/*',
+    ...Object.keys((await import('./package.json')).devDependencies).filter((dep) => dep.startsWith('@mono/')),
+  ],
   format: ['esm', 'cjs'],
   dts: 'src/index.ts',
   dtsResolve: true,
