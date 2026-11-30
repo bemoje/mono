@@ -2,7 +2,6 @@ import type { Logger } from '@mono/node'
 import { arrTableToMarkdown } from '@mono/array'
 import cp from 'child_process'
 import fs from 'fs-extra'
-import { getLinesOfCode } from './getLinesOfCode'
 import { getRootPackageJson } from './getRootPackageJson'
 import { importLibs } from './importLibs'
 import { outputFileIfChanged } from './outputFileIfChanged'
@@ -17,17 +16,15 @@ const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
 export async function renderReadme({ logger: log }: { logger: Logger }): Promise<string> {
   let md = await fs.readFile(README_TEMPLATE_PATH, 'utf8')
 
-  const [repoName, repoDescription, linesOfCodeTable, coverageSummary, libsExportedModules] = await Promise.all([
+  const [repoName, repoDescription, coverageSummary, libsExportedModules] = await Promise.all([
     getRepoName(),
     getRepoDescription(),
-    renderLinesOfCodeTable(),
     renderCoverageSummary(),
     renderLibsExportedModules({ logger: log }),
   ])
 
   md = md.replace('<!-- REPO_NAME -->', repoName)
   md = md.replace('<!-- REPO_DESCRIPTION -->', repoDescription)
-  md = md.replace('<!-- LINES_OF_CODE_TABLE -->', linesOfCodeTable)
   md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
 
@@ -197,12 +194,4 @@ async function getNpmPkgDescriptions(placeholders: [string, string][]) {
       description: await getNpmPkgDescription(name),
     }))
   )
-}
-
-async function renderLinesOfCodeTable(): Promise<string> {
-  const counts = await getLinesOfCode()
-  return arrTableToMarkdown([
-    ['file type', 'files', 'lines of code'],
-    ...Object.entries(counts).map(([k, v]) => [k, String(v.files), String(v.lines)]),
-  ])
 }

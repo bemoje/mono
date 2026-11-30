@@ -14,15 +14,6 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 | Functions | 1025  | 1025    | 100%       |
 | Branches  | 1701  | 1701    | 100%       |
 
-**Lines of Code**
-
-| file type | files | lines of code |
-| --------- | ----- | ------------- |
-| source    | 671   | 15479         |
-| test      | 466   | 29457         |
-| examples  | 1     | 48            |
-| total     | 1138  | 44984         |
-
 ## Table of Contents
 
 - [mono](#mono)

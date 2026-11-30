@@ -10,10 +10,6 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 <!-- LIBS_COVERAGE_SUMMARY_TABLE -->
 
-**Lines of Code**
-
-<!-- LINES_OF_CODE_TABLE -->
-
 ## Table of Contents
 
 <!-- TOC_TABLE -->
