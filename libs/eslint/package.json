@@ -1,6 +1,6 @@
 {
   "name": "@mono/eslint",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "packageManager": "yarn@4.3.1",
   "type": "module",
   "module": "src/index.ts",
@@ -21,7 +21,7 @@
   ],
   "scripts": {
     "build": "node '../../scripts/build-lib-bundle.mjs'",
-    "npmPublish": "sh npmPublish.sh"
+    "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
     "@typescript-eslint/rule-tester": "^8.56.1",
