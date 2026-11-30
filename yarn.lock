@@ -1764,7 +1764,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mono/array@workspace:libs/array":
+"@mono/array@workspace:^, @mono/array@workspace:libs/array":
   version: 0.0.0-use.local
   resolution: "@mono/array@workspace:libs/array"
   dependencies:
@@ -3836,7 +3836,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/strip-comments@npm:^2.0.4":
+"@types/strip-comments@npm:^2, @types/strip-comments@npm:^2.0.4":
   version: 2.0.4
   resolution: "@types/strip-comments@npm:2.0.4"
   checksum: 10c0/be70400dfdc95a530bb7318ed50488a4fc4305e2c7e7eb8f6b8e8b065025afa58e611727bbb27a5eb5fd1f6b14dec8e15a80901c9ee536ba2e4eaa0d7945508a
@@ -5849,6 +5849,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "devkit@workspace:apps/devkit"
   dependencies:
+    "@mono/array": "workspace:^"
     "@mono/cli": "workspace:^"
     "@mono/config": "workspace:^"
     "@mono/map": "workspace:^"
@@ -5863,6 +5864,7 @@ __metadata:
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.3.1"
     "@types/prompts": "npm:^2.4.9"
+    "@types/strip-comments": "npm:^2"
     ansi-colors: "npm:^4.1.3"
     bun: "npm:^1.3.11"
     cli-table: "npm:^0.3.11"
@@ -5875,6 +5877,7 @@ __metadata:
     mnemonist: "npm:^0.40.3"
     prompts: "npm:^2.4.2"
     string-argv: "npm:^0.3.2"
+    strip-comments: "npm:^2.0.1"
     tsconfig-paths: "npm:^4.2.0"
     typescript: "npm:^5.5.4"
     upath: "npm:^2.0.1"
@@ -11143,7 +11146,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"strip-comments@npm:2.0.1":
+"strip-comments@npm:2.0.1, strip-comments@npm:^2.0.1":
   version: 2.0.1
   resolution: "strip-comments@npm:2.0.1"
   checksum: 10c0/984321b1ec47a531bdcfddd87f217590934e2d2f142198a080ec88588280239a5b58a81ca780730679b6195e52afef83673c6d6466c07c2277f71f44d7d9553d
