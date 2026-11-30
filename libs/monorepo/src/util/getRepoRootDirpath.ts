@@ -21,6 +21,9 @@ export const getRepoRootDirpath = memoize((fspath: string = process.cwd()) =>
   })(fspath)
 )
 
+/**
+ * Get the root directory path of the git repository containing the specified folder.
+ */
 export const getRepoRootDirpath2 = memoize((rootFolder: string = process.cwd()) => {
   /** How much git may print of the status of a working tree: far more than any real one. */
   const LARGEST_GIT_OUTPUT_BYTES = 512 * 1024 * 1024
