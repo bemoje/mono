@@ -1,6 +1,6 @@
 /* eslint-disable complexity */
 
-import type { Logger } from '@mono/node'
+import { toError, type Logger } from '@mono/node'
 import { confirmPrompt } from '@mono/terminal'
 import cp from 'child_process'
 import { createDependencyGraph } from '@mono/monorepo'
@@ -20,7 +20,9 @@ export async function fixMissingDependencies(
   opts: { yes?: boolean; addToStaged?: boolean },
   { logger }: { logger: Logger }
 ) {
-  const wsDirpaths = new Set((wsPaths.length ? wsPaths : await glob(['apps/*', 'libs/*'])).map(toCwdRelative))
+  const wsDirpaths = new Set(
+    (wsPaths.length ? wsPaths : await glob(['apps/devkit', 'apps/package-runner', 'libs/*'])).map(toCwdRelative)
+  )
 
   // const target = new Map<string, Map<string, Array<string>>>()
 
@@ -83,7 +85,11 @@ export async function fixMissingDependencies(
 
     if (opts.yes || (await confirmPrompt('Run the above commands to fix missing dependencies?'))) {
       for (const cmd of uniq(commands)) {
-        cp.execSync(cmd, { stdio: 'inherit' })
+        try {
+          cp.execSync(cmd, { stdio: 'inherit' })
+        } catch (error) {
+          console.error(toError(error).message)
+        }
       }
     }
   }

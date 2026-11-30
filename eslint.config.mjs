@@ -12,6 +12,7 @@ import unusedImports from 'eslint-plugin-unused-imports'
 export default [
   // Everything git ignores is not linted either: node_modules, dist, temp and wip files, worktrees etc.
   includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url))),
+  includeIgnoreFile(fileURLToPath(new URL('.prettierignore', import.meta.url))),
 
   pluginJs.configs.recommended,
   ...tseslint.configs.recommended,

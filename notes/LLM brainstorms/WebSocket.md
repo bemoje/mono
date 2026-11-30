@@ -1792,7 +1792,7 @@ Yes. In Bun.
 
 # AI Response
 
-Ah! Right — thanks for the reminder. 😄 Since this is a **Bun** project, we can adapt everything so it runs natively in Bun, which is actually simpler for most of the Node stuff.
+Ah! Right - thanks for the reminder. 😄 Since this is a **Bun** project, we can adapt everything so it runs natively in Bun, which is actually simpler for most of the Node stuff.
 
 The biggest changes for Bun:
 

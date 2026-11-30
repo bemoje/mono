@@ -5,3 +5,9 @@ apps/office/server/migrations/
 
 # Scraped data
 apps/playground/src/scrape-dr.dk.*
+
+apps/linkedin-resume/
+apps/office/
+apps/playground/
+apps/skryv/
+apps/skryv-server/

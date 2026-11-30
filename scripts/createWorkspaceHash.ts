@@ -2,8 +2,8 @@ import fs from 'fs-extra'
 import { glob } from 'glob'
 import { mapAsync } from 'es-toolkit'
 import objectHash from 'object-hash'
-import upath from 'upath'
 import { stripComments } from './stripComments'
+import upath from 'upath'
 
 if (!process.argv[2]) {
   throw new Error('Workspace directory path is required. Usage: node createWorkspaceHash.ts <workspace-dirpath>')
@@ -76,12 +76,10 @@ const sourceFileContents = (
       return { filepath, content: (await fs.readFile(filepath, 'utf8')).trim() }
     }
   })
-).map(({ filepath, content }) => {
-  return {
-    filepath,
-    content: typeof content === 'string' ? stripComments(content) : content,
-  }
-})
+).map(({ filepath, content }) => ({
+  filepath,
+  content: typeof content === 'string' ? stripComments(content) : content,
+}))
 
 const buildHash = objectHash(sourceFileContents)
 
