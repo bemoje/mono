@@ -14,7 +14,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 - [**hasExtname**](./src/lib/hasExtname.ts): Checks if a file path has any of the specified file extensions.
 - [**hasParentDirname**](./src/lib/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.
 - [**isDotFile**](./src/lib/isDotFile.ts): Determines if a given filepath is a dotfile.
-- [**isExtValid**](./src/lib/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?\*:
+- [**isExtValid**](./src/lib/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:
 - [**isRelative**](./src/lib/isRelative.ts): Whether a path is a relative string, ie. not absolute.
 - [**isUnc**](./src/lib/isUnc.ts): Determines if a given filepath is a UNC path.
 - [**isValidWin32**](./src/lib/isValidWin32.ts): Check whether a provided windows filesystem path string is valid according to: https://msdn.microsoft.com/en-us/library/windows/desktop/aa365247(v=vs.85).aspx
