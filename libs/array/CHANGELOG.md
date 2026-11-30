@@ -1,5 +1,11 @@
 # @mono/array
 
+## 4.1.1
+
+### Patch Changes
+
+- 2b436e2: formatting
+
 ## 4.1.0
 
 ### Minor Changes
