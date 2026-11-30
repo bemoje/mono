@@ -172,10 +172,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/array@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "@bemoje/array@npm:4.0.0"
-  checksum: 10c0/eb729128ae5789dca24eb21d0f7c98fe4e7ca168d05837356ed8384c8e7257c1e697c73f08cea82b97095755f34e8946a1529a908ae8d7d109bdddc4d3c629c1
+"@bemoje/array@npm:4.1.0":
+  version: 4.1.0
+  resolution: "@bemoje/array@npm:4.1.0"
+  checksum: 10c0/1b6c475acacc3696b83f9f8c6b782494ebe0cb687196929f452059f05e9d8b6fffc4798f6fdd667794e027462bae3cb334da3b9e33adaa8fa489490eb81ee3a5
   languageName: node
   linkType: hard
 
@@ -189,24 +189,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/eslint@npm:2.1.6":
-  version: 2.1.6
-  resolution: "@bemoje/eslint@npm:2.1.6"
+"@bemoje/eslint@npm:^2.1.7":
+  version: 2.1.7
+  resolution: "@bemoje/eslint@npm:2.1.7"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.56.1"
   peerDependencies:
     eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
     typescript: ">=4.8.4 <6.0.0"
-  checksum: 10c0/25bc12953f3343087efb30563c2f92feece190e6cef55222b7a2363556fb32c416f327a4b9c45e22bde24c3a28635b430ba5babbc1b5e984f5ee770697954f35
-  languageName: node
-  linkType: hard
-
-"@bemoje/fn@npm:^2.0.0":
-  version: 2.0.0
-  resolution: "@bemoje/fn@npm:2.0.0"
-  dependencies:
-    es-toolkit: "npm:^1.45.1"
-  checksum: 10c0/280bd94099102993c9553259896806a311fba15bbc3de872ae2686b8e1a7219a7604e52329a4c9c659f259c35d473b79d44c89f21aff3cd6d4a645b631c1fc3c
+  checksum: 10c0/831973cbd5c8d576fa9fd07a846a4abdd9bf8c95e2c82b7d195120764680dac03af3e1e9c731390be8074ebbd55e40016023dc7bc15fda8b34b6375596813415
   languageName: node
   linkType: hard
 
@@ -1912,8 +1903,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@mono/map@workspace:libs/map"
   dependencies:
-    "@bemoje/fn": "npm:^2.0.0"
     "@mono/composition": "workspace:^"
+    "@mono/fn": "workspace:^"
     "@mono/iter": "workspace:^"
     "@mono/object": "workspace:^"
     "@mono/types": "workspace:^"
@@ -9043,7 +9034,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "mono@workspace:."
   dependencies:
-    "@bemoje/eslint": "npm:2.1.6"
+    "@bemoje/eslint": "npm:^2.1.7"
     "@changesets/cli": "npm:^2.30.0"
     "@eslint/compat": "npm:^2.1.1"
     "@eslint/js": "npm:^10.0.1"
@@ -9868,7 +9859,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "playground@workspace:apps/playground"
   dependencies:
-    "@bemoje/array": "npm:^4.0.0"
+    "@bemoje/array": "npm:4.1.0"
     "@bemoje/cli": "npm:^4.0.0"
     "@google/genai": "npm:^2.0.1"
     "@sinclair/typebox": "npm:^0.34.48"

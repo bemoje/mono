@@ -6,7 +6,7 @@
   "sideEffects": false,
   "type": "module",
   "dependencies": {
-    "@bemoje/array": "^4.0.0",
+    "@bemoje/array": "4.1.0",
     "@bemoje/cli": "^4.0.0",
     "@google/genai": "^2.0.1",
     "@sinclair/typebox": "^0.34.48",

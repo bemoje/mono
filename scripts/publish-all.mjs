@@ -17,8 +17,8 @@ if (!process.env.CI) {
 
 const upCommands = []
 
-// get libs
-const apps = await fs.readdir('apps')
+// publish apps
+const apps = ['devkit', 'pkg-runner']
 for (const app of apps) {
   publish('apps', app)
 }

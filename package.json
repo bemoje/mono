@@ -48,7 +48,6 @@
     "precommit:check": "echo 'Checks passed'",
     "publish:pkg-runner": "yarn workspace pkg-runner run build && cd apps/pkg-runner/dist && npm publish && cd ../../../",
     "publish:devkit": "yarn workspace devkit run build && cd apps/devkit/dist && npm publish && cd ../../../",
-    "publish:linkedin-resume": "yarn workspace linkedin-resume run build && cd apps/linkedin-resume && npm publish && cd ../../",
     "publish-all": "node scripts/publish-all.mjs",
     "wsp": "node scripts/wsp.mjs",
     "wss": "node scripts/wss.mjs",
@@ -63,7 +62,7 @@
     "office": "yarn workspace @mono/office"
   },
   "devDependencies": {
-    "@bemoje/eslint": "2.1.6",
+    "@bemoje/eslint": "^2.1.7",
     "@changesets/cli": "^2.30.0",
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",

@@ -18,10 +18,10 @@ import { reduceIterableValues } from '@mono/iter'
 import { sort } from './sort'
 import { sortByKeys } from './sortByKeys'
 import { sortByValues } from './sortByValues'
-import { thisify } from '@bemoje/fn'
+import { thisify } from '@mono/fn'
 import { toMap } from './toMap'
 import { toObjectIterable } from '@mono/iter'
-import { transformReturnValue } from '@bemoje/fn'
+import { transformReturnValue } from '@mono/fn'
 import { valuesArray } from './valuesArray'
 
 declare module './ExtMap' {
