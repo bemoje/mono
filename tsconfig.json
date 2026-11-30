@@ -21,5 +21,11 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "exclude": ["libs/*/dist/**/*"]
+  "exclude": [
+    "libs/*/dist/**/*",
+    "apps/skryv",
+    "apps/skryv-server",
+    "apps/playground",
+    "apps/office"
+  ]
 }

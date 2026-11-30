@@ -19,6 +19,12 @@
   "ignoreBinaries": [
     "apps/devkit/src/main.ts" //
   ],
+  "ignoreWorkspaces": [
+    "apps/skryv",
+    "apps/skryv-server",
+    "apps/playground",
+    "apps/office"
+  ],
 
   "workspaces": {
     "apps/*": {
