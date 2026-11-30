@@ -2,7 +2,7 @@
 
 set -euo pipefail
 
-yarn install || exit 1
-yarn fix || exit 1
-yarn check || exit 1
-yarn readme || exit 1
+yarn install
+yarn fix
+yarn check
+yarn readme

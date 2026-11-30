@@ -10,7 +10,7 @@
     "scripts"
   ],
   "scripts": {
-    "ci": "scripts/ci.sh",
+    "ci": "&& yarn install && yarn fix && yarn check && yarn readme",
     "release": "scripts/release.sh",
     "fix": "run-p --max-parallel 10 --aggregate-output fix:fixEmptyFiles fix:fixDashChars fix:fixIndexTs fix:fixWorkspaceImports fix:fixMissingDependencies && yarn lint:fix:all && yarn format:write:all",
     "fix:fixEmptyFiles": "yarn dk fix-empty-files",
