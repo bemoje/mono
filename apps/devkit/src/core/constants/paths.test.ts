@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getRepoRootDirpath } from '@mono/monorepo'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from './paths'
 import { it } from 'vitest'
 import upath from 'upath'

@@ -3,8 +3,8 @@ import { CommandSearchPrompt } from './CommandSearchPrompt'
 import { DONE_VALUE } from './CommandSearchPrompt'
 import type { Option } from '@mono/cli'
 import colors from 'ansi-colors'
-import fs from 'fs-extra'
 import { getCommandAndAncestors } from '@mono/cli'
+import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
 import { prompt } from '@mono/prompt'
 import stringArgv from 'string-argv'
 
@@ -80,7 +80,7 @@ async function promptOptionValue(opt: Option, argv: string[]) {
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function runInteractive2<T extends Command<any, any, any>>(cli: T) {
-  const pkg = await fs.readJson('./package.json')
+  const pkg = await getRootPackageJson()
 
   const cmds = new Map<string, T>()
   function rec(cli: T) {

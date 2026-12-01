@@ -1,13 +1,12 @@
 import type { Logger } from '@mono/node'
-import fs from 'fs-extra'
-import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
+import { getTsconfigPaths } from '@mono/monorepo/getTsconfigPaths'
 import { toError } from '@mono/node'
 
 /**
  * Imports and caches library modules from the monorepo's built artifacts.
  */
 export async function importLibs({ logger }: { logger: Logger }): Promise<Map<string, Record<string, unknown>>> {
-  const paths = (await fs.readJson(getTsconfigBasePathsJsonPath())).compilerOptions.paths
+  const paths = getTsconfigPaths()
   const mod = Object.fromEntries(
     (
       await Promise.all(

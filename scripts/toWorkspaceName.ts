@@ -1,13 +1,12 @@
-import { existsSync } from 'node:fs'
-import { fileURLToPath } from 'node:url'
-import { join } from 'node:path'
+import { findWorkspace } from '@mono/monorepo/findWorkspace'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
 
-const libsDir = fileURLToPath(new URL('../libs/', import.meta.url))
+const workspaces = getWorkspaces()
 
 /**
- * Lets a lib be referred to by its dirname: 'string' becomes '@mono/string'.
- * Dirnames in libs/ equal their package name without the '@mono/' scope. Anything else is returned as is.
+ * Lets a workspace be referred to by its directory name or by its path from the repo root: 'string' and
+ * 'libs/string' become '@mono/string'. Anything else (a package name, a glob) is returned as is.
  */
 export function toWorkspaceName(name: string): string {
-  return name === 'scripts' || existsSync(join(libsDir, name, 'package.json')) ? `@mono/${name}` : name
+  return findWorkspace(name, workspaces)?.name ?? name
 }

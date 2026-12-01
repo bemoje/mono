@@ -1,0 +1,82 @@
+import type { Logger } from '@mono/node'
+import { beforeEach } from 'vitest'
+import cp from 'child_process'
+import { createDependencyGraph } from '@mono/monorepo/createDependencyGraph'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { fixMissingDependencies } from './fix_missing_dependencies'
+import fs from 'fs-extra'
+import { getImportsRecursively } from '@mono/monorepo/getImportsRecursively'
+import { it } from 'vitest'
+import { vi } from 'vitest'
+
+vi.mock('@mono/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
+vi.mock('@mono/monorepo/getImportsRecursively', () => ({ getImportsRecursively: vi.fn() }))
+
+// A repo with one lib that imports a lib and a package it does not depend on, and one app that lacks nothing
+const packageJsons: Record<string, { name: string; dependencies?: Record<string, string> }> = {
+  'libs/a': { name: '@fix/a', dependencies: {} },
+  'apps/app': { name: 'app', dependencies: { '@fix/a': 'workspace:^' } },
+}
+const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => ({
+  name: packageJson.name,
+  path: `/repo/${relativePath}`,
+  relativePath,
+  origin: relativePath.split('/')[0],
+  packageJson,
+}))
+
+const logger = { info: vi.fn(), error: vi.fn() } as unknown as Logger
+const executed = () => vi.mocked(cp.execSync).mock.calls.map(([command]) => command)
+
+describe(fixMissingDependencies.name, () => {
+  beforeEach(() => {
+    vi.restoreAllMocks()
+    vi.clearAllMocks()
+    vi.mocked(createDependencyGraph).mockResolvedValue({ root: '/repo', workspaces, modules: new Map() } as never)
+    vi.mocked(getImportsRecursively).mockImplementation((async ([entry]: string[]) => ({
+      local: entry.includes('libs/a')
+        ? { internal: ['@fix/b/sub'], external: { 'ext-one': '^1.0.0' } }
+        : { internal: ['@fix/a'], external: {} },
+    })) as never)
+    vi.spyOn(cp, 'execSync').mockImplementation((() => '') as never)
+    vi.spyOn(fs, 'existsSync').mockReturnValue(true)
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => (dir === 'libs' ? ['a'] : ['app'])) as never)
+    vi.spyOn(fs, 'readJsonSync').mockImplementation(
+      ((file: string) => packageJsons[file.replace('/package.json', '')]) as never
+    )
+  })
+
+  it('should add each missing dependency once: a lib as a devDependency, a package with its version', async () => {
+    await fixMissingDependencies(['libs/a', 'apps/app'], { yes: true }, { logger })
+
+    expect(executed()).toEqual(['yarn workspace @fix/a add @fix/b -D', 'yarn workspace @fix/a add ext-one@^1.0.0'])
+  })
+
+  it('should stage the package.json of each workspace it changed, once', async () => {
+    await fixMissingDependencies(['libs/a', 'apps/app'], { yes: true, addToStaged: true }, { logger })
+
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a add @fix/b -D',
+      'yarn workspace @fix/a add ext-one@^1.0.0',
+      'git add libs/a/package.json',
+    ])
+  })
+
+  it('should leave out the workspaces that are not asked for', async () => {
+    await fixMissingDependencies(['apps/app'], { yes: true, addToStaged: true }, { logger })
+
+    expect(executed()).toEqual([])
+  })
+
+  it('should log a command that fails and run the ones after it', async () => {
+    vi.mocked(cp.execSync).mockImplementationOnce(() => {
+      throw new Error('no network')
+    })
+
+    await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
+
+    expect(logger.error).toHaveBeenCalledWith('no network')
+    expect(executed()).toHaveLength(2)
+  })
+})

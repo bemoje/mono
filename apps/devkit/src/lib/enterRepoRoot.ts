@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from '@mono/monorepo'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 
 /**
  * Makes the root of the repo that the current working directory is in the current working directory, and returns it.

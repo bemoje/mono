@@ -4,29 +4,20 @@ import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
 import { getPublishedVersion } from './getPublishedVersion'
-import { getRepoRootDirpath } from '@mono/monorepo'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
+import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
+import { publishedNameOf } from './publishedNameOf'
+import { readWorkspace } from '@mono/monorepo/readWorkspace'
 import upath from 'upath'
 
 const rootDirpath = getRepoRootDirpath()
-const wsDirpath = upath.normalizeSafe(process.cwd())
+const workspace = readWorkspace(process.cwd(), rootDirpath)
+const wsDirpath = workspace.path
 const distDir = upath.joinSafe(wsDirpath, 'dist')
 const wsDirname = upath.basename(wsDirpath)
-const wsPkgPath = upath.joinSafe(wsDirpath, 'package.json')
-// console.log({
-//   wsDirpath,
-//   distDir,
-//   wsDirname,
-//   rootDirpath,
-//   wsPkgPath,
-// })
-const pkg = await fs.readJson(wsPkgPath)
-
-const distPkgName = [
-  pkg.publishConfig?.scope ?? (pkg.name.includes('/') ? pkg.name.split('/')[0] : undefined),
-  pkg.publishConfig?.name ?? (pkg.name.includes('/') ? pkg.name.split('/').slice(1).join('/') : pkg.name),
-]
-  .filter(Boolean)
-  .join('/')
+const pkg = workspace.packageJson
+const distPkgName = publishedNameOf(workspace)
 
 // `yarn ws <lib> run build --force` builds no matter what: a build is otherwise skipped when dist holds a build of
 // the files as they are now (createBuildRecord.ts), and when the version in package.json is already on npm.
@@ -73,8 +64,7 @@ buildRecord.save(commitBeforeBuild)
  * Build the library bundle using tsup, then create a package.json in the dist directory with the correct dependencies and exports. Finally, copy the README.md file to the dist directory and update any links to point to the correct files.
  */
 async function build() {
-  const rootPkg = await fs.readJson(upath.joinSafe(rootDirpath, 'package.json'))
-  const pkg = await fs.readJson(upath.joinSafe(wsDirpath, 'package.json'))
+  const rootPkg = await getRootPackageJson()
 
   if (!force && getPublishedVersion(distPkgName) === pkg.version) {
     console.log(
@@ -143,11 +133,8 @@ async function build() {
   }
 
   const workspaceVersions = {}
-  for (const lib of await fs.readdir(upath.joinSafe(rootDirpath, 'libs'))) {
-    const libPkgPath = upath.joinSafe(rootDirpath, 'libs', lib, 'package.json')
-    if (await fs.pathExists(libPkgPath)) {
-      Object.assign(workspaceVersions, (await fs.readJson(libPkgPath)).dependencies)
-    }
+  for (const lib of getWorkspaces(rootDirpath).filter((ws) => ws.origin === 'libs')) {
+    Object.assign(workspaceVersions, lib.packageJson.dependencies)
   }
   const versions = {
     ...workspaceVersions,

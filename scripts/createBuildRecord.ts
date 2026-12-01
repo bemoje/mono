@@ -1,7 +1,7 @@
-import type { Workspace } from '@mono/monorepo'
+import type { Workspace } from '@mono/monorepo/Workspace'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
-import { getWorkspaces } from '@mono/monorepo'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
 import upath from 'upath'
 
 // What every build reads besides the workspaces: the build scripts, the root tsconfig files, and what decides which

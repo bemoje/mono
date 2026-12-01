@@ -2,7 +2,7 @@ import { ConfigSchema } from './config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getConfigFile } from './config'
-import { getRepoRootDirpath } from '@mono/monorepo'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import upath from 'upath'
 

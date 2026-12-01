@@ -2,8 +2,8 @@ import type { Logger } from '@mono/node'
 import colors from 'ansi-colors'
 import { confirmPrompt } from '@mono/terminal'
 import fs from 'fs-extra'
-import { getWorkspaceSelfImports } from '@mono/monorepo'
-import { getWorkspaces } from '@mono/monorepo'
+import { getWorkspaceSelfImports } from '@mono/monorepo/getWorkspaceSelfImports'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
 import upath from 'upath'
 
 export interface FixWorkspaceImportsOptions {

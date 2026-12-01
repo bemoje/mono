@@ -3,7 +3,7 @@ import { Template } from '@mono/template'
 import { TextFileTemplateStrategy } from '@mono/template'
 import { Type } from '@sinclair/typebox'
 import fs from 'fs-extra'
-import { getRootPackageJsonPath } from '@mono/monorepo'
+import { getRootPackageJsonPath } from '@mono/monorepo/getRootPackageJsonPath'
 import { tsconfigBaseJsonBasename } from '../../constants/paths'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

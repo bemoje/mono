@@ -1,8 +1,10 @@
 import type { Logger } from '@mono/node'
 import { arrTableToMarkdown } from '@mono/array'
 import cp from 'child_process'
+import { findWorkspace } from '@mono/monorepo/findWorkspace'
 import fs from 'fs-extra'
-import { getRootPackageJson } from '@mono/monorepo'
+import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
 import { importLibs } from './importLibs'
 import { outputFileIfChanged } from './outputFileIfChanged'
 import { parseLibsTsDocSummaries } from './parseLibsTsDocSummaries'
@@ -95,6 +97,7 @@ async function renderLibsExportedModules({ logger: log }: { logger: Logger }): P
   }
 
   const sortedLibNames = Array.from(librarySummaries.keys()).sort()
+  const workspaces = getWorkspaces()
   const libsExports: string[] = []
 
   for (const libName of sortedLibNames) {
@@ -113,7 +116,7 @@ async function renderLibsExportedModules({ logger: log }: { logger: Logger }): P
 
     libsExports.push(
       `- [**libs/${libName}**](/libs/${libName}/README.md): ${
-        (await fs.readJson(`libs/${libName}/package.json`)).description
+        findWorkspace(`libs/${libName}`, workspaces)?.packageJson.description
       }`
     )
 

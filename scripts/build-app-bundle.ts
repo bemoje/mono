@@ -4,8 +4,11 @@ import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
 import { getPublishedVersion } from './getPublishedVersion'
-import { getRepoRootDirpath } from '@mono/monorepo'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
+import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
 import { parseArgs } from 'node:util'
+import { publishedNameOf } from './publishedNameOf'
+import { readWorkspace } from '@mono/monorepo/readWorkspace'
 import upath from 'upath'
 
 /**
@@ -36,19 +39,13 @@ const { values: flags } = parseArgs({
 })
 
 const repoRootDirpath = getRepoRootDirpath()
-const wsDirpath = upath.normalizeSafe(process.cwd())
+const workspace = readWorkspace(process.cwd(), repoRootDirpath)
+const wsDirpath = workspace.path
 const wsDirname = upath.basename(wsDirpath)
 const distDir = upath.joinSafe(wsDirpath, 'dist')
-const packageJsonFilepath = upath.joinSafe(wsDirpath, 'package.json')
-const pkg = await fs.readJson(packageJsonFilepath)
-const rootPkg = await fs.readJson(upath.joinSafe(repoRootDirpath, 'package.json'))
-
-const distPkgName = [
-  pkg.publishConfig?.scope ?? (pkg.name.includes('/') ? pkg.name.split('/')[0] : undefined),
-  pkg.publishConfig?.name ?? (pkg.name.includes('/') ? pkg.name.split('/').slice(1).join('/') : pkg.name),
-]
-  .filter(Boolean)
-  .join('/')
+const pkg = workspace.packageJson
+const rootPkg = await getRootPackageJson()
+const distPkgName = publishedNameOf(workspace)
 
 // Every file a build writes to dist
 const builtFiles = [
@@ -75,11 +72,13 @@ if (process.env.CI && !flags.force && getPublishedVersion(distPkgName) === pkg.v
 }
 
 // The dependencies that are not bundled, but installed together with the published package.
-const dependencies: Record<string, string> = pkg.dependencies ?? {}
+const dependencies = (pkg.dependencies ?? {}) as Record<string, string>
 const external = flags['bundle-dependencies'] ? flags.external : Object.keys(dependencies)
 for (const name of external) {
   if (!dependencies[name]) {
-    throw new Error(`External package "${name}" must be listed in the dependencies of ${packageJsonFilepath}`)
+    throw new Error(
+      `External package "${name}" must be listed in the dependencies of ${workspace.relativePath}/package.json`
+    )
   }
 }
 

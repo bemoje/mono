@@ -2,7 +2,8 @@ import type { Logger } from '@mono/node'
 import cp from 'child_process'
 import { flatMapAsync } from 'es-toolkit'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '@mono/monorepo'
+import { getLibDirnames } from '../lib/getLibDirnames'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 import { glob } from 'glob'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
 import { toCwdRelative } from '@mono/path'
@@ -15,7 +16,7 @@ export async function fixIndexTsAction(
 ) {
   const repoRoot = getRepoRootDirpath()
 
-  const libWorkspacePaths = (dirnames.length ? dirnames : await fs.readdir('libs'))
+  const libWorkspacePaths = (dirnames.length ? dirnames : getLibDirnames())
     .filter((dirname) => !opts.ignore || !opts.ignore.includes(dirname))
     .map((d) => upath.joinSafe('libs', d))
 

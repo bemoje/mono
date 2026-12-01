@@ -3,6 +3,7 @@ import { configDirpathHook } from './commands/config'
 import { configFilepathHook } from './commands/config'
 import { enterRepoRoot } from './lib/enterRepoRoot'
 import fs from 'fs-extra'
+import { getLibDirnames } from './lib/getLibDirnames'
 import { runInteractive2 } from './runInteractive2'
 import upath from 'upath'
 
@@ -14,7 +15,7 @@ const pkg = fs.readJsonSync(
 // started. Outside a repo there is no root: devkit then only shows its help.
 const repoRoot = enterRepoRoot()
 
-const libDirnames = fs.existsSync('libs') ? fs.readdirSync('libs') : []
+const libDirnames = repoRoot ? getLibDirnames() : []
 const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setDescription(pkg.description)

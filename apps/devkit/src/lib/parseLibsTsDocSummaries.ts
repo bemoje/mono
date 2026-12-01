@@ -1,8 +1,9 @@
 import type { Logger } from '@mono/node'
 import fs from 'fs-extra'
 import { getNamedExportTsDocSummary } from './tsdoc'
-import { getRepoRootDirpath } from '@mono/monorepo'
-import { glob } from 'glob'
+import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
+import { getWorkspaceFiles } from '@mono/monorepo/getWorkspaceFiles'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
 import { importLibs } from './importLibs'
 import { once } from 'es-toolkit'
 import upath from 'upath'
@@ -31,9 +32,10 @@ export const parseLibsTsDocSummaries = once(async ({ logger }: { logger: Logger 
   const exportsNotInDedicatedFileSet = new Set(libs.map(([wsPath, expName]) => `${wsPath} => ${expName}.ts`))
 
   const repoRoot = getRepoRootDirpath()
-  const tsFiles = (await glob(['libs/*/src/**/*.ts'], { absolute: true }))
+  const tsFiles = getWorkspaces(repoRoot)
+    .filter((workspace) => workspace.origin === 'libs')
+    .flatMap((workspace) => getWorkspaceFiles(workspace))
     .map((fp) => upath.relative(repoRoot, fp))
-    .filter(Boolean)
 
   if (tsFiles.length === 0) {
     logError('⚠️ No TypeScript files found.')

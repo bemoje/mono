@@ -1,5 +1,5 @@
 import { MultiSet } from 'mnemonist'
-import { getAllImports } from '@mono/monorepo'
+import { getAllImports } from '@mono/monorepo/getAllImports'
 import upath from 'upath'
 
 /**

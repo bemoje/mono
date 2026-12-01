@@ -17,7 +17,7 @@ File system utilities for reading, updating, and managing files and directories.
 - [**updateFileLines**](./src/updateFileLines.ts): Updates a file by applying a transformation function to an array of lines. The transformation can return either a string (the entire new content) or an array of lines. Creates the file and directories if they don't exist.
 - [**updateFileLinesSync**](./src/updateFileLinesSync.ts): Synchronous version of `updateFileLines`.
 - [**updateFileSync**](./src/updateFileSync.ts): Synchronous version of `updateFile`.
-- [**updateJsonFile**](./src/updateJsonFile.ts): Updates a JSON file by applying a transformation function to the parsed content. If the file doesn't exist or can't be parsed, uses the default value. Creates the file and directories if they don't exist.
+- [**updateJsonFile**](./src/updateJsonFile.ts): Updates a JSON file by applying a transformation function to the parsed content. If the file doesn't exist or can't be parsed, uses the default value. Creates the file and directories if they don't exist. The file is written, indented by two spaces, only when the result differs from what the file holds.
 - [**updateJsonFileSync**](./src/updateJsonFileSync.ts): Synchronous version of `updateJsonFile`.
 - [**walkDirectory**](./src/walkDirectory.ts): Walk a directory recursively and return an array of paths.
 
