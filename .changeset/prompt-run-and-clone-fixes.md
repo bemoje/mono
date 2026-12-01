@@ -1,5 +1,5 @@
 ---
-'@mono/prompt': patch
+'@bemoje/prompt': patch
 ---
 
 Fixes to `run()` and `clone()` of the prompts:

@@ -197,7 +197,7 @@ describe(getWorkspaceExports.name, () => {
   it(
     'should default to the repo that contains the current working directory',
     () => {
-      const monorepo = getWorkspaces().filter((ws) => ws.name === '@mono/monorepo')
+      const monorepo = getWorkspaces().filter((ws) => ws.name === '@bemoje/monorepo')
       expect(getWorkspaceExports(monorepo).map((exported) => exported.name)).toContain('getWorkspaces')
     },
     SLOW

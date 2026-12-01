@@ -1,8 +1,8 @@
 import type { CliOptions } from '../../types/CliOptions'
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import type { ResumeSection } from '../../types/ResumeSection'
-import { prettyStackTrace } from '@mono/stacktrace'
-import { toError } from '@mono/node'
+import { prettyStackTrace } from '@bemoje/stacktrace'
+import { toError } from '@bemoje/node'
 
 export function onScrapeError(e: unknown, section: ResumeSection, options: CliOptions, logger: Logger) {
   if (e === 'ignore') {

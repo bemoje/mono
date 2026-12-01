@@ -7,7 +7,7 @@ import upath from 'upath'
  *
  * @example
  * ```ts
- * findWorkspace('@mono/string') // by package name
+ * findWorkspace('@bemoje/string') // by package name
  * findWorkspace('string') // by directory name
  * findWorkspace('libs/string') // by path relative to the repo root
  * ```

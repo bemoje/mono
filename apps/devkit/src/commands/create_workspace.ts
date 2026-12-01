@@ -1,11 +1,11 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
 import fs from 'fs-extra'
 import { getConfigFile } from '../core/config/config'
-import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
-import { getRootPackageJsonPath } from '@mono/monorepo/getRootPackageJsonPath'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
@@ -40,10 +40,8 @@ export async function createLibsWorkspaceAction(
   const tsconfigJsonPath = upath.join(rootPath, 'tsconfig.json')
   const indexTsPath = upath.join(srcPath, 'index.ts')
 
-  // get scoped library name
-  const repoRootPackageJson = fs.readJsonSync(getRootPackageJsonPath())
-  const repoScope = repoRootPackageJson.name
-  const scopedLibraryName = `@${repoScope}/${workspaceName}`
+  // A new lib is named as it is published: in the scope of the libs that are there
+  const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
 
   // Add path to tsconfig.json
   const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
@@ -93,4 +91,22 @@ export async function createLibsWorkspaceAction(
 
   await cliExec(`yarn install`, { ...options, cwd: rootPath })
   await cliExec(`yarn install`, { ...options, cwd: repoRootPath })
+}
+
+/**
+ * The npm scope that the libs of the repo are published under, e.g. '@bemoje'.
+ *
+ * @throws {Error} If the libs do not all have one and the same scope.
+ */
+function scopeOfLibs(): string {
+  const scopes = new Set(
+    getWorkspaces()
+      .filter((workspace) => workspace.origin === 'libs')
+      .map((workspace) => (workspace.name.startsWith('@') ? workspace.name.split('/')[0] : ''))
+  )
+  const [scope] = scopes
+  if (scopes.size !== 1 || !scope) {
+    throw new Error(`The libs do not share one npm scope, so a new lib cannot be named after it: ${[...scopes]}`)
+  }
+  return scope
 }

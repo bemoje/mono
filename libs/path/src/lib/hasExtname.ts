@@ -1,5 +1,5 @@
 import type { Arrayable } from 'type-fest'
-import { bindArg } from '@mono/fn'
+import { bindArg } from '@bemoje/fn'
 
 /**
  * Checks if a file path has any of the specified file extensions.

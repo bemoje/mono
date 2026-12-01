@@ -1,4 +1,4 @@
-# @mono/decorators
+# @bemoje/decorators
 
 ## 2.1.0
 

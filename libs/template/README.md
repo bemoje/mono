@@ -1,4 +1,4 @@
-# @mono/template
+# @bemoje/template
 
 A TypeScript template engine with schema validation and pluggable rendering strategies.
 
@@ -20,7 +20,7 @@ A TypeScript template engine with schema validation and pluggable rendering stra
 For simple string templates with pass-through behavior:
 
 ```typescript
-import { StringTemplateStrategy } from '@mono/template'
+import { StringTemplateStrategy } from '@bemoje/template'
 
 const strategy = new StringTemplateStrategy()
 const template = new Template({
@@ -35,7 +35,7 @@ const template = new Template({
 For structured JSON templates with pretty-printing:
 
 ```typescript
-import { JsonFileTemplateStrategy } from '@mono/template'
+import { JsonFileTemplateStrategy } from '@bemoje/template'
 
 const strategy = new JsonFileTemplateStrategy(
   Type.Object({ name: Type.String(), version: Type.String(), author: Type.String() })
@@ -60,7 +60,7 @@ const result = template.render({ packageName: 'my-package' })
 For multi-line text templates (arrays of strings):
 
 ```typescript
-import { TextFileTemplateStrategy } from '@mono/template'
+import { TextFileTemplateStrategy } from '@bemoje/template'
 
 const strategy = new TextFileTemplateStrategy()
 const template = new Template({

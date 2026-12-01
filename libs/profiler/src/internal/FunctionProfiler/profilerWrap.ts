@@ -1,7 +1,7 @@
 import { FunctionProfiler } from './FunctionProfiler'
 import { Profiler } from '../../Profiler/Profiler'
-import type { TFunction } from '@mono/types'
-import { functionSpy } from '@mono/fn'
+import type { TFunction } from '@bemoje/types'
+import { functionSpy } from '@bemoje/fn'
 
 /**
  * Wraps a function with a @see FunctionProfiler.

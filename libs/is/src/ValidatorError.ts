@@ -1,4 +1,4 @@
-import type { Validator } from '@mono/types'
+import type { Validator } from '@bemoje/types'
 
 /**
  * Custom error class for validation failures, providing detailed information about the input, expected outcome, and cause of failure.

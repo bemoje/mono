@@ -1,4 +1,4 @@
-# @mono/template
+# @bemoje/template
 
 ## 2.0.3
 

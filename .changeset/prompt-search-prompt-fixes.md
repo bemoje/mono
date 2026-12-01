@@ -1,5 +1,5 @@
 ---
-'@mono/prompt': patch
+'@bemoje/prompt': patch
 ---
 
 Fixes to the search prompt (`searchPrompt`, `createSearchPromptObject` and `prompt.search()`):

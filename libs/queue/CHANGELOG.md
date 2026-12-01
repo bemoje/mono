@@ -1,4 +1,4 @@
-# @mono/queue
+# @bemoje/queue
 
 ## 2.0.1
 

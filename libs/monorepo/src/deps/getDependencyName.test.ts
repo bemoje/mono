@@ -14,7 +14,7 @@ describe(getDependencyName.name, () => {
   })
 
   it('should keep the scope of a scoped package', () => {
-    expect(getDependencyName('@mono/string')).toBe('@mono/string')
-    expect(getDependencyName('@mono/string/camelCase')).toBe('@mono/string')
+    expect(getDependencyName('@bemoje/string')).toBe('@bemoje/string')
+    expect(getDependencyName('@bemoje/string/camelCase')).toBe('@bemoje/string')
   })
 })

@@ -1,5 +1,5 @@
 import { $ } from 'execa'
-import { AsyncDependencyQueue } from '@mono/queue'
+import { AsyncDependencyQueue } from '@bemoje/queue'
 
 // const child = $({
 //   shell: 'C:/Program Files/Git/bin/bash.exe',

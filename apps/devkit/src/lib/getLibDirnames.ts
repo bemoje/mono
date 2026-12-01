@@ -1,4 +1,4 @@
-import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import upath from 'upath'
 
 /**

@@ -38,6 +38,6 @@ describe(findWorkspace.name, () => {
   })
 
   it('should default to the workspaces of the current repo', () => {
-    expect(findWorkspace('monorepo')?.name).toBe('@mono/monorepo')
+    expect(findWorkspace('monorepo')?.name).toBe('@bemoje/monorepo')
   })
 })

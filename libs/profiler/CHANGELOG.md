@@ -1,4 +1,4 @@
-# @mono/profiler
+# @bemoje/profiler
 
 ## 3.0.4
 

@@ -1,4 +1,4 @@
-# @mono/prompt
+# @bemoje/prompt
 
 ## 2.0.3
 

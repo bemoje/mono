@@ -1,5 +1,5 @@
 ---
-'devkit': patch
+'@bemoje/devkit': patch
 ---
 
 devkit finds the repo by the package.json that has `workspaces`, from the directory it is started in and up:

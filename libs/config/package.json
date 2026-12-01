@@ -1,13 +1,12 @@
 {
-  "name": "@mono/config",
+  "name": "@bemoje/config",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Configuration file management with JSON persistence and TypeBox schema validation.",
   "keywords": [
@@ -26,8 +25,8 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/os": "workspace:^",
-    "@mono/tschema": "workspace:^",
+    "@bemoje/os": "workspace:^",
+    "@bemoje/tschema": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1"
   },

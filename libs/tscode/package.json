@@ -1,13 +1,12 @@
 {
-  "name": "@mono/tscode",
+  "name": "@bemoje/tscode",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "TypeScript code processing utilities and AST helpers for imports, formatting, and linting.",
   "keywords": [
@@ -24,7 +23,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/regex": "workspace:^",
+    "@bemoje/regex": "workspace:^",
     "@types/strip-comments": "^2.0.4",
     "tsup": "^8.5.1"
   },

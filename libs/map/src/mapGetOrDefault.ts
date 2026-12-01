@@ -1,4 +1,4 @@
-import type { GenericMap } from '@mono/types'
+import type { GenericMap } from '@bemoje/types'
 
 /**
  * Gets a value from a map or creates it using a factory function if it doesn't exist.

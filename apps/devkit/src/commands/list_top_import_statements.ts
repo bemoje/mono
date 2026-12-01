@@ -1,4 +1,4 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { topImports } from '../lib/topImports'
 
 export async function listTopImportStatementsAction(

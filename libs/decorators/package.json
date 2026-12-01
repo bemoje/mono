@@ -1,13 +1,12 @@
 {
-  "name": "@mono/decorators",
+  "name": "@bemoje/decorators",
   "version": "2.1.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "TypeScript decorators for lazy property initialization and method memoization.",
   "keywords": [
@@ -25,8 +24,8 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/map": "workspace:^",
-    "@mono/types": "workspace:^",
+    "@bemoje/map": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "@types/memoizee": "^0.4.12",
     "tsup": "^8.5.1"
   },

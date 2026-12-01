@@ -36,6 +36,6 @@ describe(getTsconfigPaths.name, () => {
   })
 
   it('should default to the repo that contains the current working directory', () => {
-    expect(getTsconfigPaths()).toHaveProperty('@mono/monorepo')
+    expect(getTsconfigPaths()).toHaveProperty('@bemoje/monorepo')
   })
 })

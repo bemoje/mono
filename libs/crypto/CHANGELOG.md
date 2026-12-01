@@ -1,4 +1,4 @@
-# @mono/crypto
+# @bemoje/crypto
 
 ## 2.0.2
 

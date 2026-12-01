@@ -1,4 +1,4 @@
-import type { GenericMap } from '@mono/types'
+import type { GenericMap } from '@bemoje/types'
 import { mapLoad } from './mapLoad'
 
 /**

@@ -1,13 +1,12 @@
 {
-  "name": "@mono/table",
+  "name": "@bemoje/table",
   "version": "2.0.4",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Table formatting and string processing utilities.",
   "keywords": [
@@ -23,10 +22,10 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/decorators": "workspace:^",
-    "@mono/fs": "workspace:^",
-    "@mono/number": "workspace:^",
-    "@mono/string": "workspace:^",
+    "@bemoje/decorators": "workspace:^",
+    "@bemoje/fs": "workspace:^",
+    "@bemoje/number": "workspace:^",
+    "@bemoje/string": "workspace:^",
     "date-fns": "^4.4.0",
     "tsup": "^8.5.1"
   },

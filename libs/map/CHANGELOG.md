@@ -1,4 +1,4 @@
-# @mono/map
+# @bemoje/map
 
 ## 2.1.3
 

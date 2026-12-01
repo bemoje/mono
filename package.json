@@ -21,7 +21,7 @@
     "check:knip": "yarn knip --config knip.jsonc --cache --cache-location .cache/knip --no-config-hints",
     "check:missingTsdocFiles": "yarn dk missing-tsdoc-files",
     "ci": "yarn install && yarn fix && yarn check && yarn readme",
-    "DK": "npx -y @bemoje/devkit@5.2.0",
+    "DK": "yarn dlx -q @bemoje/devkit@5.2.0",
     "dk": "yarn ts 'apps/devkit/src/main.ts'",
     "fix": "run-s fix:fixEmptyFiles fix:fixDashChars fix:fixWorkspaceImports fix:fixIndexTs fix:fixMissingDependencies && yarn lint:fix:all && yarn format:write:all",
     "fix:fixDashChars": "yarn dk fix-dash-chars",
@@ -56,11 +56,11 @@
     "wss": "yarn ts scripts/wss.ts"
   },
   "devDependencies": {
+    "@bemoje/eslint": "workspace:^",
+    "@bemoje/monorepo": "workspace:^",
     "@changesets/cli": "^3.1.0",
     "@eslint/compat": "^2.1.1",
     "@eslint/js": "^10.0.1",
-    "@mono/eslint": "workspace:^",
-    "@mono/monorepo": "workspace:^",
     "@sngn/eslint-plugin-split-and-sort-imports": "^0.4.3",
     "@swc/core": "^1.16.22",
     "@types/node": "^24.19.4",

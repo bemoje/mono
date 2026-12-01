@@ -1,12 +1,11 @@
 {
-  "name": "devkit",
+  "name": "@bemoje/devkit",
   "description": "Development utilities for the monorepo.",
   "version": "5.2.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "scripts": {
     "build": "node --import tsx '../../scripts/build-app-bundle.ts' --bundle-dependencies --external dependency-cruiser --external typescript",
@@ -29,16 +28,16 @@
     "upath": "^3.0.8"
   },
   "devDependencies": {
-    "@mono/array": "workspace:^",
-    "@mono/cli": "workspace:^",
-    "@mono/config": "workspace:^",
-    "@mono/map": "workspace:^",
-    "@mono/monorepo": "workspace:^",
-    "@mono/node": "workspace:^",
-    "@mono/path": "workspace:^",
-    "@mono/prompt": "workspace:^",
-    "@mono/template": "workspace:^",
-    "@mono/terminal": "workspace:^",
+    "@bemoje/array": "workspace:^",
+    "@bemoje/cli": "workspace:^",
+    "@bemoje/config": "workspace:^",
+    "@bemoje/map": "workspace:^",
+    "@bemoje/monorepo": "workspace:^",
+    "@bemoje/node": "workspace:^",
+    "@bemoje/path": "workspace:^",
+    "@bemoje/prompt": "workspace:^",
+    "@bemoje/template": "workspace:^",
+    "@bemoje/terminal": "workspace:^",
     "@types/cli-table": "^0.3.4",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",

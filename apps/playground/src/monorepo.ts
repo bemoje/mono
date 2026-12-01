@@ -1,5 +1,5 @@
-import { createDependencyGraph } from '@mono/monorepo'
-import { getWorkspaceDependencies } from '@mono/monorepo'
+import { createDependencyGraph } from '@bemoje/monorepo'
+import { getWorkspaceDependencies } from '@bemoje/monorepo'
 
 const graph = await createDependencyGraph()
 

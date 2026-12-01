@@ -1,4 +1,4 @@
-import type { StringKeyOf } from '@mono/types'
+import type { StringKeyOf } from '@bemoje/types'
 import { entriesOf } from './entriesOf'
 
 /**

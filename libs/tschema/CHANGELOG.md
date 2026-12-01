@@ -1,4 +1,4 @@
-# @mono/tschema
+# @bemoje/tschema
 
 ## 2.0.3
 

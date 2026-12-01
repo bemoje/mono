@@ -1,4 +1,4 @@
-# @mono/cli
+# @bemoje/cli
 
 ## 5.1.0
 

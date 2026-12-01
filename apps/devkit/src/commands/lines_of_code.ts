@@ -1,4 +1,4 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { formatTableForTerminal } from '../lib/formatTableForTerminal'
 import { getLinesOfCode } from '../lib/getLinesOfCode'
 

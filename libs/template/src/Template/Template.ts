@@ -4,7 +4,7 @@ import type { TSchema } from '@sinclair/typebox'
 import type { TemplateStrategy } from '../interfaces/TemplateStrategy'
 import { Type } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
-import { assertValidSchema } from '@mono/tschema'
+import { assertValidSchema } from '@bemoje/tschema'
 
 export interface TemplateOptions<TemplateSchema extends TSchema, OptionsSchema extends TObject> {
   readonly strategy: TemplateStrategy<TemplateSchema>

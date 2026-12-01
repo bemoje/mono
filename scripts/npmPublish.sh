@@ -7,7 +7,7 @@
 # NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root.
 # For npm not to ask for a one-time password, it must be a granular access token with "Bypass 2FA" enabled.
 #
-# Extra args are passed on to npm, e.g. `yarn workspace @mono/eslint npmPublish --dry-run`.
+# Extra args are passed on to npm, e.g. `yarn workspace @bemoje/eslint npmPublish --dry-run`.
 
 root=$(cd "$(dirname "$0")/.." && pwd) || exit 1
 

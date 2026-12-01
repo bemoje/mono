@@ -1,6 +1,6 @@
-import type { Validator } from '@mono/types'
+import type { Validator } from '@bemoje/types'
 import { ValidatorError } from './ValidatorError'
-import type { ValidatorResult } from '@mono/types'
+import type { ValidatorResult } from '@bemoje/types'
 import { isPromise } from 'es-toolkit/predicate'
 import { isString } from 'es-toolkit/predicate'
 

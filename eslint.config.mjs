@@ -14,7 +14,7 @@ import unusedImports from 'eslint-plugin-unused-imports'
 // The plugin of this repo, from its source in libs/eslint and not from npm: a change to a rule applies here at once,
 // with no publish in between. The source is TypeScript that node cannot load by itself (its imports name no file
 // extension), so jiti loads it: the loader that ESLint itself uses for a config file written in TypeScript.
-const { bemojePlugin: bemojePluginSource } = await createJiti(import.meta.url).import('@mono/eslint')
+const { bemojePlugin: bemojePluginSource } = await createJiti(import.meta.url).import('@bemoje/eslint')
 
 // ESLint's cache (--cache) keeps the result of a file for as long as the file and the config stay the same, and of a
 // plugin it compares only the name and the version. So the version given here is a hash of the plugin's source:

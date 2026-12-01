@@ -1,6 +1,6 @@
 import { DIST_PATH } from './constants'
 import type { Resume } from './types/Resume'
-import { entriesOf } from '@mono/object'
+import { entriesOf } from '@bemoje/object'
 import fs from 'fs-extra'
 import upath from 'upath'
 import { userConfigFile } from './userConfigFile'

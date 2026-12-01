@@ -1,6 +1,6 @@
-import { NumberFormatter } from '@mono/number'
+import { NumberFormatter } from '@bemoje/number'
 import colors from 'ansi-colors'
-import { lazyProp } from '@mono/decorators'
+import { lazyProp } from '@bemoje/decorators'
 
 /**
  * Options for @see formatTable

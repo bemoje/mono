@@ -1,6 +1,6 @@
 import type { DependencyGraph } from './DependencyGraph'
 import type { GraphModule } from './DependencyGraph'
-import type { PackageJson } from '@mono/types'
+import type { PackageJson } from '@bemoje/types'
 import type { Workspace } from '../workspace/Workspace'
 import fs from 'fs-extra'
 import { getTsconfigPaths } from '../util/getTsconfigPaths'

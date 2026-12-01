@@ -48,7 +48,7 @@ Run `yarn changeset status`. Every line that says `ok: changeset` is a version b
 
 - If a waiting bump is a `major` that you chose yourself in this run, ask before applying it: it is about to be published.
 - `yarn changeset version` applies them: it raises the versions in the package.json files, writes the CHANGELOG.md files, deletes the changesets and runs `yarn install`. It refuses on a `DOUBLE BUMP`: when it does, stop and show the user those lines.
-- The `DK` script in the root package.json runs the published devkit by its version (`npx -y @bemoje/devkit@<version>`). When that is not the version in `apps/devkit/package.json`, set it to that one, so that the script names the version that step 7 publishes.
+- The `DK` script in the root package.json runs the published devkit by its version (`yarn dlx -q @bemoje/devkit@<version>`). When that is not the version in `apps/devkit/package.json`, set it to that one, so that the script names the version that step 7 publishes. It is `yarn dlx` and not `npx`: npx would find the workspace of the same name in the repo and run that, which has no executable.
 - Commit the result: `git add --all`, then `git commit -m "chore: version packages"`. This commit needs no changeset of its own.
 - Run `yarn changeset status` once more. It has to exit 0 and list no workspace at all.
 

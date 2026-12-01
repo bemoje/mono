@@ -1,4 +1,4 @@
-# @mono/tscode
+# @bemoje/tscode
 
 ## 2.0.3
 

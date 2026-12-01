@@ -1,3 +1,3 @@
-import { enablePrettyStackTrace } from '@bemoje/stacktrace'
+import { enablePrettyStackTrace } from 'published-stacktrace'
 
 enablePrettyStackTrace()

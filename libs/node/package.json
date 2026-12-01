@@ -1,13 +1,12 @@
 {
-  "name": "@mono/node",
+  "name": "@bemoje/node",
   "version": "2.1.2",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Node.js utilities for process execution, logging, timing, streams, and system monitoring.",
   "keywords": [
@@ -26,7 +25,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/number": "workspace:^",
+    "@bemoje/number": "workspace:^",
     "@types/cli-table": "^0.3.4",
     "@types/humanize-duration": "^3.27.4",
     "tsup": "^8.5.1"

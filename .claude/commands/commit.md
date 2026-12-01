@@ -52,14 +52,14 @@ A changeset is a markdown file in `.changeset/`: the workspaces it bumps and by 
 
 ```md
 ---
-'@mono/string': patch
-'@mono/cli': minor
+'@bemoje/string': patch
+'@bemoje/cli': minor
 ---
 
 `strReplaceAll` now handles patterns with flags.
 ```
 
-The names are the workspace names as the table prints them (`@mono/string`, `devkit`), not the names on npm (`@bemoje/string`).
+The names are the package names as the table prints them (`@bemoje/string`, `@bemoje/devkit`): the same in the repo and on npm.
 
 **Workspaces that only bundle a changed lib.** When the reason in the table is nothing but `bundles ...`, the workspace's own code is unchanged. Run `yarn changeset rebundle`: it writes one patch changeset for all of them.
 

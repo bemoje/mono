@@ -1,4 +1,4 @@
-import { initColorSettings } from '@mono/node/initColorSettings'
+import { initColorSettings } from '@bemoje/node/initColorSettings'
 import { prettyStackTrace } from './prettyStackTrace'
 
 /**

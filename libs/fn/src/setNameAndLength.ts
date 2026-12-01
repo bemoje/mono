@@ -1,4 +1,4 @@
-import type { Any } from '@mono/types'
+import type { Any } from '@bemoje/types'
 
 /**
  * Preserves the name and length of a function or class constructor

@@ -1,4 +1,4 @@
-# @mono/tscode
+# @bemoje/tscode
 
 TypeScript code processing utilities and AST helpers for imports, formatting, and linting.
 
@@ -35,7 +35,7 @@ import {
   tsExtractImports,
   tsStripImports,
   tsSortImports,
-} from '@mono/tscode'
+} from '@bemoje/tscode'
 
 const importStr = "import type { A, B } from 'module'"
 
@@ -73,7 +73,7 @@ tsSortImports(sourceCode)
 ### Import Formatting
 
 ```ts
-import { importStatementToOneLiner, importStatementToFormattedOneLiner } from '@mono/tscode'
+import { importStatementToOneLiner, importStatementToFormattedOneLiner } from '@bemoje/tscode'
 
 const multiLine = `import {
   A,
@@ -90,7 +90,7 @@ importStatementToFormattedOneLiner(multiLine)
 ### Formatting Utilities
 
 ```ts
-import { tsCrlfToLf, tsLintFilepath } from '@mono/tscode'
+import { tsCrlfToLf, tsLintFilepath } from '@bemoje/tscode'
 
 // Normalize line endings
 tsCrlfToLf('line1\r\nline2')

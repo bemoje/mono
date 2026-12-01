@@ -1,13 +1,12 @@
 {
-  "name": "@mono/os",
+  "name": "@bemoje/os",
   "version": "2.1.2",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Operating system detection and platform-specific utilities.",
   "keywords": [

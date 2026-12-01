@@ -1,7 +1,7 @@
 import type { MemoizeAsyncOptions } from './types.internal'
 import type { SomeAsyncFunction } from './types.internal'
 import assertDescriptorValueIsFunction from './assertDescriptorValueIsFunction'
-import { mapGetOrDefault } from '@mono/map'
+import { mapGetOrDefault } from '@bemoje/map'
 import memoizee from 'memoizee'
 import { ms } from 'enhanced-ms'
 

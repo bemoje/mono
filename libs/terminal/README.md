@@ -1,4 +1,4 @@
-# @mono/terminal
+# @bemoje/terminal
 
 Terminal utilities for interactive prompts and display management.
 
@@ -18,7 +18,7 @@ Terminal utilities for interactive prompts and display management.
 ### Interactive Prompts
 
 ```ts
-import { confirmPrompt } from '@mono/terminal'
+import { confirmPrompt } from '@bemoje/terminal'
 
 const isSure = await confirmPrompt('Are you sure you want to deploy?')
 if (isSure) {
@@ -29,7 +29,7 @@ if (isSure) {
 ### Screen Management
 
 ```ts
-import { clearTerminal } from '@mono/terminal'
+import { clearTerminal } from '@bemoje/terminal'
 
 // Clears the terminal screen
 clearTerminal()

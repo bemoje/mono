@@ -1,13 +1,12 @@
 {
-  "name": "@mono/number",
+  "name": "@bemoje/number",
   "version": "3.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Number formatting, rounding, and mathematical utilities.",
   "keywords": [

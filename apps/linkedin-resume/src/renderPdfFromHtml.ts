@@ -1,6 +1,6 @@
 import type { CliOptions } from './types/CliOptions'
 import { DIST_PATH } from './constants'
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { expandEnvVars } from './utils/expandEnvVars'
 import fs from 'fs-extra'
 import { pathToFileURL } from 'url'

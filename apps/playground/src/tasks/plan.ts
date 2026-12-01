@@ -14,12 +14,12 @@ import type { TaskArguments } from './plainData'
 import type { TaskResult } from './plainData'
 import type { TypedInvocation } from './task'
 import { bindCommandLineArguments } from './task'
-import { findCycle } from '@mono/queue'
+import { findCycle } from '@bemoje/queue'
 import { findNonPlainValue } from './plainData'
 import { formatInclusionReasons } from './reasons'
 import { formatReason } from './reasons'
 import { taskFileIdentity } from './discover'
-import { topologicalOrder } from '@mono/queue'
+import { topologicalOrder } from '@bemoje/queue'
 
 /**
  * The declaration that puts one invocation before another, named as the field of the task that declares it

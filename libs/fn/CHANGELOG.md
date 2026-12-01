@@ -1,4 +1,4 @@
-# @mono/fn
+# @bemoje/fn
 
 ## 2.0.3
 

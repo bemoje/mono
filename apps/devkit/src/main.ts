@@ -1,4 +1,4 @@
-import { Command } from '@mono/cli'
+import { Command } from '@bemoje/cli'
 import { configDirpathHook } from './commands/config'
 import { configFilepathHook } from './commands/config'
 import { enterRepoRoot } from './lib/enterRepoRoot'

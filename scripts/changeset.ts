@@ -9,14 +9,14 @@
  * their changelogs. It is committed together with the change it describes. Writing one by hand is fine:
  *
  *   ---
- *   '@mono/string': patch
- *   '@mono/cli': minor
+ *   '@bemoje/string': patch
+ *   '@bemoje/cli': minor
  *   ---
  *
  *   Fixed `strReplaceAll` for patterns with flags.
  *
  * patch = a fix, minor = something new that breaks nothing, major = a caller has to change their code.
- * The names are the workspace names ('@mono/string', 'devkit'), not the names on npm ('@bemoje/string').
+ * The names are the package names, which are the same in the repo and on npm ('@bemoje/string', '@bemoje/devkit').
  *
  * A version is bumped by a changeset or by hand, never both: `changeset version` adds its bump to whatever version is
  * in package.json, so a package that was bumped by hand and is still named in a changeset is bumped twice. Step 1
@@ -87,10 +87,9 @@ const VERSION_LINE = String.raw`^\s*"version":`
 // decide how the code is built. An app's build script can name more files, which are published as they are (--copy).
 const BUILD_FILES = ['README.md', 'tsconfig.json', 'tsup.config.mjs']
 
-// The fields of a lib's package.json that build-lib-bundle.ts writes the published package.json from
+// The fields of a lib's package.json that build-lib-bundle.ts writes the published package.json from, besides the
+// name (publishedName below)
 const LIB_FIELDS = [
-  'name',
-  'publishConfig',
   'description',
   'sideEffects',
   'keywords',
@@ -99,8 +98,16 @@ const LIB_FIELDS = [
   'peerDependenciesMeta',
 ]
 
-// An app's package.json is published as it is, without these fields (build-app-bundle.ts)
-const APP_FIELDS_LEFT_OUT = new Set(['version', 'scripts', 'devDependencies', 'packageManager'])
+// An app's package.json is published as it is, without these fields (build-app-bundle.ts), and with the name of
+// publishedName below
+const APP_FIELDS_LEFT_OUT = new Set([
+  'name',
+  'version',
+  'scripts',
+  'devDependencies',
+  'packageManager',
+  'publishConfig',
+])
 
 // What every build reads, whatever the workspace, and of the root package.json the fields that the build scripts
 // read. yarn.lock is left out: it changes with every dependency of the repo, and nearly never with a published one.
@@ -474,7 +481,16 @@ function builtFields(dir: string, pkg: PackageJson): Record<string, unknown> {
   const published = dir.startsWith('libs/')
     ? LIB_FIELDS.map((field) => [field, pkg[field]])
     : Object.entries(pkg).filter(([field]) => !APP_FIELDS_LEFT_OUT.has(field))
-  return { ...Object.fromEntries(published), 'scripts.build': pkg.scripts?.build }
+  return { 'name': publishedName(pkg), ...Object.fromEntries(published), 'scripts.build': pkg.scripts?.build }
+}
+
+/**
+ * The name a package.json was published under. Each workspace now has that name, but a release made before then
+ * gave a lib a scope of the repo's own and put the scope it was published under in its publishConfig.
+ */
+function publishedName(pkg: PackageJson) {
+  const scope = (pkg.publishConfig as { scope?: string } | undefined)?.scope
+  return scope ? `${scope}/${pkg.name.split('/').at(-1)}` : pkg.name
 }
 
 /** The names of the fields that differ between two sets of them */

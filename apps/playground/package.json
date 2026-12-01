@@ -6,8 +6,8 @@
   "sideEffects": false,
   "type": "module",
   "dependencies": {
-    "@bemoje/array": "^4.1.2",
-    "@bemoje/cli": "^5.0.3",
+    "@bemoje/array": "workspace:^",
+    "@bemoje/cli": "workspace:^",
     "@google/genai": "^3.6.1",
     "@sinclair/typebox": "^0.34.52",
     "@types/execa": "^2.0.2",

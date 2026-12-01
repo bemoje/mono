@@ -14,7 +14,9 @@ export default defineConfig({
   noExternal: [
     'type-fest',
     '@types/*',
-    ...Object.keys((await import('./package.json')).devDependencies).filter((dep) => dep.startsWith('@mono/')),
+    ...Object.entries((await import('./package.json')).devDependencies)
+      .filter(([, range]) => range.startsWith('workspace:'))
+      .map(([dep]) => dep),
   ],
   format: ['esm', 'cjs'],
   dts: 'src/index.ts',

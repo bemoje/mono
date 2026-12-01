@@ -1,6 +1,6 @@
-import type { Any } from '@mono/types'
-import type { AnyAsyncFunction } from '@mono/types'
-import type { TFunction } from '@mono/types'
+import type { Any } from '@bemoje/types'
+import type { AnyAsyncFunction } from '@bemoje/types'
+import type { TFunction } from '@bemoje/types'
 import { isAsyncFunction } from 'util/types'
 import { setNameAndLength } from './setNameAndLength'
 

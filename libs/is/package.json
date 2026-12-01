@@ -1,16 +1,15 @@
 {
-  "name": "@mono/is",
+  "name": "@bemoje/is",
   "version": "3.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "devDependencies": {
-    "@mono/types": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "tsup": "^8.5.1"
   },
   "description": "Type checking and validation utilities with composable validators and detailed error reporting.",

@@ -4,7 +4,7 @@
  * @example
  * ```ts
  * getDependencyName('es-toolkit/array') // 'es-toolkit'
- * getDependencyName('@mono/string/camelCase') // '@mono/string'
+ * getDependencyName('@bemoje/string/camelCase') // '@bemoje/string'
  * ```
  */
 export function getDependencyName(moduleSpecifier: string): string {

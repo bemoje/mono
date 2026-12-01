@@ -2,13 +2,12 @@ import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
-import { getImportedPackageNames } from '@mono/monorepo/getImportedPackageNames'
+import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from './getPublishedVersion'
-import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
-import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
-import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
-import { publishedNameOf } from './publishedNameOf'
-import { readWorkspace } from '@mono/monorepo/readWorkspace'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { readWorkspace } from '@bemoje/monorepo/readWorkspace'
 import upath from 'upath'
 
 const rootDirpath = getRepoRootDirpath()
@@ -17,7 +16,11 @@ const wsDirpath = workspace.path
 const distDir = upath.joinSafe(wsDirpath, 'dist')
 const wsDirname = upath.basename(wsDirpath)
 const pkg = workspace.packageJson
-const distPkgName = publishedNameOf(workspace)
+const distPkgName = workspace.name
+
+// The workspaces of this repo. A lib of the repo that this one imports is bundled into it.
+const workspaces = getWorkspaces(rootDirpath)
+const isRepoWorkspace = (name: string) => workspaces.some((ws) => ws.name === name)
 
 // `yarn ws <lib> run build --force` builds no matter what: a build is otherwise skipped when dist holds a build of
 // the files as they are now (createBuildRecord.ts), and when the version in package.json is already on npm.
@@ -91,7 +94,7 @@ async function build() {
         ...peerDependencies,
       })
     )
-  ).filter((name) => !name.startsWith('@types/') && !name.startsWith('@mono/') && !name.startsWith('type-fest'))
+  ).filter((name) => !name.startsWith('@types/') && !isRepoWorkspace(name) && !name.startsWith('type-fest'))
 
   const externalArgs = externalDeps
     .flatMap((name) => [name, `${name}/*`])
@@ -107,13 +110,13 @@ async function build() {
   // so it is not one), and below, what the built files import besides.
   const dependencies: Record<string, string | undefined> = { ...pkg.dependencies }
   for (const dep of Object.keys(dependencies)) {
-    if (dep.startsWith('@mono/')) {
+    if (isRepoWorkspace(dep)) {
       delete dependencies[dep]
     }
   }
 
   const workspaceVersions = {}
-  for (const lib of getWorkspaces(rootDirpath).filter((ws) => ws.origin === 'libs')) {
+  for (const lib of workspaces.filter((ws) => ws.origin === 'libs')) {
     Object.assign(workspaceVersions, lib.packageJson.dependencies)
   }
   const versions = {
@@ -131,7 +134,7 @@ async function build() {
     if (dependencies[name] || peerDependencies[name]) {
       continue
     }
-    if (name.startsWith('@mono/') || !versions[name]) {
+    if (isRepoWorkspace(name) || !versions[name]) {
       unlisted.push(name)
     } else {
       dependencies[name] = versions[name]

@@ -1,5 +1,5 @@
 ---
-'@mono/prompt': minor
+'@bemoje/prompt': minor
 ---
 
 `suggestDefault`, which filters the choices of `prompt.autocomplete()` and `prompt.autocompleteMultiselect()`:

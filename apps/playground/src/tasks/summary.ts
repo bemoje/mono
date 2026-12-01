@@ -1,7 +1,7 @@
 import type { InvocationOutcome } from './execute'
 import type { RunReport } from './execute'
 import type { TaskInvocation } from './plan'
-import type { TaskReport } from '@mono/queue'
+import type { TaskReport } from '@bemoje/queue'
 /** What a run says while it goes and at its end (design 9.3): a line per invocation that ended, and the summary. */
 import { formatDuration } from './duration'
 

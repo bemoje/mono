@@ -1,13 +1,12 @@
 {
-  "name": "@mono/regex",
+  "name": "@bemoje/regex",
   "version": "3.0.2",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Regular expression utilities for escaping special characters and performing detailed regex execution with match metadata.",
   "keywords": [

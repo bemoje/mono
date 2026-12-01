@@ -1,6 +1,6 @@
 import type { AutocompleteMultiselectPrompt } from '../lib/AutocompleteMultiselectPrompt'
-import { spawnChildProcess } from '@mono/node'
-import { spawnNodeProcess } from '@mono/node'
+import { spawnChildProcess } from '@bemoje/node'
+import { spawnNodeProcess } from '@bemoje/node'
 
 export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
   if (prompt.userInput?.trim()) {

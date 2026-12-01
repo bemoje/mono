@@ -1,6 +1,6 @@
-import type { WorkspaceExport } from '@mono/monorepo/getWorkspaceExports'
-import { getWorkspaceExports } from '@mono/monorepo/getWorkspaceExports'
-import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
+import type { WorkspaceExport } from '@bemoje/monorepo/getWorkspaceExports'
+import { getWorkspaceExports } from '@bemoje/monorepo/getWorkspaceExports'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { once } from 'es-toolkit'
 import upath from 'upath'
 

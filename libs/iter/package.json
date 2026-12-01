@@ -1,13 +1,12 @@
 {
-  "name": "@mono/iter",
+  "name": "@bemoje/iter",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Utility functions for working with iterables, especially map-like key-value pair structures.",
   "keywords": [
@@ -24,7 +23,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/object": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {

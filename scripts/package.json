@@ -1,12 +1,11 @@
 {
-  "name": "@mono/scripts",
+  "name": "scripts",
   "version": "0.0.1",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "private": true,
   "sideEffects": false,
   "devDependencies": {
-    "@bemoje/stacktrace": "^2.0.2",
     "@types/execa": "^2.0.2",
     "@types/node": "^24.19.4",
     "@types/object-hash": "^3.0.6",
@@ -16,6 +15,7 @@
     "fs-extra": "^11.4.1",
     "glob": "^15.0.0",
     "object-hash": "^3.0.0",
+    "published-stacktrace": "npm:@bemoje/stacktrace@^2.0.2",
     "tsup": "^8.5.1",
     "typescript": "^6.0.3",
     "upath": "^3.0.8"

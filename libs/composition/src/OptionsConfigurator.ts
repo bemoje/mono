@@ -10,9 +10,9 @@ import type { TObject } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
-import { assertValidSchema } from '@mono/tschema'
-import { entriesOf } from '@mono/object'
-import { keysOf } from '@mono/object'
+import { assertValidSchema } from '@bemoje/tschema'
+import { entriesOf } from '@bemoje/object'
+import { keysOf } from '@bemoje/object'
 
 /**
  * Makes the given keys optional. Declared here instead of taken from type-fest: type-fest's `SetOptional` is built

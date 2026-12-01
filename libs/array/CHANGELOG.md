@@ -1,4 +1,4 @@
-# @mono/array
+# @bemoje/array
 
 ## 4.1.3
 

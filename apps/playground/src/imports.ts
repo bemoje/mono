@@ -1,11 +1,11 @@
 import { DefaultMap } from 'mnemonist'
-import { ExtMap } from '@mono/map'
+import { ExtMap } from '@bemoje/map'
 import { MultiSet } from 'mnemonist'
 import cp from 'child_process'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { reduce } from 'iter-tools'
-import { tsExtractImports } from '@mono/tscode'
+import { tsExtractImports } from '@bemoje/tscode'
 
 function parseNameFromImportStatement(line: string): string {
   return line
@@ -62,7 +62,7 @@ const lines = globSync('{libs,apps,packages}/*/src/**/*.ts')
           .replace(" path from 'upath'", " upath from 'upath'")
           .replace(" ems from 'enhanced-ms'", " ms from 'enhanced-ms'")
           .replace(" child_process from 'child_process'", " cp from 'child_process'")
-          .replace(" path from '@mono/path'", " mpath from '@mono/path'")
+          .replace(" path from '@bemoje/path'", " mpath from '@bemoje/path'")
           .replaceAll(/\s{2,}/g, ' ')
       )
       .sort((a, b) => (b.includes('{') && !a.includes('{') ? -1 : b.includes('{') ? 1 : 0))

@@ -5,7 +5,7 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getTempDataPath } from '@mono/os'
+import { getTempDataPath } from '@bemoje/os'
 import { it } from 'vitest'
 import upath from 'upath'
 

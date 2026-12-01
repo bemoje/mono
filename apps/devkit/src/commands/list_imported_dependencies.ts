@@ -1,6 +1,6 @@
-import type { Logger } from '@mono/cli'
-import { createDependencyGraph } from '@mono/monorepo/createDependencyGraph'
-import { getWorkspaceDependencies } from '@mono/monorepo/getWorkspaceDependencies'
+import type { Logger } from '@bemoje/cli'
+import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
 
 export async function listImportedDependenciesAction(_opts: object, { logger: log }: { logger: Logger }) {
   const graph = await createDependencyGraph()

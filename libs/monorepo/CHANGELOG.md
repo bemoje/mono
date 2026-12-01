@@ -1,4 +1,4 @@
-# @mono/monorepo
+# @bemoje/monorepo
 
 ## 3.1.0
 

@@ -1,6 +1,6 @@
-import { ParentRelationTypes } from '@mono/composition'
-import { Parenting } from '@mono/composition'
-import type { ParentingTarget } from '@mono/composition'
+import { ParentRelationTypes } from '@bemoje/composition'
+import { Parenting } from '@bemoje/composition'
+import type { ParentingTarget } from '@bemoje/composition'
 
 declare module './parenting' {
   export interface Root extends ParentingTarget<null> {}

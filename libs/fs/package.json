@@ -1,13 +1,12 @@
 {
-  "name": "@mono/fs",
+  "name": "@bemoje/fs",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "File system utilities for reading, updating, and managing files and directories.",
   "keywords": [

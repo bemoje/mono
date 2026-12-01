@@ -1,17 +1,17 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { beforeEach } from 'vitest'
 import cp from 'child_process'
-import { createDependencyGraph } from '@mono/monorepo/createDependencyGraph'
+import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fixMissingDependencies } from './fix_missing_dependencies'
 import fs from 'fs-extra'
-import { getImportsRecursively } from '@mono/monorepo/getImportsRecursively'
+import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-vi.mock('@mono/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
-vi.mock('@mono/monorepo/getImportsRecursively', () => ({ getImportsRecursively: vi.fn() }))
+vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
+vi.mock('@bemoje/monorepo/getImportsRecursively', () => ({ getImportsRecursively: vi.fn() }))
 
 // A repo with one lib that imports a lib and a package it does not depend on, and one app that lacks nothing
 const packageJsons: Record<string, { name: string; dependencies?: Record<string, string> }> = {

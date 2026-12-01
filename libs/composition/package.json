@@ -1,13 +1,12 @@
 {
-  "name": "@mono/composition",
+  "name": "@bemoje/composition",
   "version": "3.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "dependencies": {
     "@sinclair/typebox": "^0.34.52",
@@ -32,9 +31,9 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/object": "workspace:^",
-    "@mono/tschema": "workspace:^",
-    "@mono/types": "workspace:^",
+    "@bemoje/object": "workspace:^",
+    "@bemoje/tschema": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },

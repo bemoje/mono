@@ -1,4 +1,4 @@
-import type { AnyFunction } from '@mono/types'
+import type { AnyFunction } from '@bemoje/types'
 
 /**
  * Checks if the provided value is a named function.

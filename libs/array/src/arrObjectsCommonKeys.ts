@@ -1,4 +1,4 @@
-import type { CommonKeys } from '@mono/types'
+import type { CommonKeys } from '@bemoje/types'
 
 /**
  * Returns an array of keys that are common to all objects in the input array.

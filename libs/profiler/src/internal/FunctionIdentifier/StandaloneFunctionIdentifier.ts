@@ -1,5 +1,5 @@
 import { AbstractFunctionIdentifier } from './AbstractFunctionIdentifier'
-import type { FunctionPrototype } from '@mono/types'
+import type { FunctionPrototype } from '@bemoje/types'
 import type { FunctionType } from './types'
 import type { TargetType } from './types'
 

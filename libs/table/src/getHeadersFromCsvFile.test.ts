@@ -3,10 +3,10 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getHeadersFromCsvFile } from './getHeadersFromCsvFile'
 import { it } from 'vitest'
-import { readFileFirstLine } from '@mono/fs'
+import { readFileFirstLine } from '@bemoje/fs'
 import { vi } from 'vitest'
 
-vi.mock('@mono/fs', () => ({ readFileFirstLine: vi.fn() }))
+vi.mock('@bemoje/fs', () => ({ readFileFirstLine: vi.fn() }))
 
 describe(getHeadersFromCsvFile.name, () => {
   beforeEach(() => {

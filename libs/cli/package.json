@@ -1,5 +1,5 @@
 {
-  "name": "@mono/cli",
+  "name": "@bemoje/cli",
   "version": "5.1.0",
   "description": "A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.",
   "packageManager": "yarn@4.19.0",
@@ -7,8 +7,7 @@
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "keywords": [
     "cli",
@@ -36,10 +35,10 @@
     "es-toolkit": "^1.53.2"
   },
   "devDependencies": {
-    "@mono/decorators": "workspace:^",
-    "@mono/fn": "workspace:^",
-    "@mono/node": "workspace:^",
-    "@mono/object": "workspace:^",
+    "@bemoje/decorators": "workspace:^",
+    "@bemoje/fn": "workspace:^",
+    "@bemoje/node": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },

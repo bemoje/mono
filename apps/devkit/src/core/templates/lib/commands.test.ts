@@ -19,8 +19,8 @@ describe('template commands', () => {
 
   it('should export removeDependency template', () => {
     expect(commands.removeDependency).toBeDefined()
-    const result = commands.removeDependency.renderString({ workspace: '@mono/test', dependency: 'lodash' })
-    expect(result).toBe('yarn workspace @mono/test remove lodash')
+    const result = commands.removeDependency.renderString({ workspace: '@bemoje/test', dependency: 'lodash' })
+    expect(result).toBe('yarn workspace @bemoje/test remove lodash')
   })
 
   it('should export openFileInIDE template', () => {

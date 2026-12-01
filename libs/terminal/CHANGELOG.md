@@ -1,4 +1,4 @@
-# @mono/terminal
+# @bemoje/terminal
 
 ## 2.0.2
 

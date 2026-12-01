@@ -1,12 +1,11 @@
 {
-  "name": "@mono/stacktrace",
+  "name": "@bemoje/stacktrace",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "type": "module",
   "description": "Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.",
@@ -26,7 +25,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/node": "workspace:^",
+    "@bemoje/node": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {

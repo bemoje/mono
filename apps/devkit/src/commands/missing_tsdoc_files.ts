@@ -1,4 +1,4 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { parseLibsTsDocSummaries } from '../lib/parseLibsTsDocSummaries'
 
 export async function missingTsdocFilesAction(_opts: unknown, { logger: log }: { logger: Logger }) {

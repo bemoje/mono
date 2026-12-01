@@ -1,11 +1,11 @@
-import type { Command } from '@mono/cli'
+import type { Command } from '@bemoje/cli'
 import { CommandSearchPrompt } from './CommandSearchPrompt'
 import { DONE_VALUE } from './CommandSearchPrompt'
-import type { Option } from '@mono/cli'
+import type { Option } from '@bemoje/cli'
 import colors from 'ansi-colors'
-import { getCommandAndAncestors } from '@mono/cli'
-import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
-import { prompt } from '@mono/prompt'
+import { getCommandAndAncestors } from '@bemoje/cli'
+import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
+import { prompt } from '@bemoje/prompt'
 import stringArgv from 'string-argv'
 
 async function promptOptionValue(opt: Option, argv: string[]) {

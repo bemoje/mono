@@ -1,4 +1,4 @@
-# @mono/table
+# @bemoje/table
 
 ## 2.0.4
 

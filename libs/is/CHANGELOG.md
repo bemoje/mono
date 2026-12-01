@@ -1,4 +1,4 @@
-# @mono/is
+# @bemoje/is
 
 ## 3.0.3
 

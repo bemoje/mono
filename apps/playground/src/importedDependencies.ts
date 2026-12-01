@@ -1,4 +1,4 @@
-// import { MonoRepo } from '@mono/monorepo'
+// import { MonoRepo } from '@bemoje/monorepo'
 
 // const withNodeDeps = [] as [string, string[]][]
 // const withoutNodeDeps = [] as [string, string[]][]

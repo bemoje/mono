@@ -1,4 +1,4 @@
-# @mono/stacktrace
+# @bemoje/stacktrace
 
 ## 2.0.3
 

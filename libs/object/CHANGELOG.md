@@ -1,4 +1,4 @@
-# @mono/object
+# @bemoje/object
 
 ## 3.0.3
 

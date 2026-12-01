@@ -1,4 +1,4 @@
-import { unwrapDoubleQuotes } from '@mono/string'
+import { unwrapDoubleQuotes } from '@bemoje/string'
 
 /**
  * Takes the first line of a CSV string and returns an array of column names.

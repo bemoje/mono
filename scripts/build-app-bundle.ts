@@ -3,14 +3,13 @@ import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
-import { getImportedPackageNames } from '@mono/monorepo/getImportedPackageNames'
+import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from './getPublishedVersion'
-import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
-import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
-import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { parseArgs } from 'node:util'
-import { publishedNameOf } from './publishedNameOf'
-import { readWorkspace } from '@mono/monorepo/readWorkspace'
+import { readWorkspace } from '@bemoje/monorepo/readWorkspace'
 import upath from 'upath'
 
 /**
@@ -32,10 +31,9 @@ import upath from 'upath'
  *                           when dist holds a build of the files as they are now (createBuildRecord.ts), and in CI
  *                           when the version in package.json is already on npm.
  *
- * Whatever the flags, and wherever the app's package.json lists them, the workspaces of this repo (@mono/*) are
- * always bundled: they are not published under the names they have here, so a published package cannot import one.
- * The build fails if the bundle still imports one, or imports a package that the published package.json does not
- * list.
+ * Whatever the flags, and wherever the app's package.json lists them, the workspaces of this repo are always bundled:
+ * an app carries everything of the repo that it uses in its one file. The build fails if the bundle still imports
+ * one, or imports a package that the published package.json does not list.
  */
 const { values: flags } = parseArgs({
   options: {
@@ -54,7 +52,7 @@ const wsDirname = upath.basename(wsDirpath)
 const distDir = upath.joinSafe(wsDirpath, 'dist')
 const pkg = workspace.packageJson
 const rootPkg = await getRootPackageJson()
-const distPkgName = publishedNameOf(workspace)
+const distPkgName = workspace.name
 
 // Every file a build writes to dist
 const builtFiles = [

@@ -1,7 +1,7 @@
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
-import { prompt } from '@mono/prompt'
-import { spawnChildProcess } from '@mono/node'
+import { prompt } from '@bemoje/prompt'
+import { spawnChildProcess } from '@bemoje/node'
 import stringArgv from 'string-argv'
 import { uniq } from 'es-toolkit/array'
 

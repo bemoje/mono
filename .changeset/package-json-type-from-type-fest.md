@@ -1,9 +1,9 @@
 ---
-'@mono/types': major
-'@mono/monorepo': major
+'@bemoje/types': major
+'@bemoje/monorepo': major
 ---
 
-`PackageJson` is the type of type-fest now: every field that npm, node, TypeScript and yarn know, in each form they allow, and any other key as JSON. In `@mono/monorepo` it is the type of `Workspace.packageJson`.
+`PackageJson` is the type of type-fest now: every field that npm, node, TypeScript and yarn know, in each form they allow, and any other key as JSON. In `@bemoje/monorepo` it is the type of `Workspace.packageJson`.
 
 The type it replaces had 28 fields, some of them narrower than a package.json allows. What differs for code that reads one:
 

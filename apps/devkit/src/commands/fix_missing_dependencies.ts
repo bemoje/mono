@@ -1,13 +1,13 @@
-import type { Logger } from '@mono/node'
-import type { Workspace } from '@mono/monorepo/Workspace'
-import { confirmPrompt } from '@mono/terminal'
+import type { Logger } from '@bemoje/node'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { confirmPrompt } from '@bemoje/terminal'
 import cp from 'child_process'
-import { createDependencyGraph } from '@mono/monorepo/createDependencyGraph'
+import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import fs from 'fs-extra'
-import { getImportsRecursively } from '@mono/monorepo/getImportsRecursively'
+import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { glob } from 'glob'
-import { toCwdRelative } from '@mono/path'
-import { toError } from '@mono/node'
+import { toCwdRelative } from '@bemoje/path'
+import { toError } from '@bemoje/node'
 
 /**
  * Checks for missing dependencies in the workspace and suggests commands to add them.

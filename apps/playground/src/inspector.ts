@@ -1,5 +1,5 @@
-import { Inspector } from '@mono/composition'
-import type { InspectorTarget } from '@mono/composition'
+import { Inspector } from '@bemoje/composition'
+import type { InspectorTarget } from '@bemoje/composition'
 
 declare module './inspector' {
   export interface A extends InspectorTarget {}

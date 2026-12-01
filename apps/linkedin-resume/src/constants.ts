@@ -1,5 +1,5 @@
 import fs from 'fs-extra'
-import { getAppDataPath } from '@mono/os'
+import { getAppDataPath } from '@bemoje/os'
 import upath from 'upath'
 
 export const APPDATA_PATH = getAppDataPath('bemoje', 'linkedin-resume')

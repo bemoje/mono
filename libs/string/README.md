@@ -1,4 +1,4 @@
-# @mono/string
+# @bemoje/string
 
 String manipulation utilities for casing, wrapping, line processing, and character analysis.
 
@@ -59,7 +59,7 @@ String manipulation utilities for casing, wrapping, line processing, and charact
 ### Case & Casing
 
 ```ts
-import { strFirstCharToUpperCase, strFirstCharToLowerCase, titleCaseWord, strSplitCamelCase } from '@mono/string'
+import { strFirstCharToUpperCase, strFirstCharToLowerCase, titleCaseWord, strSplitCamelCase } from '@bemoje/string'
 
 strFirstCharToUpperCase('hello')
 // => 'Hello'
@@ -77,7 +77,7 @@ strSplitCamelCase('someCamel10Case')
 ### Wrapping & Unwrapping
 
 ```ts
-import { strWrapBetween, strWrapIn, strWrapInBraces, strUnwrap, unwrapDoubleQuotes } from '@mono/string'
+import { strWrapBetween, strWrapIn, strWrapInBraces, strUnwrap, unwrapDoubleQuotes } from '@bemoje/string'
 
 strWrapBetween('Hello', '<', '>')
 // => '<Hello>'
@@ -98,7 +98,7 @@ unwrapDoubleQuotes('"hello"')
 ### Ensure Prefix & Suffix
 
 ```ts
-import { strEnsureStartsWith, strEnsureEndsWith, strPrefixCamelCased } from '@mono/string'
+import { strEnsureStartsWith, strEnsureEndsWith, strPrefixCamelCased } from '@bemoje/string'
 
 strEnsureEndsWith('52', ' kg')
 // => '52 kg'
@@ -119,7 +119,7 @@ import {
   strTrimLines,
   strRemoveEmptyLines,
   strNoConsecutiveEmptyLines,
-} from '@mono/string'
+} from '@bemoje/string'
 
 stringLineCount('a\nb\nc')
 // => 3
@@ -140,7 +140,7 @@ strNoConsecutiveEmptyLines('a\n\n\n\nb')
 ### Character Analysis
 
 ```ts
-import { strCountChars, strCountCharOccurances, strToCharSet, strToCharCodes } from '@mono/string'
+import { strCountChars, strCountCharOccurances, strToCharSet, strToCharCodes } from '@bemoje/string'
 
 strCountChars('hello')
 // => Map { 'h' => 1, 'e' => 1, 'l' => 2, 'o' => 1 }
@@ -158,7 +158,7 @@ strToCharCodes('abc')
 ### Search & Replace
 
 ```ts
-import { strReplaceAll, strSplitAndTrim } from '@mono/string'
+import { strReplaceAll, strSplitAndTrim } from '@bemoje/string'
 
 strReplaceAll('a-b-c', '-', '.')
 // => 'a.b.c'
@@ -170,7 +170,7 @@ strSplitAndTrim('a , b , c', ',')
 ### Inspection
 
 ```ts
-import { strIsLowerCase, strIsUpperCase, strIsMultiLine, strParseBoolean } from '@mono/string'
+import { strIsLowerCase, strIsUpperCase, strIsMultiLine, strParseBoolean } from '@bemoje/string'
 
 strIsLowerCase('hello')
 // => true

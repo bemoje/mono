@@ -1,4 +1,4 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { execa } from 'execa'
 import { parseCommandString } from 'execa'
 

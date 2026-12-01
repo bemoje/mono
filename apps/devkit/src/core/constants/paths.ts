@@ -1,4 +1,4 @@
-import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import upath from 'upath'
 
 // A path in the repo root is asked for when a command needs it, not when devkit starts: outside a repo there is no

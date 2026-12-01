@@ -1,5 +1,5 @@
 ---
-'devkit': patch
+'@bemoje/devkit': patch
 ---
 
 - `fix-missing-dependencies` runs each command once, and asks once. With workspaces in both `libs` and `apps` it ran the commands for the libs a second time. With `--add-to-staged` it also ran the path of a package.json as if it were a command, which failed. When nothing is missing it no longer asks whether to run the commands.

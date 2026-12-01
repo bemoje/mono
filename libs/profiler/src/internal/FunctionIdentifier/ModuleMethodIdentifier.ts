@@ -1,7 +1,7 @@
 import { AbstractMethodIdentifier } from './AbstractMethodIdentifier'
 import type { MethodTargetType } from './types'
 import type { MethodType } from './types'
-import { setNonEnumerable } from '@mono/object'
+import { setNonEnumerable } from '@bemoje/object'
 
 /**
  * Identifies methods within module objects for profiling purposes.

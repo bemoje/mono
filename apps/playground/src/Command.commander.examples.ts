@@ -1,5 +1,5 @@
 // import { Command } from 'commander'
-// import { CommanderHelpAdapter } from '@mono/cli'
+// import { CommanderHelpAdapter } from '@bemoje/cli'
 
 // const cmd = new Command('myapp')
 //   .helpCommand(false)

@@ -1,4 +1,4 @@
-import type { AnyConstructor } from '@mono/types'
+import type { AnyConstructor } from '@bemoje/types'
 import { isConstructor } from './isConstructor'
 
 /**

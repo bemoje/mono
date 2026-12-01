@@ -1,7 +1,7 @@
-import type { ImportStatement } from '@mono/tscode'
+import type { ImportStatement } from '@bemoje/tscode'
 import fs from 'fs-extra'
-import { parseImportStatement } from '@mono/tscode'
-import { tsExtractImports } from '@mono/tscode'
+import { parseImportStatement } from '@bemoje/tscode'
+import { tsExtractImports } from '@bemoje/tscode'
 
 /**
  * An import statement together with the file it was found in.

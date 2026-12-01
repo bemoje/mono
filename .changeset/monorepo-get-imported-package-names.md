@@ -1,5 +1,5 @@
 ---
-'@mono/monorepo': minor
+'@bemoje/monorepo': minor
 ---
 
 New: `getImportedPackageNames(filepaths, baseDir?)` lists the names of the packages that the given files import, read with dependency-cruiser: every `import`, `import()`, `require()` and type import, in the files and in the files they import by relative path. The modules of node are left out, and a package is named whether it is installed or not.

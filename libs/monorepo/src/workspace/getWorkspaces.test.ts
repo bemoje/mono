@@ -40,7 +40,7 @@ describe(getWorkspaces.name, () => {
   })
 
   it('should default to the repo that contains the current working directory', () => {
-    expect(getWorkspaces().some((ws) => ws.name === '@mono/monorepo')).toBe(true)
+    expect(getWorkspaces().some((ws) => ws.name === '@bemoje/monorepo')).toBe(true)
   })
 
   it('should read the patterns of the object form of workspaces', () => {

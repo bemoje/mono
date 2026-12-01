@@ -1,5 +1,5 @@
-import type { StringKeyOf } from '@mono/types'
-import type { ValueOf } from '@mono/types'
+import type { StringKeyOf } from '@bemoje/types'
+import type { ValueOf } from '@bemoje/types'
 import { keysOf } from './keysOf'
 
 /**

@@ -1,4 +1,4 @@
-# @mono/table
+# @bemoje/table
 
 Table formatting and string processing utilities.
 
@@ -22,7 +22,7 @@ Table formatting and string processing utilities.
 ### Table Formatting
 
 ```ts
-import { formatAsStringTable, TableFormatter } from '@mono/table'
+import { formatAsStringTable, TableFormatter } from '@bemoje/table'
 
 const data = [
   { name: 'Alice', age: 30, active: true },
@@ -38,7 +38,7 @@ const result = formatAsStringTable(data, {
 ### Table Iteration & Data Conversion
 
 ```ts
-import { objectsToTable, iterateTableArrayAsObjects } from '@mono/table'
+import { objectsToTable, iterateTableArrayAsObjects } from '@bemoje/table'
 
 // Convert array of objects to a 2D array representation
 const tableArray = objectsToTable([
@@ -57,7 +57,7 @@ for (const obj of iter) {
 ### CSV Headers
 
 ```ts
-import { getHeadersFromCsvFile, parseCsvHeaderLine } from '@mono/table'
+import { getHeadersFromCsvFile, parseCsvHeaderLine } from '@bemoje/table'
 
 // Extract headers from a CSV line
 const headers = parseCsvHeaderLine('id,name,age', ',')

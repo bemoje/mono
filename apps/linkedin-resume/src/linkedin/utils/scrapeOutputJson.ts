@@ -1,5 +1,5 @@
 import type { CliOptions } from '../../types/CliOptions'
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import type { ResumeSection } from '../../types/ResumeSection'
 import { SCRAPE_PATH } from '../../constants'
 import fs from 'fs-extra'

@@ -1,4 +1,4 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import { createCommandTemplates } from '../core/templates/lib/commands'
 import { execSync } from 'child_process'
 import { getConfigFile } from '../core/config/config'

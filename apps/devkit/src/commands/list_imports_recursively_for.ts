@@ -1,5 +1,5 @@
-import type { Logger } from '@mono/node'
-import { getImportsRecursively } from '@mono/monorepo/getImportsRecursively'
+import type { Logger } from '@bemoje/node'
+import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 
 export async function listImportsRecursivelyForAction(
   entryPoints: string[],

@@ -1,5 +1,5 @@
 ---
-'devkit': patch
+'@bemoje/devkit': patch
 ---
 
 `create-libs-workspace`:

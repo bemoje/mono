@@ -1,5 +1,5 @@
-import { StringTemplateStrategy } from '@mono/template'
-import { Template } from '@mono/template'
+import { StringTemplateStrategy } from '@bemoje/template'
+import { Template } from '@bemoje/template'
 import { Type } from '@sinclair/typebox'
 
 /** The content of each command template: the command line, with `{{variables}}` for what differs per run. */

@@ -1,9 +1,9 @@
-import { JsonFileTemplateStrategy } from '@mono/template'
-import { Template } from '@mono/template'
-import { TextFileTemplateStrategy } from '@mono/template'
+import { JsonFileTemplateStrategy } from '@bemoje/template'
+import { Template } from '@bemoje/template'
+import { TextFileTemplateStrategy } from '@bemoje/template'
 import { Type } from '@sinclair/typebox'
 import fs from 'fs-extra'
-import { getRootPackageJsonPath } from '@mono/monorepo/getRootPackageJsonPath'
+import { getRootPackageJsonPath } from '@bemoje/monorepo/getRootPackageJsonPath'
 import { tsconfigBaseJsonBasename } from '../../constants/paths'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -30,7 +30,7 @@ export type FileTemplateContents = {
 }
 
 // What devkit.config.json starts out with. A new lib is private: nothing builds or publishes it until "private" is
-// taken out of its package.json, and then it is published under the scope that is already there.
+// taken out of its package.json, and then it is published under the name it has.
 const BUILT_IN: FileTemplateContents = {
   packageJson: {
     name: '{{libraryName}}',
@@ -42,7 +42,7 @@ const BUILT_IN: FileTemplateContents = {
     private: true,
     module: 'src/index.ts',
     sideEffects: false,
-    publishConfig: { access: 'public', scope: '@bemoje' },
+    publishConfig: { access: 'public' },
     scripts: {
       build: "node --import tsx  '../../scripts/build-lib-bundle.ts'",
       npmPublish: 'sh ../../scripts/npmPublish.sh',
@@ -68,7 +68,9 @@ const BUILT_IN: FileTemplateContents = {
     `  noExternal: [`,
     `    'type-fest',`,
     `    '@types/*',`,
-    `    ...Object.keys((await import('./package.json')).devDependencies).filter((dep) => dep.startsWith('@mono/')),`,
+    `    ...Object.entries((await import('./package.json')).devDependencies)`,
+    `      .filter(([, range]) => range.startsWith('workspace:'))`,
+    `      .map(([dep]) => dep),`,
     `  ],`,
     `  format: ['esm', 'cjs'],`,
     `  dts: 'src/index.ts',`,

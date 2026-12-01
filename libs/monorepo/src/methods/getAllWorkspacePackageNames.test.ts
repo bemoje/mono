@@ -19,7 +19,7 @@ describe(getAllWorkspacePackageNames.name, () => {
 
   it('should include known package names', async () => {
     const result = await getAllWorkspacePackageNames()
-    const hasMonoPackage = result.some((n) => n.startsWith('@mono/'))
+    const hasMonoPackage = result.some((n) => n.startsWith('@bemoje/'))
     expect(hasMonoPackage).toBe(true)
   })
 })

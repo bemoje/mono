@@ -1,13 +1,12 @@
 {
-  "name": "@mono/string",
+  "name": "@bemoje/string",
   "version": "3.0.4",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "String manipulation utilities for casing, wrapping, line processing, and character analysis.",
   "keywords": [

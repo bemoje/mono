@@ -1,4 +1,4 @@
-# @mono/tschema
+# @bemoje/tschema
 
 TypeScript schema validation utilities based on TypeBox.
 
@@ -21,7 +21,7 @@ Assert that unknown data conforms to a [TypeBox](https://github.com/sinclairzx81
 
 ```ts
 import { Type } from '@sinclair/typebox'
-import { assertValidSchema, SchemaValidationError } from '@mono/tschema'
+import { assertValidSchema, SchemaValidationError } from '@bemoje/tschema'
 
 const userSchema = Type.Object({ name: Type.String(), age: Type.Number() })
 

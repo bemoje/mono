@@ -1,9 +1,9 @@
-import type { AnyFunction } from '@mono/types'
-import type { AnyGetter } from '@mono/types'
-import type { AnySetter } from '@mono/types'
+import type { AnyFunction } from '@bemoje/types'
+import type { AnyGetter } from '@bemoje/types'
+import type { AnySetter } from '@bemoje/types'
 import type { IProfilerFactory } from '../ProfilerFactory/IProfilerFactory'
-import type { TFunction } from '@mono/types'
-import type { WrapMethodsStrategy } from '@mono/fn'
+import type { TFunction } from '@bemoje/types'
+import type { WrapMethodsStrategy } from '@bemoje/fn'
 import { profilerWrap } from '../FunctionProfiler/profilerWrap'
 
 /**

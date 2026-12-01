@@ -1,4 +1,4 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import upath from 'upath'

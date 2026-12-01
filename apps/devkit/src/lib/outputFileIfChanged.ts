@@ -1,6 +1,6 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import fs from 'fs-extra'
-import { toCwdRelative } from '@mono/path'
+import { toCwdRelative } from '@bemoje/path'
 
 /**
  * Writes content to a file only if the file doesn't exist or if the content has changed.

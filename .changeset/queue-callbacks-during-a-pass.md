@@ -1,5 +1,5 @@
 ---
-'@mono/queue': patch
+'@bemoje/queue': patch
 ---
 
 `AsyncDependencyQueue`: `onStateChange` can call `stop()`, `end()` and `invalidate()` on the queue it is told by.

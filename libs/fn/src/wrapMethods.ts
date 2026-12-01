@@ -1,6 +1,6 @@
-import type { AnyFunction } from '@mono/types'
-import type { AnyGetter } from '@mono/types'
-import type { AnySetter } from '@mono/types'
+import type { AnyFunction } from '@bemoje/types'
+import type { AnyGetter } from '@bemoje/types'
+import type { AnySetter } from '@bemoje/types'
 import { isFunction } from 'es-toolkit/predicate'
 import { setNameAndLength } from './setNameAndLength'
 

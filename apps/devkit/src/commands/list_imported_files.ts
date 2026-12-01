@@ -1,6 +1,6 @@
-import type { Logger } from '@mono/node'
-import { countUniques } from '@mono/map'
-import { createDependencyGraph } from '@mono/monorepo/createDependencyGraph'
+import type { Logger } from '@bemoje/node'
+import { countUniques } from '@bemoje/map'
+import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 
 export async function listImportedFilesAction(n = '5000', _opts: unknown, { logger: log }: { logger: Logger }) {
   const graph = await createDependencyGraph()

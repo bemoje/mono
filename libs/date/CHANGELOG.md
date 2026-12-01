@@ -1,4 +1,4 @@
-# @mono/date
+# @bemoje/date
 
 ## 2.1.0
 

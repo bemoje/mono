@@ -1,4 +1,4 @@
-import { Command } from '@mono/cli'
+import { Command } from '@bemoje/cli'
 
 const cmd = new Command('myapp')
   .setVersion('1.0.0')

@@ -1,4 +1,4 @@
-import type { GenericMap } from '@mono/types'
+import type { GenericMap } from '@bemoje/types'
 
 /**
  * Converts a GenericMap to a native Map.

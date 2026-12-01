@@ -1,4 +1,4 @@
-import type { AnyConstructor } from '@mono/types'
+import type { AnyConstructor } from '@bemoje/types'
 
 /**
  * Checks if the given value is a valid constructor function.

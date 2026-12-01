@@ -1,4 +1,4 @@
-# @mono/os
+# @bemoje/os
 
 ## 2.1.2
 

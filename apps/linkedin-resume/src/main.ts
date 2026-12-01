@@ -9,7 +9,7 @@ import { renderResumeHtml } from './renderResumeHtml'
 import { renderResumeJson } from './renderResumeJson'
 import { renderResumeMd } from './renderResumeMd'
 import { scrapeLinkedIn } from './scrapeLinkedIn'
-import { timer } from '@mono/node'
+import { timer } from '@bemoje/node'
 import upath from 'upath'
 import { userLogin } from './userLogin'
 

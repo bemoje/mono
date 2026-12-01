@@ -1,13 +1,12 @@
 {
-  "name": "@mono/path",
+  "name": "@bemoje/path",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.",
   "keywords": [
@@ -25,7 +24,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/fn": "workspace:^",
+    "@bemoje/fn": "workspace:^",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },

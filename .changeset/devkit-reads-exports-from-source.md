@@ -1,5 +1,5 @@
 ---
-'devkit': patch
+'@bemoje/devkit': patch
 ---
 
 - The published package lists `typescript` as a dependency, next to `dependency-cruiser`. Installed by itself (`npx @bemoje/devkit`), `fix-missing-dependencies` and the `list-imported-...` commands found no dependency in any TypeScript file: dependency-cruiser reads TypeScript only with the `typescript` package installed beside it.

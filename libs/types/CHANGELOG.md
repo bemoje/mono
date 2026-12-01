@@ -1,4 +1,4 @@
-# @mono/types
+# @bemoje/types
 
 ## 2.0.3
 

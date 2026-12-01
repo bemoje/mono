@@ -1,5 +1,5 @@
 import { parseCsvHeaderLine } from './parseCsvHeaderLine'
-import { readFileFirstLine } from '@mono/fs'
+import { readFileFirstLine } from '@bemoje/fs'
 
 /**
  * Extracts column headers from the first line of a CSV file.

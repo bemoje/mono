@@ -1,4 +1,4 @@
-# @mono/monorepo
+# @bemoje/monorepo
 
 Monorepo workspace management, package discovery, and TypeScript code processing utilities.
 
@@ -12,7 +12,7 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 - [**SemanticExtnamePrefixDescriptions**](./src/util/SemanticExtnamePrefixDescriptions.ts): A record mapping semantic extname prefixes to their descriptions. - `d`: Declaration files - `test`: Vitest test suite files - `examples`: Files containing working and tested example usage code (included in git, but ignored by most repo tools) - `benchmark`: Benchmark files (included in git, but ignored by most repo tools) - `temp`: Temporary files (ignored by git, build, tests, etc.) - `wip`: Work in progress files (ignored by git, build, tests, etc.)
 - [**createDependencyGraph**](./src/deps/createDependencyGraph.ts): Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data. Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the repo root and the 'exports' of package.json files. Files with a semantic extname prefix (examples, benchmarks, declarations etc.) are left out, and so are test files unless `includeTests` is set. Packages in node_modules are not followed. Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that read from it.
 - [**findWorkspace**](./src/workspace/findWorkspace.ts): Finds a workspace by its package name, its directory name or its path relative to the repo root.
-- [**findWorkspacePackageName**](./src/methods/findWorkspacePackageName.ts): Finds the full package name for a workspace given a partial name.
+- [**findWorkspacePackageName**](./src/methods/findWorkspacePackageName.ts): Finds the full package name for a workspace given a partial name: its package name, its directory name or its path from the repo root.
 - [**getAllImports**](./src/imports/getAllImports.ts): Parses the import statements of every source file in the given workspaces.
 - [**getAllWorkspacePackageJsonPaths**](./src/methods/getAllWorkspacePackageJsonPaths.ts): Gets all workspace package.json file paths, relative to the repo root.
 - [**getAllWorkspacePackageJsons**](./src/methods/getAllWorkspacePackageJsons.ts): Gets all workspace package.json contents.
@@ -55,7 +55,7 @@ Everything is a plain function that takes and returns plain data. Nothing has to
 ### Workspaces and their files
 
 ```ts
-import { findWorkspace, getWorkspaceSourceFiles, getWorkspaces } from '@mono/monorepo'
+import { findWorkspace, getWorkspaceSourceFiles, getWorkspaces } from '@bemoje/monorepo'
 
 // Every workspace matched by the 'workspaces' patterns of the root package.json
 const workspaces = getWorkspaces()
@@ -64,7 +64,7 @@ console.log(workspaces.map((ws) => ws.name))
 // A single workspace, by package name, directory name or path
 const ws = findWorkspace('string', workspaces)
 if (ws) {
-  console.log(ws.name) // '@mono/string'
+  console.log(ws.name) // '@bemoje/string'
   console.log(ws.relativePath) // 'libs/string'
   console.log(ws.packageJson.dependencies)
   console.log(getWorkspaceSourceFiles(ws)) // absolute paths, without tests and examples
@@ -73,10 +73,10 @@ if (ws) {
 
 ### Import statements
 
-Import statements are parsed with `@mono/tscode`.
+Import statements are parsed with `@bemoje/tscode`.
 
 ```ts
-import { getAllImports, getFileImports } from '@mono/monorepo'
+import { getAllImports, getFileImports } from '@bemoje/monorepo'
 
 for (const { statement } of getFileImports('libs/string/src/lib/strRepeat.ts')) {
   console.log(statement.modulePath.path, statement.getNames())
@@ -96,12 +96,12 @@ import {
   getImportsRecursively,
   getWorkspaceDependencies,
   getWorkspaceDependencyProblems,
-} from '@mono/monorepo'
+} from '@bemoje/monorepo'
 
 const graph = await createDependencyGraph({ includeTests: true })
 
 for (const ws of graph.workspaces) {
-  // { builtin: ['fs'], external: ['upath'], internal: ['@mono/path'] }
+  // { builtin: ['fs'], external: ['upath'], internal: ['@bemoje/path'] }
   console.log(ws.name, getWorkspaceDependencies(ws, graph))
 
   // The same, but following the imports into other workspaces

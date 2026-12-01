@@ -1,17 +1,17 @@
-import type { ImportStatement } from '@mono/tscode'
+import type { ImportStatement } from '@bemoje/tscode'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { groupBy } from 'es-toolkit/array'
 import { mapValues } from 'es-toolkit/object'
-import { parseImportStatement } from '@mono/tscode'
+import { parseImportStatement } from '@bemoje/tscode'
 import { sortBy } from 'es-toolkit/compat'
-import { tsExtractImports } from '@mono/tscode'
+import { tsExtractImports } from '@bemoje/tscode'
 
 example1()
 example2
 
 function example1() {
-  const repoLibScope = '@mono'
+  const repoLibScope = '@bemoje'
   const isTestFile = (p: string) => p.endsWith('.test.ts')
   const isWorkspacePath = (p: string) => p.startsWith(`${repoLibScope}/`)
   const getWsDirname = (p: string) => p.split(/[/\\]/)[1]
@@ -56,7 +56,7 @@ function example2() {
     // })
     .map((m) => parseImportStatement(m.matchOneLine))
     .filter((i) => i.modulePath.type !== 'relative')
-  // .filter((i) => !(i.modulePath.type === 'package' && i.modulePath.path.startsWith('@mono/')))
+  // .filter((i) => !(i.modulePath.type === 'package' && i.modulePath.path.startsWith('@bemoje/')))
 
   console.log('---------')
   const result = Array.from(

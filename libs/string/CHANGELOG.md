@@ -1,4 +1,4 @@
-# @mono/string
+# @bemoje/string
 
 ## 3.0.4
 

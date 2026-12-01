@@ -1,4 +1,4 @@
-import type { ValueOf } from '@mono/types'
+import type { ValueOf } from '@bemoje/types'
 
 /**
  * Updates the value of a specific key in an object using a callback function.

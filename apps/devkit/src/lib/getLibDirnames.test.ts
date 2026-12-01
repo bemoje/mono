@@ -2,7 +2,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getLibDirnames } from './getLibDirnames'
-import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import upath from 'upath'
 

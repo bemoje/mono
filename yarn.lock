@@ -72,37 +72,410 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@bemoje/array@npm:^4.1.2":
-  version: 4.1.2
-  resolution: "@bemoje/array@npm:4.1.2"
-  checksum: 10c0/090a1e94054b069836cc55d44f8efba5d0d81c8e1962fe9be2528e4bc528f5fe32b51a5125d0c66986e850247915028906a0b9fc023b4004dd10aa8ce19d806c
-  languageName: node
-  linkType: hard
-
-"@bemoje/cli@npm:^5.0.3":
-  version: 5.0.3
-  resolution: "@bemoje/cli@npm:5.0.3"
+"@bemoje/array@workspace:^, @bemoje/array@workspace:libs/array":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/array@workspace:libs/array"
   dependencies:
+    "@bemoje/types": "workspace:^"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/cli@workspace:^, @bemoje/cli@workspace:libs/cli":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/cli@workspace:libs/cli"
+  dependencies:
+    "@bemoje/decorators": "workspace:^"
+    "@bemoje/fn": "workspace:^"
+    "@bemoje/node": "workspace:^"
+    "@bemoje/object": "workspace:^"
     ansi-colors: "npm:^4.1.3"
-    enhanced-ms: "npm:^4.2.0"
-    es-toolkit: "npm:^1.45.1"
-    humanize-duration: "npm:^3.33.2"
+    enhanced-ms: "npm:^5.0.0"
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/composition@workspace:^, @bemoje/composition@workspace:libs/composition":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/composition@workspace:libs/composition"
+  dependencies:
+    "@bemoje/object": "workspace:^"
+    "@bemoje/tschema": "workspace:^"
+    "@bemoje/types": "workspace:^"
+    "@sinclair/typebox": "npm:^0.34.52"
+    ansi-colors: "npm:^4.1.3"
+    es-toolkit: "npm:^1.53.2"
+    mnemonist: "npm:^0.40.8"
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/config@workspace:^, @bemoje/config@workspace:libs/config":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/config@workspace:libs/config"
+  dependencies:
+    "@bemoje/os": "workspace:^"
+    "@bemoje/tschema": "workspace:^"
+    "@sinclair/typebox": "npm:^0.34.52"
+    "@types/fs-extra": "npm:^11.0.4"
+    fs-extra: "npm:^11.4.1"
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/crypto@workspace:libs/crypto":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/crypto@workspace:libs/crypto"
+  dependencies:
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/date@workspace:libs/date":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/date@workspace:libs/date"
+  dependencies:
+    date-fns: "npm:^4.4.0"
+    enhanced-ms: "npm:^5.0.0"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/decorators@workspace:^, @bemoje/decorators@workspace:libs/decorators":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/decorators@workspace:libs/decorators"
+  dependencies:
+    "@bemoje/map": "workspace:^"
+    "@bemoje/types": "workspace:^"
+    "@types/memoizee": "npm:^0.4.12"
+    enhanced-ms: "npm:^5.0.0"
+    es-toolkit: "npm:^1.53.2"
     memoizee: "npm:^0.4.17"
-  checksum: 10c0/61e8538d2fd6f687e5a2e53431d416eb551ae071f811d09a4df8510fe1ae45e6841207bb1602b7fcee405aa9e4dfa722531e004e998c1b4fbcc53c414dd2f78b
-  languageName: node
-  linkType: hard
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
 
-"@bemoje/stacktrace@npm:^2.0.2":
-  version: 2.0.2
-  resolution: "@bemoje/stacktrace@npm:2.0.2"
+"@bemoje/devkit@workspace:apps/devkit":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/devkit@workspace:apps/devkit"
   dependencies:
+    "@bemoje/array": "workspace:^"
+    "@bemoje/cli": "workspace:^"
+    "@bemoje/config": "workspace:^"
+    "@bemoje/map": "workspace:^"
+    "@bemoje/monorepo": "workspace:^"
+    "@bemoje/node": "workspace:^"
+    "@bemoje/path": "workspace:^"
+    "@bemoje/prompt": "workspace:^"
+    "@bemoje/template": "workspace:^"
+    "@bemoje/terminal": "workspace:^"
+    "@sinclair/typebox": "npm:^0.34.52"
+    "@types/cli-table": "npm:^0.3.4"
+    "@types/fs-extra": "npm:^11.0.4"
+    "@types/node": "npm:^24.19.4"
+    "@types/prompts": "npm:^2.4.9"
+    "@types/strip-comments": "npm:^2.0.4"
     ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.45.1"
+    cli-table: "npm:^0.3.11"
+    dependency-cruiser: "npm:^18.9.0"
+    es-toolkit: "npm:^1.53.2"
+    execa: "npm:^10.2.1"
+    fs-extra: "npm:^11.4.1"
+    glob: "npm:^15.0.0"
+    mnemonist: "npm:^0.40.8"
+    prompts: "npm:^2.4.2"
+    string-argv: "npm:^0.4.0"
+    strip-comments: "npm:^2.0.1"
+    typescript: "npm:^6.0.3"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/eslint@workspace:^, @bemoje/eslint@workspace:libs/eslint":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/eslint@workspace:libs/eslint"
+  dependencies:
+    "@typescript-eslint/rule-tester": "npm:^8.74.0"
+    "@typescript-eslint/utils": "npm:^8.74.0"
+    eslint: "npm:^10.16.0"
+    tsup: "npm:^8.5.1"
+    typescript: "npm:^6.0.3"
+  peerDependencies:
+    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
+    typescript: ">=4.8.4 <6.1.0"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/fn@workspace:^, @bemoje/fn@workspace:libs/fn":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/fn@workspace:libs/fn"
+  dependencies:
+    "@bemoje/types": "workspace:^"
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/fs@workspace:^, @bemoje/fs@workspace:libs/fs":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/fs@workspace:libs/fs"
+  dependencies:
+    "@types/fs-extra": "npm:^11.0.4"
+    fs-extra: "npm:^11.4.1"
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+    walkdir: "npm:^0.4.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/is@workspace:libs/is":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/is@workspace:libs/is"
+  dependencies:
+    "@bemoje/types": "workspace:^"
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/iter@workspace:^, @bemoje/iter@workspace:libs/iter":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/iter@workspace:libs/iter"
+  dependencies:
+    "@bemoje/object": "workspace:^"
+    iter-tools: "npm:^7.5.4"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/map@workspace:^, @bemoje/map@workspace:libs/map":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/map@workspace:libs/map"
+  dependencies:
+    "@bemoje/composition": "workspace:^"
+    "@bemoje/fn": "workspace:^"
+    "@bemoje/iter": "workspace:^"
+    "@bemoje/object": "workspace:^"
+    "@bemoje/types": "workspace:^"
+    iter-tools: "npm:^7.5.4"
+    mnemonist: "npm:^0.40.8"
+    tsd: "npm:^0.33.0"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/monorepo@workspace:^, @bemoje/monorepo@workspace:libs/monorepo":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/monorepo@workspace:libs/monorepo"
+  dependencies:
+    "@bemoje/path": "workspace:^"
+    "@bemoje/tscode": "workspace:^"
+    "@bemoje/types": "workspace:^"
+    "@types/fs-extra": "npm:^11.0.4"
+    dependency-cruiser: "npm:^18.9.0"
+    es-toolkit: "npm:^1.53.2"
+    fs-extra: "npm:^11.4.1"
+    glob: "npm:^15.0.0"
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+    typescript: "npm:^6.0.3"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/node@workspace:libs/node"
+  dependencies:
+    "@bemoje/number": "workspace:^"
+    "@types/cli-table": "npm:^0.3.4"
+    "@types/humanize-duration": "npm:^3.27.4"
+    ansi-colors: "npm:^4.1.3"
+    cli-table: "npm:^0.3.11"
+    es-toolkit: "npm:^1.53.2"
+    humanize-duration: "npm:^3.36.1"
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/number@workspace:^, @bemoje/number@workspace:libs/number":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/number@workspace:libs/number"
+  dependencies:
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/object@workspace:^, @bemoje/object@workspace:libs/object":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/object@workspace:libs/object"
+  dependencies:
+    "@bemoje/types": "workspace:^"
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/os@workspace:^, @bemoje/os@workspace:libs/os":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/os@workspace:libs/os"
+  dependencies:
+    "@types/command-exists": "npm:^1.2.3"
+    "@types/fs-extra": "npm:^11.0.4"
+    command-exists: "npm:^1.2.9"
+    es-toolkit: "npm:^1.53.2"
+    fs-extra: "npm:^11.4.1"
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/path@workspace:^, @bemoje/path@workspace:libs/path":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/path@workspace:libs/path"
+  dependencies:
+    "@bemoje/fn": "workspace:^"
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/profiler@workspace:libs/profiler":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/profiler@workspace:libs/profiler"
+  dependencies:
+    "@bemoje/fn": "workspace:^"
+    "@bemoje/object": "workspace:^"
+    "@bemoje/table": "workspace:^"
+    "@bemoje/types": "workspace:^"
+    ansi-colors: "npm:^4.1.3"
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/prompt@workspace:^, @bemoje/prompt@workspace:libs/prompt":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/prompt@workspace:libs/prompt"
+  dependencies:
+    "@bemoje/object": "workspace:^"
+    "@bemoje/types": "workspace:^"
+    "@types/prompts": "npm:^2.4.9"
+    ansi-colors: "npm:^4.1.3"
+    es-toolkit: "npm:^1.53.2"
+    prompts: "npm:^2.4.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/queue@workspace:libs/queue":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/queue@workspace:libs/queue"
+  dependencies:
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/regex@workspace:^, @bemoje/regex@workspace:libs/regex":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/regex@workspace:libs/regex"
+  dependencies:
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/stacktrace@workspace:^, @bemoje/stacktrace@workspace:libs/stacktrace":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/stacktrace@workspace:libs/stacktrace"
+  dependencies:
+    "@bemoje/node": "workspace:^"
+    ansi-colors: "npm:^4.1.3"
     stacktrace-parser: "npm:^0.1.11"
-    upath: "npm:^2.0.1"
-  checksum: 10c0/b944f6bf392f6e5b29595fa4f9e28d24eb76ed41418c78b76ccee51410986796b58010cd65d65bb09bfaf4e7354f913a1abdbf17f12498e416883d85c7f00432
-  languageName: node
-  linkType: hard
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/string@workspace:^, @bemoje/string@workspace:libs/string":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/string@workspace:libs/string"
+  dependencies:
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/table@workspace:^, @bemoje/table@workspace:libs/table":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/table@workspace:libs/table"
+  dependencies:
+    "@bemoje/decorators": "workspace:^"
+    "@bemoje/fs": "workspace:^"
+    "@bemoje/number": "workspace:^"
+    "@bemoje/string": "workspace:^"
+    ansi-colors: "npm:^4.1.3"
+    date-fns: "npm:^4.4.0"
+    es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/template@workspace:^, @bemoje/template@workspace:libs/template":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/template@workspace:libs/template"
+  dependencies:
+    "@bemoje/tschema": "workspace:^"
+    "@sinclair/typebox": "npm:^0.34.52"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/terminal@workspace:^, @bemoje/terminal@workspace:libs/terminal":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/terminal@workspace:libs/terminal"
+  dependencies:
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/tschema@workspace:^, @bemoje/tschema@workspace:libs/tschema":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/tschema@workspace:libs/tschema"
+  dependencies:
+    "@sinclair/typebox": "npm:^0.34.52"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/tscode@workspace:^, @bemoje/tscode@workspace:libs/tscode":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/tscode@workspace:libs/tscode"
+  dependencies:
+    "@bemoje/regex": "workspace:^"
+    "@types/strip-comments": "npm:^2.0.4"
+    es-toolkit: "npm:^1.53.2"
+    strip-comments: "npm:^2.0.1"
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/types@workspace:^, @bemoje/types@workspace:libs/types":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/types@workspace:libs/types"
+  dependencies:
+    tsup: "npm:^8.5.1"
+    type-fest: "npm:^6.0.3"
+  languageName: unknown
+  linkType: soft
 
 "@cacheable/memory@npm:^2.2.0":
   version: 2.2.0
@@ -1117,395 +1490,6 @@ __metadata:
   checksum: 10c0/05c8ece3b3b3ff170765ecf230f0a5408543f1ad43f8b5dc97651adff0ffed3d860dabdd1e2d1068aa247832d473c4de583791675b8f3d07568da4cab2a0ebc3
   languageName: node
   linkType: hard
-
-"@mono/array@workspace:^, @mono/array@workspace:libs/array":
-  version: 0.0.0-use.local
-  resolution: "@mono/array@workspace:libs/array"
-  dependencies:
-    "@mono/types": "workspace:^"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/cli@workspace:^, @mono/cli@workspace:libs/cli":
-  version: 0.0.0-use.local
-  resolution: "@mono/cli@workspace:libs/cli"
-  dependencies:
-    "@mono/decorators": "workspace:^"
-    "@mono/fn": "workspace:^"
-    "@mono/node": "workspace:^"
-    "@mono/object": "workspace:^"
-    ansi-colors: "npm:^4.1.3"
-    enhanced-ms: "npm:^5.0.0"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@mono/composition@workspace:^, @mono/composition@workspace:libs/composition":
-  version: 0.0.0-use.local
-  resolution: "@mono/composition@workspace:libs/composition"
-  dependencies:
-    "@mono/object": "workspace:^"
-    "@mono/tschema": "workspace:^"
-    "@mono/types": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    mnemonist: "npm:^0.40.8"
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@mono/config@workspace:^, @mono/config@workspace:libs/config":
-  version: 0.0.0-use.local
-  resolution: "@mono/config@workspace:libs/config"
-  dependencies:
-    "@mono/os": "workspace:^"
-    "@mono/tschema": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
-    "@types/fs-extra": "npm:^11.0.4"
-    fs-extra: "npm:^11.4.1"
-    tsup: "npm:^8.5.1"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/crypto@workspace:libs/crypto":
-  version: 0.0.0-use.local
-  resolution: "@mono/crypto@workspace:libs/crypto"
-  dependencies:
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/date@workspace:libs/date":
-  version: 0.0.0-use.local
-  resolution: "@mono/date@workspace:libs/date"
-  dependencies:
-    date-fns: "npm:^4.4.0"
-    enhanced-ms: "npm:^5.0.0"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/decorators@workspace:^, @mono/decorators@workspace:libs/decorators":
-  version: 0.0.0-use.local
-  resolution: "@mono/decorators@workspace:libs/decorators"
-  dependencies:
-    "@mono/map": "workspace:^"
-    "@mono/types": "workspace:^"
-    "@types/memoizee": "npm:^0.4.12"
-    enhanced-ms: "npm:^5.0.0"
-    es-toolkit: "npm:^1.53.2"
-    memoizee: "npm:^0.4.17"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/eslint@workspace:^, @mono/eslint@workspace:libs/eslint":
-  version: 0.0.0-use.local
-  resolution: "@mono/eslint@workspace:libs/eslint"
-  dependencies:
-    "@typescript-eslint/rule-tester": "npm:^8.74.0"
-    "@typescript-eslint/utils": "npm:^8.74.0"
-    eslint: "npm:^10.16.0"
-    tsup: "npm:^8.5.1"
-    typescript: "npm:^6.0.3"
-  peerDependencies:
-    eslint: ^8.57.0 || ^9.0.0 || ^10.0.0
-    typescript: ">=4.8.4 <6.1.0"
-  languageName: unknown
-  linkType: soft
-
-"@mono/fn@workspace:^, @mono/fn@workspace:libs/fn":
-  version: 0.0.0-use.local
-  resolution: "@mono/fn@workspace:libs/fn"
-  dependencies:
-    "@mono/types": "workspace:^"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@mono/fs@workspace:^, @mono/fs@workspace:libs/fs":
-  version: 0.0.0-use.local
-  resolution: "@mono/fs@workspace:libs/fs"
-  dependencies:
-    "@types/fs-extra": "npm:^11.0.4"
-    fs-extra: "npm:^11.4.1"
-    tsup: "npm:^8.5.1"
-    upath: "npm:^3.0.8"
-    walkdir: "npm:^0.4.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/is@workspace:libs/is":
-  version: 0.0.0-use.local
-  resolution: "@mono/is@workspace:libs/is"
-  dependencies:
-    "@mono/types": "workspace:^"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/iter@workspace:^, @mono/iter@workspace:libs/iter":
-  version: 0.0.0-use.local
-  resolution: "@mono/iter@workspace:libs/iter"
-  dependencies:
-    "@mono/object": "workspace:^"
-    iter-tools: "npm:^7.5.4"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/map@workspace:^, @mono/map@workspace:libs/map":
-  version: 0.0.0-use.local
-  resolution: "@mono/map@workspace:libs/map"
-  dependencies:
-    "@mono/composition": "workspace:^"
-    "@mono/fn": "workspace:^"
-    "@mono/iter": "workspace:^"
-    "@mono/object": "workspace:^"
-    "@mono/types": "workspace:^"
-    iter-tools: "npm:^7.5.4"
-    mnemonist: "npm:^0.40.8"
-    tsd: "npm:^0.33.0"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/monorepo@workspace:^, @mono/monorepo@workspace:libs/monorepo":
-  version: 0.0.0-use.local
-  resolution: "@mono/monorepo@workspace:libs/monorepo"
-  dependencies:
-    "@mono/path": "workspace:^"
-    "@mono/tscode": "workspace:^"
-    "@mono/types": "workspace:^"
-    "@types/fs-extra": "npm:^11.0.4"
-    dependency-cruiser: "npm:^18.9.0"
-    es-toolkit: "npm:^1.53.2"
-    fs-extra: "npm:^11.4.1"
-    glob: "npm:^15.0.0"
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-    typescript: "npm:^6.0.3"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/node@workspace:^, @mono/node@workspace:libs/node":
-  version: 0.0.0-use.local
-  resolution: "@mono/node@workspace:libs/node"
-  dependencies:
-    "@mono/number": "workspace:^"
-    "@types/cli-table": "npm:^0.3.4"
-    "@types/humanize-duration": "npm:^3.27.4"
-    ansi-colors: "npm:^4.1.3"
-    cli-table: "npm:^0.3.11"
-    es-toolkit: "npm:^1.53.2"
-    humanize-duration: "npm:^3.36.1"
-    tsup: "npm:^8.5.1"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/number@workspace:^, @mono/number@workspace:libs/number":
-  version: 0.0.0-use.local
-  resolution: "@mono/number@workspace:libs/number"
-  dependencies:
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/object@workspace:^, @mono/object@workspace:libs/object":
-  version: 0.0.0-use.local
-  resolution: "@mono/object@workspace:libs/object"
-  dependencies:
-    "@mono/types": "workspace:^"
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
-
-"@mono/os@workspace:^, @mono/os@workspace:libs/os":
-  version: 0.0.0-use.local
-  resolution: "@mono/os@workspace:libs/os"
-  dependencies:
-    "@types/command-exists": "npm:^1.2.3"
-    "@types/fs-extra": "npm:^11.0.4"
-    command-exists: "npm:^1.2.9"
-    es-toolkit: "npm:^1.53.2"
-    fs-extra: "npm:^11.4.1"
-    tsup: "npm:^8.5.1"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/path@workspace:^, @mono/path@workspace:libs/path":
-  version: 0.0.0-use.local
-  resolution: "@mono/path@workspace:libs/path"
-  dependencies:
-    "@mono/fn": "workspace:^"
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/profiler@workspace:libs/profiler":
-  version: 0.0.0-use.local
-  resolution: "@mono/profiler@workspace:libs/profiler"
-  dependencies:
-    "@mono/fn": "workspace:^"
-    "@mono/object": "workspace:^"
-    "@mono/table": "workspace:^"
-    "@mono/types": "workspace:^"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/prompt@workspace:^, @mono/prompt@workspace:libs/prompt":
-  version: 0.0.0-use.local
-  resolution: "@mono/prompt@workspace:libs/prompt"
-  dependencies:
-    "@mono/object": "workspace:^"
-    "@mono/types": "workspace:^"
-    "@types/prompts": "npm:^2.4.9"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    prompts: "npm:^2.4.2"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/queue@workspace:libs/queue":
-  version: 0.0.0-use.local
-  resolution: "@mono/queue@workspace:libs/queue"
-  dependencies:
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/regex@workspace:^, @mono/regex@workspace:libs/regex":
-  version: 0.0.0-use.local
-  resolution: "@mono/regex@workspace:libs/regex"
-  dependencies:
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/scripts@workspace:scripts":
-  version: 0.0.0-use.local
-  resolution: "@mono/scripts@workspace:scripts"
-  dependencies:
-    "@bemoje/stacktrace": "npm:^2.0.2"
-    "@types/execa": "npm:^2.0.2"
-    "@types/node": "npm:^24.19.4"
-    "@types/object-hash": "npm:^3.0.6"
-    ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.53.2"
-    execa: "npm:^10.2.1"
-    fs-extra: "npm:^11.4.1"
-    glob: "npm:^15.0.0"
-    object-hash: "npm:^3.0.0"
-    tsup: "npm:^8.5.1"
-    typescript: "npm:^6.0.3"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/stacktrace@workspace:^, @mono/stacktrace@workspace:libs/stacktrace":
-  version: 0.0.0-use.local
-  resolution: "@mono/stacktrace@workspace:libs/stacktrace"
-  dependencies:
-    "@mono/node": "workspace:^"
-    ansi-colors: "npm:^4.1.3"
-    stacktrace-parser: "npm:^0.1.11"
-    tsup: "npm:^8.5.1"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/string@workspace:^, @mono/string@workspace:libs/string":
-  version: 0.0.0-use.local
-  resolution: "@mono/string@workspace:libs/string"
-  dependencies:
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/table@workspace:^, @mono/table@workspace:libs/table":
-  version: 0.0.0-use.local
-  resolution: "@mono/table@workspace:libs/table"
-  dependencies:
-    "@mono/decorators": "workspace:^"
-    "@mono/fs": "workspace:^"
-    "@mono/number": "workspace:^"
-    "@mono/string": "workspace:^"
-    ansi-colors: "npm:^4.1.3"
-    date-fns: "npm:^4.4.0"
-    es-toolkit: "npm:^1.53.2"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/template@workspace:^, @mono/template@workspace:libs/template":
-  version: 0.0.0-use.local
-  resolution: "@mono/template@workspace:libs/template"
-  dependencies:
-    "@mono/tschema": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/terminal@workspace:^, @mono/terminal@workspace:libs/terminal":
-  version: 0.0.0-use.local
-  resolution: "@mono/terminal@workspace:libs/terminal"
-  dependencies:
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/tschema@workspace:^, @mono/tschema@workspace:libs/tschema":
-  version: 0.0.0-use.local
-  resolution: "@mono/tschema@workspace:libs/tschema"
-  dependencies:
-    "@sinclair/typebox": "npm:^0.34.52"
-    tsup: "npm:^8.5.1"
-  languageName: unknown
-  linkType: soft
-
-"@mono/tscode@workspace:^, @mono/tscode@workspace:libs/tscode":
-  version: 0.0.0-use.local
-  resolution: "@mono/tscode@workspace:libs/tscode"
-  dependencies:
-    "@mono/regex": "workspace:^"
-    "@types/strip-comments": "npm:^2.0.4"
-    es-toolkit: "npm:^1.53.2"
-    strip-comments: "npm:^2.0.1"
-    tsup: "npm:^8.5.1"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
-"@mono/types@workspace:^, @mono/types@workspace:libs/types":
-  version: 0.0.0-use.local
-  resolution: "@mono/types@workspace:libs/types"
-  dependencies:
-    tsup: "npm:^8.5.1"
-    type-fest: "npm:^6.0.3"
-  languageName: unknown
-  linkType: soft
 
 "@napi-rs/wasm-runtime@npm:^1.1.6":
   version: 1.2.7
@@ -3471,42 +3455,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"devkit@workspace:apps/devkit":
-  version: 0.0.0-use.local
-  resolution: "devkit@workspace:apps/devkit"
-  dependencies:
-    "@mono/array": "workspace:^"
-    "@mono/cli": "workspace:^"
-    "@mono/config": "workspace:^"
-    "@mono/map": "workspace:^"
-    "@mono/monorepo": "workspace:^"
-    "@mono/node": "workspace:^"
-    "@mono/path": "workspace:^"
-    "@mono/prompt": "workspace:^"
-    "@mono/template": "workspace:^"
-    "@mono/terminal": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
-    "@types/cli-table": "npm:^0.3.4"
-    "@types/fs-extra": "npm:^11.0.4"
-    "@types/node": "npm:^24.19.4"
-    "@types/prompts": "npm:^2.4.9"
-    "@types/strip-comments": "npm:^2.0.4"
-    ansi-colors: "npm:^4.1.3"
-    cli-table: "npm:^0.3.11"
-    dependency-cruiser: "npm:^18.9.0"
-    es-toolkit: "npm:^1.53.2"
-    execa: "npm:^10.2.1"
-    fs-extra: "npm:^11.4.1"
-    glob: "npm:^15.0.0"
-    mnemonist: "npm:^0.40.8"
-    prompts: "npm:^2.4.2"
-    string-argv: "npm:^0.4.0"
-    strip-comments: "npm:^2.0.1"
-    typescript: "npm:^6.0.3"
-    upath: "npm:^3.0.8"
-  languageName: unknown
-  linkType: soft
-
 "devtools-protocol@npm:0.0.1724436":
   version: 0.0.1724436
   resolution: "devtools-protocol@npm:0.0.1724436"
@@ -3557,13 +3505,6 @@ __metadata:
   version: 8.0.0
   resolution: "emoji-regex@npm:8.0.0"
   checksum: 10c0/b6053ad39951c4cf338f9092d7bfba448cdfd46fe6a2a034700b149ac9ffbc137e361cbd3c442297f86bed2e5f7576c1b54cc0a6bf8ef5106cc62f496af35010
-  languageName: node
-  linkType: hard
-
-"enhanced-ms@npm:^4.2.0":
-  version: 4.3.0
-  resolution: "enhanced-ms@npm:4.3.0"
-  checksum: 10c0/ce88ae3b47e6d383cd02b0db0488fec15fc5f4fa25147e2be7bfd1188c112f2f92bd8f7e454c184d252bd52145de26ff2a3e2f216a9fba252989b0b8c0112f84
   languageName: node
   linkType: hard
 
@@ -4719,13 +4660,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"humanize-duration@npm:^3.33.2":
-  version: 3.33.2
-  resolution: "humanize-duration@npm:3.33.2"
-  checksum: 10c0/eae493c113f1c11c96e42195002e8016ab7c08bfcc3414ba5459027da4faaa2df012429bc4eae200873a65d0a86b7cc6a9656783aa45705ffe6106b5256af973
-  languageName: node
-  linkType: hard
-
 "humanize-duration@npm:^3.36.1":
   version: 3.36.1
   resolution: "humanize-duration@npm:3.36.1"
@@ -5368,12 +5302,12 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "linkedin-resume@workspace:apps/linkedin-resume"
   dependencies:
-    "@mono/config": "workspace:^"
-    "@mono/node": "workspace:^"
-    "@mono/object": "workspace:^"
-    "@mono/os": "workspace:^"
-    "@mono/stacktrace": "workspace:^"
-    "@mono/types": "workspace:^"
+    "@bemoje/config": "workspace:^"
+    "@bemoje/node": "workspace:^"
+    "@bemoje/object": "workspace:^"
+    "@bemoje/os": "workspace:^"
+    "@bemoje/stacktrace": "workspace:^"
+    "@bemoje/types": "workspace:^"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.19.4"
@@ -5749,11 +5683,11 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "mono@workspace:."
   dependencies:
+    "@bemoje/eslint": "workspace:^"
+    "@bemoje/monorepo": "workspace:^"
     "@changesets/cli": "npm:^3.1.0"
     "@eslint/compat": "npm:^2.1.1"
     "@eslint/js": "npm:^10.0.1"
-    "@mono/eslint": "workspace:^"
-    "@mono/monorepo": "workspace:^"
     "@sngn/eslint-plugin-split-and-sort-imports": "npm:^0.4.3"
     "@swc/core": "npm:^1.16.22"
     "@types/node": "npm:^24.19.4"
@@ -6349,9 +6283,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "pkg-runner@workspace:apps/pkg-runner"
   dependencies:
+    "@bemoje/node": "workspace:^"
     "@clack/core": "npm:^1.6.0"
     "@clack/prompts": "npm:^1.9.0"
-    "@mono/node": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/memoizee": "npm:^0.4.12"
     "@types/node": "npm:^24.19.4"
@@ -6378,8 +6312,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "playground@workspace:apps/playground"
   dependencies:
-    "@bemoje/array": "npm:^4.1.2"
-    "@bemoje/cli": "npm:^5.0.3"
+    "@bemoje/array": "workspace:^"
+    "@bemoje/cli": "workspace:^"
     "@google/genai": "npm:^3.6.1"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/command-exists": "npm:^1.2.3"
@@ -6551,6 +6485,18 @@ __metadata:
     "@types/node": "npm:>=13.7.0"
     long: "npm:^5.3.2"
   checksum: 10c0/6c0dc6d4a2801825e39417bc116297d5261c0cf28892a5e28adafc13432331c0cb75603bbe50ad6f2715f3b0a9ce2896591ad6b51fdc8eae2d05b9ac2e4a8ec1
+  languageName: node
+  linkType: hard
+
+"published-stacktrace@npm:@bemoje/stacktrace@^2.0.2":
+  version: 2.0.2
+  resolution: "@bemoje/stacktrace@npm:2.0.2"
+  dependencies:
+    ansi-colors: "npm:^4.1.3"
+    es-toolkit: "npm:^1.45.1"
+    stacktrace-parser: "npm:^0.1.11"
+    upath: "npm:^2.0.1"
+  checksum: 10c0/b944f6bf392f6e5b29595fa4f9e28d24eb76ed41418c78b76ccee51410986796b58010cd65d65bb09bfaf4e7354f913a1abdbf17f12498e416883d85c7f00432
   languageName: node
   linkType: hard
 
@@ -6985,6 +6931,26 @@ __metadata:
   checksum: 10c0/7e3c8b2e88a1841c9671094bbaeebd94448111dd90a81a1f606f3f67708a6ec57763b3b47f06da09fc6054193e0e6709e77325415dc8422b04497a8070fa02d4
   languageName: node
   linkType: hard
+
+"scripts@workspace:scripts":
+  version: 0.0.0-use.local
+  resolution: "scripts@workspace:scripts"
+  dependencies:
+    "@types/execa": "npm:^2.0.2"
+    "@types/node": "npm:^24.19.4"
+    "@types/object-hash": "npm:^3.0.6"
+    ansi-colors: "npm:^4.1.3"
+    es-toolkit: "npm:^1.53.2"
+    execa: "npm:^10.2.1"
+    fs-extra: "npm:^11.4.1"
+    glob: "npm:^15.0.0"
+    object-hash: "npm:^3.0.0"
+    published-stacktrace: "npm:@bemoje/stacktrace@^2.0.2"
+    tsup: "npm:^8.5.1"
+    typescript: "npm:^6.0.3"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
 
 "semver@npm:2 || 3 || 4 || 5":
   version: 5.7.2

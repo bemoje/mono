@@ -1,4 +1,4 @@
-# @mono/path
+# @bemoje/path
 
 ## 2.0.3
 

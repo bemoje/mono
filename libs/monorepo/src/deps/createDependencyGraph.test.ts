@@ -137,7 +137,7 @@ describe(createDependencyGraph.name, () => {
   it('should default to the repo that contains the current working directory', async () => {
     const ofThisRepo = await createDependencyGraph({ entries: [] })
     expect(ofThisRepo.root).toBe(getRepoRootDirpath())
-    expect(ofThisRepo.workspaces.map((ws) => ws.name)).toContain('@mono/monorepo')
+    expect(ofThisRepo.workspaces.map((ws) => ws.name)).toContain('@bemoje/monorepo')
   })
 
   it('should analyze a repo that has no tsconfig.json, without its paths', async () => {

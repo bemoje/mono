@@ -11,7 +11,7 @@
     // tsup loads it by itself, when the tsconfig has emitDecoratorMetadata, to write that metadata.
     "@swc/core",
     // eslint.config.mjs loads the plugin from its source through jiti, by a name in a string.
-    "@mono/eslint"
+    "@bemoje/eslint"
   ],
 
   "ignoreWorkspaces": ["apps/playground"],
@@ -27,14 +27,14 @@
 
     "apps/devkit": {
       "entry": ["src/*.ts"],
-      // Imported by @mono/monorepo, which is bundled in. Its build script keeps them out of the bundle, so the published
+      // Imported by @bemoje/monorepo, which is bundled in. Its build script keeps them out of the bundle, so the published
       // package has to list them. dependency-cruiser cannot be bundled, and it loads typescript from where it is
       // installed itself: without typescript beside it, it reads no TypeScript file.
       "ignoreDependencies": ["dependency-cruiser", "typescript"]
     },
 
     "libs/cli": {
-      // Imported by @mono/date and @mono/decorators, which are bundled in, and so imported by the published package.
+      // Imported by @bemoje/date and @bemoje/decorators, which are bundled in, and so imported by the published package.
       "ignoreDependencies": ["enhanced-ms"]
     },
 

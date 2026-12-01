@@ -1,5 +1,5 @@
 ---
-'@mono/prompt': patch
+'@bemoje/prompt': patch
 ---
 
 Fixes to the autocomplete prompts, `clone()` and the search prompt:

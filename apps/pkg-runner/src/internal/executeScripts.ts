@@ -1,6 +1,6 @@
 import colors from 'ansi-colors'
 import { confirm } from '@clack/prompts'
-import { spawnChildProcess } from '@mono/node'
+import { spawnChildProcess } from '@bemoje/node'
 
 export async function executeScripts(selections: string[], pkgManRun: string) {
   const formattedArgs = process.argv.slice(2).map((arg) => (arg.startsWith('-') ? arg : `'${arg}'`))

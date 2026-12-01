@@ -1,13 +1,12 @@
 {
-  "name": "@mono/date",
+  "name": "@bemoje/date",
   "version": "2.1.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.",
   "keywords": [

@@ -1,13 +1,12 @@
 {
-  "name": "@mono/eslint",
+  "name": "@bemoje/eslint",
   "version": "2.2.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.",
   "keywords": [

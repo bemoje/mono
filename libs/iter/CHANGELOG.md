@@ -1,4 +1,4 @@
-# @mono/iter
+# @bemoje/iter
 
 ## 2.0.3
 

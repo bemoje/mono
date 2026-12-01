@@ -1,5 +1,5 @@
 ---
-'@mono/monorepo': patch
+'@bemoje/monorepo': patch
 ---
 
 Fixes to how the repo root and its workspaces are found:

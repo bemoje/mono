@@ -1,13 +1,12 @@
 {
-  "name": "@mono/template",
+  "name": "@bemoje/template",
   "version": "2.0.3",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "description": "A TypeScript template engine with schema validation and pluggable rendering strategies.",
   "keywords": [
@@ -25,7 +24,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/tschema": "workspace:^",
+    "@bemoje/tschema": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {

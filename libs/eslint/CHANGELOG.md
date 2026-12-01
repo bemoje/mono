@@ -1,4 +1,4 @@
-# @mono/eslint
+# @bemoje/eslint
 
 ## 2.2.0
 

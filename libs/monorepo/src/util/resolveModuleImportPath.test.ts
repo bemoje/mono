@@ -16,7 +16,7 @@ describe(resolveModuleImportPath.name, () => {
   })
 
   it('should resolve the package name of a workspace by the paths of tsconfig.paths.json', () => {
-    expect(resolveModuleImportPath(filepath, '@mono/path')?.resolvedFileName).toBe('libs/path/src/index.ts')
+    expect(resolveModuleImportPath(filepath, '@bemoje/path')?.resolvedFileName).toBe('libs/path/src/index.ts')
   })
 
   it('should return undefined when the module is not resolved', () => {

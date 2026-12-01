@@ -1,4 +1,4 @@
-# devkit
+# @bemoje/devkit
 
 ## 5.2.0
 

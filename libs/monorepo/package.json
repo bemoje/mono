@@ -1,13 +1,12 @@
 {
-  "name": "@mono/monorepo",
+  "name": "@bemoje/monorepo",
   "version": "3.1.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
-    "access": "public",
-    "scope": "@bemoje"
+    "access": "public"
   },
   "dependencies": {
     "dependency-cruiser": "^18.9.0",
@@ -32,9 +31,9 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@mono/path": "workspace:^",
-    "@mono/tscode": "workspace:^",
-    "@mono/types": "workspace:^",
+    "@bemoje/path": "workspace:^",
+    "@bemoje/tscode": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"

@@ -1,12 +1,12 @@
-import type { Logger } from '@mono/node'
+import type { Logger } from '@bemoje/node'
 import cp from 'child_process'
 import { flatMapAsync } from 'es-toolkit'
 import fs from 'fs-extra'
 import { getLibDirnames } from '../lib/getLibDirnames'
-import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { glob } from 'glob'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
-import { toCwdRelative } from '@mono/path'
+import { toCwdRelative } from '@bemoje/path'
 import upath from 'upath'
 
 export async function fixIndexTsAction(
@@ -60,8 +60,8 @@ export async function fixIndexTsAction(
       const lines = relative.flatMap((fp) => `export * from '${fp.replace(/\/index$/, '')}'`).concat('')
 
       // Every one of those files also gets an entry in the `exports` of the lib's package.json, under its own name, so
-      // that it can be imported by itself ('@mono/object/entriesOf'). So does a file that exports nothing: it is not
-      // in the index, which leaves this as the only way to load it ('@mono/stacktrace/main'). The package.json is
+      // that it can be imported by itself ('@bemoje/object/entriesOf'). So does a file that exports nothing: it is not
+      // in the index, which leaves this as the only way to load it ('@bemoje/stacktrace/main'). The package.json is
       // written only when the entries differ: JSON.stringify does not lay the file out the way prettier does.
       const wsPkgPath = upath.joinSafe(WS_ROOT, 'package.json')
       const pkg = await fs.readJson(wsPkgPath)

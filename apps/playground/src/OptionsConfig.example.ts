@@ -1,4 +1,4 @@
-import { OptionsConfigurator } from '@mono/composition'
+import { OptionsConfigurator } from '@bemoje/composition'
 import { Type } from '@sinclair/typebox'
 
 const props = {

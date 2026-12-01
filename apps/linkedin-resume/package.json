@@ -30,12 +30,12 @@
     "upath": "^3.0.8"
   },
   "devDependencies": {
-    "@mono/config": "workspace:^",
-    "@mono/node": "workspace:^",
-    "@mono/object": "workspace:^",
-    "@mono/os": "workspace:^",
-    "@mono/stacktrace": "workspace:^",
-    "@mono/types": "workspace:^",
+    "@bemoje/config": "workspace:^",
+    "@bemoje/node": "workspace:^",
+    "@bemoje/object": "workspace:^",
+    "@bemoje/os": "workspace:^",
+    "@bemoje/stacktrace": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",
     "typescript": "^6.0.3"

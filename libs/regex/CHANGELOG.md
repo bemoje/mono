@@ -1,4 +1,4 @@
-# @mono/regex
+# @bemoje/regex
 
 ## 3.0.2
 
