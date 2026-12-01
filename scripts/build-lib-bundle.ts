@@ -1,6 +1,7 @@
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
+import { findCycle } from '@bemoje/queue/findCycle'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from './getPublishedVersion'
@@ -18,9 +19,40 @@ const wsDirname = upath.basename(wsDirpath)
 const pkg = workspace.packageJson
 const distPkgName = workspace.name
 
-// The workspaces of this repo. A lib of the repo that this one imports is bundled into it.
+// The workspaces of this repo. A lib of the repo that this one imports is a dependency of the published package.
 const workspaces = getWorkspaces(rootDirpath)
-const isRepoWorkspace = (name: string) => workspaces.some((ws) => ws.name === name)
+const workspaceNamed = (name: string) => workspaces.find((ws) => ws.name === name)
+
+/**
+ * The range of a dependency in the published package.json: for a lib of the repo, the range its workspace: protocol
+ * stands for, as yarn publishes it ('workspace:^' is '^' and the version the lib has now).
+ */
+function publishedRange(name: string, range: string): string {
+  if (!range.startsWith('workspace:')) {
+    return range
+  }
+  const sibling = workspaceNamed(name)
+  if (!sibling) {
+    throw new Error(
+      `${name} has the range ${range} in ${workspace.relativePath}/package.json, but no workspace has that name`
+    )
+  }
+  const wanted = range.slice('workspace:'.length)
+  const version = sibling.packageJson.version!
+  return wanted === '*' ? version : ['^', '~'].includes(wanted) ? `${wanted}${version}` : wanted
+}
+
+// The libs of the repo depend on each other as packages do: a cycle among them is never installed the same way twice.
+const cycle = findCycle([workspace.name], (name) =>
+  Object.keys({
+    ...workspaceNamed(name)?.packageJson.dependencies,
+    ...workspaceNamed(name)?.packageJson.peerDependencies,
+  }).filter((dep) => workspaceNamed(dep))
+)
+if (cycle) {
+  console.error(colors.red(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`))
+  process.exit(1)
+}
 
 // `yarn ws <lib> run build --force` builds no matter what: a build is otherwise skipped when dist holds a build of
 // the files as they are now (createBuildRecord.ts), and when the version in package.json is already on npm.
@@ -84,17 +116,17 @@ async function build() {
   // 2.1.2 and eslint, typescript).
   const peerDependencies = pkg.peerDependencies ?? {}
 
+  // Everything the lib depends on stays outside the bundle, the libs of the repo that it imports too: they are
+  // dependencies of the published package, installed beside it.
   const externalDeps = Array.from(
     new Set(
       Object.keys({
         ...rootPkg.dependencies,
-        // ...rootPkg.devDependencies,
         ...pkg.dependencies,
-        // ...pkg.devDependencies,
         ...peerDependencies,
       })
     )
-  ).filter((name) => !name.startsWith('@types/') && !isRepoWorkspace(name) && !name.startsWith('type-fest'))
+  ).filter((name) => !name.startsWith('@types/') && !name.startsWith('type-fest'))
 
   const externalArgs = externalDeps
     .flatMap((name) => [name, `${name}/*`])
@@ -106,27 +138,16 @@ async function build() {
     cwd: wsDirpath,
   })
 
-  // The dependencies of the published package: what the library's package.json lists (a lib of the repo is bundled,
-  // so it is not one), and below, what the built files import besides.
-  const dependencies: Record<string, string | undefined> = { ...pkg.dependencies }
-  for (const dep of Object.keys(dependencies)) {
-    if (isRepoWorkspace(dep)) {
-      delete dependencies[dep]
-    }
-  }
+  // The dependencies of the published package: what the library's package.json lists, with the range a lib of the
+  // repo has on npm in place of its workspace: range, and below, what the built files import from the root
+  // package.json.
+  const dependencies: Record<string, string | undefined> = Object.fromEntries(
+    Object.entries(pkg.dependencies ?? {}).map(([name, range]) => [name, publishedRange(name, range as string)])
+  )
 
-  const workspaceVersions = {}
-  for (const lib of workspaces.filter((ws) => ws.origin === 'libs')) {
-    Object.assign(workspaceVersions, lib.packageJson.dependencies)
-  }
-  const versions = {
-    ...workspaceVersions,
-    ...rootPkg.dependencies,
-    ...pkg.dependencies,
-  }
   const unlisted = []
-  // Every package that the built files import, as dependency-cruiser reads them. A package that is not listed yet is
-  // one that a bundled lib imports, or one from the root package.json: it gets the version it has there.
+  // Every package that the built files import, as dependency-cruiser reads them. Each has to be a dependency of the
+  // published package, or one from the root package.json, which it gets the version of.
   const builtFilepaths = libFiles
     .map((file) => upath.joinSafe(distDir, 'lib', file))
     .filter((file) => fs.existsSync(file))
@@ -134,16 +155,16 @@ async function build() {
     if (dependencies[name] || peerDependencies[name]) {
       continue
     }
-    if (isRepoWorkspace(name) || !versions[name]) {
-      unlisted.push(name)
+    if (rootPkg.dependencies?.[name]) {
+      dependencies[name] = rootPkg.dependencies[name]
     } else {
-      dependencies[name] = versions[name]
+      unlisted.push(name)
     }
   }
   if (unlisted.length) {
     console.error(
       colors.red(
-        `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not a dependency in any package.json of the workspace: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of the library that imports ${unlisted.length > 1 ? 'them' : 'it'}.`
+        `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.relativePath}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
       )
     )
     process.exit(1)
@@ -212,10 +233,12 @@ async function validateBuild() {
 
   cp.execSync('npx --yes @arethetypeswrong/cli --pack dist --quiet', {})
 
+  // Each built file is loaded. A lib of the repo that it imports is loaded from its source here, so tsx is there to
+  // load TypeScript: how the published package loads its siblings from npm is not something this repo can run.
   // CJS
   const cjsFilepath = upath.joinSafe(distDir, 'index.cjs')
   const cjsOut = cp
-    .execSync(`node --require ./dist/lib/index.cjs -e "console.log('OK')"`, {
+    .execSync(`node --require tsx/cjs --require ./dist/lib/index.cjs -e "console.log('OK')"`, {
       encoding: 'utf8',
     })
     .trim()
@@ -228,7 +251,7 @@ async function validateBuild() {
   // ESM
   const mjsFilepath = upath.joinSafe(distDir, 'index.js')
   const mjsOut = cp
-    .execSync(`node --import ./dist/lib/index.js -e "console.log('OK')"`, {
+    .execSync(`node --import tsx --import ./dist/lib/index.js -e "console.log('OK')"`, {
       encoding: 'utf8',
     })
     .trim()

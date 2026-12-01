@@ -11,13 +11,7 @@ export default defineConfig({
   cjsInterop: true,
   tsconfig: 'tsconfig.json',
   target: 'esnext',
-  noExternal: [
-    'type-fest',
-    '@types/*',
-    ...Object.entries((await import('./package.json')).devDependencies)
-      .filter(([, range]) => range.startsWith('workspace:'))
-      .map(([dep]) => dep),
-  ],
+  noExternal: ['type-fest', '@types/*'],
   format: ['esm', 'cjs'],
   dts: 'src/index.ts',
   dtsResolve: true,

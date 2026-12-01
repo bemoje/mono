@@ -23,11 +23,11 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/regex": "workspace:^",
     "@types/strip-comments": "^2.0.4",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/regex": "workspace:^",
     "es-toolkit": "^1.53.2",
     "strip-comments": "^2.0.1",
     "upath": "^3.0.8"

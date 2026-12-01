@@ -82,6 +82,21 @@ describe(getImportedPackageNames.name, () => {
     ])
   })
 
+  it('should not follow an import into a package that node_modules links to a folder outside it', async () => {
+    // How yarn installs a workspace of the repo: a link in node_modules to the workspace's own folder
+    fs.ensureSymlinkSync(
+      upath.join(fixture.root, 'libs/b'),
+      upath.join(fixture.root, 'node_modules/@fix/b'),
+      'junction'
+    )
+    fs.outputJsonSync(upath.join(fixture.root, 'libs/b/package.json'), { name: '@fix/b', main: 'src/index.ts' })
+    fs.outputFileSync(
+      upath.join(dir, 'dist/lib/linked.js'),
+      "import { bee } from '@fix/b'\nexport const b = bee\n"
+    )
+    expect(await getImportedPackageNames(['dist/lib/linked.js'], dir)).toEqual(['@fix/b'])
+  })
+
   it('should read CommonJS files', async () => {
     expect(await getImportedPackageNames(['dist/lib/index.cjs'], dir)).toEqual(['root-dep'])
   })

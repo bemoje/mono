@@ -31,6 +31,9 @@ export async function getImportedPackageNames(
       // A declaration file imports types only, and those count
       tsPreCompilationDeps: true,
       doNotFollow: { path: ['node_modules'] },
+      // A package that node_modules links to a folder outside it (a workspace, as yarn installs it) is in
+      // node_modules too: it is not followed
+      preserveSymlinks: true,
       enhancedResolveOptions: {
         extensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'],
         conditionNames: ['import', 'require', 'node', 'default', 'types'],

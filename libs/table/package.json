@@ -22,14 +22,14 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/decorators": "workspace:^",
-    "@bemoje/fs": "workspace:^",
-    "@bemoje/number": "workspace:^",
-    "@bemoje/string": "workspace:^",
     "date-fns": "^4.4.0",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/decorators": "workspace:^",
+    "@bemoje/fs": "workspace:^",
+    "@bemoje/number": "workspace:^",
+    "@bemoje/string": "workspace:^",
     "ansi-colors": "^4.1.3",
     "es-toolkit": "^1.53.2"
   },

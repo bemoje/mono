@@ -25,7 +25,6 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/types": "workspace:^",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },
@@ -95,5 +94,8 @@
     "./sortKeysLike": "./src/sortKeysLike.ts",
     "./staticClassKeysOf": "./src/staticClassKeysOf.ts",
     "./valuesOf": "./src/valuesOf.ts"
+  },
+  "dependencies": {
+    "@bemoje/types": "workspace:^"
   }
 }

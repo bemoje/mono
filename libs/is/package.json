@@ -9,7 +9,6 @@
     "access": "public"
   },
   "devDependencies": {
-    "@bemoje/types": "workspace:^",
     "tsup": "^8.5.1"
   },
   "description": "Type checking and validation utilities with composable validators and detailed error reporting.",
@@ -28,6 +27,7 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "dependencies": {
+    "@bemoje/types": "workspace:^",
     "es-toolkit": "^1.53.2"
   },
   "exports": {

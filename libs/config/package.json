@@ -26,11 +26,11 @@
   },
   "devDependencies": {
     "@bemoje/os": "workspace:^",
-    "@bemoje/tschema": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/tschema": "workspace:^",
     "@sinclair/typebox": "^0.34.52",
     "fs-extra": "^11.4.1",
     "upath": "^3.0.8"

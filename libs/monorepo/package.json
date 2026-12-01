@@ -9,6 +9,9 @@
     "access": "public"
   },
   "dependencies": {
+    "@bemoje/path": "workspace:^",
+    "@bemoje/tscode": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "dependency-cruiser": "^18.9.0",
     "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
@@ -31,9 +34,6 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/path": "workspace:^",
-    "@bemoje/tscode": "workspace:^",
-    "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"

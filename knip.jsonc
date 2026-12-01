@@ -27,15 +27,10 @@
 
     "apps/devkit": {
       "entry": ["src/*.ts"],
-      // Imported by @bemoje/monorepo, which is bundled in. Its build script keeps them out of the bundle, so the published
-      // package has to list them. dependency-cruiser cannot be bundled, and it loads typescript from where it is
+      // Imported by @bemoje/monorepo, which the app bundles. Its build script keeps them out of the bundle, so the
+      // published package has to list them. dependency-cruiser cannot be bundled, and it loads typescript from where it is
       // installed itself: without typescript beside it, it reads no TypeScript file.
       "ignoreDependencies": ["dependency-cruiser", "typescript"]
-    },
-
-    "libs/cli": {
-      // Imported by @bemoje/date and @bemoje/decorators, which are bundled in, and so imported by the published package.
-      "ignoreDependencies": ["enhanced-ms"]
     },
 
     "libs/prompt": {

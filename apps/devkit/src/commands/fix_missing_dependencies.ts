@@ -71,17 +71,30 @@ export async function fixMissingDependencies(
 }
 
 /**
- * The commands that add what the files of a workspace import and its package.json does not list: a lib of the repo
- * as a devDependency (it is bundled), a package with the version that is installed.
+ * The commands that add what the files of a workspace import and its package.json does not list: a package with the
+ * version that is installed, and a lib of the repo. A lib depends on the libs it imports, which are installed beside
+ * it; an app has them as devDependencies, because it bundles them.
  */
 function addCommandsFor(
-  { name, packageJson }: Workspace,
+  { name, origin, packageJson }: Workspace,
   { internal, external }: { internal: string[]; external: Record<string, string> }
 ): string[] {
   const isListed = (dep: string) => !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
   const libs = [...new Set(internal.map((dep) => dep.split('/').slice(0, 2).join('/')))]
+  const libCommands =
+    origin === 'libs'
+      ? libs.flatMap((dep) =>
+          packageJson.dependencies?.[dep]
+            ? []
+            : [
+                // yarn leaves a package where it is listed already: from devDependencies it has to be removed first
+                ...(packageJson.devDependencies?.[dep] ? [`yarn workspace ${name} remove ${dep}`] : []),
+                `yarn workspace ${name} add ${dep}@workspace:^`,
+              ]
+        )
+      : libs.filter((dep) => !isListed(dep)).map((dep) => `yarn workspace ${name} add ${dep} -D`)
   return [
-    ...libs.filter((dep) => !isListed(dep)).map((dep) => `yarn workspace ${name} add ${dep} -D`),
+    ...libCommands,
     ...Object.keys(external)
       .filter((dep) => !isListed(dep))
       .map((dep) => {

@@ -47,20 +47,47 @@ describe(fixMissingDependencies.name, () => {
     )
   })
 
-  it('should add each missing dependency once: a lib as a devDependency, a package with its version', async () => {
+  it('should add each missing dependency once: a lib of the repo as a workspace: dependency, a package with its version', async () => {
     await fixMissingDependencies(['libs/a', 'apps/app'], { yes: true }, { logger })
 
-    expect(executed()).toEqual(['yarn workspace @fix/a add @fix/b -D', 'yarn workspace @fix/a add ext-one@^1.0.0'])
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a add @fix/b@workspace:^',
+      'yarn workspace @fix/a add ext-one@^1.0.0',
+    ])
   })
 
   it('should stage the package.json of each workspace it changed, once', async () => {
     await fixMissingDependencies(['libs/a', 'apps/app'], { yes: true, addToStaged: true }, { logger })
 
     expect(executed()).toEqual([
-      'yarn workspace @fix/a add @fix/b -D',
+      'yarn workspace @fix/a add @fix/b@workspace:^',
       'yarn workspace @fix/a add ext-one@^1.0.0',
       'git add libs/a/package.json',
     ])
+  })
+
+  it('should move a lib of the repo that a lib lists as a devDependency to its dependencies', async () => {
+    const lib = packageJsons['libs/a'] as { devDependencies?: Record<string, string> }
+    lib.devDependencies = { '@fix/b': 'workspace:^' }
+    try {
+      await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
+    } finally {
+      delete lib.devDependencies
+    }
+
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a remove @fix/b',
+      'yarn workspace @fix/a add @fix/b@workspace:^',
+      'yarn workspace @fix/a add ext-one@^1.0.0',
+    ])
+  })
+
+  it('should add a lib of the repo that an app imports as a devDependency: the app bundles it', async () => {
+    vi.mocked(getImportsRecursively).mockResolvedValue({ local: { internal: ['@fix/c'], external: {} } } as never)
+
+    await fixMissingDependencies(['apps/app'], { yes: true }, { logger })
+
+    expect(executed()).toEqual(['yarn workspace app add @fix/c -D'])
   })
 
   it('should leave out the workspaces that are not asked for', async () => {

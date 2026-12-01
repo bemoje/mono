@@ -24,12 +24,12 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/map": "workspace:^",
-    "@bemoje/types": "workspace:^",
     "@types/memoizee": "^0.4.12",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/map": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "enhanced-ms": "^5.0.0",
     "es-toolkit": "^1.53.2",
     "memoizee": "^0.4.17"

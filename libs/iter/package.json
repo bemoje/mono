@@ -23,10 +23,10 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/object": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/object": "workspace:^",
     "iter-tools": "^7.5.4"
   },
   "exports": {

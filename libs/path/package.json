@@ -24,11 +24,11 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/fn": "workspace:^",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },
   "dependencies": {
+    "@bemoje/fn": "workspace:^",
     "upath": "^3.0.8"
   },
   "exports": {

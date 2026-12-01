@@ -25,10 +25,10 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/node": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/node": "workspace:^",
     "ansi-colors": "^4.1.3",
     "stacktrace-parser": "^0.1.11",
     "upath": "^3.0.8"

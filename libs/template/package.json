@@ -24,10 +24,10 @@
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "devDependencies": {
-    "@bemoje/tschema": "workspace:^",
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/tschema": "workspace:^",
     "@sinclair/typebox": "^0.34.52"
   },
   "exports": {
