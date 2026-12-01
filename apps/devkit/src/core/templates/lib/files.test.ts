@@ -5,14 +5,12 @@ import { files } from './files'
 import { it } from 'vitest'
 
 describe('file templates', () => {
-  it('should render the package.json of a new lib: private, and ready to be published under its name', () => {
+  it('should render the package.json of a new lib: private, ready to be published under its name, and without scripts', () => {
     const packageJson = JSON.parse(files.packageJson.renderString({ libraryName: '@bemoje/new' }))
     expect(packageJson.publishConfig).toEqual({ access: 'public' })
-    expect(packageJson).toMatchObject({
-      name: '@bemoje/new',
-      private: true,
-      scripts: { npmPublish: 'node ../../apps/devkit/dev.mjs publish' },
-    })
+    expect(packageJson).toMatchObject({ name: '@bemoje/new', private: true })
+    // devkit builds and publishes it from the repo root
+    expect(packageJson.scripts).toBeUndefined()
   })
 
   it('should render the README with the name of the lib', () => {

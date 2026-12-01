@@ -18,10 +18,6 @@
     "utilities",
     "typescript"
   ],
-  "scripts": {
-    "build": "node ../../apps/devkit/dev.mjs build-lib",
-    "npmPublish": "node ../../apps/devkit/dev.mjs publish"
-  },
   "devDependencies": {
     "@typescript-eslint/rule-tester": "^8.74.0",
     "eslint": "^10.16.0",

@@ -1,51 +1,67 @@
+import type { BuildContext } from '../lib/buildWorkspaces'
+import type { BuildOutcome } from '../lib/buildWorkspaces'
+import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
 import type { Logger } from '@bemoje/node'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { WorkspaceLog } from '../lib/workspaceLog'
+import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import colors from 'ansi-colors'
-import cp from 'node:child_process'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
+import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import { findWorkspaceDependencyCycle } from '@bemoje/monorepo/findWorkspaceDependencyCycle'
 import fs from 'fs-extra'
-import { getBuildSharedInputs } from '../lib/getBuildSharedInputs'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { readWorkspace } from '@bemoje/monorepo/readWorkspace'
+import { runChild } from '@bemoje/monorepo/runChild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
 import upath from 'upath'
 
 /**
- * Builds the lib in the given directory into its dist folder with tsup: the code in dist/lib, as ESM and CommonJS with
- * a declaration file and a source map for each, the package.json that is published, and the README. Then checks what
- * it built: publint and attw on the packed package, and each built file is loaded.
+ * `build-lib <workspaces...>`: builds the selected libs, up to `--concurrency` at a time (`buildWorkspacesAction`).
+ */
+export async function buildLibAction(
+  selectors: string[],
+  opts: BuildWorkspacesOptions,
+  ctx: { logger: Logger }
+): Promise<void> {
+  await buildWorkspacesAction('lib', selectors, opts, buildLib, ctx)
+}
+
+/**
+ * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM and CommonJS with a declaration file and a
+ * source map for each, the package.json that is published, and the README. Then checks what it built: publint and
+ * attw on the packed package, and each built file is loaded.
  *
  * A build is skipped when the lib is private, when dist holds a build of the files as they are now, and in CI when
- * its version is already on npm. `force` builds anyway.
+ * its version is already on npm. `force` builds anyway, but not a lib that is private.
  */
-export async function buildLibAction(dirpath: string, opts: { force?: boolean }, { logger }: { logger: Logger }) {
-  const force = !!opts.force
-  const rootDirpath = getRepoRootDirpath()
-  const rootPackageJson = fs.readJsonSync(upath.join(rootDirpath, 'package.json'))
-  const workspaces = getWorkspaces(rootDirpath)
-  const workspace = readWorkspace(dirpath, rootDirpath)
+export async function buildLib(
+  workspace: Workspace,
+  context: BuildContext,
+  log: WorkspaceLog
+): Promise<BuildOutcome> {
+  const { rootDirpath, rootPackageJson, workspaces, sharedInputs, force } = context
   const { name, packageJson: pkg } = workspace
   const wsDirpath = workspace.path
   const wsDirname = upath.basename(wsDirpath)
   const distDir = upath.joinSafe(wsDirpath, 'dist')
-  const fail = (message: string) => {
-    logger.error(colors.red(message))
-    process.exitCode = 1
+  const fail = (message: string): BuildOutcome => {
+    log.error(colors.red(message))
+    return { status: 'failed' }
   }
+  // Runs a command in a child process, each line it prints with the lib's name in front
+  const run = (command: string, args: string[], cwd: string) => runChild(command, args, { cwd, onLine: log.line })
 
   // A lib that is private is not published, so there is nothing to build it for. A new lib starts out that way
   // (`yarn dk create-libs-workspace`).
-  if (pkg.private && !force) {
-    logger.log(
-      `${name} is private: it is not published, so it is not built. To publish it, take "private" out of its package.json. To build anyway: yarn ws ${wsDirname} run build --force`
+  if (pkg.private) {
+    log.log(
+      `${name} is private: it is not published, so it is not built. To publish it, take "private" out of its package.json.`
     )
-    return
+    return { status: 'skipped', reason: 'private' }
   }
 
   // The libs of the repo depend on each other as packages do: a cycle among them cannot be published
@@ -54,23 +70,18 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const buildRecord = createBuildRecord(
-    rootDirpath,
-    wsDirpath,
-    getLibBuiltFiles(),
-    getBuildSharedInputs(rootDirpath)
-  )
+  const buildRecord = createBuildRecord(rootDirpath, wsDirpath, getLibBuiltFiles(), sharedInputs)
   if (!force && buildRecord.isCurrent()) {
-    logger.log(
-      `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
+    log.log(
+      `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-lib ${wsDirname} --force`
     )
-    return
+    return { status: 'skipped', reason: 'dist is current' }
   }
 
   // npm is asked only in CI, as for an app: elsewhere a build that is not current is made, also offline
   if (process.env.CI && !force && (await getPublishedVersion(name, pkg.version)) === pkg.version) {
-    logger.log(`Package ${name}@${pkg.version} is already published. Skipping build.`)
-    return
+    log.log(`Package ${name}@${pkg.version} is already published. Skipping build.`)
+    return { status: 'skipped', reason: 'version already on npm' }
   }
 
   const commitBeforeBuild = buildRecord.commitOfInputs()
@@ -85,14 +96,28 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
   const externalArgs = getLibBundleExternals(pkg, rootPackageJson)
     .flatMap((dep) => [dep, `${dep}/*`])
     .map((dep) => `--external=${dep}`)
-    .join(' ')
+  let tsup
   try {
-    cp.execSync(
-      `yarn tsup --dts-resolve --sourcemap --silent --config tsup.config.mjs --tsconfig "${tsconfig}" ${externalArgs}`,
-      { cwd: wsDirpath, stdio: 'inherit' }
+    tsup = await run(
+      process.execPath,
+      [
+        findPackageBin('tsup', 'tsup', wsDirpath),
+        '--dts-resolve',
+        '--sourcemap',
+        '--silent',
+        '--config',
+        'tsup.config.mjs',
+        '--tsconfig',
+        tsconfig,
+        ...externalArgs,
+      ],
+      wsDirpath
     )
   } finally {
     fs.removeSync(tsconfig)
+  }
+  if (tsup.exitCode) {
+    return fail(`tsup failed with exit code ${tsup.exitCode}`)
   }
 
   const codeFiles = getLibBuiltFiles().filter((file) => file.startsWith('lib/') && !file.endsWith('.map'))
@@ -115,31 +140,41 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
     upath.joinSafe(distDir, 'README.md'),
     stripReadmeLinks(await fs.readFile(upath.joinSafe(wsDirpath, 'README.md'), 'utf8'))
   )
-  logger.log(colors.green('✓ Build files created'))
+  log.log(colors.green('✓ Build files created'))
 
   // The package is checked as npm packs it
-  cp.execSync('npx --yes publint --level warning --pack npm', { cwd: distDir, stdio: 'inherit' })
-  cp.execSync('npx --yes @arethetypeswrong/cli --pack dist --quiet', { cwd: wsDirpath, stdio: 'inherit' })
+  if ((await run('npx', ['--yes', 'publint', '--level', 'warning', '--pack', 'npm'], distDir)).exitCode) {
+    return fail('publint found problems in the packed package')
+  }
+  if ((await run('npx', ['--yes', '@arethetypeswrong/cli', '--pack', 'dist', '--quiet'], wsDirpath)).exitCode) {
+    return fail('attw found problems in the types of the packed package')
+  }
 
   // Each built file is loaded. A lib of the repo that it imports is loaded from its source here, so tsx is there to
   // load TypeScript: how the published package loads its siblings from npm is not something this repo can run.
   for (const [file, loader] of [
-    ['lib/index.cjs', '--require tsx/cjs --require'],
-    ['lib/index.js', '--import tsx --import'],
-  ]) {
-    const out = cp
-      .execSync(`node ${loader} "./dist/${file}" -e "console.log('OK')"`, {
+    ['lib/index.cjs', ['--require', 'tsx/cjs', '--require']],
+    ['lib/index.js', ['--import', 'tsx', '--import']],
+  ] as const) {
+    const { exitCode, stdout } = await runChild(
+      process.execPath,
+      [...loader, `./dist/${file}`, '-e', "console.log('OK')"],
+      {
         cwd: wsDirpath,
-        encoding: 'utf8',
         // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
         env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, 'tsconfig.json') },
-      })
-      .trim()
-    if (out !== 'OK') {
-      return fail(`The build did not produce a module that loads: ${upath.joinSafe(distDir, file)}\n${out}`)
+        // What it writes to stdout is the answer, not something to print
+        onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
+      }
+    )
+    if (exitCode || stdout.trim() !== 'OK') {
+      return fail(
+        `The build did not produce a module that loads: ${upath.joinSafe(distDir, file)}\n${stdout.trim()}`
+      )
     }
   }
 
   buildRecord.save(commitBeforeBuild)
-  logger.log(colors.green('✓ Build validation success'))
+  log.log(colors.green('✓ Build validation success'))
+  return { status: 'built' }
 }

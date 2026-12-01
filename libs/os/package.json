@@ -17,10 +17,6 @@
     "utilities",
     "typescript"
   ],
-  "scripts": {
-    "build": "node ../../apps/devkit/dev.mjs build-lib",
-    "npmPublish": "node ../../apps/devkit/dev.mjs publish"
-  },
   "devDependencies": {
     "@types/command-exists": "^1.2.3",
     "@types/fs-extra": "^11.0.4",

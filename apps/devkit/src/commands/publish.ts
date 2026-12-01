@@ -1,77 +1,176 @@
 import type { Logger } from '@bemoje/node'
-import cp from 'node:child_process'
-import crossSpawn from 'cross-spawn'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
+import colors from 'ansi-colors'
+import { createWorkspaceLog } from '../lib/workspaceLog'
+import { formatRunSummary } from '../lib/formatRunSummary'
 import fs from 'fs-extra'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
-import { readWorkspace } from '@bemoje/monorepo/readWorkspace'
+import { parseConcurrency } from '../lib/buildWorkspaces'
+import { runChild } from '@bemoje/monorepo/runChild'
+import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
+import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
 
+/** What publishing would do with one workspace, as found before anything is published. */
+type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; spec: string }
+
 /**
- * Publishes the dist folder of the workspace in the given directory to npm, authenticating with NPM_TOKEN.
+ * `publish <workspaces...>`: publishes the dist folder of each selected workspace to npm, authenticating with
+ * NPM_TOKEN, in this process, up to `--concurrency` at a time (10), each only when the selected workspaces it depends
+ * on are published. After a failure nothing new is started. A summary ends the run: published, already on npm,
+ * private, failed, not started. The process exits with 1 when anything failed or was not started.
  *
- * Does nothing, and succeeds, when the workspace is private and when npm already has the version in
- * dist/package.json. Refuses while the changesets CLI shows version bumps that are not applied yet: `changeset
- * version` adds its bump to the version that is in package.json, so publishing before it gives a package two
- * releases for one change.
+ * Nothing is done, and that is success, for a workspace that is private and for one whose version in
+ * dist/package.json npm already has. Refuses, once for the whole run and only when something is about to be
+ * published, while the changesets CLI shows version bumps that are not applied yet: `changeset version` adds its bump
+ * to the version that is in package.json, so publishing before it gives a package two releases for one change.
  *
  * NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root. For npm not to ask for a
  * one-time password, it has to be a granular access token with "Bypass 2FA". The token is never printed: npm reads it
  * from the environment through a config file that names the variable, not the value.
  */
-export async function publishAction(dirpath: string, opts: { dryRun?: boolean }, { logger }: { logger: Logger }) {
+export async function publishAction(
+  selectors: string[],
+  opts: { dryRun?: boolean; concurrency?: string },
+  { logger }: { logger: Logger }
+): Promise<void> {
   const root = getRepoRootDirpath()
-  const workspace = readWorkspace(dirpath, root)
+  const workspaces = getWorkspaces(root)
   const fail = (message: string) => {
-    logger.error(message)
+    logger.error(colors.red(message))
     process.exitCode = 1
   }
-
-  // A workspace that is private is not published, and not built either: there is no dist
-  if (workspace.packageJson.private) {
-    logger.log(`${workspace.name} is private: not published`)
-    return
+  let selected: Workspace[]
+  let concurrency: number
+  try {
+    concurrency = parseConcurrency(opts.concurrency)
+    selected = selectWorkspaces(selectors, workspaces)
+  } catch (error) {
+    return fail((error as Error).message)
+  }
+  const notPublished = selected.filter((ws) => !['libs', 'apps'].includes(upath.dirname(ws.relativePath)))
+  if (notPublished.length) {
+    return fail(
+      notPublished.map((ws) => `${ws.relativePath} is neither a lib nor an app: it is not published`).join('\n')
+    )
   }
 
-  const distDir = upath.join(workspace.path, 'dist')
-  const { name, version } = fs.readJsonSync(upath.join(distDir, 'package.json'))
-
-  // When npm already has this version there is nothing to publish: asked for by name and version, so it also holds
-  // when the version on npm is not the latest one
-  if ((await getPublishedVersion(name, version)) === version) {
-    logger.log(`${name}@${version} already published`)
-    return
+  // What each would need, asked of npm for all at once: nothing is published before every answer is in
+  const plans = await runWorkspaceTasks(
+    selected,
+    async (workspace): Promise<Plan> => {
+      // A workspace that is private is not published, and not built either: there is no dist
+      if (workspace.packageJson.private) {
+        return { status: 'private' }
+      }
+      const distPackageJson = upath.join(workspace.path, 'dist', 'package.json')
+      if (!fs.existsSync(distPackageJson)) {
+        throw new Error(`${upath.relative(root, distPackageJson)} is not there: build it first`)
+      }
+      const { name, version } = fs.readJsonSync(distPackageJson)
+      // When npm already has this version there is nothing to publish: asked for by name and version, so it also
+      // holds when the version on npm is not the latest one
+      return (await getPublishedVersion(name, version)) === version
+        ? { status: 'already on npm' }
+        : { status: 'publish', spec: `${name}@${version}` }
+    },
+    { concurrency }
+  )
+  for (const report of plans) {
+    if (report.state === 'failed') {
+      createWorkspaceLog(report.workspace.name).error(colors.red(String((report.error as Error).message)))
+    }
   }
 
-  const pending = getPendingVersionBumps(root)
+  const planOf = (ws: Workspace) => {
+    const report = plans.find((r) => r.workspace === ws)!
+    return report.state === 'done' ? report.result : undefined
+  }
+  const toPublish = selected.filter((ws) => planOf(ws)?.status === 'publish')
+  const summarize = (published: WorkspaceTaskReport<number>[], notStartedReason?: string) => {
+    const names = (keep: (ws: Workspace) => boolean) => selected.filter(keep).map((ws) => ws.name)
+    const publishReport = (ws: Workspace) => published.find((r) => r.workspace === ws)
+    logger.log('')
+    for (const line of formatRunSummary([
+      [opts.dryRun ? 'published, dry run' : 'published', names((ws) => publishReport(ws)?.state === 'done')],
+      ['already on npm', names((ws) => planOf(ws)?.status === 'already on npm')],
+      ['private', names((ws) => planOf(ws)?.status === 'private')],
+      [
+        'failed',
+        names(
+          (ws) =>
+            plans.find((r) => r.workspace === ws)!.state === 'failed' || publishReport(ws)?.state === 'failed'
+        ),
+      ],
+      [
+        `not started${notStartedReason ? `, ${notStartedReason}` : ''}`,
+        names(
+          (ws) =>
+            toPublish.includes(ws) &&
+            (notStartedReason !== undefined || publishReport(ws)?.state === 'not started')
+        ),
+      ],
+    ])) {
+      logger.log(line.startsWith('failed') || line.startsWith('not started') ? colors.red(line) : line)
+    }
+    if (published.some((r) => r.state !== 'done') || notStartedReason !== undefined) {
+      process.exitCode = 1
+    }
+  }
+
+  if (plans.some((report) => report.state === 'failed')) {
+    process.exitCode = 1
+    return summarize([], toPublish.length ? 'an earlier step failed' : undefined)
+  }
+  if (!toPublish.length) {
+    return summarize([])
+  }
+
+  const pending = await getPendingVersionBumps(root)
   if (pending === undefined) {
-    return fail('Could not tell whether version bumps are pending: `yarn run -B changeset status` failed.')
+    fail('Could not tell whether version bumps are pending: `yarn run -B changeset status` failed.')
+    return summarize([], 'version bumps could not be checked')
   }
   if (pending.length) {
-    return fail(
-      `Not publishing ${name}@${version}: version bumps are pending in .changeset.\n${pending.join('\n')}\nRun \`yarn changeset version\` first, then build and publish.`
+    fail(
+      `Not publishing: version bumps are pending in .changeset.\n${pending.join('\n')}\nRun \`yarn changeset version\` first, then build and publish.`
     )
+    return summarize([], 'version bumps are pending')
   }
 
   const token = process.env.NPM_TOKEN || readEnvFileValue(upath.join(root, '.env'), 'NPM_TOKEN')
   if (!token) {
-    return fail(`NPM_TOKEN is not set and was not found in ${upath.join(root, '.env')}`)
+    fail(`NPM_TOKEN is not set and was not found in ${upath.join(root, '.env')}`)
+    return summarize([], 'no NPM_TOKEN')
   }
 
   // The config file names the variable: npm expands it from the environment, so the token is in no file
   const userconfig = upath.join(fs.mkdtempSync(upath.join(os.tmpdir(), 'npm-publish-')), 'publish.npmrc')
   fs.writeFileSync(userconfig, '//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n')
   try {
-    const result = crossSpawn.sync(
-      'npm',
-      ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
-      { cwd: distDir, stdio: 'inherit', env: { ...process.env, NPM_TOKEN: token } }
+    const published = await runWorkspaceTasks(
+      toPublish,
+      async (workspace) => {
+        const log = createWorkspaceLog(workspace.name)
+        const spec = (planOf(workspace) as { spec: string }).spec
+        log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
+        const { exitCode } = await runChild(
+          'npm',
+          ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
+          { cwd: upath.join(workspace.path, 'dist'), env: { ...process.env, NPM_TOKEN: token }, onLine: log.line }
+        )
+        if (exitCode) {
+          log.error(colors.red(`npm publish failed with exit code ${exitCode}`))
+        }
+        return exitCode
+      },
+      { concurrency, dependenciesFirst: true, stopAfterFailure: true, workspaces, isFailure: (code) => code !== 0 }
     )
-    if (result.error) {
-      throw result.error
-    }
-    process.exitCode = result.status ?? 1
+    summarize(published)
   } finally {
     fs.removeSync(upath.dirname(userconfig))
   }
@@ -82,18 +181,16 @@ export async function publishAction(dirpath: string, opts: { dryRun?: boolean },
  * CLI. Undefined when that cannot be asked. It fails when nothing differs from the base branch and there is no
  * changeset at all: nothing is pending then.
  */
-function getPendingVersionBumps(root: string): string[] | undefined {
+async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
   const statusFile = upath.join(root, '.cache', `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
-  try {
-    // `yarn run -B changeset` is the changesets CLI: -B leaves out the `changeset` script of the root package.json
-    cp.execSync(`yarn run -B changeset status --output="${upath.relative(root, statusFile)}"`, {
-      cwd: root,
-      encoding: 'utf8',
-      stdio: ['ignore', 'pipe', 'pipe'],
-    })
-  } catch (error) {
-    const output = `${(error as { stdout?: string }).stdout ?? ''}${(error as { stderr?: string }).stderr ?? ''}`
+  // `yarn run -B changeset` is the changesets CLI: -B leaves out the `changeset` script of the root package.json
+  const { exitCode, output } = await runChild(
+    'yarn',
+    ['run', '-B', 'changeset', 'status', `--output=${upath.relative(root, statusFile)}`],
+    { cwd: root }
+  )
+  if (exitCode) {
     return output.includes('no changesets were found') ? [] : undefined
   }
   try {

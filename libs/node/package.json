@@ -20,10 +20,6 @@
     "utilities",
     "typescript"
   ],
-  "scripts": {
-    "build": "node ../../apps/devkit/dev.mjs build-lib",
-    "npmPublish": "node ../../apps/devkit/dev.mjs publish"
-  },
   "devDependencies": {
     "@types/cli-table": "^0.3.4",
     "@types/humanize-duration": "^3.27.4",

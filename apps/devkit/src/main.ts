@@ -3,9 +3,6 @@ import { Command } from '@bemoje/cli/Command'
 import { enterRepoRoot } from './lib/enterRepoRoot'
 import fs from 'node:fs'
 import path from 'node:path'
-// The directory devkit was started in, before it enters the repo root: a workspace's build and npmPublish scripts run
-// devkit in the workspace's own folder. Imported first, so it is read before anything changes it.
-import { startDirpath } from './lib/startDirpath'
 
 const pkg = JSON.parse(
   fs.readFileSync(
@@ -294,14 +291,20 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription(
-        "Build the lib in the current directory into its dist folder: the `build` script of each lib's package.json."
+        'Build the selected libs into their dist folders, up to --concurrency at a time, and end with a summary.'
       )
+      .addArgument('<workspaces...>', {
+        description:
+          "Directory names, paths, package names or globs over them, also comma-separated: string, libs/string, @bemoje/string, 'libs/*'.",
+      })
       .addOption('-f, --force', {
         description:
-          'Build no matter what. Otherwise a build is skipped when dist is current, or the lib is private.',
+          'Build even when dist is current, or the version is on npm (CI). A private lib is never built.',
       })
+      .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
       .setAction(
-        async (opts, ctx) => await (await import('./commands/build_lib')).buildLibAction(startDirpath, opts, ctx)
+        async (workspaces, opts, ctx) =>
+          await (await import('./commands/build_lib')).buildLibAction(workspaces, opts, ctx)
       )
   )
 
@@ -309,24 +312,20 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription(
-        "Build the app in the current directory into one bundle in its dist folder: the `build` script of each app's package.json."
+        'Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, up to --concurrency at a time, and end with a summary.'
       )
-      .addOption('-b, --bundle-dependencies', {
-        description: "Bundle the app's dependencies too. Without it every dependency stays an import.",
-      })
-      .addOption('-e, --external [names...]', {
-        description: 'A dependency of the app that is not bundled, and that the published package lists.',
-      })
-      .addOption('-o, --optional-import [names...]', {
+      .addArgument('<workspaces...>', {
         description:
-          'A package that the bundle imports only where it happens to be installed: not bundled, not listed.',
+          "Directory names, paths, package names or globs over them, also comma-separated: devkit, apps/devkit, @bemoje/devkit, 'apps/*'.",
       })
-      .addOption('-c, --copy [files...]', { description: "A file of the app's folder to publish as it is." })
       .addOption('-f, --force', {
-        description: 'Build no matter what. Otherwise a build is skipped when dist is current.',
+        description:
+          'Build even when dist is current, or the version is on npm (CI). A private app is never built.',
       })
+      .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
       .setAction(
-        async (opts, ctx) => await (await import('./commands/build_app')).buildAppAction(startDirpath, opts, ctx)
+        async (workspaces, opts, ctx) =>
+          await (await import('./commands/build_app')).buildAppAction(workspaces, opts, ctx)
       )
   )
 
@@ -334,14 +333,18 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription(
-        "Publish the dist folder of the workspace in the current directory to npm: the `npmPublish` script of each workspace's package.json."
+        'Publish the dist folder of each selected workspace to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.'
       )
+      .addArgument('<workspaces...>', {
+        description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
+      })
       .addOption('-d, --dry-run', { description: 'Let npm do everything but publish.' })
+      .addOption('-c, --concurrency [n]', { description: 'How many run at once.', defaultValue: '10' })
       .setAction(
-        async (opts, ctx) => await (await import('./commands/publish')).publishAction(startDirpath, opts, ctx)
+        async (workspaces, opts, ctx) =>
+          await (await import('./commands/publish')).publishAction(workspaces, opts, ctx)
       )
   )
-
   .addCommand('test-coverage', (cmd) =>
     cmd
       .setGroup('Check Commands')

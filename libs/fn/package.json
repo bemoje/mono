@@ -16,10 +16,6 @@
     "@bemoje/types": "workspace:^",
     "es-toolkit": "^1.53.2"
   },
-  "scripts": {
-    "build": "node ../../apps/devkit/dev.mjs build-lib",
-    "npmPublish": "node ../../apps/devkit/dev.mjs publish"
-  },
   "keywords": [
     "function",
     "higher-order",

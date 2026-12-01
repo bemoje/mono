@@ -30,7 +30,8 @@ export type FileTemplateContents = {
 }
 
 // What devkit.config.json starts out with. A new lib is private: nothing builds or publishes it until "private" is
-// taken out of its package.json, and then it is published under the name it has.
+// taken out of its package.json, and then it is published under the name it has. It has no scripts: devkit builds and
+// publishes it from the repo root (yarn dk build-lib <dirname>, yarn dk publish <dirname>).
 const BUILT_IN: FileTemplateContents = {
   packageJson: {
     name: '{{libraryName}}',
@@ -43,10 +44,6 @@ const BUILT_IN: FileTemplateContents = {
     module: 'src/index.ts',
     sideEffects: false,
     publishConfig: { access: 'public' },
-    scripts: {
-      build: 'node ../../apps/devkit/dev.mjs build-lib',
-      npmPublish: 'node ../../apps/devkit/dev.mjs publish',
-    },
     dependencies: {},
     devDependencies: { tsup: '^8.5.1' },
     exports: { '.': './src/index.ts' },

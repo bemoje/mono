@@ -1,59 +1,72 @@
+import type { BuildContext } from '../lib/buildWorkspaces'
+import type { BuildOutcome } from '../lib/buildWorkspaces'
+import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
 import type { Logger } from '@bemoje/node'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { WorkspaceLog } from '../lib/workspaceLog'
+import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import colors from 'ansi-colors'
-import cp from 'node:child_process'
 import { createAppPublishedPackageJson } from '@bemoje/monorepo/createAppPublishedPackageJson'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import fs from 'fs-extra'
+import { getAppBuildOptions } from '@bemoje/monorepo/getAppBuildOptions'
 import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportProblems'
-import { getBuildSharedInputs } from '../lib/getBuildSharedInputs'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { readWorkspace } from '@bemoje/monorepo/readWorkspace'
+import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
 
-/** The options of `buildAppAction`. */
-export interface BuildAppOptions {
-  /** Bundle the app's dependencies too, so that the published package has none but `external`. */
-  bundleDependencies?: boolean
-  /** Dependencies that are not bundled, and that the published package lists. */
-  external?: string[]
-  /** Packages that the bundle imports only where they happen to be installed: not bundled, and not listed. */
-  optionalImport?: string[]
-  /** Files of the app's folder that are published as they are. */
-  copy?: string[]
-  /** Build no matter what. */
-  force?: boolean
+/**
+ * `build-app <workspaces...>`: builds the selected apps, up to `--concurrency` at a time (`buildWorkspacesAction`).
+ */
+export async function buildAppAction(
+  selectors: string[],
+  opts: BuildWorkspacesOptions,
+  ctx: { logger: Logger }
+): Promise<void> {
+  await buildWorkspacesAction('app', selectors, opts, buildApp, ctx)
 }
 
 /**
- * Builds the app in the given directory into its dist folder: one CommonJS bundle of src/main.ts, its source map,
- * the file that the bin of the package points to, and the package.json that is published. Then checks what it built.
+ * Builds an app into its dist folder: one CommonJS bundle of src/main.ts, its source map, the file that the bin of
+ * the package points to, and the package.json that is published. Then checks what it built.
  *
- * Whatever the options, and wherever the app's package.json lists them, the workspaces of this repo are always
- * bundled: an app carries everything of the repo that it uses in its one file. The build fails if the bundle still
- * imports one, or imports a package that the published package.json does not list.
+ * How it is built is read from the `devkit.build` field of the app's package.json (`getAppBuildOptions`): whether its
+ * dependencies are bundled, which stay external, which are imported only where they happen to be installed, and which
+ * files are published as they are. Whatever it says, the workspaces of this repo are always bundled: an app carries
+ * everything of the repo that it uses in its one file. The build fails if the bundle still imports one, or imports a
+ * package that the published package.json does not list.
  *
- * A build is skipped when dist holds a build of the files as they are now, and in CI when the version is already on
- * npm. `force` builds anyway. tsup is loaded only here: where it is not installed, the build says so.
+ * A build is skipped when the app is private, when dist holds a build of the files as they are now, and in CI when
+ * the version is already on npm. `force` builds anyway, but not an app that is private. tsup is loaded only here:
+ * where it is not installed, the build says so.
  */
-export async function buildAppAction(dirpath: string, opts: BuildAppOptions, { logger }: { logger: Logger }) {
-  const { force = false, copy = [], optionalImport = [] } = opts
-  const repoRootDirpath = getRepoRootDirpath()
-  const rootPackageJson = fs.readJsonSync(upath.join(repoRootDirpath, 'package.json'))
-  const workspaces = getWorkspaces(repoRootDirpath)
-  const workspace = readWorkspace(dirpath, repoRootDirpath)
+export async function buildApp(
+  workspace: Workspace,
+  context: BuildContext,
+  log: WorkspaceLog
+): Promise<BuildOutcome> {
+  const { rootDirpath: repoRootDirpath, rootPackageJson, workspaces, sharedInputs, force } = context
   const { name, packageJson: pkg } = workspace
   const wsDirpath = workspace.path
   const wsDirname = upath.basename(wsDirpath)
   const distDir = upath.joinSafe(wsDirpath, 'dist')
-  const fail = (message: string) => {
-    logger.error(colors.red(message))
-    process.exitCode = 1
+  const fail = (message: string): BuildOutcome => {
+    log.error(colors.red(message))
+    return { status: 'failed' }
   }
+
+  // An app that is private is not published, so there is nothing to build it for (the playground)
+  if (pkg.private) {
+    log.log(
+      `${name} is private: it is not published, so it is not built. To publish it, take "private" out of its package.json.`
+    )
+    return { status: 'skipped', reason: 'private' }
+  }
+
+  const { bundleDependencies, external: wantedExternal, optionalImport, copy } = getAppBuildOptions(workspace)
 
   let tsup: typeof import('tsup')
   try {
@@ -66,28 +79,28 @@ export async function buildAppAction(dirpath: string, opts: BuildAppOptions, { l
     repoRootDirpath,
     wsDirpath,
     getAppBuiltFiles(wsDirname, copy),
-    getBuildSharedInputs(repoRootDirpath)
+    sharedInputs
   )
   if (!force && buildRecord.isCurrent()) {
-    logger.log(
-      `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
+    log.log(
+      `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-app ${wsDirname} --force`
     )
-    return
+    return { status: 'skipped', reason: 'dist is current' }
   }
 
   if (process.env.CI && !force && (await getPublishedVersion(name, pkg.version)) === pkg.version) {
-    logger.log(colors.green(`Package ${name}@${pkg.version} is already published. Skipping build.`))
-    return
+    log.log(colors.green(`Package ${name}@${pkg.version} is already published. Skipping build.`))
+    return { status: 'skipped', reason: 'version already on npm' }
   }
 
   const { external, noExternal } = getAppBundleExternals({
     workspace,
     workspaces,
-    bundleDependencies: opts.bundleDependencies,
-    external: opts.external,
+    bundleDependencies,
+    external: wantedExternal,
   })
 
-  logger.log('Build started')
+  log.log('Build started')
   const commitBeforeBuild = buildRecord.commitOfInputs()
   await fs.emptyDir(distDir)
 
@@ -147,7 +160,7 @@ export async function buildAppAction(dirpath: string, opts: BuildAppOptions, { l
   for (const file of ['README.md', ...copy]) {
     await fs.copyFile(upath.joinSafe(wsDirpath, file), upath.joinSafe(distDir, file))
   }
-  logger.log(colors.green('✓ Build completed'))
+  log.log(colors.green('✓ Build completed'))
 
   // Everything the bundle imports has to be there where the package is installed
   const bundleFilepath = upath.joinSafe(distDir, `${wsDirname}.cjs`)
@@ -164,24 +177,37 @@ export async function buildAppAction(dirpath: string, opts: BuildAppOptions, { l
   }
   if (unlisted.length) {
     fail(
-      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.relativePath}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: --optional-import <name>.`
+      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.relativePath}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: "devkit": { "build": { "optionalImport": [...] } } in that package.json.`
     )
   }
   if (notBundled.length || unlisted.length) {
-    return
+    return { status: 'failed' }
   }
 
-  cp.execSync('npx --yes publint --level warning --pack npm', { cwd: distDir, stdio: 'inherit' })
+  if (
+    (
+      await runChild('npx', ['--yes', 'publint', '--level', 'warning', '--pack', 'npm'], {
+        cwd: distDir,
+        onLine: log.line,
+      })
+    ).exitCode
+  ) {
+    return fail('publint found problems in the packed package')
+  }
 
   // Both the bundle and the file that the bin points to have to start: each is run with --help
   for (const extension of ['cjs', 'mjs']) {
     const filepath = upath.joinSafe(distDir, `${wsDirname}.${extension}`)
-    const output = cp.execSync(`node "${filepath}" --help`, { cwd: repoRootDirpath, encoding: 'utf8' }).trim()
-    if (!output.includes(wsDirname)) {
-      return fail(`The build did not produce a file that runs: ${filepath}\n${output}`)
+    const { exitCode, stdout } = await runChild(process.execPath, [filepath, '--help'], {
+      cwd: repoRootDirpath,
+      onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
+    })
+    if (exitCode || !stdout.trim().includes(wsDirname)) {
+      return fail(`The build did not produce a file that runs: ${filepath}\n${stdout.trim()}`)
     }
   }
 
   buildRecord.save(commitBeforeBuild)
-  logger.log(colors.green('✓ Build validation success'))
+  log.log(colors.green('✓ Build validation success'))
+  return { status: 'built' }
 }

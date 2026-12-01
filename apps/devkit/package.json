@@ -7,9 +7,17 @@
   "publishConfig": {
     "access": "public"
   },
-  "scripts": {
-    "build": "node ../../apps/devkit/dev.mjs build-app --bundle-dependencies --external dependency-cruiser --external typescript --optional-import tsup",
-    "npmPublish": "node ../../apps/devkit/dev.mjs publish"
+  "devkit": {
+    "build": {
+      "bundleDependencies": true,
+      "external": [
+        "dependency-cruiser",
+        "typescript"
+      ],
+      "optionalImport": [
+        "tsup"
+      ]
+    }
   },
   "dependencies": {
     "@sinclair/typebox": "^0.34.52",

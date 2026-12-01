@@ -25,10 +25,6 @@
     "args",
     "argv"
   ],
-  "scripts": {
-    "build": "node ../../apps/devkit/dev.mjs build-lib",
-    "npmPublish": "node ../../apps/devkit/dev.mjs publish"
-  },
   "dependencies": {
     "@bemoje/decorators": "workspace:^",
     "@bemoje/fn": "workspace:^",

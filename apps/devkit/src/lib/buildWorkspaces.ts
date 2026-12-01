@@ -1,0 +1,161 @@
+import type { Logger } from '@bemoje/node'
+import type { PackageJson } from '@bemoje/types'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { WorkspaceLog } from './workspaceLog'
+import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
+import colors from 'ansi-colors'
+import { createWorkspaceLog } from './workspaceLog'
+import { formatRunSummary } from './formatRunSummary'
+import fs from 'fs-extra'
+import { getBuildSharedInputs } from './getBuildSharedInputs'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
+import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
+import upath from 'upath'
+
+/** Why a build was left out. */
+export type SkipReason = 'dist is current' | 'private' | 'version already on npm'
+
+/** What became of the build of one workspace. */
+export type BuildOutcome = { status: 'built' } | { status: 'skipped'; reason: SkipReason } | { status: 'failed' }
+
+/** What every build of a run reads alike, read once for the run. */
+export interface BuildContext {
+  rootDirpath: string
+  rootPackageJson: PackageJson
+  workspaces: Workspace[]
+  /** What every build reads besides the workspaces (`getBuildSharedInputs`). */
+  sharedInputs: string[]
+  /** Build no matter what: not when private, but when dist is current or the version is on npm. */
+  force: boolean
+}
+
+/** What builds one workspace of a kind: `build-lib` or `build-app`. */
+export type BuildWorkspace = (
+  workspace: Workspace,
+  context: BuildContext,
+  log: WorkspaceLog
+) => Promise<BuildOutcome>
+
+/** The options of `build-lib` and `build-app`. */
+export interface BuildWorkspacesOptions {
+  force?: boolean
+  concurrency?: string
+}
+
+const KINDS = {
+  lib: { origin: 'libs', command: 'build-lib', plural: 'libs' },
+  app: { origin: 'apps', command: 'build-app', plural: 'apps' },
+} as const
+
+/**
+ * Checks that every selected workspace is of the kind that the command builds, before anything is built.
+ *
+ * @throws {Error} If one is not: the message says which command builds it.
+ */
+export function checkBuildSelection(kind: 'lib' | 'app', selected: Workspace[]): void {
+  const kindOf = (ws: Workspace) =>
+    Object.values(KINDS).find(({ origin }) => upath.dirname(ws.relativePath) === origin)
+  const problems = selected
+    .filter((ws) => kindOf(ws) !== KINDS[kind])
+    .map((ws) => {
+      const other = kindOf(ws)
+      return other
+        ? `${ws.relativePath} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${other.command} ${upath.basename(ws.path)}`
+        : `${ws.relativePath} is neither a lib nor an app: it is not built`
+    })
+  if (problems.length) {
+    throw new Error(problems.join('\n'))
+  }
+}
+
+/** The number of builds at a time that `--concurrency` asks for: a whole number from 1. */
+export function parseConcurrency(value: string | undefined): number {
+  const concurrency = Number(value ?? 10)
+  if (!Number.isInteger(concurrency) || concurrency < 1) {
+    throw new Error(`--concurrency has to be a whole number from 1, not "${value}"`)
+  }
+  return concurrency
+}
+
+/** The summary at the end of a build run: built, skipped by why, failed, each with the names. */
+export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): string[] {
+  const names = (keep: (report: WorkspaceTaskReport<BuildOutcome>) => boolean) =>
+    reports.filter(keep).map((report) => report.workspace.name)
+  const outcome = (report: WorkspaceTaskReport<BuildOutcome>) =>
+    report.state === 'done' ? report.result : undefined
+  return formatRunSummary([
+    ['built', names((report) => outcome(report)?.status === 'built')],
+    ...(['dist is current', 'private', 'version already on npm'] as const).map((reason): [string, string[]] => [
+      `skipped, ${reason}`,
+      names((report) => {
+        const result = outcome(report)
+        return result?.status === 'skipped' && result.reason === reason
+      }),
+    ]),
+    ['failed', names((report) => report.state === 'failed')],
+    ['not started', names((report) => report.state === 'not started')],
+  ])
+}
+
+/**
+ * Builds the selected workspaces of a kind in this process, up to `--concurrency` at a time (10), in no particular
+ * order: a build reads the workspaces it depends on from their source, not from their dist. One that fails does not
+ * stop the others. Each line that a build prints has the workspace's name in front, and a summary ends the run. The
+ * process exits with 1 when a build failed, or when the selection is not right, and then nothing is built.
+ */
+export async function buildWorkspacesAction(
+  kind: 'lib' | 'app',
+  selectors: string[],
+  opts: BuildWorkspacesOptions,
+  build: BuildWorkspace,
+  { logger }: { logger: Logger }
+): Promise<void> {
+  const rootDirpath = getRepoRootDirpath()
+  const workspaces = getWorkspaces(rootDirpath)
+  let selected: Workspace[]
+  let concurrency: number
+  try {
+    concurrency = parseConcurrency(opts.concurrency)
+    selected = selectWorkspaces(selectors, workspaces)
+    checkBuildSelection(kind, selected)
+  } catch (error) {
+    logger.error(colors.red((error as Error).message))
+    process.exitCode = 1
+    return
+  }
+
+  const context: BuildContext = {
+    rootDirpath,
+    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, 'package.json')),
+    workspaces,
+    sharedInputs: getBuildSharedInputs(rootDirpath),
+    force: !!opts.force,
+  }
+  logger.log(
+    `Building ${selected.length} ${selected.length === 1 ? kind : KINDS[kind].plural}, up to ${concurrency} at a time`
+  )
+  const reports = await runWorkspaceTasks(
+    selected,
+    async (workspace) => {
+      const log = createWorkspaceLog(workspace.name)
+      try {
+        return await build(workspace, context, log)
+      } catch (error) {
+        log.error(colors.red(error instanceof Error ? (error.stack ?? error.message) : String(error)))
+        return { status: 'failed' } as const
+      }
+    },
+    { concurrency, isFailure: (outcome) => outcome.status === 'failed' }
+  )
+
+  const failed = reports.some((report) => report.state !== 'done')
+  logger.log('')
+  for (const line of summarizeBuilds(reports)) {
+    logger.log(line.startsWith('failed') || line.startsWith('not started') ? colors.red(line) : line)
+  }
+  if (failed) {
+    process.exitCode = 1
+  }
+}
