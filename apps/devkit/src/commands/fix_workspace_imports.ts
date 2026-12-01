@@ -57,12 +57,17 @@ export async function fixWorkspaceImportsAction(
 
       try {
         const code = await fs.readFile(filepath, 'utf8')
-        await fs.writeFile(filepath, code.replaceAll(new RegExp(replaceValue, 'g'), withValue))
+        // The name as it is: a dot in it is a dot, not any character
+        await fs.writeFile(filepath, code.replaceAll(replaceValue, withValue))
         fixed.count++
       } catch (error) {
         log.error(error)
         log.error(`Failed to fix import in ${filepath}`)
       }
     }
+  }
+
+  if (!options.silent) {
+    log.info(`${fixed.count} import${fixed.count === 1 ? '' : 's'} fixed.`)
   }
 }

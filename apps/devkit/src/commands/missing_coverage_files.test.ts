@@ -1,0 +1,67 @@
+import type { Logger } from '@bemoje/node'
+import { afterEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { it } from 'vitest'
+import { missingCoverageFilesAction } from './missing_coverage_files'
+import os from 'node:os'
+import upath from 'upath'
+import { vi } from 'vitest'
+
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
+
+const metric = (pct: number) => ({ pct, total: 10, covered: pct / 10, skipped: 0 })
+const entry = (pct: number) => ({
+  lines: metric(pct),
+  statements: metric(pct),
+  functions: metric(100),
+  branches: metric(100),
+})
+
+describe(missingCoverageFilesAction.name, () => {
+  const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'missing-coverage-')))
+  const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
+  vi.mocked(getRepoRootDirpath).mockReturnValue(root)
+  afterEach(() => {
+    process.exitCode = undefined
+    vi.clearAllMocks()
+  })
+
+  it('should name each file with missing coverage from the repo root, whatever the case of the drive letter', async () => {
+    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'reportsDirectory: `.coverage/html`,\n')
+    // The summary names the files with a drive letter of the other case, and backslashes
+    const swapCase = (path: string) =>
+      path.replace(/^[a-z]/i, (letter) =>
+        letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()
+      )
+    fs.outputJsonSync(upath.join(root, '.coverage/html/coverage-summary.json'), {
+      total: entry(50),
+      [swapCase(upath.join(root, 'libs/a/src/half.ts')).replaceAll('/', '\\')]: entry(50),
+      [upath.join(root, 'libs/a/src/whole.ts')]: entry(100),
+    })
+    await missingCoverageFilesAction({ check: true }, { logger })
+    expect(logger.log).toHaveBeenCalledWith('libs/a/src/half.ts')
+    expect(logger.log).toHaveBeenCalledTimes(1)
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should fail without exiting the process when the config or the summary is missing', async () => {
+    const exit = vi.spyOn(process, 'exit')
+    fs.removeSync(upath.join(root, '.coverage'))
+    await missingCoverageFilesAction({}, { logger })
+    expect(process.exitCode).toBe(1)
+    process.exitCode = undefined
+    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'no directory here\n')
+    await missingCoverageFilesAction({}, { logger })
+    expect(process.exitCode).toBe(1)
+    process.exitCode = undefined
+    fs.removeSync(upath.join(root, 'vitest.config.js'))
+    await missingCoverageFilesAction({}, { logger })
+    expect(process.exitCode).toBe(1)
+    expect(exit).not.toHaveBeenCalled()
+    exit.mockRestore()
+    fs.removeSync(root)
+  })
+})

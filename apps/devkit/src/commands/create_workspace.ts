@@ -43,48 +43,32 @@ export async function createLibsWorkspaceAction(
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
 
-  // Add path to tsconfig.json
-  const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
-  const tsconfigBasePathsJson = fs.readJsonSync(tsconfigBasePathsJsonPath)
-  tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [`./libs/${workspaceName}/src/index.ts`]
-  fs.outputJsonSync(tsconfigBasePathsJsonPath, tsconfigBasePathsJson, { spaces: 2 })
-
-  // Create src folder
-  fs.mkdirSync(srcPath, { recursive: true })
-
   // The templates as the config file (devkit.config.json) has them: what is changed there is what gets written
   const files = createFileTemplates(getConfigFile().load().templates.files)
 
-  // Create tsup.config.mjs
-  fs.outputFileSync(
-    tsupConfigMjsPath, //
-    files.tsup.renderString()
-  )
+  // The path of the lib in tsconfig.paths.json, and its files
+  const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
+  const tsconfigBasePathsJson = fs.readJsonSync(tsconfigBasePathsJsonPath)
+  tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [`./libs/${workspaceName}/src/index.ts`]
+  const outputs: [string, string][] = [
+    [tsconfigBasePathsJsonPath, `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`],
+    [tsupConfigMjsPath, files.tsup.renderString()],
+    [packageJsonPath, files.packageJson.renderString({ libraryName: scopedLibraryName })],
+    [readmeMdPath, files.readmeMd.renderString({ libraryName: scopedLibraryName })],
+    [tsconfigJsonPath, files.tsconfigJson.renderString()],
+    [indexTsPath, files.indexTs.renderString()],
+  ]
 
-  // Create package.json
-  fs.outputFileSync(
-    packageJsonPath, //
-    files.packageJson.renderString({ libraryName: scopedLibraryName })
-  )
-
-  // Create README.md
-  fs.outputFileSync(
-    readmeMdPath, //
-    files.readmeMd.renderString({ libraryName: scopedLibraryName })
-  )
-
-  // Create tsconfig.json
-  fs.outputFileSync(
-    tsconfigJsonPath, //
-    files.tsconfigJson.renderString()
-  )
-
-  // Create index.ts
-  fs.outputFileSync(
-    indexTsPath, //
-    files.indexTs.renderString()
-  )
-
+  // A dry run says what it would write, and writes nothing
+  for (const [filepath, content] of outputs) {
+    if (options.dryRun) {
+      if (!options.quiet && !options.silent) {
+        ctx.logger.info(`dryRun. Not written: ${filepath}`)
+      }
+    } else {
+      fs.outputFileSync(filepath, content)
+    }
+  }
   ctx.logger.info(
     `${scopedLibraryName} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
   )
