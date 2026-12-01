@@ -7,13 +7,12 @@ import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'
 
-const scripts = { build: 'build', npmPublish: 'publish' }
-
-// A repo with two published libs, b depending on a, a private lib, and an app that carries lib a in its bundle
+// A repo with two published libs, b depending on a, a private lib, an app that carries lib a in its bundle, and a
+// workspace that is neither a lib nor an app
 const FILES: Record<string, string | object> = {
   'package.json': {
     name: 'root',
-    workspaces: ['libs/*', 'apps/*'],
+    workspaces: ['libs/*', 'apps/*', 'scripts'],
     devDependencies: { tool: '^1.0.0', alpha: '^1.0.0', zeta: '^1.0.0' },
   },
   '.changeset/README.md': 'Not a changeset.\n',
@@ -21,21 +20,21 @@ const FILES: Record<string, string | object> = {
   'libs/a/package.json': {
     name: '@fix/a',
     version: '1.0.0',
-    scripts,
     keywords: ['a'],
     dependencies: { ext: '^1.0.0' },
   },
   'libs/a/README.md': '# a\n',
   'libs/a/src/a.ts': 'export const a = 1\n',
-  'libs/b/package.json': { name: '@fix/b', version: '1.0.0', scripts, dependencies: { '@fix/a': 'workspace:^' } },
+  'libs/b/package.json': { name: '@fix/b', version: '1.0.0', dependencies: { '@fix/a': 'workspace:^' } },
   'libs/b/src/b.ts': "import { a } from '@fix/a'\nexport const b = a\n",
-  'libs/private/package.json': { name: '@fix/private', version: '1.0.0', scripts, private: true },
+  'libs/private/package.json': { name: '@fix/private', version: '1.0.0', private: true },
   'libs/private/src/p.ts': 'export const p = 1\n',
-  'libs/unpublished/package.json': { name: '@fix/unpublished', version: '1.0.0' },
+  'scripts/package.json': { name: 'scripts', version: '1.0.0' },
+  'scripts/src/s.ts': 'export const s = 1\n',
   'apps/app/package.json': {
     name: 'app',
     version: '1.0.0',
-    scripts: { build: 'build --copy schema.json', npmPublish: 'publish' },
+    devkit: { build: { copy: ['schema.json'] } },
     devDependencies: { '@fix/a': 'workspace:^' },
   },
   'apps/app/schema.json': '{}\n',
@@ -78,6 +77,11 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
   it('should list nothing when nothing changed since the release, and count the published workspaces', () => {
     const repo = createRepo()
     try {
+      expect(repo.status()).toEqual({ rows: [], unchanged: 3 })
+      // Published is a lib or an app that is not private: a change elsewhere counts for nothing
+      repo.write('libs/private/src/p.ts', 'export const p = 2\n')
+      repo.write('scripts/src/s.ts', 'export const s = 2\n')
+      repo.commit()
       expect(repo.status()).toEqual({ rows: [], unchanged: 3 })
     } finally {
       repo.cleanup()
@@ -126,7 +130,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
     }
   })
 
-  it('should count the files the build reads, the published fields of package.json and the build script', () => {
+  it('should count the files the build reads, the published fields of package.json and the build settings of devkit', () => {
     const repo = createRepo()
     try {
       repo.write('libs/a/README.md', '# a, changed\n')
@@ -137,17 +141,24 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
         json.devDependencies = { tsup: '^8.0.0' }
       })
       repo.update('libs/b/package.json', (json) => {
-        json.scripts = { ...scripts, build: 'build --force' }
-        // An empty list is the same as none
+        // A script is not built: it counts for nothing. An empty list is the same as none.
+        json.scripts = { build: 'build' }
         json.keywords = []
+      })
+      repo.update('apps/app/package.json', (json) => {
+        json.devkit = { build: { copy: ['schema.json'], bundleDependencies: true } }
       })
       repo.commit()
       expect(repo.row('@fix/a')?.unreleased).toMatchObject({
         ownFiles: ['README.md'],
         packageFields: ['keywords'],
       })
-      expect(repo.row('@fix/b')?.unreleased.packageFields).toEqual(['scripts.build'])
-      expect(repo.row('app')?.unreleased).toMatchObject({ ownFiles: ['schema.json'], bundled: [] })
+      expect(repo.row('@fix/b')).toBeUndefined()
+      expect(repo.row('app')?.unreleased).toMatchObject({
+        ownFiles: ['schema.json'],
+        packageFields: ['devkit.build'],
+        bundled: [],
+      })
     } finally {
       repo.cleanup()
     }
@@ -288,6 +299,20 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
     }
   })
 
+  it('should throw for build settings of devkit that it does not know, and name the workspace', () => {
+    const repo = createRepo()
+    try {
+      repo.update('apps/app/package.json', (json) => {
+        json.devkit = { build: { cpy: ['schema.json'] } }
+      })
+      expect(() => repo.status()).toThrow(
+        'apps/app/package.json (app): devkit.build.cpy is not a setting of devkit.'
+      )
+    } finally {
+      repo.cleanup()
+    }
+  })
+
   it('should name no shared change in a repo without a release, and take a repo without .changeset', () => {
     const repo = createRepo()
     try {
@@ -296,10 +321,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
       const fresh = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'changeset-fresh-'))))
       try {
         fs.outputJsonSync(upath.join(fresh, 'package.json'), { name: 'root', workspaces: ['libs/*'] })
-        fs.outputJsonSync(upath.join(fresh, 'libs/x/package.json'), {
-          name: 'x',
-          scripts: { npmPublish: 'publish' },
-        })
+        fs.outputJsonSync(upath.join(fresh, 'libs/x/package.json'), { name: 'x' })
         fs.outputFileSync(upath.join(fresh, 'libs/x/src/x.ts'), 'export const x = 1\n')
         cp.execFileSync('git', ['init', '-q'], { cwd: fresh })
         const status = getChangesetStatus(fresh, { sharedBuildFiles: [] })

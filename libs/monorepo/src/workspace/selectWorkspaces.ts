@@ -1,0 +1,36 @@
+import type { Workspace } from './Workspace'
+import path from 'node:path'
+import upath from 'upath'
+
+/**
+ * The workspaces that the selectors name, each once, in the order of `workspaces`. A selector is a directory name
+ * (`string`), a path from the repo root (`libs/string`), a package name (`@bemoje/string`), or a glob over any of
+ * those (`'libs/*'`, `'@bemoje/st*'`, `'@bemoje/{string,array}'`). A comma separates selectors too, but not one inside
+ * a glob's braces: `string,array` is the same as `string array`.
+ *
+ * @throws {Error} If no selector is given, or one of them matches no workspace.
+ */
+export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): Workspace[] {
+  const patterns = selectors
+    .flatMap((selector) => selector.split(/,(?![^{}]*\})/))
+    .map((selector) => selector.trim())
+    .filter(Boolean)
+  if (!patterns.length) {
+    throw new Error(`No workspace is selected by "${selectors.join(' ')}".`)
+  }
+  const selected = new Set<Workspace>()
+  for (const selector of patterns) {
+    // 'libs/string/', './libs/string' and 'libs\string' are paths like any other
+    const pattern = upath.normalize(selector).replace(/\/+$/, '')
+    const matches = workspaces.filter((ws) =>
+      [ws.name, ws.relativePath, upath.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
+    )
+    if (!matches.length) {
+      throw new Error(`No workspace matches "${selector}".`)
+    }
+    for (const ws of matches) {
+      selected.add(ws)
+    }
+  }
+  return workspaces.filter((ws) => selected.has(ws))
+}

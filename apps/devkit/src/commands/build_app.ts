@@ -75,7 +75,7 @@ export async function buildAppAction(dirpath: string, opts: BuildAppOptions, { l
     return
   }
 
-  if (process.env.CI && !force && getPublishedVersion(name, pkg.version) === pkg.version) {
+  if (process.env.CI && !force && (await getPublishedVersion(name, pkg.version)) === pkg.version) {
     logger.log(colors.green(`Package ${name}@${pkg.version} is already published. Skipping build.`))
     return
   }

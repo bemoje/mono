@@ -4,7 +4,7 @@ import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 
 /**
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
- * (scripts, devDependencies, packageManager and publishConfig), with the author, license and
+ * (scripts, the settings of devkit, devDependencies, packageManager and publishConfig), with the author, license and
  * repository of the root, a bin named after the app's directory that points to `<dirname>.mjs`, and as files the
  * bundle, its source map, that bin file and the copied files.
  *

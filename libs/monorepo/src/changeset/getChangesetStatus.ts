@@ -3,6 +3,7 @@ import type { PackageJson } from '@bemoje/types'
 import type { Workspace } from '../workspace/Workspace'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
+import { getAppBuildOptions } from '../build/getAppBuildOptions'
 import { getPackageJsonPublishedFields } from '../build/getPackageJsonPublishedFields'
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
 import { getWorkspaces } from '../workspace/getWorkspaces'
@@ -21,7 +22,7 @@ export interface UnreleasedChanges {
   ownSrc: string[]
   /** The other files of its folder that its build reads and that changed, as paths in the folder. */
   ownFiles: string[]
-  /** The fields of its package.json that reach the published one, and its build script, that changed. */
+  /** The fields of its package.json that reach the published one, and its build settings (devkit.build), that changed. */
   packageFields: string[]
   /** Of an app: the libs it carries in its bundle that changed, with how many src files and whether their dependencies did. */
   bundled: { lib: string; files: number; dependencies: boolean }[]
@@ -60,8 +61,8 @@ const ORDER: ChangesetVerdict[] = ['DOUBLE BUMP', 'NEEDS A CHANGESET', 'ok: bump
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 // The line of a package.json that a release changes
 const VERSION_LINE = String.raw`^\s*"version":`
-// What a build reads of a workspace's folder besides src and package.json. An app's build can name more files, which
-// are published as they are (--copy).
+// What a build reads of a workspace's folder besides src and package.json. An app's build settings can name more files,
+// which are published as they are (devkit.build.copy).
 const BUILD_FILES = ['README.md', 'tsconfig.json', 'tsup.config.mjs']
 // The files of src that no build publishes
 const NOT_PUBLISHED = ['test', 'examples', 'benchmark', 'temp', 'wip'] as const
@@ -69,13 +70,14 @@ const NOT_PUBLISHED = ['test', 'examples', 'benchmark', 'temp', 'wip'] as const
 const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license']
 
 /**
- * Tells, for every published workspace of the repo (it has an npmPublish script and is not private), whether it has
+ * Tells, for every published workspace of the repo (a lib or an app that is not private), whether it has
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
  * Unreleased is what its build reads and that differs from the commit that last changed its version: the files of its
  * src folder that are published (not tests, examples, benchmarks, temp and wip files), its README.md, tsconfig.json
- * and tsup.config.mjs, the files its build script publishes as they are, the fields of its package.json that reach
- * the published one (`getPackageJsonPublishedFields`, the version apart) and its build script. And of an app, of every
+ * and tsup.config.mjs, the files its build settings publish as they are (`devkit.build.copy`), the fields of its package.json
+ * that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its build settings (`devkit.build`,
+ * `getAppBuildOptions`). And of an app, of every
  * lib it carries in its bundle, the src files and the dependencies. A lib carries no other lib: a change in a lib that
  * other libs depend on reaches them through the range of their dependency.
  *
@@ -87,6 +89,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * @param root - The repo root.
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
+ * @throws {Error} If the build settings of a published workspace are not valid (`getAppBuildOptions`).
  */
 export function getChangesetStatus(root: string, options: { sharedBuildFiles: string[] }): ChangesetStatus {
   const git = (...args: string[]) =>
@@ -124,7 +127,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
   }
 
   const workspaces = getWorkspaces(root).filter((ws) => ['libs', 'apps'].includes(ws.origin))
-  const published = workspaces.filter((ws) => ws.packageJson.scripts?.npmPublish && !ws.packageJson.private)
+  const published = workspaces.filter((ws) => !ws.packageJson.private)
   const changesets = readChangesets(root)
   const untracked = lines(
     git('ls-files', '--others', '--exclude-standard', '--', ...workspaces.map((ws) => ws.relativePath))
@@ -136,8 +139,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     const versionCommit = lastVersionCommit(`${dir}/package.json`)
     const bundledLibs = workspace.origin === 'apps' ? getWorkspaceDependencyClosure(workspace, workspaces) : []
     const srcDirs = [dir, ...bundledLibs.map((lib) => lib.relativePath)].map((d) => `${d}/src/`)
-    const copied = [...(pkg.scripts?.build ?? '').matchAll(/--copy[ =]+(\S+)/g)].map((match) => match[1])
-    const buildFiles = [...BUILD_FILES, ...copied].map((file) => `${dir}/${file}`)
+    const buildFiles = [...BUILD_FILES, ...getAppBuildOptions(workspace).copy].map((file) => `${dir}/${file}`)
     const bundledPackageJsons = bundledLibs.map((lib) => `${lib.relativePath}/package.json`)
 
     const changed = [
@@ -247,14 +249,14 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
 
 /**
  * What the build of a workspace reads of its package.json: the fields that reach the published one, without the
- * version, and its build script. The name is the one it was published under: a release made before each workspace had
+ * version, and its build settings. The name is the one it was published under: a release made before each workspace had
  * that name gave a lib a scope of the repo's own, and put the scope it was published under in its publishConfig.
  */
 function builtFields(origin: string, pkg: PackageJson): Record<string, unknown> {
   const { version: _, ...fields } = getPackageJsonPublishedFields(pkg, origin)
   const scope = (pkg.publishConfig as { scope?: string } | undefined)?.scope
   const name = scope ? `${scope}/${pkg.name!.split('/').at(-1)}` : pkg.name
-  return { ...fields, name, 'scripts.build': pkg.scripts?.build }
+  return { ...fields, name, 'devkit.build': (pkg.devkit as { build?: unknown } | undefined)?.build }
 }
 
 /** The names of the fields that differ between two sets of them, sorted. */

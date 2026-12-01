@@ -1,30 +1,31 @@
-import cp from 'node:child_process'
+import { runChild } from '../run/runChild'
 
 /**
  * Asks npm which version of a package it has: its latest, or, given a version, that version when npm has it. Nothing
- * when npm has no such package or version.
+ * when npm has no such package or version. npm runs as a child process that this one does not wait for, so several
+ * can be asked at once.
  *
  * @throws {Error} If npm cannot be asked (no network, npm down): that leaves the question open.
  */
-export function getPublishedVersion(packageName: string, version?: string): string | undefined {
+export async function getPublishedVersion(packageName: string, version?: string): Promise<string | undefined> {
   const spec = version ? `${packageName}@${version}` : packageName
+  const fail = (detail: string, cause?: unknown) =>
+    new Error(`Could not ask npm which version of ${spec} is published.\n${detail}`, { cause })
+  // --workspaces=false: run in a workspace's folder, npm takes the command to be about that workspace and warns
+  // "Ignoring workspaces for specified package(s)", because a package named on the command line is looked up on the
+  // registry either way.
+  let result
   try {
-    // --workspaces=false: run in a workspace's folder, npm takes the command to be about that workspace and warns
-    // "Ignoring workspaces for specified package(s)", because a package named on the command line is looked up on the
-    // registry either way.
-    const output = cp
-      .execSync(`npm view ${spec} version --workspaces=false`, {
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
-      .trim()
-    // A version that npm does not have, of a package that it has, prints nothing
-    return output || undefined
+    result = await runChild('npm', ['view', spec, 'version', '--workspaces=false'])
   } catch (error) {
-    const stderr = String((error as { stderr?: unknown }).stderr ?? '')
-    if (stderr.includes('E404')) {
+    throw fail(String(error), error)
+  }
+  if (result.exitCode) {
+    if (result.stderr.includes('E404')) {
       return undefined
     }
-    throw new Error(`Could not ask npm which version of ${spec} is published.\n${stderr}`, { cause: error })
+    throw fail(result.stderr)
   }
+  // A version that npm does not have, of a package that it has, prints nothing
+  return result.stdout.trim() || undefined
 }

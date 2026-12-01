@@ -39,7 +39,7 @@ export async function publishAction(dirpath: string, opts: { dryRun?: boolean },
 
   // When npm already has this version there is nothing to publish: asked for by name and version, so it also holds
   // when the version on npm is not the latest one
-  if (getPublishedVersion(name, version) === version) {
+  if ((await getPublishedVersion(name, version)) === version) {
     logger.log(`${name}@${version} already published`)
     return
   }

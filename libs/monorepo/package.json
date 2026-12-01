@@ -46,6 +46,7 @@
     "./createAppPublishedPackageJson": "./src/build/createAppPublishedPackageJson.ts",
     "./createBuildRecord": "./src/build/createBuildRecord.ts",
     "./createLibPublishedPackageJson": "./src/build/createLibPublishedPackageJson.ts",
+    "./getAppBuildOptions": "./src/build/getAppBuildOptions.ts",
     "./getAppBuiltFiles": "./src/build/getAppBuiltFiles.ts",
     "./getAppBundleExternals": "./src/build/getAppBundleExternals.ts",
     "./getAppBundleImportProblems": "./src/build/getAppBundleImportProblems.ts",
@@ -83,7 +84,11 @@
     "./getRootPackageJson": "./src/methods/getRootPackageJson.ts",
     "./getRootPackageJsonPath": "./src/methods/getRootPackageJsonPath.ts",
     "./getPublishedVersion": "./src/npm/getPublishedVersion.ts",
+    "./findPackageBin": "./src/run/findPackageBin.ts",
     "./getWorkspacesForeachArgs": "./src/run/getWorkspacesForeachArgs.ts",
+    "./mergeToolArgs": "./src/run/mergeToolArgs.ts",
+    "./runChild": "./src/run/runChild.ts",
+    "./runWorkspaceTasks": "./src/run/runWorkspaceTasks.ts",
     "./runYarn": "./src/run/runYarn.ts",
     "./checkLibsTsDoc": "./src/tsdoc/checkLibsTsDoc.ts",
     "./getNamedExportTsDocSummary": "./src/tsdoc/getNamedExportTsDocSummary.ts",
@@ -115,6 +120,7 @@
     "./getWorkspaceTestFiles": "./src/workspace/getWorkspaceTestFiles.ts",
     "./getWorkspaces": "./src/workspace/getWorkspaces.ts",
     "./readWorkspace": "./src/workspace/readWorkspace.ts",
+    "./selectWorkspaces": "./src/workspace/selectWorkspaces.ts",
     "./toWorkspaceName": "./src/workspace/toWorkspaceName.ts"
   }
 }

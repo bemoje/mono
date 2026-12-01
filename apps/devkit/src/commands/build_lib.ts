@@ -68,7 +68,7 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
   }
 
   // npm is asked only in CI, as for an app: elsewhere a build that is not current is made, also offline
-  if (process.env.CI && !force && getPublishedVersion(name, pkg.version) === pkg.version) {
+  if (process.env.CI && !force && (await getPublishedVersion(name, pkg.version)) === pkg.version) {
     logger.log(`Package ${name}@${pkg.version} is already published. Skipping build.`)
     return
   }

@@ -10,6 +10,7 @@ const packageJson = {
   keywords: ['a'],
   type: 'module' as const,
   scripts: { build: 'build it' },
+  devkit: { build: { copy: ['schema.json'] } },
   dependencies: { 'ext-one': '^1.0.0' },
   devDependencies: { tsup: '^8.0.0' },
   packageManager: 'yarn@4.0.0',
@@ -28,7 +29,7 @@ describe(getPackageJsonPublishedFields.name, () => {
     })
   })
 
-  it("should give an app's package.json without what only the repo needs", () => {
+  it("should give an app's package.json without what only the repo needs: devkit's settings too", () => {
     expect(getPackageJsonPublishedFields(packageJson, 'apps')).toEqual({
       name: '@fix/a',
       version: '1.0.0',

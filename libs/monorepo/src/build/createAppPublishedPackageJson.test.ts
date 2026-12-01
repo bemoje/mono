@@ -23,6 +23,7 @@ const app: Workspace = {
     type: 'module',
     preferGlobal: true,
     scripts: { build: 'build it' },
+    devkit: { build: { bundleDependencies: true, external: ['ext-one'], copy: ['schema.json'] } },
     dependencies: { 'ext-one': '^1.0.0', 'ext-two': '^2.0.0' },
     devDependencies: { '@fix/a': 'workspace:^' },
     peerDependencies: { '@fix/a': '*', 'peer': '*' },
