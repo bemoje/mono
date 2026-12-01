@@ -8,13 +8,20 @@ export function updateJsonFileSync<T extends object, R extends object>(
   update: (parsedFileContent: T) => R,
   defaultValue: T = {} as T
 ): R {
+  // What the file holds, taken before the update runs: an update may change the object it is given in place.
+  // Nothing when there is no file that can be read, and then the file is written whatever the update returns.
   let content = defaultValue
+  let before: string | undefined
   try {
     content = fs.readJsonSync(filepath)
+    before = JSON.stringify(content, null, 2)
   } catch (_) {
     //
   }
   const updated = update(content)
-  fs.outputJsonSync(filepath, updated)
+  const after = JSON.stringify(updated, null, 2)
+  if (after !== before) {
+    fs.outputFileSync(filepath, `${after}\n`)
+  }
   return updated
 }

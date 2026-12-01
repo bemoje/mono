@@ -1,90 +1,97 @@
-import assert from 'assert'
-import { beforeEach } from 'vitest'
+import { afterAll } from 'vitest'
+import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
+import os from 'os'
+import path from 'path'
 import { updateJsonFileSync } from './updateJsonFileSync'
-import { vi } from 'vitest'
-
-// Mock fs-extra
-vi.mock('fs-extra', () => ({ default: { readJsonSync: vi.fn(), outputJsonSync: vi.fn() } }))
-
-const mockFs = fs as any
 
 describe(updateJsonFileSync.name, () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
+  let dir: string
+  const file = (name: string) => path.join(dir, name)
+
+  beforeAll(() => {
+    dir = fs.mkdtempSync(path.join(os.tmpdir(), 'updateJsonFileSync-'))
   })
+  afterAll(() => fs.removeSync(dir))
 
   it('examples', () => {
-    expect(() => {
-      const testFile = './.temp/test/updateJsonFileSync.json'
+    const testFile = file('examples.json')
 
-      // Setup mocks
-      mockFs.readJsonSync.mockImplementationOnce(() => {
-        throw new Error('File not found')
-      })
-      mockFs.readJsonSync.mockReturnValue({ name: 'test', value: 42 })
+    // Create JSON file
+    expect(updateJsonFileSync(testFile, () => ({ name: 'test', value: 42 }))).toEqual({ name: 'test', value: 42 })
 
-      // Create JSON file
-      const result1 = updateJsonFileSync(testFile, () => ({ name: 'test', value: 42 }))
-      assert.deepStrictEqual(result1, { name: 'test', value: 42 })
-
-      // Update existing JSON
-      const result2 = updateJsonFileSync(testFile, (data: any) => ({ ...data, updated: true }))
-      assert.deepStrictEqual(result2, { name: 'test', value: 42, updated: true })
-
-      // Verify file content
-      mockFs.readJsonSync.mockReturnValue({ name: 'test', value: 42, updated: true })
-      const fileContent = fs.readJsonSync(testFile)
-      assert.deepStrictEqual(fileContent, { name: 'test', value: 42, updated: true })
-    }).not.toThrow()
-  })
-
-  it('should use default value when file does not exist', () => {
-    const testFile = './.temp/test/default-sync.json'
-    const defaultValue = { default: true, count: 0 }
-
-    mockFs.readJsonSync.mockImplementation(() => {
-      throw new Error('File not found')
+    // Update existing JSON
+    expect(updateJsonFileSync(testFile, (data: object) => ({ ...data, updated: true }))).toEqual({
+      name: 'test',
+      value: 42,
+      updated: true,
     })
 
-    const result = updateJsonFileSync(testFile, (data) => ({ ...data, count: data.count + 1 }), defaultValue)
+    // Verify file content
+    expect(fs.readJsonSync(testFile)).toEqual({ name: 'test', value: 42, updated: true })
+  })
+
+  it('should give the default value to the update, and create the file and its directories, when there is no file', () => {
+    const testFile = file('nested/dir/default.json')
+
+    const result = updateJsonFileSync(testFile, (data) => ({ ...data, count: data.count + 1 }), {
+      default: true,
+      count: 0,
+    })
 
     expect(result).toEqual({ default: true, count: 1 })
-    expect(mockFs.outputJsonSync).toHaveBeenCalledWith(testFile, { default: true, count: 1 })
+    expect(fs.readJsonSync(testFile)).toEqual({ default: true, count: 1 })
   })
 
-  it('should handle malformed JSON files', () => {
-    const testFile = './.temp/test/malformed-sync.json'
+  it('should create the file also when the update returns the default value as it is', () => {
+    const testFile = file('unchanged-default.json')
 
-    const defaultValue = { recovered: true }
-    mockFs.readJsonSync.mockImplementation(() => {
-      throw new Error('Invalid JSON')
-    })
+    updateJsonFileSync(testFile, (data) => data, { created: true })
 
-    const result = updateJsonFileSync(testFile, (data) => ({ ...data, fixed: true }), defaultValue)
+    expect(fs.readJsonSync(testFile)).toEqual({ created: true })
+  })
+
+  it('should use the default value, and write the file again, when the file is not JSON', () => {
+    const testFile = file('malformed.json')
+    fs.outputFileSync(testFile, '{ not json')
+
+    const result = updateJsonFileSync(testFile, (data) => ({ ...data, fixed: true }), { recovered: true })
 
     expect(result).toEqual({ recovered: true, fixed: true })
-    expect(mockFs.outputJsonSync).toHaveBeenCalledWith(testFile, { recovered: true, fixed: true })
+    expect(fs.readJsonSync(testFile)).toEqual({ recovered: true, fixed: true })
   })
 
-  it('should handle complex transformations', () => {
-    const testFile = './.temp/test/complex.json'
+  it('should write the file indented by two spaces, with a newline at the end', () => {
+    const testFile = file('format.json')
 
-    mockFs.readJsonSync.mockImplementation(() => {
-      throw new Error('File not found')
+    updateJsonFileSync(testFile, () => ({ a: 1, list: [1, 2] }))
+
+    expect(fs.readFileSync(testFile, 'utf8')).toBe('{\n  "a": 1,\n  "list": [\n    1,\n    2\n  ]\n}\n')
+  })
+
+  it('should leave the file as it is when the update changes nothing', () => {
+    const testFile = file('untouched.json')
+    const asWritten = '{"a":1,   "list":[1,2]}'
+    fs.outputFileSync(testFile, asWritten)
+
+    const result = updateJsonFileSync(testFile, (data: object) => ({ ...data }))
+
+    expect(result).toEqual({ a: 1, list: [1, 2] })
+    expect(fs.readFileSync(testFile, 'utf8')).toBe(asWritten)
+  })
+
+  it('should write the file when the update changes the object it is given, in place', () => {
+    const testFile = file('in-place.json')
+    fs.outputJsonSync(testFile, { count: 1 })
+
+    updateJsonFileSync(testFile, (data: { count: number }) => {
+      data.count += 1
+      return data
     })
 
-    const result = updateJsonFileSync(
-      testFile,
-      (data) => ({ ...data, timestamp: Date.now(), items: ['a', 'b', 'c'], nested: { deep: { value: 123 } } }),
-      { version: 1 }
-    )
-
-    expect(result).toMatchObject({ version: 1, items: ['a', 'b', 'c'], nested: { deep: { value: 123 } } })
-    expect(typeof result.timestamp).toBe('number')
-    expect(mockFs.outputJsonSync).toHaveBeenCalledWith(testFile, result)
+    expect(fs.readJsonSync(testFile)).toEqual({ count: 2 })
   })
 })
