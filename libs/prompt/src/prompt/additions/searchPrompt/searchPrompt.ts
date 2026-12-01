@@ -23,11 +23,10 @@ import prompts from 'prompts'
  */
 export async function searchPrompt(
   data: string[],
-  options?: ISearchPromptOptions,
+  options: ISearchPromptOptions = {},
   listeners?: Options
 ): Promise<ISearchPromptResult> {
-  const _options = options as ISearchPromptOptions
-  const prompt = createSearchPromptObject('search', data, _options)
+  const prompt = createSearchPromptObject('search', data, options)
   const oSelected = await prompts(prompt, listeners)
   const metadata = getSearchPromptMetaData(prompt)
   const selected = oSelected.search

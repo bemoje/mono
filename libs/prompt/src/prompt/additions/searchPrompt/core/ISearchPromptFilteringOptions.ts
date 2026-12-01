@@ -8,7 +8,7 @@ export interface ISearchPromptFilteringOptions {
    */
   startsWith?: boolean
   /**
-   * If true, letter casing is ignored. Defaults to 'true'.
+   * If false, letter casing is ignored. Defaults to 'true'.
    */
   caseSensitive?: boolean
 }

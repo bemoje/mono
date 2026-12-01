@@ -13,10 +13,15 @@ function getRepoRoot() {
 
 // @type {import('vitest/config').UserConfig}
 export default defineConfig({
+  cacheDir: '.cache/vitest',
+
   test: {
     isolate: true,
     passWithNoTests: true,
     fileParallelism: true,
+    cache: true,
+    fsModuleCache: true,
+    fsModuleCachePath: '.cache/vitest/modules',
     root: getRepoRoot(),
     include: ['{libs,apps}/*/{src,examples}/**/*.test.ts'],
     exclude: ['apps/playground'],
@@ -25,12 +30,7 @@ export default defineConfig({
       enabled: false,
       reporter: ['html', 'json', 'json-summary', 'text-summary'],
       include: ['{libs,apps}/*/src/**/*.ts'],
-      exclude: [
-        '{libs,apps}/*/{src,examples}/**/*{temp,wip,benchmark}*.ts',
-        'apps/**',
-        'libs/prompt/**',
-        'libs/monorepo/**',
-      ],
+      exclude: ['{libs,apps}/*/{src,examples}/**/*{temp,wip,benchmark}*.ts', 'apps/**'],
       reportsDirectory: `.coverage/html`,
     },
   },

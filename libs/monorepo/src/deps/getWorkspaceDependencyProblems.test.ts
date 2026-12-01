@@ -51,6 +51,22 @@ describe(getWorkspaceDependencyProblems.name, () => {
     expect(problemsOf('@fix/b')?.missingDev).toBeUndefined()
   })
 
+  it('should report it as missing if the root package.json lists no dependencies at all', async () => {
+    const other = createFixtureRepo()
+    try {
+      fs.outputJsonSync(upath.join(other.root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })
+      fs.outputFileSync(
+        upath.join(other.root, 'libs/b/src/bee.test.ts'),
+        "import { bee } from './bee'\nimport { rootDep } from 'root-dep'\n\nrootDep(bee)\n"
+      )
+      const otherGraph = await createDependencyGraph({ root: other.root, includeTests: true })
+      const b = findWorkspace('@fix/b', otherGraph.workspaces)!
+      expect(getWorkspaceDependencyProblems(b, otherGraph)?.missingDev).toEqual(['root-dep'])
+    } finally {
+      other.cleanup()
+    }
+  })
+
   it('should return undefined if there are no problems', () => {
     expect(problemsOf('app')).toBeUndefined()
   })

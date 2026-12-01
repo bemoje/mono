@@ -5,8 +5,11 @@ import { createDependencyGraph } from './createDependencyGraph'
 import { createFixtureRepo } from '../internal/createFixtureRepo'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { it } from 'vitest'
 import upath from 'upath'
+import { vi } from 'vitest'
 
 describe(createDependencyGraph.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -129,5 +132,43 @@ describe(createDependencyGraph.name, () => {
   it('should return an empty graph when there is nothing to analyze', async () => {
     const empty = await createDependencyGraph({ root: fixture.root, entries: [] })
     expect(empty.modules.size).toBe(0)
+  })
+
+  it('should default to the repo that contains the current working directory', async () => {
+    const ofThisRepo = await createDependencyGraph({ entries: [] })
+    expect(ofThisRepo.root).toBe(getRepoRootDirpath())
+    expect(ofThisRepo.workspaces.map((ws) => ws.name)).toContain('@mono/monorepo')
+  })
+
+  it('should analyze a repo that has no tsconfig.json, without its paths', async () => {
+    const other = createFixtureRepo()
+    try {
+      fs.removeSync(upath.join(other.root, 'tsconfig.json'))
+      const withoutPaths = await createDependencyGraph({ root: other.root })
+      expect(
+        withoutPaths.modules
+          .get('libs/a/src/two.ts')
+          ?.dependencies.map(({ specifier, kind }) => ({ specifier, kind }))
+      ).toEqual(
+        expect.arrayContaining([
+          // Only the paths of the tsconfig resolve it to the other workspace.
+          { specifier: '@fix/b', kind: 'unresolved' },
+          { specifier: '@scope/pkg/sub', kind: 'external' },
+        ])
+      )
+    } finally {
+      other.cleanup()
+    }
+  })
+
+  it('should throw if dependency-cruiser returns its result as text', async () => {
+    vi.doMock('dependency-cruiser', () => ({ cruise: async () => ({ output: 'text', exitCode: 0 }) }))
+    try {
+      await expect(createDependencyGraph({ root: fixture.root })).rejects.toThrow(
+        'Expected dependency-cruiser to return its result as an object.'
+      )
+    } finally {
+      vi.doUnmock('dependency-cruiser')
+    }
   })
 })

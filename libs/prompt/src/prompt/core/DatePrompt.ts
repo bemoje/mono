@@ -6,7 +6,6 @@ import type { LocalesWeeks } from '@mono/types'
 import type { Options as PromptsOptions } from 'prompts'
 import type { TOnRender } from './types'
 import type { TValidate } from './types'
-import prompts from 'prompts'
 
 /**
  * Interactive date user prompts in the terminal.
@@ -67,7 +66,6 @@ export class DatePrompt<T extends Date = Date> extends AbstractUserPrompt<IDateP
    * Prompt user and receive user input. The returned value will be added to the response object
    */
   override async run(options?: PromptsOptions): Promise<T> {
-    const rval = await prompts(this.data, options)
-    return new Date(rval.value) as T
+    return new Date((await this.ask(options)) as Date) as T
   }
 }

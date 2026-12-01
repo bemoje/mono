@@ -3,6 +3,7 @@ import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createDependencyGraph } from './createDependencyGraph'
 import { createFixtureRepo } from '../internal/createFixtureRepo'
+import { createTestGraph } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getExternalDependencyVersions } from './getExternalDependencyVersions'
@@ -28,6 +29,11 @@ describe(getExternalDependencyVersions.name, () => {
   it('should include the @types package of a package that has no types of its own', () => {
     const versions = getExternalDependencyVersions([graph.modules.get('libs/b/src/bee.ts')!], fixture.root)
     expect(versions).toEqual({ '@types/ext-two': '^2.1.0', 'ext-two': '^2.0.0' })
+  })
+
+  it('should map a package that is not installed to an empty string', () => {
+    const { modules } = createTestGraph([], { 'libs/a/src/ghost.ts': ['ghost'] })
+    expect(getExternalDependencyVersions([...modules.values()], fixture.root)).toEqual({ ghost: '' })
   })
 
   it('should return an empty object if nothing external is imported', () => {

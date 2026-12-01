@@ -66,6 +66,22 @@ describe(getImportsRecursively.name, () => {
     )
   })
 
+  it('should throw if an entry point is a file that the dependency graph leaves out', async () => {
+    await expect(getImportsRecursively(['libs/a/src/thing.examples.ts'], { root: fixture.root })).rejects.toThrow(
+      'Entry point is not in the dependency graph: libs/a/src/thing.examples.ts'
+    )
+  })
+
+  it('should default to the repo that contains the current working directory', async () => {
+    // A file of this repo that imports nothing.
+    const result = await getImportsRecursively(['libs/monorepo/src/util/SemanticExtnamePrefix.ts'])
+    expect(result).toEqual({
+      filepaths: ['libs/monorepo/src/util/SemanticExtnamePrefix.ts'],
+      local: { external: {}, builtin: [], internal: [] },
+      recursive: { external: {}, builtin: [], internal: [] },
+    })
+  })
+
   it('should throw if the entry points are in different workspaces', async () => {
     await expect(
       getImportsRecursively(['libs/a/src/index.ts', 'libs/b/src/index.ts'], { root: fixture.root })

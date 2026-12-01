@@ -14,16 +14,18 @@ import { regStartsWith } from './regStartsWith'
  *
  * @param input - The current user input string.
  * @param choices - The available choices to filter.
+ *
+ * @remarks
+ * The input is split into keywords by spaces, and letter casing is ignored. A first keyword that starts with '!'
+ * is not searched for but holds flags: 'C' makes the search case sensitive, and 'R' takes the keywords as regular
+ * expressions. '!CR' does both.
  */
 export async function suggestDefault(this: PromptObject, input: string, choices: IChoice<string>[]) {
   const opts: SuggestOptions = { caseInsensitive: true, regexMode: false }
   const keywords = input.split(' ')
   if (keywords[0].startsWith('!')) {
-    if (keywords[0].includes('I')) {
-      opts.caseInsensitive = true
-    } else if (keywords[0].includes('R')) {
-      opts.regexMode = true
-    }
+    opts.caseInsensitive = !keywords[0].includes('C')
+    opts.regexMode = keywords[0].includes('R')
     keywords.shift()
   }
   const data = initChoices<ChoiceMeta>(this, choices)
@@ -59,12 +61,17 @@ function getResult(
   color: StyleFunction,
   regex: (opts: SuggestOptions, kw: string) => RegExp
 ) {
-  const s = data.filter((choice) =>
-    keywords.every((kw) => choice.meta.words.some((word) => regex(opts, kw).test(word)))
-  )
+  const regexes = keywords.map((kw) => regex(opts, kw))
+  const s = data.filter((choice) => regexes.every((re) => choice.meta.words.some((word) => re.test(word))))
   s.forEach((choice) => {
     if (!result.includes(choice)) {
-      choice.title.replace(regex(opts, keywords.join('|')), (match) => color(match))
+      // In every word of the title, what the first keyword that matches the word matches of it gets the color.
+      choice.title = choice.meta.words
+        .map((word) => {
+          const re = regexes.find((re) => re.test(word))
+          return re ? word.replace(re, (match) => color(match)) : word
+        })
+        .join(' ')
       result.push(choice)
     }
   })

@@ -4,7 +4,6 @@ import type { IMultiselectPrompt } from './types'
 import type { Options as PromptsOptions } from 'prompts'
 import type { TFormat } from './types'
 import type { TOnRender } from './types'
-import prompts from 'prompts'
 
 /**
  * Interactive multiselect user prompts in the terminal.
@@ -104,9 +103,9 @@ export class MultiselectPrompt extends AbstractUserPrompt<IMultiselectPrompt<num
     if (!choices) {
       throw new Error('Choices are required')
     }
-    const rval = await prompts(this.data, options)
-    const indices = rval.value
-    const titles = indices.map((index: number) => choices[index].title)
-    return titles
+    // A choice is found by its value: that is its index only if it was given no value of its own. There are no
+    // values when the prompt is cancelled, and nothing is returned then, as from the other prompts.
+    const values = (await this.ask(options)) as number[] | undefined
+    return values?.map((value) => choices.find((choice) => choice.value === value)?.title) as string[]
   }
 }

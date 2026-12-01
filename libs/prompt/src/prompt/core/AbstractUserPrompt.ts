@@ -1,10 +1,11 @@
 import type { ICommonPromptFields } from './types'
 import type { PromptType } from 'prompts'
 import type { Options as PromptsOptions } from 'prompts'
+import { Stream } from 'stream'
 import type { TOnState } from './types'
 import type { TStdin } from './types'
 import type { TStdout } from './types'
-import { cloneDeep } from 'es-toolkit/object'
+import { cloneDeepWith } from 'es-toolkit/object'
 import prompts from 'prompts'
 import { setNonEnumerable } from '@mono/object'
 
@@ -27,8 +28,8 @@ export abstract class AbstractUserPrompt<Data extends ICommonPromptFields, RVal>
   }
 
   /**
-   * An identifier for the prompt which is only useful when chaining prompts.
-   * If provided, the response will be { [name]: value } instead of just the value.
+   * The name that the answer is passed on under: in the answers that the listeners given to `run` get, and in the
+   * `values` that `format` gets. Defaults to 'value'. What `run` returns does not depend on it.
    */
   name(name: string) {
     this.data.name = name
@@ -84,15 +85,23 @@ export abstract class AbstractUserPrompt<Data extends ICommonPromptFields, RVal>
   clone() {
     const ctor = Object.getPrototypeOf(this).constructor
     const clone = new ctor(this.data.message)
-    clone.setData(cloneDeep(this.data))
+    // The streams are not copied: a copy of a stream reads and writes nothing. The clone uses the same ones.
+    clone.setData(cloneDeepWith(this.data, (value) => (value instanceof Stream ? value : undefined)))
     return clone
   }
 
   /**
-   * Prompt user and receive user input. The returned value will be added to the response object
+   * Prompt user and receive user input. Returns the answer.
    */
   async run(options?: PromptsOptions): Promise<RVal> {
-    const rval = await prompts(this.data, options)
-    return rval.value as RVal
+    return (await this.ask(options)) as RVal
+  }
+
+  /**
+   * Prompts the user and returns the answer as `prompts` gives it, whatever the name of the prompt is.
+   */
+  protected async ask(options?: PromptsOptions): Promise<unknown> {
+    const answers = await prompts(this.data, options)
+    return answers[this.data.name]
   }
 }

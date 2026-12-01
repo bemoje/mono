@@ -1,44 +1,25 @@
-import { createCompilerHost } from 'typescript'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'fs-extra/esm'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { it } from 'vitest'
-import { resolveModuleName } from 'typescript'
-import { vi } from 'vitest'
+import { resolveModuleImportPath } from './resolveModuleImportPath'
+import upath from 'upath'
 
-vi.mock('upath', () => ({
-  default: {
-    joinSafe: vi.fn((...args: string[]) => args.join('/')),
-    normalizeSafe: vi.fn((p: string) => p),
-    relative: vi.fn((from: string, to: string) => to.replace(`${from}/`, '')),
-  },
-}))
-vi.mock('fs-extra', () => ({
-  default: {
-    existsSync: vi.fn(() => true),
-    readJsonSync: vi.fn(() => ({ workspaces: ['libs/*'] })),
-  },
-}))
-vi.mock('fs-extra/esm', () => ({ default: { readJsonSync: vi.fn() } }))
-vi.mock('onetime', () => ({
-  default: (fn: () => unknown) => fn,
-}))
-vi.mock('typescript', () => ({ resolveModuleName: vi.fn(), createCompilerHost: vi.fn() }))
+describe(resolveModuleImportPath.name, () => {
+  // This file itself: the imports below are resolved as if they were written in it.
+  const filepath = upath.join(getRepoRootDirpath(), 'libs/monorepo/src/util/resolveModuleImportPath.test.ts')
 
-const mockFs = vi.mocked(fs)
-const mockResolveModuleName = vi.mocked(resolveModuleName)
-const mockCreateCompilerHost = vi.mocked(createCompilerHost)
+  it('should resolve a relative import to a path relative to the repo root', () => {
+    expect(resolveModuleImportPath(filepath, './isTestFile')?.resolvedFileName).toBe(
+      'libs/monorepo/src/util/isTestFile.ts'
+    )
+  })
 
-describe('resolveModuleImportPath', () => {
-  it('should return undefined when module is not resolved', async () => {
-    vi.resetModules()
-    mockFs.readJsonSync.mockReturnValue({ compilerOptions: { paths: {} } })
-    mockCreateCompilerHost.mockReturnValue({} as any)
-    mockResolveModuleName.mockReturnValue({ resolvedModule: undefined } as any)
+  it('should resolve the package name of a workspace by the paths of tsconfig.paths.json', () => {
+    expect(resolveModuleImportPath(filepath, '@mono/path')?.resolvedFileName).toBe('libs/path/src/index.ts')
+  })
 
-    const { resolveModuleImportPath } = await import('./resolveModuleImportPath')
-    const result = resolveModuleImportPath('/root/libs/foo/src/bar.ts', 'nonexistent')
-
-    expect(result).toBeUndefined()
+  it('should return undefined when the module is not resolved', () => {
+    expect(resolveModuleImportPath(filepath, './does-not-exist')).toBeUndefined()
   })
 })

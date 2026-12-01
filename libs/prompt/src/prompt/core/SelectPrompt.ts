@@ -4,7 +4,6 @@ import type { ISelectPrompt } from './types'
 import type { Options as PromptsOptions } from 'prompts'
 import type { TFormat } from './types'
 import type { TOnRender } from './types'
-import prompts from 'prompts'
 
 /**
  * Interactive select user prompts in the terminal.
@@ -71,8 +70,9 @@ export class SelectPrompt extends AbstractUserPrompt<ISelectPrompt<number>, stri
     if (!this.data.choices) {
       throw new Error('Choices are required')
     }
-    const rval = await prompts(this.data, options)
-    const index = rval.value as number
-    return this.data.choices[index].title
+    // A choice is found by its value: that is its index only if it was given no value of its own. No choice is
+    // found when the prompt is cancelled, and nothing is returned then, as from the other prompts.
+    const value = await this.ask(options)
+    return this.data.choices.find((choice) => choice.value === value)?.title as string
   }
 }

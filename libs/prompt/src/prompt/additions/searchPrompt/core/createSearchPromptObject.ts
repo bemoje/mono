@@ -21,6 +21,9 @@ export function createSearchPromptObject(
   data: string[],
   options: ISearchPromptOptions
 ): PromptObject {
+  // The two functions are kept out of the prompt object: `prompts` calls every function that it finds on one and
+  // does not know, to get a value from it.
+  const { preRender, render: customRender, ...promptOptions } = options
   const searchStopSequence = options.searchStopSequence ?? ' -- '
   const keywordDelimiter = options.separator ?? ' '
   const searchOrUnion = options.searchOrUnion ?? '|'
@@ -29,7 +32,7 @@ export function createSearchPromptObject(
   const choices = data.map((value) => {
     const choice: Choice = { title: value, value: value }
     const parsed: string[] = strSplitBy(value, keywordDelimiter)
-    const preRendered: string[] = options.preRender ? options.preRender(parsed) : parsed.slice()
+    const preRendered: string[] = preRender ? preRender(parsed) : parsed.slice()
     meta.set(choice, { parsed, preRendered })
     return choice
   })
@@ -53,14 +56,17 @@ export function createSearchPromptObject(
     result: [],
   }
 
-  const render = options.render || createRenderer(keywordDelimiter, filtering)
+  // A given function gets what its type says: the words as pre-rendered, and the keywords.
+  const render = customRender
+    ? (_parsed: string[], preRendered: string[], keywords: string[]) => customRender(preRendered, keywords)
+    : createRenderer(keywordDelimiter, filtering)
 
   interface PromptObjectWithClearFirst extends PromptObject {
     clearFirst: boolean
   }
 
   const prompt: PromptObjectWithClearFirst = {
-    ...options,
+    ...promptOptions,
     type: 'autocomplete',
     name: name,
     message: '0',
@@ -91,6 +97,9 @@ export function createSearchPromptObject(
         allKeywords.push(...lastResult.keywords)
       }
 
+      // The parts were searched for one by one. What is recorded is the search as a whole.
+      lastResult.originalInput = input
+      lastResult.input = afterStop ? beforeStop.trim() : beforeStop
       lastResult.keywords = allKeywords
       lastResult.result = Array.from(result)
 
@@ -179,8 +188,9 @@ async function search(
   const indexOfStopSequence = input.indexOf(searchStopSequence)
   latestData.originalInput = input
   latestData.input = indexOfStopSequence === -1 ? input : input.substring(0, indexOfStopSequence).trim()
-  latestData.inputAfterStop =
-    indexOfStopSequence === -1 ? '' : (input.split(searchStopSequence).pop()?.trim() ?? '')
+  // `split` returns at least one string, so there always is a last one.
+  const splitByStop = input.split(searchStopSequence)
+  latestData.inputAfterStop = indexOfStopSequence === -1 ? '' : splitByStop[splitByStop.length - 1].trim()
   latestData.keywords = strSplitBy(latestData.input, keywordDelimiter)
   latestData.result = []
   let temp: Choice[] = []

@@ -6,7 +6,17 @@ import type { ISearchPromptResult } from '../additions/searchPrompt/core/ISearch
 import type { Options as PromptsOptions } from 'prompts'
 import type { TFormat } from './types'
 import type { TStyle } from './types'
+import { cloneDeep } from 'es-toolkit/object'
 import { searchPrompt } from '../additions/searchPrompt/searchPrompt'
+
+// The choices and the options that only a search prompt has. They are properties of the data that are not
+// enumerable, which keeps them out of what `getData` returns.
+const SEARCH_OPTIONS = ['choices', 'searchStopSequence', 'filtering', 'preRender', 'render'] as const
+
+function setSearchOption(data: object, key: (typeof SEARCH_OPTIONS)[number], value: unknown) {
+  // Writable and configurable, so that it can be set again.
+  Object.defineProperty(data, key, { value, writable: true, configurable: true })
+}
 
 /**
  * Interactive autocomplete user prompts in the terminal.
@@ -27,7 +37,7 @@ export class SearchPrompt<T extends string = string> extends AbstractUserPrompt<
    * An array of options/choices for the user to select.
    */
   choices(data: string[]) {
-    Object.defineProperty(this.data, 'choices', { value: ['>>'].concat(data) })
+    setSearchOption(this.data, 'choices', ['>>'].concat(data))
     return this
   }
 
@@ -65,10 +75,10 @@ export class SearchPrompt<T extends string = string> extends AbstractUserPrompt<
   }
 
   /**
-   * When this string is encountered, the input coming after will not be considered for searching. Defaults to ':'
+   * When this string is encountered, the input coming after will not be considered for searching. Defaults to ' -- '
    */
   searchStopSequence(stop: string) {
-    Object.defineProperty(this.data, 'searchStopSequence', { value: stop })
+    setSearchOption(this.data, 'searchStopSequence', stop)
     return this
   }
 
@@ -76,7 +86,7 @@ export class SearchPrompt<T extends string = string> extends AbstractUserPrompt<
    * Filtering options.
    */
   filtering(filtering: ISearchPromptFilteringOptions) {
-    Object.defineProperty(this.data, 'filtering', { value: filtering })
+    setSearchOption(this.data, 'filtering', filtering)
     return this
   }
 
@@ -87,18 +97,18 @@ export class SearchPrompt<T extends string = string> extends AbstractUserPrompt<
    * @param original - The original (or pre-rendered) string.
    */
   preRender(preRender: (original: string[]) => string[]) {
-    Object.defineProperty(this.data, 'preRender', { value: preRender })
+    setSearchOption(this.data, 'preRender', preRender)
     return this
   }
 
   /**
-   * A function to render the search results.
+   * A function to render the search results. It replaces the highlighting of the keywords.
    *
-   * @param original - The original (or pre-rendered) string.
-   * @param keywords - The keywords that matched the original string.
+   * @param original - The words of the string, as pre-rendered if `preRender` is given.
+   * @param keywords - The keywords that are searched for.
    */
   render(render: (original: string[], keywords: string[]) => string) {
-    Object.defineProperty(this.data, 'render', { value: render })
+    setSearchOption(this.data, 'render', render)
     return this
   }
 
@@ -116,6 +126,19 @@ export class SearchPrompt<T extends string = string> extends AbstractUserPrompt<
   style(style: TStyle = 'default') {
     this.data.style = style
     return this
+  }
+
+  /**
+   * Create a copy of the this object, with the same choices and search options.
+   */
+  override clone() {
+    const clone = super.clone()
+    for (const key of SEARCH_OPTIONS) {
+      if (key in this.data) {
+        setSearchOption(clone.data, key, cloneDeep(Reflect.get(this.data, key)))
+      }
+    }
+    return clone
   }
 
   override async run(options?: PromptsOptions) {

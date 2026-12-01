@@ -1,5 +1,3 @@
-import type { TStringOfLength } from './TStringOfLength'
-
 export type LocaleMonthNames<T extends string> = [
   Jan: T,
   Feb: T,
@@ -17,10 +15,11 @@ export type LocaleMonthNames<T extends string> = [
 
 export type LocaleWeekDayNames<T extends string> = [Sun: T, Mon: T, Tue: T, Wed: T, Thu: T, Fri: T, Sat: T]
 
+// The short names are plain strings: a type cannot say that any string has three letters, only that a literal has.
 export type LocaleMonthFullNames = LocaleMonthNames<string>
-export type LocaleMonthShortNames = LocaleMonthNames<TStringOfLength<string, 3>>
+export type LocaleMonthShortNames = LocaleMonthNames<string>
 export type LocaleWeekDayFullNames = LocaleWeekDayNames<string>
-export type LocaleWeekDayShortNames = LocaleWeekDayNames<TStringOfLength<string, 3>>
+export type LocaleWeekDayShortNames = LocaleWeekDayNames<string>
 
 export interface LocalesMonths {
   months: LocaleMonthFullNames

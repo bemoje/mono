@@ -74,23 +74,16 @@ const pw = await prompt.password('Enter password:').run()
 ```ts
 import { prompt } from '@bemoje/prompt'
 
-// Single select from a list
-const color = await prompt
-  .select('Pick a color:')
-  .choices([
-    { title: 'Red', value: 'red' },
-    { title: 'Blue', value: 'blue' },
-    { title: 'Green', value: 'green' },
-  ])
-  .run()
+// Single select from a list: returns the title of the selected choice, e.g. 'Blue'
+const color = await prompt.select('Pick a color:').choices(['Red', 'Blue', 'Green']).run()
 
-// Multiple select
+// Multiple select: returns the titles of the selected choices, e.g. ['Red', 'Green']
 const colors = await prompt
   .multiselect('Pick colors:')
   .choices([
-    { title: 'Red', value: 'red' },
-    { title: 'Blue', value: 'blue' },
-    { title: 'Green', value: 'green' },
+    { title: 'Red', description: 'Like a rose' },
+    { title: 'Blue', selected: true },
+    { title: 'Green', disabled: true },
   ])
   .run()
 ```
