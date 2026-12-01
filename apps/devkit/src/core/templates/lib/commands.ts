@@ -2,28 +2,52 @@ import { StringTemplateStrategy } from '@mono/template'
 import { Template } from '@mono/template'
 import { Type } from '@sinclair/typebox'
 
-const addDependency = new Template({
-  strategy: new StringTemplateStrategy(),
-  optionsSchema: Type.Object({ dependency: Type.String() }),
-  template: 'yarn add {{dependency}}',
-})
+/** The content of each command template: the command line, with `{{variables}}` for what differs per run. */
+export type CommandTemplateContents = {
+  addDependency: string
+  addDevDependency: string
+  removeDependency: string
+  openFileInIDE: string
+}
 
-const addDevDependency = new Template({
-  strategy: new StringTemplateStrategy(),
-  optionsSchema: Type.Object({ dependency: Type.String() }),
-  template: 'yarn add {{dependency}} -D',
-})
+// What devkit.config.json starts out with
+const BUILT_IN: CommandTemplateContents = {
+  addDependency: 'yarn add {{dependency}}',
+  addDevDependency: 'yarn add {{dependency}} -D',
+  removeDependency: 'yarn workspace {{workspace}} remove {{dependency}}',
+  openFileInIDE: 'code {{filepath}}',
+}
 
-const removeDependency = new Template({
-  strategy: new StringTemplateStrategy(),
-  optionsSchema: Type.Object({ workspace: Type.String(), dependency: Type.String() }),
-  template: 'yarn workspace {{workspace}} remove {{dependency}}',
-})
+/**
+ * The templates of the commands that devkit runs. With no content they are the built-in ones, which is what the config
+ * file (devkit.config.json) starts out with. Given the content of the config file, they are what was changed there.
+ *
+ * @throws {Error} If a content leaves out a variable of its template.
+ */
+export function createCommandTemplates(contents: Partial<CommandTemplateContents> = {}) {
+  const { addDependency, addDevDependency, removeDependency, openFileInIDE } = { ...BUILT_IN, ...contents }
+  return {
+    addDependency: new Template({
+      strategy: new StringTemplateStrategy(),
+      optionsSchema: Type.Object({ dependency: Type.String() }),
+      template: addDependency,
+    }),
+    addDevDependency: new Template({
+      strategy: new StringTemplateStrategy(),
+      optionsSchema: Type.Object({ dependency: Type.String() }),
+      template: addDevDependency,
+    }),
+    removeDependency: new Template({
+      strategy: new StringTemplateStrategy(),
+      optionsSchema: Type.Object({ workspace: Type.String(), dependency: Type.String() }),
+      template: removeDependency,
+    }),
+    openFileInIDE: new Template({
+      strategy: new StringTemplateStrategy(),
+      optionsSchema: Type.Object({ filepath: Type.String() }),
+      template: openFileInIDE,
+    }),
+  }
+}
 
-const openFileInIDE = new Template({
-  strategy: new StringTemplateStrategy(),
-  optionsSchema: Type.Object({ filepath: Type.String() }),
-  template: 'code {{filepath}}',
-})
-
-export const commands = { addDependency, addDevDependency, removeDependency, openFileInIDE }
+export const commands = createCommandTemplates()

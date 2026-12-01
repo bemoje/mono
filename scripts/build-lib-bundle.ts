@@ -7,15 +7,6 @@ import { getPublishedVersion } from './getPublishedVersion'
 import { getRepoRootDirpath } from '@mono/monorepo'
 import upath from 'upath'
 
-// const repoRootDirpath = (() => {
-//   const parts = upath.normalizeSafe(import.meta.dirname).split('/')
-//   const i = parts.lastIndexOf('mono')
-//   if (i === -1) {
-//     throw new Error('Could not find repo root directory')
-//   }
-//   return parts.slice(0, i + 1).join('/')
-// })()
-
 const rootDirpath = getRepoRootDirpath()
 const wsDirpath = upath.normalizeSafe(process.cwd())
 const distDir = upath.joinSafe(wsDirpath, 'dist')

@@ -3,7 +3,7 @@ import { Template } from '@mono/template'
 import { TextFileTemplateStrategy } from '@mono/template'
 import { Type } from '@sinclair/typebox'
 import fs from 'fs-extra'
-import { repoRootPackageJsonPath } from '../../constants/paths'
+import { getRootPackageJsonPath } from '@mono/monorepo'
 import { tsconfigBaseJsonBasename } from '../../constants/paths'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -11,9 +11,9 @@ let _repoRootPkg: any
 function getRepoRootPkg() {
   if (!_repoRootPkg) {
     try {
-      _repoRootPkg = fs.readJsonSync(repoRootPackageJsonPath)
+      _repoRootPkg = fs.readJsonSync(getRootPackageJsonPath())
     } catch {
-      // Gracefully handle missing package.json (e.g. running via npx outside repo)
+      // Outside a repo there is no root package.json (`npx @bemoje/devkit --help`)
       _repoRootPkg = {}
     }
   }

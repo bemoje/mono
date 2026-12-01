@@ -1,8 +1,10 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getRootPackageJson } from './getRootPackageJson'
 import { getRootPackageJsonPath } from './getRootPackageJsonPath'
 import { it } from 'vitest'
+import upath from 'upath'
 
 describe(getRootPackageJsonPath.name, () => {
   it('should return a path ending with package.json', () => {
@@ -10,9 +12,8 @@ describe(getRootPackageJsonPath.name, () => {
     expect(result).toMatch(/package\.json$/)
   })
 
-  it('should return a path containing the repo root', () => {
-    const result = getRootPackageJsonPath()
-    expect(result).toContain('mono')
+  it('should return the package.json of the repo root', () => {
+    expect(getRootPackageJsonPath()).toBe(upath.join(getRepoRootDirpath(), 'package.json'))
   })
 
   it('should return a normalized path with forward slashes', () => {

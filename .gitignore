@@ -20,6 +20,7 @@ temp/
 tsconfig.tsbuildinfo
 .eslintcache
 .notes/
+apps/playground/src/
 
 .next/
 tsconfig.tsbuildinfo

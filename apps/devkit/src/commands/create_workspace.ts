@@ -1,10 +1,11 @@
 import type { Logger } from '@mono/node'
 import { cliExec } from '../lib/cliExec'
-import { configFile } from '../core/config/config'
 import { createFileTemplates } from '../core/templates/lib/files'
 import fs from 'fs-extra'
-import { repoRootPackageJsonPath } from '../core/constants/paths'
-import { tsconfigBasePathsJsonPath } from '../core/constants/paths'
+import { getConfigFile } from '../core/config/config'
+import { getRepoRootDirpath } from '@mono/monorepo'
+import { getRootPackageJsonPath } from '@mono/monorepo'
+import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
 import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
@@ -28,8 +29,8 @@ export async function createLibsWorkspaceAction(
   ctx.logger.info(`Creating workspace: ${workspaceName}`)
 
   // lib dirpaths
-  const CWD = upath.normalize(process.cwd())
-  const rootPath = upath.join(CWD, 'libs', workspaceName)
+  const repoRootPath = getRepoRootDirpath()
+  const rootPath = upath.join(repoRootPath, 'libs', workspaceName)
   const srcPath = upath.join(rootPath, 'src')
 
   // lib filepaths
@@ -40,11 +41,12 @@ export async function createLibsWorkspaceAction(
   const indexTsPath = upath.join(srcPath, 'index.ts')
 
   // get scoped library name
-  const repoRootPackageJson = fs.readJsonSync(repoRootPackageJsonPath)
+  const repoRootPackageJson = fs.readJsonSync(getRootPackageJsonPath())
   const repoScope = repoRootPackageJson.name
   const scopedLibraryName = `@${repoScope}/${workspaceName}`
 
   // Add path to tsconfig.json
+  const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
   const tsconfigBasePathsJson = fs.readJsonSync(tsconfigBasePathsJsonPath)
   tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [`./libs/${workspaceName}/src/index.ts`]
   fs.outputJsonSync(tsconfigBasePathsJsonPath, tsconfigBasePathsJson, { spaces: 2 })
@@ -53,7 +55,7 @@ export async function createLibsWorkspaceAction(
   fs.mkdirSync(srcPath, { recursive: true })
 
   // The templates as the config file (devkit.config.json) has them: what is changed there is what gets written
-  const files = createFileTemplates(configFile.load().templates.files)
+  const files = createFileTemplates(getConfigFile().load().templates.files)
 
   // Create tsup.config.mjs
   fs.outputFileSync(
@@ -90,5 +92,5 @@ export async function createLibsWorkspaceAction(
   )
 
   await cliExec(`yarn install`, { ...options, cwd: rootPath })
-  await cliExec(`yarn install`, { ...options, cwd: CWD })
+  await cliExec(`yarn install`, { ...options, cwd: repoRootPath })
 }

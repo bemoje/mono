@@ -1,15 +1,14 @@
-import { getRepoRootDirpath } from '../../lib/getRepoRootDirpath'
+import { getRepoRootDirpath } from '@mono/monorepo'
 import upath from 'upath'
 
-// repo dirpaths
-export const repoRootPath = getRepoRootDirpath()
+// A path in the repo root is asked for when a command needs it, not when devkit starts: outside a repo there is no
+// root, and `--help` works there all the same.
 
-// repo basenames
-const repoRootPackageJsonBasename = 'package.json'
 export const tsconfigBaseJsonBasename = 'tsconfig.json'
-const tsconfigBasePathsJsonBasename = 'tsconfig.paths.json'
 
-// repo filepaths
-export const repoRootPackageJsonPath = upath.join(repoRootPath, repoRootPackageJsonBasename)
-// const tsconfigBaseJsonPath = upath.join(repoRootPath, tsconfigBaseJsonBasename)
-export const tsconfigBasePathsJsonPath = upath.join(repoRootPath, tsconfigBasePathsJsonBasename)
+/**
+ * The path of the tsconfig.paths.json file in the repo root.
+ */
+export function getTsconfigBasePathsJsonPath(): string {
+  return upath.join(getRepoRootDirpath(), 'tsconfig.paths.json')
+}

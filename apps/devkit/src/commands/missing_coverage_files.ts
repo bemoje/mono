@@ -1,6 +1,6 @@
 import type { Logger } from '@mono/node'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '../lib/getRepoRootDirpath'
+import { getRepoRootDirpath } from '@mono/monorepo'
 import upath from 'upath'
 
 export async function missingCoverageFilesAction(opts: { check?: boolean }, { logger: log }: { logger: Logger }) {

@@ -1,1 +1,1 @@
-{ "extends": "../../tsconfig.json", "compilerOptions": { "allowJs": true } }
+{ "extends": "../../tsconfig.json", "compilerOptions": { "allowJs": true } , "exclude":["!apps/playground"], "include": ["src/**/*.ts"] }

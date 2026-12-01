@@ -14,22 +14,22 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 - [**findWorkspace**](./src/workspace/findWorkspace.ts): Finds a workspace by its package name, its directory name or its path relative to the repo root.
 - [**findWorkspacePackageName**](./src/methods/findWorkspacePackageName.ts): Finds the full package name for a workspace given a partial name.
 - [**getAllImports**](./src/imports/getAllImports.ts): Parses the import statements of every source file in the given workspaces.
-- [**getAllWorkspacePackageJsonPaths**](./src/methods/getAllWorkspacePackageJsonPaths.ts): Gets all workspace package.json file paths.
+- [**getAllWorkspacePackageJsonPaths**](./src/methods/getAllWorkspacePackageJsonPaths.ts): Gets all workspace package.json file paths, relative to the repo root.
 - [**getAllWorkspacePackageJsons**](./src/methods/getAllWorkspacePackageJsons.ts): Gets all workspace package.json contents.
 - [**getAllWorkspacePackageNames**](./src/methods/getAllWorkspacePackageNames.ts): Gets all workspace package names.
-- [**getAllWorkspacePaths**](./src/methods/getAllWorkspacePaths.ts): Returns an array of all workspace directory paths.
+- [**getAllWorkspacePaths**](./src/methods/getAllWorkspacePaths.ts): Returns an array of all workspace directory paths, relative to the repo root.
 - [**getDependencyName**](./src/deps/getDependencyName.ts): Returns the package name part of a module specifier.
 - [**getExternalDependencyVersions**](./src/deps/getExternalDependencyVersions.ts): Maps every package the given modules import to a caret range of its installed version, ready to be put in the 'dependencies' of a package.json. Sorted by package name. If a package ships no types of its own and its `
 - [**getFileImports**](./src/imports/getFileImports.ts): Reads a TypeScript file and parses its import statements.
 - [**getImportsRecursively**](./src/deps/getImportsRecursively.ts): Follows the imports of the given entry points through the repo and lists what is depended on along the way.
 - [**getReachableModules**](./src/deps/getReachableModules.ts): Returns the given modules and every module they import, directly or through other modules, in the order they are discovered. Each module is returned once.
-- [**getRepoRootDirpath**](./src/util/getRepoRootDirpath.ts): Get the root directory path of the monorepo by finding the package.json with workspaces configuration.
+- [**getRepoRootDirpath**](./src/util/getRepoRootDirpath.ts): Get the root directory path of the monorepo: the closest directory, from the given one and up, whose package.json has 'workspaces' patterns. Git is not asked. The package.json is what makes a directory the root, also where there is no checkout (an unpacked archive, a container image) and where the monorepo is a folder of a larger checkout.
 - [**getRootPackageJson**](./src/methods/getRootPackageJson.ts): Reads the repository's root package.json file.
 - [**getRootPackageJsonPath**](./src/methods/getRootPackageJsonPath.ts): Gets the absolute path to the repository's package.json file.
 - [**getTsconfigPaths**](./src/util/getTsconfigPaths.ts): Reads the 'compilerOptions.paths' of the tsconfig.paths.json file in the repo root. Returns an empty object if the file does not exist.
 - [**getWorkspaceDependencies**](./src/deps/getWorkspaceDependencies.ts): Lists what the source files of a workspace depend on: node built-ins, packages and other workspaces. Test files are not counted.
 - [**getWorkspaceDependencyProblems**](./src/deps/getWorkspaceDependencyProblems.ts): Compares what the files of a workspace import with what its package.json lists, and returns what does not add up. Returns undefined if there are no problems. A dependency is not reported as missing if the root package.json lists it, or if it is one of the 'paths' in the tsconfig.paths.json of the repo root.
-- [**getWorkspaceDirpaths**](./src/util/getWorkspaceDirpaths.ts): Get all workspace directory paths by reading the workspace patterns from the root package.json.
+- [**getWorkspaceDirpaths**](./src/util/getWorkspaceDirpaths.ts): Get all workspace directory paths by reading the workspace patterns from the root package.json. The paths are relative to the repo root.
 - [**getWorkspaceFiles**](./src/workspace/getWorkspaceFiles.ts): Lists the absolute paths of all TypeScript files in the 'src' directory of a workspace, sorted. This includes test files and other files with a semantic extname prefix. Filter with `isSourceFile` or `isTestFile`, or use `getWorkspaceSourceFiles` or `getWorkspaceTestFiles`.
 - [**getWorkspaceModules**](./src/deps/getWorkspaceModules.ts): Returns the modules of the dependency graph that belong to the given workspace.
 - [**getWorkspaceSelfImports**](./src/imports/getWorkspaceSelfImports.ts): Finds the imports in a workspace's files that import the workspace itself by its package name. Such imports should be relative instead. The suggested replacement points at the source file named after the first imported name, if there is one. Otherwise it points at the workspace's src/index file.

@@ -43,6 +43,20 @@ describe(getWorkspaces.name, () => {
     expect(getWorkspaces().some((ws) => ws.name === '@mono/monorepo')).toBe(true)
   })
 
+  it('should read the patterns of the object form of workspaces', () => {
+    const other = createFixtureRepo()
+    try {
+      const packageJsonPath = upath.join(other.root, 'package.json')
+      fs.outputJsonSync(packageJsonPath, {
+        ...fs.readJsonSync(packageJsonPath),
+        workspaces: { packages: ['libs/*'] },
+      })
+      expect(getWorkspaces(other.root).map((ws) => ws.relativePath)).toEqual(['libs/a', 'libs/b'])
+    } finally {
+      other.cleanup()
+    }
+  })
+
   it('should throw if the root package.json has no workspaces', () => {
     expect(() => getWorkspaces(upath.join(fixture.root, 'libs/a'))).toThrow("missing 'workspaces' field")
   })

@@ -1,24 +1,25 @@
 import type { Logger } from '@mono/node'
-import { configFile } from '../core/config/config'
+import { createCommandTemplates } from '../core/templates/lib/commands'
 import { execSync } from 'child_process'
-import { templates } from '../core/templates/templates'
+import { getConfigFile } from '../core/config/config'
 import upath from 'upath'
 
 export function configAction(opts: object, { logger }: { logger: Logger }) {
-  execSync(
-    templates.commands.openFileInIDE.renderString({
-      filepath: configFile.filepath, //
-    })
-  )
+  const configFile = getConfigFile()
+
+  // Loading writes the file with every setting in it, so there is a file to open also the first time. The command
+  // that opens it is the one the file itself has.
+  const commands = createCommandTemplates(configFile.load().templates.commands)
+  execSync(commands.openFileInIDE.renderString({ filepath: configFile.filepath }))
   logger.log('Opened config file in IDE')
 }
 
 export function configFilepathHook({ logger }: { logger: Logger }) {
-  logger.log('config file:', configFile.filepath)
+  logger.log('config file:', getConfigFile().filepath)
   process.exitCode = 0
 }
 
 export function configDirpathHook({ logger }: { logger: Logger }) {
-  logger.log('config dir:', upath.dirname(configFile.filepath))
+  logger.log('config dir:', upath.dirname(getConfigFile().filepath))
   process.exitCode = 0
 }

@@ -14,9 +14,6 @@ vi.mock('upath', () => ({
 }))
 vi.mock('fs-extra', () => ({ default: { existsSync: vi.fn(), readJsonSync: vi.fn() } }))
 vi.mock('glob', () => ({ globSync: vi.fn() }))
-vi.mock('onetime', () => ({
-  default: (fn: () => unknown) => fn,
-}))
 const mockFs = vi.mocked(fs)
 const mockPath = vi.mocked(path)
 const mockGlobSync = vi.mocked(globSync)
@@ -48,5 +45,20 @@ describe('getWorkspaceDirpaths', () => {
     const { getWorkspaceDirpaths } = await import('./getWorkspaceDirpaths')
 
     expect(() => getWorkspaceDirpaths()).toThrow('No workspaces found in package.json')
+  })
+
+  it('should match the patterns from the repo root, also in the object form of workspaces', async () => {
+    vi.resetModules()
+    mockGlobSync.mockReset()
+
+    mockFs.existsSync.mockReturnValue(true)
+    mockFs.readJsonSync.mockReset().mockReturnValue({ workspaces: { packages: ['packages/*', '.'] } })
+    mockGlobSync.mockReturnValueOnce(['packages/x'] as any)
+
+    const { getWorkspaceDirpaths } = await import('./getWorkspaceDirpaths')
+
+    expect(getWorkspaceDirpaths()).toEqual(['packages/x'])
+    expect(mockGlobSync).toHaveBeenCalledTimes(1)
+    expect(mockGlobSync).toHaveBeenCalledWith('packages/*', { cwd: process.cwd() })
   })
 })

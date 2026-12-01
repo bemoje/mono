@@ -1,7 +1,8 @@
 import { ConfigFile } from '@mono/config'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
-import { repoRootPath } from '../constants/paths'
+import { getRepoRootDirpath } from '@mono/monorepo'
+import { once } from 'es-toolkit'
 import { templates } from '../templates/templates'
 import upath from 'upath'
 
@@ -30,5 +31,11 @@ export const ConfigSchema = Type.Object(
 )
 
 export type ConfigSchema = Static<typeof ConfigSchema>
-export const dataPath = upath.join(repoRootPath, 'devkit.config.json')
-export const configFile = new ConfigFile(ConfigSchema, dataPath)
+
+/**
+ * The config file of the repo that the current working directory is in: devkit.config.json in its root. It is looked
+ * for when it is first asked for, not when devkit starts.
+ */
+export const getConfigFile = once(
+  () => new ConfigFile(ConfigSchema, upath.join(getRepoRootDirpath(), 'devkit.config.json'))
+)

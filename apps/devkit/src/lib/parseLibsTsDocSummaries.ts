@@ -1,7 +1,7 @@
 import type { Logger } from '@mono/node'
 import fs from 'fs-extra'
 import { getNamedExportTsDocSummary } from './tsdoc'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getRepoRootDirpath } from '@mono/monorepo'
 import { glob } from 'glob'
 import { importLibs } from './importLibs'
 import { once } from 'es-toolkit'

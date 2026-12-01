@@ -1,74 +1,80 @@
+import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
+import { beforeAll } from 'vitest'
+import { createFixtureRepo } from '../internal/createFixtureRepo'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { it } from 'vitest'
-import path from 'upath'
+import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('upath', () => ({
-  default: {
-    normalizeSafe: vi.fn((p: string) => p),
-    joinSafe: vi.fn((...args: string[]) => args.join('/')),
-    dirname: vi.fn((p: string) => {
-      const parts = p.split('/')
-      return parts.length > 1 ? parts.slice(0, -1).join('/') : p
-    }),
-  },
-}))
-vi.mock('fs-extra', () => ({ default: { existsSync: vi.fn(), readJsonSync: vi.fn() } }))
-vi.mock('onetime', () => ({
-  default: (fn: () => unknown) => fn,
-}))
-
-const mockFs = vi.mocked(fs)
-const mockPath = vi.mocked(path)
-
 describe('getRepoRootDirpath', () => {
-  it('should return dirpath when package.json with workspaces is found', async () => {
-    mockFs.existsSync.mockReturnValue(true)
-    mockFs.readJsonSync.mockReturnValue({ workspaces: ['libs/*'] })
+  let fixture: ReturnType<typeof createFixtureRepo>
 
-    const { getRepoRootDirpath } = await import('./getRepoRootDirpath')
-    const result = getRepoRootDirpath()
+  // A monorepo in a folder of the fixture repo, with its patterns in the object form that yarn 1 also allows
+  let inner: string
 
-    expect(result).toBe(process.cwd())
+  beforeAll(() => {
+    fixture = createFixtureRepo()
+    inner = upath.join(fixture.root, 'inner')
+    fs.outputJsonSync(upath.join(inner, 'package.json'), { workspaces: { packages: ['packages/*'] } })
+    fs.outputJsonSync(upath.join(inner, 'packages/x/package.json'), { name: 'x' })
+    fs.outputFileSync(upath.join(fixture.root, 'broken/package.json'), 'not json')
+    fs.outputJsonSync(upath.join(fixture.root, 'no-patterns/package.json'), { workspaces: [] })
+  })
+  afterAll(() => fixture.cleanup())
+  afterEach(() => vi.restoreAllMocks())
+
+  it('should return the directory whose package.json has workspaces patterns', () => {
+    expect(getRepoRootDirpath(fixture.root)).toBe(fixture.root)
   })
 
-  it('should recurse up to parent when no workspaces found at current level', async () => {
-    vi.resetModules()
-
-    mockFs.existsSync.mockReturnValueOnce(true).mockReturnValueOnce(true)
-    mockFs.readJsonSync.mockReturnValueOnce({}).mockReturnValueOnce({ workspaces: ['libs/*'] })
-    mockPath.dirname.mockReturnValueOnce('/parent')
-
-    const { getRepoRootDirpath } = await import('./getRepoRootDirpath')
-    const result = getRepoRootDirpath()
-
-    expect(result).toBe('/parent')
+  it('should look upward from a directory inside the repo, past a package.json without patterns', () => {
+    expect(getRepoRootDirpath(upath.join(fixture.root, 'libs/a/src/nested'))).toBe(fixture.root)
   })
 
-  it('should recurse up when package.json does not exist', async () => {
-    vi.resetModules()
-
-    mockFs.existsSync.mockReturnValueOnce(false).mockReturnValueOnce(true)
-    mockFs.readJsonSync.mockReturnValue({ workspaces: ['libs/*'] })
-    mockPath.dirname.mockReturnValueOnce('/parent')
-
-    const { getRepoRootDirpath } = await import('./getRepoRootDirpath')
-    const result = getRepoRootDirpath()
-
-    expect(result).toBe('/parent')
+  it('should return a normalized path', () => {
+    expect(getRepoRootDirpath(upath.join(fixture.root, 'libs/b').replaceAll('/', '\\'))).toBe(fixture.root)
   })
 
-  it('should throw when reaching root without finding repo root', async () => {
-    vi.resetModules()
+  it('should pass by a package.json that cannot be read, and one with an empty list of patterns', () => {
+    expect(getRepoRootDirpath(upath.join(fixture.root, 'broken'))).toBe(fixture.root)
+    expect(getRepoRootDirpath(upath.join(fixture.root, 'no-patterns'))).toBe(fixture.root)
+  })
 
-    mockFs.existsSync.mockReturnValue(false)
-    mockPath.normalizeSafe.mockReturnValue('/')
-    mockPath.dirname.mockReturnValue('/')
+  it('should take the object form of workspaces, and the closest repo when one is inside another', () => {
+    expect(getRepoRootDirpath(upath.join(inner, 'packages/x'))).toBe(inner)
+  })
 
-    const { getRepoRootDirpath } = await import('./getRepoRootDirpath')
+  it('should default to the current working directory', () => {
+    const root = getRepoRootDirpath()
+    expect(root).toBe(getRepoRootDirpath(process.cwd()))
+    expect(fs.existsSync(upath.join(root, 'libs/monorepo/package.json'))).toBe(true)
+  })
 
-    expect(() => getRepoRootDirpath()).toThrow()
+  it('should look again when the current working directory has changed', () => {
+    const cwd = vi.spyOn(process, 'cwd')
+    cwd.mockReturnValue(upath.join(fixture.root, 'libs/a'))
+    expect(getRepoRootDirpath()).toBe(fixture.root)
+    cwd.mockReturnValue(inner)
+    expect(getRepoRootDirpath()).toBe(inner)
+  })
+
+  it('should not look again for a directory it has answered for', () => {
+    const from = upath.join(fixture.root, 'apps/app')
+    getRepoRootDirpath(from)
+    const read = vi.spyOn(fs, 'readJsonSync')
+    expect(getRepoRootDirpath(from)).toBe(fixture.root)
+    expect(read).not.toHaveBeenCalled()
+  })
+
+  it('should throw when no directory, from the given one and up, has such a package.json', () => {
+    vi.spyOn(fs, 'existsSync').mockReturnValue(false)
+    const from = upath.join(fixture.root, 'libs/a/src')
+    expect(() => getRepoRootDirpath(from)).toThrow(
+      `No package.json with "workspaces" in ${from} or in a directory above it.`
+    )
   })
 })

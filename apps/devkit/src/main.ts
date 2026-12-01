@@ -1,8 +1,8 @@
 import { Command } from '@mono/cli'
 import { configAction } from './commands/config'
 import { configDirpathHook } from './commands/config'
-import { configFile } from './core/config/config'
 import { configFilepathHook } from './commands/config'
+import { enterRepoRoot } from './lib/enterRepoRoot'
 import fs from 'fs-extra'
 import { runInteractive2 } from './runInteractive2'
 import upath from 'upath'
@@ -11,8 +11,11 @@ const pkg = fs.readJsonSync(
   upath.joinSafe(upath.dirname(process.argv[1]), ...(process.argv[1].endsWith('ts') ? ['..'] : []), 'package.json')
 )
 
-const libDirnames = fs.readdirSync('libs')
-configFile.load()
+// The commands read and write by paths from the repo root, so that is where they run, wherever in the repo devkit is
+// started. Outside a repo there is no root: devkit then only shows its help.
+const repoRoot = enterRepoRoot()
+
+const libDirnames = fs.existsSync('libs') ? fs.readdirSync('libs') : []
 const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setDescription(pkg.description)
@@ -306,7 +309,17 @@ async function main() {
     await runInteractive2(cli)
   }
 
-  await cli.parseArgv().execute()
+  const parsed = cli.parseArgv()
+  const opts = parsed.opts as { help?: boolean; version?: boolean }
+  if (!repoRoot && parsed.path.length && !opts.help && !opts.version) {
+    console.error(
+      `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
+    )
+    process.exitCode = 1
+    return
+  }
+
+  await parsed.execute()
 }
 
 void main()

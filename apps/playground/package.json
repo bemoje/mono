@@ -28,6 +28,7 @@
   "devDependencies": {
     "@types/command-exists": "^1.2.3",
     "@types/node": "^24.19.4",
+    "es-toolkit": "^1.53.2",
     "typescript": "^6.0.3"
   }
 }
