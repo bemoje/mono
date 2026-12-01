@@ -8,6 +8,7 @@ import fs from 'fs-extra'
 import { getDependencyName } from './getDependencyName'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
+import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
 import upath from 'upath'
 
 /**
@@ -59,8 +60,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   const tsConfigPath = upath.join(root, 'tsconfig.json')
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
-  // Loaded on demand: dependency-cruiser is ESM-only and slow to load, and most of this library does not need it.
-  const { cruise } = await import('dependency-cruiser')
+  const { cruise } = await loadDependencyCruiser()
   const { default: extractTSConfig } = await import('dependency-cruiser/config-utl/extract-ts-config')
 
   const { output } = await cruise(

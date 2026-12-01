@@ -162,7 +162,10 @@ describe(createDependencyGraph.name, () => {
   })
 
   it('should throw if dependency-cruiser returns its result as text', async () => {
-    vi.doMock('dependency-cruiser', () => ({ cruise: async () => ({ output: 'text', exitCode: 0 }) }))
+    vi.doMock('dependency-cruiser', async (importOriginal) => ({
+      ...(await importOriginal<typeof import('dependency-cruiser')>()),
+      cruise: async () => ({ output: 'text', exitCode: 0 }),
+    }))
     try {
       await expect(createDependencyGraph({ root: fixture.root })).rejects.toThrow(
         'Expected dependency-cruiser to return its result as an object.'

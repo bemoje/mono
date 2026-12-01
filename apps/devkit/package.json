@@ -9,7 +9,7 @@
     "scope": "@bemoje"
   },
   "scripts": {
-    "build": "node --import tsx '../../scripts/build-app-bundle.ts' --bundle-dependencies --external dependency-cruiser",
+    "build": "node --import tsx '../../scripts/build-app-bundle.ts' --bundle-dependencies --external dependency-cruiser --external typescript",
     "npmPublish": "sh ../../scripts/npmPublish.sh"
   },
   "dependencies": {
@@ -25,6 +25,7 @@
     "prompts": "^2.4.2",
     "string-argv": "^0.4.0",
     "strip-comments": "^2.0.1",
+    "typescript": "^6.0.3",
     "upath": "^3.0.8"
   },
   "devDependencies": {
@@ -42,7 +43,6 @@
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",
     "@types/prompts": "^2.4.9",
-    "@types/strip-comments": "^2.0.4",
-    "typescript": "^6.0.3"
+    "@types/strip-comments": "^2.0.4"
   }
 }

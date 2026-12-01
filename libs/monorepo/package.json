@@ -75,6 +75,7 @@
     "./semverVersionBump": "./src/util/semverVersionBump.ts",
     "./Workspace": "./src/workspace/Workspace.ts",
     "./findWorkspace": "./src/workspace/findWorkspace.ts",
+    "./getWorkspaceExports": "./src/workspace/getWorkspaceExports.ts",
     "./getWorkspaceFiles": "./src/workspace/getWorkspaceFiles.ts",
     "./getWorkspaceSourceFiles": "./src/workspace/getWorkspaceSourceFiles.ts",
     "./getWorkspaceTestFiles": "./src/workspace/getWorkspaceTestFiles.ts",

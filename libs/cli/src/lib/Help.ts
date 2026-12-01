@@ -3,7 +3,7 @@ import C from 'ansi-colors'
 import type { ICommand } from './types'
 import type { IHelp } from './types'
 import type { Option } from './types'
-import { lazyProp } from '@mono/decorators'
+import { lazyProp } from '@mono/decorators/lazyProp'
 
 /**
  * This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the

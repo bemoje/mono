@@ -27,9 +27,10 @@
 
     "apps/devkit": {
       "entry": ["src/*.ts"],
-      // Imported by @mono/monorepo, which is bundled in. Its build script keeps it out of the bundle, so the published
-      // package has to list it.
-      "ignoreDependencies": ["dependency-cruiser"]
+      // Imported by @mono/monorepo, which is bundled in. Its build script keeps them out of the bundle, so the published
+      // package has to list them. dependency-cruiser cannot be bundled, and it loads typescript from where it is
+      // installed itself: without typescript beside it, it reads no TypeScript file.
+      "ignoreDependencies": ["dependency-cruiser", "typescript"]
     },
 
     "libs/cli": {

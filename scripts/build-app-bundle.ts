@@ -24,6 +24,9 @@ import upath from 'upath'
  *                           every dependency stays an import, and the published package lists them all.
  *   --external <name>       With --bundle-dependencies: a dependency that is not bundled after all, and that the
  *                           published package then lists. Can be given more than once.
+ *   --optional-import <name>  A package that the bundle imports only where it happens to be installed (a bundled
+ *                           dependency that tries to load it), so that the published package need not list it. Can
+ *                           be given more than once.
  *   --copy <file>           A file of the app's folder to publish as it is. Can be given more than once.
  *   --force                 Build no matter what: `yarn ws <app> run build --force`. A build is otherwise skipped
  *                           when dist holds a build of the files as they are now (createBuildRecord.ts), and in CI
@@ -38,6 +41,7 @@ const { values: flags } = parseArgs({
   options: {
     'bundle-dependencies': { type: 'boolean', default: false },
     'external': { type: 'string', multiple: true, default: [] },
+    'optional-import': { type: 'string', multiple: true, default: [] },
     'copy': { type: 'string', multiple: true, default: [] },
     'force': { type: 'boolean', default: false },
   },
@@ -190,7 +194,11 @@ console.log(colors.green('✓ Build completed'))
 const imported = await getImportedPackageNames([`${wsDirname}.cjs`], distDir)
 const notBundled = imported.filter(isRepoWorkspace)
 const unlisted = imported.filter(
-  (name) => !isRepoWorkspace(name) && !publishedDependencies[name] && !publishedPeerDependencies?.[name]
+  (name) =>
+    !isRepoWorkspace(name) &&
+    !publishedDependencies[name] &&
+    !publishedPeerDependencies?.[name] &&
+    !flags['optional-import'].includes(name)
 )
 if (notBundled.length) {
   console.error(
@@ -202,7 +210,7 @@ if (notBundled.length) {
 if (unlisted.length) {
   console.error(
     colors.red(
-      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.relativePath}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}.`
+      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.relativePath}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: --optional-import <name>.`
     )
   )
 }

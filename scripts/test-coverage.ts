@@ -61,7 +61,6 @@ console.log(ansiColors.yellow(`Changes detected. New hash: ${curSrcHash}`))
 const child = $(`yarn vitest --run --coverage --cache --reporter=dot`, {
   env: { FORCE_COLOR: 'true' },
   preferLocal: true,
-  detatch: true,
   // all: true,
   // lines: true,
 })

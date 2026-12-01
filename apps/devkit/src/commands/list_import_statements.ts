@@ -1,9 +1,10 @@
 import type { Logger } from '@mono/node'
-import { getLibsImportStatements } from '../lib/importLibs'
+import { getLibsExports } from '../lib/getLibsExports'
 
 export async function listImportStatementsAction(opts: object, { logger }: { logger: Logger }) {
-  const arr = await getLibsImportStatements({ logger })
-  arr.forEach((statement) => {
-    logger.log(statement)
-  })
+  for (const [lib, exports] of getLibsExports()) {
+    for (const exported of exports) {
+      logger.log(`import { ${exported.name} } from '@mono/${lib}'`)
+    }
+  }
 }

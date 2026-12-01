@@ -1,6 +1,6 @@
 import type { Command } from '../Command'
 import type { ICommand } from '../types'
-import { valuesOf } from '@mono/object'
+import { valuesOf } from '@mono/object/valuesOf'
 
 /**
  * Finds subcommand by name or alias

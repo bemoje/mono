@@ -1,11 +1,10 @@
-import type { Logger } from '@mono/node'
 import { arrTableToMarkdown } from '@mono/array'
 import cp from 'child_process'
 import { findWorkspace } from '@mono/monorepo/findWorkspace'
 import fs from 'fs-extra'
+import { getLibsExports } from './getLibsExports'
 import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
 import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
-import { importLibs } from './importLibs'
 import { outputFileIfChanged } from './outputFileIfChanged'
 import { parseLibsTsDocSummaries } from './parseLibsTsDocSummaries'
 import upath from 'upath'
@@ -15,14 +14,14 @@ const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
 /**
  * Renders the full README content.
  */
-export async function renderReadme({ logger: log }: { logger: Logger }): Promise<string> {
+export async function renderReadme(): Promise<string> {
   let md = await fs.readFile(README_TEMPLATE_PATH, 'utf8')
 
   const [repoName, repoDescription, coverageSummary, libsExportedModules] = await Promise.all([
     getRepoName(),
     getRepoDescription(),
     renderCoverageSummary(),
-    renderLibsExportedModules({ logger: log }),
+    renderLibsExportedModules(),
   ])
 
   md = md.replace('<!-- REPO_NAME -->', repoName)
@@ -67,10 +66,10 @@ async function renderTOC(readmeMarkdown: string): Promise<string> {
     .join('\n')
 }
 
-async function renderLibsExportedModules({ logger: log }: { logger: Logger }): Promise<string> {
-  const { validSummaries } = await parseLibsTsDocSummaries({ logger: log })
+async function renderLibsExportedModules(): Promise<string> {
+  const { validSummaries } = await parseLibsTsDocSummaries()
 
-  const libsModulesMap = await importLibs({ logger: log })
+  const exportsByLib = getLibsExports()
 
   const librarySummaries = new Map<string, { fileName: string; functionName: string; summary: string }[]>()
 
@@ -101,15 +100,7 @@ async function renderLibsExportedModules({ logger: log }: { logger: Logger }): P
   const libsExports: string[] = []
 
   for (const libName of sortedLibNames) {
-    const libModule = libsModulesMap.get(libName)
-    if (!libModule) {
-      continue
-    }
-
-    const namedExports = Object.keys(libModule)
-      .filter((name) => name !== 'default')
-      .sort()
-
+    const namedExports = (exportsByLib.get(libName) ?? []).map((exported) => exported.name)
     if (namedExports.length === 0) {
       continue
     }
@@ -122,7 +113,6 @@ async function renderLibsExportedModules({ logger: log }: { logger: Logger }): P
 
     const summaries = librarySummaries.get(libName) || []
     const summaryMap = new Map(summaries.map((s) => [s.functionName, s.summary]))
-    libsModulesMap.get(libName)
     const libExports: string[] = []
 
     for (const exportName of namedExports) {

@@ -1,6 +1,6 @@
 import type { Argument } from '../types'
 import type { Option } from '../types'
-import { entriesOf } from '@mono/object'
+import { entriesOf } from '@mono/object/entriesOf'
 
 /**
  * Validate parsed arguments and option values, returning errors or undefined. `rawNames` gives the flag as it was

@@ -1,4 +1,5 @@
 import { getDependencyName } from './getDependencyName'
+import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
 import upath from 'upath'
 
 /**
@@ -21,8 +22,7 @@ export async function getImportedPackageNames(
   }
   const base = upath.resolve(baseDir)
 
-  // Loaded on demand: dependency-cruiser is ESM-only and slow to load, and most of this library does not need it.
-  const { cruise } = await import('dependency-cruiser')
+  const { cruise } = await loadDependencyCruiser()
 
   const { output } = await cruise(
     filepaths.map((filepath) => upath.relative(base, upath.resolve(base, filepath))),

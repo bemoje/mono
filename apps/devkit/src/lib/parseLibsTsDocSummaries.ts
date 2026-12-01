@@ -1,10 +1,10 @@
 import type { Logger } from '@mono/node'
 import fs from 'fs-extra'
+import { getLibsExports } from './getLibsExports'
 import { getNamedExportTsDocSummary } from './tsdoc'
 import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 import { getWorkspaceFiles } from '@mono/monorepo/getWorkspaceFiles'
 import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
-import { importLibs } from './importLibs'
 import { once } from 'es-toolkit'
 import upath from 'upath'
 
@@ -12,7 +12,7 @@ import upath from 'upath'
  * Parses TSDoc summaries for all named exports in the monorepo's library files.
  * Returns information about valid summaries, exports not in dedicated files, and files missing documentation.
  */
-export const parseLibsTsDocSummaries = once(async ({ logger }: { logger: Logger }) => {
+export const parseLibsTsDocSummaries = once(async () => {
   const logActions: ((log: Logger | Console) => void)[] = []
   const printLogs = (log: Logger | Console = console) => {
     logActions.forEach((f) => f(log))
@@ -21,12 +21,8 @@ export const parseLibsTsDocSummaries = once(async ({ logger }: { logger: Logger 
   const logError = (...args: unknown[]) => logActions.push((log) => log.error(...args))
   const logInfo = (...args: unknown[]) => logActions.push((log) => log.info(...args))
 
-  const libsModulesMap = await importLibs({ logger })
-
-  const libs = Array.from(libsModulesMap.entries()).flatMap(([wsName, mod]) =>
-    Object.keys(mod)
-      .filter((s) => s !== 'default')
-      .map((expName) => [`libs/${wsName}`, expName])
+  const libs = Array.from(getLibsExports().entries()).flatMap(([wsName, exports]) =>
+    exports.map((exported) => [`libs/${wsName}`, exported.name])
   )
 
   const exportsNotInDedicatedFileSet = new Set(libs.map(([wsPath, expName]) => `${wsPath} => ${expName}.ts`))

@@ -1,21 +1,15 @@
 import type { Logger } from '@mono/node'
 import colors from 'ansi-colors'
-import { importLibs } from '../lib/importLibs'
-import { inspect } from 'util'
+import { getLibsExports } from '../lib/getLibsExports'
 
 export async function listLibModuleExportsAction(_opts: unknown, { logger: log }: { logger: Logger }) {
-  const libs = Array.from((await importLibs({ logger: log })).entries())
   log.log(
-    libs
+    Array.from(getLibsExports().entries())
       .map(
-        ([lib, modules]) =>
-          `${colors.magenta(lib)}: ${inspect(modules, { colors: false, depth: 0, breakLength: 1 })
-            .replaceAll('[Module: null prototype] ', '')
-            .replaceAll(/\[Function: (\w+)]/g, '[Function]')
-            .replaceAll(/\[AsyncFunction: (\w+)]/g, '[AsyncFunction]')
-            .replaceAll(/\[GeneratorFunction: (\w+)]/g, '[GeneratorFunction]')
-            .replaceAll(/\[class [\w ]+]/g, '[Class]')
-            .replaceAll(/: \[([\w ]+)]/g, (m, type) => `: ${colors.yellow.dim(`[${type}]`)}`)}`
+        ([lib, exports]) =>
+          `${colors.magenta(lib)}: {\n${exports
+            .map((exported) => `  ${exported.name}: ${colors.yellow.dim(`[${exported.kind}]`)}`)
+            .join(',\n')}\n}`
       )
       .join('\n\n')
   )
