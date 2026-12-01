@@ -20,10 +20,19 @@ function getRepoRootPkg() {
   return _repoRootPkg
 }
 
-const packageJson = new Template({
-  strategy: new JsonFileTemplateStrategy(),
-  optionsSchema: Type.Object({ libraryName: Type.String() }),
-  template: {
+/** The content of each file template: what a new lib's file holds, with `{{variables}}` for what differs per lib. */
+export type FileTemplateContents = {
+  packageJson: Record<string, unknown>
+  tsup: string[]
+  readmeMd: string[]
+  tsconfigJson: Record<string, unknown>
+  indexTs: string[]
+}
+
+// What devkit.config.json starts out with. A new lib is private: nothing builds or publishes it until "private" is
+// taken out of its package.json, and then it is published under the scope that is already there.
+const BUILT_IN: FileTemplateContents = {
+  packageJson: {
     name: '{{libraryName}}',
     version: '0.0.1',
     description: '',
@@ -33,6 +42,7 @@ const packageJson = new Template({
     private: true,
     module: 'src/index.ts',
     sideEffects: false,
+    publishConfig: { access: 'public', scope: '@bemoje' },
     scripts: {
       build: "node --import tsx  '../../scripts/build-lib-bundle.ts'",
       npmPublish: 'sh ../../scripts/npmPublish.sh',
@@ -41,12 +51,7 @@ const packageJson = new Template({
     devDependencies: { tsup: '^8.5.1' },
     exports: { '.': './src/index.ts' },
   },
-})
-
-const tsup = new Template({
-  strategy: new TextFileTemplateStrategy(),
-  optionsSchema: Type.Object({}),
-  template: [
+  tsup: [
     `import { defineConfig } from 'tsup'`,
     ``,
     `export default defineConfig({`,
@@ -73,19 +78,38 @@ const tsup = new Template({
     `})`,
     ``,
   ],
-})
+  readmeMd: ['# {{libraryName}}', ''],
+  tsconfigJson: { extends: `../../${tsconfigBaseJsonBasename}` },
+  indexTs: [''],
+}
 
-const readmeMd = new Template({
-  strategy: new TextFileTemplateStrategy(),
-  optionsSchema: Type.Object({ libraryName: Type.String() }),
-  template: ['# {{libraryName}}', ''],
-})
+/**
+ * The templates of the files of a new lib. With no content they are the built-in ones, which is what the config file
+ * (devkit.config.json) starts out with. Given the content of the config file, they are what was changed there.
+ *
+ * @throws {Error} If a content leaves out a variable of its template.
+ */
+export function createFileTemplates(contents: Partial<FileTemplateContents> = {}) {
+  const { packageJson, tsup, readmeMd, tsconfigJson, indexTs } = { ...BUILT_IN, ...contents }
+  return {
+    packageJson: new Template({
+      strategy: new JsonFileTemplateStrategy(),
+      optionsSchema: Type.Object({ libraryName: Type.String() }),
+      template: packageJson,
+    }),
+    tsup: new Template({
+      strategy: new TextFileTemplateStrategy(),
+      optionsSchema: Type.Object({}),
+      template: tsup,
+    }),
+    readmeMd: new Template({
+      strategy: new TextFileTemplateStrategy(),
+      optionsSchema: Type.Object({ libraryName: Type.String() }),
+      template: readmeMd,
+    }),
+    tsconfigJson: new Template({ strategy: new JsonFileTemplateStrategy(), template: tsconfigJson }),
+    indexTs: new Template({ strategy: new TextFileTemplateStrategy(), template: indexTs }),
+  }
+}
 
-const tsconfigJson = new Template({
-  strategy: new JsonFileTemplateStrategy(),
-  template: { extends: `../../${tsconfigBaseJsonBasename}` },
-})
-
-const indexTs = new Template({ strategy: new TextFileTemplateStrategy(), template: [''] })
-
-export const files = { packageJson, tsup, readmeMd, tsconfigJson, indexTs }
+export const files = createFileTemplates()

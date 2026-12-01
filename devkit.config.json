@@ -17,13 +17,21 @@
         "private": true,
         "module": "src/index.ts",
         "sideEffects": false,
+        "publishConfig": {
+          "access": "public",
+          "scope": "@bemoje"
+        },
         "scripts": {
           "build": "node --import tsx  '../../scripts/build-lib-bundle.ts'",
           "npmPublish": "sh ../../scripts/npmPublish.sh"
         },
         "dependencies": {},
-        "devDependencies": { "tsup": "^8.5.1" },
-        "exports": { ".": "./src/index.ts" }
+        "devDependencies": {
+          "tsup": "^8.5.1"
+        },
+        "exports": {
+          ".": "./src/index.ts"
+        }
       },
       "tsup": [
         "import { defineConfig } from 'tsup'",
@@ -53,7 +61,9 @@
         ""
       ],
       "readmeMd": ["# {{libraryName}}", ""],
-      "tsconfigJson": { "extends": "../../tsconfig.json" },
+      "tsconfigJson": {
+        "extends": "../../tsconfig.json"
+      },
       "indexTs": [""]
     }
   }

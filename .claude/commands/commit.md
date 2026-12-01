@@ -24,9 +24,16 @@ A clean working tree is not the end: step 2 may still find workspaces that earli
 
 ## 2. Find out which workspaces need a changeset
 
-`yarn changeset status` prints one line for each published workspace that has something unreleased: its name, its version, a verdict, and why.
+`yarn changeset status` prints one line for each published workspace that has something unreleased: its name, its version, a verdict, and why. A workspace that is private (a new lib is, until `"private"` is taken out of its package.json) is not published and never listed.
 
-It counts what differs from the commit that last changed the workspace's version: the files in its `src` folder (not tests), the dependencies in its package.json, and the `src` folder of every lib it bundles. So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, script, README or config, and those need no changeset.
+It counts what the workspace's build reads and that differs from the commit that last changed its version:
+
+- the files in its `src` folder (not tests),
+- its `README.md`, `tsconfig.json` and `tsup.config.mjs`, and the files its build script publishes as they are (`--copy`),
+- the fields of its package.json that reach the published one, and its `build` script,
+- of every lib it bundles: the `src` folder and the dependencies.
+
+So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, CHANGELOG.md, devDependency or any other script, and those need no changeset.
 
 | Verdict              | What to do                                                                                   |
 | -------------------- | -------------------------------------------------------------------------------------------- |
@@ -35,7 +42,9 @@ It counts what differs from the commit that last changed the workspace's version
 | `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice.    |
 | `DOUBLE BUMP`        | Stop. Commit nothing, show the user those lines and the two ways out that the script prints. |
 
-The table decides. Do not write a changeset for a workspace it does not list.
+The table decides. Do not write a changeset for a workspace it does not list, with one exception.
+
+**What every build reads.** Below the table, the script may list files that changed since the last release and that it counts for no workspace: the two build scripts, the root tsconfig files, and the fields of the root package.json that the build scripts read. Such a change may alter every published package or none, and only its diff tells which. Read the diff (the script prints the command). When it alters what is built or published, write a changeset for the workspaces it alters (step 3), also the ones the table does not list. When it does not (a refactoring, a message, when a build is skipped), write none.
 
 ## 3. Write the changesets
 
@@ -69,7 +78,7 @@ The names are the workspace names as the table prints them (`@mono/string`, `dev
   git diff <that commit> -- libs/string/src                                 # what is unreleased since
   ```
 
-**The exception for `ok: changeset`.** When this commit changes the `src` of a workspace that already has a changeset, read that changeset. If its text does not cover the new change, or the new change needs a bigger bump, write one more changeset for it. Several changesets for one workspace add up to one release: the biggest bump counts and every text becomes a changelog entry.
+**The exception for `ok: changeset`.** When this commit changes something that step 2 counts for a workspace that already has a changeset, read that changeset. If its text does not cover the new change, or the new change needs a bigger bump, write one more changeset for it. Several changesets for one workspace add up to one release: the biggest bump counts and every text becomes a changelog entry.
 
 `yarn changeset add --all` is not for here: it gives every workspace the same bump and the same text, and it commits by itself.
 

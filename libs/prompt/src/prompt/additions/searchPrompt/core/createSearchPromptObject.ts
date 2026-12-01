@@ -37,15 +37,11 @@ export function createSearchPromptObject(
     return choice
   })
 
-  const filtering = options.filtering || {}
-  if (filtering.startsWith === undefined) {
-    filtering.startsWith = true
-  }
-  if (filtering.includes === undefined) {
-    filtering.includes = true
-  }
-  if (filtering.caseSensitive === undefined) {
-    filtering.caseSensitive = true
+  // A copy, so that the defaults are not written into the object that was given
+  const filtering: ISearchPromptFilteringOptions = {
+    startsWith: options.filtering?.startsWith ?? true,
+    includes: options.filtering?.includes ?? true,
+    caseSensitive: options.filtering?.caseSensitive ?? true,
   }
 
   const lastResult: ISearchPromptMetaData = {

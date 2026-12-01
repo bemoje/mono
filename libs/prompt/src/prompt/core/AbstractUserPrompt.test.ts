@@ -85,6 +85,25 @@ describe(AbstractUserPrompt.name, () => {
     })
   })
 
+  describe('clone, of a subclass with fields of its own', () => {
+    class TaggedPrompt extends TestPrompt {
+      tags: string[] = []
+
+      tagged(tags: string[]) {
+        this.tags = tags
+        return this
+      }
+    }
+
+    it('should carry them over as they are', () => {
+      const tags = ['first']
+      const clone = new TaggedPrompt('Name?').tagged(tags).clone()
+      expect(clone).toBeInstanceOf(TaggedPrompt)
+      expect(clone.tags).toBe(tags)
+      expect(clone.getData()).toEqual({ type: 'text', name: 'value', message: 'Name?' })
+    })
+  })
+
   describe('run', () => {
     it('should return the answer', async () => {
       prompts.inject(['Ann'])

@@ -1,6 +1,7 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
 import type { IAutocompleteMultiselectPrompt } from './types'
 import type { IChoice } from '../additions/searchPrompt/core/IChoice'
+import type { Options as PromptsOptions } from 'prompts'
 import type { TOnRender } from './types'
 import type { TSuggest } from './types'
 import { suggestDefault } from '../suggest/suggestDefault'
@@ -117,5 +118,14 @@ export class AutocompleteMultiselectPrompt<
   suggest(suggest: TSuggest<string>) {
     this.data.suggest = suggest
     return this
+  }
+
+  /**
+   * Prompt user and receive user input. Returns the values of the selected choices, without the first choice: it
+   * selects nothing.
+   */
+  override async run(options?: PromptsOptions) {
+    const values = (await this.ask(options)) as string[] | undefined
+    return values?.filter((value) => value !== '') as string[]
   }
 }

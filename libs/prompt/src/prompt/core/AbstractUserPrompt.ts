@@ -80,11 +80,12 @@ export abstract class AbstractUserPrompt<Data extends ICommonPromptFields, RVal>
   }
 
   /**
-   * Create a copy of the this object
+   * Create a copy of the this object. The fields that a subclass adds are carried over as they are.
    */
   clone() {
     const ctor = Object.getPrototypeOf(this).constructor
     const clone = new ctor(this.data.message)
+    Object.assign(clone, this)
     // The streams are not copied: a copy of a stream reads and writes nothing. The clone uses the same ones.
     clone.setData(cloneDeepWith(this.data, (value) => (value instanceof Stream ? value : undefined)))
     return clone

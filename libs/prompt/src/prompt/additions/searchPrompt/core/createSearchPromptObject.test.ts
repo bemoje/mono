@@ -131,6 +131,14 @@ describe(createSearchPromptObject.name, () => {
       expect(await suggest('zzz')).toEqual(DATA)
     })
 
+    it('should not change the filtering options it is given', async () => {
+      const filtering = { includes: false }
+      const { suggest } = create({ filtering })
+      expect(filtering).toEqual({ includes: false })
+      // The defaults still hold for what is not given: the starts of words are looked at.
+      expect(await suggest('ba')).toEqual(['>>', 'bar one', 'baz two'])
+    })
+
     it('should list only the choice that is typed in full, also when nothing is filtered', async () => {
       const { suggest } = create({ filtering: { startsWith: false, includes: false } })
       expect(await suggest('bar one')).toEqual(['>>', 'bar one'])

@@ -95,5 +95,18 @@ describe(AutocompletePrompt.name, () => {
 
       expect(await answer).toBe('pineapple')
     })
+
+    it('should return an empty string when the first choice, which selects nothing, is selected', async () => {
+      const { stdin, stdout, press } = createTestTerminal()
+      const answer = new AutocompletePrompt('Which?')
+        .choices(['apple pie', 'cherry'])
+        .stdin(stdin)
+        .stdout(stdout)
+        .run()
+
+      await press(KEY.enter)
+
+      expect(await answer).toBe('')
+    })
   })
 })

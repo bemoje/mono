@@ -60,6 +60,10 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   private stopReason: string | undefined
   private fatalReason: string | undefined
   private started = false
+  /** A pass of the pump is under way. */
+  private isPumping = false
+  /** The queue was changed from within the pass that is under way. */
+  private isPassStale = false
   private finish: ((report: QueueReport<TaskNames>) => void) | undefined
 
   /**
@@ -213,6 +217,8 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       return
     }
     this.stopReason = reason
+    // A pass of the pump that is under way took its tasks to be free to start before the stop
+    this.isPassStale = true
     for (const node of this.nodes.values()) {
       if (node.report.state === 'running') {
         this.stopNode(node)
@@ -298,8 +304,31 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     return true
   }
 
-  /** Starts what may start, ends what cannot, and finishes the run when nothing runs and nothing can start. */
+  /**
+   * Starts what may start, ends what cannot, and finishes the run when nothing runs and nothing can start.
+   *
+   * What it tells (`onStateChange`) may call the queue back while a pass is under way: `stop`, `end`, `invalidate`.
+   * Such a call does not start a pass inside the pass. It marks the pass as stale: that pass starts nothing more,
+   * since what it took to be free may no longer be, and another pass follows it.
+   */
   private pump(): void {
+    if (this.isPumping) {
+      this.isPassStale = true
+      return
+    }
+    this.isPumping = true
+    try {
+      do {
+        this.isPassStale = false
+        this.pumpOnce()
+      } while (this.isPassStale)
+    } finally {
+      this.isPumping = false
+    }
+  }
+
+  /** One pass of `pump`. */
+  private pumpOnce(): void {
     if (!this.finish) {
       return
     }
@@ -333,12 +362,18 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       (a, b) =>
         (b.node.definition.priority ?? 0) - (a.node.definition.priority ?? 0) || a.readySince - b.readySince
     )
+    if (this.isPassStale) {
+      return
+    }
     for (const { node } of candidates) {
       if (this.runningCount < this.concurrency) {
         this.start(node)
       } else if (node.report.state !== 'ready') {
         node.report = { ...node.report, state: 'ready' }
         this.changed(node)
+      }
+      if (this.isPassStale) {
+        return
       }
     }
     if (this.runningCount === 0) {

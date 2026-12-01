@@ -1,6 +1,7 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
 import type { IAutocompletePrompt } from './types'
 import type { IChoice } from '../additions/searchPrompt/core/IChoice'
+import type { Options as PromptsOptions } from 'prompts'
 import type { TFormat } from './types'
 import type { TOnRender } from './types'
 import type { TStyle } from './types'
@@ -133,5 +134,16 @@ export class AutocompletePrompt extends AbstractUserPrompt<IAutocompletePrompt<s
   style(style: TStyle = 'default') {
     this.data.style = style
     return this
+  }
+
+  /**
+   * Prompt user and receive user input. Returns the value of the selected choice, which is an empty string for the
+   * first choice: it selects nothing.
+   */
+  override async run(options?: PromptsOptions) {
+    const answer = (await this.ask(options)) as string
+    // For a choice with an empty value, `prompts` answers with its title as it is shown, colors and all
+    const isNothing = this.data.choices?.some((choice) => choice.value === '' && choice.title === answer)
+    return isNothing ? '' : answer
   }
 }

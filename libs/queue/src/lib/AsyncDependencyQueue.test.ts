@@ -866,4 +866,101 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     }).run()
     expect(report.fatalReason).toBe('telling of a (passed) threw: the disk is full')
   })
+
+  describe('when what it tells calls the queue back', () => {
+    it('starts nothing more in the same turn once it is stopped', async () => {
+      const tasks: TaskDefinitions<'a' | 'b'> = {
+        a: { dependencies: [], run: later(5) },
+        b: { dependencies: [], run: vi.fn() },
+      }
+      const queue = new AsyncDependencyQueue({
+        concurrency: 2,
+        taskDefinitions: tasks,
+        onStateChange: (name, state) => {
+          if (name === 'a' && state.state === 'running') {
+            queue.stop('enough')
+          }
+        },
+      })
+      const report = await queue.run()
+      expect(tasks.b.run).not.toHaveBeenCalled()
+      expect(report.taskReports.get('a')?.state).toBe('passed')
+      expect(report.taskReports.get('b')).toMatchObject({ state: 'not run', reason: 'the run stopped: enough' })
+    })
+
+    it('starts nothing more in the same turn once telling threw', async () => {
+      const tasks: TaskDefinitions<'a' | 'b'> = {
+        a: { dependencies: [], run: later(5) },
+        b: { dependencies: [], run: vi.fn() },
+      }
+      const report = await new AsyncDependencyQueue({
+        concurrency: 2,
+        taskDefinitions: tasks,
+        onStateChange: (name, state) => {
+          if (name === 'a' && state.state === 'running') {
+            throw new Error('the record cannot be written')
+          }
+        },
+      }).run()
+      expect(tasks.b.run).not.toHaveBeenCalled()
+      expect(report.taskReports.get('b')?.state).toBe('not run')
+      expect(report.fatalReason).toBe('telling of a (running) threw: the record cannot be written')
+    })
+
+    it('runs no task after the run has resolved, and reports none as not run that ran', async () => {
+      const tasks: TaskDefinitions<'failing' | 'cleanup' | 'needsIt'> = {
+        failing: { dependencies: [], run: failsLater },
+        cleanup: { dependencies: [], runsAfterEndOf: ['failing'], run: vi.fn() },
+        needsIt: { dependencies: ['failing'], run: vi.fn() },
+      }
+      const queue = new AsyncDependencyQueue({
+        concurrency: 2,
+        keepGoing: true,
+        taskDefinitions: tasks,
+        onStateChange: (name, state) => {
+          if (name === 'needsIt' && state.state === 'not run') {
+            queue.stop('needsIt could not run')
+          }
+        },
+      })
+      const report = await queue.run()
+      await setTimeout(10)
+      expect(tasks.cleanup.run).not.toHaveBeenCalled()
+      expect(report.taskReports.get('cleanup')).toMatchObject({
+        state: 'not run',
+        reason: 'the run stopped: needsIt could not run',
+      })
+      expect(queue.reportOf('cleanup').state).toBe('not run')
+    })
+
+    it('does not start a task whose dependency was invalidated in the same turn', async () => {
+      const events: string[] = []
+      const logged = (name: string) => async () => {
+        events.push(`${name} start`)
+        await setTimeout(5)
+        events.push(`${name} end`)
+      }
+      const tasks: TaskDefinitions<'a' | 'd' | 'e'> = {
+        a: { dependencies: [], run: logged('a') },
+        d: { dependencies: ['a'], run: logged('d') },
+        e: { dependencies: ['a'], run: logged('e') },
+      }
+      let isInvalidated = false
+      const queue = new AsyncDependencyQueue({
+        concurrency: 3,
+        taskDefinitions: tasks,
+        onStateChange: (name, state) => {
+          if (name === 'd' && state.state === 'running' && !isInvalidated) {
+            isInvalidated = true
+            queue.invalidate('a', 'its input changed')
+          }
+        },
+      })
+      const report = await queue.run()
+      expect([...report.taskReports.values()].map((task) => task.state)).toEqual(['passed', 'passed', 'passed'])
+      expect(events.filter((event) => event === 'a end')).toHaveLength(2)
+      expect(events.filter((event) => event === 'e start')).toHaveLength(1)
+      expect(events.indexOf('e start')).toBeGreaterThan(events.lastIndexOf('a end'))
+    })
+  })
 })

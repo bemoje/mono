@@ -1,6 +1,7 @@
 #!/usr/bin/env sh
 # Publishes ./dist of the current workspace to npm, authenticating with NPM_TOKEN.
-# Does nothing, and succeeds, when the version in ./dist/package.json is already on npm.
+# Does nothing, and succeeds, when the workspace is private, and when the version in ./dist/package.json is already
+# on npm.
 # Refuses to publish while the changesets CLI shows version bumps that are not applied yet.
 #
 # NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root.
@@ -9,6 +10,12 @@
 # Extra args are passed on to npm, e.g. `yarn workspace @mono/eslint npmPublish --dry-run`.
 
 root=$(cd "$(dirname "$0")/.." && pwd) || exit 1
+
+# A workspace that is private is not published, and not built either (build-lib-bundle.ts): there is no dist.
+if [ "$(node -p "require('./package.json').private === true")" = "true" ]; then
+  echo "$(node -p "require('./package.json').name") is private: not published"
+  exit 0
+fi
 
 cd dist || exit 1
 

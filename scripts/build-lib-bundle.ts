@@ -1,7 +1,9 @@
 import { builtinModules } from 'node:module'
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
+import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
+import { getPublishedVersion } from './getPublishedVersion'
 import { getRepoRootDirpath } from '@mono/monorepo'
 import upath from 'upath'
 
@@ -35,8 +37,8 @@ const distPkgName = [
   .filter(Boolean)
   .join('/')
 
-// `yarn ws <lib> run build --force` builds no matter what: a build is otherwise skipped when no file changed since
-// the last one, and when the version in package.json is already on npm.
+// `yarn ws <lib> run build --force` builds no matter what: a build is otherwise skipped when dist holds a build of
+// the files as they are now (createBuildRecord.ts), and when the version in package.json is already on npm.
 const force = process.argv.includes('--force')
 
 // The code of the published package, in dist/lib
@@ -51,52 +53,30 @@ const builtFiles = ['package.json', 'README.md', ...[...libFiles, ...mapFiles].m
 
 ////
 
-if (process.env.CI) {
-  console.log('CI environment detected, skipping build hash check')
-  await build()
-  await validateBuild()
-} else {
-  const saveBuildHash = await createBuildHash()
-  await build()
-  await validateBuild()
-  await saveBuildHash()
+// A lib that is private is not published, so there is nothing to build it for. A new lib starts out that way
+// (`yarn dk create-libs-workspace`).
+if (pkg.private && !force) {
+  console.log(
+    `${pkg.name} is private: it is not published, so it is not built. To publish it, take "private" out of its package.json. To build anyway: yarn ws ${wsDirname} run build --force`
+  )
+  process.exit(0)
 }
+
+const buildRecord = createBuildRecord(rootDirpath, wsDirpath, builtFiles)
+
+if (!force && buildRecord.isCurrent()) {
+  console.log(
+    `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
+  )
+  process.exit(0)
+}
+
+const commitBeforeBuild = buildRecord.commitOfInputs()
+await build()
+await validateBuild()
+buildRecord.save(commitBeforeBuild)
 
 ////
-
-/**
- * Create a hash of all the source files and dependencies in the workspace to determine if a build is necessary. If the hash matches the previously saved hash, skip the build. Otherwise, return a function that will save the new hash after the build is complete.
- */
-async function createBuildHash() {
-  console.log('Checking for changes...')
-
-  const buildHash = await import('./createWorkspaceHash').then((mod) => mod.createWorkspaceHash(wsDirpath))
-
-  if (!buildHash) {
-    if (force) {
-      console.log('No changes detected. Building anyway (--force).')
-      return async () => {}
-    }
-    // The saved hash only says that a build was made from these files, not that it is still there: with dist deleted,
-    // or part of it, there is nothing to skip to.
-    const missing = builtFiles.filter((file) => !fs.existsSync(upath.joinSafe(distDir, file)))
-    if (missing.length) {
-      console.log(`No changes detected, but dist is missing ${missing.join(', ')}. Building.`)
-      return async () => {}
-    }
-    console.log('No changes detected. Skipping build.')
-    process.exit(0)
-  }
-
-  const buildHashFilepath = upath.joinSafe(rootDirpath, '.cache', 'build', `${wsDirname}.build.hash`)
-
-  console.log(`Changes detected. New hash: ${buildHash}`)
-
-  return async () => {
-    await fs.outputFile(buildHashFilepath, buildHash)
-    console.log(colors.green(`✓ Hash updated`))
-  }
-}
 
 /**
  * Build the library bundle using tsup, then create a package.json in the dist directory with the correct dependencies and exports. Finally, copy the README.md file to the dist directory and update any links to point to the correct files.
@@ -105,24 +85,11 @@ async function build() {
   const rootPkg = await fs.readJson(upath.joinSafe(rootDirpath, 'package.json'))
   const pkg = await fs.readJson(upath.joinSafe(wsDirpath, 'package.json'))
 
-  if (!force) {
-    let npmVersion
-    try {
-      // --workspaces=false: this runs in a workspace's folder, where npm takes the command to be about that workspace
-      // and then warns "Ignoring workspaces for specified package(s)", because a package named on the command line
-      // is looked up on the registry either way.
-      npmVersion = cp.execSync(`npm view ${distPkgName} version --workspaces=false`, { encoding: 'utf8' })
-    } catch (_) {
-      console.error(`Package @bemoje/${wsDirname} not found in npm registry.`)
-      process.exit(1)
-    }
-
-    if (npmVersion.toString().trim() === pkg.version) {
-      console.log(
-        `Package ${distPkgName}@${pkg.version} is already published. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
-      )
-      process.exit(0)
-    }
+  if (!force && getPublishedVersion(distPkgName) === pkg.version) {
+    console.log(
+      `Package ${distPkgName}@${pkg.version} is already published. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
+    )
+    process.exit(0)
   }
 
   await fs.emptyDir(distDir)

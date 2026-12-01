@@ -1,7 +1,9 @@
 import { build } from 'tsup'
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
+import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
+import { getPublishedVersion } from './getPublishedVersion'
 import { getRepoRootDirpath } from '@mono/monorepo'
 import { parseArgs } from 'node:util'
 import upath from 'upath'
@@ -18,6 +20,9 @@ import upath from 'upath'
  *   --external <name>       With --bundle-dependencies: a dependency that is not bundled after all, and that the
  *                           published package then lists. Can be given more than once.
  *   --copy <file>           A file of the app's folder to publish as it is. Can be given more than once.
+ *   --force                 Build no matter what: `yarn ws <app> run build --force`. A build is otherwise skipped
+ *                           when dist holds a build of the files as they are now (createBuildRecord.ts), and in CI
+ *                           when the version in package.json is already on npm.
  *
  * Whatever the flags, the workspace libs (@mono/*) are devDependencies and are always bundled.
  */
@@ -26,6 +31,7 @@ const { values: flags } = parseArgs({
     'bundle-dependencies': { type: 'boolean', default: false },
     'external': { type: 'string', multiple: true, default: [] },
     'copy': { type: 'string', multiple: true, default: [] },
+    'force': { type: 'boolean', default: false },
   },
 })
 
@@ -44,19 +50,28 @@ const distPkgName = [
   .filter(Boolean)
   .join('/')
 
-if (process.env.CI) {
-  let npmVersion
-  try {
-    npmVersion = cp.execSync(`npm view ${distPkgName} version`, { encoding: 'utf8' })
-  } catch (_) {
-    console.error(`Package ${distPkgName} not found in npm registry.`)
-    process.exit(1)
-  }
+// Every file a build writes to dist
+const builtFiles = [
+  `${wsDirname}.cjs`,
+  `${wsDirname}.cjs.map`,
+  `${wsDirname}.mjs`,
+  'package.json',
+  'README.md',
+  ...flags.copy,
+]
 
-  if (npmVersion.toString().trim() === pkg.version) {
-    console.log(colors.green(`Package ${distPkgName}@${pkg.version} is already published. Skipping build.`))
-    process.exit(0)
-  }
+const buildRecord = createBuildRecord(repoRootDirpath, wsDirpath, builtFiles)
+
+if (!flags.force && buildRecord.isCurrent()) {
+  console.log(
+    `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
+  )
+  process.exit(0)
+}
+
+if (process.env.CI && !flags.force && getPublishedVersion(distPkgName) === pkg.version) {
+  console.log(colors.green(`Package ${distPkgName}@${pkg.version} is already published. Skipping build.`))
+  process.exit(0)
 }
 
 // The dependencies that are not bundled, but installed together with the published package.
@@ -69,6 +84,7 @@ for (const name of external) {
 }
 
 console.log('Build started')
+const commitBeforeBuild = buildRecord.commitOfInputs()
 await fs.emptyDir(distDir)
 
 await build({
@@ -157,5 +173,7 @@ for (const extension of ['cjs', 'mjs']) {
     process.exit(1)
   }
 }
+
+buildRecord.save(commitBeforeBuild)
 
 console.log(colors.green('✓ Build validation success'))

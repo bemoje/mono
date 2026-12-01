@@ -63,6 +63,7 @@ type PackageJson = {
   dependencies?: Dependencies
   devDependencies?: Dependencies
   peerDependencies?: Dependencies
+  [field: string]: unknown
 }
 
 /** One published workspace that has something unreleased, a changeset, or a version bumped by hand */
@@ -71,7 +72,7 @@ type Row = {
   version: string
   verdict: Verdict
   detail: string
-  /** Its own code and dependencies are unchanged: it is unreleased only because a lib it bundles changed */
+  /** Nothing of its own changed: it is unreleased only because a lib it bundles changed */
   bundleOnly: boolean
 }
 
@@ -79,11 +80,47 @@ const BUMPS: Bump[] = ['patch', 'minor', 'major']
 const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries that are bundled into it.'
 
+// The line of a package.json that a release changes
+const VERSION_LINE = String.raw`^\s*"version":`
+
+// What a build reads of a workspace's folder besides src and package.json: the README is published, the other two
+// decide how the code is built. An app's build script can name more files, which are published as they are (--copy).
+const BUILD_FILES = ['README.md', 'tsconfig.json', 'tsup.config.mjs']
+
+// The fields of a lib's package.json that build-lib-bundle.ts writes the published package.json from
+const LIB_FIELDS = [
+  'name',
+  'publishConfig',
+  'description',
+  'sideEffects',
+  'keywords',
+  'dependencies',
+  'peerDependencies',
+  'peerDependenciesMeta',
+]
+
+// An app's package.json is published as it is, without these fields (build-app-bundle.ts)
+const APP_FIELDS_LEFT_OUT = new Set(['version', 'scripts', 'devDependencies', 'packageManager'])
+
+// What every build reads, whatever the workspace, and of the root package.json the fields that the build scripts
+// read. yarn.lock is left out: it changes with every dependency of the repo, and nearly never with a published one.
+const SHARED_BUILD_FILES = [
+  'scripts/build-lib-bundle.ts',
+  'scripts/build-app-bundle.ts',
+  'scripts/tsconfig.app-build.json',
+  'tsconfig.json',
+  'tsconfig.paths.json',
+]
+const SHARED_ROOT_FIELDS = ['dependencies', 'repository', 'author', 'license']
+
 // The changesets CLI. `yarn changeset` is this script: the script of that name in package.json comes before the
 // binary of that name. -B leaves the scripts out, so it is the binary that runs.
 const CLI = 'yarn run -B changeset'
 
-const git = (...args: string[]) => execFileSync('git', args, { encoding: 'utf8', maxBuffer: 2 ** 28 }).trim()
+// What git writes of an error is kept out of the output: it is in the error that is thrown, and a failure that is
+// expected (a package.json that a commit does not have) is caught where it is asked for.
+const git = (...args: string[]) =>
+  execFileSync('git', args, { encoding: 'utf8', maxBuffer: 2 ** 28, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 const lines = (text: string) => text.split('\n').filter(Boolean)
 const readJson = (file: string): PackageJson => JSON.parse(fs.readFileSync(file, 'utf8'))
 const isTestFile = (file: string) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file)
@@ -249,6 +286,14 @@ function printStatus() {
   }
   console.log(`\n${unchanged} more published workspace${unchanged === 1 ? ' has' : 's have'} nothing unreleased.`)
 
+  const shared = findSharedBuildChanges()
+  if (shared) {
+    const commit = shared.commit.slice(0, 7)
+    console.log(
+      `\nChanged since the last release (${commit}) and counted for no workspace:\n${indented(shared.changed)}\nEvery build reads these, so the table cannot tell which packages such a change alters. Where it alters what is\nbuilt, the workspaces it alters need a changeset. To see the change: git diff ${commit} -- <file>`
+    )
+  }
+
   if (rows.some((row) => row.verdict === 'DOUBLE BUMP')) {
     console.log(
       '\nDOUBLE BUMP: `changeset version` would bump these once more. Take the package out of the changeset it is named\nin (delete the file if that leaves it empty), or set its version back and let the changeset bump it.'
@@ -268,17 +313,22 @@ type Unreleased = {
   versionCommit: string
   /** How many files of its own src folder changed */
   own: number
-  dependenciesChanged: boolean
-  /** The folders of the libs it bundles that changed, with how many files of each */
-  bundled: Map<string, number>
+  /** The other files of its folder that its build reads and that changed, by name */
+  ownFiles: string[]
+  /** The fields of its package.json that its build reads and that changed */
+  packageFields: string[]
+  /** The folders of the libs it bundles that changed, with how many files of each and whether their dependencies did */
+  bundled: Map<string, { files: number; dependencies: boolean }>
 }
 
 /**
- * For every workspace that gets published (it has an npmPublish script):
+ * For every workspace that gets published (it has an npmPublish script and is not private):
  *
- * - What is unreleased: the files in its src folder, and in the src folder of every lib it bundles, that differ from
- *   the commit that last changed its version. Test files do not count. Neither does the rest of the workspace
- *   (scripts, tsconfig, README), except the dependencies in its package.json.
+ * - What is unreleased: what its build reads and that differs from the commit that last changed its version. That is
+ *   the files in its src folder, its README.md, tsconfig.json and tsup.config.mjs, the files its build script
+ *   publishes as they are, the fields of its package.json that reach the published one, and its build script. And of
+ *   every lib it bundles: the files in its src folder and its dependencies. Test files do not count, and neither does
+ *   anything else in the workspace (CHANGELOG.md, examples, the other scripts, devDependencies).
  * - Whether a changeset names it.
  * - Whether its version was bumped by hand after that changeset was written: the version in package.json is not the
  *   committed one, or the commit that last changed it came after the one that added the changeset.
@@ -295,7 +345,7 @@ function inspect(): { rows: Row[]; unchanged: number } {
   const rows: Row[] = []
   let unchanged = 0
   for (const [name, workspace] of workspaces) {
-    if (!workspace.pkg.scripts?.npmPublish) {
+    if (!workspace.pkg.scripts?.npmPublish || workspace.pkg.private) {
       continue
     }
     const unreleased = findUnreleased(workspace, workspaces, untracked)
@@ -308,7 +358,11 @@ function inspect(): { rows: Row[]; unchanged: number } {
       name,
       version: workspace.pkg.version,
       ...judged,
-      bundleOnly: !unreleased.own && !unreleased.dependenciesChanged && unreleased.bundled.size > 0,
+      bundleOnly:
+        !unreleased.own &&
+        !unreleased.ownFiles.length &&
+        !unreleased.packageFields.length &&
+        unreleased.bundled.size > 0,
     })
   }
   return { rows, unchanged }
@@ -350,37 +404,113 @@ function findUnreleased(
   workspaces: Map<string, Workspace>,
   untracked: string[]
 ): Unreleased {
-  const versionCommit = git(
-    'log',
-    '-1',
-    '--format=%H',
-    '-G',
-    String.raw`^\s*"version":`,
-    '--',
-    `${dir}/package.json`
+  const versionCommit = git('log', '-1', '--format=%H', '-G', VERSION_LINE, '--', `${dir}/package.json`)
+
+  const bundledLibs = bundledBy(pkg.name, workspaces)
+  const srcDirs = [dir, ...bundledLibs.map((lib) => lib.dir)].map((d) => `${d}/src/`)
+  const buildFiles = buildFilesOf(pkg).map((file) => `${dir}/${file}`)
+  const bundledPackageJsons = bundledLibs.map((lib) => `${lib.dir}/package.json`)
+
+  // Everything that is looked at below, in one diff
+  const changed = [
+    ...lines(
+      git(
+        'diff',
+        '--name-only',
+        versionCommit || EMPTY_TREE,
+        '--',
+        ...srcDirs,
+        ...buildFiles,
+        ...bundledPackageJsons
+      )
+    ),
+    ...untracked,
+  ]
+  const changedSrc = changed.filter(
+    (file) => srcDirs.some((srcDir) => file.startsWith(srcDir)) && !isTestFile(file)
   )
 
-  const srcDirs = [dir, ...bundledDirs(pkg.name, workspaces)].map((d) => `${d}/src/`)
-  const changedFiles = [
-    ...lines(git('diff', '--name-only', versionCommit || EMPTY_TREE, '--', ...srcDirs)),
-    ...untracked.filter((file) => srcDirs.some((srcDir) => file.startsWith(srcDir))),
-  ].filter((file) => !isTestFile(file))
-
-  const bundled = new Map<string, number>()
-  for (const file of changedFiles) {
+  const bundled: Unreleased['bundled'] = new Map()
+  const bundledLib = (libDir: string) => {
+    const entry = bundled.get(libDir) ?? { files: 0, dependencies: false }
+    bundled.set(libDir, entry)
+    return entry
+  }
+  for (const file of changedSrc) {
     const libDir = file.split('/').slice(0, 2).join('/')
     if (libDir !== dir) {
-      bundled.set(libDir, (bundled.get(libDir) ?? 0) + 1)
+      bundledLib(libDir).files++
+    }
+  }
+  // A bundled lib's dependencies become the workspace's own when it is published. A lib that was not there at the
+  // release is new as a whole, and its src files already count.
+  for (const lib of bundledLibs) {
+    if (versionCommit && changed.includes(`${lib.dir}/package.json`)) {
+      const before = packageJsonAt(versionCommit, lib.dir)
+      if (before && dependenciesOf(before) !== dependenciesOf(lib.pkg)) {
+        bundledLib(lib.dir).dependencies = true
+      }
     }
   }
 
   const released = versionCommit ? packageJsonAt(versionCommit, dir) : undefined
   return {
     versionCommit,
-    own: changedFiles.filter((file) => file.startsWith(`${dir}/src/`)).length,
-    dependenciesChanged: released !== undefined && dependenciesOf(released) !== dependenciesOf(pkg),
+    own: changedSrc.filter((file) => file.startsWith(`${dir}/src/`)).length,
+    ownFiles: changed.filter((file) => buildFiles.includes(file)).map((file) => file.slice(dir.length + 1)),
+    packageFields: released ? changedFields(builtFields(dir, released), builtFields(dir, pkg)) : [],
     bundled,
   }
+}
+
+/** The files of a workspace's folder, besides src and package.json, that its build reads */
+function buildFilesOf(pkg: PackageJson) {
+  const copied = [...(pkg.scripts?.build ?? '').matchAll(/--copy[ =]+(\S+)/g)].map((match) => match[1])
+  return [...BUILD_FILES, ...copied]
+}
+
+/** What the build of a workspace reads of its package.json: the fields that reach the published one, and its script */
+function builtFields(dir: string, pkg: PackageJson): Record<string, unknown> {
+  const published = dir.startsWith('libs/')
+    ? LIB_FIELDS.map((field) => [field, pkg[field]])
+    : Object.entries(pkg).filter(([field]) => !APP_FIELDS_LEFT_OUT.has(field))
+  return { ...Object.fromEntries(published), 'scripts.build': pkg.scripts?.build }
+}
+
+/** The names of the fields that differ between two sets of them */
+function changedFields(before: Record<string, unknown>, after: Record<string, unknown>) {
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])]
+    .filter((field) => comparable(before[field]) !== comparable(after[field]))
+    .sort()
+}
+
+/**
+ * What every build reads and that changed since the last release, which is the commit that last changed the version
+ * of any workspace. Nothing when nothing did. Such a change is counted for no workspace: it may alter every published
+ * package or none, and only its diff tells which.
+ */
+function findSharedBuildChanges() {
+  const commit = git(
+    'log',
+    '-1',
+    '--format=%H',
+    '-G',
+    VERSION_LINE,
+    '--',
+    'libs/*/package.json',
+    'apps/*/package.json'
+  )
+  if (!commit) {
+    return
+  }
+  const changed = lines(git('diff', '--name-only', commit, '--', ...SHARED_BUILD_FILES))
+  const before = packageJsonAt(commit, '.')
+  const now = readJson('package.json')
+  const fields = SHARED_ROOT_FIELDS.filter((field) => comparable(before?.[field]) !== comparable(now[field]))
+  if (fields.length) {
+    changed.push(`package.json (${fields.join(', ')})`)
+  }
+  return changed.length ? { commit, changed } : undefined
 }
 
 /** The verdict on a workspace and the words that go with it. Nothing when it has nothing unreleased. */
@@ -418,41 +548,59 @@ function judge(
 }
 
 /** Why a workspace is unreleased, in words */
-function reasonsOf({ own, dependenciesChanged, bundled }: Unreleased) {
+function reasonsOf({ own, ownFiles, packageFields, bundled }: Unreleased) {
   const reasons: string[] = []
   if (own) {
     reasons.push(`own src: ${own} file${own > 1 ? 's' : ''}`)
   }
-  if (dependenciesChanged) {
-    reasons.push('its dependencies')
+  if (ownFiles.length) {
+    reasons.push(`own files: ${ownFiles.join(', ')}`)
+  }
+  if (packageFields.length) {
+    reasons.push(`package.json: ${packageFields.join(', ')}`)
   }
   if (bundled.size) {
-    reasons.push(
-      `bundles ${[...bundled].map(([libDir, count]) => `${libDir.split('/')[1]} (${count})`).join(', ')}`
-    )
+    const libs = [...bundled].map(([libDir, { files, dependencies }]) => {
+      const what = [files || '', dependencies ? 'dependencies' : ''].filter(Boolean).join(', ')
+      return `${libDir.split('/')[1]} (${what})`
+    })
+    reasons.push(`bundles ${libs.join(', ')}`)
   }
   return reasons
 }
 
-/** The folders of the libs that end up inside the workspace's bundle, however deep */
-function bundledDirs(name: string, workspaces: Map<string, Workspace>, seen = new Set<string>()): string[] {
+/** The libs that end up inside the workspace's bundle, however deep */
+function bundledBy(name: string, workspaces: Map<string, Workspace>, seen = new Set<string>()): Workspace[] {
   const { pkg } = workspaces.get(name)!
   for (const dep of Object.keys({ ...pkg.dependencies, ...pkg.devDependencies, ...pkg.peerDependencies })) {
     if (workspaces.has(dep) && !seen.has(dep)) {
       seen.add(dep)
-      bundledDirs(dep, workspaces, seen)
+      bundledBy(dep, workspaces, seen)
     }
   }
-  return [...seen].map((dep) => workspaces.get(dep)!.dir)
+  return [...seen].map((dep) => workspaces.get(dep)!)
 }
 
 /** What a package.json asks an installing project for, in a form that compares */
 function dependenciesOf(pkg: PackageJson) {
-  return JSON.stringify(
-    [pkg.dependencies, pkg.peerDependencies].map((deps) =>
-      Object.entries(deps ?? {}).sort(([a], [b]) => (a < b ? -1 : 1))
-    )
-  )
+  return comparable([pkg.dependencies ?? {}, pkg.peerDependencies ?? {}])
+}
+
+/**
+ * A value of a package.json in a form that compares. The order of an object's keys does not count, and an empty
+ * object or list is the same as none.
+ */
+function comparable(value: unknown) {
+  return JSON.stringify(value, (_key, part: unknown) => {
+    if (!part || typeof part !== 'object') {
+      return part
+    }
+    if (Array.isArray(part)) {
+      return part.length ? part : undefined
+    }
+    const entries = Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1))
+    return entries.length ? Object.fromEntries(entries) : undefined
+  })
 }
 
 /** The package.json of a workspace as it was in a commit. Nothing when it was not there. */

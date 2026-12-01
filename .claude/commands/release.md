@@ -69,7 +69,7 @@ yarn npmPublish:libs
 yarn npmPublish:apps
 ```
 
-The builds take minutes. A lib is not built when nothing changed since its last build, or when its version is already on npm. A version that is already on npm is not published again, and that counts as success. So running the four again after a failure is safe.
+The builds take minutes. A workspace is not built when its `dist` already holds a build of the files as they are now, when its version is already on npm, or when it is private. A version that is already on npm is not published again, and that counts as success. So running the four again after a failure is safe.
 
 When one of them fails, stop at that command and find the cause.
 

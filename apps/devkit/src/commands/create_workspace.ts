@@ -1,8 +1,9 @@
 import type { Logger } from '@mono/node'
 import { cliExec } from '../lib/cliExec'
+import { configFile } from '../core/config/config'
+import { createFileTemplates } from '../core/templates/lib/files'
 import fs from 'fs-extra'
 import { repoRootPackageJsonPath } from '../core/constants/paths'
-import { templates } from '../core/templates/templates'
 import { tsconfigBasePathsJsonPath } from '../core/constants/paths'
 import upath from 'upath'
 
@@ -51,34 +52,41 @@ export async function createLibsWorkspaceAction(
   // Create src folder
   fs.mkdirSync(srcPath, { recursive: true })
 
+  // The templates as the config file (devkit.config.json) has them: what is changed there is what gets written
+  const files = createFileTemplates(configFile.load().templates.files)
+
   // Create tsup.config.mjs
   fs.outputFileSync(
     tsupConfigMjsPath, //
-    templates.files.tsup.renderString()
+    files.tsup.renderString()
   )
 
   // Create package.json
   fs.outputFileSync(
     packageJsonPath, //
-    templates.files.packageJson.renderString({ libraryName: scopedLibraryName })
+    files.packageJson.renderString({ libraryName: scopedLibraryName })
   )
 
   // Create README.md
   fs.outputFileSync(
     readmeMdPath, //
-    templates.files.readmeMd.renderString({ libraryName: scopedLibraryName })
+    files.readmeMd.renderString({ libraryName: scopedLibraryName })
   )
 
   // Create tsconfig.json
   fs.outputFileSync(
     tsconfigJsonPath, //
-    templates.files.tsconfigJson.renderString()
+    files.tsconfigJson.renderString()
   )
 
   // Create index.ts
   fs.outputFileSync(
     indexTsPath, //
-    templates.files.indexTs.renderString()
+    files.indexTs.renderString()
+  )
+
+  ctx.logger.info(
+    `${scopedLibraryName} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
   )
 
   await cliExec(`yarn install`, { ...options, cwd: rootPath })

@@ -80,4 +80,14 @@ describe(AutocompleteMultiselectPrompt.name, () => {
       'blue',
     ])
   })
+
+  it('should leave the first choice, which selects nothing, out of the answer', async () => {
+    prompts.inject([['', 'red']])
+    expect(await new AutocompleteMultiselectPrompt('Which?').choices(['red', 'blue']).run()).toEqual(['red'])
+  })
+
+  it('should return undefined when the prompt is cancelled', async () => {
+    prompts.inject([new Error('cancelled')])
+    expect(await new AutocompleteMultiselectPrompt('Which?').choices(['red', 'blue']).run()).toBeUndefined()
+  })
 })

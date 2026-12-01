@@ -44,7 +44,7 @@
 
     // The files that are run or loaded from outside this folder. knip finds most of them in the scripts of the other
     // package.json files, but it does not follow what such a file imports into this workspace, so a helper that only
-    // they import (runYarn.ts, stripComments.ts) was reported as unused. Named here, their imports are followed.
+    // they import (runYarn.ts) was reported as unused. Named here, their imports are followed.
     "scripts": {
       "entry": ["*.ts"]
     }
