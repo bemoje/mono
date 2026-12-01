@@ -20,18 +20,37 @@ export interface ChangesetNaming {
 export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
   const dir = upath.join(root, '.changeset')
   const changesets = new Map<string, ChangesetNaming[]>()
-  for (const file of fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []) {
-    if (!file.endsWith('.md') || file === 'README.md') {
-      continue
+  const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(
+    (file) => file.endsWith('.md') && file !== 'README.md'
+  )
+  if (!files.length) {
+    return changesets
+  }
+
+  // The commit that last added each file, from one `git log`, newest first: a line with the commit, then its files
+  const addedBy = new Map<string, string>()
+  let commit = ''
+  const log = cp.execFileSync(
+    'git',
+    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', '.changeset'],
+    {
+      cwd: root,
+      encoding: 'utf8',
+      maxBuffer: 2 ** 28,
+      stdio: ['ignore', 'pipe', 'pipe'],
     }
+  )
+  for (const line of log.split(/\r?\n/).filter(Boolean)) {
+    if (line.startsWith('commit ')) {
+      commit = line.slice('commit '.length)
+    } else if (!addedBy.has(line)) {
+      addedBy.set(line, commit)
+    }
+  }
+
+  for (const file of files) {
     const header = fs.readFileSync(upath.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-    const added = cp
-      .execFileSync('git', ['log', '-1', '--diff-filter=A', '--format=%H', '--', `.changeset/${file}`], {
-        cwd: root,
-        encoding: 'utf8',
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
-      .trim()
+    const added = addedBy.get(`.changeset/${file}`) ?? ''
     for (const [, name, bump] of header.matchAll(/^['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/gm)) {
       changesets.set(name, [
         ...(changesets.get(name) ?? []),

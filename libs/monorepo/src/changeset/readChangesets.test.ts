@@ -28,16 +28,28 @@ describe(readChangesets.name, () => {
       git('init', '-q')
       git('add', '--all')
       git('commit', '-q', '-m', 'add')
+      const first = git('rev-parse', 'HEAD')
+      // A file that was added, removed and added again: the commit that added it last counts
+      fs.outputFileSync(upath.join(root, '.changeset/again.md'), '---\nagain: patch\n---\n')
+      git('add', '--all')
+      git('commit', '-q', '-m', 'add again.md')
+      fs.removeSync(upath.join(root, '.changeset/again.md'))
+      git('add', '--all')
+      git('commit', '-q', '-m', 'remove again.md')
+      fs.outputFileSync(upath.join(root, '.changeset/again.md'), '---\nagain: patch\n---\n')
+      git('add', '--all')
+      git('commit', '-q', '-m', 'add again.md again')
       const commit = git('rev-parse', 'HEAD')
       fs.outputFileSync(upath.join(root, '.changeset/two.md'), '---\nb: major\n---\n\nMore.\n')
 
       expect(readChangesets(root)).toEqual(
         new Map([
-          ['@fix/a', [{ file: 'one.md', bump: 'minor', added: commit }]],
+          ['again', [{ file: 'again.md', bump: 'patch', added: commit }]],
+          ['@fix/a', [{ file: 'one.md', bump: 'minor', added: first }]],
           [
             'b',
             [
-              { file: 'one.md', bump: 'patch', added: commit },
+              { file: 'one.md', bump: 'patch', added: first },
               { file: 'two.md', bump: 'major', added: '' },
             ],
           ],

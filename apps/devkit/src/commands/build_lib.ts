@@ -81,7 +81,7 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
   // of the repo is found where yarn installs it, and stays out.
   // It is a .temp. file in the lib's folder, which git ignores: there the types of node are found as from any tsconfig.
   const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
-  fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { paths: {} } })
+  fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { baseUrl: null, paths: {} } })
   const externalArgs = getLibBundleExternals(pkg, rootPackageJson)
     .flatMap((dep) => [dep, `${dep}/*`])
     .map((dep) => `--external=${dep}`)
@@ -128,7 +128,12 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
     ['lib/index.js', '--import tsx --import'],
   ]) {
     const out = cp
-      .execSync(`node ${loader} "./dist/${file}" -e "console.log('OK')"`, { cwd: wsDirpath, encoding: 'utf8' })
+      .execSync(`node ${loader} "./dist/${file}" -e "console.log('OK')"`, {
+        cwd: wsDirpath,
+        encoding: 'utf8',
+        // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
+        env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, 'tsconfig.json') },
+      })
       .trim()
     if (out !== 'OK') {
       return fail(`The build did not produce a module that loads: ${upath.joinSafe(distDir, file)}\n${out}`)
