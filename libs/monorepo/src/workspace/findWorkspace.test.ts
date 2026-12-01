@@ -28,6 +28,13 @@ describe(findWorkspace.name, () => {
     expect(findWorkspace('libs\\a', workspaces)?.name).toBe('@fix/a')
   })
 
+  it('should find a workspace by a path with a trailing slash or a leading ./', () => {
+    expect(findWorkspace('libs/b/', workspaces)?.name).toBe('@fix/b')
+    expect(findWorkspace('.\\libs\\b\\', workspaces)?.name).toBe('@fix/b')
+    expect(findWorkspace('./apps/app', workspaces)?.name).toBe('app')
+    expect(findWorkspace('b/', workspaces)?.name).toBe('@fix/b')
+  })
+
   it('should prefer a package name over a directory name', () => {
     const ambiguous = [workspace('other', 'libs/app'), workspace('app', 'apps/main')]
     expect(findWorkspace('app', ambiguous)?.relativePath).toBe('apps/main')

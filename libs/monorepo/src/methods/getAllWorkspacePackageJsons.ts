@@ -1,13 +1,10 @@
-import fs from 'fs-extra'
-import { getAllWorkspacePackageJsonPaths } from './getAllWorkspacePackageJsonPaths'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
-import upath from 'upath'
+import { getWorkspaces } from '../workspace/getWorkspaces'
 
 /**
- * Gets all workspace package.json contents.
+ * Gets all workspace package.json contents: those of `getWorkspaces`.
  */
-export async function getAllWorkspacePackageJsons() {
-  const root = getRepoRootDirpath()
-  const paths = await getAllWorkspacePackageJsonPaths()
-  return paths.map((p) => fs.readJsonSync(upath.join(root, p)))
+// The type it always had: what fs-extra's readJsonSync gives
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export async function getAllWorkspacePackageJsons(): Promise<any[]> {
+  return getWorkspaces().map((workspace) => workspace.packageJson)
 }

@@ -1,12 +1,15 @@
 import { build } from 'tsup'
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
-import { createBuildRecord } from './createBuildRecord'
+import { createAppPublishedPackageJson } from '@bemoje/monorepo/createAppPublishedPackageJson'
+import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import fs from 'fs-extra'
+import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
+import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
+import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportProblems'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
-import { getPublishedVersion } from './getPublishedVersion'
+import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { parseArgs } from 'node:util'
 import { readWorkspace } from '@bemoje/monorepo/readWorkspace'
@@ -21,14 +24,14 @@ import upath from 'upath'
  *
  *   --bundle-dependencies   Bundle the app's dependencies too, so that the published package has none. Without it
  *                           every dependency stays an import, and the published package lists them all.
- *   --external <name>       With --bundle-dependencies: a dependency that is not bundled after all, and that the
- *                           published package then lists. Can be given more than once.
+ *   --external <name>       A dependency that is not bundled, and that the published package then lists. It has to
+ *                           be a dependency of the app. Can be given more than once.
  *   --optional-import <name>  A package that the bundle imports only where it happens to be installed (a bundled
  *                           dependency that tries to load it), so that the published package need not list it. Can
  *                           be given more than once.
  *   --copy <file>           A file of the app's folder to publish as it is. Can be given more than once.
  *   --force                 Build no matter what: `yarn ws <app> run build --force`. A build is otherwise skipped
- *                           when dist holds a build of the files as they are now (createBuildRecord.ts), and in CI
+ *                           when dist holds a build of the files as they are now (createBuildRecord), and in CI
  *                           when the version in package.json is already on npm.
  *
  * Whatever the flags, and wherever the app's package.json lists them, the workspaces of this repo are always bundled:
@@ -45,27 +48,31 @@ const { values: flags } = parseArgs({
   },
 })
 
+// What every build reads besides the workspaces
+const SHARED_INPUTS = [
+  'scripts',
+  'package.json',
+  'tsconfig.json',
+  'tsconfig.paths.json',
+  'yarn.lock',
+  '.yarnrc.yml',
+]
+
 const repoRootDirpath = getRepoRootDirpath()
+const rootPackageJson = fs.readJsonSync(upath.join(repoRootDirpath, 'package.json'))
+const workspaces = getWorkspaces(repoRootDirpath)
 const workspace = readWorkspace(process.cwd(), repoRootDirpath)
+const { name, packageJson: pkg } = workspace
 const wsDirpath = workspace.path
 const wsDirname = upath.basename(wsDirpath)
 const distDir = upath.joinSafe(wsDirpath, 'dist')
-const pkg = workspace.packageJson
-const rootPkg = await getRootPackageJson()
-const distPkgName = workspace.name
 
-// Every file a build writes to dist
-const builtFiles = [
-  `${wsDirname}.cjs`,
-  `${wsDirname}.cjs.map`,
-  `${wsDirname}.mjs`,
-  'package.json',
-  'README.md',
-  ...flags.copy,
-]
-
-const buildRecord = createBuildRecord(repoRootDirpath, wsDirpath, builtFiles)
-
+const buildRecord = createBuildRecord(
+  repoRootDirpath,
+  wsDirpath,
+  getAppBuiltFiles(wsDirname, flags.copy),
+  SHARED_INPUTS
+)
 if (!flags.force && buildRecord.isCurrent()) {
   console.log(
     `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`
@@ -73,31 +80,17 @@ if (!flags.force && buildRecord.isCurrent()) {
   process.exit(0)
 }
 
-if (process.env.CI && !flags.force && getPublishedVersion(distPkgName) === pkg.version) {
-  console.log(colors.green(`Package ${distPkgName}@${pkg.version} is already published. Skipping build.`))
+if (process.env.CI && !flags.force && getPublishedVersion(name, pkg.version) === pkg.version) {
+  console.log(colors.green(`Package ${name}@${pkg.version} is already published. Skipping build.`))
   process.exit(0)
 }
 
-// The workspaces of this repo. One that the app imports is bundled, whatever the flags and wherever the app's
-// package.json lists it.
-const repoWorkspaceNames = getWorkspaces(repoRootDirpath).map((ws) => ws.name)
-const isRepoWorkspace = (name: string) => repoWorkspaceNames.includes(name)
-for (const name of flags.external.filter(isRepoWorkspace)) {
-  throw new Error(`"${name}" is a workspace of this repo: it is always bundled, so it cannot be --external`)
-}
-
-// The dependencies that are not bundled, but installed together with the published package.
-const dependencies = (pkg.dependencies ?? {}) as Record<string, string>
-const external = (flags['bundle-dependencies'] ? flags.external : Object.keys(dependencies)).filter(
-  (name) => !isRepoWorkspace(name)
-)
-for (const name of external) {
-  if (!dependencies[name]) {
-    throw new Error(
-      `External package "${name}" must be listed in the dependencies of ${workspace.relativePath}/package.json`
-    )
-  }
-}
+const { external, noExternal } = getAppBundleExternals({
+  workspace,
+  workspaces,
+  bundleDependencies: flags['bundle-dependencies'],
+  external: flags.external,
+})
 
 console.log('Build started')
 const commitBeforeBuild = buildRecord.commitOfInputs()
@@ -126,7 +119,7 @@ await build({
   // tsup leaves the dependencies of package.json out of the bundle by itself. The ones named here go in after all.
   external,
   // A name here is bundled even where tsup would leave it out (it leaves out dependencies and peerDependencies)
-  noExternal: [...Object.keys(dependencies).filter((name) => !external.includes(name)), ...repoWorkspaceNames],
+  noExternal,
   banner: { js: '#!/usr/bin/env node' },
   // Writes <name>.cjs.map next to the bundle, with the source it maps to inside it (sourcesContent).
   sourcemap: true,
@@ -145,63 +138,31 @@ await fs.outputFile(
   `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${wsDirname}.cjs");\n`
 )
 
-// What the published package asks an installing project for, besides its dependencies. A workspace of this repo is
-// taken out: it is in the bundle.
-const withoutRepoWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
-  const kept = Object.entries(packages ?? {}).filter(([name]) => !isRepoWorkspace(name))
-  return kept.length ? Object.fromEntries(kept) : undefined
-}
-const publishedDependencies = Object.fromEntries(external.map((name) => [name, dependencies[name]]))
-const publishedPeerDependencies = withoutRepoWorkspaces(pkg.peerDependencies)
-
-await fs.outputFile(
-  upath.joinSafe(distDir, 'package.json'),
-  JSON.stringify(
-    {
-      ...pkg,
-      name: distPkgName,
-      bin: { [wsDirname]: `./${wsDirname}.mjs` },
-      main: `./${wsDirname}.cjs`,
-      module: `./${wsDirname}.mjs`,
-      files: [`${wsDirname}.mjs`, `${wsDirname}.cjs`, `${wsDirname}.cjs.map`, ...flags.copy],
-      license: rootPkg.license,
-      author: rootPkg.author,
-      repository: { ...rootPkg.repository, directory: `apps/${wsDirname}` },
-      scripts: undefined,
-      dependencies: publishedDependencies,
-      peerDependencies: publishedPeerDependencies,
-      peerDependenciesMeta: withoutRepoWorkspaces(pkg.peerDependenciesMeta),
-      optionalDependencies: withoutRepoWorkspaces(pkg.optionalDependencies),
-      devDependencies: undefined,
-      packageManager: undefined,
-      publishConfig: undefined,
-    },
-    null,
-    2
-  )
-)
-
+const packageJson = createAppPublishedPackageJson({
+  workspace,
+  rootPackageJson,
+  workspaces,
+  external,
+  copy: flags.copy,
+})
+await fs.outputFile(upath.joinSafe(distDir, 'package.json'), JSON.stringify(packageJson, null, 2))
 for (const file of ['README.md', ...flags.copy]) {
   await fs.copyFile(upath.joinSafe(wsDirpath, file), upath.joinSafe(distDir, file))
 }
-
 console.log(colors.green('✓ Build completed'))
 
-// Everything the bundle imports has to be there where the package is installed: a workspace of this repo is not
-// (it has to be in the bundle), and a package only when the published package.json lists it.
-const imported = await getImportedPackageNames([`${wsDirname}.cjs`], distDir)
-const notBundled = imported.filter(isRepoWorkspace)
-const unlisted = imported.filter(
-  (name) =>
-    !isRepoWorkspace(name) &&
-    !publishedDependencies[name] &&
-    !publishedPeerDependencies?.[name] &&
-    !flags['optional-import'].includes(name)
-)
+// Everything the bundle imports has to be there where the package is installed
+const bundleFilepath = upath.joinSafe(distDir, `${wsDirname}.cjs`)
+const { notBundled, unlisted } = getAppBundleImportProblems({
+  imported: await getImportedPackageNames([`${wsDirname}.cjs`], distDir),
+  workspaces,
+  packageJson: packageJson as Parameters<typeof getAppBundleImportProblems>[0]['packageJson'],
+  optionalImports: flags['optional-import'],
+})
 if (notBundled.length) {
   console.error(
     colors.red(
-      `The bundle imports ${notBundled.join(', ')} of this repo, which should have been bundled: ${upath.joinSafe(distDir, `${wsDirname}.cjs`)}`
+      `The bundle imports ${notBundled.join(', ')} of this repo, which should have been bundled: ${bundleFilepath}`
     )
   )
 }
@@ -216,15 +177,12 @@ if (notBundled.length || unlisted.length) {
   process.exit(1)
 }
 
-cp.execSync('npx --yes publint --level warning --pack npm', {
-  cwd: distDir,
-  stdio: 'inherit',
-})
+cp.execSync('npx --yes publint --level warning --pack npm', { cwd: distDir, stdio: 'inherit' })
 
 // Both the bundle and the file that the bin points to have to start: each is run with --help
 for (const extension of ['cjs', 'mjs']) {
   const filepath = upath.joinSafe(distDir, `${wsDirname}.${extension}`)
-  const output = cp.execSync(`node ${filepath} --help`, { cwd: repoRootDirpath, encoding: 'utf8' }).trim()
+  const output = cp.execSync(`node "${filepath}" --help`, { cwd: repoRootDirpath, encoding: 'utf8' }).trim()
   if (!output.includes(wsDirname)) {
     console.log({ output })
     console.error(`The build did not produce a file that runs: ${filepath}`)
@@ -233,5 +191,4 @@ for (const extension of ['cjs', 'mjs']) {
 }
 
 buildRecord.save(commitBeforeBuild)
-
 console.log(colors.green('✓ Build validation success'))

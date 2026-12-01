@@ -1,0 +1,107 @@
+import type { PackageJson } from '@bemoje/types'
+import type { Workspace } from '../workspace/Workspace'
+import { createLibPublishedPackageJson } from './createLibPublishedPackageJson'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+
+const workspace = (relativePath: string, packageJson: PackageJson): Workspace => ({
+  name: packageJson.name!,
+  path: `/repo/${relativePath}`,
+  relativePath,
+  origin: 'libs',
+  packageJson,
+})
+
+const root: PackageJson = {
+  name: 'root',
+  dependencies: { 'root-dep': '^1.0.0' },
+  devDependencies: { '@types/root-dep': '^1.1.0', '@types/@scope__pkg': '^9.0.0' },
+  repository: { type: 'git', url: 'git+https://example.com/repo.git' },
+  author: { name: 'Someone' },
+  license: 'MIT',
+}
+const b = workspace('libs/b', { name: '@fix/b', version: '2.3.4' })
+const a = workspace('libs/a', {
+  name: '@fix/a',
+  version: '1.0.0',
+  description: 'A lib.',
+  sideEffects: false,
+  keywords: ['a'],
+  private: true,
+  scripts: { build: 'build it' },
+  publishConfig: { access: 'public' },
+  dependencies: { '@fix/b': 'workspace:^', 'ext-one': '^1.0.0', '@scope/pkg': '^3.0.0' },
+  devDependencies: { '@types/ext-one': '^1.2.0', '@types/scope__pkg': '^3.1.0', 'tsup': '^8.0.0' },
+  peerDependencies: { eslint: '>=9' },
+  peerDependenciesMeta: { eslint: { optional: true } },
+})
+
+describe(createLibPublishedPackageJson.name, () => {
+  it('should write the published package.json from the lib and the root', () => {
+    const { packageJson, unlisted } = createLibPublishedPackageJson({
+      workspace: a,
+      rootPackageJson: root,
+      workspaces: [a, b],
+      imported: ['@fix/b', 'ext-one', 'root-dep', 'eslint'],
+    })
+    expect(unlisted).toEqual([])
+    expect(packageJson).toEqual({
+      name: '@fix/a',
+      version: '1.0.0',
+      description: 'A lib.',
+      type: 'module',
+      sideEffects: false,
+      publishConfig: { access: 'public' },
+      dependencies: {
+        '@fix/b': '^2.3.4',
+        'ext-one': '^1.0.0',
+        '@scope/pkg': '^3.0.0',
+        'root-dep': '^1.0.0',
+        '@types/ext-one': '^1.2.0',
+        '@types/scope__pkg': '^3.1.0',
+        '@types/root-dep': '^1.1.0',
+      },
+      peerDependencies: { eslint: '>=9' },
+      peerDependenciesMeta: { eslint: { optional: true } },
+      keywords: ['a'],
+      main: './lib/index.cjs',
+      module: './lib/index.js',
+      types: './lib/index.d.ts',
+      files: [
+        './lib/index.js',
+        './lib/index.d.ts',
+        './lib/index.cjs',
+        './lib/index.d.cts',
+        './lib/index.js.map',
+        './lib/index.cjs.map',
+      ],
+      exports: {
+        '.': {
+          import: { types: './lib/index.d.ts', default: './lib/index.js' },
+          require: { types: './lib/index.d.cts', default: './lib/index.cjs' },
+        },
+        './*': {
+          import: { types: './lib/index.d.ts', default: './lib/index.js' },
+          require: { types: './lib/index.d.cts', default: './lib/index.cjs' },
+        },
+      },
+      repository: { type: 'git', url: 'git+https://example.com/repo.git', directory: 'libs/a' },
+      author: { name: 'Someone' },
+      license: 'MIT',
+    })
+  })
+
+  it('should name what the built files import and nothing lists, also a lib of the repo', () => {
+    const { packageJson, unlisted } = createLibPublishedPackageJson({
+      workspace: b,
+      rootPackageJson: { name: 'root' },
+      workspaces: [a, b],
+      imported: ['@fix/a', 'not-listed'],
+    })
+    expect(unlisted).toEqual(['@fix/a', 'not-listed'])
+    expect(packageJson.dependencies).toEqual({})
+    expect(packageJson).not.toHaveProperty('peerDependencies')
+    expect(packageJson).not.toHaveProperty('peerDependenciesMeta')
+  })
+})

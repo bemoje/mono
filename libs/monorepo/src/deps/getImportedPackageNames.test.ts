@@ -43,7 +43,8 @@ const BUILT: Record<string, string> = {
   'index.d.cts': "import type { Ext } from 'only-types-cjs'\nexport declare const typed: Ext\n",
 }
 
-describe(getImportedPackageNames.name, () => {
+// dependency-cruiser takes seconds to load when every test file runs at once
+describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
   let dir: string
 

@@ -22,7 +22,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**defineValue**](./src/defineValue.ts): Define a value property on an object with enhanced descriptor handling.
 - [**deleteNullishPropsMutable**](./src/deleteNullishPropsMutable.ts): Mutably delete enumerable properties with null or undefined values.
 - [**entriesOf**](./src/entriesOf.ts): Same as Object.entries except the keys are typed as keyof T.
-- [**filterObject**](libs/iter/src/filterObject.ts): Filter an object's own enumerable properties by predicate.
+- [**filterObject**](./src/filterObject.ts): Filter an object's own enumerable properties by predicate.
 - [**filterObjectMutable**](./src/filterObjectMutable.ts): Mutably filter an object's own properties based on a given predicate.
 - [**getClassChain**](./src/getClassChain.ts): Get the class constructor chain for any target (constructor, prototype, or instance). Always returns constructors/classes, never prototype objects. By default excludes the target's own constructor (returns superclasses only).
 - [**getConfigurableMethodOrGetterKeys**](./src/getConfigurableMethodOrGetterKeys.ts): Returns an array of keys representing configurable methods or getters of an object.

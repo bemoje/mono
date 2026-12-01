@@ -90,6 +90,17 @@ describe(fixMissingDependencies.name, () => {
     expect(executed()).toEqual(['yarn workspace app add @fix/c -D'])
   })
 
+  it('should check every lib and every app when none is asked for', async () => {
+    vi.mocked(getImportsRecursively).mockResolvedValue({ local: { internal: ['@fix/c'], external: {} } } as never)
+
+    await fixMissingDependencies([], { yes: true }, { logger })
+
+    expect(executed()).toEqual([
+      'yarn workspace @fix/a add @fix/c@workspace:^',
+      'yarn workspace app add @fix/c -D',
+    ])
+  })
+
   it('should leave out the workspaces that are not asked for', async () => {
     await fixMissingDependencies(['apps/app'], { yes: true, addToStaged: true }, { logger })
 

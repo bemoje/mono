@@ -21,7 +21,7 @@ String manipulation utilities for casing, wrapping, line processing, and charact
 - [**strNoConsecutiveEmptyLines**](./src/lib/strNoConsecutiveEmptyLines.ts): Removes consecutive empty lines from a given string.
 - [**strNoConsecutiveWhitespace**](./src/lib/strNoConsecutiveWhitespace.ts): Removes consecutive whitespace characters in a string and replaces them with a single space.
 - [**strParseBoolean**](./src/lib/strParseBoolean.ts): Parses a string into a boolean.
-- [**strPrefixCamelCased**](./src/lib/strPrefixCamelCased.ts): Prepend a camelCased string. Examples:
+- [**strPrefixCamelCased**](./src/lib/strPrefixCamelCased.ts): Prepend a camelCased string. Examples: @see strToGetterMethodName, @see strToSetterMethodName
 - [**strPrependLines**](./src/lib/strPrependLines.ts): Prepend each line of a string with a specified string.
 - [**strRemoveDuplicateChars**](./src/lib/strRemoveDuplicateChars.ts): Removes duplicate characters from a string.
 - [**strRemoveEmptyLines**](./src/lib/strRemoveEmptyLines.ts): Removes all empty lines from a given string.

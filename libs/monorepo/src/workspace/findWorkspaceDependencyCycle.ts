@@ -1,0 +1,15 @@
+import type { Workspace } from './Workspace'
+import { findCycle } from '@bemoje/queue/findCycle'
+
+/**
+ * A cycle among the workspaces that a workspace depends on as a package does (its dependencies and peerDependencies,
+ * and theirs): the names on it in order, with the first one again at the end (`a, b, a`). Undefined when there is
+ * none. Such a package would install the same packages over and over, so a lib that is in one cannot be published.
+ */
+export function findWorkspaceDependencyCycle(workspace: Workspace, workspaces: Workspace[]): string[] | undefined {
+  const byName = new Map(workspaces.map((ws) => [ws.name, ws]))
+  return findCycle([workspace.name], (name) => {
+    const { dependencies, peerDependencies } = byName.get(name)!.packageJson
+    return Object.keys({ ...dependencies, ...peerDependencies }).filter((dependency) => byName.has(dependency))
+  })
+}

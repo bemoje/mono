@@ -1,5 +1,6 @@
-import { forwardToYarn } from './runYarn'
-import { toWorkspaceName } from './toWorkspaceName'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { runYarn } from '@bemoje/monorepo/runYarn'
+import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
 
 const [name, ...args] = process.argv.slice(2)
 
@@ -8,4 +9,4 @@ if (!name) {
   process.exit(1)
 }
 
-forwardToYarn(['workspace', toWorkspaceName(name), ...args])
+process.exitCode = runYarn(['workspace', toWorkspaceName(name, getWorkspaces()), ...args])

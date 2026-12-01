@@ -1,48 +1,48 @@
 import { arrTableToMarkdown } from '@bemoje/array'
-import cp from 'child_process'
-import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
-import { getLibsExports } from './getLibsExports'
+import { getInstalledPackageDescription } from './getInstalledPackageDescription'
+import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { outputFileIfChanged } from './outputFileIfChanged'
-import { parseLibsTsDocSummaries } from './parseLibsTsDocSummaries'
+import { renderLibExportLines } from './renderLibExportLines'
+import { spliceReadmeExports } from './spliceReadmeExports'
 import upath from 'upath'
 
 const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
 
 /**
- * Renders the full README content.
+ * Renders the full README content. Writes the list of exports into the README of each lib on the way.
  */
 export async function renderReadme(): Promise<string> {
   let md = await fs.readFile(README_TEMPLATE_PATH, 'utf8')
+  const rootPackageJson = await getRootPackageJson()
 
-  const [repoName, repoDescription, coverageSummary, libsExportedModules] = await Promise.all([
-    getRepoName(),
-    getRepoDescription(),
+  const [coverageSummary, libsExportedModules] = await Promise.all([
     renderCoverageSummary(),
     renderLibsExportedModules(),
   ])
 
-  md = md.replace('<!-- REPO_NAME -->', repoName)
-  md = md.replace('<!-- REPO_DESCRIPTION -->', repoDescription)
+  md = md.replace('<!-- REPO_NAME -->', rootPackageJson.name)
+  md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
   md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
 
   const toc = await renderTOC(md)
   md = md.replace('<!-- TOC_TABLE -->', toc)
 
-  const descriptions = await getNpmPkgDescriptions([
+  // From the installed packages: npm is not asked, so this works offline
+  for (const [placeholder, name] of [
     ['<!-- ES_TOOLKIT_INFO -->', 'es-toolkit'],
     ['<!-- ITER_TOOLS_INFO -->', 'iter-tools'],
     ['<!-- TYPE_FEST_INFO -->', 'type-fest'],
     ['<!-- UPATH_INFO -->', 'upath'],
     ['<!-- FS_EXTRA_INFO -->', 'fs-extra'],
     ['<!-- ANSI_COLORS_INFO -->', 'ansi-colors'],
-  ])
-  descriptions.forEach(({ placeholder, description }: { placeholder: string; description: string }) => {
-    md = md.replace(placeholder, description)
-  })
+  ]) {
+    md = md.replace(placeholder, getInstalledPackageDescription(name, getRepoRootDirpath()))
+  }
 
   return md
 }
@@ -66,101 +66,32 @@ async function renderTOC(readmeMarkdown: string): Promise<string> {
     .join('\n')
 }
 
+/**
+ * The list of the libs for the root README. On the way, the list of each lib's exports goes into its own README.
+ */
 async function renderLibsExportedModules(): Promise<string> {
-  const { validSummaries } = await parseLibsTsDocSummaries()
-
-  const exportsByLib = getLibsExports()
-
-  const librarySummaries = new Map<string, { fileName: string; functionName: string; summary: string }[]>()
-
-  for (const { filepath, summary } of validSummaries) {
-    try {
-      const regex = /^libs\/([^/]+)\/src\/(.+)\.ts$/
-      const match = filepath.match(regex)
-      if (!match) {
-        continue
-      }
-      const [libName, fileName] = match.slice(1)
-      if (libName === 'module.exports') {
-        continue
-      }
-      if (!librarySummaries.has(libName)) {
-        librarySummaries.set(libName, [])
-      }
-      librarySummaries
-        .get(libName)!
-        .push({ fileName, functionName: upath.basename(fileName), summary: summary || 'No description available' })
-    } catch {
+  const { exports } = checkLibsTsDoc()
+  const lines: string[] = []
+  for (const workspace of getLibWorkspaces()) {
+    const lib = upath.basename(workspace.path)
+    const libExports = exports.filter((exported) => exported.lib === lib)
+    if (!libExports.length) {
       continue
     }
-  }
-
-  const sortedLibNames = Array.from(librarySummaries.keys()).sort()
-  const workspaces = getWorkspaces()
-  const libsExports: string[] = []
-
-  for (const libName of sortedLibNames) {
-    const namedExports = (exportsByLib.get(libName) ?? []).map((exported) => exported.name)
-    if (namedExports.length === 0) {
-      continue
-    }
-
-    libsExports.push(
-      `- [**libs/${libName}**](/libs/${libName}/README.md): ${
-        findWorkspace(`libs/${libName}`, workspaces)?.packageJson.description
-      }`
+    lines.push(
+      `- [**${workspace.relativePath}**](/${workspace.relativePath}/README.md): ${workspace.packageJson.description}`
     )
-
-    const summaries = librarySummaries.get(libName) || []
-    const summaryMap = new Map(summaries.map((s) => [s.functionName, s.summary]))
-    const libExports: string[] = []
-
-    for (const exportName of namedExports) {
-      const filepath =
-        validSummaries.find((o) => o.filepath.endsWith(`${exportName}.ts`))?.filepath ??
-        `libs/${libName}/src/index.ts`
-      const summary = summaryMap.get(exportName) || '?'
-      libExports.push(`- [**${exportName}**](${filepath.replace(`libs/${libName}`, '.')}): ${summary}`)
-    }
-
-    const libReadme = await fs.readFile(`libs/${libName}/README.md`, 'utf8')
-    const libReadmeLines = libReadme.split('\n')
-    const exportsSectionStartIndex = libReadmeLines.indexOf('<!-- EXPORTS_START -->') + 1
-    const exportsSectionEndIndex = libReadmeLines.indexOf('<!-- EXPORTS_END -->') - 1
-    if (exportsSectionStartIndex === -1 || exportsSectionEndIndex === -1) {
-      throw new Error(`EXPORTS_START or EXPORTS_END marker not found in libs/${libName}/README.md`)
-    }
-    libReadmeLines.splice(
-      exportsSectionStartIndex,
-      exportsSectionEndIndex - exportsSectionStartIndex + 1,
-      '',
-      ...libExports,
-      ''
+    const readmePath = `${workspace.relativePath}/README.md`
+    await outputFileIfChanged(
+      readmePath,
+      spliceReadmeExports(
+        await fs.readFile(readmePath, 'utf8'),
+        renderLibExportLines(workspace.relativePath, libExports),
+        readmePath
+      )
     )
-
-    await outputFileIfChanged(`libs/${libName}/README.md`, libReadmeLines.join('\n'))
   }
-  return libsExports.join('\n')
-}
-
-async function getNpmPkgDescription(name: string): Promise<string> {
-  return new Promise((resolve, reject) => {
-    cp.exec(`npm view ${name} description`, (error, stdout) => {
-      if (error) {
-        reject(error)
-        return
-      }
-      resolve(stdout.toString().split('\n')[0].trim())
-    })
-  })
-}
-
-async function getRepoDescription(): Promise<string> {
-  return (await getRootPackageJson()).description
-}
-
-async function getRepoName(): Promise<string> {
-  return (await getRootPackageJson()).name
+  return lines.join('\n')
 }
 
 async function renderCoverageSummary(): Promise<string> {
@@ -177,14 +108,4 @@ async function renderCoverageSummary(): Promise<string> {
     ['Functions', total.functions.total, total.functions.covered, `${total.functions.pct}%`].map(String),
     ['Branches', total.branches.total, total.branches.covered, `${total.branches.pct}%`].map(String),
   ])
-}
-
-async function getNpmPkgDescriptions(placeholders: [string, string][]) {
-  return await Promise.all(
-    placeholders.map(async ([placeholder, name]) => ({
-      placeholder,
-      name,
-      description: await getNpmPkgDescription(name),
-    }))
-  )
 }

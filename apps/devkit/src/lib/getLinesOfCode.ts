@@ -1,16 +1,19 @@
 import fs from 'fs-extra'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { glob } from 'glob'
+import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import strip from 'strip-comments'
 
 /**
- * Calculates the total lines of code in the project by category.
+ * Calculates the total lines of code in the workspaces by category.
  */
 export async function getLinesOfCode() {
-  const ts = (await glob('{libs,apps,packages}/*/{src,examples}/**/*.ts')).filter(
+  const folders = getWorkspaces().map((workspace) => workspace.relativePath)
+  const ts = (await glob(folders.map((folder) => `${folder}/{src,examples}/**/*.ts`))).filter(
     (p) => !/[./\\](wip|old|temp|playground)[./\\]/.test(p)
   )
-  const source = countLines(ts.filter((p) => !/[./\\](test|examples|benchmark)[./\\]/.test(p)))
-  const test = countLines(ts.filter((p) => p.endsWith('.test.ts')))
+  const source = countLines(ts.filter((p) => !isTestFile(p) && !/[./\\](examples|benchmark)[./\\]/.test(p)))
+  const test = countLines(ts.filter((p) => isTestFile(p)))
   const examples = countLines(ts.filter((p) => /[./\\](examples|benchmark)[./\\]/.test(p)))
   const total = {
     files: source.files + test.files + examples.files,

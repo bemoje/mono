@@ -1,0 +1,7 @@
+{
+  // The tsconfig that build-lib-bundle.ts gives to tsup. It has no paths: tsup bundles whatever a path of the tsconfig
+  // names, before it looks at what is external, so with the paths of the repo every lib of the repo that a lib
+  // imports would be bundled into it. Without them a lib of the repo is found where yarn installs it, and stays out.
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "paths": {} }
+}

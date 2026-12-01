@@ -1,5 +1,5 @@
 import type { Logger } from '@bemoje/node'
-import { getLibsExports } from '../lib/getLibsExports'
+import { getLibsExports } from '@bemoje/monorepo/getLibsExports'
 
 export async function listImportStatementsAction(opts: object, { logger }: { logger: Logger }) {
   for (const exports of getLibsExports().values()) {

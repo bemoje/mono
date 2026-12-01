@@ -13,9 +13,11 @@ import upath from 'upath'
  * ```
  */
 export function findWorkspace(query: string, workspaces: Workspace[] = getWorkspaces()): Workspace | undefined {
+  // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other
+  const path = upath.normalize(query).replace(/\/+$/, '')
   return (
     workspaces.find((ws) => ws.name === query) ??
-    workspaces.find((ws) => ws.relativePath === upath.normalize(query)) ??
-    workspaces.find((ws) => upath.basename(ws.path) === query)
+    workspaces.find((ws) => ws.relativePath === path) ??
+    workspaces.find((ws) => upath.basename(ws.path) === path)
   )
 }

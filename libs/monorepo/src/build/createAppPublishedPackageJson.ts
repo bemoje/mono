@@ -1,0 +1,49 @@
+import type { PackageJson } from '@bemoje/types'
+import type { Workspace } from '../workspace/Workspace'
+
+/**
+ * The package.json that an app is published with: the app's own package.json, without what only the repo needs
+ * (scripts, devDependencies, packageManager and publishConfig), with the author, license and
+ * repository of the root, a bin named after the app's directory that points to `<dirname>.mjs`, and as files the
+ * bundle, its source map, that bin file and the copied files.
+ *
+ * Its dependencies are the external ones alone, with the ranges the app lists. A workspace of the repo is left out of
+ * the peer dependencies, peerDependenciesMeta and optionalDependencies: it is in the bundle.
+ *
+ * @param options.external - The dependencies that the bundle leaves out (`getAppBundleExternals`).
+ * @param options.copy - The files of the app's folder that are published as they are.
+ */
+export function createAppPublishedPackageJson(options: {
+  workspace: Workspace
+  rootPackageJson: PackageJson
+  workspaces: Workspace[]
+  external: string[]
+  copy?: string[]
+}): Record<string, unknown> {
+  const { workspace, rootPackageJson: root, workspaces, external, copy = [] } = options
+  const pkg = workspace.packageJson as PackageJson
+  const dirname = workspace.relativePath.split('/').at(-1)!
+  const isWorkspace = (name: string) => workspaces.some((ws) => ws.name === name)
+  const withoutWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
+    const kept = Object.entries(packages ?? {}).filter(([name]) => !isWorkspace(name))
+    return kept.length ? Object.fromEntries(kept) : undefined
+  }
+  return {
+    ...pkg,
+    bin: { [dirname]: `./${dirname}.mjs` },
+    main: `./${dirname}.cjs`,
+    module: `./${dirname}.mjs`,
+    files: [`${dirname}.mjs`, `${dirname}.cjs`, `${dirname}.cjs.map`, ...copy],
+    license: root.license,
+    author: root.author,
+    repository: { ...(root.repository as object), directory: workspace.relativePath },
+    scripts: undefined,
+    dependencies: Object.fromEntries(external.map((name) => [name, pkg.dependencies?.[name]])),
+    peerDependencies: withoutWorkspaces(pkg.peerDependencies),
+    peerDependenciesMeta: withoutWorkspaces(pkg.peerDependenciesMeta),
+    optionalDependencies: withoutWorkspaces(pkg.optionalDependencies),
+    devDependencies: undefined,
+    packageManager: undefined,
+    publishConfig: undefined,
+  }
+}

@@ -1,0 +1,64 @@
+import type { Workspace } from './Workspace'
+import { afterAll } from 'vitest'
+import { createLibIndexFiles } from './createLibIndexFiles'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { it } from 'vitest'
+import os from 'node:os'
+import upath from 'upath'
+
+const FILES: Record<string, string> = {
+  'src/index.ts': 'old index\n',
+  'src/a.ts': 'export const a = 1\n',
+  'src/a-b.ts': 'export const ab = 1\n',
+  'src/main.ts': 'console.log(1)\n',
+  'src/sub/index.ts': "export * from './inner'\n",
+  'src/sub/inner.ts': 'export const inner = 1\n',
+  'src/subway.ts': 'export const subway = 1\n',
+  'src/a.test.ts': 'test\n',
+  'src/b.examples.ts': 'export const example = 1\n',
+  'src/internal/helper.ts': 'export default 1\n',
+}
+
+describe(createLibIndexFiles.name, () => {
+  const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-')))
+  for (const [file, code] of Object.entries(FILES)) {
+    fs.outputFileSync(upath.join(dir, file), code)
+  }
+  const workspace: Workspace = {
+    name: '@fix/x',
+    path: dir,
+    relativePath: 'libs/x',
+    origin: 'libs',
+    packageJson: {},
+  }
+  afterAll(() => fs.removeSync(dir))
+
+  it('should export every file that exports something, and every folder with an index of its own', () => {
+    expect(createLibIndexFiles(workspace).indexTs).toBe(
+      [
+        "export * from './sub'",
+        "export * from './a'",
+        "export * from './a-b'",
+        "export * from './subway'",
+        '',
+      ].join('\n')
+    )
+  })
+
+  it('should give every file and folder an entry of the exports, also a file that exports nothing', () => {
+    expect(createLibIndexFiles(workspace).exports).toEqual({
+      '.': './src/index.ts',
+      './sub': './src/sub/index.ts',
+      './a': './src/a.ts',
+      './a-b': './src/a-b.ts',
+      './main': './src/main.ts',
+      './subway': './src/subway.ts',
+    })
+  })
+
+  it('should give a test that loads every export of the index', () => {
+    expect(createLibIndexFiles(workspace).indexTestTs).toContain("import * as EXPORTS from './index'")
+  })
+})

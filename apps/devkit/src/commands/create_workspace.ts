@@ -3,9 +3,9 @@ import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
 import fs from 'fs-extra'
 import { getConfigFile } from '../core/config/config'
+import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
@@ -100,9 +100,7 @@ export async function createLibsWorkspaceAction(
  */
 function scopeOfLibs(): string {
   const scopes = new Set(
-    getWorkspaces()
-      .filter((workspace) => workspace.origin === 'libs')
-      .map((workspace) => (workspace.name.startsWith('@') ? workspace.name.split('/')[0] : ''))
+    getLibWorkspaces().map((workspace) => (workspace.name.startsWith('@') ? workspace.name.split('/')[0] : ''))
   )
   const [scope] = scopes
   if (scopes.size !== 1 || !scope) {

@@ -9,7 +9,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 <!-- EXPORTS_START -->
 
 - [**Command**](./src/lib/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
-- [**Help**](./src/lib/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations,
+- [**Help**](./src/lib/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations, @see ICommand
 - [**findCommand**](./src/lib/helpers/findCommand.ts): Finds subcommand by name or alias
 - [**findOption**](./src/lib/helpers/findOption.ts): Finds option by name, short name or long name
 - [**getCommandAncestors**](./src/lib/helpers/getCommandAncestors.ts): Returns all ancestor commands excluding this command

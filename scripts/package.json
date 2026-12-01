@@ -6,7 +6,6 @@
   "private": true,
   "sideEffects": false,
   "devDependencies": {
-    "@bemoje/queue": "workspace:^",
     "@types/execa": "^2.0.2",
     "@types/node": "^24.19.4",
     "@types/object-hash": "^3.0.6",

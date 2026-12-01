@@ -1,9 +1,8 @@
-import { getAllWorkspacePackageJsons } from './getAllWorkspacePackageJsons'
+import { getWorkspaces } from '../workspace/getWorkspaces'
 
 /**
- * Gets all workspace package names.
+ * Gets all workspace package names: those of `getWorkspaces`.
  */
 export async function getAllWorkspacePackageNames(): Promise<string[]> {
-  const pkgs = await getAllWorkspacePackageJsons()
-  return pkgs.map((p) => p.name)
+  return getWorkspaces().map((workspace) => workspace.name)
 }

@@ -3,7 +3,7 @@ import { configDirpathHook } from './commands/config'
 import { configFilepathHook } from './commands/config'
 import { enterRepoRoot } from './lib/enterRepoRoot'
 import fs from 'fs-extra'
-import { getLibDirnames } from './lib/getLibDirnames'
+import { getLibDirnames } from '@bemoje/monorepo/getLibDirnames'
 import { runInteractive2 } from './runInteractive2'
 import upath from 'upath'
 
@@ -51,7 +51,9 @@ const cli = new Command('devkit')
 
   .addCommand('clear-node-modules', (cmd) =>
     cmd
-      .setDescription('Completely removes and reinstalls all node_modules and lock files.')
+      .setDescription(
+        'Removes every node_modules folder and lock file, clears the yarn cache, and installs again.'
+      )
       .setAction(
         async (opts, ctx) =>
           await (await import('./commands/clear_node_modules')).clearNodeModulesAction(opts, ctx)
@@ -149,7 +151,7 @@ const cli = new Command('devkit')
       .setDescription('Ensure all test files have necessary Vitest imports.')
       .addArgument('[glob]', {
         description: 'File glob pattern',
-        defaultValue: '{libs,apps,packages}/*/src/**/*.{test,spec}.{ts,tsx}',
+        defaultValue: '{libs,apps}/*/src/**/*.test.{ts,tsx}',
       })
       .setAction(
         async (glob, opts, ctx) =>

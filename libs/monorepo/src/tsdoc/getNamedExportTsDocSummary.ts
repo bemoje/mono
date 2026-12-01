@@ -1,0 +1,31 @@
+import { escapeRegExp } from 'es-toolkit'
+import { tsDocExtractAllComments } from './tsDocExtractAllComments'
+
+/**
+ * Gets the TSDoc summary of a named export: the text of the TSDoc comment right above its declaration, up to the
+ * first block tag (`@param`, `@example` etc.), in one line. Undefined when it has none.
+ */
+export function getNamedExportTsDocSummary(name: string, code: string): string | undefined {
+  // The name that the export declares or re-exports, as a whole word: 'foo' is not `export function fooBar`
+  const word = String.raw`${escapeRegExp(name)}(?![\w$])`
+  const declares = new RegExp(
+    String.raw`^export\s+(?:(?:declare\s+)?(?:abstract\s+)?(?:async\s+)?(?:function\s*\*?|class|const|let|var|interface|type|enum|namespace)\s*${word}|(?:type\s+)?\{[^}]*(?<![\w$])${word}[^}]*\})`
+  )
+  for (const comment of tsDocExtractAllComments(
+    code
+      .split('\n')
+      .map((line) => line.trim())
+      .filter((line) => line && !/^(@|\/\/)/.test(line))
+      .join('\n')
+  )) {
+    if (!comment.nextLine || comment.nextLine.startsWith('export default ') || !declares.test(comment.nextLine)) {
+      continue
+    }
+    const lines = comment.match
+      .split('\n')
+      .slice(1, -1)
+      .map((line) => line.slice(2).trim())
+    const blockTag = lines.findIndex((line) => line.startsWith('@'))
+    return (blockTag === -1 ? lines : lines.slice(0, blockTag)).filter(Boolean).join(' ').trim()
+  }
+}
