@@ -1,10 +1,22 @@
 import type { Logger } from '@bemoje/node'
 import fs from 'fs-extra'
 import { glob } from 'glob'
+import upath from 'upath'
 
-export async function fixDashCharsAction(_opts: unknown, { logger: log }: { logger: Logger }) {
+/**
+ * Replaces each em dash with a hyphen in the files of the repo. What is built or installed is left alone: dist,
+ * .coverage, .yarn and node_modules.
+ *
+ * @param cwd - The folder whose files are fixed. Defaults to the current working directory, the repo root.
+ */
+export async function fixDashCharsAction(
+  _opts: unknown,
+  { logger: log }: { logger: Logger },
+  cwd: string = process.cwd()
+) {
   const filepaths = await glob('**/*', {
-    ignore: '**/{.dist,.coverage,.yarn,node_modules}/**/*',
+    cwd,
+    ignore: '**/{dist,.coverage,.yarn,node_modules}/**',
     nodir: true,
     follow: false,
   })
@@ -12,10 +24,10 @@ export async function fixDashCharsAction(_opts: unknown, { logger: log }: { logg
   const regex = new RegExp(String.fromCharCode(8212), 'g')
 
   const promises = filepaths.map(async (filepath) => {
-    const src = await fs.readFile(filepath, 'utf-8')
+    const src = await fs.readFile(upath.join(cwd, filepath), 'utf8')
     const res = src.replaceAll(regex, '-')
     if (src !== res) {
-      await fs.writeFile(filepath, res, 'utf-8')
+      await fs.writeFile(upath.join(cwd, filepath), res, 'utf8')
       log.info(`Replaced bad dash char in ${filepath}`)
     }
   })

@@ -112,9 +112,10 @@ const APP_FIELDS_LEFT_OUT = new Set([
 // What every build reads, whatever the workspace, and of the root package.json the fields that the build scripts
 // read. yarn.lock is left out: it changes with every dependency of the repo, and nearly never with a published one.
 const SHARED_BUILD_FILES = [
-  'scripts/build-lib-bundle.ts',
-  'scripts/build-app-bundle.ts',
-  'scripts/tsconfig.app-build.json',
+  'apps/devkit/src/commands/build_lib.ts',
+  'apps/devkit/src/commands/build_app.ts',
+  'apps/devkit/src/lib/getBuildSharedInputs.ts',
+  'libs/monorepo/src/build',
   'tsconfig.json',
   'tsconfig.paths.json',
 ]
@@ -132,56 +133,57 @@ const lines = (text: string) => text.split('\n').filter(Boolean)
 const readJson = (file: string): PackageJson => JSON.parse(fs.readFileSync(file, 'utf8'))
 const isTestFile = (file: string) => /\.(test|spec)\.[cm]?[jt]sx?$/.test(file)
 
-// Every path below is relative to the repo root, wherever the script is run from.
-process.chdir(git('-C', import.meta.dirname, 'rev-parse', '--show-toplevel'))
-
-const [command, ...args] = process.argv.slice(2)
-
-switch (command) {
-  case 'status': {
-    if (!printStatus()) {
-      process.exitCode = 1
+/**
+ * `yarn changeset <command>`: every path is relative to the repo root, which devkit runs in.
+ */
+export async function changesetAction(argv: string[]) {
+  const [command, ...args] = argv
+  switch (command) {
+    case 'status': {
+      if (!printStatus()) {
+        process.exitCode = 1
+      }
+      break
     }
-    break
-  }
 
-  case 'rebundle': {
-    const names = needingChangeset().bundleOnly
-    if (names.length) {
-      const file = writeChangeset('rebundle', names, 'patch', REBUNDLE_SUMMARY)
-      console.log(`Wrote ${file}, a patch for:\n${indented(names)}`)
-    } else {
-      console.log('No workspace is unreleased only because of a lib it bundles. Nothing written.')
+    case 'rebundle': {
+      const names = needingChangeset().bundleOnly
+      if (names.length) {
+        const file = writeChangeset('rebundle', names, 'patch', REBUNDLE_SUMMARY)
+        console.log(`Wrote ${file}, a patch for:\n${indented(names)}`)
+      } else {
+        console.log('No workspace is unreleased only because of a lib it bundles. Nothing written.')
+      }
+      break
     }
-    break
-  }
 
-  case 'add': {
-    await add(args)
-    break
-  }
-
-  case 'plan': {
-    run(`${CLI} status --verbose`)
-    break
-  }
-
-  case 'version': {
-    // Stops here on a DOUBLE BUMP.
-    if (!printStatus()) {
-      process.exit(1)
+    case 'add': {
+      await add(args)
+      break
     }
-    run(`${CLI} version`)
-    run('yarn install')
-    run('git status --short')
-    console.log('\nLook the changes over and commit them. Nothing is published yet.')
-    break
-  }
 
-  default: {
-    console.log(USAGE)
-    if (!['help', '--help', '-h'].includes(command ?? '')) {
-      process.exitCode = 1
+    case 'plan': {
+      run(`${CLI} status --verbose`)
+      break
+    }
+
+    case 'version': {
+      // Stops here on a DOUBLE BUMP.
+      if (!printStatus()) {
+        process.exit(1)
+      }
+      run(`${CLI} version`)
+      run('yarn install')
+      run('git status --short')
+      console.log('\nLook the changes over and commit them. Nothing is published yet.')
+      break
+    }
+
+    default: {
+      console.log(USAGE)
+      if (!['help', '--help', '-h'].includes(command ?? '')) {
+        process.exitCode = 1
+      }
     }
   }
 }

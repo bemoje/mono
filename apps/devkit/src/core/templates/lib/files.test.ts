@@ -11,7 +11,7 @@ describe('file templates', () => {
     expect(packageJson).toMatchObject({
       name: '@bemoje/new',
       private: true,
-      scripts: { npmPublish: 'sh ../../scripts/npmPublish.sh' },
+      scripts: { npmPublish: 'node ../../apps/devkit/dev.mjs publish' },
     })
   })
 

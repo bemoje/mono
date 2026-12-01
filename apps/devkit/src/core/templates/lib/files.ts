@@ -44,8 +44,8 @@ const BUILT_IN: FileTemplateContents = {
     sideEffects: false,
     publishConfig: { access: 'public' },
     scripts: {
-      build: "node --import tsx  '../../scripts/build-lib-bundle.ts'",
-      npmPublish: 'sh ../../scripts/npmPublish.sh',
+      build: 'node ../../apps/devkit/dev.mjs build-lib',
+      npmPublish: 'node ../../apps/devkit/dev.mjs publish',
     },
     dependencies: {},
     devDependencies: { tsup: '^8.5.1' },

@@ -1,21 +1,33 @@
-import { Command } from '@bemoje/cli'
-import { configDirpathHook } from './commands/config'
-import { configFilepathHook } from './commands/config'
+// Only what every command needs is imported here: each command loads what it needs when it runs.
+import { Command } from '@bemoje/cli/Command'
 import { enterRepoRoot } from './lib/enterRepoRoot'
-import fs from 'fs-extra'
-import { getLibDirnames } from '@bemoje/monorepo/getLibDirnames'
-import { runInteractive2 } from './runInteractive2'
-import upath from 'upath'
+import fs from 'node:fs'
+import path from 'node:path'
+// The directory devkit was started in, before it enters the repo root: a workspace's build and npmPublish scripts run
+// devkit in the workspace's own folder. Imported first, so it is read before anything changes it.
+import { startDirpath } from './lib/startDirpath'
 
-const pkg = fs.readJsonSync(
-  upath.joinSafe(upath.dirname(process.argv[1]), ...(process.argv[1].endsWith('ts') ? ['..'] : []), 'package.json')
+const pkg = JSON.parse(
+  fs.readFileSync(
+    path.join(path.dirname(process.argv[1]), ...(process.argv[1].endsWith('ts') ? ['..'] : []), 'package.json'),
+    'utf8'
+  )
 )
 
 // The commands read and write by paths from the repo root, so that is where they run, wherever in the repo devkit is
 // started. Outside a repo there is no root: devkit then only shows its help.
 const repoRoot = enterRepoRoot()
 
-const libDirnames = repoRoot ? getLibDirnames() : []
+// Commands that hand every word after their name on as it is (`yarn ws string run build --force`): devkit does not
+// parse them, so an option meant for yarn is not taken for one of devkit's.
+const RAW_COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
+  ws: async (argv) => (await import('./commands/ws')).wsAction(argv),
+  wsp: async (argv) => (await import('./commands/ws')).wsForeachAction('wsp', argv, true),
+  wss: async (argv) => (await import('./commands/ws')).wsForeachAction('wss', argv, false),
+  changeset: async (argv) => (await import('./commands/changeset')).changesetAction(argv),
+}
+const rawUsage = (name: string) => async () => await RAW_COMMANDS[name]([])
+
 const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setDescription(pkg.description)
@@ -28,8 +40,8 @@ const cli = new Command('devkit')
       .addOption('-f, --filepath', { description: 'Print the path the repo config file.' })
       .addOption('-d, --dirpath', { description: 'Print the path the repo config data directory.' })
 
-      .addOptionHook('filepath', configFilepathHook)
-      .addOptionHook('dirpath', configDirpathHook)
+      .addOptionHook('filepath', async (ctx) => (await import('./commands/config')).configFilepathHook(ctx))
+      .addOptionHook('dirpath', async (ctx) => (await import('./commands/config')).configDirpathHook(ctx))
 
       .setAction(async (opts, ctx) => (await import('./commands/config')).configAction(opts, ctx))
   )
@@ -163,11 +175,7 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Fix Commands')
       .setDescription('Generate barrel export index.ts for a workspace, and the exports of its package.json.')
-      .addArgument('[dirnames...]', {
-        description: 'Workspace dirnames within libs/*',
-        choices: libDirnames,
-        defaultValue: libDirnames,
-      })
+      .addArgument('[dirnames...]', { description: 'Workspace dirnames within libs/*. Defaults to every lib.' })
       .addOption('-i, --ignore [dirnames...]', {
         description: 'Workspace dirnames to ignore (relative to repo root)',
       })
@@ -282,6 +290,97 @@ const cli = new Command('devkit')
       )
   )
 
+  // build and publish
+  .addCommand('build-lib', (cmd) =>
+    cmd
+      .setGroup('Build Commands')
+      .setDescription(
+        "Build the lib in the current directory into its dist folder: the `build` script of each lib's package.json."
+      )
+      .addOption('-f, --force', {
+        description:
+          'Build no matter what. Otherwise a build is skipped when dist is current, or the lib is private.',
+      })
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/build_lib')).buildLibAction(startDirpath, opts, ctx)
+      )
+  )
+
+  .addCommand('build-app', (cmd) =>
+    cmd
+      .setGroup('Build Commands')
+      .setDescription(
+        "Build the app in the current directory into one bundle in its dist folder: the `build` script of each app's package.json."
+      )
+      .addOption('-b, --bundle-dependencies', {
+        description: "Bundle the app's dependencies too. Without it every dependency stays an import.",
+      })
+      .addOption('-e, --external [names...]', {
+        description: 'A dependency of the app that is not bundled, and that the published package lists.',
+      })
+      .addOption('-o, --optional-import [names...]', {
+        description:
+          'A package that the bundle imports only where it happens to be installed: not bundled, not listed.',
+      })
+      .addOption('-c, --copy [files...]', { description: "A file of the app's folder to publish as it is." })
+      .addOption('-f, --force', {
+        description: 'Build no matter what. Otherwise a build is skipped when dist is current.',
+      })
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/build_app')).buildAppAction(startDirpath, opts, ctx)
+      )
+  )
+
+  .addCommand('publish', (cmd) =>
+    cmd
+      .setGroup('Build Commands')
+      .setDescription(
+        "Publish the dist folder of the workspace in the current directory to npm: the `npmPublish` script of each workspace's package.json."
+      )
+      .addOption('-d, --dry-run', { description: 'Let npm do everything but publish.' })
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/publish')).publishAction(startDirpath, opts, ctx)
+      )
+  )
+
+  .addCommand('test-coverage', (cmd) =>
+    cmd
+      .setGroup('Check Commands')
+      .setDescription('Run the tests of every workspace with coverage, unless nothing they read changed since.')
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/test_coverage')).testCoverageAction(opts, ctx)
+      )
+  )
+
+  // workspace runners: their words go to yarn as they are (RAW_COMMANDS)
+  .addCommand('ws', (cmd) =>
+    cmd
+      .setGroup('Workspace Commands')
+      .setDescription('Run a yarn command in one workspace: `ws <workspace> <command> [...args]`.')
+      .setAction(rawUsage('ws'))
+  )
+  .addCommand('wsp', (cmd) =>
+    cmd
+      .setGroup('Workspace Commands')
+      .setDescription('Run a yarn command in the selected workspaces, up to 10 at a time, in topological order.')
+      .setAction(rawUsage('wsp'))
+  )
+  .addCommand('wss', (cmd) =>
+    cmd
+      .setGroup('Workspace Commands')
+      .setDescription('Run a yarn command in the selected workspaces, one at a time, in topological order.')
+      .setAction(rawUsage('wss'))
+  )
+
+  .addCommand('changeset', (cmd) =>
+    cmd
+      .setGroup('Build Commands')
+      .setDescription(
+        'From a change to a new version: status, rebundle, add, plan, version. Without a command: what each does.'
+      )
+      .setAction(rawUsage('changeset'))
+  )
+
   .addCommand('wow', (cmd) =>
     cmd
       .setDescription('Wow!')
@@ -307,8 +406,13 @@ const cli = new Command('devkit')
 
 async function main() {
   if (process.argv.length === 2) {
-    // await runInteractive(cli)
-    await runInteractive2(cli)
+    await (await import('./runInteractive2')).runInteractive2(cli)
+  }
+
+  const [name, ...rest] = process.argv.slice(2)
+  if (repoRoot && rest.length && RAW_COMMANDS[name]) {
+    await RAW_COMMANDS[name](rest)
+    return
   }
 
   const parsed = cli.parseArgv()

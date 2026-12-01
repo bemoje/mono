@@ -11,7 +11,7 @@ What the user wrote after `/commit`: $ARGUMENTS
 
 When that reads like a commit message, use it as the message. When it reads like an instruction ("minor for cli", "only the string lib", "two commits"), follow it where it differs from the steps below. When it is empty, decide everything yourself.
 
-Run every command from the repo root: `yarn changeset` is a script of the root package.json (it runs `scripts/changeset.ts`), and yarn does not find it from a workspace folder.
+Run every command from the repo root: `yarn changeset` is a script of the root package.json (it runs the `changeset` command of devkit, `yarn dk changeset`), and yarn does not find it from a workspace folder.
 
 ## 1. See what there is
 
