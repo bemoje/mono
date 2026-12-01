@@ -170,7 +170,9 @@ export default [
       'unicorn/no-useless-spread': ['error'],
       'unicorn/no-useless-undefined': ['error'],
       'unicorn/no-zero-fractions': ['error'],
-      'unicorn/number-literal-case': ['error'],
+      // Lowercase digits in a hex number, as prettier writes them: with the rule's own default (uppercase), each of
+      // the two undoes what the other fixed.
+      'unicorn/number-literal-case': ['error', { hexadecimalValue: 'lowercase' }],
       'unicorn/numeric-separators-style': ['error'],
       'unicorn/prefer-array-find': ['error'],
       'unicorn/prefer-array-flat': ['error'],
