@@ -23,7 +23,6 @@
     "npmPublish": "node ../../apps/devkit/dev.mjs publish"
   },
   "devDependencies": {
-    "@bemoje/types": "workspace:^",
     "tsd": "^0.33.0",
     "tsup": "^8.5.1"
   },
@@ -32,6 +31,7 @@
     "@bemoje/fn": "workspace:^",
     "@bemoje/iter": "workspace:^",
     "@bemoje/object": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "iter-tools": "^7.5.4",
     "mnemonist": "^0.40.8"
   },

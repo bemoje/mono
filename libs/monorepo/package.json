@@ -12,6 +12,7 @@
     "@bemoje/path": "workspace:^",
     "@bemoje/queue": "workspace:^",
     "@bemoje/tscode": "workspace:^",
+    "@bemoje/types": "workspace:^",
     "cross-spawn": "^7.0.6",
     "dependency-cruiser": "^18.9.0",
     "es-toolkit": "^1.53.2",
@@ -35,7 +36,6 @@
     "npmPublish": "node ../../apps/devkit/dev.mjs publish"
   },
   "devDependencies": {
-    "@bemoje/types": "workspace:^",
     "@types/cross-spawn": "^6.0.6",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1",
