@@ -54,7 +54,12 @@ export async function buildLibAction(dirpath: string, opts: { force?: boolean },
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const buildRecord = createBuildRecord(rootDirpath, wsDirpath, getLibBuiltFiles(), getBuildSharedInputs())
+  const buildRecord = createBuildRecord(
+    rootDirpath,
+    wsDirpath,
+    getLibBuiltFiles(),
+    getBuildSharedInputs(rootDirpath)
+  )
   if (!force && buildRecord.isCurrent()) {
     logger.log(
       `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn ws ${wsDirname} run build --force`

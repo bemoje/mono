@@ -1,6 +1,7 @@
 import type { PackageJson } from '@bemoje/types'
 import type { Workspace } from '../workspace/Workspace'
 import { getLibBuiltFiles } from './getLibBuiltFiles'
+import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
 import { getTypesPackageName } from './getTypesPackageName'
 
@@ -33,7 +34,8 @@ export function createLibPublishedPackageJson(options: {
   imported: string[]
 }): LibPublishedPackageJson {
   const { workspace, rootPackageJson: root, workspaces, imported } = options
-  const pkg = workspace.packageJson
+  const pkg = getPackageJsonPublishedFields(workspace.packageJson, 'libs') as PackageJson
+  const devDependencies = workspace.packageJson.devDependencies
   const peerDependencies = pkg.peerDependencies ?? {}
 
   const dependencies: Record<string, string> = Object.fromEntries(
@@ -54,7 +56,7 @@ export function createLibPublishedPackageJson(options: {
     }
   }
 
-  const all = { ...root.dependencies, ...root.devDependencies, ...pkg.dependencies, ...pkg.devDependencies }
+  const all = { ...root.dependencies, ...root.devDependencies, ...pkg.dependencies, ...devDependencies }
   for (const name of Object.keys(dependencies)) {
     const types = getTypesPackageName(name)
     if (all[types]) {

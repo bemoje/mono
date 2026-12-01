@@ -1,14 +1,28 @@
+import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
+
+// The commands that build a workspace
+const BUILD_COMMANDS = ['apps/devkit/src/commands/build_lib.ts', 'apps/devkit/src/commands/build_app.ts']
+
+/**
+ * The files of the repo that the build commands load when they run, as paths from the repo root: the commands
+ * themselves and what they import, however deep, types apart. It follows from their imports, so it cannot drift from
+ * what they do.
+ *
+ * @param root - The repo root.
+ */
+export function getBuildCommandFiles(root: string): string[] {
+  return getLocalImportClosure(BUILD_COMMANDS, root)
+}
+
 /**
  * What every build reads besides the workspace and the workspaces it depends on, as paths from the repo root: the
- * build commands and the lib they are written with, the root tsconfig files, and what decides which version of a
- * package is installed.
+ * files of the build commands, the root tsconfig files, and what decides which version of a package is installed.
+ *
+ * @param root - The repo root.
  */
-export function getBuildSharedInputs(): string[] {
+export function getBuildSharedInputs(root: string): string[] {
   return [
-    'apps/devkit/src/commands/build_lib.ts',
-    'apps/devkit/src/commands/build_app.ts',
-    'apps/devkit/src/lib/getBuildSharedInputs.ts',
-    'libs/monorepo/src',
+    ...getBuildCommandFiles(root),
     'package.json',
     'tsconfig.json',
     'tsconfig.paths.json',

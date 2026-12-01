@@ -24,7 +24,6 @@ const RAW_COMMANDS: Record<string, (argv: string[]) => Promise<void>> = {
   ws: async (argv) => (await import('./commands/ws')).wsAction(argv),
   wsp: async (argv) => (await import('./commands/ws')).wsForeachAction('wsp', argv, true),
   wss: async (argv) => (await import('./commands/ws')).wsForeachAction('wss', argv, false),
-  changeset: async (argv) => (await import('./commands/changeset')).changesetAction(argv),
 }
 const rawUsage = (name: string) => async () => await RAW_COMMANDS[name]([])
 
@@ -375,10 +374,48 @@ const cli = new Command('devkit')
   .addCommand('changeset', (cmd) =>
     cmd
       .setGroup('Build Commands')
-      .setDescription(
-        'From a change to a new version: status, rebundle, add, plan, version. Without a command: what each does.'
+      .setDescription('From a change to a new version on npm, one step per command.')
+      .addCommand('status', (sub) =>
+        sub
+          .setDescription('1. What is unreleased, what has a changeset, what would go wrong.')
+          .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetStatusAction(opts, ctx))
       )
-      .setAction(rawUsage('changeset'))
+      .addCommand('rebundle', (sub) =>
+        sub
+          .setDescription('2. Write the changeset for the apps that only carry a changed lib.')
+          .setAction(async (opts, ctx) =>
+            (await import('./commands/changeset')).changesetRebundleAction(opts, ctx)
+          )
+      )
+      .addCommand('add', (sub) =>
+        sub
+          .setDescription(
+            '3. Write a changeset. With --all: one for every workspace that needs one, then stage and commit everything.'
+          )
+          .addOption('-a, --all', {
+            description: 'Every workspace that step 1 marks NEEDS A CHANGESET, and commit.',
+          })
+          .addOption('-m, --message [summary]', {
+            description: 'With --all: the changelog text and commit message.',
+          })
+          .addOption('-b, --bump [bump]', {
+            description: 'With --all: the bump for what changed (an app that only carries a lib gets a patch).',
+            choices: ['patch', 'minor', 'major'],
+          })
+          .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetAddAction(opts, ctx))
+      )
+      .addCommand('plan', (sub) =>
+        sub
+          .setDescription('4. The versions that the changesets add up to.')
+          .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetPlanAction(opts, ctx))
+      )
+      .addCommand('version', (sub) =>
+        sub
+          .setDescription(
+            '5. Apply them: bump versions, write CHANGELOG.md, delete the changesets. Refuses on a DOUBLE BUMP.'
+          )
+          .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetVersionAction(opts, ctx))
+      )
   )
 
   .addCommand('wow', (cmd) =>

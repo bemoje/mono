@@ -66,7 +66,7 @@ export async function buildAppAction(dirpath: string, opts: BuildAppOptions, { l
     repoRootDirpath,
     wsDirpath,
     getAppBuiltFiles(wsDirname, copy),
-    getBuildSharedInputs()
+    getBuildSharedInputs(repoRootDirpath)
   )
   if (!force && buildRecord.isCurrent()) {
     logger.log(

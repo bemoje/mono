@@ -28,23 +28,23 @@ A clean working tree is not the end: step 2 may still find workspaces that earli
 
 It counts what the workspace's build reads and that differs from the commit that last changed its version:
 
-- the files in its `src` folder (not tests),
+- the files in its `src` folder that a build publishes (not tests, examples, benchmarks, temp or wip files),
 - its `README.md`, `tsconfig.json` and `tsup.config.mjs`, and the files its build script publishes as they are (`--copy`),
 - the fields of its package.json that reach the published one, and its `build` script,
-- of every lib it bundles: the `src` folder and the dependencies.
+- of an app, of every lib it carries in its bundle: the `src` folder and the dependencies. A lib carries no other lib: it depends on them, and a change in one reaches the libs above it through the range of their dependency.
 
-So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, CHANGELOG.md, devDependency or any other script, and those need no changeset.
+So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, CHANGELOG.md, devDependency or any other script, or for a change in a lib it depends on, and those need no changeset.
 
-| Verdict              | What to do                                                                                   |
-| -------------------- | -------------------------------------------------------------------------------------------- |
-| `NEEDS A CHANGESET`  | Write one, step 3.                                                                           |
-| `ok: changeset`      | A changeset names it. Nothing, with the one exception in step 3.                             |
-| `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice.    |
-| `DOUBLE BUMP`        | Stop. Commit nothing, show the user those lines and the two ways out that the script prints. |
+| Verdict              | What to do                                                                                    |
+| -------------------- | --------------------------------------------------------------------------------------------- |
+| `NEEDS A CHANGESET`  | Write one, step 3.                                                                            |
+| `ok: changeset`      | A changeset names it. Nothing, with the one exception in step 3.                              |
+| `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice.     |
+| `DOUBLE BUMP`        | Stop. Commit nothing, show the user those lines and the two ways out that the command prints. |
 
 The table decides. Do not write a changeset for a workspace it does not list, with one exception.
 
-**What every build reads.** Below the table, the script may list files that changed since the last release and that it counts for no workspace: the two build scripts, the root tsconfig files, and the fields of the root package.json that the build scripts read. Such a change may alter every published package or none, and only its diff tells which. Read the diff (the script prints the command). When it alters what is built or published, write a changeset for the workspaces it alters (step 3), also the ones the table does not list. When it does not (a refactoring, a message, when a build is skipped), write none.
+**What every build reads.** Below the table, the command may list files that changed since the last release and that it counts for no workspace: the build commands of devkit and every file they load (it follows their imports), the root tsconfig files, and the fields of the root package.json that the builds read. Such a change may alter every published package or none, and only its diff tells which. Read the diff (the command prints how). When it alters what is built or published, write a changeset for the workspaces it alters (step 3), also the ones the table does not list. When it does not (a refactoring, a message, when a build is skipped), write none.
 
 ## 3. Write the changesets
 
@@ -61,7 +61,7 @@ A changeset is a markdown file in `.changeset/`: the workspaces it bumps and by 
 
 The names are the package names as the table prints them (`@bemoje/string`, `@bemoje/devkit`): the same in the repo and on npm.
 
-**Workspaces that only bundle a changed lib.** When the reason in the table is nothing but `bundles ...`, the workspace's own code is unchanged. Run `yarn changeset rebundle`: it writes one patch changeset for all of them.
+**Apps that only carry a changed lib.** When the reason in the table is nothing but `bundles ...`, the app's own code is unchanged. Run `yarn changeset rebundle`: it writes one patch changeset for all of them.
 
 **Every other workspace.** Write `.changeset/<what-changed-in-kebab-case>.md` yourself.
 

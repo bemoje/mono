@@ -1,5 +1,6 @@
 import type { PackageJson } from '@bemoje/types'
 import type { Workspace } from '../workspace/Workspace'
+import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 
 /**
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
@@ -29,7 +30,7 @@ export function createAppPublishedPackageJson(options: {
     return kept.length ? Object.fromEntries(kept) : undefined
   }
   return {
-    ...pkg,
+    ...getPackageJsonPublishedFields(pkg, 'apps'),
     bin: { [dirname]: `./${dirname}.mjs` },
     main: `./${dirname}.cjs`,
     module: `./${dirname}.mjs`,
@@ -37,13 +38,9 @@ export function createAppPublishedPackageJson(options: {
     license: root.license,
     author: root.author,
     repository: { ...(root.repository as object), directory: workspace.relativePath },
-    scripts: undefined,
     dependencies: Object.fromEntries(external.map((name) => [name, pkg.dependencies?.[name]])),
     peerDependencies: withoutWorkspaces(pkg.peerDependencies),
     peerDependenciesMeta: withoutWorkspaces(pkg.peerDependenciesMeta),
     optionalDependencies: withoutWorkspaces(pkg.optionalDependencies),
-    devDependencies: undefined,
-    packageManager: undefined,
-    publishConfig: undefined,
   }
 }

@@ -38,9 +38,8 @@
       "entry": ["examples/*.ts"]
     },
 
-    // The files that are run or loaded from outside this folder. knip finds most of them in the scripts of the other
-    // package.json files, but it does not follow what such a file imports into this workspace, so a helper that only
-    // they import (runYarn.ts) was reported as unused. Named here, their imports are followed.
+    // The files that are run or loaded from outside this folder: SMS.ts by hand, enablePrettyStackTrace.ts by the `ts`
+    // script of the root package.json.
     "scripts": {
       "entry": ["*.ts"]
     }
