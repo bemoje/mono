@@ -7,8 +7,8 @@ import { workspacePatternsOf } from '../internal/workspacePatternsOf'
  * Get the root directory path of the monorepo: the closest directory, from the given one and up, whose package.json
  * has 'workspaces' patterns.
  *
- * Git is not asked. The package.json is what makes a directory the root, also where there is no checkout (an unpacked
- * archive, a container image) and where the monorepo is a folder of a larger checkout.
+ * @remarks Git is not asked. The package.json is what makes a directory the root, also where there is no checkout (an
+ * unpacked archive, a container image) and where the monorepo is a folder of a larger checkout.
  *
  * @param fspath - Where to look from. Defaults to the current working directory, as it is at each call.
  * @throws {Error} If no directory, from the given one and up, has such a package.json.

@@ -23,7 +23,7 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 - [**getFileImports**](./src/imports/getFileImports.ts): Reads a TypeScript file and parses its import statements.
 - [**getImportsRecursively**](./src/deps/getImportsRecursively.ts): Follows the imports of the given entry points through the repo and lists what is depended on along the way.
 - [**getReachableModules**](./src/deps/getReachableModules.ts): Returns the given modules and every module they import, directly or through other modules, in the order they are discovered. Each module is returned once.
-- [**getRepoRootDirpath**](./src/util/getRepoRootDirpath.ts): Get the root directory path of the monorepo: the closest directory, from the given one and up, whose package.json has 'workspaces' patterns. Git is not asked. The package.json is what makes a directory the root, also where there is no checkout (an unpacked archive, a container image) and where the monorepo is a folder of a larger checkout.
+- [**getRepoRootDirpath**](./src/util/getRepoRootDirpath.ts): Get the root directory path of the monorepo: the closest directory, from the given one and up, whose package.json has 'workspaces' patterns.
 - [**getRootPackageJson**](./src/methods/getRootPackageJson.ts): Reads the repository's root package.json file.
 - [**getRootPackageJsonPath**](./src/methods/getRootPackageJsonPath.ts): Gets the absolute path to the repository's package.json file.
 - [**getTsconfigPaths**](./src/util/getTsconfigPaths.ts): Reads the 'compilerOptions.paths' of the tsconfig.paths.json file in the repo root. Returns an empty object if the file does not exist.
