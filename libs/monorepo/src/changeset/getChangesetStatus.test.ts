@@ -144,6 +144,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
         // A script is not built: it counts for nothing. An empty list is the same as none.
         json.scripts = { build: 'build' }
         json.keywords = []
+        json.description = 'B.'
       })
       repo.update('apps/app/package.json', (json) => {
         json.devkit = { build: { copy: ['schema.json'], bundleDependencies: true } }
@@ -153,7 +154,8 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
         ownFiles: ['README.md'],
         packageFields: ['keywords'],
       })
-      expect(repo.row('@fix/b')).toBeUndefined()
+      expect(repo.row('@fix/b')?.unreleased.packageFields).toEqual(['description'])
+      expect(repo.status().rows.map((r) => r.name)).toEqual(['@fix/a', '@fix/b', 'app'])
       expect(repo.row('app')?.unreleased).toMatchObject({
         ownFiles: ['schema.json'],
         packageFields: ['devkit.build'],

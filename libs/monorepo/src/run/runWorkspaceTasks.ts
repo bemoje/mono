@@ -91,7 +91,7 @@ export async function runWorkspaceTasks<R>(
         ? { workspace, state: 'failed', result: thrown.result as R }
         : { workspace, state: 'failed', error: thrown }
     }
-    // Nothing else is left at the end: no task is skipped or stopped here
-    return { workspace, state: 'not started', reason: report.reason ?? '' }
+    // Nothing else is left at the end: no task is skipped or stopped here, and the queue says why one was not run
+    return { workspace, state: 'not started', reason: report.reason! }
   })
 }
