@@ -1,6 +1,6 @@
 # @bemoje/regex
 
-Regular expression utilities for escaping special characters and performing detailed regex execution with match metadata.
+Regular expression execution with the details of every match: index, groups, line and column.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -19,19 +19,6 @@ npm install @bemoje/regex
 ```
 
 ## Usage
-
-### Escape Special Characters
-
-```ts
-import { regexEscapeString } from '@bemoje/regex'
-
-regexEscapeString('price: $10.00 (USD)') // 'price: \$10\.00 \(USD\)'
-
-// Safe for dynamic regex construction
-const userInput = 'file[1].txt'
-const pattern = new RegExp(regexEscapeString(userInput))
-pattern.test('file[1].txt') // true
-```
 
 ### Rich Regex Execution
 
