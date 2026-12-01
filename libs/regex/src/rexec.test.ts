@@ -35,6 +35,25 @@ describe(rexec.name, () => {
     ])
   })
 
+  it('should find every match of a regex that has no g flag', () => {
+    expect(rexec(/a/, 'aba').map((r) => r.index)).toEqual([0, 2])
+  })
+
+  it('should step past a match that is empty', () => {
+    expect(rexec(/x*/g, 'ab').map((r) => [r.index, r.lastIndex, r.match])).toEqual([
+      [0, 0, ''],
+      [1, 1, ''],
+      [2, 2, ''],
+    ])
+  })
+
+  it('should start at the beginning whatever the lastIndex of the regex, and leave the regex as it is', () => {
+    const re = /a/g
+    re.lastIndex = 2
+    expect(rexec(re, 'aaa')).toHaveLength(3)
+    expect(re.lastIndex).toBe(2)
+  })
+
   it('should correctly handle regex with groups', () => {
     const res = rexec(/a(b)c/g, 'abc')
     expect(res[0]).toEqual({ index: 0, lastIndex: 3, location: [1, 0], groups: {}, match: 'abc' })
