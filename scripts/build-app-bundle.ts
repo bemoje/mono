@@ -3,9 +3,11 @@ import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
+import { getImportedPackageNames } from '@mono/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from './getPublishedVersion'
 import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
+import { getWorkspaces } from '@mono/monorepo/getWorkspaces'
 import { parseArgs } from 'node:util'
 import { publishedNameOf } from './publishedNameOf'
 import { readWorkspace } from '@mono/monorepo/readWorkspace'
@@ -27,7 +29,10 @@ import upath from 'upath'
  *                           when dist holds a build of the files as they are now (createBuildRecord.ts), and in CI
  *                           when the version in package.json is already on npm.
  *
- * Whatever the flags, the workspace libs (@mono/*) are devDependencies and are always bundled.
+ * Whatever the flags, and wherever the app's package.json lists them, the workspaces of this repo (@mono/*) are
+ * always bundled: they are not published under the names they have here, so a published package cannot import one.
+ * The build fails if the bundle still imports one, or imports a package that the published package.json does not
+ * list.
  */
 const { values: flags } = parseArgs({
   options: {
@@ -71,9 +76,19 @@ if (process.env.CI && !flags.force && getPublishedVersion(distPkgName) === pkg.v
   process.exit(0)
 }
 
+// The workspaces of this repo. One that the app imports is bundled, whatever the flags and wherever the app's
+// package.json lists it.
+const repoWorkspaceNames = getWorkspaces(repoRootDirpath).map((ws) => ws.name)
+const isRepoWorkspace = (name: string) => repoWorkspaceNames.includes(name)
+for (const name of flags.external.filter(isRepoWorkspace)) {
+  throw new Error(`"${name}" is a workspace of this repo: it is always bundled, so it cannot be --external`)
+}
+
 // The dependencies that are not bundled, but installed together with the published package.
 const dependencies = (pkg.dependencies ?? {}) as Record<string, string>
-const external = flags['bundle-dependencies'] ? flags.external : Object.keys(dependencies)
+const external = (flags['bundle-dependencies'] ? flags.external : Object.keys(dependencies)).filter(
+  (name) => !isRepoWorkspace(name)
+)
 for (const name of external) {
   if (!dependencies[name]) {
     throw new Error(
@@ -108,7 +123,8 @@ await build({
   silent: true,
   // tsup leaves the dependencies of package.json out of the bundle by itself. The ones named here go in after all.
   external,
-  noExternal: Object.keys(dependencies).filter((name) => !external.includes(name)),
+  // A name here is bundled even where tsup would leave it out (it leaves out dependencies and peerDependencies)
+  noExternal: [...Object.keys(dependencies).filter((name) => !external.includes(name)), ...repoWorkspaceNames],
   banner: { js: '#!/usr/bin/env node' },
   // Writes <name>.cjs.map next to the bundle, with the source it maps to inside it (sourcesContent).
   sourcemap: true,
@@ -127,6 +143,15 @@ await fs.outputFile(
   `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${wsDirname}.cjs");\n`
 )
 
+// What the published package asks an installing project for, besides its dependencies. A workspace of this repo is
+// taken out: it is in the bundle.
+const withoutRepoWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
+  const kept = Object.entries(packages ?? {}).filter(([name]) => !isRepoWorkspace(name))
+  return kept.length ? Object.fromEntries(kept) : undefined
+}
+const publishedDependencies = Object.fromEntries(external.map((name) => [name, dependencies[name]]))
+const publishedPeerDependencies = withoutRepoWorkspaces(pkg.peerDependencies)
+
 await fs.outputFile(
   upath.joinSafe(distDir, 'package.json'),
   JSON.stringify(
@@ -141,7 +166,10 @@ await fs.outputFile(
       author: rootPkg.author,
       repository: { ...rootPkg.repository, directory: `apps/${wsDirname}` },
       scripts: undefined,
-      dependencies: Object.fromEntries(external.map((name) => [name, dependencies[name]])),
+      dependencies: publishedDependencies,
+      peerDependencies: publishedPeerDependencies,
+      peerDependenciesMeta: withoutRepoWorkspaces(pkg.peerDependenciesMeta),
+      optionalDependencies: withoutRepoWorkspaces(pkg.optionalDependencies),
       devDependencies: undefined,
       packageManager: undefined,
       publishConfig: undefined,
@@ -156,6 +184,31 @@ for (const file of ['README.md', ...flags.copy]) {
 }
 
 console.log(colors.green('✓ Build completed'))
+
+// Everything the bundle imports has to be there where the package is installed: a workspace of this repo is not
+// (it has to be in the bundle), and a package only when the published package.json lists it.
+const imported = await getImportedPackageNames([`${wsDirname}.cjs`], distDir)
+const notBundled = imported.filter(isRepoWorkspace)
+const unlisted = imported.filter(
+  (name) => !isRepoWorkspace(name) && !publishedDependencies[name] && !publishedPeerDependencies?.[name]
+)
+if (notBundled.length) {
+  console.error(
+    colors.red(
+      `The bundle imports ${notBundled.join(', ')} of this repo, which should have been bundled: ${upath.joinSafe(distDir, `${wsDirname}.cjs`)}`
+    )
+  )
+}
+if (unlisted.length) {
+  console.error(
+    colors.red(
+      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.relativePath}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}.`
+    )
+  )
+}
+if (notBundled.length || unlisted.length) {
+  process.exit(1)
+}
 
 cp.execSync('npx --yes publint --level warning --pack npm', {
   cwd: distDir,
