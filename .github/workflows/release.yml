@@ -23,7 +23,8 @@ jobs:
         with:
           fetch-depth: 0
 
-      # The scripts need node 24: `yarn ts` runs node with --env-file-if-exists, and package.json asks for >=24.
+      # The scripts need node 24: they run devkit from its source (`yarn dk`) with node's --env-file-if-exists, and
+      # package.json asks for >=24.
       - name: Setup Node.js 24.x
         uses: actions/setup-node@v3
         with:
@@ -56,13 +57,16 @@ jobs:
           git commit -m "chore: auto-fixes" || true
           git push
 
+      # devkit builds every lib, then every app, in one process each, and ends with a summary. A lib that fails to build
+      # does not stop the other libs, but the step fails then, before the apps are built.
       - name: Build
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: |
           yarn build:libs
           yarn build:apps
 
-      # A version that is already on npm is skipped, so running this again after a failure is safe.
+      # A version that is already on npm is skipped, so running this again after a failure is safe. Each workspace is
+      # published after the ones it depends on, and nothing new starts after a failure.
       - name: Publish to npm
         if: steps.changesets.outputs.hasChangesets == 'false'
         env:

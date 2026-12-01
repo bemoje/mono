@@ -24,16 +24,16 @@ A clean working tree is not the end: step 2 may still find workspaces that earli
 
 ## 2. Find out which workspaces need a changeset
 
-`yarn changeset status` prints one line for each published workspace that has something unreleased: its name, its version, a verdict, and why. A workspace that is private (a new lib is, until `"private"` is taken out of its package.json) is not published and never listed.
+`yarn changeset status` prints one line for each published workspace that has something unreleased: its name, its version, a verdict, and why. A published workspace is a lib or an app that is not private. A workspace that is private (a new lib is, until `"private"` is taken out of its package.json) is not published and never listed.
 
 It counts what the workspace's build reads and that differs from the commit that last changed its version:
 
 - the files in its `src` folder that a build publishes (not tests, examples, benchmarks, temp or wip files),
-- its `README.md`, `tsconfig.json` and `tsup.config.mjs`, and the files its build script publishes as they are (`--copy`),
-- the fields of its package.json that reach the published one, and its `build` script,
+- its `README.md`, `tsconfig.json` and `tsup.config.mjs`, and the files that an app's build settings publish as they are (`"devkit": { "build": { "copy": [...] } }` in its package.json),
+- the fields of its package.json that reach the published one, and an app's build settings (`devkit.build`),
 - of an app, of every lib it carries in its bundle: the `src` folder and the dependencies. A lib carries no other lib: it depends on them, and a change in one reaches the libs above it through the range of their dependency.
 
-So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, CHANGELOG.md, devDependency or any other script, or for a change in a lib it depends on, and those need no changeset.
+So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, CHANGELOG.md, devDependency or script, or for a change in a lib it depends on, and those need no changeset.
 
 | Verdict              | What to do                                                                                    |
 | -------------------- | --------------------------------------------------------------------------------------------- |

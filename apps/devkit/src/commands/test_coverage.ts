@@ -1,9 +1,9 @@
-import { $ } from 'execa'
 import ansiColors from 'ansi-colors'
 import fs from 'fs-extra'
 import { glob } from 'glob'
 import { mapAsync } from 'es-toolkit'
 import objectHash from 'object-hash'
+import { runTool } from '../lib/runTool'
 import { uniq } from 'es-toolkit'
 import upath from 'upath'
 
@@ -63,32 +63,36 @@ export async function testCoverageAction(_opts: unknown, _ctx: unknown) {
 
   console.log(ansiColors.yellow(`Changes detected. New hash: ${curSrcHash}`))
 
-  const child = $(`yarn vitest --run --coverage --cache --reporter=dot`, {
-    env: { FORCE_COLOR: 'true' },
-    preferLocal: true,
-    // all: true,
-    // lines: true,
-  })
-
   const newOutLog: string[] = []
   let isSummary = false
-  for await (const line of child.iterable()) {
-    console.log(line)
-
-    const stripped = ansiColors.stripColor(line).trim()
-    if (!isSummary && (stripped.startsWith('Test Files') || stripped.includes('== Coverage Summary =='))) {
-      isSummary = true
-      newOutLog.push(line)
-      continue
-    }
-    if (isSummary) {
-      newOutLog.push(line)
-      if (stripped.startsWith('===================================================================')) {
-        isSummary = false
+  const { exitCode } = await runTool('vitest', ['--run', '--coverage', '--reporter=dot'], {
+    env: { FORCE_COLOR: 'true' },
+    onLine: (line, stream) => {
+      if (stream === 'stderr') {
+        console.error(line)
+        return
       }
-    }
-  }
+      console.log(line)
 
+      const stripped = ansiColors.stripColor(line).trim()
+      if (!isSummary && (stripped.startsWith('Test Files') || stripped.includes('== Coverage Summary =='))) {
+        isSummary = true
+        newOutLog.push(line)
+        return
+      }
+      if (isSummary) {
+        newOutLog.push(line)
+        if (stripped.startsWith('===================================================================')) {
+          isSummary = false
+        }
+      }
+    },
+  })
+  // A run that failed leaves the cache as it was, so that the next one runs again
+  if (exitCode) {
+    process.exitCode = exitCode
+    return
+  }
   const newCovHash = objectHash(
     uniq(
       await glob('.coverage/**/*', { nodir: true, magicalBraces: true, posix: true }) //

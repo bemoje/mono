@@ -11,7 +11,10 @@
     // tsup loads it by itself, when the tsconfig has emitDecoratorMetadata, to write that metadata.
     "@swc/core",
     // eslint.config.mjs loads the plugin from its source through jiti, by a name in a string.
-    "@bemoje/eslint"
+    "@bemoje/eslint",
+    // devkit runs it (check-prettier, fix-prettier) with node, through the bin of the package that it names in a
+    // string (apps/devkit/src/tools.ts). No file imports it and no script names its binary.
+    "prettier"
   ],
 
   "ignoreWorkspaces": ["apps/playground"],
@@ -27,9 +30,10 @@
 
     "apps/devkit": {
       "entry": ["src/*.ts"],
-      // Imported by @bemoje/monorepo, which the app bundles. Its build script keeps them out of the bundle, so the
-      // published package has to list them. dependency-cruiser cannot be bundled, and it loads typescript from where it is
-      // installed itself: without typescript beside it, it reads no TypeScript file.
+      // Imported by @bemoje/monorepo, which the app bundles. Its build settings keep them out of the bundle ("devkit":
+      // { "build": { "external": [...] } } in its package.json), so the published package has to list them.
+      // dependency-cruiser cannot be bundled, and it loads typescript from where it is installed itself: without
+      // typescript beside it, it reads no TypeScript file.
       "ignoreDependencies": ["dependency-cruiser", "typescript"]
     },
 
@@ -38,8 +42,8 @@
       "entry": ["examples/*.ts"]
     },
 
-    // The files that are run or loaded from outside this folder: SMS.ts by hand, enablePrettyStackTrace.ts by the `ts`
-    // script of the root package.json.
+    // The files that are run or loaded from outside this folder: SMS.ts by hand, enablePrettyStackTrace.ts by the `dk`
+    // script of the root package.json and the `ts` command of devkit.
     "scripts": {
       "entry": ["*.ts"]
     }
