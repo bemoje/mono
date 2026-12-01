@@ -1,8 +1,8 @@
-import { builtinModules } from 'node:module'
 import colors from 'ansi-colors'
 import cp from 'node:child_process'
 import { createBuildRecord } from './createBuildRecord'
 import fs from 'fs-extra'
+import { getImportedPackageNames } from '@mono/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from './getPublishedVersion'
 import { getRepoRootDirpath } from '@mono/monorepo/getRepoRootDirpath'
 import { getRootPackageJson } from '@mono/monorepo/getRootPackageJson'
@@ -103,29 +103,9 @@ async function build() {
     cwd: wsDirpath,
   })
 
-  const outCode = [
-    await fs.readFile('dist/lib/index.d.ts', 'utf8'),
-    await fs.readFile('dist/lib/index.js', 'utf8'),
-  ].join('\n')
-
-  const dependencies = {
-    ...Object.fromEntries(
-      externalDeps
-        .filter((dep) => !dep.startsWith('@mono/'))
-        .filter((dep) => !peerDependencies[dep])
-        .filter((dep) => new RegExp(` from ["']${dep}(["']|[/][^"']+["'])`).test(outCode))
-        .map((dep) => [
-          dep,
-          pkg.dependencies?.[dep] ||
-            // || pkg.devDependencies?.[name]
-            rootPkg.dependencies?.[dep],
-          // || rootPkg.devDependencies?.[name]
-        ])
-    ),
-
-    ...pkg.dependencies,
-  }
-
+  // The dependencies of the published package: what the library's package.json lists (a lib of the repo is bundled,
+  // so it is not one), and below, what the built files import besides.
+  const dependencies: Record<string, string | undefined> = { ...pkg.dependencies }
   for (const dep of Object.keys(dependencies)) {
     if (dep.startsWith('@mono/')) {
       delete dependencies[dep]
@@ -142,7 +122,12 @@ async function build() {
     ...pkg.dependencies,
   }
   const unlisted = []
-  for (const name of await importedPackages(libFiles)) {
+  // Every package that the built files import, as dependency-cruiser reads them. A package that is not listed yet is
+  // one that a bundled lib imports, or one from the root package.json: it gets the version it has there.
+  const builtFilepaths = libFiles
+    .map((file) => upath.joinSafe(distDir, 'lib', file))
+    .filter((file) => fs.existsSync(file))
+  for (const name of await getImportedPackageNames(builtFilepaths, wsDirpath)) {
     if (dependencies[name] || peerDependencies[name]) {
       continue
     }
@@ -212,38 +197,6 @@ async function build() {
   )
 
   console.log(colors.green('✓ Build files created'))
-}
-
-/**
- * The names of the packages that the built files of dist/lib import: every `from '...'`, `import('...')` and
- * `require('...')` that is not a relative path and not one of node's own modules, cut down to the package's name.
- */
-async function importedPackages(files: string[]) {
-  const names = new Set()
-  for (const file of files) {
-    const filepath = upath.joinSafe(distDir, 'lib', file)
-    if (!(await fs.pathExists(filepath))) {
-      continue
-    }
-    // Without comments: a bundled declaration file carries its packages' doc comments, whose examples import by name
-    // (type-fest's do), and those are not imports of the built file
-    const code = (await fs.readFile(filepath, 'utf8'))
-      .replaceAll(/\/\*[\s\S]*?\*\//g, '')
-      .replaceAll(/^\s*\/\/.*$/gm, '')
-    for (const match of code.matchAll(
-      /(?:\bfrom\s*|\bimport\s*\(\s*|\brequire\s*\(\s*|\bimport\s+)["']([^"'\n]+)["']/g
-    )) {
-      const specifier = match[1]
-      if (specifier.startsWith('.') || specifier.startsWith('/') || specifier.startsWith('node:')) {
-        continue
-      }
-      const name = specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0]
-      if (!builtinModules.includes(name)) {
-        names.add(name)
-      }
-    }
-  }
-  return [...names].sort().filter(Boolean) as string[]
 }
 
 /**

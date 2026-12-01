@@ -45,6 +45,7 @@
     "./createDependencyGraph": "./src/deps/createDependencyGraph.ts",
     "./getDependencyName": "./src/deps/getDependencyName.ts",
     "./getExternalDependencyVersions": "./src/deps/getExternalDependencyVersions.ts",
+    "./getImportedPackageNames": "./src/deps/getImportedPackageNames.ts",
     "./getImportsRecursively": "./src/deps/getImportsRecursively.ts",
     "./getReachableModules": "./src/deps/getReachableModules.ts",
     "./getWorkspaceDependencies": "./src/deps/getWorkspaceDependencies.ts",
