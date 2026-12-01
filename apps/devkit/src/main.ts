@@ -1,5 +1,4 @@
 import { Command } from '@mono/cli'
-import { configAction } from './commands/config'
 import { configDirpathHook } from './commands/config'
 import { configFilepathHook } from './commands/config'
 import { enterRepoRoot } from './lib/enterRepoRoot'
@@ -31,7 +30,7 @@ const cli = new Command('devkit')
       .addOptionHook('filepath', configFilepathHook)
       .addOptionHook('dirpath', configDirpathHook)
 
-      .setAction(configAction)
+      .setAction(async (opts, ctx) => (await import('./commands/config')).configAction(opts, ctx))
   )
 
   // dev

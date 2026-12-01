@@ -4,7 +4,16 @@ import { execSync } from 'child_process'
 import { getConfigFile } from '../core/config/config'
 import upath from 'upath'
 
-export function configAction(opts: object, { logger }: { logger: Logger }) {
+export function configAction(
+  opts: {
+    dirpath?: boolean | undefined
+    help?: boolean | undefined
+    debug?: boolean | undefined
+    version?: boolean | undefined
+    filepath?: boolean | undefined
+  },
+  { logger }: { logger: Logger }
+) {
   const configFile = getConfigFile()
 
   // Loading writes the file with every setting in it, so there is a file to open also the first time. The command
