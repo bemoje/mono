@@ -26,6 +26,7 @@
     "typescript"
   ],
   "devDependencies": {
+    "@bemoje/types": "workspace:^",
     "tsup": "^8.5.1"
   },
   "exports": {
@@ -48,8 +49,5 @@
     "./arrTableToCsv": "./src/arrTableToCsv.ts",
     "./arrTableToMarkdown": "./src/arrTableToMarkdown.ts",
     "./arrTableToObjects": "./src/arrTableToObjects.ts"
-  },
-  "dependencies": {
-    "@bemoje/types": "workspace:^"
   }
 }

@@ -9,11 +9,11 @@
     "access": "public"
   },
   "devDependencies": {
+    "@bemoje/types": "workspace:^",
     "tsup": "^8.5.1",
     "type-fest": "^6.0.3"
   },
   "dependencies": {
-    "@bemoje/types": "workspace:^",
     "es-toolkit": "^1.53.2"
   },
   "scripts": {
