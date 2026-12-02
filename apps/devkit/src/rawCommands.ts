@@ -7,8 +7,8 @@ export interface RawCommand {
   runsWithoutWords: boolean
 }
 
-/** The name of a raw command: a workspace runner, or a tool of tools.ts. */
-export type RawCommandName = 'ws' | 'wsp' | 'wss' | ToolName
+/** The name of a raw command: a workspace runner, the tests with coverage, or a tool of tools.ts. */
+export type RawCommandName = 'ws' | 'wsp' | 'wss' | 'test-coverage' | 'test-coverage-watch' | ToolName
 
 /** The raw command of a tool: its words go to the tool, after the defaults of the repo for it (tools.ts). */
 function tool(name: ToolName): RawCommand {
@@ -20,8 +20,9 @@ function tool(name: ToolName): RawCommand {
 
 /**
  * The commands that devkit does not parse: the workspace runners (`yarn ws string run test`), whose words go to yarn,
- * and the tools (`yarn dk check-eslint --cache-location x a.ts`), whose words go to the tool, so that an option meant
- * for them is not taken for one of devkit's. They are run before the command line of devkit is loaded at all.
+ * and the tools (`yarn dk check-eslint --cache-location x a.ts`) and the tests with coverage
+ * (`yarn dk test-coverage --reporter=verbose libs/regex`), whose words go to the tool, so that an option meant for
+ * them is not taken for one of devkit's. They are run before the command line of devkit is loaded at all.
  *
  * Each is named here, and has its help in cli.ts. The types hold the three places together: a tool of tools.ts
  * without a raw command is a type error here, and a raw command without its help is one in cli.ts.
@@ -39,6 +40,16 @@ export const RAW_COMMANDS: Record<RawCommandName, RawCommand> = {
   'wss': {
     runsWithoutWords: false,
     run: async (words) => (await import('./commands/ws')).wsForeachAction('wss', words, false),
+  },
+
+  // the tests with coverage: their words go to vitest, after the defaults of such a run
+  'test-coverage': {
+    runsWithoutWords: true,
+    run: async (words) => (await import('./commands/test_coverage')).testCoverageAction('--run', words),
+  },
+  'test-coverage-watch': {
+    runsWithoutWords: true,
+    run: async (words) => (await import('./commands/test_coverage')).testCoverageAction('--watch', words),
   },
 
   // tools

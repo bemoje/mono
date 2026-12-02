@@ -15,6 +15,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   ```
 
 - `knip`, `check-prettier`, `fix-prettier`, `check-eslint`, `fix-eslint`, `vitest`, `typecheck` and `ts` run the tools of the repo with its settings. Every word after the command goes to the tool as it is, after the defaults, and a default is left out when the words give that option themselves: `yarn dk check-eslint --cache-location .cache/x a.ts`. `yarn dk <tool> --help` shows the tool's own help.
+- `test-coverage` runs the tests with coverage, and `test-coverage-watch` does so in a watch session, where a change runs only the tests it affects and the report stays whole. Every word after the command goes to vitest as it is, options and files alike: `yarn dk test-coverage --reporter=verbose libs/regex`. What a passing test writes to the console is left out.
 - `ws`, `wsp` and `wss` run a yarn command in one or in the selected workspaces.
 
 ## Help
@@ -47,7 +48,8 @@ Build Commands
 Check Commands
   mcf  | missing-coverage-files [opts]                         Show files with missing test coverage.
   mtf  | missing-tsdoc-files [opts]                            Validate TSDoc documentation for all library exports.
-  tc   | test-coverage [opts]                                  Run the tests of every workspace with coverage.
+  tc   | test-coverage [opts]                                  Run the tests with coverage: `test-coverage [vitest options and files...]`.
+  tcw  | test-coverage-watch [opts]                            Run the tests with coverage in a watch session: `test-coverage-watch [vitest options and files...]`.
 
 Fix Commands
   fdc  | fix-dash-chars [opts]                                 Replace bad dash characters (em-dash) with regular dashes.

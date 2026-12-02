@@ -339,13 +339,20 @@ const cli = new Command('devkit')
           await (await import('./commands/publish')).publishAction(workspaces, opts, ctx)
       )
   )
+  // the tests with coverage: their words go to vitest as they are (RAW_COMMANDS), options and files alike
   .addCommand('test-coverage', (cmd) =>
     cmd
       .setGroup('Check Commands')
-      .setDescription('Run the tests of every workspace with coverage.')
-      .setAction(
-        async (opts, ctx) => await (await import('./commands/test_coverage')).testCoverageAction(opts, ctx)
+      .setDescription('Run the tests with coverage: `test-coverage [vitest options and files...]`.')
+      .setAction(rawUsage('test-coverage'))
+  )
+  .addCommand('test-coverage-watch', (cmd) =>
+    cmd
+      .setGroup('Check Commands')
+      .setDescription(
+        'Run the tests with coverage in a watch session: `test-coverage-watch [vitest options and files...]`.'
       )
+      .setAction(rawUsage('test-coverage-watch'))
   )
 
   // workspace runners: their words go to yarn as they are (RAW_COMMANDS). main.ts knows a raw command by its name
