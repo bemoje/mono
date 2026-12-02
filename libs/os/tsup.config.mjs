@@ -1,5 +1,6 @@
 import { defineConfig } from 'tsup'
 
+// @type {import('tsup').defineConfig}
 export default defineConfig({
   entry: ['src/index.ts'],
   splitting: false,

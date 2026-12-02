@@ -1,7 +1,7 @@
-import type { GenericMap } from '@bemoje/types'
-import { TimeoutWeakMap } from '@bemoje/map'
-import { isFunction } from 'es-toolkit/predicate'
-import { mapGetOrDefault } from '@bemoje/map'
+import type { GenericMap } from '@bemoje/types/GenericMap'
+import { TimeoutWeakMap } from '@bemoje/map/TimeoutWeakMap'
+import { isFunction } from 'es-toolkit/predicate/isFunction'
+import { mapGetOrDefault } from '@bemoje/map/mapGetOrDefault'
 import { memoizeSync } from './memoizeSync'
 import { ms } from 'enhanced-ms'
 

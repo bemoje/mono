@@ -1,4 +1,4 @@
-import type { Any } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
 import { setNameAndLength } from './setNameAndLength'
 
 /**

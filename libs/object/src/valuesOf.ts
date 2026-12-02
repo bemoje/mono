@@ -1,4 +1,4 @@
-import type { StringKeyOf } from '@bemoje/types'
+import type { StringKeyOf } from '@bemoje/types/StringKeyOf'
 
 /**
  * Get the values of an object with type-safe return value.

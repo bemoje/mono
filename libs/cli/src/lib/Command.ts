@@ -43,8 +43,9 @@ import { findOption } from './helpers/findOption'
 import { findSubcommandIndex } from './internal/findSubcommandIndex'
 import { getCommandAncestors } from './helpers/getCommandAncestors'
 import { getCommandAndAncestors } from './helpers/getCommandAndAncestors'
+import { getCommandAndSiblings } from './helpers/getCommandAndSiblings'
 import { inspect } from 'util'
-import { kebabCase } from 'es-toolkit/string'
+import { kebabCase } from 'es-toolkit/string/kebabCase'
 import { lazyProp } from '@bemoje/decorators/lazyProp'
 import { mergeOptionDefaults } from './internal/mergeOptionDefaults'
 import { normalizeArgv } from './internal/normalizeArgv'
@@ -53,8 +54,8 @@ import { parseArgs } from 'util'
 import { resolveArguments } from './internal/resolveArguments'
 import { setName } from '@bemoje/fn/setName'
 import { timer } from '@bemoje/node/timer'
-import { uniq } from 'es-toolkit/array'
-import { upperFirst } from 'es-toolkit/string'
+import { uniq } from 'es-toolkit/array/uniq'
+import { upperFirst } from 'es-toolkit/string/upperFirst'
 import { validateParsed } from './internal/validateParsed'
 import { valuesOf } from '@bemoje/object/valuesOf'
 
@@ -153,15 +154,24 @@ export class Command<
     return this
   }
 
+  protected asICommand(): ICommand {
+    return this
+  }
+
   /** adds aliases to existing ones */
   addAliases(...aliases: (string | string[])[]): this {
-    const taken = this.parent ? valuesOf(this.parent.commands).flatMap((c) => [c.name, ...c.aliases]) : []
+    const taken = this.parent
+      ? valuesOf(this.parent.commands).flatMap((c) => (c === this.asICommand() ? [] : [c.name, ...c.aliases]))
+      : []
     uniq(aliases.flat())
       .filter((a) => !this.aliases.includes(a) && a !== this.name)
       .forEach((a) => {
         if (taken.includes(a)) {
+          const siblingAliases = getCommandAndSiblings(this.asICommand())
+            .map((c) => `${c.name}: ${c.aliases.join(', ')}`)
+            .join('\n')
           throw new Error(
-            `Alias "${a}" is already used by a sibling command: ${findCommand(this.parent!, a)?.name}`
+            `Could not add alias for the command, '${this.name}'. Alias, "${a}" is already used by a sibling command, '${findCommand(this.parent!, a)?.name}'.\n${siblingAliases}`
           )
         }
         this.aliases.push(a)
@@ -244,15 +254,8 @@ export class Command<
     const initials = words.map((s) => s[0]).join('')
     // A name of one word and at most three characters gets no alias: it would save a letter or two, and take that
     // letter from a longer command (`ts` would take `t` from `typecheck`)
-    if (initials.length > 1 || name.length > 3) {
-      if (taken.includes(initials)) {
-        const initials = words.map((s) => s[0] + s[1]).join('')
-        if (!taken.includes(initials)) {
-          sub.addAliases(initials)
-        }
-      } else {
-        sub.addAliases(initials)
-      }
+    if (!taken.includes(initials) && (initials.length > 1 || name.length > 3)) {
+      sub.addAliases(initials)
     }
 
     ;(this.commands as Record<string, unknown>)[name] = sub

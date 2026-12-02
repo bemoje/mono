@@ -1,6 +1,6 @@
 import colors from 'ansi-colors'
-import { isPrimitive } from 'es-toolkit/predicate'
-import { isString } from 'es-toolkit/predicate'
+import { isPrimitive } from 'es-toolkit/predicate/isPrimitive'
+import { isString } from 'es-toolkit/predicate/isString'
 
 /**
  * Logger interface defining methods for different log levels.

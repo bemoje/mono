@@ -1,13 +1,11 @@
-// The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it
-// needs when it runs.
 import { Command } from '@bemoje/cli/Command'
-import { RAW_COMMANDS } from './rawCommands'
 import type { RawCommandName } from './rawCommands'
 import { describeTool } from './tools'
 import { findCommand } from '@bemoje/cli/helpers'
 import { findRawCommand } from './rawCommands'
 import fs from 'node:fs'
 import path from 'node:path'
+import { rawUsage } from './rawCommands'
 
 const pkg = JSON.parse(
   fs.readFileSync(
@@ -16,8 +14,9 @@ const pkg = JSON.parse(
   )
 )
 
-// A raw command reaches its definition here only without words (ws, wsp, wss: its usage) or outside a repo
-const rawUsage = (name: RawCommandName) => async () => await RAW_COMMANDS[name].run([])
+/**
+ * The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it needs when it runs.
+ */
 const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setDescription(pkg.description)
@@ -92,26 +91,22 @@ const cli = new Command('devkit')
       )
   )
 
-  // fix
-
-  // .addCommand('fix-all', (cmd) =>
-  //   cmd
-  //     .setGroup('Fix Commands')
-  //     .setDescription('Run all fix commands for the workspaces.')
-  //     .addArgument('[wsPaths...]', { description: 'Workspace dirpaths' })
-  //     .addOption('-y, --yes', { description: 'Skip confirmation.' })
-  //     .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
-  //     .setAction(async (wsPaths, opts, ctx) => {
-  //       const promises = [
-  //         (await import('./commands/fix_empty_files')).fixEmptyFilesAction(opts, ctx),
-  //         (await import('./commands/fix_dash_chars')).fixDashCharsAction(opts, ctx),
-  //         (await import('./commands/fix_index_ts')).fixIndexTsAction(wsPaths, opts, ctx),
-  //         (await import('./commands/fix_workspace_imports')).fixWorkspaceImportsAction(opts, ctx),
-  //       ]
-  //       await Promise.all(promises)
-  //       await (await import('./commands/fix_missing_dependencies')).fixMissingDependencies(wsPaths, opts, ctx)
-  //     })
-  // )
+  .addCommand('fix-all', (cmd) =>
+    cmd
+      .setGroup('Fix Commands')
+      .setDescription('Run all fix commands, for every workspace.')
+      .addOption('-y, --yes', { description: 'Skip confirmation.' })
+      .setAction(async (opts) => {
+        const yes = opts.yes ? ['--yes'] : []
+        // One after the other, in the order of the `fix` script of the root package.json: two of them rewrite the
+        // same source files, and at the same time one would undo what the other wrote.
+        await cli.parseArgv(['fix-empty-files']).execute()
+        await cli.parseArgv(['fix-dash-chars']).execute()
+        await cli.parseArgv(['fix-workspace-imports', ...yes]).execute()
+        await cli.parseArgv(['fix-index-ts']).execute()
+        await cli.parseArgv(['fix-missing-dependencies', ...yes]).execute()
+      })
+  )
   .addCommand('fix-missing-dependencies', (cmd) =>
     cmd
       .setGroup('Fix Commands')

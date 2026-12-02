@@ -28,7 +28,7 @@ export default defineConfig({
     reporters: ['default'],
     coverage: {
       enabled: false,
-      // In a watch session (`yarn test:watch --coverage`) the coverage of the tests that are not run again is kept,
+      // In a watch session (`yarn dk test-coverage-watch`) the coverage of the tests that are not run again is kept,
       // so the report stays whole when only the tests of a changed file run. A run that is not a watch session
       // always starts from nothing.
       cleanOnRerun: false,

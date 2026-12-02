@@ -72,3 +72,10 @@ export function findRawCommand(name: string | undefined, words: string[]): RawCo
     name !== undefined && Object.hasOwn(RAW_COMMANDS, name) ? RAW_COMMANDS[name as RawCommandName] : undefined
   return raw && (words.length || raw.runsWithoutWords) ? raw : undefined
 }
+
+/**
+ * A raw command reaches its definition here only without words (ws, wsp, wss: its usage) or outside a repo
+ */
+export function rawUsage(name: RawCommandName) {
+  return async () => await RAW_COMMANDS[name].run([])
+}

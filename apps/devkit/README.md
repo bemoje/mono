@@ -52,6 +52,7 @@ Check Commands
   tcw  | test-coverage-watch [opts]                            Run the tests with coverage in a watch session: `test-coverage-watch [vitest options and files...]`.
 
 Fix Commands
+  fa   | fix-all [opts]                                        Run all fix commands, for every workspace.
   fdc  | fix-dash-chars [opts]                                 Replace bad dash characters (em-dash) with regular dashes.
   fef  | fix-empty-files [opts]                                Remove empty files from all workspaces.
   fit  | fix-index-ts [opts] [dirnames...]                     Generate barrel export index.ts for a workspace, and the exports of its package.json.

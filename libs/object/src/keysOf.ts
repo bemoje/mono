@@ -1,4 +1,4 @@
-import type { StringKeyOf } from '@bemoje/types'
+import type { StringKeyOf } from '@bemoje/types/StringKeyOf'
 
 /**
  * Same as Object.keys except the keys are typed as string keys of T.

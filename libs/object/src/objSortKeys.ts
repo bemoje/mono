@@ -1,4 +1,4 @@
-import type { ValueOf } from '@bemoje/types'
+import type { ValueOf } from '@bemoje/types/ValueOf'
 
 /**
  * Sorts the keys of an object in alphabetical order unless a custom compare function is provided.

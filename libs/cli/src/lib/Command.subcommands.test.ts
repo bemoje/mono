@@ -85,32 +85,6 @@ describe(Command.name, () => {
     })
   })
 
-  describe('command alias generation fallback', () => {
-    it('should fall back to two-char initials when single-char alias is taken', () => {
-      const parent = new Command('parent')
-      // first command takes 'b' as alias
-      parent.command('build')
-      // second command 'bundle' would want 'b' but it is taken, should try 'bu'
-      parent.command('bundle')
-      const bundleCmd = (parent.commands as Record<string, Command>).bundle
-      expect(bundleCmd.aliases).toContain('bu')
-    })
-
-    it('should not add alias when both single and two-char initials are taken', () => {
-      const parent = new Command('parent')
-      // Take 'b' via build
-      parent.command('build')
-      // Take 'bu' via an alias on build
-      const buildCmd = (parent.commands as Record<string, Command>).build
-      buildCmd.addAliases('bu')
-      // Now 'bundle' can't use 'b' or 'bu'
-      parent.command('bundle')
-      const bundleCmd = (parent.commands as Record<string, Command>).bundle
-      expect(bundleCmd.aliases).not.toContain('b')
-      expect(bundleCmd.aliases).not.toContain('bu')
-    })
-  })
-
   describe('no generated alias for a short name', () => {
     it('should give no alias to a name of one word and at most three characters', () => {
       const parent = new Command('parent')
@@ -154,6 +128,23 @@ describe(Command.name, () => {
       expect(() => {
         other.addAliases('build')
       }).toThrow(/already used by a sibling/)
+    })
+
+    it('should name the command, the sibling that has the alias, and the aliases of every sibling', () => {
+      const parent = new Command('parent')
+      parent.command('build').addAliases('bd')
+      const other = parent.command('other')
+      expect(() => {
+        other.addAliases('bd')
+      }).toThrow(
+        new Error(
+          [
+            `Could not add alias for the command, 'other'. Alias, "bd" is already used by a sibling command, 'build'.`,
+            `build: b, bd`,
+            `other: o`,
+          ].join('\n')
+        )
+      )
     })
   })
 

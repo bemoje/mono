@@ -37,8 +37,8 @@
       "ignoreDependencies": ["dependency-cruiser", "typescript"]
     },
 
-    "libs/prompt": {
-      // Run by hand.
+    // The examples of a lib are run by hand.
+    "libs/*": {
       "entry": ["examples/*.ts"]
     },
 

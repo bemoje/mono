@@ -1,4 +1,4 @@
-import type { StringKeyOf } from '@bemoje/types'
+import type { StringKeyOf } from '@bemoje/types/StringKeyOf'
 
 /**
  * Same as Object.entries except the keys are typed as keyof T.

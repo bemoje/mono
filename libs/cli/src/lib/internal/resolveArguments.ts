@@ -1,5 +1,5 @@
 import type { Argument } from '../types'
-import { last } from 'es-toolkit/array'
+import { last } from 'es-toolkit/array/last'
 
 /** Map positional strings to argument definitions, trimming trailing undefineds */
 export function resolveArguments(positionals: string[], args: Argument[]): unknown[] {

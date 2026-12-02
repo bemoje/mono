@@ -271,6 +271,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/monorepo@workspace:libs/monorepo"
   dependencies:
+    "@bemoje/iter": "workspace:^"
+    "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/tscode": "workspace:^"

@@ -32,6 +32,8 @@
     "utilities"
   ],
   "devDependencies": {
+    "@bemoje/iter": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "@types/cross-spawn": "^6.0.6",
     "@types/fs-extra": "^11.0.4",
     "tsup": "^8.5.1",

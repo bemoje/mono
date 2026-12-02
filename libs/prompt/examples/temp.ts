@@ -1,7 +1,7 @@
 import fs from 'fs'
 import { prompt } from '../src/prompt/prompt'
 
-async function main() {
+if (import.meta.main) {
   await prompt
     .text('What is your  username?') //
     .run()
@@ -84,21 +84,20 @@ async function main() {
     .limit(30)
     .separator(' ')
     .run()
+
+  // prompt.autocomplete('a').suggest
+
+  // prompt
+  //   .search('Search for a word in this file') //
+  //   .choices(fs.readdirSync('libs'))
+  //   .filtering({ includes: true, startsWith: true })
+  //   .clearFirst(true)
+  //   .limit(30)
+  //   .separator(' ')
+  //   .name('cool')
+
+  //   .run()
+  //   .then((result) => {
+  //     console.log(result)
+  //   })
 }
-void main()
-
-// prompt.autocomplete('a').suggest
-
-// prompt
-//   .search('Search for a word in this file') //
-//   .choices(fs.readdirSync('libs'))
-//   .filtering({ includes: true, startsWith: true })
-//   .clearFirst(true)
-//   .limit(30)
-//   .separator(' ')
-//   .name('cool')
-
-//   .run()
-//   .then((result) => {
-//     console.log(result)
-//   })
