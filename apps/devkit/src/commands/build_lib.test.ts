@@ -137,6 +137,17 @@ describe(buildLib.name, () => {
     expect(fs.existsSync(upath.join(built(), 'lib/index.js'))).toBe(true)
   })
 
+  it("should leave node's own modules out of the build by their node: name too", async () => {
+    // tsup's declaration build knows `util` as a module of node but not `node:util`: it looks for that one among the
+    // installed packages, and fails on a type that a lib imports from it
+    await buildLib(workspace, context, log)
+    const tsupArgs = vi.mocked(runChild).mock.calls.find(([, args]) => args.includes('tsup.js'))![1]
+    for (const name of ['node:util', 'node:fs', 'node:fs/promises', 'node:test']) {
+      expect(tsupArgs, name).toContain(`--external=${name}`)
+    }
+    expect(tsupArgs).not.toContain('--external=node:node:test')
+  })
+
   it('should save the build record when the build is in .dist', async () => {
     await buildLib(workspace, context, log)
     expect(record.savedWithFinishedBuild).toBe(true)

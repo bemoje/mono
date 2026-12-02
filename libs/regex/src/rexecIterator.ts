@@ -1,4 +1,3 @@
-// 'util' and not 'node:util': the declaration file of the build does not find InspectOptions in 'node:util'
 import type { InspectOptions } from 'node:util'
 import { inspect } from 'node:util'
 import lineColumnFinder from './internal/lineColumnFinder'

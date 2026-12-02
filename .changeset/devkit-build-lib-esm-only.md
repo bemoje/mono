@@ -9,3 +9,5 @@
 - The published package.json declares `engines.node` with the range of the root package.json, and `changeset status` counts a change of the root's `engines` among what every build reads.
 
 `create-libs-workspace` writes a `tsup.config.mjs` that builds ESM only, without `cjsInterop`, `shims` and `noExternal` (which did nothing for a lib: every built file is the same without it), in the built-in template and in the template of `devkit.config.json`.
+
+A lib can import a type from one of node's own modules by its `node:` name (`import type { InspectOptions } from 'node:util'`): `build-lib` hands those names to tsup as external. The declaration build failed on such an import, since tsup only knows the names without `node:`.

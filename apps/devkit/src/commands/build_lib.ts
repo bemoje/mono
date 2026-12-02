@@ -5,6 +5,7 @@ import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
+import { builtinModules } from 'node:module'
 import colors from 'ansi-colors'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
@@ -107,9 +108,14 @@ export async function buildLib(
   // It is a .temp. file in the lib's folder, which git ignores: there the types of node are found as from any tsconfig.
   const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
   fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { baseUrl: null, paths: {} } })
-  const externalArgs = getLibBundleExternals(pkg, rootPackageJson)
-    .flatMap((dep) => [dep, `${dep}/*`])
-    .map((dep) => `--external=${dep}`)
+  // Besides the packages, node's own modules by their node: name. The declaration build of tsup knows `util` as a
+  // module of node but not `node:util`: it looks for that one among the installed packages, and fails on a type that
+  // a lib imports from it.
+  const nodeModules = builtinModules.map((name) => (name.startsWith('node:') ? name : `node:${name}`))
+  const externalArgs = [
+    ...getLibBundleExternals(pkg, rootPackageJson).flatMap((dep) => [dep, `${dep}/*`]),
+    ...nodeModules,
+  ].map((dep) => `--external=${dep}`)
   let tsup
   try {
     tsup = await run(
