@@ -19,7 +19,7 @@ Wherever a step says "commit as `/commit` does", read `.claude/commands/commit.m
 
 These are cheap and each of them would otherwise fail late, after all the work.
 
-- The branch: `git status -sb`. Any branch can be released from, `main` too: no push starts anything on GitHub. The Release workflow there (`.github/workflows/release.yml`) runs only when someone starts it by hand, and this command does not start it. With a detached HEAD, stop and ask: there is no branch to push.
+- The branch: `git status -sb`. Any branch can be released from, `main` too: no push starts anything on GitHub, where the repo has no workflow. With a detached HEAD, stop and ask: there is no branch to push.
 - `git fetch`, then `git status -sb` again. When the branch is behind its upstream, stop and say so: the push in step 6 would be refused.
 - The npm token: `NPM_TOKEN` is set in the environment, or `.env` has a line that starts with `NPM_TOKEN=`. Check that it is there without printing it. Without it, stop: nothing can be published.
 
