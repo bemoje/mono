@@ -1,0 +1,58 @@
+{
+  "name": "@bemoje/tasks",
+  "version": "0.0.1",
+  "description": "A small task runner: tasks that declare the files they read and write, skipped when nothing they read changed, run in an order found from those files.",
+  "keywords": [
+    "task",
+    "runner",
+    "incremental",
+    "cache",
+    "glob",
+    "dependency",
+    "typescript"
+  ],
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "private": true,
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "platform": "node"
+  },
+  "dependencies": {
+    "@bemoje/queue": "workspace:^",
+    "fs-extra": "^11.4.1",
+    "glob": "^15.0.0",
+    "minimatch": "^11.0.10",
+    "upath": "^3.0.8"
+  },
+  "devDependencies": {
+    "@types/fs-extra": "^11.0.4",
+    "tsup": "^8.5.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./TaskDecision": "./src/decide/TaskDecision.ts",
+    "./decideTask": "./src/decide/decideTask.ts",
+    "./entryAfterPass": "./src/decide/entryAfterPass.ts",
+    "./ImportGraph": "./src/files/ImportGraph.ts",
+    "./TaskFileHashes": "./src/files/TaskFileHashes.ts",
+    "./defaultIgnore": "./src/files/defaultIgnore.ts",
+    "./expandGlobs": "./src/files/expandGlobs.ts",
+    "./hashFile": "./src/files/hashFile.ts",
+    "./hashTaskFiles": "./src/files/hashTaskFiles.ts",
+    "./isSelected": "./src/files/isSelected.ts",
+    "./Plan": "./src/plan/Plan.ts",
+    "./formatPlan": "./src/plan/formatPlan.ts",
+    "./planRun": "./src/plan/planRun.ts",
+    "./TaskRecord": "./src/record/TaskRecord.ts",
+    "./defaultRecordFile": "./src/record/defaultRecordFile.ts",
+    "./readTaskRecord": "./src/record/readTaskRecord.ts",
+    "./writeTaskRecord": "./src/record/writeTaskRecord.ts",
+    "./Task": "./src/task/Task.ts",
+    "./defineTask": "./src/task/defineTask.ts"
+  }
+}

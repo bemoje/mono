@@ -1,0 +1,372 @@
+import type { Plan } from './Plan'
+import { afterEach } from 'vitest'
+import assert from 'node:assert'
+import { beforeEach } from 'vitest'
+import { defineTask } from '../task/defineTask'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { hashTaskFiles } from '../files/hashTaskFiles'
+import { it } from 'vitest'
+import os from 'node:os'
+import { planRun } from './planRun'
+import upath from 'upath'
+import { writeTaskRecord } from '../record/writeTaskRecord'
+
+const run = () => {}
+const namesOf = (plan: Plan) => plan.tasks.map(({ task }) => task.name)
+const plannedOf = (plan: Plan, name: string) => {
+  const planned = plan.tasks.find(({ task }) => task.name === name)
+  assert.ok(planned, name)
+  return planned
+}
+
+describe(planRun.name, () => {
+  let root: string
+  const write = (...files: string[]) => files.forEach((file) => fs.outputFileSync(upath.join(root, file), file))
+
+  beforeEach(() => {
+    root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'plan-run-')))
+    write('src/a.ts', 'src/b.ts', 'dist/a.js', 'config.json')
+  })
+  afterEach(() => {
+    fs.removeSync(root)
+  })
+
+  it('examples', async () => {
+    const install = defineTask({
+      name: 'install',
+      run,
+      inputFiles: ['package.json'],
+      outputFiles: ['node_modules/**'],
+    })
+    const build = defineTask({
+      name: 'build',
+      run,
+      dependsOn: [install],
+      inputFiles: ['src/**'],
+      outputFiles: ['dist/**'],
+    })
+    const test = defineTask({ name: 'test', run, inputFiles: ['dist/**'], granularity: 'related' })
+    const gate = defineTask({ name: 'gate', dependsOn: [test, build] })
+
+    const plan = await planRun({ root, tasks: [gate] })
+    assert.deepStrictEqual(plan.refusals, [])
+    // test reads dist/a.js, which build writes: build comes first, though nothing declares it
+    assert.deepStrictEqual(namesOf(plan), ['install', 'build', 'test', 'gate'])
+    assert.deepStrictEqual(plannedOf(plan, 'test').runsAfter, [
+      { before: 'build', after: 'test', kind: 'writesWhatItReads', file: 'dist/a.js' },
+    ])
+    assert.strictEqual(plannedOf(plan, 'build').decision.reason, 'no pass recorded')
+  })
+
+  describe('the tasks of the run', () => {
+    it('should take every task reached through dependsOn and teardown, each once', async () => {
+      const stop = defineTask({ name: 'stop', run })
+      const install = defineTask({ name: 'install', run })
+      const server = defineTask({ name: 'server', run, dependsOn: [install], teardown: [stop] })
+      const test = defineTask({ name: 'test', run, dependsOn: [server, install] })
+      const plan = await planRun({ root, tasks: [test, install] })
+      expect(namesOf(plan)).toEqual(['install', 'server', 'test', 'stop'])
+      expect(plan.tasks.map(({ isNamed }) => isNamed)).toEqual([true, false, true, false])
+      expect(plannedOf(plan, 'stop').teardownOf).toEqual(['server'])
+      expect(plannedOf(plan, 'test').teardownOf).toEqual([])
+    })
+
+    it('should keep the order the tasks are named in where nothing orders them', async () => {
+      const [a, b, c] = ['a', 'b', 'c'].map((name) => defineTask({ name, run }))
+      expect(namesOf(await planRun({ root, tasks: [c, a, b] }))).toEqual(['c', 'a', 'b'])
+    })
+
+    it('should refuse two tasks of one name', async () => {
+      const a1 = defineTask({ name: 'a', run })
+      const a2 = defineTask({ name: 'a', run })
+      const b = defineTask({ name: 'b', run, dependsOn: [a2] })
+      const plan = await planRun({ root, tasks: [a1, b, a2] })
+      expect(plan.refusals).toEqual(['two tasks are named a'])
+      expect(plan.tasks).toEqual([])
+    })
+  })
+
+  describe('the order', () => {
+    it('should put a dependency first', async () => {
+      const a = defineTask({ name: 'a', run })
+      const b = defineTask({ name: 'b', run, dependsOn: [a] })
+      const plan = await planRun({ root, tasks: [b] })
+      expect(namesOf(plan)).toEqual(['a', 'b'])
+      expect(plannedOf(plan, 'b').runsAfter).toEqual([{ before: 'a', after: 'b', kind: 'dependsOn' }])
+    })
+
+    it('should put a teardown after the task and everything in the run that depends on it', async () => {
+      const stop = defineTask({ name: 'stop', run })
+      const server = defineTask({ name: 'server', run, teardown: [stop] })
+      const test = defineTask({ name: 'test', run, dependsOn: [server] })
+      const e2e = defineTask({ name: 'e2e', run, dependsOn: [test] })
+      const other = defineTask({ name: 'other', run })
+      const plan = await planRun({ root, tasks: [stop, e2e, other] })
+      expect(namesOf(plan)).toEqual(['other', 'server', 'test', 'e2e', 'stop'])
+      expect(plannedOf(plan, 'stop').runsAfter).toEqual([
+        { before: 'server', after: 'stop', kind: 'teardown', teardownOf: 'server' },
+        { before: 'test', after: 'stop', kind: 'teardown', teardownOf: 'server' },
+        { before: 'e2e', after: 'stop', kind: 'teardown', teardownOf: 'server' },
+      ])
+    })
+
+    it('should keep both orders of a teardown that also depends on something', async () => {
+      const server = defineTask({ name: 'server', run })
+      const stop = defineTask({ name: 'stop', run, dependsOn: [server] })
+      const named = defineTask({ name: 'named', run, dependsOn: [server], teardown: [stop] })
+      const plan = await planRun({ root, tasks: [named] })
+      expect(plan.refusals).toEqual([])
+      expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => before)).toEqual(['server', 'named'])
+    })
+
+    describe('writer before reader', () => {
+      it("should put the writer first when the reader's files are named by the writer's output", async () => {
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['src/**'], configFiles: ['config.json'] })
+        const writer = defineTask({ name: 'writer', run, outputFiles: ['config.*'] })
+        const plan = await planRun({ root, tasks: [reader, writer] })
+        expect(namesOf(plan)).toEqual(['writer', 'reader'])
+        expect(plannedOf(plan, 'reader').runsAfter).toEqual([
+          { before: 'writer', after: 'reader', kind: 'writesWhatItReads', file: 'config.json' },
+        ])
+      })
+
+      it("should put the writer first when its files are named by the reader's globs", async () => {
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['dist/*.js', '!dist/b.js'] })
+        const writer = defineTask({ name: 'writer', run, outputFiles: ['dist/**'] })
+        expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['writer', 'reader'])
+      })
+
+      it("should take what a 'related' reader's input files import as what it reads", async () => {
+        write('test/a.test.ts', 'gen/x.ts')
+        const importGraph = new Map([['test/a.test.ts', ['gen/x.ts']]])
+        const test = defineTask({ name: 'test', run, inputFiles: ['test/**'], granularity: 'related' })
+        const generate = defineTask({ name: 'generate', run, outputFiles: ['gen/**'] })
+        const plan = await planRun({ root, tasks: [test, generate], importGraph })
+        expect(namesOf(plan)).toEqual(['generate', 'test'])
+        expect(plannedOf(plan, 'test').runsAfter).toEqual([
+          { before: 'generate', after: 'test', kind: 'writesWhatItReads', file: 'gen/x.ts' },
+        ])
+        expect(namesOf(await planRun({ root, tasks: [test, generate] }))).toEqual(['test', 'generate'])
+      })
+
+      it('should order nothing for globs that name no file on disk, or none of the other', async () => {
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/**', 'src/**', '!src/a.ts'] })
+        const writer = defineTask({ name: 'writer', run, outputFiles: ['gen/**', 'src/a.ts'] })
+        expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['reader', 'writer'])
+      })
+
+      it('should order nothing for a task that edits its own files in place', async () => {
+        const fix = defineTask({ name: 'fix', run, inputFiles: ['src/**'], outputFiles: ['src/**'] })
+        const plan = await planRun({ root, tasks: [fix] })
+        expect(plan.refusals).toEqual([])
+        expect(plannedOf(plan, 'fix').runsAfter).toEqual([])
+      })
+
+      it('should let a declared order stand, in either direction', async () => {
+        const eslintFix = defineTask({ name: 'eslint-fix', run, inputFiles: ['src/**'], outputFiles: ['src/**'] })
+        const prettierFix = defineTask({
+          name: 'prettier-fix',
+          run,
+          dependsOn: [eslintFix],
+          inputFiles: ['src/**'],
+          outputFiles: ['src/**'],
+        })
+        const plan = await planRun({ root, tasks: [prettierFix] })
+        expect(plan.refusals).toEqual([])
+        expect(namesOf(plan)).toEqual(['eslint-fix', 'prettier-fix'])
+        expect(plannedOf(plan, 'prettier-fix').runsAfter).toEqual([
+          { before: 'eslint-fix', after: 'prettier-fix', kind: 'dependsOn' },
+        ])
+      })
+
+      it('should let an order declared through others stand', async () => {
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['dist/**'] })
+        const middle = defineTask({ name: 'middle', run, dependsOn: [reader] })
+        const writer = defineTask({ name: 'writer', run, dependsOn: [middle], outputFiles: ['dist/**'] })
+        const plan = await planRun({ root, tasks: [writer] })
+        expect(namesOf(plan)).toEqual(['reader', 'middle', 'writer'])
+        expect(plannedOf(plan, 'reader').runsAfter).toEqual([])
+      })
+
+      it('should refuse two tasks that each write what the other reads, with no declared order', async () => {
+        const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
+        const b = defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], outputFiles: ['src/a.ts'] })
+        expect((await planRun({ root, tasks: [a, b] })).refusals).toEqual([
+          'a and b each write what the other reads (b reads src/b.ts, a reads src/a.ts): declare their order with dependsOn',
+        ])
+      })
+    })
+
+    describe('cycles', () => {
+      it('should refuse a cycle of what the tasks write and read, naming its links', async () => {
+        write('c.txt')
+        const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
+        const b = defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], outputFiles: ['c.txt'] })
+        const c = defineTask({ name: 'c', run, inputFiles: ['c.txt'], outputFiles: ['src/a.ts'] })
+        const plan = await planRun({ root, tasks: [a, b, c] })
+        expect(plan.refusals).toEqual([
+          'a cycle: a -> b -> c -> a (b reads src/b.ts, which a writes; c reads c.txt, which b writes; a reads src/a.ts, which c writes)',
+        ])
+        expect(plan.tasks).toEqual([])
+      })
+
+      it('should refuse a task that is a teardown and comes before what it tears down', async () => {
+        const stop = defineTask({ name: 'stop', run })
+        const server = defineTask({ name: 'server', run, teardown: [stop] })
+        const test = defineTask({ name: 'test', run, dependsOn: [server, stop] })
+        expect((await planRun({ root, tasks: [test] })).refusals).toEqual([
+          'a cycle: test -> stop -> test (stop is a teardown of server, which test depends on; test depends on stop)',
+        ])
+      })
+
+      it('should name a teardown link to the task that names it plainly', async () => {
+        const stop = defineTask({ name: 'stop', run, outputFiles: ['src/a.ts'] })
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['src/a.ts'], outputFiles: ['dist/a.js'] })
+        const server = defineTask({ name: 'server', run, inputFiles: ['dist/**'], teardown: [stop] })
+        expect((await planRun({ root, tasks: [server, reader] })).refusals).toEqual([
+          'a cycle: server -> stop -> reader -> server (stop is a teardown of server; reader reads src/a.ts, which stop writes; server reads dist/a.js, which reader writes)',
+        ])
+      })
+
+      it('should take a teardown as a declared order: what it writes and the task reads orders nothing', async () => {
+        const stop = defineTask({ name: 'stop', run, outputFiles: ['src/a.ts'] })
+        const server = defineTask({ name: 'server', run, inputFiles: ['src/**'], teardown: [stop] })
+        const plan = await planRun({ root, tasks: [server] })
+        expect(plan.refusals).toEqual([])
+        expect(namesOf(plan)).toEqual(['server', 'stop'])
+      })
+    })
+  })
+
+  describe('emptyBeforeRun', () => {
+    it('should give the folders to empty of the tasks named for the run, from the root, each once', async () => {
+      const pulled = defineTask({ name: 'pulled', run, emptyBeforeRun: ['pulled'] })
+      const a = defineTask({
+        name: 'a',
+        run,
+        dependsOn: [pulled],
+        emptyBeforeRun: ['.cache', './.dist/coverage/'],
+      })
+      const b = defineTask({ name: 'b', run, emptyBeforeRun: [upath.join(root, '.cache')] })
+      expect((await planRun({ root, tasks: [a, b] })).foldersToEmpty).toEqual(['.cache', '.dist/coverage'])
+    })
+
+    it.each([['..'], ['../x'], ['.'], ['./']])(
+      'should refuse the folder %j, which is not inside the root',
+      async (folder) => {
+        const task = defineTask({ name: 'a', run, emptyBeforeRun: ['ok', folder] })
+        expect((await planRun({ root, tasks: [task] })).refusals).toEqual([
+          `a: emptyBeforeRun names ${folder}, which is not inside the root`,
+        ])
+      }
+    )
+
+    it('should refuse an absolute folder outside the root', async () => {
+      const outside = upath.resolve(root, '../elsewhere')
+      const task = defineTask({ name: 'a', run, emptyBeforeRun: [outside] })
+      expect((await planRun({ root, tasks: [task] })).refusals).toEqual([
+        `a: emptyBeforeRun names ${outside}, which is not inside the root`,
+      ])
+    })
+
+    it('should decide as if the folders were emptied: their files are gone, and so is a record inside them', async () => {
+      const build = defineTask({ name: 'build', run, inputFiles: ['src/**'], outputFiles: ['dist/**'] })
+      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
+        passed: { build: { ...(await hashTaskFiles(build, { root })), passedAtMs: 1 } },
+      })
+      expect(plannedOf(await planRun({ root, tasks: [build] }), 'build').decision.kind).toBe('skip')
+
+      const emptyDist = defineTask({ name: 'empty-dist', run, emptyBeforeRun: ['dist'] })
+      expect(plannedOf(await planRun({ root, tasks: [build, emptyDist] }), 'build').decision.reason).toBe(
+        'output file dist/a.js is gone'
+      )
+      const emptyCache = defineTask({ name: 'empty-cache', run, emptyBeforeRun: ['.cache'] })
+      expect(plannedOf(await planRun({ root, tasks: [build, emptyCache] }), 'build').decision.reason).toBe(
+        'no pass recorded'
+      )
+    })
+  })
+
+  describe('what each task would do', () => {
+    it('should decide from the record, the selection and whether the run is forced', async () => {
+      const lint = defineTask({ name: 'lint', run, inputFiles: ['src/**'], granularity: 'file' })
+      const recordFile = 'record.json'
+      writeTaskRecord(upath.join(root, recordFile), {
+        passed: { lint: { ...(await hashTaskFiles(lint, { root })), passedAtMs: 1 } },
+      })
+      write('src/c.ts')
+      const decisionOf = async (options: { selection?: string[]; isForced?: boolean }) =>
+        plannedOf(await planRun({ root, tasks: [lint], recordFile, ...options }), 'lint').decision
+
+      expect(await decisionOf({})).toMatchObject({ kind: 'run', files: ['src/c.ts'] })
+      expect(await decisionOf({ selection: ['src/a.ts'] })).toMatchObject({ kind: 'skip' })
+      expect(await decisionOf({ isForced: true, selection: ['src/a.ts'] })).toMatchObject({
+        kind: 'run',
+        reason: 'forced',
+        files: ['src/a.ts'],
+      })
+    })
+
+    it("should decide a 'related' task with the import graph, as if its imports were emptied too", async () => {
+      write('lib/x.ts', 'lib/y.ts')
+      const importGraph = new Map([
+        ['src/a.ts', ['lib/x.ts', 'dist/a.js']],
+        ['src/b.ts', ['lib/y.ts']],
+      ])
+      const test = defineTask({ name: 'test', run, inputFiles: ['src/**'], granularity: 'related' })
+      const { importedFileHashes, ...files } = await hashTaskFiles(test, { root, importGraph })
+      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
+        passed: {
+          test: { ...files, inputFileHashes: { ...files.inputFileHashes, ...importedFileHashes }, passedAtMs: 1 },
+        },
+      })
+      fs.writeFileSync(upath.join(root, 'lib/x.ts'), 'changed')
+      expect(plannedOf(await planRun({ root, tasks: [test], importGraph }), 'test').decision).toMatchObject({
+        reason: '1 file affected by 1 changed file',
+        files: ['src/a.ts'],
+      })
+      const emptyDist = defineTask({ name: 'empty-dist', run, emptyBeforeRun: ['dist'] })
+      expect(
+        plannedOf(await planRun({ root, tasks: [test, emptyDist], importGraph }), 'test').decision.reason
+      ).toBe('dist/a.js is gone or no longer imported')
+    })
+
+    it('should use the ignore list of the run', async () => {
+      const lint = defineTask({ name: 'lint', run, inputFiles: ['**/*.ts'], granularity: 'file' })
+      const plan = await planRun({ root, tasks: [lint], ignore: ['src/b.ts'] })
+      expect(plannedOf(plan, 'lint').decision).toMatchObject({ files: ['src/a.ts'] })
+    })
+
+    it('should never skip a teardown', async () => {
+      const stop = defineTask({ name: 'stop', run, inputFiles: ['src/**'] })
+      const server = defineTask({ name: 'server', run, teardown: [stop] })
+      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
+        passed: { stop: { ...(await hashTaskFiles(stop, { root })), passedAtMs: 1 } },
+      })
+      expect(plannedOf(await planRun({ root, tasks: [server] }), 'stop').decision.reason).toBe(
+        'a teardown: never skipped'
+      )
+    })
+
+    it('should give the root and the options of the run', async () => {
+      const plan = await planRun({
+        root: root.replaceAll('/', '\\'),
+        tasks: [],
+        selection: ['src'],
+        isForced: true,
+      })
+      expect((await planRun({ root, tasks: [], importGraph: new Map() })).hasImportGraph).toBe(true)
+      expect(plan).toEqual({
+        root,
+        selection: ['src'],
+        isForced: true,
+        hasImportGraph: false,
+        foldersToEmpty: [],
+        refusals: [],
+        tasks: [],
+      })
+    })
+  })
+})

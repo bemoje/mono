@@ -31,7 +31,8 @@
       "@bemoje/string": ["./libs/string/src/index.ts"],
       "@bemoje/date": ["./libs/date/src/index.ts"],
       "@bemoje/crypto": ["./libs/crypto/src/index.ts"],
-      "@bemoje/cli": ["./libs/cli/src/index.ts"]
+      "@bemoje/cli": ["./libs/cli/src/index.ts"],
+      "@bemoje/tasks": ["./libs/tasks/src/index.ts"]
     }
   }
 }

@@ -429,6 +429,20 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/tasks@workspace:libs/tasks":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/tasks@workspace:libs/tasks"
+  dependencies:
+    "@bemoje/queue": "workspace:^"
+    "@types/fs-extra": "npm:^11.0.4"
+    fs-extra: "npm:^11.4.1"
+    glob: "npm:^15.0.0"
+    minimatch: "npm:^11.0.10"
+    tsup: "npm:^8.5.1"
+    upath: "npm:^3.0.8"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/template@workspace:^, @bemoje/template@workspace:libs/template":
   version: 0.0.0-use.local
   resolution: "@bemoje/template@workspace:libs/template"
@@ -5537,7 +5551,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.5":
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.10, minimatch@npm:^11.0.5":
   version: 11.0.10
   resolution: "minimatch@npm:11.0.10"
   dependencies:
