@@ -110,6 +110,38 @@ describe(TimeoutWeakMap.name, () => {
       expect(map.has(key)).toBe(false)
     })
 
+    it('should give an entry that replaces another its whole time: the timer of the replaced one is stopped', () => {
+      const map = new TimeoutWeakMap<object, string>(1000)
+      const key = {}
+
+      map.set(key, 'first')
+      vi.advanceTimersByTime(500)
+      map.set(key, 'second')
+
+      // The time of the first entry is over, and the second has 400 ms left
+      vi.advanceTimersByTime(600)
+      expect(map.get(key)).toBe('second')
+    })
+
+    it('should work where a timer is a number with no unref() and no refresh(), as in a browser', () => {
+      const map = new TimeoutWeakMap<object, string>(1000)
+      const key = {}
+      let lastTimer = 0
+      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation((() => ++lastTimer) as any)
+      const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout').mockImplementation(() => {})
+
+      map.set(key, 'test')
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(1)
+
+      // Reading it stops the timer it has and starts another
+      expect(map.get(key)).toBe('test')
+      expect(clearTimeoutSpy).toHaveBeenCalledWith(1)
+      expect(setTimeoutSpy).toHaveBeenCalledTimes(2)
+
+      expect(map.delete(key)).toBe(true)
+      expect(clearTimeoutSpy).toHaveBeenLastCalledWith(2)
+    })
+
     it('should use unref() on timeout to not prevent process exit', () => {
       const map = new TimeoutWeakMap<object, string>(1000)
       const key = {}
@@ -137,21 +169,31 @@ describe(TimeoutWeakMap.name, () => {
     it('should return value and refresh timeout', () => {
       const map = new TimeoutWeakMap<object, string>(1000)
       const key = {}
-      const refreshSpy = vi.fn()
-
-      // Mock setTimeout to capture the timeout object
-      vi.spyOn(global, 'setTimeout').mockImplementation(((callback: () => void) => {
-        const timeout = { unref: vi.fn().mockReturnThis(), refresh: refreshSpy }
-        return timeout as any
-      }) as any)
 
       map.set(key, 'test')
-      refreshSpy.mockClear() // Clear the call from set()
+      vi.advanceTimersByTime(600)
 
-      const result = map.get(key)
+      expect(map.get(key)).toBe('test')
 
-      expect(result).toBe('test')
-      expect(refreshSpy).toHaveBeenCalled()
+      // Past the time it was set with, and within the time since it was read
+      vi.advanceTimersByTime(600)
+      expect(map.has(key)).toBe(true)
+      vi.advanceTimersByTime(400)
+      expect(map.has(key)).toBe(false)
+    })
+
+    it('should refresh an entry with the timeout it was set with, not the default one', () => {
+      const map = new TimeoutWeakMap<object, string>(1000)
+      const key = {}
+
+      map.set(key, 'test', 5000)
+      vi.advanceTimersByTime(4000)
+      map.get(key)
+
+      vi.advanceTimersByTime(4999)
+      expect(map.has(key)).toBe(true)
+      vi.advanceTimersByTime(1)
+      expect(map.has(key)).toBe(false)
     })
 
     it('should return undefined for expired entry', () => {
@@ -224,20 +266,14 @@ describe(TimeoutWeakMap.name, () => {
     it('should not refresh timeout like get() does', () => {
       const map = new TimeoutWeakMap<object, string>(1000)
       const key = {}
-      const refreshSpy = vi.fn()
-
-      // Mock setTimeout to capture the timeout object
-      vi.spyOn(global, 'setTimeout').mockImplementation(((callback: () => void) => {
-        const timeout = { unref: vi.fn().mockReturnThis(), refresh: refreshSpy }
-        return timeout as any
-      }) as any)
 
       map.set(key, 'test')
-      refreshSpy.mockClear()
+      vi.advanceTimersByTime(600)
+      expect(map.has(key)).toBe(true)
 
-      map.has(key)
-
-      expect(refreshSpy).not.toHaveBeenCalled()
+      // The time it was set with is over, though it was asked for in between
+      vi.advanceTimersByTime(400)
+      expect(map.has(key)).toBe(false)
     })
   })
 
@@ -337,22 +373,19 @@ describe(TimeoutWeakMap.name, () => {
       const map = new TimeoutWeakMap<object, string>(1000)
       const key = {}
       const factory = vi.fn().mockReturnValue('created')
-      const refreshSpy = vi.fn()
-
-      // Mock setTimeout to capture the timeout object
-      vi.spyOn(global, 'setTimeout').mockImplementation(((callback: () => void) => {
-        const timeout = { unref: vi.fn().mockReturnThis(), refresh: refreshSpy }
-        return timeout as any
-      }) as any)
 
       map.set(key, 'existing')
-      refreshSpy.mockClear()
+      vi.advanceTimersByTime(600)
 
       const result = map.getOrDefault(key, factory)
 
       expect(result).toBe('existing')
       expect(factory).not.toHaveBeenCalled()
-      expect(refreshSpy).toHaveBeenCalled()
+      // Past the time it was set with, and within the time since it was read
+      vi.advanceTimersByTime(600)
+      expect(map.has(key)).toBe(true)
+      vi.advanceTimersByTime(400)
+      expect(map.has(key)).toBe(false)
     })
 
     it('should create new value when key does not exist', () => {

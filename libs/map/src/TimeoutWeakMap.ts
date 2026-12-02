@@ -1,3 +1,6 @@
+// What setTimeout returns: an object in node, a number in a browser
+type Timer = ReturnType<typeof setTimeout>
+
 /**
  * A WeakMap with automatic timeout-based expiry for entries.
  *
@@ -5,9 +8,12 @@
  * Accessing an entry refreshes its timeout, extending its lifetime.
  * This is useful for caching scenarios where you want automatic cleanup
  * of unused entries while keeping frequently accessed ones alive.
+ *
+ * It uses only the timers that every platform has. In node a timer does not keep the process alive.
  */
 export class TimeoutWeakMap<K extends object, V> {
-  protected readonly wmap = new WeakMap<K, [V, NodeJS.Timeout]>()
+  // For each key: its value, the timer that removes it, and the timeout that the timer was started with
+  protected readonly wmap = new WeakMap<K, [V, Timer, number]>()
 
   /**
    * @param timeoutMs Default timeout in milliseconds for entries
@@ -21,13 +27,12 @@ export class TimeoutWeakMap<K extends object, V> {
    * @returns The value if found, undefined otherwise
    */
   get(key: K): V | undefined {
-    const vt: [V, NodeJS.Timeout] | undefined = this.wmap.get(key)
-    if (!vt) {
+    const entry = this.wmap.get(key)
+    if (!entry) {
       return undefined
     }
-    const [value, timeout] = vt
-    timeout.refresh()
-    return value
+    this.refresh(key, entry)
+    return entry[0]
   }
 
   /**
@@ -38,13 +43,13 @@ export class TimeoutWeakMap<K extends object, V> {
    * @param timeoutMs Optional timeout override for this entry
    * @returns This instance for chaining
    */
-  set(key: K, value: V, timeoutMs?: number): this {
-    this.wmap.set(key, [
-      value,
-      setTimeout(() => {
-        this.delete(key)
-      }, timeoutMs ?? this.timeoutMs).unref(),
-    ])
+  set(key: K, value: V, timeoutMs: number = this.timeoutMs): this {
+    // The timer of an entry that this one replaces would remove this one when its own time is over
+    const replaced = this.wmap.get(key)
+    if (replaced) {
+      clearTimeout(replaced[1])
+    }
+    this.wmap.set(key, [value, this.startTimer(key, timeoutMs), timeoutMs])
     return this
   }
 
@@ -55,12 +60,11 @@ export class TimeoutWeakMap<K extends object, V> {
    * @returns True if the key existed and was deleted, false otherwise
    */
   delete(key: K): boolean {
-    const vt: [V, NodeJS.Timeout] | undefined = this.wmap.get(key)
-    if (!vt) {
+    const entry = this.wmap.get(key)
+    if (!entry) {
       return false
     }
-    const timeout = vt[1]
-    clearTimeout(timeout)
+    clearTimeout(entry[1])
     return this.wmap.delete(key)
   }
 
@@ -110,15 +114,37 @@ export class TimeoutWeakMap<K extends object, V> {
    * @returns The existing or newly created value
    */
   getOrDefault(key: K, factory: (key: K, map: this) => V, timeoutMs?: number): V {
-    const vt: [V, NodeJS.Timeout] | undefined = this.wmap.get(key)
-    if (vt) {
-      const [value, timeout] = vt
-      timeout.refresh()
-      return value
+    const entry = this.wmap.get(key)
+    if (entry) {
+      this.refresh(key, entry)
+      return entry[0]
     } else {
       const value = factory(key, this)
       this.set(key, value, timeoutMs)
       return value
     }
+  }
+
+  /**
+   * Gives an entry its whole time again: its timer is stopped and a new one is started, with the timeout the entry was
+   * set with.
+   */
+  protected refresh(key: K, entry: [V, Timer, number]): void {
+    clearTimeout(entry[1])
+    entry[1] = this.startTimer(key, entry[2])
+  }
+
+  /**
+   * Starts the timer that removes the entry of a key.
+   */
+  protected startTimer(key: K, timeoutMs: number): Timer {
+    const timer: unknown = setTimeout(() => {
+      this.delete(key)
+    }, timeoutMs)
+    // In node a timer is an object that can be told not to keep the process alive. In a browser it is a number.
+    if (typeof timer === 'object' && timer !== null && 'unref' in timer && typeof timer.unref === 'function') {
+      timer.unref()
+    }
+    return timer as Timer
   }
 }

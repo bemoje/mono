@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "neutral"
+  },
   "description": "Extended Map class and utilities for sorting, filtering, mapping, and managing key-value data.",
   "keywords": [
     "map",
