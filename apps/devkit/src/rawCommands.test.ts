@@ -31,7 +31,7 @@ describe(findRawCommand.name, () => {
   })
 
   it('should give nothing for a tool: the tools are scripts of the root package.json, not commands of devkit', () => {
-    for (const name of ['knip', 'check-eslint', 'fix-prettier', 'vitest', 'typecheck', 'ts', 'test-coverage']) {
+    for (const name of ['knip', 'eslint-check', 'prettier-fix', 'vitest', 'typecheck', 'ts', 'test-coverage']) {
       expect(findRawCommand(name, ['a.ts']), name).toBeUndefined()
     }
   })

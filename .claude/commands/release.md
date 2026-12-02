@@ -29,7 +29,7 @@ Commit as `/commit` does. With a clean working tree and no workspace that needs 
 
 ## 3. Run ci until it passes
 
-`yarn ci` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn fix-eslint`, `yarn fix-prettier`, which rewrite files), the checks (missing tsdoc, typecheck, knip, the tests with coverage, 100% coverage of every file) and `yarn build-readme`. It takes minutes, so give it a long timeout.
+`yarn ci` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the checks (missing tsdoc, typecheck, knip, the tests with coverage, 100% coverage of every file) and `yarn build-readme`. It takes minutes, so give it a long timeout.
 
 It stops at the first step that fails. Find the cause, fix it, and run `yarn ci` again from the start, all of it, because the fixers and your own fix both change files. Repeat until it passes.
 

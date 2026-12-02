@@ -31,8 +31,8 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
 
 - `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib string,array --force`. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json.
 - `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the dist folders to npm, each after the workspaces it depends on.
-- `yarn typecheck`, `yarn check-knip`, `yarn check-prettier`, `yarn fix-prettier`, `yarn check-eslint`, `yarn fix-eslint`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn check-eslint libs/array/src/arrSwap.ts`.
-- `yarn ci` is the full gate: it installs, runs the fixers (`yarn fix-all -y`, `yarn fix-eslint`, `yarn fix-prettier`), then the checks, the tests with coverage and the READMEs.
+- `yarn typecheck`, `yarn check-knip`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`.
+- `yarn ci` is the full gate: it installs, runs the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`), then the checks, the tests with coverage and the READMEs.
 
 ## Workspaces
 
