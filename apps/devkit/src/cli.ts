@@ -2,8 +2,7 @@
 // needs when it runs.
 import { Command } from '@bemoje/cli/Command'
 import { RAW_COMMANDS } from './rawCommands'
-import { TOOLS } from './tools'
-import type { ToolName } from './tools'
+import type { RawCommandName } from './rawCommands'
 import { describeTool } from './tools'
 import { findCommand } from '@bemoje/cli/helpers'
 import { findRawCommand } from './rawCommands'
@@ -18,7 +17,7 @@ const pkg = JSON.parse(
 )
 
 // A raw command reaches its definition here only without words (ws, wsp, wss: its usage) or outside a repo
-const rawUsage = (name: string) => async () => await RAW_COMMANDS[name].run([])
+const rawUsage = (name: RawCommandName) => async () => await RAW_COMMANDS[name].run([])
 const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setDescription(pkg.description)
@@ -372,6 +371,7 @@ const cli = new Command('devkit')
 
   .addCommand('changeset', (cmd) =>
     cmd
+      .setAliases(['chs'])
       .setGroup('Build Commands')
       .setDescription('From a change to a new version on npm, one step per command.')
       .addCommand('status', (sub) =>
@@ -440,12 +440,38 @@ const cli = new Command('devkit')
       )
   )
 
-for (const name of Object.keys(TOOLS) as ToolName[]) {
   // tools: their words go to the tool as they are (RAW_COMMANDS). `devkit <tool> --help` shows the tool's own help.
-  cli.addCommand(name, (cmd) =>
-    cmd.setGroup('Tool Commands').setDescription(describeTool(name)).setAction(rawUsage(name))
+  .addCommand('knip', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('knip')).setAction(rawUsage('knip'))
   )
-}
+  .addCommand('check-prettier', (cmd) =>
+    cmd
+      .setGroup('Tool Commands')
+      .setDescription(describeTool('check-prettier'))
+      .setAction(rawUsage('check-prettier'))
+  )
+  .addCommand('fix-prettier', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('fix-prettier')).setAction(rawUsage('fix-prettier'))
+  )
+  .addCommand('check-eslint', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('check-eslint')).setAction(rawUsage('check-eslint'))
+  )
+  .addCommand('fix-eslint', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('fix-eslint')).setAction(rawUsage('fix-eslint'))
+  )
+  .addCommand('vitest', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('vitest')).setAction(rawUsage('vitest'))
+  )
+  .addCommand('typecheck', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('typecheck')).setAction(rawUsage('typecheck'))
+  )
+  .addCommand('ts', (cmd) =>
+    cmd.setGroup('Tool Commands').setDescription(describeTool('ts')).setAction(rawUsage('ts'))
+  )
+
+// Every raw command has its help above: one that has none is a type error here, which names it
+type RawCommandWithoutHelp = Exclude<RawCommandName, keyof typeof cli.commands>
+null as unknown as RawCommandWithoutHelp satisfies never
 
 /**
  * Parses the command line and runs the command it names. Without words it asks for a command. Outside a repo (no

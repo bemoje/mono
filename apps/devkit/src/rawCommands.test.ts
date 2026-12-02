@@ -1,10 +1,17 @@
 import { RAW_COMMANDS } from './rawCommands'
+import { TOOLS } from './tools'
+import type { ToolName } from './tools'
 import { describe } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { expect } from 'vitest'
 import { findRawCommand } from './rawCommands'
 import fs from 'node:fs'
 import { it } from 'vitest'
+import { runToolAction } from './lib/runTool'
+import { vi } from 'vitest'
+
+// The tools are not started here: what is tested is which tool a raw command names
+vi.mock('./lib/runTool', () => ({ runToolAction: vi.fn() }))
 
 describe(findRawCommand.name, () => {
   it('should give the raw command of a name, when there are words for it', () => {
@@ -22,6 +29,17 @@ describe(findRawCommand.name, () => {
     expect(findRawCommand('build-lib', ['string'])).toBeUndefined()
     expect(findRawCommand('toString', ['a'])).toBeUndefined()
     expect(findRawCommand(undefined, [])).toBeUndefined()
+  })
+})
+
+describe('RAW_COMMANDS', () => {
+  // That every tool has a raw command is a matter of the types. That it is the tool of its own name is not.
+  it('should run each tool by its own name, with the words as they are', async () => {
+    for (const name of Object.keys(TOOLS) as ToolName[]) {
+      await RAW_COMMANDS[name].run(['--flag', 'word'])
+      expect(runToolAction, name).toHaveBeenLastCalledWith(name, ['--flag', 'word'])
+    }
+    expect(runToolAction).toHaveBeenCalledTimes(Object.keys(TOOLS).length)
   })
 })
 

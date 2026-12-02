@@ -2,6 +2,9 @@
 // the command's name goes to the tool as it is. The defaults go before them, and a default is left out when the words
 // name that option themselves (`mergeToolArgs`). This is the one place where the settings of the repo for each tool
 // are written.
+//
+// A tool added here is also named in two other places, and the types ask for both: its raw command in rawCommands.ts
+// (`RAW_COMMANDS`), which runs it, and its command in cli.ts, which gives it its help and its alias.
 
 /** A tool that devkit runs with the settings of the repo. */
 export interface Tool {
