@@ -1,0 +1,175 @@
+import { GATE_TASKS } from './gateTasks'
+import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
+import { REPO_GLOBS } from './repoGlobs'
+import type { Task } from '@bemoje/tasks/Task'
+import { beforeAll } from 'vitest'
+import cp from 'node:child_process'
+import { createImportGraph } from './createImportGraph'
+import { describe } from 'vitest'
+import { expandGlobs } from '@bemoje/tasks/expandGlobs'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { globSync } from 'glob'
+import { it } from 'vitest'
+import { planRun } from '@bemoje/tasks/planRun'
+import upath from 'upath'
+
+/**
+ * The tasks folder as a whole, against the repo as it is: this test reads the files of the repo while it runs, so it
+ * sees a change to the repo only when it runs.
+ */
+describe('GATE_TASKS', () => {
+  const root = getRepoRootDirpath()
+  const byName = (name: string) => GATE_TASKS.find((task) => task.name === name)!
+  const reachOf = (task: Task): string[] => {
+    const reached = new Set<Task>()
+    const visit = (one: Task) => {
+      if (!reached.has(one)) {
+        reached.add(one)
+        ;[...one.dependsOn, ...one.teardown].forEach(visit)
+      }
+    }
+    visit(task)
+    return [...reached].map(({ name }) => name).sort()
+  }
+
+  it('should hold the task of each file of src/tasks, exported under the name of its file, and no other', async () => {
+    const files = globSync('apps/devkit/src/tasks/*.ts', { cwd: root, posix: true }).sort()
+    const fromFiles: Task[] = []
+    for (const file of files) {
+      const name = upath.basename(file, '.ts')
+      // Every file of the folder, found on disk, to see that gateTasks.ts names each: gateTasks.ts imports them by a
+      // string, so the import graph has them through it, and this test with them
+      // eslint-disable-next-line no-restricted-syntax
+      const module = (await import(/* @vite-ignore */ upath.join(root, file))) as Record<string, Task>
+      expect(Object.keys(module), file).toEqual([name])
+      expect(module[name].name, file).toBe(name.replaceAll(/[A-Z]/g, (char) => `-${char.toLowerCase()}`))
+      fromFiles.push(module[name])
+    }
+    expect(new Set(fromFiles)).toEqual(new Set(GATE_TASKS))
+    expect(fromFiles.length).toBe(GATE_TASKS.length)
+  })
+
+  it('should give each task a name of its own and a description', () => {
+    expect(new Set(GATE_TASKS.map(({ name }) => name)).size).toBe(GATE_TASKS.length)
+    for (const task of GATE_TASKS) {
+      expect(task.description, task.name).toMatch(/\S/)
+    }
+  })
+
+  it('should have every glob of every task name a file of the repo, or a file that a task creates', async () => {
+    for (const task of GATE_TASKS) {
+      for (const key of ['inputFiles', 'configFiles', 'outputFiles'] as const) {
+        const value = task[key]
+        const globs = typeof value === 'function' ? value({ root }) : (value ?? [])
+        for (const glob of globs.filter((one) => !one.startsWith('!'))) {
+          if (REPO_GLOBS.createdByTasks.includes(glob)) {
+            continue
+          }
+          expect((await expandGlobs([glob], { root })).length, `${task.name} ${key} ${glob}`).toBeGreaterThan(0)
+        }
+      }
+    }
+  }, 60_000)
+
+  it('should have each gate reach exactly its tasks', () => {
+    expect(reachOf(byName('precommit'))).toEqual(
+      [
+        'precommit',
+        'install',
+        'fix-empty-files',
+        'fix-dash-chars',
+        'fix-index-ts',
+        'fix-workspace-imports',
+        'fix-missing-dependencies',
+        'eslint-fix',
+        'prettier-fix',
+        'typecheck',
+        'test',
+      ].sort()
+    )
+    expect(reachOf(byName('prepush'))).toEqual(
+      [
+        'prepush',
+        'install',
+        'eslint-check',
+        'prettier-check',
+        'typecheck',
+        'knip-check',
+        'platform-check',
+        'test',
+      ].sort()
+    )
+    expect(reachOf(byName('prepublish'))).toEqual(
+      [
+        'prepublish',
+        'install-frozen',
+        'missing-tsdoc-files',
+        'eslint-check',
+        'prettier-check',
+        'typecheck',
+        'platform-check',
+        'knip-check',
+        'build-readme',
+        'test-coverage',
+        'missing-coverage-files',
+      ].sort()
+    )
+    expect(byName('prepublish').emptyBeforeRun).toEqual(['.cache', '.dist/coverage'])
+  })
+
+  it('should chain the fixers, each after the one before, the install first', () => {
+    const chain = [
+      'install',
+      'fix-empty-files',
+      'fix-dash-chars',
+      'fix-index-ts',
+      'fix-workspace-imports',
+      'fix-missing-dependencies',
+      'eslint-fix',
+      'prettier-fix',
+    ]
+    for (let index = 1; index < chain.length; index++) {
+      expect(byName(chain[index]).dependsOn.map(({ name }) => name)).toEqual([chain[index - 1]])
+    }
+  })
+
+  describe('planned on the repo as it is', () => {
+    let importGraph: ImportGraph
+    beforeAll(async () => {
+      importGraph = await createImportGraph(root)
+    }, 60_000)
+
+    it.each(['precommit', 'prepush', 'prepublish'])(
+      'should plan %s with no refusal',
+      async (gate) => {
+        const plan = await planRun({ root, tasks: [byName(gate)], importGraph, isForced: true })
+        expect(plan.refusals).toEqual([])
+        expect(plan.tasks.map(({ task }) => task.name).sort()).toEqual(reachOf(byName(gate)))
+      },
+      60_000
+    )
+  })
+
+  it('should leave out of the files of the repo what git ignores, as fix-dash-chars does', async () => {
+    const git = (args: string[], input?: string) => {
+      const result = cp.spawnSync('git', args, {
+        cwd: root,
+        encoding: 'utf8',
+        input,
+        maxBuffer: 256 * 1024 * 1024,
+      })
+      return result.stdout.split('\0').filter(Boolean)
+    }
+    const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
+    const ignored = new Set(git(['check-ignore', '--no-index', '--stdin', '-z'], listed.join('\0')))
+    const skipped = new Set(['dist', '.dist', '.yarn', 'node_modules'])
+    const expected = listed
+      .filter((file) => !ignored.has(file) && !file.split('/').some((segment) => skipped.has(segment)))
+      .filter((file) => fs.statSync(upath.join(root, file), { throwIfNoEntry: false })?.isFile())
+      .sort()
+    const globs = byName('fix-dash-chars').inputFiles as readonly string[]
+    expect(await expandGlobs(globs, { root })).toEqual(expected)
+  }, 60_000)
+})

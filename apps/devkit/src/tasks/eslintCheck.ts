@@ -1,0 +1,27 @@
+import { REPO_GLOBS } from '../lib/repoGlobs'
+import { defineTask } from '@bemoje/tasks/defineTask'
+import { runYarnForTask } from '../lib/runYarnForTask'
+import { withTaskCode } from '../lib/withTaskCode'
+
+/**
+ * `yarn eslint-check:no-cache --quiet`: lints the files that a change affects, the changed files and every file that
+ * imports one (ESLint lints with types, so a file's result depends on what it imports). Errors only: a warning does
+ * not fail. Without ESLint's own cache, which skips a file whose own content is as it was, also when the file is named:
+ * the record of the run decides what is linted.
+ */
+export const eslintCheck = defineTask({
+  name: 'eslint-check',
+  description:
+    'Lint with ESLint, errors only (yarn eslint-check --quiet), the changed files and what imports them.',
+  inputFiles: REPO_GLOBS.eslintFiles,
+  configFiles: withTaskCode(import.meta.url, REPO_GLOBS.eslintConfig),
+  granularity: 'related',
+  isSafeToKill: true,
+  timeoutMs: 15 * 60_000,
+  run: (context) =>
+    runYarnForTask(
+      ['eslint-check:no-cache', '--quiet'],
+      context,
+      context.isEverything ? undefined : context.files
+    ),
+})

@@ -6,6 +6,7 @@ import { fixDashCharsAction } from './fix_dash_chars'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
+import { replaceDashChars } from './fix_dash_chars'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -79,6 +80,29 @@ describe(fixDashCharsAction.name, () => {
       await fixDashCharsAction({}, { logger: { info: vi.fn() } as unknown as Logger }, dir)
       expect(fs.readFileSync(upath.join(dir, 'img.png')).equals(image)).toBe(true)
       expect(fs.readFileSync(upath.join(dir, 'zero.bin'), 'utf8')).toBe(`a ${dash}\0`)
+    } finally {
+      fs.removeSync(dir)
+    }
+  })
+
+  it('should fix only the files it is given, skip one that is not there, and say which it changed', async () => {
+    const dir = createRepo({
+      'a.md': `a ${dash} b`,
+      'b.md': `b ${dash} c`,
+      'c.md': 'no dash',
+      'node_modules/x.js': dash,
+    })
+    try {
+      const info = vi.fn()
+      const changed = await replaceDashChars(
+        ['c.md', 'a.md', 'gone.md', 'node_modules'],
+        { info } as unknown as Logger,
+        dir
+      )
+      expect(changed).toEqual(['a.md'])
+      expect(fs.readFileSync(upath.join(dir, 'a.md'), 'utf8')).toBe('a - b')
+      expect(fs.readFileSync(upath.join(dir, 'b.md'), 'utf8')).toBe(`b ${dash} c`)
+      expect(info).toHaveBeenCalledWith('Replaced bad dash char in a.md')
     } finally {
       fs.removeSync(dir)
     }

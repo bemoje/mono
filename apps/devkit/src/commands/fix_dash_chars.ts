@@ -30,9 +30,26 @@ export async function fixDashCharsAction(
     .split('\0')
     .filter((filepath) => filepath && !filepath.split('/').some((segment) => SKIPPED_FOLDERS.has(segment)))
 
+  await replaceDashChars(filepaths, log, cwd)
+}
+
+/**
+ * Replaces each em dash with a hyphen in the given files, and says which it changed. A file that is not there (git
+ * tracks it, but it is deleted from the folder), or is a folder, is skipped. A file that is not UTF-8 text (an image)
+ * is not changed.
+ *
+ * @param files - From `cwd`.
+ * @param cwd - Defaults to the current working directory, the repo root.
+ * @returns The files it changed, in the order given.
+ */
+export async function replaceDashChars(
+  files: readonly string[],
+  log: Logger,
+  cwd: string = process.cwd()
+): Promise<string[]> {
   const dash = String.fromCharCode(8212)
 
-  const promises = filepaths.map(async (filepath) => {
+  const promises = files.map(async (filepath) => {
     const absolute = upath.join(cwd, filepath)
     // A file that git tracks can be deleted from the folder, and a repo inside the repo is listed as its folder
     const isFile = await fs.stat(absolute).then(
@@ -40,20 +57,23 @@ export async function fixDashCharsAction(
       () => false
     )
     if (!isFile) {
-      return
+      return false
     }
     const bytes = await fs.readFile(absolute)
     const src = bytes.toString('utf8')
     // Not UTF-8 text: decoding it would change more than the dashes
     if (src.includes('\0') || !Buffer.from(src, 'utf8').equals(bytes)) {
-      return
+      return false
     }
     const res = src.replaceAll(dash, '-')
-    if (src !== res) {
-      await fs.writeFile(absolute, res, 'utf8')
-      log.info(`Replaced bad dash char in ${filepath}`)
+    if (src === res) {
+      return false
     }
+    await fs.writeFile(absolute, res, 'utf8')
+    log.info(`Replaced bad dash char in ${filepath}`)
+    return true
   })
 
-  await Promise.all(promises)
+  const isChanged = await Promise.all(promises)
+  return files.filter((_, index) => isChanged[index])
 }

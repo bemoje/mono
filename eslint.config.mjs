@@ -64,6 +64,18 @@ export default [
       // manually enabled in: `.lintstagedrc.json`
       'arrow-body-style': ['error', 'as-needed'],
 
+      // `yarn dk run` skips a test or a lint of a file when nothing the file imports changed, and it knows what a file
+      // imports from the import graph of the repo, which sees an import() only when its argument is a string. An import
+      // of a computed path would be a file that no task looks at again when it changes.
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: "ImportExpression[source.type!='Literal']",
+          message:
+            'import() takes a string literal here: the import graph that `dk run` decides from cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
+        },
+      ],
+
       // split-and-sort-imports
       'split-and-sort-imports/sort-imports': 'error',
 
@@ -101,6 +113,12 @@ export default [
         },
       ],
     },
+  },
+
+  {
+    // The playground is not part of the import graph of `dk run`
+    files: ['**/playground/src/**/*.ts'],
+    rules: { 'no-restricted-syntax': 'off' },
   },
 
   {

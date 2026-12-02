@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 4527  | 4527    | 100%       |
-| Functions | 1641  | 1641    | 100%       |
-| Branches  | 2617  | 2617    | 100%       |
+| Lines     | 5269  | 5269    | 100%       |
+| Functions | 1908  | 1908    | 100%       |
+| Branches  | 3171  | 3171    | 100%       |
 
 ## Table of Contents
 
@@ -57,11 +57,12 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
 
 - `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib 'string,array' --force` (in quotes: PowerShell takes a comma for a list). A lib is built as ESM only, into one file with its declaration file and source map, and the build checks that it loads by `import` and by `require()` (which loads an ES module on node 22.12 and later). Its published package.json exports the lib itself and the subpaths that the `exports` of the lib's own package.json name (`@bemoje/string/strRepeat`, one for each file, which `yarn fix-index-ts` writes), and no other. Each subpath is the whole lib, so a subpath is a name and not a smaller load: what makes a program small is its bundler, which leaves out what the program does not use. The build fails when the built file holds what would stop that. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json. A build is made and checked in the workspace's `dist` folder, and one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root. A build that failed stays in the workspace's `dist` folder, to be looked at.
 - `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the builds in `.dist` to npm, each after the workspaces it depends on.
-- `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`.
-- Three gates, each for its moment, none run by a git hook:
-  - `yarn precommit`, before each commit: it installs, runs the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the typecheck and the tests of what is changed and not committed.
-  - `yarn prepush`, before each push: it installs, runs the checks (eslint, prettier, typecheck, knip, the platform check) and the tests of what changed since `origin/dev`. It rewrites nothing.
-  - `yarn prepublish`, before a release, is the full gate: it installs with the lockfile as it is, and runs the checks, the check for missing tsdoc, all tests with coverage, `yarn build-readme` and the check that every file is covered in full.
+- `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`. `yarn prettier-check` and `yarn prettier-fix` work on the whole repo; `yarn prettier-check:files <files>` and `yarn prettier-fix:files <files>` on the files given. `yarn eslint-check:no-cache` and `yarn eslint-fix:no-cache` lint without ESLint's cache, which skips a file whose own content did not change, also when what it imports did.
+- Three gates, each for its moment, none run by a git hook. Each is a list of tasks, run by `yarn dk run <gate>`:
+  - `yarn precommit`, before each commit: the install, the fixers, each after the one before (`fix-empty-files`, `fix-dash-chars`, `fix-index-ts`, `fix-workspace-imports`, `fix-missing-dependencies`, `eslint-fix`, `prettier-fix`, which rewrite files), the typecheck and the tests.
+  - `yarn prepush`, before each push: the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests. It rewrites nothing.
+  - `yarn prepublish`, before a release, is the full gate: it empties `.cache` and `.dist/coverage` first, so everything runs in full: the install with the lockfile as it is, the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
+- How a gate runs: each task says which files it reads and writes. A task is skipped when nothing it reads changed since it last passed, by a record of the hashes of those files (`.cache/tasks/record.json`), and works on the changed files where its tool can: Prettier and the two fixers of single files on the changed files, ESLint and the tests on the changed files and every file that imports one, the others on the whole repo. The tasks with no order between them run at the same time; a task that fails stops the run, and the summary names what passed, was skipped, failed, was stopped and was not run. The next run does what failed or was stopped, and what changed since. `yarn dk run --list` lists the tasks, any of which can be run alone (`yarn dk run typecheck`). `--plan` prints what would run and why, and runs nothing; `--force` runs every task in full. Globs after the names narrow the run to those files: `yarn dk run prepush 'libs/string/**'` (a task that works on the whole repo says so in the plan).
 - `yarn platform-check` checks the platform of the libs, see [Platform](#platform). It is part of `yarn prepush` and `yarn prepublish`.
 
 ## Workspaces
@@ -278,6 +279,7 @@ describe(ClassToTest.name, () => {
 - [**libs/stacktrace**](/libs/stacktrace/README.md): Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.
 - [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
 - [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
+- [**libs/tasks**](/libs/tasks/README.md): A small task runner: tasks that declare the files they read and write, skipped when nothing they read changed, run in an order found from those files.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.

@@ -42,6 +42,7 @@
     "@bemoje/node": "workspace:^",
     "@bemoje/path": "workspace:^",
     "@bemoje/prompt": "workspace:^",
+    "@bemoje/tasks": "workspace:^",
     "@bemoje/template": "workspace:^",
     "@bemoje/terminal": "workspace:^",
     "@bemoje/types": "workspace:^",

@@ -67,6 +67,26 @@ const cli = new Command('devkit')
       .setAction(async (opts, ctx) => await (await import('./commands/build_readme')).buildReadmeAction(opts, ctx))
   )
 
+  // tasks
+  .addCommand('run', (cmd) =>
+    cmd
+      .setGroup('Task Commands')
+      .setDescription(
+        'Run tasks: a gate (precommit, prepush, prepublish) or single tasks, and every task they depend on. A task is skipped when nothing it reads changed since it last passed (the record in .cache/tasks), and works on the changed files where it can.'
+      )
+      .addArgument('[names...]', {
+        description:
+          "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks.",
+      })
+      .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
+      .addOption('-f, --force', {
+        description: 'Run every task in full: the record of what passed is not looked at.',
+      })
+      .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
+      .addOption('-l, --list', { description: 'List the tasks, with what each does.' })
+      .setAction(async (names, opts, ctx) => await (await import('./commands/run')).runAction(names, opts, ctx))
+  )
+
   // check
   .addCommand('missing-tsdoc-files', (cmd) =>
     cmd

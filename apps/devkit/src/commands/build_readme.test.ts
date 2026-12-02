@@ -42,10 +42,22 @@ describe(buildReadme.name, () => {
         'libs/*/README.md',
         'apps/*/README.md',
       ],
-      { stdio: 'inherit' }
+      { onLine: expect.any(Function) }
     )
     expect(logger.error).not.toHaveBeenCalled()
     expect(process.exitCode).toBeUndefined()
+  })
+
+  it("should print prettier's lines through the logger: what it writes to stderr as errors", async () => {
+    const lines = { log: vi.fn(), error: vi.fn() }
+    vi.mocked(renderReadme).mockResolvedValue('# mono')
+    prettierExits(0)
+    await buildReadme(lines as unknown as Logger)
+    const { onLine } = vi.mocked(runChild).mock.calls[0][2]!
+    onLine!('README.md', 'stdout')
+    onLine!('[error] oops', 'stderr')
+    expect(lines.log).toHaveBeenCalledWith('README.md')
+    expect(lines.error).toHaveBeenCalledWith('[error] oops')
   })
 
   it('should throw when prettier fails, carry its exit code, and leave the exit code of the process alone', async () => {

@@ -31,13 +31,13 @@ Commit as `/commit` does. With a clean working tree and no workspace that needs 
 
 Run `yarn precommit`, then `yarn prepush`, then `yarn prepublish`.
 
-- `yarn precommit` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the typecheck and the tests of what is changed and not committed.
-- `yarn prepush` runs `yarn install`, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests of what changed since `origin/dev`.
-- `yarn prepublish` is the full gate: it installs with the lockfile as it is, and runs the checks, the check for missing tsdoc, all tests with coverage, `yarn build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
+- `yarn precommit` runs the install, the fixers (which rewrite files), the typecheck and the tests.
+- `yarn prepush` runs the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests.
+- `yarn prepublish` is the full gate: it empties `.cache` and `.dist/coverage`, installs with the lockfile as it is, and runs the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 
-Together they take minutes, so give them a long timeout.
+Each gate is a list of tasks (`yarn dk run <gate>`): a task is skipped when nothing it reads changed since it last passed, and works on the changed files where it can. `yarn prepublish` runs everything in full. Together they take minutes, so give them a long timeout.
 
-Each stops at the first step that fails. Find the cause, fix it, and run all three again from the start, all of it, because the fixers and your own fix both change files. Repeat until all three pass.
+A task that fails stops its gate, and the summary at the end names it. Find the cause, fix it, and run all three again from the start, because the fixers and your own fix both change files: what did not change is skipped. Repeat until all three pass.
 
 - Fix the cause, not the check. Do not get a check to pass by turning a rule off, skipping or deleting a test, lowering a threshold, or adding to an ignore list. An ignore entry is right only when the tool is wrong about the thing it reports.
 - Coverage that is missing gets a test. Tsdoc that is missing gets written.

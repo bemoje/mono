@@ -1,0 +1,112 @@
+import { GATE_TASKS } from '../lib/gateTasks'
+import type { Logger } from '@bemoje/node/createLogger'
+import colors from 'ansi-colors'
+import { createImportGraph } from '../lib/createImportGraph'
+import { formatPlan } from '@bemoje/tasks/formatPlan'
+import { formatRunReport } from '@bemoje/tasks/formatRunReport'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { parseConcurrency } from '../lib/buildWorkspaces'
+import { planRun } from '@bemoje/tasks/planRun'
+import { runTasks } from '@bemoje/tasks/runTasks'
+import { sortRunArguments } from '../lib/sortRunArguments'
+
+/** The options of `dk run`. */
+export interface RunOptions {
+  plan?: boolean
+  force?: boolean
+  concurrency?: string
+  list?: boolean
+}
+
+/** A line of the summary that is red: what did not pass, and why the run ended. */
+const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
+
+/**
+ * `dk run <names and globs...>`: runs the tasks named (`GATE_TASKS`), and every task they reach, through
+ * `runTasks` with the import graph of the repo (`createImportGraph`), skipping what nothing changed for. Any other
+ * argument is a glob that narrows the run (`sortRunArguments`). It prints the plan, then the lines of the tasks, each
+ * with the task's name in cyan in front, then the summary, with what did not pass in red. The exit code is 1 when the
+ * run did not pass; when tasks were left running, the process is ended. The first Ctrl+C stops the run (what runs is
+ * stopped, nothing new starts), the second ends the process with 130.
+ *
+ * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing.
+ */
+export async function runAction(names: string[], opts: RunOptions, { logger }: { logger: Logger }): Promise<void> {
+  const root = getRepoRootDirpath()
+  if (opts.list) {
+    const width = Math.max(...GATE_TASKS.map(({ name }) => name.length)) + 3
+    printLines(GATE_TASKS.map(({ name, description }) => `${name.padEnd(width)}${description ?? ''}`))
+    return
+  }
+
+  let tasks, selection, concurrency
+  try {
+    ;({ tasks, selection } = await sortRunArguments(names, GATE_TASKS, root))
+    concurrency = parseConcurrency(opts.concurrency ?? '4')
+  } catch (error) {
+    logger.error(colors.red((error as Error).message))
+    process.exitCode = 1
+    return
+  }
+  const isForced = !!opts.force
+
+  if (opts.plan) {
+    const plan = await planRun({ root, tasks, selection, isForced, importGraph: await createImportGraph(root) })
+    printLines(formatPlan(plan))
+    process.exitCode = plan.refusals.length > 0 ? 1 : 0
+    return
+  }
+
+  const controller = new AbortController()
+  let interrupts = 0
+  const onSigint = () => {
+    if (++interrupts > 1) {
+      process.exit(130)
+    }
+    console.error(colors.yellow('Stopping the run. Ctrl+C again ends it at once.'))
+    controller.abort()
+  }
+  process.on('SIGINT', onSigint)
+  const started = Date.now()
+  let report
+  try {
+    report = await runTasks({
+      root,
+      tasks,
+      selection,
+      isForced,
+      concurrency,
+      stopSignal: controller.signal,
+      getImportGraph: () => createImportGraph(root),
+      onPlan: (plan) => printLines([...formatPlan(plan), '']),
+      print: (line, stream) => (stream === 'stdout' ? console.log : console.error)(withCyanPrefix(line)),
+    })
+  } finally {
+    process.off('SIGINT', onSigint)
+  }
+
+  if (report.plan.refusals.length === 0) {
+    console.log('')
+    let isProblem = false
+    for (const line of formatRunReport(report)) {
+      isProblem = line.startsWith(' ') ? isProblem : PROBLEM.test(line)
+      console.log(isProblem ? colors.red(line) : line)
+    }
+    console.log(`in ${((Date.now() - started) / 1000).toFixed(1)} s`)
+  }
+  process.exitCode = report.isPassed ? 0 : 1
+  if (report.leftRunning.length > 0) {
+    process.exit(process.exitCode)
+  }
+}
+
+/** The `[<task name>]:` in front of a line of a task, in cyan, as `createWorkspaceLog` prints it. */
+function withCyanPrefix(line: string): string {
+  return line.replace(/^\[[^\]]*\]:/, (prefix) => colors.cyan(prefix))
+}
+
+function printLines(lines: readonly string[]): void {
+  for (const line of lines) {
+    console.log(line)
+  }
+}

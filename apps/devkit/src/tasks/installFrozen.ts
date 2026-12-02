@@ -1,0 +1,21 @@
+import { REPO_GLOBS } from '../lib/repoGlobs'
+import { defineTask } from '@bemoje/tasks/defineTask'
+import { runYarnForTask } from '../lib/runYarnForTask'
+import { withTaskCode } from '../lib/withTaskCode'
+
+/**
+ * `yarn install --immutable`: it installs from yarn.lock as it is, and fails when the package.json files ask for
+ * something else (`--frozen-lockfile` is a deprecated name of it).
+ */
+export const installFrozen = defineTask({
+  name: 'install-frozen',
+  description:
+    'Install the packages from yarn.lock as it is (yarn install --immutable), and fail when it is not current.',
+  inputFiles: [...REPO_GLOBS.packageJsons, 'yarn.lock'],
+  configFiles: withTaskCode(import.meta.url, ['.yarnrc.yml', '.env.yarn']),
+  // It leaves yarn.lock as it is. yarn.lock is named here because it stands for what is installed: every task that
+  // uses the installed packages reads it, and so runs after this one, as it runs after `install`.
+  outputFiles: ['yarn.lock', '.yarn/install-state.gz'],
+  timeoutMs: 10 * 60_000,
+  run: (context) => runYarnForTask(['install', '--immutable'], context),
+})

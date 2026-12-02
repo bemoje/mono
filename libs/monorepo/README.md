@@ -86,7 +86,7 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 - [**stripReadmeLinks**](./src/build/stripReadmeLinks.ts): The README of a lib as it is published: a bold link (`[**name**](./src/name.ts)`) becomes the bold name alone, because the files it links to are not in the published package.
 - [**summarizeDependencies**](./src/deps/summarizeDependencies.ts): Lists the names of everything the given modules import directly, grouped by kind.
 - [**toWorkspaceName**](./src/workspace/toWorkspaceName.ts): Lets a workspace be named by its directory name or its path from the repo root: 'string' and 'libs/string' become '@bemoje/string'. Anything else (a package name, a glob) is returned as it is.
-- [**tsDocExtractAllComments**](./src/tsdoc/tsDocExtractAllComments.ts): Extracts every TSDoc block comment from source code: each one that opens and closes on lines of their own.
+- [**tsDocExtractAllComments**](./src/tsdoc/tsDocExtractAllComments.ts): Extracts every TSDoc block comment from source code: each one that opens and closes on lines of their own, and each one that has its text between the opening and the closing on one line.
 - [**writeChangeset**](./src/changeset/writeChangeset.ts): Writes `.changeset/<prefix>-<time>.md`, a changeset that bumps every named package by the same step, with the summary as the text of its changelog entry. Returns its path from the repo root.
 
 <!-- EXPORTS_END -->

@@ -171,6 +171,7 @@ __metadata:
     "@bemoje/node": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/prompt": "workspace:^"
+    "@bemoje/tasks": "workspace:^"
     "@bemoje/template": "workspace:^"
     "@bemoje/terminal": "workspace:^"
     "@bemoje/types": "workspace:^"
@@ -429,7 +430,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/tasks@workspace:libs/tasks":
+"@bemoje/tasks@workspace:^, @bemoje/tasks@workspace:libs/tasks":
   version: 0.0.0-use.local
   resolution: "@bemoje/tasks@workspace:libs/tasks"
   dependencies:

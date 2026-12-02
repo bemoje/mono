@@ -24,7 +24,7 @@ export async function buildReadmeAction(_opts: unknown, { logger }: { logger: Lo
  */
 export async function buildReadme(log: Logger): Promise<void> {
   await outputFileIfChanged('README.md', await renderReadme(), log)
-  const exitCode = await formatReadmes()
+  const exitCode = await formatReadmes(log)
   if (exitCode) {
     log.error('prettier could not format the READMEs')
     throw new CheckFailedError(`prettier could not format the READMEs (exit code ${exitCode}).`, exitCode)
@@ -33,9 +33,10 @@ export async function buildReadme(log: Logger): Promise<void> {
 
 /**
  * Runs prettier on every README of the repo and gives its exit code. It is the bin file of prettier, run with node: no
- * shell is in between, so each glob reaches prettier as it is.
+ * shell is in between, so each glob reaches prettier as it is. What prettier prints goes to the logger (to its `error`
+ * from stderr), so that run as a task its lines have the task's name in front.
  */
-async function formatReadmes(): Promise<number> {
+async function formatReadmes(log: Logger): Promise<number> {
   const { exitCode } = await runChild(
     process.execPath,
     [
@@ -47,7 +48,7 @@ async function formatReadmes(): Promise<number> {
       'libs/*/README.md',
       'apps/*/README.md',
     ],
-    { stdio: 'inherit' }
+    { onLine: (line, stream) => (stream === 'stdout' ? log.log(line) : log.error(line)) }
   )
   return exitCode
 }
