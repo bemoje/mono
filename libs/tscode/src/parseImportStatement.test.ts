@@ -116,6 +116,15 @@ describe(parseImportStatement.name, () => {
       expect(result.modulePath.path).toBe('/absolute/path/module')
     })
 
+    it('should identify a path with a drive letter or a leading backslash as absolute, on every platform', () => {
+      const typeOf = (path: string) => parseImportStatement(`import foo from '${path}'`).modulePath.type
+      expect(typeOf('C:/dir/module')).toBe('absolute')
+      expect(typeOf(String.raw`c:\dir\module`)).toBe('absolute')
+      expect(typeOf(String.raw`\\server\share\module`)).toBe('absolute')
+      // A drive with no slash after it is not a path from a root
+      expect(typeOf('C:module')).toBe('package')
+    })
+
     it('should correctly identify workspace imports via isWorkspacePath option', () => {
       const result = parseImportStatement("import foo from '@bemoje/utils'", {
         isWorkspacePath: (p) => p.startsWith('@bemoje/'),

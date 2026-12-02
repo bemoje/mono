@@ -1,7 +1,9 @@
 import { importStatementToFormattedOneLiner } from './importStatementToFormattedOneLiner'
 import { isBuiltin } from 'module'
 import { rexec } from '@bemoje/regex/rexec'
-import upath from 'upath'
+
+// A path from a root: it starts with a slash or a backslash, or with a drive letter and one of them
+const ABSOLUTE = /^(?:[/\\]|[A-Za-z]:[/\\])/
 
 /**
  * Parses an import statement into its constituent parts for detailed analysis.
@@ -87,7 +89,7 @@ export function parseImportStatement(
       const p = groups.path!
       return options?.isWorkspacePath?.(p)
         ? 'workspace'
-        : upath.isAbsolute(p)
+        : ABSOLUTE.test(p)
           ? 'absolute'
           : p.startsWith('.')
             ? 'relative'

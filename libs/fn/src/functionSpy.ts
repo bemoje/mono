@@ -1,8 +1,11 @@
 import type { Any } from '@bemoje/types/Any'
 import type { AnyAsyncFunction } from '@bemoje/types/AnyAsyncFunction'
 import type { TFunction } from '@bemoje/types/TFunction'
-import { isAsyncFunction } from 'util/types'
 import { setNameAndLength } from './setNameAndLength'
+
+// What an async function says it is. An async generator function says 'AsyncGeneratorFunction': what it returns is a
+// generator, not a promise.
+const ASYNC_FUNCTION = '[object AsyncFunction]'
 
 /**
  * Wraps a function so that the given @see IFunctionSpyStrategy will be applied.
@@ -17,7 +20,7 @@ export function functionSpy<T, Data>(
 ) {
   if (options.async === false) {
     return wrapSync(func, spy, options)
-  } else if (options.async || isAsyncFunction(func)) {
+  } else if (options.async || Object.prototype.toString.call(func) === ASYNC_FUNCTION) {
     return wrapAsync(func, spy, options)
   } else {
     return wrapMaybeAsync(func, spy, options)

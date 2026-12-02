@@ -1,6 +1,8 @@
-import type { InspectOptions } from 'node:util'
-import { inspect } from 'node:util'
 import lineColumnFinder from './internal/lineColumnFinder'
+
+// The key under which node's inspect (console.log) looks for a method that says how to show an object. It is the same
+// symbol as `inspect.custom` of node's util module, which is not imported, so that this also loads outside node.
+const INSPECT: unique symbol = Symbol.for('nodejs.util.inspect.custom')
 
 /**
  * Represents a capturing group within a regular expression match.
@@ -44,7 +46,7 @@ class RegexGroup {
     }
   }
 
-  [inspect.custom](_: number, options: InspectOptions, inspect: <T>(value: T, options: InspectOptions) => string) {
+  [INSPECT]<Options>(_: number, options: Options, inspect: (value: unknown, options: Options) => string) {
     return inspect(this.toJSON(), options)
   }
 }

@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 4482  | 4482    | 100%       |
-| Functions | 1626  | 1626    | 100%       |
-| Branches  | 2593  | 2593    | 100%       |
+| Lines     | 4515  | 4515    | 100%       |
+| Functions | 1633  | 1633    | 100%       |
+| Branches  | 2604  | 2604    | 100%       |
 
 ## Table of Contents
 
@@ -253,7 +253,7 @@ describe(ClassToTest.name, () => {
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 - [**libs/composition**](/libs/composition/README.md): Class composition utilities for views, proxy-based inheritance, object inspection, and parent-child relationships.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
-- [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on Node.js crypto.
+- [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.
 - [**libs/decorators**](/libs/decorators/README.md): TypeScript decorators for lazy property initialization and method memoization.
 - [**libs/eslint**](/libs/eslint/README.md): Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.

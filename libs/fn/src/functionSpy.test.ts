@@ -133,6 +133,33 @@ describe(functionSpy.name, () => {
     expect(spyStrategy.onReturn).toHaveBeenCalledWith(data, 2)
   })
 
+  it('should see by itself that a function is async, and wrap it in an async function', async () => {
+    const tagOf = (func: unknown) => Object.prototype.toString.call(func)
+    const declared = functionSpy(async function (n: number) {
+      return n + 1
+    }, spyStrategy)
+    const arrow = functionSpy(async (n: number) => n + 2, spyStrategy)
+    expect(tagOf(declared)).toBe('[object AsyncFunction]')
+    expect(tagOf(arrow)).toBe('[object AsyncFunction]')
+    expect(await declared(1)).toBe(2)
+    expect(await arrow(1)).toBe(3)
+    // A function that is not async is not wrapped in one, also when it returns a promise
+    expect(tagOf(functionSpy((n: number) => Promise.resolve(n), spyStrategy))).toBe('[object Function]')
+  })
+
+  it('should give back the generator of an async generator function, not a promise of it', async () => {
+    const wrappedFunc = functionSpy(async function* (n: number) {
+      yield n
+      yield n + 1
+    }, spyStrategy)
+    const yielded: number[] = []
+    for await (const value of wrappedFunc(1) as AsyncGenerator<number>) {
+      yielded.push(value)
+    }
+    expect(yielded).toEqual([1, 2])
+    expect(spyStrategy.onInvoke).toHaveBeenCalledWith(undefined, [1])
+  })
+
   // wrapMaybeAsync: ignore(3 args) path
   it('should skip spy for maybeAsync when ignore(3 args) returns true', () => {
     const ignorePredicate = vitest.fn((...args: unknown[]) => args.length === 3)
