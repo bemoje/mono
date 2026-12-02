@@ -14,5 +14,5 @@ export default defineConfig({
   dts: 'src/index.ts',
   dtsResolve: true,
   outDir: 'dist/lib',
-  removeNodeProtocol: true,
+  removeNodeProtocol: false,
 })
