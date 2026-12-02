@@ -29,6 +29,5 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  // wip: each folder in it is a project of its own, with its own tsconfig.json, that no check of the repo looks at
-  "exclude": ["**/dist/**", ".dist/**", "apps/playground/**", "wip/**"]
+  "exclude": ["**/dist/**", ".dist/**", "apps/playground/**"]
 }
