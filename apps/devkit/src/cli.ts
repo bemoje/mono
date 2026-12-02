@@ -342,7 +342,7 @@ const cli = new Command('devkit')
   .addCommand('test-coverage', (cmd) =>
     cmd
       .setGroup('Check Commands')
-      .setDescription('Run the tests of every workspace with coverage, unless nothing they read changed since.')
+      .setDescription('Run the tests of every workspace with coverage.')
       .setAction(
         async (opts, ctx) => await (await import('./commands/test_coverage')).testCoverageAction(opts, ctx)
       )

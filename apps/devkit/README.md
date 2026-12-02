@@ -35,19 +35,19 @@ Commands:
   cnm  | clear-node-modules [opts]                             Removes every node_modules folder and lock file, clears the yarn cache, and installs again.
   c    | config [opts]                                         Edit the config
   clw  | create-libs-workspace [opts] <workspace>              Create a new library in the libs folder.
-  w    | wow [opts]                                            Wow!
+       | wow [opts]                                            Wow!
 
 Build Commands
   ba   | build-app [opts] <workspaces...>                      Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, up to --concurrency at a time, and end with a summary.
   bl   | build-lib [opts] <workspaces...>                      Build the selected libs into their dist folders, up to --concurrency at a time, and end with a summary.
   br   | build-readme [opts]                                   Generate the root README.md from template.
-  ch   | changeset [opts]                                      From a change to a new version on npm, one step per command.
+  chs  | changeset [opts]                                      From a change to a new version on npm, one step per command.
   p    | publish [opts] <workspaces...>                        Publish the dist folder of each selected workspace to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.
 
 Check Commands
   mcf  | missing-coverage-files [opts]                         Show files with missing test coverage.
   mtf  | missing-tsdoc-files [opts]                            Validate TSDoc documentation for all library exports.
-  tc   | test-coverage [opts]                                  Run the tests of every workspace with coverage, unless nothing they read changed since.
+  tc   | test-coverage [opts]                                  Run the tests of every workspace with coverage.
 
 Fix Commands
   fdc  | fix-dash-chars [opts]                                 Replace bad dash characters (em-dash) with regular dashes.
@@ -68,19 +68,19 @@ Insight Commands
   ltis | list-top-import-statements [opts] [n]                 List the most used import statements across the repo.
 
 Workspace Commands
-  ws [opts]                                                    Run a yarn command in one workspace: `ws <workspace> <command> [...args]`.
-  wsp [opts]                                                   Run a yarn command in the selected workspaces, up to 10 at a time, in topological order.
-  wss [opts]                                                   Run a yarn command in the selected workspaces, one at a time, in topological order.
+       | ws [opts]                                             Run a yarn command in one workspace: `ws <workspace> <command> [...args]`.
+       | wsp [opts]                                            Run a yarn command in the selected workspaces, up to 10 at a time, in topological order.
+       | wss [opts]                                            Run a yarn command in the selected workspaces, one at a time, in topological order.
 
 Tool Commands
-  check-eslint [opts]                                          Run eslint with: --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content
-  check-prettier [opts]                                        Run prettier with: --cache --cache-location .cache/prettier/.prettier-cache --cache-strategy content --check --ignore-unknown
-  fix-eslint [opts]                                            Run eslint with: --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content --fix
-  fix-prettier [opts]                                          Run prettier with: --cache --cache-location .cache/prettier/.prettier-cache --cache-strategy content --write --ignore-unknown --list-different
-  knip [opts]                                                  Run knip with: --config knip.jsonc --cache --cache-location .cache/knip
-  ts [opts]                                                    Run node with: --env-file-if-exists=.env --import tsx --import ./scripts/enablePrettyStackTrace.ts
-  typecheck [opts]                                             Run tsc with: -p tsconfig.json --noEmit
-  vitest [opts]                                                Run vitest with: --cache
+  ce   | check-eslint [opts]                                   Run eslint with: --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content
+  cp   | check-prettier [opts]                                 Run prettier with: --cache --cache-location .cache/prettier/.prettier-cache --cache-strategy content --check --ignore-unknown
+  fe   | fix-eslint [opts]                                     Run eslint with: --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content --fix
+  fp   | fix-prettier [opts]                                   Run prettier with: --cache --cache-location .cache/prettier/.prettier-cache --cache-strategy content --write --ignore-unknown --list-different
+  k    | knip [opts]                                           Run knip with: --config knip.jsonc --cache --cache-location .cache/knip
+       | ts [opts]                                             Run node with: --env-file-if-exists=.env --import tsx --import ./scripts/enablePrettyStackTrace.ts
+  t    | typecheck [opts]                                      Run tsc with: -p tsconfig.json --noEmit
+  v    | vitest [opts]                                         Run vitest with: --cache
 ```
 
 ## License
