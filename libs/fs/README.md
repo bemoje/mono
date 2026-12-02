@@ -11,6 +11,7 @@ File system utilities for reading, updating, and managing files and directories.
 - [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp
 - [**getFileAge**](./src/getFileAge.ts): Retrieves the age of a file in milliseconds.
 - [**getFirstFileInDir**](./src/getFirstFileInDir.ts): Get the name of the first file (not directory) found in a directory.
+- [**getHeadersFromCsvFile**](./src/getHeadersFromCsvFile.ts): Extracts column headers from the first line of a CSV file.
 - [**readFileFirstLine**](./src/readFileFirstLine.ts): Reads the first line of a file asynchronously.
 - [**removeDataUrlSchemePrefix**](./src/removeDataUrlSchemePrefix.ts): Removes the data URL scheme prefix from a given string.
 - [**updateFile**](./src/updateFile.ts): Updates a file by reading its content, applying a transformation function, and writing back the result. Creates the file and directories if they don't exist.
@@ -128,4 +129,14 @@ import { removeDataUrlSchemePrefix } from '@bemoje/fs'
 
 removeDataUrlSchemePrefix('data:image/png;base64,iVBOR...')
 // 'iVBOR...'
+```
+
+### CSV Headers
+
+```ts
+import { getHeadersFromCsvFile } from '@bemoje/fs'
+
+// The column headers of a CSV file, from its first line
+const headers = await getHeadersFromCsvFile('data.csv', ',')
+// => ['id', 'name', 'age']
 ```

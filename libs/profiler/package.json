@@ -24,7 +24,7 @@
   "dependencies": {
     "@bemoje/fn": "workspace:^",
     "@bemoje/object": "workspace:^",
-    "@bemoje/table": "workspace:^",
+    "@bemoje/terminal": "workspace:^",
     "@bemoje/types": "workspace:^",
     "ansi-colors": "^4.1.3",
     "es-toolkit": "^1.53.2"

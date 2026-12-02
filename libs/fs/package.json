@@ -28,6 +28,7 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/table": "workspace:^",
     "fs-extra": "^11.4.1",
     "upath": "^3.0.8",
     "walkdir": "^0.4.1"
@@ -37,6 +38,7 @@
     "./deleteOlderThan": "./src/deleteOlderThan.ts",
     "./getFileAge": "./src/getFileAge.ts",
     "./getFirstFileInDir": "./src/getFirstFileInDir.ts",
+    "./getHeadersFromCsvFile": "./src/getHeadersFromCsvFile.ts",
     "./readFileFirstLine": "./src/readFileFirstLine.ts",
     "./removeDataUrlSchemePrefix": "./src/removeDataUrlSchemePrefix.ts",
     "./updateFile": "./src/updateFile.ts",

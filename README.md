@@ -274,8 +274,8 @@ describe(ClassToTest.name, () => {
 - [**libs/regex**](/libs/regex/README.md): Regular expression execution with the details of every match: index, groups, line and column.
 - [**libs/stacktrace**](/libs/stacktrace/README.md): Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.
 - [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
-- [**libs/table**](/libs/table/README.md): Table formatting and string processing utilities.
+- [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
-- [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts and display management.
+- [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
 - [**libs/tscode**](/libs/tscode/README.md): TypeScript code processing utilities and AST helpers for imports, formatting, and linting.

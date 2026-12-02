@@ -1,6 +1,6 @@
 # @bemoje/table
 
-Table formatting and string processing utilities.
+Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -8,9 +8,7 @@ Table formatting and string processing utilities.
 
 <!-- EXPORTS_START -->
 
-- [**TableFormatter**](./src/TableFormatter.ts): Formats a 2D array representing a table.
 - [**formatAsStringTable**](./src/formatAsStringTable.ts): Formats an array of objects into a string table with customizable column formatters.
-- [**getHeadersFromCsvFile**](./src/getHeadersFromCsvFile.ts): Extracts column headers from the first line of a CSV file.
 - [**iterateTableArrayAsObjects**](./src/iterateTableArrayAsObjects.ts): Generator that iterates through a 2D table array, yielding objects with header keys and row values.
 - [**objectsToTable**](./src/objectsToTable.ts): Convert an array of objects to a table.
 - [**parseCsvHeaderLine**](./src/parseCsvHeaderLine.ts): Takes the first line of a CSV string and returns an array of column names.
@@ -22,18 +20,22 @@ Table formatting and string processing utilities.
 ### Table Formatting
 
 ```ts
-import { formatAsStringTable, TableFormatter } from '@bemoje/table'
+import { formatAsStringTable } from '@bemoje/table'
 
-const data = [
-  { name: 'Alice', age: 30, active: true },
-  { name: 'Bob', age: 25, active: false },
-]
-
-const result = formatAsStringTable(data, {
-  keys: ['name', 'age'],
-  formatters: [{ key: 'name', format: (val) => val.toUpperCase() }],
+const rows = formatAsStringTable({
+  data: [
+    { name: 'Alice', age: 30, active: true },
+    { name: 'Bob', age: 25, active: false },
+  ],
+  // What turns every value that is not a string into one
+  defaultFormatter: { format: (value) => String(value) },
+  // What a key gets in its place
+  stringFormatters: [{ key: 'age', format: (age) => `${age} years` }],
 })
+// => [{ name: 'Alice', age: '30 years', active: 'true' }, { name: 'Bob', age: '25 years', active: 'false' }]
 ```
+
+To print a table in a terminal, with aligned columns and colors, use `TableFormatter` of `@bemoje/terminal`.
 
 ### Table Iteration & Data Conversion
 
@@ -57,12 +59,11 @@ for (const obj of iter) {
 ### CSV Headers
 
 ```ts
-import { getHeadersFromCsvFile, parseCsvHeaderLine } from '@bemoje/table'
+import { parseCsvHeaderLine } from '@bemoje/table'
 
 // Extract headers from a CSV line
 const headers = parseCsvHeaderLine('id,name,age', ',')
 // => ['id', 'name', 'age']
-
-// Extract headers directly from a CSV file
-const fileHeaders = await getHeadersFromCsvFile('data.csv', ',')
 ```
+
+To read them from a file, use `getHeadersFromCsvFile` of `@bemoje/fs`.

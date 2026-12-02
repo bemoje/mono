@@ -8,7 +8,7 @@ import { PrototypeMethodProfilerFactory } from '../internal/ProfilerFactory/Prot
 import { StandaloneFunctionIdentifier } from '../internal/FunctionIdentifier/StandaloneFunctionIdentifier'
 import { StaticMethodProfilerFactory } from '../internal/ProfilerFactory/StaticMethodProfilerFactory'
 import type { TFunction } from '@bemoje/types/TFunction'
-import { TableFormatter } from '@bemoje/table/TableFormatter'
+import { TableFormatter } from '@bemoje/terminal/TableFormatter'
 import { inspect } from 'util'
 import { isFunction } from 'es-toolkit/predicate'
 import { profilerWrap } from '../internal/FunctionProfiler/profilerWrap'

@@ -1,6 +1,7 @@
 export * from './deleteOlderThan'
 export * from './getFileAge'
 export * from './getFirstFileInDir'
+export * from './getHeadersFromCsvFile'
 export * from './readFileFirstLine'
 export * from './removeDataUrlSchemePrefix'
 export * from './updateFile'

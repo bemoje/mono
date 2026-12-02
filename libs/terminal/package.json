@@ -14,7 +14,7 @@
   "engines": {
     "node": ">=18.0.0"
   },
-  "description": "Terminal utilities for interactive prompts and display management.",
+  "description": "Terminal utilities for interactive prompts, tables and display management.",
   "keywords": [
     "terminal",
     "interactive",
@@ -29,7 +29,13 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./TableFormatter": "./src/TableFormatter.ts",
     "./clearTerminal": "./src/clearTerminal.ts",
     "./confirmPrompt": "./src/confirmPrompt.ts"
+  },
+  "dependencies": {
+    "@bemoje/decorators": "workspace:^",
+    "@bemoje/number": "workspace:^",
+    "ansi-colors": "^4.1.3"
   }
 }

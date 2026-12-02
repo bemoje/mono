@@ -8,7 +8,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Table formatting and string processing utilities.",
+  "devkit": {
+    "platform": "neutral"
+  },
+  "description": "Utilities for tables of data: rows of objects, 2D arrays and CSV headers.",
   "keywords": [
     "table",
     "formatting",
@@ -19,21 +22,15 @@
   ],
   "devDependencies": {
     "date-fns": "^4.4.0",
+    "es-toolkit": "^1.53.2",
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "@bemoje/decorators": "workspace:^",
-    "@bemoje/fs": "workspace:^",
-    "@bemoje/number": "workspace:^",
-    "@bemoje/string": "workspace:^",
-    "ansi-colors": "^4.1.3",
-    "es-toolkit": "^1.53.2"
+    "@bemoje/string": "workspace:^"
   },
   "exports": {
     ".": "./src/index.ts",
-    "./TableFormatter": "./src/TableFormatter.ts",
     "./formatAsStringTable": "./src/formatAsStringTable.ts",
-    "./getHeadersFromCsvFile": "./src/getHeadersFromCsvFile.ts",
     "./iterateTableArrayAsObjects": "./src/iterateTableArrayAsObjects.ts",
     "./objectsToTable": "./src/objectsToTable.ts",
     "./parseCsvHeaderLine": "./src/parseCsvHeaderLine.ts"

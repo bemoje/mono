@@ -1,6 +1,6 @@
 # @bemoje/terminal
 
-Terminal utilities for interactive prompts and display management.
+Terminal utilities for interactive prompts, tables and display management.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 
@@ -8,6 +8,7 @@ Terminal utilities for interactive prompts and display management.
 
 <!-- EXPORTS_START -->
 
+- [**TableFormatter**](./src/TableFormatter.ts): Formats a 2D array representing a table.
 - [**clearTerminal**](./src/clearTerminal.ts): Clears the terminal screen using the system's clear command.
 - [**confirmPrompt**](./src/confirmPrompt.ts): Prompts the user to confirm in the terminal.
 
@@ -33,4 +34,23 @@ import { clearTerminal } from '@bemoje/terminal'
 
 // Clears the terminal screen
 clearTerminal()
+```
+
+### Tables
+
+Formats a table (rows of cells, the first row the headers) as text with aligned columns, and with colors if asked:
+
+```ts
+import { TableFormatter } from '@bemoje/terminal'
+
+const table = new TableFormatter(
+  [
+    ['name', 'age', 'active'],
+    ['Alice', 30, true],
+    ['Bob', 25, false],
+  ],
+  { color: true }
+)
+
+console.log(table.toString())
 ```
