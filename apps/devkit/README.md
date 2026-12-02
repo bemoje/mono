@@ -14,9 +14,8 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   "devkit": { "build": { "bundleDependencies": true, "external": ["typescript"], "optionalImport": ["tsup"], "copy": ["schema.json"] } }
   ```
 
-- `knip`, `check-prettier`, `fix-prettier`, `check-eslint`, `fix-eslint`, `vitest`, `typecheck` and `ts` run the tools of the repo with its settings. Every word after the command goes to the tool as it is, after the defaults, and a default is left out when the words give that option themselves: `yarn dk check-eslint --cache-location .cache/x a.ts`. `yarn dk <tool> --help` shows the tool's own help.
-- `test-coverage` runs the tests with coverage, and `test-coverage-watch` does so in a watch session, where a change runs only the tests it affects and the report stays whole. Every word after the command goes to vitest as it is, options and files alike: `yarn dk test-coverage --reporter=verbose libs/regex`. What a passing test writes to the console is left out.
-- `ws`, `wsp` and `wss` run a yarn command in one or in the selected workspaces.
+- `ws`, `wsp` and `wss` run a yarn command in one or in the selected workspaces. Every word after the command goes to yarn as it is.
+- The tools of the repo (tsc, knip, prettier, eslint, vitest) are not commands of devkit: the scripts of the root package.json run them (`yarn typecheck`, `yarn check-knip`, `yarn check-prettier`, `yarn check-eslint`, `yarn test`, `yarn test-coverage`).
 
 ## Help
 
@@ -48,8 +47,6 @@ Build Commands
 Check Commands
   mcf  | missing-coverage-files [opts]                         Show files with missing test coverage.
   mtf  | missing-tsdoc-files [opts]                            Validate TSDoc documentation for all library exports.
-  tc   | test-coverage [opts]                                  Run the tests with coverage: `test-coverage [vitest options and files...]`.
-  tcw  | test-coverage-watch [opts]                            Run the tests with coverage in a watch session: `test-coverage-watch [vitest options and files...]`.
 
 Fix Commands
   fa   | fix-all [opts]                                        Run all fix commands, for every workspace.
@@ -74,16 +71,6 @@ Workspace Commands
        | ws [opts]                                             Run a yarn command in one workspace: `ws <workspace> <command> [...args]`.
        | wsp [opts]                                            Run a yarn command in the selected workspaces, up to 10 at a time, in topological order.
        | wss [opts]                                            Run a yarn command in the selected workspaces, one at a time, in topological order.
-
-Tool Commands
-  ce   | check-eslint [opts]                                   Run eslint with: --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content
-  cp   | check-prettier [opts]                                 Run prettier with: --cache --cache-location .cache/prettier/.prettier-cache --cache-strategy content --check --ignore-unknown
-  fe   | fix-eslint [opts]                                     Run eslint with: --cache --cache-location .cache/eslint/.eslintcache --cache-strategy content --fix
-  fp   | fix-prettier [opts]                                   Run prettier with: --cache --cache-location .cache/prettier/.prettier-cache --cache-strategy content --write --ignore-unknown --list-different
-  k    | knip [opts]                                           Run knip with: --config knip.jsonc --cache --cache-location .cache/knip
-       | ts [opts]                                             Run node with: --env-file-if-exists=.env --import tsx --import ./scripts/enablePrettyStackTrace.ts
-  t    | typecheck [opts]                                      Run tsc with: -p tsconfig.json --noEmit
-  v    | vitest [opts]                                         Run vitest with: --cache
 ```
 
 ## License

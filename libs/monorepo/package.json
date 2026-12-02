@@ -84,7 +84,6 @@
     "./getPublishedVersion": "./src/npm/getPublishedVersion.ts",
     "./findPackageBin": "./src/run/findPackageBin.ts",
     "./getWorkspacesForeachArgs": "./src/run/getWorkspacesForeachArgs.ts",
-    "./mergeToolArgs": "./src/run/mergeToolArgs.ts",
     "./runChild": "./src/run/runChild.ts",
     "./runWorkspaceTasks": "./src/run/runWorkspaceTasks.ts",
     "./runYarn": "./src/run/runYarn.ts",

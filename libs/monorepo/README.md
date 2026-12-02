@@ -70,7 +70,6 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 - [**hasExtnamePrefix**](./src/util/hasExtnamePrefix.ts): Checks if a file path has any of the specified semantic extension prefixes (e.g., .test.ts).
 - [**isSourceFile**](./src/util/isSourceFile.ts): Whether the file is a source file: located in a 'src' directory and without a semantic extname prefix. So not a test file, example file, declaration file etc.
 - [**isTestFile**](./src/util/isTestFile.ts): Whether the file is a test file, e.g. 'foo.test.ts'.
-- [**mergeToolArgs**](./src/run/mergeToolArgs.ts): The arguments to run a tool with: its default arguments, then the words given, as they are. A default option is left out, with its value, when the words given name that option themselves: as `--cache-location x`, `--cache-location=x`, `--no-cache` for `--cache`, or by another name of it (`aliases`). No word after `--` is read.
 - [**readChangesets**](./src/changeset/readChangesets.ts): The changesets in the .changeset folder of the repo, by the name of each package they name.
 - [**readWorkspace**](./src/workspace/readWorkspace.ts): Reads the package.json of a workspace directory and returns the workspace as plain data.
 - [**resolveModuleImportPath**](./src/util/resolveModuleImportPath.ts): Returns the resolved import path (relative from repo root)

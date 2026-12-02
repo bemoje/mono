@@ -1,8 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
 import type { RawCommandName } from './rawCommands'
-import { describeTool } from './tools'
-import { findCommand } from '@bemoje/cli/helpers'
-import { findRawCommand } from './rawCommands'
 import fs from 'node:fs'
 import path from 'node:path'
 import { rawUsage } from './rawCommands'
@@ -339,26 +336,9 @@ const cli = new Command('devkit')
           await (await import('./commands/publish')).publishAction(workspaces, opts, ctx)
       )
   )
-  // the tests with coverage: their words go to vitest as they are (RAW_COMMANDS), options and files alike
-  .addCommand('test-coverage', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd
-      .setGroup('Check Commands')
-      .setDescription('Run the tests with coverage: `test-coverage [vitest options and files...]`.')
-      .setAction(rawUsage('test-coverage'))
-  )
-  .addCommand('test-coverage-watch', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd
-      .setGroup('Check Commands')
-      .setDescription(
-        'Run the tests with coverage in a watch session: `test-coverage-watch [vitest options and files...]`.'
-      )
-      .setAction(rawUsage('test-coverage-watch'))
-  )
 
-  // workspace runners: their words go to yarn as they are (RAW_COMMANDS). main.ts knows a raw command by its name
-  // only: by its alias it is run from runCli.
+  // workspace runners: their words go to yarn as they are (RAW_COMMANDS). main.ts runs one by its name, before this
+  // file is loaded. They have no alias: an alias would be found here only, and its words taken for devkit's.
   .addCommand('ws', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
@@ -449,43 +429,6 @@ const cli = new Command('devkit')
       )
   )
 
-  // tools: their words go to the tool as they are (RAW_COMMANDS). `devkit <tool> --help` shows the tool's own help.
-  .addCommand('knip', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('knip')).setAction(rawUsage('knip'))
-  )
-  .addCommand('check-prettier', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd
-      .setGroup('Tool Commands')
-      .setDescription(describeTool('check-prettier'))
-      .setAction(rawUsage('check-prettier'))
-  )
-  .addCommand('fix-prettier', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('fix-prettier')).setAction(rawUsage('fix-prettier'))
-  )
-  .addCommand('check-eslint', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('check-eslint')).setAction(rawUsage('check-eslint'))
-  )
-  .addCommand('fix-eslint', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('fix-eslint')).setAction(rawUsage('fix-eslint'))
-  )
-  .addCommand('vitest', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('vitest')).setAction(rawUsage('vitest'))
-  )
-  .addCommand('typecheck', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('typecheck')).setAction(rawUsage('typecheck'))
-  )
-  .addCommand('ts', (cmd) =>
-    // TODO: remove from devkit and revert back to repo root npm script
-    cmd.setGroup('Tool Commands').setDescription(describeTool('ts')).setAction(rawUsage('ts'))
-  )
-
 // Every raw command has its help above: one that has none is a type error here, which names it
 type RawCommandWithoutHelp = Exclude<RawCommandName, keyof typeof cli.commands>
 null as unknown as RawCommandWithoutHelp satisfies never
@@ -497,14 +440,6 @@ null as unknown as RawCommandWithoutHelp satisfies never
 export async function runCli(repoRoot: string | undefined): Promise<void> {
   if (process.argv.length === 2) {
     await (await import('./runInteractive2')).runInteractive2(cli)
-  }
-
-  // A raw command by its alias (`ce` for `check-eslint`): its words go on as they are, as by its name
-  const [word, ...words] = process.argv.slice(2)
-  const raw = repoRoot && word ? findRawCommand(findCommand(cli, word)?.name, words) : undefined
-  if (raw) {
-    await raw.run(words)
-    return
   }
 
   const parsed = cli.parseArgv()
