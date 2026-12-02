@@ -33,3 +33,12 @@ export const RAW_COMMANDS: Record<string, RawCommand> = {
     ])
   ),
 }
+
+/**
+ * The raw command to run for a command name and the words after it, if the name is one. Without words only a tool is
+ * run: for a workspace runner devkit shows its usage instead.
+ */
+export function findRawCommand(name: string | undefined, words: string[]): RawCommand | undefined {
+  const raw = name !== undefined && Object.hasOwn(RAW_COMMANDS, name) ? RAW_COMMANDS[name] : undefined
+  return raw && (words.length || raw.runsWithoutWords) ? raw : undefined
+}

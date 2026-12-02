@@ -1,5 +1,5 @@
-import { RAW_COMMANDS } from './rawCommands'
 import { enterRepoRoot } from './lib/enterRepoRoot'
+import { findRawCommand } from './rawCommands'
 
 // The commands read and write by paths from the repo root, so that is where they run, wherever in the repo devkit is
 // started. Outside a repo there is no root: devkit then only shows its help.
@@ -11,8 +11,9 @@ const repoRoot = enterRepoRoot()
  */
 async function main() {
   const [name, ...words] = process.argv.slice(2)
-  const raw = repoRoot && Object.hasOwn(RAW_COMMANDS, name) ? RAW_COMMANDS[name] : undefined
-  if (raw && (words.length || raw.runsWithoutWords)) {
+  // By its name. By its alias it is found in cli.ts, where the aliases are known.
+  const raw = repoRoot ? findRawCommand(name, words) : undefined
+  if (raw) {
     await raw.run(words)
     return
   }

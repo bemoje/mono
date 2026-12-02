@@ -5,6 +5,8 @@ import { RAW_COMMANDS } from './rawCommands'
 import { TOOLS } from './tools'
 import type { ToolName } from './tools'
 import { describeTool } from './tools'
+import { findCommand } from '@bemoje/cli/helpers'
+import { findRawCommand } from './rawCommands'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -347,27 +349,24 @@ const cli = new Command('devkit')
       )
   )
 
-  // workspace runners: their words go to yarn as they are (RAW_COMMANDS). A raw command has no short alias: main.ts
-  // knows it by its name only.
+  // workspace runners: their words go to yarn as they are (RAW_COMMANDS). main.ts knows a raw command by its name
+  // only: by its alias it is run from runCli.
   .addCommand('ws', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
       .setDescription('Run a yarn command in one workspace: `ws <workspace> <command> [...args]`.')
-      .setAliases()
       .setAction(rawUsage('ws'))
   )
   .addCommand('wsp', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
       .setDescription('Run a yarn command in the selected workspaces, up to 10 at a time, in topological order.')
-      .setAliases()
       .setAction(rawUsage('wsp'))
   )
   .addCommand('wss', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
       .setDescription('Run a yarn command in the selected workspaces, one at a time, in topological order.')
-      .setAliases()
       .setAction(rawUsage('wss'))
   )
 
@@ -444,7 +443,7 @@ const cli = new Command('devkit')
 for (const name of Object.keys(TOOLS) as ToolName[]) {
   // tools: their words go to the tool as they are (RAW_COMMANDS). `devkit <tool> --help` shows the tool's own help.
   cli.addCommand(name, (cmd) =>
-    cmd.setGroup('Tool Commands').setDescription(describeTool(name)).setAliases().setAction(rawUsage(name))
+    cmd.setGroup('Tool Commands').setDescription(describeTool(name)).setAction(rawUsage(name))
   )
 }
 
@@ -455,6 +454,14 @@ for (const name of Object.keys(TOOLS) as ToolName[]) {
 export async function runCli(repoRoot: string | undefined): Promise<void> {
   if (process.argv.length === 2) {
     await (await import('./runInteractive2')).runInteractive2(cli)
+  }
+
+  // A raw command by its alias (`ce` for `check-eslint`): its words go on as they are, as by its name
+  const [word, ...words] = process.argv.slice(2)
+  const raw = repoRoot && word ? findRawCommand(findCommand(cli, word)?.name, words) : undefined
+  if (raw) {
+    await raw.run(words)
+    return
   }
 
   const parsed = cli.parseArgv()
