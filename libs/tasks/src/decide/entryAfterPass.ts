@@ -4,8 +4,8 @@ import type { Task } from '../task/Task'
 import type { TaskDecision } from './TaskDecision'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import type { TaskRecordEntry } from '../record/TaskRecord'
+import closureFingerprints from '../internal/closureFingerprints'
 import hashOf from '../internal/hashOf'
-import reachable from '../internal/reachable'
 
 /** What {@link entryAfterPass} takes. */
 export type EntryAfterPassInput = {
@@ -26,17 +26,15 @@ export type EntryAfterPassInput = {
 /**
  * The record entry of a task after it passed, or after a skip.
  *
- * - The hash kept of a file it read is the one seen at its turn, except for a file its own output files name: there
- *   it is the one after the run, so that its own rewrite does not run it again. The same goes for a config file. A
+ * - What is kept of each input file it worked on is what `decideTask` compares: its hash, or for a `'related'` task
+ *   with an import graph the fingerprint of its closure (the file and every file it reaches through the graph, each
+ *   with its hash). Both are of the files as seen at its turn, except for a file its own output files name: there the
+ *   hash after the run counts, so that its own rewrite does not run it again. The same goes for a config file. An input
  *   file of its own output that is gone after the run leaves.
- * - A file gets its new hash only when every input file it affects was worked on in this run: for a `'related'` task
- *   with an import graph, every input file that imports it, directly or through others; for any other, the file
- *   itself. Otherwise its old hash stays (a new file stays out), so it counts as changed again next time: a narrowed
- *   run does not hide work that a full run still owes.
- * - A run on some files (`scope: 'changed'`) merges: its changed files and the files it worked on get their new hashes
- *   as above, removed files leave (and for a `'related'` task, files it no longer reads), the rest stays.
- * - A run on everything replaces the entry, with only the files that get their new hash as above: when a selection
- *   narrowed it, the others were not seen with this config, so they count as new next time.
+ * - A run on some files (`scope: 'changed'`) merges: the input files it worked on get what they are now, removed files
+ *   leave, the rest stays as it was.
+ * - A run on everything replaces the entry, with only the files it worked on: when a selection narrowed it, the others
+ *   were not seen with this config, so they count as new next time.
  * - The output files are those after the run.
  * - A skip keeps the entry, without the files it says were removed. A group leaves no entry.
  *
@@ -55,35 +53,29 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
   const isOwnOutput = (file: string) =>
     hashOf(filesAtTurn.outputFileHashes, file) !== undefined ||
     hashOf(outputFileHashesAfterRun, file) !== undefined
+  /** A file's hash as it counts: after the run for its own output, else as seen at its turn. */
+  const hashKept = (hashes: FileHashes, file: string) =>
+    isOwnOutput(file) ? hashOf(outputFileHashesAfterRun, file) : hashOf(hashes, file)
   const kept = (hashes: FileHashes, files: readonly string[]) =>
     files.flatMap((file) => {
-      const hash = isOwnOutput(file) ? hashOf(outputFileHashesAfterRun, file) : hashOf(hashes, file)
+      const hash = hashKept(hashes, file)
       return hash === undefined ? [] : [[file, hash] as const]
     })
 
-  // The files that affect an input file that was not worked on: what that file reads
+  // What is kept of each input file it worked on: its hash, or the fingerprint of its closure
   const graph = input.task.granularity === 'related' ? input.importGraph : undefined
-  const workedOn = new Set(decision.files)
-  const notWorkedOn = Object.keys(filesAtTurn.inputFileHashes).filter((file) => !workedOn.has(file))
-  const owed = reachable(notWorkedOn, (file) => graph?.get(file) ?? [])
   const readHashes = { ...filesAtTurn.importedFileHashes, ...filesAtTurn.inputFileHashes }
-  const isDone = (file: string) => !owed.has(file)
-
-  let inputFileHashes: FileHashes
-  if (decision.scope === 'everything') {
-    inputFileHashes = Object.fromEntries(kept(readHashes, Object.keys(readHashes).filter(isDone)))
-  } else {
-    const done = [...new Set([...decision.changedFiles, ...decision.files])].filter(isDone)
-    // A related task's recorded file that it no longer reads (an import was dropped) leaves
-    const previous = previousEntry?.inputFileHashes ?? {}
-    const noLongerRead = graph
-      ? Object.keys(previous).filter((file) => hashOf(readHashes, file) === undefined)
-      : []
-    inputFileHashes = {
-      ...without(previous, [...decision.removedFiles, ...noLongerRead, ...done]),
-      ...Object.fromEntries(kept(readHashes, done)),
-    }
-  }
+  const workedOn = kept(filesAtTurn.inputFileHashes, decision.files).map(([file]) => file)
+  const keys = graph
+    ? Object.entries(closureFingerprints(workedOn, (file) => hashKept(readHashes, file), graph))
+    : kept(filesAtTurn.inputFileHashes, workedOn)
+  const inputFileHashes =
+    decision.scope === 'everything'
+      ? Object.fromEntries(keys)
+      : {
+          ...without(previousEntry?.inputFileHashes ?? {}, [...decision.removedFiles, ...decision.files]),
+          ...Object.fromEntries(keys),
+        }
   return {
     passedAtMs: input.passedAtMs,
     configFileHashes: sorted(

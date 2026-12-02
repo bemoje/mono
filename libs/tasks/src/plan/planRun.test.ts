@@ -1,9 +1,13 @@
+import type { ImportGraph } from '../files/ImportGraph'
 import type { Plan } from './Plan'
+import type { Task } from '../task/Task'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { beforeEach } from 'vitest'
+import { decideTask } from '../decide/decideTask'
 import { defineTask } from '../task/defineTask'
 import { describe } from 'vitest'
+import { entryAfterPass } from '../decide/entryAfterPass'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { hashTaskFiles } from '../files/hashTaskFiles'
@@ -15,6 +19,8 @@ import { writeTaskRecord } from '../record/writeTaskRecord'
 
 const run = () => {}
 const namesOf = (plan: Plan) => plan.tasks.map(({ task }) => task.name)
+/** The file system of the temp folder finds a path whatever its case (Windows, macOS). */
+const isCaseInsensitiveFs = fs.existsSync(os.tmpdir().toUpperCase()) && fs.existsSync(os.tmpdir().toLowerCase())
 const plannedOf = (plan: Plan, name: string) => {
   const planned = plan.tasks.find(({ task }) => task.name === name)
   assert.ok(planned, name)
@@ -24,6 +30,21 @@ const plannedOf = (plan: Plan, name: string) => {
 describe(planRun.name, () => {
   let root: string
   const write = (...files: string[]) => files.forEach((file) => fs.outputFileSync(upath.join(root, file), file))
+
+  /** Records a pass of the task on all its files as they are now, as a run would. */
+  const recordPass = async (task: Task, importGraph?: ImportGraph) => {
+    const files = await hashTaskFiles(task, { root, ...(importGraph ? { importGraph } : {}) })
+    const at = { task, files, selection: [], root, ...(importGraph ? { importGraph } : {}) }
+    const entry = entryAfterPass({
+      ...at,
+      decision: decideTask({ ...at, entry: undefined, isForced: true }),
+      previousEntry: undefined,
+      filesAtTurn: files,
+      outputFileHashesAfterRun: files.outputFileHashes,
+      passedAtMs: 1,
+    })
+    writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), { passed: { [task.name]: entry! } })
+  }
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'plan-run-')))
@@ -197,9 +218,10 @@ describe(planRun.name, () => {
         expect(namesOf(await planRun({ root, tasks: [test, generate] }))).toEqual(['test', 'generate'])
       })
 
-      it('should order nothing for globs that name no file on disk, or none of the other', async () => {
-        const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/**', 'src/**', '!src/a.ts'] })
-        const writer = defineTask({ name: 'writer', run, outputFiles: ['gen/**', 'src/a.ts'] })
+      it('should order nothing for globs that name no file in a folder that is there, or none of the other', async () => {
+        write('gen/other.md')
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/*.txt', 'src/**', '!src/a.ts'] })
+        const writer = defineTask({ name: 'writer', run, outputFiles: ['gen/*.txt', 'src/a.ts'] })
         expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['reader', 'writer'])
       })
 
@@ -362,35 +384,26 @@ describe(planRun.name, () => {
         ['src/b.ts', ['lib/y.ts']],
       ])
       const test = defineTask({ name: 'test', run, inputFiles: ['src/**'], granularity: 'related' })
-      const { importedFileHashes, ...files } = await hashTaskFiles(test, { root, importGraph })
-      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
-        passed: {
-          test: { ...files, inputFileHashes: { ...files.inputFileHashes, ...importedFileHashes }, passedAtMs: 1 },
-        },
-      })
-      fs.writeFileSync(upath.join(root, 'lib/x.ts'), 'changed')
-      expect(plannedOf(await planRun({ root, tasks: [test], importGraph }), 'test').decision).toMatchObject({
-        reason: '1 file affected by 1 changed file',
-        files: ['src/a.ts'],
-      })
+      await recordPass(test, importGraph)
+      const decisionOf = async (tasks: Task[]) =>
+        plannedOf(await planRun({ root, tasks, importGraph }), 'test').decision
+      expect(await decisionOf([test])).toMatchObject({ kind: 'skip' })
+      // src/a.ts imports dist/a.js, which is in a folder to empty
       const emptyDist = defineTask({ name: 'empty-dist', run, emptyBeforeRun: ['dist'] })
-      expect(
-        plannedOf(await planRun({ root, tasks: [test, emptyDist], importGraph }), 'test').decision.reason
-      ).toBe('dist/a.js is gone')
+      expect(await decisionOf([test, emptyDist])).toMatchObject({ files: ['src/a.ts'] })
+      fs.writeFileSync(upath.join(root, 'lib/y.ts'), 'changed')
+      expect(await decisionOf([test])).toMatchObject({
+        reason: '1 file changed or import a change',
+        files: ['src/b.ts'],
+      })
     })
 
-    it("should let a file that a 'related' task no longer imports, but that is there, leave its entry", async () => {
+    it("should run a 'related' task on an input file that no longer imports a file", async () => {
       write('lib/x.ts')
       const test = defineTask({ name: 'test', run, inputFiles: ['src/a.ts'], granularity: 'related' })
-      const importGraph = new Map([['src/a.ts', ['lib/x.ts']]])
-      const { importedFileHashes, ...files } = await hashTaskFiles(test, { root, importGraph })
-      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
-        passed: {
-          test: { ...files, inputFileHashes: { ...files.inputFileHashes, ...importedFileHashes }, passedAtMs: 1 },
-        },
-      })
+      await recordPass(test, new Map([['src/a.ts', ['lib/x.ts']]]))
       const decision = plannedOf(await planRun({ root, tasks: [test], importGraph: new Map() }), 'test').decision
-      expect(decision).toEqual({ kind: 'skip', reason: 'nothing it reads changed', removedFiles: [] })
+      expect(decision).toMatchObject({ kind: 'run', files: ['src/a.ts'] })
     })
 
     it('should hash with the cache it is given', async () => {
@@ -432,8 +445,97 @@ describe(planRun.name, () => {
         hasImportGraph: false,
         foldersToEmpty: [],
         refusals: [],
+        notes: [],
         tasks: [],
       })
+    })
+  })
+
+  describe('the selection', () => {
+    it('should refuse a selection glob that matches no file, naming it', async () => {
+      const lint = defineTask({ name: 'lint', run, inputFiles: ['src/**'], granularity: 'file' })
+      const plan = await planRun({ root, tasks: [lint], selection: ['src/a.ts', 'srx/**', '!dist'] })
+      expect(plan.refusals).toEqual(['the selection glob srx/** matches no file'])
+    })
+
+    it('should take a selection glob that matches a folder only', async () => {
+      const lint = defineTask({ name: 'lint', run, inputFiles: ['src/**'], granularity: 'file' })
+      expect((await planRun({ root, tasks: [lint], selection: ['s*'] })).refusals).toEqual([])
+    })
+  })
+
+  describe('notes', () => {
+    it('should note an input or config glob that matches no file, and not refuse the run', async () => {
+      const lint = defineTask({
+        name: 'lint',
+        run,
+        inputFiles: ['src/**/*.tx', 'src/**', '!src/b.ts'],
+        configFiles: ['.lintrc'],
+        outputFiles: ['out/**'],
+      })
+      const plan = await planRun({ root, tasks: [lint] })
+      expect(plan.refusals).toEqual([])
+      expect(plan.notes).toEqual([
+        { kind: 'matchesNoFile', task: 'lint', option: 'inputFiles', glob: 'src/**/*.tx' },
+        { kind: 'matchesNoFile', task: 'lint', option: 'configFiles', glob: '.lintrc' },
+      ])
+    })
+  })
+
+  describe('a writer of files that are not there yet', () => {
+    it("should put it before a reader whose globs could match under its output's folder, when that is not there", async () => {
+      const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/**'], granularity: 'file' })
+      const one = defineTask({ name: 'one', run, outputFiles: ['gen/one/**'] })
+      const two = defineTask({ name: 'two', run, outputFiles: ['gen/two.txt'] })
+      const other = defineTask({ name: 'other', run, outputFiles: ['out/**'] })
+      const plan = await planRun({ root, tasks: [reader, one, two, other] })
+      expect(namesOf(plan)).toEqual(['one', 'two', 'other', 'reader'])
+      expect(plannedOf(plan, 'reader').runsAfter).toEqual([
+        { before: 'one', after: 'reader', kind: 'writesWhatItReads', file: 'gen/one/**' },
+        { before: 'two', after: 'reader', kind: 'writesWhatItReads', file: 'gen/two.txt' },
+      ])
+    })
+
+    it('should do so when the folder is there and empty, and not when it has files', async () => {
+      fs.mkdirSync(upath.join(root, 'gen'))
+      const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/*.txt'], granularity: 'file' })
+      const writer = defineTask({ name: 'writer', run, outputFiles: ['gen/x.txt'] })
+      expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['writer', 'reader'])
+      write('gen/other.md')
+      expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['reader', 'writer'])
+    })
+
+    it('should order nothing for an output glob at the root, or one outside it', async () => {
+      const reader = defineTask({ name: 'reader', run, inputFiles: ['**/*.txt'] })
+      const writer = defineTask({ name: 'writer', run, outputFiles: ['**/*.txt', '../gen/**', '!x'] })
+      expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['reader', 'writer'])
+    })
+  })
+
+  describe('case and the form of paths', () => {
+    it.runIf(isCaseInsensitiveFs)(
+      'should put a writer before a reader whose globs differ from its output only in case',
+      async () => {
+        write('docs/a.md')
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['docs/**'], granularity: 'file' })
+        const writer = defineTask({ name: 'writer', run, outputFiles: ['Docs/**'] })
+        expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['writer', 'reader'])
+      }
+    )
+
+    it('should follow an import graph given in another form: backslashes, absolute paths, another case', async () => {
+      write('lib/x.ts')
+      const test = defineTask({ name: 'test', run, inputFiles: ['src/a.ts'], granularity: 'related' })
+      const absolute = upath.join(root, 'lib/x.ts').replaceAll('/', '\\')
+      const importGraph = new Map([
+        [
+          isCaseInsensitiveFs ? 'SRC\\A.ts' : 'src\\a.ts',
+          [isCaseInsensitiveFs ? absolute.toUpperCase() : absolute],
+        ],
+      ])
+      await recordPass(test, new Map([['src/a.ts', ['lib/x.ts']]]))
+      const decision = plannedOf(await planRun({ root, tasks: [test], importGraph }), 'test').decision
+      expect(decision).toMatchObject({ kind: 'skip' })
     })
   })
 })

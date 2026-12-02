@@ -6,6 +6,7 @@ import assert from 'node:assert'
 import { decideTask } from './decideTask'
 import { defineTask } from '../task/defineTask'
 import { describe } from 'vitest'
+import { entryAfterPass } from './entryAfterPass'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import upath from 'upath'
@@ -50,7 +51,6 @@ const decide = (options: {
   isForced?: boolean
   isTeardown?: boolean
   importGraph?: ImportGraph
-  isOnDisk?: (file: string) => boolean
 }) =>
   decideTask({
     task: taskOf(options.granularity),
@@ -61,7 +61,6 @@ const decide = (options: {
     isForced: options.isForced ?? false,
     isTeardown: options.isTeardown ?? false,
     ...(options.importGraph ? { importGraph: options.importGraph } : {}),
-    ...(options.isOnDisk ? { isOnDisk: options.isOnDisk } : {}),
   })
 
 describe(decideTask.name, () => {
@@ -256,22 +255,19 @@ describe(decideTask.name, () => {
         expect(decide({ now: one }).reason).toBe('src/c is gone')
       })
 
-      it('should count only the changes within the selection, and still run on all files', () => {
+      it('should count every change, also outside the selection: it cannot be narrowed', () => {
         const now = filesOf({ 'src/a': 'A', 'src/b': 'b', 'src/c': 'C' }, { config: 'c' }, PASSED.outputFileHashes)
         expect(decide({ now, selection: ['src/b'] })).toEqual({
-          kind: 'skip',
-          reason: 'nothing it reads changed',
-          removedFiles: [],
-        })
-        expect(decide({ now, selection: ['src/c'] })).toEqual({
           kind: 'run',
-          reason: 'src/c changed',
+          reason: 'src/a and 1 more changed',
           scope: 'everything',
           files: ['src/a', 'src/b', 'src/c'],
           isEverything: true,
-          changedFiles: ['src/c'],
+          changedFiles: ['src/a', 'src/c'],
           removedFiles: [],
         })
+        const gone = filesOf({ 'src/b': 'b', 'src/c': 'c' }, { config: 'c' }, PASSED.outputFileHashes)
+        expect(decide({ now: gone, selection: ['src/b'] })).toMatchObject({ reason: 'src/a is gone' })
       })
     })
 
@@ -352,7 +348,7 @@ describe(decideTask.name, () => {
 
     describe("'related' with an import graph", () => {
       // src/a imports lib/x; src/b imports lib/y, which imports lib/w, which imports lib/y; src/c imports nothing
-      const importGraph: ImportGraph = new Map([
+      const GRAPH: ImportGraph = new Map([
         ['src/a', ['lib/x']],
         ['src/b', ['lib/y']],
         ['lib/y', ['lib/w']],
@@ -360,19 +356,37 @@ describe(decideTask.name, () => {
       ])
       const INPUT = { 'src/a': 'a', 'src/b': 'b', 'src/c': 'c' }
       const IMPORTED = { 'lib/x': 'x', 'lib/y': 'y', 'lib/w': 'w' }
-      const READ = filesOf(INPUT, { config: 'c' }, {}, IMPORTED)
+      const task = taskOf('related')
+      /** The entry after a pass on everything, with the files and the graph as given. */
+      const passed = (files: TaskFilesNow, importGraph: ImportGraph = GRAPH) => {
+        const at = { task, files, selection: [], root, isForced: true, importGraph }
+        return entryAfterPass({
+          task,
+          decision: decideTask({ ...at, entry: undefined }),
+          previousEntry: undefined,
+          filesAtTurn: files,
+          outputFileHashesAfterRun: {},
+          passedAtMs: 1,
+          importGraph,
+        })
+      }
+      const ENTRY = passed(filesOf(INPUT, { config: 'c' }, {}, IMPORTED))
       const decideRelated = (
         input: Record<string, string>,
         imported: Record<string, string>,
-        selection: string[] = []
+        options: { selection?: string[]; importGraph?: ImportGraph } = {}
       ) =>
         decide({
           granularity: 'related',
-          entry: entryOf(READ),
+          entry: ENTRY,
           now: filesOf({ ...INPUT, ...input }, { config: 'c' }, {}, imported),
-          selection,
-          importGraph,
+          selection: options.selection ?? [],
+          importGraph: options.importGraph ?? GRAPH,
         })
+
+      it('should keep, for each input file, one fingerprint of all it reaches', () => {
+        expect(Object.keys(ENTRY!.inputFileHashes)).toEqual(['src/a', 'src/b', 'src/c'])
+      })
 
       it('should skip when nothing it reads changed', () => {
         expect(decideRelated({}, IMPORTED)).toEqual({
@@ -382,94 +396,63 @@ describe(decideTask.name, () => {
         })
       })
 
-      it('should run on the input files that a changed imported file affects', () => {
+      it('should run on the input files that reach a changed file', () => {
         expect(decideRelated({}, { ...IMPORTED, 'lib/x': 'X' })).toEqual({
           kind: 'run',
-          reason: '1 file affected by 1 changed file',
+          reason: '1 file changed or import a change',
           scope: 'changed',
           files: ['src/a'],
           isEverything: false,
-          changedFiles: ['lib/x'],
+          changedFiles: ['src/a'],
           removedFiles: [],
         })
       })
 
       it('should follow imports through others and around cycles', () => {
         expect(decideRelated({ 'src/c': 'C' }, { ...IMPORTED, 'lib/w': 'W' })).toMatchObject({
-          reason: '2 files affected by 2 changed files',
+          reason: '2 files changed or import a change',
           files: ['src/b', 'src/c'],
-          changedFiles: ['lib/w', 'src/c'],
         })
       })
 
-      it('should count a file it newly reads as changed', () => {
-        const { 'lib/w': _new, ...before } = IMPORTED
+      it('should run an input file that imports another file now, or no longer imports one', () => {
+        const more = new Map([...GRAPH, ['src/c', ['lib/x']]])
+        expect(decideRelated({}, IMPORTED, { importGraph: more })).toMatchObject({ files: ['src/c'] })
+        const less = new Map([...GRAPH, ['src/a', []]])
+        expect(decideRelated({}, IMPORTED, { importGraph: less })).toMatchObject({ files: ['src/a'] })
+      })
+
+      it('should run only the input files that reached a file that is gone, not everything', () => {
+        const { 'lib/x': _gone, ...rest } = IMPORTED
+        expect(decideRelated({}, rest)).toMatchObject({ kind: 'run', scope: 'changed', files: ['src/a'] })
+      })
+
+      it('should have nothing to run when input files were only removed', () => {
         expect(
           decide({
             granularity: 'related',
-            entry: entryOf(filesOf(INPUT, { config: 'c' }, {}, before)),
-            now: READ,
-            importGraph,
+            entry: ENTRY,
+            now: filesOf({ 'src/a': 'a', 'src/b': 'b' }, { config: 'c' }, {}, IMPORTED),
+            importGraph: GRAPH,
           })
-        ).toMatchObject({ changedFiles: ['lib/w'], files: ['src/b'] })
+        ).toEqual({ kind: 'skip', reason: 'nothing to run: 1 file removed', removedFiles: ['src/c'] })
       })
 
-      it('should skip changes that affect none of its input files', () => {
-        // Only when the graph and the files disagree: what it reads is what its input files import
-        expect(decideRelated({}, { ...IMPORTED, 'lib/v': 'v' })).toEqual({
-          kind: 'skip',
-          reason: 'the changed files affect none of its input files',
-          removedFiles: [],
-        })
-      })
-
-      it('should say isEverything when every input file is affected', () => {
+      it('should say isEverything when every input file is to be worked on', () => {
         expect(decideRelated({ 'src/a': 'A', 'src/b': 'B', 'src/c': 'C' }, IMPORTED)).toMatchObject({
           isEverything: true,
         })
       })
 
-      it('should work on the affected files within the selection, from changes outside it', () => {
-        expect(decideRelated({}, { ...IMPORTED, 'lib/w': 'W' }, ['src/b'])).toMatchObject({
+      it('should work on the input files within the selection, from changes outside it', () => {
+        expect(decideRelated({}, { ...IMPORTED, 'lib/w': 'W' }, { selection: ['src/b'] })).toMatchObject({
           kind: 'run',
           files: ['src/b'],
-          changedFiles: ['lib/w'],
         })
-        expect(decideRelated({}, { ...IMPORTED, 'lib/w': 'W' }, ['src/a'])).toEqual({
+        expect(decideRelated({}, { ...IMPORTED, 'lib/w': 'W' }, { selection: ['src/a'] })).toEqual({
           kind: 'skip',
-          reason: 'none of the affected files is in the selection',
+          reason: 'nothing it reads changed',
           removedFiles: [],
-        })
-      })
-
-      it('should let a file that is no longer imported but still there just leave: the importer changed', () => {
-        const { 'lib/x': _dropped, ...rest } = IMPORTED
-        const now = filesOf({ ...INPUT, 'src/a': 'A' }, { config: 'c' }, {}, rest)
-        const isOnDisk = (file: string) => file === 'lib/x'
-        expect(decide({ granularity: 'related', entry: entryOf(READ), now, importGraph, isOnDisk })).toMatchObject(
-          { kind: 'run', scope: 'changed', files: ['src/a'], changedFiles: ['src/a'], removedFiles: [] }
-        )
-        expect(
-          decide({
-            granularity: 'related',
-            entry: entryOf(READ),
-            now: filesOf(INPUT, {}, {}, rest),
-            importGraph,
-            isOnDisk,
-          })
-        ).toMatchObject({ kind: 'run', reason: 'config file config is gone', removedFiles: [] })
-      })
-
-      it('should run everything when a file it read is gone from disk', () => {
-        const { 'lib/x': _gone, ...rest } = IMPORTED
-        expect(decideRelated({}, rest, ['src/b', 'src/c'])).toEqual({
-          kind: 'run',
-          reason: 'lib/x is gone',
-          scope: 'everything',
-          files: ['src/b', 'src/c'],
-          isEverything: false,
-          changedFiles: [],
-          removedFiles: ['lib/x'],
         })
       })
     })

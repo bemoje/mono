@@ -28,46 +28,63 @@ A small task runner. Each task says which files it reads and writes. The runner 
 | `timeoutMs`      | Past it the task has failed. Also the most a stopping run waits for it.                                                                                 | none      |
 | `emptyBeforeRun` | Folders, inside the root, removed before the run is planned when the task is named for the run.                                                         | none      |
 
-Globs are always from the root of the run. A path outside the root is absolute. The run has an `ignore` list of its own, by default `node_modules` and `.git`.
+Globs are always from the root of the run. A path outside the root is absolute. A glob without wildcards that names a folder means everything in it (`src` is `src/**`). Where the file system finds a path whatever its case (Windows, macOS), so do the globs, the selection and the import graph, and each file is kept once, in the case it has on disk. The run has an `ignore` list of its own, by default `node_modules` and `.git`; the record file is never among a task's files. A glob of `inputFiles` or `configFiles` that matches no file is noted in the plan: it may be a file that a task of the run is about to write, or a typo.
 
 `run` is given a context:
 
 - `files`: the files to work on, from the root, with forward slashes. A removed file is never among them.
 - `isEverything`: `files` is every input file of the task, so a tool may be run with no list of files (a list of 1500 files makes a command line that is too long).
-- `changedFiles`: what it reads that is new or changed since its last pass. `removedFiles`: its input files of the last pass that are gone.
+- `changedFiles`: its input files that are new or changed since its last pass (for a `'related'` task: of which the file or something it imports changed). `removedFiles`: its input files of the last pass that are gone.
 - `selection`, `root`, `stopSignal` (aborted when the run stops or the task takes longer than its `timeoutMs`).
 - `log`: `log.log(message)`, `log.error(message)` and `log.line(line, stream)`, each line printed with `[<task name>]:` in front.
 
 ## The record
 
-The record is one JSON file, `.cache/tasks/record.json` under the root by default. For each task that passed, it keeps the SHA-256 of every file the task read, of its config files and of its output files. It is written whole after every pass (to a file beside it, then renamed), so a run that dies keeps what passed. A failure leaves a task's entry as it was. A group and a teardown leave no entry.
+The record is one JSON file, `.cache/tasks/record.json` under the root by default:
+
+```json
+{
+  "version": 2,
+  "passed": {
+    "eslint-check": {
+      "passedAtMs": 1795788495979,
+      "configFileHashes": { "eslint.config.mjs": "45e9..." },
+      "inputFileHashes": { "libs/string/src/strRepeat.ts": "a3b1..." },
+      "outputFileHashes": {}
+    }
+  }
+}
+```
+
+For each task that passed, it keeps the SHA-256 of each input file it worked on, of its config files and of its output files. For a `'related'` task run with an import graph, it keeps for each input file the fingerprint of its closure instead: the SHA-256 of the file and of every file it reaches through imports, each with its path. It is written whole after every pass (to a file beside it, then renamed), so a run that dies keeps what passed. A failure, or a task that returns after it was asked to stop, leaves its entry as it was. A group and a teardown leave no entry. A file of another version counts as empty.
 
 ## Changed files
 
 At its turn, never earlier (a task before it may have written its files), a task is decided against its record entry. It runs everything when it declares no input files, when the run is forced, when it has no entry, when a config file changed, or when an output file it wrote (that is not also an input) changed or is gone. Otherwise:
 
 - `'file'`: the result for a file depends on that file alone. It works on the changed files only. When files were only removed, there is nothing to run, and the entry just loses them.
-- `'related'`: the result for a file depends on what it imports. The run is given an import graph (a map from a file to the files it imports), and a task reads its input files and every file they import, directly or through others. It works on its input files that a change affects: the changed files, and every file that imports one of them. A file it read that is gone from disk means everything. Without a graph it is run as `'whole'`.
+- `'related'`: the result for a file depends on what it imports. The run is given an import graph (a map from a file to the files it imports, in any form: it is made from the root, with forward slashes and the case on disk), and each input file is compared by the fingerprint of its closure: the file and every file it reaches through imports. It works on the input files whose closure changed: the file changed, a file it reaches changed, came or went, or it imports something else now. Without a graph it is run as `'whole'`.
 - `'whole'`: any change means all of it.
 
-Nothing changed: the task is skipped.
+Nothing changed: the task is skipped. A task is only ever skipped for files in a state that a passed run handled: with this config, these files and, for `'related'`, exactly what they reach.
 
 ## The selection
 
-A run can be narrowed to globs from the root (`libs/string/**`). A file is selected when a glob matches it or a folder above it. A `'file'` or `'related'` task works on its input files within the selection. A `'whole'` task cannot be narrowed: it runs on everything, and the plan says so. A narrowed run keeps the record per file, so a full run later still does the work that the narrowed run left out.
+A run can be narrowed to globs from the root (`libs/string/**`). A file is selected when a glob matches it or a folder above it. A glob of the selection that matches no file refuses the run. A `'file'` or `'related'` task works on its input files within the selection. A `'whole'` task cannot be narrowed: it counts every change, also outside the selection, and runs on everything, and the plan says so. A narrowed run keeps the record per file, so a full run later still does the work that the narrowed run left out.
 
 ## Order
 
 - A task starts after what it depends on has passed.
-- A task that writes a file another reads goes first. This is found when the run is planned, from the files on disk.
-- Where `dependsOn` or `teardown` already orders two tasks, in either direction, nothing is added. A reader declared before a writer sees the change at its next run. This is how fixers are chained: `eslint-fix`, then `prettier-fix`, which depends on it.
+- A task that writes a file another reads goes first. This is found when the run is planned, from the files on disk. Where the folder that an output glob writes in is not there yet, or is empty, the writer also goes first when a glob of the reader could match a file in it.
+- Where `dependsOn` or `teardown` already orders two tasks, in either direction, nothing is added. A reader declared before a writer sees the change at its next run, and the report notes it. This is how fixers are chained: `eslint-fix`, then `prettier-fix`, which depends on it.
 - A run is refused when two tasks have one name, when there is a cycle (its links are named), or when two tasks each write what the other reads and nothing declares their order.
-- When a task passed and wrote a file that a task which has passed, was skipped or is running reads, and nothing declared puts that reader first, the reader runs again on what changed. A task that would run again a second time ends the run.
+- When a task passed and wrote a file that a task which has passed, was skipped or is running reads, and nothing declared puts that reader first, the reader runs again on what changed. A task that would run again a second time ends the run, and so does one that would run again after a teardown of what it needs has started: declare the order with `dependsOn`.
+- What a task's run may have written, also without declaring it, is hashed again before the next task's turn.
 - Tasks with no order between them run together, `concurrency` at a time (4 by default).
 
 ## Failure and stopping
 
-A task that fails stops the run: nothing new starts but teardowns, and what waited is not run. The same happens when the run's `stopSignal` is aborted (Ctrl+C). The `stopSignal` of every running task is aborted then. A task that `isSafeToKill` is let go after a short grace period; any other is waited for, at most its `timeoutMs`. The report names every task whose `run` was let go before it ended, so the caller can end the process.
+A task that fails stops the run: nothing new starts but teardowns, and what waited is not run. The same happens when the run's `stopSignal` is aborted (Ctrl+C). The `stopSignal` of every running task is aborted then. A task that returns after its `stopSignal` was aborted has not done all its work: it is reported as stopped, and its entry stays as it was. A task whose turn comes while the run stops does not start its `run`. A task that `isSafeToKill` is let go after a short grace period; any other is waited for, at most its `timeoutMs`. The report names every task whose `run`, or whose decision, was let go before it ended, so the caller can end the process.
 
 ## Teardown
 

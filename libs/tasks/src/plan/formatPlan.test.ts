@@ -16,6 +16,7 @@ const plan = (tasks: PlannedTask[], more: Partial<Plan> = {}): Plan => ({
   hasImportGraph: true,
   foldersToEmpty: [],
   refusals: [],
+  notes: [],
   tasks,
   ...more,
 })
@@ -143,6 +144,17 @@ describe(formatPlan.name, () => {
       'plan: 0 to run, 1 skipped',
       '  empties first: .cache, .dist/coverage',
       '  a   skipped: x',
+    ])
+  })
+
+  it('should give the notes of the plan after its tasks', () => {
+    const notes = [
+      { kind: 'matchesNoFile' as const, task: 'a', option: 'inputFiles' as const, glob: 'src/**/*.tx' },
+    ]
+    expect(formatPlan(plan([planned('a', skip('x'))], { notes }))).toEqual([
+      'plan: 0 to run, 1 skipped',
+      '  a   skipped: x',
+      '  note: the inputFiles glob src/**/*.tx of a matches no file',
     ])
   })
 

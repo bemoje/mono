@@ -32,6 +32,17 @@ export type PlannedTask = {
   readonly decision: TaskDecision
 }
 
+/**
+ * Something a plan tells beside its tasks. `'matchesNoFile'`: a glob of the `inputFiles` or `configFiles` of `task`
+ * matches no file. Not a refusal: a task of the run may be about to write it, but it may be a typo.
+ */
+export type PlanNote = {
+  readonly kind: 'matchesNoFile'
+  readonly task: string
+  readonly option: 'inputFiles' | 'configFiles'
+  readonly glob: string
+}
+
 /** A run, worked out before it starts: the tasks in their order, or why it is refused. */
 export type Plan = {
   /** The root of the run, absolute, with forward slashes. */
@@ -45,6 +56,8 @@ export type Plan = {
   readonly foldersToEmpty: readonly string[]
   /** Why the run cannot start. When there is one, `tasks` is empty. */
   readonly refusals: readonly string[]
+  /** What the plan tells beside its tasks. */
+  readonly notes: readonly PlanNote[]
   /** Every task of the run, in an order it may run in: none before what it comes after. */
   readonly tasks: readonly PlannedTask[]
 }

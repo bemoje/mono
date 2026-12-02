@@ -3,12 +3,9 @@ import type { Task } from '../task/Task'
 import type { TaskDecision } from './TaskDecision'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import type { TaskRecordEntry } from '../record/TaskRecord'
-import fs from 'fs-extra'
+import closureFingerprints from '../internal/closureFingerprints'
 import hashOf from '../internal/hashOf'
-import importersOf from '../internal/importersOf'
 import { isSelected } from '../files/isSelected'
-import reachable from '../internal/reachable'
-import upath from 'upath'
 
 /** What {@link decideTask} takes. */
 export type DecideTaskInput = {
@@ -26,11 +23,6 @@ export type DecideTaskInput = {
   readonly isTeardown?: boolean
   /** What the files of the repo import. Without it, a `'related'` task is decided as a `'whole'` one. */
   readonly importGraph?: ImportGraph
-  /**
-   * Whether a file is there. Asked of a recorded file that a `'related'` task no longer reads: one that is there just
-   * leaves the entry, one that is gone means everything. Default: it is looked for on disk.
-   */
-  readonly isOnDisk?: (file: string) => boolean
 }
 
 /**
@@ -41,19 +33,16 @@ export type DecideTaskInput = {
  * 3. The run is forced, or 4. it has no record entry: everything.
  * 5. A config file is changed, new or gone against the entry: everything.
  * 6. A recorded output file that is not also an input is changed or gone: everything.
- * 7. Otherwise, of the input files within the selection, the changed (new, or another hash) and the removed (in the
- *    entry, gone): none, it is skipped. `'whole'`: everything. `'file'`: the changed files only; with only removed
- *    files it has nothing to run.
+ * 7. Otherwise the changed input files (new, or another hash than recorded) and the removed ones (recorded, gone): none,
+ *    it is skipped. `'whole'`: everything. `'file'`: the changed files only; with only removed files it has nothing to
+ *    run. A `'file'` task counts the files within the selection; a `'whole'` task cannot be narrowed, and counts all.
  *
- * A `'related'` task given an import graph reads its input files and every file they import, directly or through
- * others. Its changed and removed files are looked for in all it reads, and it works on the input files within the
- * selection that a changed file affects: the changed files and every file that imports one, directly or through
- * others. A recorded file that is gone from disk means everything; one that is there but no longer read just leaves
- * the entry (the file that dropped the import changed, and the work is found from there). Without a graph it is
- * decided as `'whole'`.
+ * A `'related'` task given an import graph is decided as a `'file'` task, by the fingerprint of each input file's closure
+ * instead of its hash: the file and every file it reaches through the graph, each with its hash. An input file whose
+ * closure changed, came or went is to be worked on. Without a graph it is decided as `'whole'`.
  *
  * Everything is the input files within the selection for a task that can be narrowed (skipped when there are none),
- * and all of them for a `'whole'` task, which cannot be.
+ * and all of them for a `'whole'` task.
  */
 export function decideTask(input: DecideTaskInput): TaskDecision {
   const { task, entry, files, selection, root, importGraph } = input
@@ -62,35 +51,23 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
   }
   const inputs = Object.keys(files.inputFileHashes).sort()
   const readNow = { ...files.importedFileHashes, ...files.inputFileHashes }
-  const reads = Object.keys(readNow).sort()
-  const selected = (file: string) => isSelected(file, selection, root)
   const isRelated = task.granularity === 'related' && importGraph !== undefined
   const isWhole = task.granularity === 'whole' || (task.granularity === 'related' && !isRelated)
-  // Where changes and removals are looked for: in all it reads for a related task, else within the selection
-  const isCounted = isRelated ? () => true : selected
-  const changedOf = (isIn: (file: string) => boolean) =>
-    reads.filter((file) => isIn(file) && hashOf(readNow, file) !== hashOf(entry?.inputFileHashes ?? {}, file))
-  // A recorded file that a related task no longer reads, but that is still there, just leaves its entry
-  const isOnDisk = input.isOnDisk ?? ((file: string) => fs.existsSync(upath.resolve(root, file)))
-  const isGone = (file: string) => hashOf(readNow, file) === undefined && !(isRelated && isOnDisk(file))
-  const removedOf = (isIn: (file: string) => boolean) =>
-    Object.keys(entry?.inputFileHashes ?? {})
-      .filter((file) => isIn(file) && isGone(file))
-      .sort()
+  // A whole task cannot be narrowed: it counts every change
+  const isCounted = isWhole ? () => true : (file: string) => isSelected(file, selection, root)
+  const { changed, removed } = changesOf(input, inputs, readNow, isRelated, isCounted)
 
   if (input.isTeardown) {
-    return run('a teardown: never skipped', 'everything', inputs, true, changedOf(isCounted), [])
+    return run('a teardown: never skipped', 'everything', inputs, true, changed, [])
   }
   if (task.inputFiles === undefined) {
     return run('it declares no input files', 'everything', [], true, [], [])
   }
   const everything = (reason: string): TaskDecision => {
-    const work = isWhole ? inputs : inputs.filter(selected)
-    if (work.length === 0 && selection.length > 0) {
-      return { kind: 'skip', reason: 'none of its input files is in the selection', removedFiles: [] }
-    }
-    const removed = removedOf(isWhole || isRelated ? () => true : selected)
-    return run(reason, 'everything', work, work.length === inputs.length, changedOf(isCounted), removed)
+    const work = inputs.filter(isCounted)
+    return work.length === 0 && selection.length > 0
+      ? { kind: 'skip', reason: 'none of its input files is in the selection', removedFiles: [] }
+      : run(reason, 'everything', work, work.length === inputs.length, changed, removed)
   }
 
   if (input.isForced) {
@@ -103,26 +80,46 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
   if (configOrOutputChange !== undefined) {
     return everything(configOrOutputChange)
   }
-
-  const changed = changedOf(isCounted)
-  const removed = removedOf(isCounted)
   if (changed.length === 0 && removed.length === 0) {
     return { kind: 'skip', reason: 'nothing it reads changed', removedFiles: [] }
   }
-  const areGone = () => `${andMore(removed)} ${removed.length > 1 ? 'are' : 'is'} gone`
   if (isWhole) {
-    return everything(changed.length > 0 ? `${andMore(changed)} changed` : areGone())
-  }
-  if (isRelated) {
-    return removed.length > 0
-      ? everything(areGone())
-      : affectedRun(changed, inputs, importGraph!, selected, selection.length > 0)
+    return everything(
+      changed.length > 0
+        ? `${andMore(changed)} changed`
+        : `${andMore(removed)} ${removed.length > 1 ? 'are' : 'is'} gone`
+    )
   }
   if (changed.length === 0) {
     return { kind: 'skip', reason: `nothing to run: ${count(removed)} removed`, removedFiles: removed }
   }
-  const reason = `${count(changed)} changed${removed.length > 0 ? `, ${removed.length} removed` : ''}`
+  const reason = `${count(changed)} ${isRelated ? 'changed or import a change' : 'changed'}${
+    removed.length > 0 ? `, ${removed.length} removed` : ''
+  }`
   return run(reason, 'changed', changed, changed.length === inputs.length, changed, removed)
+}
+
+/**
+ * The input files that are new or changed against the record, and the recorded ones that are gone, of those that count.
+ * What is compared, per input file, is its hash, or for a related task the fingerprint of its closure.
+ */
+function changesOf(
+  { entry, files, importGraph }: DecideTaskInput,
+  inputs: readonly string[],
+  readNow: Record<string, string>,
+  isRelated: boolean,
+  isCounted: (file: string) => boolean
+): { changed: string[]; removed: string[] } {
+  const now = isRelated
+    ? closureFingerprints(inputs, (file) => hashOf(readNow, file), importGraph!)
+    : files.inputFileHashes
+  const recorded = entry?.inputFileHashes ?? {}
+  return {
+    changed: inputs.filter((file) => isCounted(file) && hashOf(now, file) !== hashOf(recorded, file)),
+    removed: Object.keys(recorded)
+      .filter((file) => isCounted(file) && hashOf(now, file) === undefined)
+      .sort(),
+  }
 }
 
 /** Rules 5 and 6: why a config file or a recorded output file means everything; undefined when none does. */
@@ -152,26 +149,6 @@ function configOrOutputChangeOf(
   return undefined
 }
 
-/** A `'related'` task with an import graph: it works on the input files within the selection that a change affects. */
-function affectedRun(
-  changed: readonly string[],
-  inputs: readonly string[],
-  importGraph: ImportGraph,
-  selected: (file: string) => boolean,
-  hasSelection: boolean
-): TaskDecision {
-  const affected = reachable(changed, importersOf(importGraph))
-  const work = inputs.filter((file) => affected.has(file) && selected(file))
-  if (work.length === 0) {
-    const reason = hasSelection
-      ? 'none of the affected files is in the selection'
-      : 'the changed files affect none of its input files'
-    return { kind: 'skip', reason, removedFiles: [] }
-  }
-  const reason = `${count(work)} affected by ${count(changed, 'changed ')}`
-  return run(reason, 'changed', work, work.length === inputs.length, changed, [])
-}
-
 function run(
   reason: string,
   scope: 'everything' | 'changed',
@@ -183,9 +160,9 @@ function run(
   return { kind: 'run', reason, scope, files, isEverything, changedFiles, removedFiles }
 }
 
-/** `3 files`, `1 file`, `3 changed files`. */
-function count(files: readonly string[], adjective = ''): string {
-  return `${files.length} ${adjective}file${files.length === 1 ? '' : 's'}`
+/** `3 files`, `1 file`. */
+function count(files: readonly string[]): string {
+  return `${files.length} file${files.length === 1 ? '' : 's'}`
 }
 
 /** The first file, and how many more: `src/a.ts and 2 more`. */

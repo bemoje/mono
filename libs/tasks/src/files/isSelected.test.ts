@@ -1,7 +1,9 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
 import { isSelected } from './isSelected'
 import { it } from 'vitest'
+import os from 'node:os'
 import upath from 'upath'
 
 describe(isSelected.name, () => {
@@ -52,5 +54,13 @@ describe(isSelected.name, () => {
 
   it('should match a file inside the root against an absolute glob', () => {
     expect(isSelected('libs/a/x.ts', [upath.join(root, 'libs/a')], root)).toBe(true)
+  })
+
+  it('should match with case only where the file system of the root does', () => {
+    // The root above is not there: its file system cannot be asked, and case counts
+    expect(isSelected('libs/a/x.ts', ['Libs/A'], root)).toBe(false)
+    const tmp = upath.normalize(os.tmpdir())
+    const isCaseInsensitiveFs = fs.existsSync(tmp.toUpperCase()) && fs.existsSync(tmp.toLowerCase())
+    expect(isSelected('libs/a/x.ts', ['Libs/A'], tmp)).toBe(isCaseInsensitiveFs)
   })
 })

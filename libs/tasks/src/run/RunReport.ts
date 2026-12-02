@@ -20,6 +20,17 @@ export type TaskRunReport = {
   readonly rerunCount: number
 }
 
+/**
+ * Something a run tells beside what became of its tasks. `'readBeforeWritten'`: `writer` wrote `file`, which `reader`
+ * had read before it in this run, as what is declared orders them; `reader` sees the change at its next run.
+ */
+export type RunNote = {
+  readonly kind: 'readBeforeWritten'
+  readonly reader: string
+  readonly writer: string
+  readonly file: string
+}
+
 /** The end of a run: its plan, what became of each task, and whether it passed. */
 export type RunReport = {
   /** The plan it ran. When the plan was refused, its `refusals` say why, and no task ran. */
@@ -33,8 +44,10 @@ export type RunReport = {
   /** Why the run was stopped from outside, when it was. */
   readonly stopReason?: string
   /**
-   * The tasks whose `run` had not ended when the run did: those let go after their grace period or their `timeoutMs`.
-   * The caller may have to end the process.
+   * The tasks whose `run`, or whose decision (hashing its files, waiting for the import graph), had not ended when the
+   * run did: those let go after their grace period or their `timeoutMs`. The caller may have to end the process.
    */
   readonly leftRunning: readonly string[]
+  /** What the run tells beside what became of its tasks, in the order it happened. */
+  readonly notes: readonly RunNote[]
 }

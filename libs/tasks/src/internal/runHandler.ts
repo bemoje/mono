@@ -7,6 +7,9 @@ import formatDuration from './formatDuration'
  * past its `timeoutMs`. Resolves when it passed; rejects with what it threw, at once when the queue ends it (`it was
  * ended`), and past its `timeoutMs` (`took longer than ...`). In the last two, its `run` may go on: `track` is given
  * it, to know when it has ended.
+ *
+ * A run that returns after its stop signal was aborted has not done all its work: that rejects too. When the queue
+ * asked it to stop before it began, its `run` is not started.
  */
 export default async function runHandler(options: {
   readonly run: (context: TaskContext) => void | Promise<void>
@@ -16,6 +19,9 @@ export default async function runHandler(options: {
   readonly track: (handler: Promise<unknown>) => void
 }): Promise<void> {
   const { control, timeoutMs } = options
+  if (control.stopSignal.aborted || control.killSignal.aborted) {
+    throw new Error('the run stopped before it started')
+  }
   const controller = new AbortController()
   const abort = () => controller.abort()
   const cleanups: (() => void)[] = []
@@ -46,5 +52,8 @@ export default async function runHandler(options: {
     await Promise.race(ends)
   } finally {
     cleanups.forEach((cleanup) => cleanup())
+  }
+  if (controller.signal.aborted) {
+    throw new Error('it returned after it was asked to stop')
   }
 }

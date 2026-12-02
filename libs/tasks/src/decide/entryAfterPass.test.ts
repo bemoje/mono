@@ -3,6 +3,7 @@ import type { Granularity } from '../task/Task'
 import type { TaskDecision } from './TaskDecision'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import assert from 'node:assert'
+import closureFingerprints from '../internal/closureFingerprints'
 import { defineTask } from '../task/defineTask'
 import { describe } from 'vitest'
 import { entryAfterPass } from './entryAfterPass'
@@ -206,83 +207,56 @@ describe(entryAfterPass.name, () => {
       ['a', ['x']],
       ['b', ['x']],
     ])
-    const BEFORE = { ...filesOf({ a: '1', b: '1', c: '1' }, {}, {}, { x: '1' }), passedAtMs: 1 }
-    const BEFORE_ENTRY = { ...BEFORE, inputFileHashes: { a: '1', b: '1', c: '1', x: '1' } }
-    const related = (
-      decision: TaskDecision,
-      imported: Record<string, string>,
-      input = { a: '1', b: '1', c: '1' }
-    ) =>
+    /** The fingerprint of a file's closure in the graph, with the hashes given. */
+    const fingerprintOf = (file: string, hashes: Record<string, string>, graph = importGraph) =>
+      closureFingerprints([file], (one) => hashes[one], graph)[file]
+    const PREVIOUS_RELATED = {
+      ...PREVIOUS,
+      inputFileHashes: { a: 'old a', b: 'old b', c: 'old c' },
+    }
+    const related = (decision: TaskDecision, input: Record<string, string>, imported: Record<string, string>) =>
       after({
         granularity: 'related',
         importGraph,
         decision,
-        previousEntry: BEFORE_ENTRY,
+        previousEntry: PREVIOUS_RELATED,
         filesAtTurn: filesOf(input, {}, {}, imported),
         outputFileHashesAfterRun: {},
       })?.inputFileHashes
 
-    it('should give a changed file its new hash when every input file it affects was worked on', () => {
-      expect(related(run('changed', ['a', 'b'], [], false, ['x']), { x: '2' })).toEqual({
-        a: '1',
-        b: '1',
-        c: '1',
-        x: '2',
+    it('should keep for each input file it worked on the fingerprint of its closure, and leave the rest as it was', () => {
+      const hashes = { a: '1', b: '1', c: '1', x: '2' }
+      expect(related(run('changed', ['a']), { a: '1', b: '1', c: '1' }, { x: '2' })).toEqual({
+        a: fingerprintOf('a', hashes),
+        b: 'old b',
+        c: 'old c',
       })
     })
 
-    it('should keep the old hash of a changed file when the selection left out an input file it affects', () => {
-      expect(related(run('changed', ['a'], [], false, ['x']), { x: '2' })).toEqual({
-        a: '1',
-        b: '1',
-        c: '1',
-        x: '1',
+    it('should keep only the input files it worked on after everything narrowed', () => {
+      const hashes = { a: '2', b: '2', c: '2', x: '2' }
+      expect(related(run('everything', ['a', 'c'], [], false), { a: '2', b: '2', c: '2' }, { x: '2' })).toEqual({
+        a: fingerprintOf('a', hashes),
+        c: fingerprintOf('c', hashes),
       })
     })
 
-    it('should leave a new file unrecorded when the selection left out an input file it affects', () => {
-      const graph = new Map([...importGraph, ['a', ['x', 'y']], ['b', ['y']]])
-      expect(
-        after({
-          granularity: 'related',
-          importGraph: graph,
-          decision: run('changed', ['a'], [], false, ['y']),
-          previousEntry: BEFORE_ENTRY,
-          filesAtTurn: filesOf({ a: '1', b: '1', c: '1' }, {}, {}, { x: '1', y: '1' }),
-          outputFileHashesAfterRun: {},
-        })?.inputFileHashes
-      ).toEqual({ a: '1', b: '1', c: '1', x: '1' })
-    })
-
-    it('should keep, after everything narrowed, only the files whose every affected input file was worked on', () => {
-      expect(
-        related(run('everything', ['a', 'c'], [], false, []), { x: '2' }, { a: '2', b: '2', c: '2' })
-      ).toEqual({
-        a: '2',
-        c: '2',
+    it('should take its own output after the run into the fingerprint', () => {
+      const entry = after({
+        granularity: 'related',
+        importGraph,
+        decision: run('changed', ['a']),
+        previousEntry: PREVIOUS_RELATED,
+        filesAtTurn: filesOf({ a: '1', b: '1', c: '1' }, {}, { x: '1' }, { x: '1' }),
+        outputFileHashesAfterRun: { x: '2' },
       })
+      expect(entry?.inputFileHashes.a).toBe(fingerprintOf('a', { a: '1', x: '2' }))
     })
 
-    it('should drop, when it merges, a recorded file that it no longer reads', () => {
-      // a no longer imports x
-      expect(
-        after({
-          granularity: 'related',
-          importGraph: new Map([['b', ['y']]]),
-          decision: run('changed', ['a'], [], false, ['a']),
-          previousEntry: BEFORE_ENTRY,
-          filesAtTurn: filesOf({ a: '2', b: '1', c: '1' }, {}, {}, {}),
-          outputFileHashesAfterRun: {},
-        })?.inputFileHashes
-      ).toEqual({ a: '2', b: '1', c: '1' })
-    })
-
-    it('should keep all it read after everything', () => {
-      expect(related(run('everything', ['a', 'b', 'c'], [], true, []), { x: '2' })).toEqual({
-        a: '1',
-        b: '1',
-        c: '1',
-        x: '2',
+    it('should take removed input files out', () => {
+      expect(related(run('changed', ['a'], ['c']), { a: '1', b: '1' }, { x: '1' })).toEqual({
+        a: fingerprintOf('a', { a: '1', x: '1' }),
+        b: 'old b',
       })
     })
 

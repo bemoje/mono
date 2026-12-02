@@ -14,6 +14,7 @@ const plan: Plan = {
   hasImportGraph: false,
   foldersToEmpty: [],
   refusals: [],
+  notes: [],
   tasks: [],
 }
 const task = (name: string, state: TaskRunReport['state'], reason?: string): TaskRunReport => ({
@@ -27,6 +28,7 @@ const report = (tasks: TaskRunReport[], more: Partial<RunReport> = {}): RunRepor
   isPassed: false,
   tasks,
   leftRunning: [],
+  notes: [],
   ...more,
 })
 
@@ -74,6 +76,14 @@ describe(formatRunReport.name, () => {
       'ended: a would be invalidated a second time',
       'stopped: it was asked to stop',
       'left running (1): a',
+    ])
+  })
+
+  it('should give the notes of the run', () => {
+    const notes = [{ kind: 'readBeforeWritten' as const, reader: 'lint', writer: 'fix', file: 'src/a.ts' }]
+    expect(formatRunReport(report([task('lint', 'passed'), task('fix', 'passed')], { notes }))).toEqual([
+      'passed (2): lint, fix',
+      'note: fix wrote src/a.ts after lint had read it, as declared: lint sees the change at its next run',
     ])
   })
 

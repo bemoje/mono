@@ -8,6 +8,9 @@ import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'
 
+/** The file system of the temp folder finds a path whatever its case (Windows, macOS). */
+const isCaseInsensitiveFs = fs.existsSync(os.tmpdir().toUpperCase()) && fs.existsSync(os.tmpdir().toLowerCase())
+
 describe(expandGlobs.name, () => {
   let base: string
   let root: string
@@ -71,4 +74,20 @@ describe(expandGlobs.name, () => {
     expect(await expandGlobs([], { root })).toEqual([])
     expect(await expandGlobs(['!a/**'], { root })).toEqual([])
   })
+
+  it('should take a glob that names a folder as everything in it, also to exclude', async () => {
+    expect(await expandGlobs(['a', 'b/'], { root })).toEqual(['a/1.ts', 'a/2.d.ts', 'a/2.ts', 'b/5.ts'])
+    expect(await expandGlobs(['**/*.ts', '!a'], { root })).toEqual(['b/5.ts'])
+  })
+
+  it.runIf(isCaseInsensitiveFs)(
+    'should match without case where the file system does, and give each file once, as the disk has it',
+    async () => {
+      write('root/Src/Deep/Foo.ts')
+      expect(await expandGlobs(['SRC/deep/foo.ts', 'src/**', 'Src/Deep/*.TS'], { root })).toEqual([
+        'Src/Deep/Foo.ts',
+      ])
+      expect(await expandGlobs(['A/1.TS', '!a/1.ts'], { root })).toEqual([])
+    }
+  )
 })

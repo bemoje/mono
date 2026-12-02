@@ -1,8 +1,8 @@
 /**
  * How the result of a task depends on its input files: `'file'`, on each file alone (it works on the changed files
- * only); `'related'`, on each file and what it imports, directly or through others (it works on the input files that a
- * change affects, found with the import graph the run is given; without one it is as `'whole'`); `'whole'`, on all of
- * them (any change means all of it).
+ * only); `'related'`, on each file and what it imports, directly or through others (it works on the input files of
+ * which the file or something it imports changed, found with the import graph the run is given; without one it is as
+ * `'whole'`); `'whole'`, on all of them (any change means all of it).
  */
 export type Granularity = 'file' | 'related' | 'whole'
 
@@ -14,7 +14,8 @@ export type GlobScope = {
 
 /**
  * Files of a task: globs from the root, or a function of the scope that gives them. A leading `!` excludes. A glob
- * may be absolute, for files outside the root.
+ * may be absolute, for files outside the root. A glob without wildcards that names a folder names everything in it
+ * (`src` is `src/**`). Where the file system finds a path whatever its case, so do the globs.
  */
 export type FileGlobs = readonly string[] | ((scope: GlobScope) => readonly string[])
 
@@ -36,8 +37,8 @@ export type TaskContext = {
    */
   readonly isEverything: boolean
   /**
-   * Of what it reads, the files that are new or changed since its last pass. For a `'related'` task these are what
-   * `files` was found from: the input files that they affect through imports.
+   * The input files that are new or changed since its last pass. For a `'related'` task: those of which the file or
+   * something it imports changed.
    */
   readonly changedFiles: readonly string[]
   /** Input files of the last pass that are gone. Never among `files`. */

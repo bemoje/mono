@@ -30,7 +30,7 @@ describe(writeTaskRecord.name, () => {
 
   it('should write the record with its version, making the folder', () => {
     writeTaskRecord(file, record)
-    expect(fs.readJsonSync(file)).toEqual({ version: 1, ...record })
+    expect(fs.readJsonSync(file)).toEqual({ version: 2, ...record })
     expect(readTaskRecord(file)).toEqual(record)
   })
 

@@ -28,9 +28,9 @@ export type TaskDecision =
       /** `files` is every input file of the task. */
       readonly isEverything: boolean
       /**
-       * Of what it reads, the files that are new or changed against its record entry, sorted: all it reads when it has
-       * no entry. Within the selection, but for a `'related'` task with an import graph, whose changes are looked for
-       * in all it reads (its input files and what they import) and whose `files` are those they affect.
+       * The input files that are new or changed against its record entry, sorted: within the selection for a task that
+       * can be narrowed, all of them for a `'whole'` task. For a `'related'` task with an import graph: those whose
+       * closure changed (the file, or a file it reaches through imports).
        */
       readonly changedFiles: readonly string[]
       /** Input files of the last pass that are gone (within the selection, for a task that can be narrowed). */

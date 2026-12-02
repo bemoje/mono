@@ -27,6 +27,7 @@ export function formatPlan(plan: Plan): string[] {
     header,
     ...(plan.foldersToEmpty.length > 0 ? [`  empties first: ${plan.foldersToEmpty.join(', ')}`] : []),
     ...plan.tasks.map((planned) => `  ${planned.task.name.padEnd(width)}${whatItDoes(planned, plan)}`),
+    ...plan.notes.map(({ task, option, glob }) => `  note: the ${option} glob ${glob} of ${task} matches no file`),
   ]
 }
 

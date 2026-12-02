@@ -1,11 +1,12 @@
 import { AsyncDependencyQueue } from '@bemoje/queue/AsyncDependencyQueue'
 import type { Decision } from '@bemoje/queue/types'
-import type { HashCache } from '../files/hashTaskFiles'
 import type { ImportGraph } from '../files/ImportGraph'
 import type { Plan } from '../plan/Plan'
 import type { PlannedTask } from '../plan/Plan'
 import type { PrintLine } from './createTaskLog'
 import type { RunControl } from '@bemoje/queue/types'
+import type { RunHashCache } from './runHashCache'
+import type { RunNote } from '../run/RunReport'
 import type { RunReport } from '../run/RunReport'
 import type { StoredTaskDefinition } from '@bemoje/queue/types'
 import type { TaskDecision } from '../decide/TaskDecision'
@@ -20,6 +21,7 @@ import { entryAfterPass } from '../decide/entryAfterPass'
 import globMatcher from './globMatcher'
 import hashOf from './hashOf'
 import { hashTaskFiles } from '../files/hashTaskFiles'
+import normalizeImportGraph from './normalizeImportGraph'
 import reachable from './reachable'
 import resolveGlobs from './resolveGlobs'
 import runHandler from './runHandler'
@@ -31,10 +33,10 @@ export type TaskRunOptions = {
   readonly record: TaskRecord
   /** Absolute. */
   readonly recordFile: string
-  readonly ignore: readonly string[] | undefined
+  readonly ignore: readonly string[]
   readonly concurrency: number
   readonly stopGracePeriodMs: number
-  readonly hashCache: HashCache
+  readonly hashCache: RunHashCache
   readonly importGraph: ImportGraph | undefined
   readonly getImportGraph: (() => ImportGraph | Promise<ImportGraph>) | undefined
   readonly stopSignal: AbortSignal | undefined
@@ -73,8 +75,9 @@ export default class TaskRun {
   private readonly decided = new Map<string, Decided>()
   /** What each task read at its last turn: the files it was decided from. */
   private readonly lastSeen: Map<string, TaskFilesNow>
-  /** How many runs of each task have not ended. */
+  /** How many runs and decisions of each task have not ended. */
   private readonly unsettled = new Map<string, number>()
+  private readonly notes: RunNote[] = []
 
   constructor(private readonly options: TaskRunOptions) {
     const { plan } = options
@@ -98,6 +101,8 @@ export default class TaskRun {
     this.queue = new AsyncDependencyQueue<string>({
       concurrency: options.concurrency,
       stopGracePeriodMs: options.stopGracePeriodMs,
+      // A run that was ended is let go at once (`runHandler`); only a task that still decides is waited for this long
+      killGracePeriodMs: options.stopGracePeriodMs,
       taskDefinitions: Object.fromEntries(
         plan.tasks.map((planned) => [planned.task.name, this.definitionOf(planned)])
       ),
@@ -132,6 +137,7 @@ export default class TaskRun {
         ...(report.fatalReason === undefined ? {} : { fatalReason: report.fatalReason }),
         ...(this.stopReason === undefined ? {} : { stopReason: this.stopReason }),
         leftRunning: [...this.unsettled].filter(([, count]) => count > 0).map(([name]) => name),
+        notes: this.notes,
       }
     } finally {
       stopSignal?.removeEventListener('abort', stopFromOutside)
@@ -149,8 +155,8 @@ export default class TaskRun {
       runsAfterEndOf: runsAfter.filter(isEnded).map(({ before }) => before),
       runsEvenAfterFailure: isTeardown,
       stopMode: task.isSafeToKill ? 'signal' : 'signalAndWait',
-      decideAtTurn: () => this.decideAtTurn(task.name),
-      run: (control) => this.runTask(task.name, control),
+      decideAtTurn: () => this.track(task.name, this.decideAtTurn(task.name)),
+      run: (control) => this.track(task.name, this.runTask(task.name, control)),
     }
   }
 
@@ -170,7 +176,7 @@ export default class TaskRun {
       } else if (this.isGraphStale) {
         this.isGraphStale = false
         this.graphFetch = Promise.resolve(this.options.getImportGraph!())
-          .then((graph) => void (this.importGraph = graph))
+          .then((graph) => void (this.importGraph = normalizeImportGraph(graph, this.options.plan.root)))
           .finally(() => (this.graphFetch = undefined))
       } else {
         return this.importGraph
@@ -197,7 +203,7 @@ export default class TaskRun {
     const files = await hashTaskFiles(task, {
       root: plan.root,
       hashCache: this.options.hashCache,
-      ...(ignore ? { ignore } : {}),
+      ignore,
       ...(importGraph ? { importGraph } : {}),
     })
     this.lastSeen.set(name, files)
@@ -241,25 +247,30 @@ export default class TaskRun {
     }
     const { task } = this.plannedOf.get(name)!
     const { plan, ignore } = this.options
-    await runHandler({
-      run: task.run!,
-      context: {
-        files: decision.files,
-        isEverything: decision.isEverything,
-        changedFiles: decision.changedFiles,
-        removedFiles: decision.removedFiles,
-        selection: plan.selection,
-        root: plan.root,
-        log: createTaskLog(name, this.options.print),
-      },
-      control,
-      timeoutMs: task.timeoutMs,
-      track: (handler) => this.track(name, handler),
-    })
+    try {
+      await runHandler({
+        run: task.run!,
+        context: {
+          files: decision.files,
+          isEverything: decision.isEverything,
+          changedFiles: decision.changedFiles,
+          removedFiles: decision.removedFiles,
+          selection: plan.selection,
+          root: plan.root,
+          log: createTaskLog(name, this.options.print),
+        },
+        control,
+        timeoutMs: task.timeoutMs,
+        track: (handler) => void this.track(name, handler),
+      })
+    } finally {
+      // Its run may have written any file, also one it does not name: what is hashed after it is hashed again
+      this.options.hashCache.clear()
+    }
     const after = await hashTaskFiles(task, {
       root: plan.root,
       hashCache: this.options.hashCache,
-      ...(ignore ? { ignore } : {}),
+      ignore,
     })
     if (!decided.isTeardown) {
       this.writeEntry(
@@ -301,8 +312,10 @@ export default class TaskRun {
   }
 
   /**
-   * Runs again each task that reads a file the writer wrote and has passed, was skipped or runs, unless what is
-   * declared puts it before the writer: then it sees the change at its next run.
+   * Runs again each task that reads a file the writer wrote and has passed, was skipped or runs. One that what is
+   * declared puts before the writer is not: it sees the change at its next run, and a note says so. When running a
+   * task again would run again a teardown that has started, the run is ended instead: what the teardown took away is
+   * gone.
    */
   private invalidateReaders(writer: string, written: readonly string[]): void {
     const { root } = this.options.plan
@@ -310,7 +323,7 @@ export default class TaskRun {
       const reader = task.name
       const { state } = this.queue.reportOf(reader)
       const isDone = state === 'passed' || state === 'skipped' || state === 'running'
-      if (reader === writer || !isDone || this.declaredBefore.get(writer)!.has(reader)) {
+      if (reader === writer || !isDone) {
         continue
       }
       const reads = [
@@ -319,10 +332,29 @@ export default class TaskRun {
         (file: string) => this.importsOf(reader).has(file),
       ]
       const file = written.find((one) => reads.some((isRead) => isRead(one)))
-      if (file !== undefined) {
-        this.queue.invalidate(reader, `${writer} wrote ${file}`)
+      if (file === undefined) {
+        continue
       }
+      if (this.declaredBefore.get(writer)!.has(reader)) {
+        this.notes.push({ kind: 'readBeforeWritten', reader, writer, file })
+        continue
+      }
+      const teardown = this.startedTeardownAfter(reader)
+      if (teardown !== undefined) {
+        this.queue.end(
+          `${writer} wrote ${file}, which ${reader} reads, after ${teardown}, a teardown, started: ` +
+            `declare that ${reader} depends on ${writer}`
+        )
+        return
+      }
+      this.queue.invalidate(reader, `${writer} wrote ${file}`)
     }
+  }
+
+  /** A teardown that has started and would run again if the task ran again: it comes after it. */
+  private startedTeardownAfter(name: string): string | undefined {
+    const after = reachable([name], (one) => this.queue.dependentsOf(one))
+    return [...after].find((one) => this.plannedOf.get(one)!.teardownOf.length > 0 && this.started.has(one))
   }
 
   /**
@@ -346,11 +378,12 @@ export default class TaskRun {
     writeTaskRecord(this.options.recordFile, this.record)
   }
 
-  /** Counts a run of a task as not ended until it has. */
-  private track(name: string, handler: Promise<unknown>): void {
+  /** Counts a run or decision of a task as not ended until it has, and gives it back. */
+  private track<T>(name: string, work: Promise<T>): Promise<T> {
     this.unsettled.set(name, (this.unsettled.get(name) ?? 0) + 1)
     const ended = () => void this.unsettled.set(name, this.unsettled.get(name)! - 1)
-    handler.then(ended, ended)
+    work.then(ended, ended)
+    return work
   }
 }
 

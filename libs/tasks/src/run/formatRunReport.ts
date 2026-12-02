@@ -6,8 +6,8 @@ const STATES: readonly TaskEndState[] = ['passed', 'skipped', 'failed', 'stopped
 
 /**
  * The lines that sum up a run: the tasks of each state, in the order passed, skipped, failed, stopped, not run, with
- * the first line of why each failed; then why the run was ended or stopped, and what was left running. A refused run
- * gives why instead.
+ * the first line of why each failed; then why the run was ended or stopped, what was left running, and the notes. A
+ * refused run gives why instead.
  *
  * @example
  * ```
@@ -43,6 +43,11 @@ export function formatRunReport(report: RunReport): string[] {
   }
   if (report.leftRunning.length > 0) {
     lines.push(`left running (${report.leftRunning.length}): ${report.leftRunning.join(', ')}`)
+  }
+  for (const { reader, writer, file } of report.notes) {
+    lines.push(
+      `note: ${writer} wrote ${file} after ${reader} had read it, as declared: ${reader} sees the change at its next run`
+    )
   }
   return lines
 }

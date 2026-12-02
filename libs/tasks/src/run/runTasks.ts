@@ -7,6 +7,8 @@ import { defaultRecordFile } from '../record/defaultRecordFile'
 import foldersToEmptyOf from '../internal/foldersToEmptyOf'
 import fs from 'fs-extra'
 import globMatcher from '../internal/globMatcher'
+import ignoreOfRun from '../internal/ignoreOfRun'
+import normalizeImportGraph from '../internal/normalizeImportGraph'
 import { planRun } from '../plan/planRun'
 import { readTaskRecord } from '../record/readTaskRecord'
 import resolveGlobs from '../internal/resolveGlobs'
@@ -72,22 +74,24 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
       fs.removeSync(upath.join(root, folder))
     }
   }
-  const importGraph = await options.getImportGraph?.()
+  const given = await options.getImportGraph?.()
+  const importGraph = given && normalizeImportGraph(given, root)
   const hashes = new Map<string, Promise<string | undefined>>()
   const recordFile = upath.resolve(root, options.recordFile ?? defaultRecordFile)
+  const ignore = ignoreOfRun(options.ignore, recordFile, root)
   const plan = await planRun({
     root,
     tasks: options.tasks,
     ...(options.selection ? { selection: options.selection } : {}),
     ...(options.isForced ? { isForced: options.isForced } : {}),
-    ...(options.ignore ? { ignore: options.ignore } : {}),
+    ignore,
     ...(importGraph ? { importGraph } : {}),
     recordFile,
     hashCache: hashes,
   })
   await options.onPlan?.(plan)
   if (plan.refusals.length > 0 || plan.tasks.length === 0) {
-    return { plan, isPassed: plan.refusals.length === 0, tasks: [], leftRunning: [] }
+    return { plan, isPassed: plan.refusals.length === 0, tasks: [], leftRunning: [], notes: [] }
   }
 
   // A file that a task of the run may write is never taken from the cache
@@ -96,7 +100,7 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
     plan,
     record: readTaskRecord(recordFile),
     recordFile,
-    ignore: options.ignore,
+    ignore,
     concurrency: options.concurrency ?? 4,
     stopGracePeriodMs: options.stopGracePeriodMs ?? 3000,
     hashCache: runHashCache(hashes, (absolute) => writes.some((isWritten) => isWritten(absolute))),

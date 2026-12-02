@@ -1,16 +1,23 @@
 import type { HashCache } from '../files/hashTaskFiles'
 import type { ImportGraph } from '../files/ImportGraph'
+import { Minimatch } from 'minimatch'
 import type { Plan } from './Plan'
 import type { PlanEdge } from './Plan'
+import type { PlanNote } from './Plan'
 import type { Task } from '../task/Task'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import { decideTask } from '../decide/decideTask'
 import { defaultRecordFile } from '../record/defaultRecordFile'
+import { expandGlobs } from '../files/expandGlobs'
 import { findCycle } from '@bemoje/queue/findCycle'
 import foldersToEmptyOf from '../internal/foldersToEmptyOf'
 import fs from 'fs-extra'
+import globMatcher from '../internal/globMatcher'
 import { hashTaskFiles } from '../files/hashTaskFiles'
-import matchesGlobs from '../internal/matchesGlobs'
+import ignoreOfRun from '../internal/ignoreOfRun'
+import isCaseInsensitive from '../internal/isCaseInsensitive'
+import normalizeGlob from '../internal/normalizeGlob'
+import normalizeImportGraph from '../internal/normalizeImportGraph'
 import pathFromRoot from '../internal/pathFromRoot'
 import reachable from '../internal/reachable'
 import { readTaskRecord } from '../record/readTaskRecord'
@@ -52,28 +59,39 @@ type TasksOfRun = {
  * @remarks
  * The order: a task comes after what it depends on; a teardown after the task that names it and everything in the run
  * that depends on that task; and a task that writes a file another reads (its input or config files, and for a
- * `'related'` task what its input files import) before that one, found with the files on disk, both ways. Where what
- * the tasks declare (`dependsOn`, `teardown`, directly or through others) orders two tasks, in either direction,
- * nothing is added. Where nothing orders tasks, the order they are named and reached in stands.
+ * `'related'` task what its input files import) before that one, found with the files on disk, both ways. Where the
+ * folder that an output glob of the writer writes in is not there yet (or is empty), the writer also comes first when a
+ * glob of the reader could match a file in it. Where what the tasks declare (`dependsOn`, `teardown`, directly or
+ * through others) orders two tasks, in either direction, nothing is added. Where nothing orders tasks, the order they
+ * are named and reached in stands.
  *
- * Refused: two tasks of one name; two tasks that each write what the other reads, with no declared order; a cycle;
- * and a folder of `emptyBeforeRun` that is not inside the root.
+ * Refused: two tasks of one name; two tasks that each write what the other reads, with no declared order; a cycle; a
+ * folder of `emptyBeforeRun` that is not inside the root; and a glob of the selection that matches no file.
+ *
+ * Noted (`notes`): a glob of a task's input or config files that matches no file.
  *
  * The folders that the named tasks empty before the run are taken as emptied: their files are gone, and so is the
- * record when it is in one. Nothing is removed here.
+ * record when it is in one. Nothing is removed here. The record file is never among a task's files. The import graph
+ * is taken in any form: its paths are made as the lib keeps them (from the root, forward slashes, the case on disk).
  */
 export async function planRun(options: PlanRunOptions): Promise<Plan> {
   const root = upath.resolve(options.root)
-  const { importGraph } = options
+  const importGraph = options.importGraph && normalizeImportGraph(options.importGraph, root)
   const selection = options.selection ?? []
   const isForced = options.isForced ?? false
-  const planOf = (refusals: string[], foldersToEmpty: string[], tasks: Plan['tasks'] = []): Plan => ({
+  const planOf = (
+    refusals: string[],
+    foldersToEmpty: string[],
+    tasks: Plan['tasks'] = [],
+    notes: PlanNote[] = []
+  ): Plan => ({
     root,
     selection,
     isForced,
     hasImportGraph: importGraph !== undefined,
     foldersToEmpty,
     refusals,
+    notes,
     tasks,
   })
 
@@ -88,7 +106,10 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   const isEmptied = (file: string) =>
     foldersToEmpty.some((folder) => file === folder || file.startsWith(`${folder}/`))
 
-  // The files of every task as they are now, as if the folders to empty were emptied
+  // The files of every task as they are now, as if the folders to empty were emptied; never the record file
+  const recordFile = pathFromRoot(options.recordFile ?? defaultRecordFile, root)
+  const ignore = ignoreOfRun(options.ignore, recordFile, root)
+  refusals.push(...(await selectionRefusalsOf(selection, root, ignore)))
   const hashCache = options.hashCache ?? new Map<string, Promise<string | undefined>>()
   const filesOf = new Map<string, Required<TaskFilesNow>>()
   const kept = (hashes: Record<string, string>) =>
@@ -97,7 +118,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
     const files = await hashTaskFiles(task, {
       root,
       hashCache,
-      ...(options.ignore ? { ignore: options.ignore } : {}),
+      ignore,
       ...(importGraph ? { importGraph } : {}),
     })
     filesOf.set(task.name, {
@@ -108,6 +129,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
     })
   }
   const run: TasksOfRun = { root, taskOf: (name) => byName.get(name)!, filesOf }
+  const notes = await notesOf(reached, run, ignore)
 
   // What the tasks declare decides which writers and readers are ordered; a teardown then comes after all that comes
   // after the task that names it, through any edge
@@ -127,7 +149,6 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
     return planOf(refusals, foldersToEmpty)
   }
 
-  const recordFile = pathFromRoot(options.recordFile ?? defaultRecordFile, root)
   const record = isEmptied(recordFile) ? { passed: {} } : readTaskRecord(upath.resolve(root, recordFile))
   const ordered = topologicalOrder(names, waitsOn)
   const position = new Map(ordered.map((name, index) => [name, index]))
@@ -153,11 +174,48 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
           isForced,
           isTeardown: teardownOf.get(name)!.length > 0,
           ...(importGraph ? { importGraph } : {}),
-          isOnDisk: (file) => !isEmptied(file) && fs.existsSync(upath.resolve(root, file)),
         }),
       }
-    })
+    }),
+    notes
   )
+}
+
+/** A refusal for each glob of the selection that matches no file, and no folder with a file in it. */
+async function selectionRefusalsOf(
+  selection: readonly string[],
+  root: string,
+  ignore: readonly string[]
+): Promise<string[]> {
+  const refusals: string[] = []
+  for (const glob of selection.filter((one) => !one.startsWith('!'))) {
+    const normalized = normalizeGlob(glob)
+    if ((await expandGlobs([normalized, `${normalized}/**`], { root, ignore })).length === 0) {
+      refusals.push(`the selection glob ${glob} matches no file`)
+    }
+  }
+  return refusals
+}
+
+/**
+ * A note for each glob of a task's input or config files that matches no file. A glob that matches one of the files
+ * the task was found to have does; only one that matches none of them is looked for on disk.
+ */
+async function notesOf(reached: readonly Task[], run: TasksOfRun, ignore: readonly string[]): Promise<PlanNote[]> {
+  const notes: PlanNote[] = []
+  for (const task of reached) {
+    const { inputFileHashes, configFileHashes } = run.filesOf.get(task.name)!
+    const files = [...Object.keys(inputFileHashes), ...Object.keys(configFileHashes)]
+    for (const option of ['inputFiles', 'configFiles'] as const) {
+      for (const glob of (resolveGlobs(task, option, run.root) ?? []).filter((one) => !one.startsWith('!'))) {
+        const isFound = files.some(globMatcher([glob], run.root))
+        if (!isFound && (await expandGlobs([glob], { root: run.root, ignore })).length === 0) {
+          notes.push({ kind: 'matchesNoFile', task: task.name, option, glob })
+        }
+      }
+    }
+  }
+  return notes
 }
 
 /** The tasks named, then every task they reach through `dependsOn` and `teardown`, each once, as they are reached. */
@@ -286,16 +344,17 @@ function writerEdgesOf(
 /**
  * A file that the writer writes and the reader reads: one of the reader's files (its input and config files, and
  * what its input files import) that the writer's output globs name, or else one of the writer's output files that the
- * reader's globs name.
+ * reader's globs name. Else, when the folder that an output glob of the writer writes in is not there yet (or is
+ * empty), and a glob of the reader could match a file in it, that output glob: there are no files to test with yet.
  */
 function fileWrittenAndRead(writer: string, reader: string, run: TasksOfRun): string | undefined {
   const writes = resolveGlobs(run.taskOf(writer), 'outputFiles', run.root)
   if (!writes) {
     return undefined
   }
-  const reads = [
-    ...(resolveGlobs(run.taskOf(reader), 'inputFiles', run.root) ?? []),
-    ...(resolveGlobs(run.taskOf(reader), 'configFiles', run.root) ?? []),
+  const readGlobs = [
+    resolveGlobs(run.taskOf(reader), 'inputFiles', run.root) ?? [],
+    resolveGlobs(run.taskOf(reader), 'configFiles', run.root) ?? [],
   ]
   const { inputFileHashes, configFileHashes, importedFileHashes } = run.filesOf.get(reader)!
   const readerFiles = [
@@ -304,10 +363,68 @@ function fileWrittenAndRead(writer: string, reader: string, run: TasksOfRun): st
     ...Object.keys(configFileHashes),
   ]
   const writerFiles = Object.keys(run.filesOf.get(writer)!.outputFileHashes)
+  const isWritten = globMatcher(writes, run.root)
+  const reads = readGlobs.map((globs) => globMatcher(globs, run.root))
   return (
-    readerFiles.find((file) => matchesGlobs(file, writes, run.root)) ??
-    writerFiles.find((file) => matchesGlobs(file, reads, run.root))
+    readerFiles.find(isWritten) ??
+    writerFiles.find((file) => reads.some((isRead) => isRead(file))) ??
+    writtenInFolderNotThere(writes, readGlobs.flat(), run.root)
   )
+}
+
+/**
+ * An output glob whose fixed leading folder is not there yet or is empty, and in which a read glob could match a file;
+ * undefined when there is none. A glob at the root, absolute or outside the root has no such folder.
+ */
+function writtenInFolderNotThere(
+  writes: readonly string[],
+  reads: readonly string[],
+  root: string
+): string | undefined {
+  const options = { dot: true, nocase: isCaseInsensitive(root), partial: true }
+  const readers = reads
+    .map(normalizeGlob)
+    .filter((glob) => !glob.startsWith('!') && !upath.isAbsolute(glob) && !glob.startsWith('..'))
+    .flatMap(withFolder)
+    .map((glob) => new Minimatch(glob, options))
+  return writes
+    .map(normalizeGlob)
+    .find((glob) =>
+      fixedFoldersOf(glob).some(
+        (folder) =>
+          isNotThereOrEmpty(upath.join(root, folder)) && readers.some((reader) => reader.match(folder, true))
+      )
+    )
+}
+
+/** A glob without wildcards names a file or a folder: it names what is in the folder too. */
+function withFolder(glob: string): string[] {
+  return new Minimatch(glob).hasMagic() ? [glob] : [glob, `${glob}/**`]
+}
+
+/**
+ * The folders, from the root, that a glob writes in before its first wildcard (one for each brace alternative). A glob
+ * without wildcards is written in the folder above it.
+ */
+function fixedFoldersOf(glob: string): string[] {
+  if (glob.startsWith('!') || upath.isAbsolute(glob) || glob.startsWith('..')) {
+    return []
+  }
+  return new Minimatch(glob, { dot: true }).set
+    .map((parts) => {
+      const firstWildcard = parts.findIndex((part) => typeof part !== 'string')
+      const fixed = firstWildcard === -1 ? parts.slice(0, -1) : parts.slice(0, firstWildcard)
+      return (fixed as string[]).join('/')
+    })
+    .filter((folder) => folder !== '')
+}
+
+function isNotThereOrEmpty(folder: string): boolean {
+  try {
+    return fs.readdirSync(folder).length === 0
+  } catch {
+    return true
+  }
 }
 
 /** For each name, every name it reaches through `edgesOf`, directly or through others. */
