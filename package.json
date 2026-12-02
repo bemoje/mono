@@ -66,7 +66,6 @@
     "eslint-config-prettier": "^10.1.9",
     "eslint-plugin-unicorn": "^80.0.0",
     "eslint-plugin-unused-imports": "^4.4.1",
-    "glob": "^15.0.0",
     "globals": "^17.14.0",
     "husky": "^9.1.7",
     "jiti": "^2.7.0",
@@ -78,7 +77,6 @@
     "typescript-eslint": "^8.74.0",
     "upath": "^3.0.8",
     "vite": "^8.4.0",
-    "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^5.1.2"
   },
   "license": "MIT",

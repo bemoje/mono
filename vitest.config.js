@@ -1,8 +1,6 @@
 // vitest.config.ts
 import '@vitest/coverage-v8'
 import { defineConfig } from 'vitest/config'
-import { globSync } from 'glob'
-import tsconfigPaths from 'vite-tsconfig-paths'
 import upath from 'upath'
 
 // This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,
@@ -14,6 +12,8 @@ function getRepoRoot() {
 // @type {import('vitest/config').UserConfig}
 export default defineConfig({
   cacheDir: '.cache/vitest',
+  // The path aliases of the tsconfig files (`@bemoje/string` to libs/string/src): vite reads them itself
+  resolve: { tsconfigPaths: true },
 
   test: {
     isolate: true,
@@ -34,9 +34,4 @@ export default defineConfig({
       reportsDirectory: `.coverage/html`,
     },
   },
-  plugins: [
-    tsconfigPaths({
-      projects: ['tsconfig.json', ...globSync('{apps,libs}/*/tsconfig.json').map((dp) => `./${dp}`)],
-    }),
-  ],
 })
