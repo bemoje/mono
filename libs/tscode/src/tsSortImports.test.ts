@@ -43,6 +43,35 @@ const code = 'here'
       expect(result).toBe(expected)
     })
 
+    it('should sort by the characters as they are, the same on every machine: upper case before lower case', () => {
+      const code = [
+        `import a from 'axios'`,
+        `import z from 'Zod'`,
+        `import c from '@scope/c'`,
+        `import b from './b'`,
+        `import e from 'node:fs'`,
+        `import d from '../d'`,
+      ].join('\n')
+
+      expect(tsSortImports(code).trim().split('\n')).toEqual([
+        `import d from '../d'`,
+        `import b from './b'`,
+        `import c from '@scope/c'`,
+        `import z from 'Zod'`,
+        `import a from 'axios'`,
+        `import e from 'node:fs'`,
+      ])
+    })
+
+    it('should keep an import line that is there twice, twice', () => {
+      const code = [`import b from 'b'`, `import a from 'a'`, `import b from 'b'`].join('\n')
+      expect(tsSortImports(code).trim().split('\n')).toEqual([
+        `import a from 'a'`,
+        `import b from 'b'`,
+        `import b from 'b'`,
+      ])
+    })
+
     it('should handle mixed import types', () => {
       const code = `import zebra from 'zebra'
 import { alpha } from 'alpha'

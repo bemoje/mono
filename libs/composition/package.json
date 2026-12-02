@@ -12,6 +12,7 @@
     "platform": "node"
   },
   "dependencies": {
+    "@bemoje/is": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/tschema": "workspace:^",
     "@bemoje/types": "workspace:^",

@@ -1,4 +1,3 @@
-import { sortBy } from 'es-toolkit/compat'
 import { tsCrlfToLf } from './tsCrlfToLf'
 import { tsExtractImports } from './tsExtractImports'
 import { tsStripImports } from './tsStripImports'
@@ -30,7 +29,13 @@ export function tsSortImports(code: string, imports?: ReturnType<typeof tsExtrac
   const imps = imports ?? tsExtractImports(code)
   const withoutImports = tsStripImports(code, imps)
   const onlyImports = imps.map((imp) => imp.match)
-  const sortedImports = sortBy(onlyImports, (line) => line.replace(/.* from '/, '') + line)
+  // By the module path, then the line. Compared as the characters are, not by a locale: the order is the same on
+  // every machine, with upper case before lower case.
+  const sortKey = (line: string) => line.replace(/.* from '/, '') + line
+  const sortedImports = onlyImports
+    .map((line) => [sortKey(line), line] as const)
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .map(([, line]) => line)
   return `${[sortedImports.join('\n'), withoutImports]
     .join('\n\n')
     .replaceAll(/\n\n\n+/g, '\n\n')

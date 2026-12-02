@@ -100,6 +100,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/composition@workspace:libs/composition"
   dependencies:
+    "@bemoje/is": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/tschema": "workspace:^"
     "@bemoje/types": "workspace:^"
@@ -233,7 +234,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/is@workspace:libs/is":
+"@bemoje/is@workspace:^, @bemoje/is@workspace:libs/is":
   version: 0.0.0-use.local
   resolution: "@bemoje/is@workspace:libs/is"
   dependencies:
@@ -464,7 +465,6 @@ __metadata:
   dependencies:
     "@bemoje/regex": "workspace:^"
     "@types/strip-comments": "npm:^2.0.4"
-    es-toolkit: "npm:^1.53.2"
     strip-comments: "npm:^2.0.1"
     tsup: "npm:^8.5.1"
   languageName: unknown

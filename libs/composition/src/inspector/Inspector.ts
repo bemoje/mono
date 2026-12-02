@@ -3,7 +3,7 @@ import type { IgnoreValuesOptions } from './types'
 import type { InspectOptions } from 'util'
 import type { InspectorOptions } from './types'
 import { View } from '../View'
-import { cloneDeep } from 'es-toolkit/object'
+import { cloneDeep } from 'es-toolkit/object/cloneDeep'
 import colors from 'ansi-colors'
 import { defineLazyProperty } from '@bemoje/object/defineLazyProperty'
 import { defineMethod } from '@bemoje/object/defineMethod'
@@ -14,9 +14,9 @@ import { hasProperty } from '@bemoje/object/hasProperty'
 import { ignoreValuesFilterDefaults } from './defaults/ignoreValuesFilterDefaults'
 import { inspect } from 'util'
 import { inspectorDefaults } from './defaults/inspectorDefaults'
-import { isObjectLike } from 'es-toolkit/compat'
-import { mapValues } from 'es-toolkit'
-import { omit } from 'es-toolkit/compat'
+import { isObjectType } from '@bemoje/is/isObjectType'
+import { mapValues } from 'es-toolkit/object/mapValues'
+import { omit } from 'es-toolkit/object/omit'
 
 /**
  * Interface that target objects must implement to be inspectable.
@@ -151,7 +151,7 @@ export class Inspector extends View<InspectorTarget> {
       }
       if (Array.isArray(value)) {
         arrayValues.push(() => defineValue(output, key, value))
-      } else if (isObjectLike(value)) {
+      } else if (isObjectType(value)) {
         objectValues.push(() => defineValue(output, key, value))
       } else {
         defineValue(output, key, value)
@@ -214,7 +214,7 @@ export class Inspector extends View<InspectorTarget> {
    */
   protected getDefaults(): Required<InspectorOptions> {
     const filters = inspectorDefaults.filters.slice()
-    const rest = cloneDeep(omit(inspectorDefaults, 'filters'))
+    const rest = cloneDeep(omit(inspectorDefaults, ['filters']))
     return { ...rest, filters }
   }
 }

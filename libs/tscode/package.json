@@ -24,7 +24,6 @@
   },
   "dependencies": {
     "@bemoje/regex": "workspace:^",
-    "es-toolkit": "^1.53.2",
     "strip-comments": "^2.0.1"
   },
   "exports": {
