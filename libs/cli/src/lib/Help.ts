@@ -73,12 +73,13 @@ export class Help implements IHelp {
    */
   subcommandTerm(sub: ICommand): string {
     const args = sub.arguments.map((arg) => arg.usage).join(' ')
-    return (
-      (sub.aliases[0] ? `${sub.aliases[0].padEnd(this.longestSubcommandAliasLength(), ' ')} | ` : '') +
-      sub.name +
-      (sub.options.length ? ` ${this.usageDisplayOptionsAs}` : '') + // simplistic check for non-help option
-      (args ? ` ${args}` : '')
-    )
+    // The aliases are a column of their own, also for a subcommand without one, so that the names line up. When no
+    // subcommand has an alias there is no column.
+    const aliasWidth = this.longestSubcommandAliasLength()
+    const alias = aliasWidth ? `${(sub.aliases[0] || '').padEnd(aliasWidth, ' ')} | ` : ''
+    return `${alias}${sub.name}${
+      sub.options.length ? ` ${this.usageDisplayOptionsAs}` : '' // simplistic check for non-help option
+    }${args ? ` ${args}` : ''}`
   }
 
   /**

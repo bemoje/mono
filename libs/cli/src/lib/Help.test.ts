@@ -185,6 +185,22 @@ describe(Help.name, () => {
       const result = help.subcommandTerm(sub)
       expect(result).toBe('serve')
     })
+
+    it('should keep the column of the aliases for a subcommand without one, so that the names line up', () => {
+      const serve = mockCmd({ name: 'serve', aliases: ['sv'] })
+      const ts = mockCmd({ name: 'ts' })
+      const help = new Help(mockCmd({ commands: { serve, ts } }))
+      expect(help.subcommandTerm(serve)).toBe('sv | serve')
+      expect(help.subcommandTerm(ts)).toBe('   | ts')
+    })
+
+    it('should have no column of aliases when no subcommand has one', () => {
+      const serve = mockCmd({ name: 'serve' })
+      const ts = mockCmd({ name: 'ts' })
+      const help = new Help(mockCmd({ commands: { serve, ts } }))
+      expect(help.subcommandTerm(serve)).toBe('serve')
+      expect(help.subcommandTerm(ts)).toBe('ts')
+    })
   })
 
   describe(Help.prototype.optionTerm.name, () => {

@@ -221,7 +221,7 @@ describe(Command.name, () => {
       cmd.setGroup('utilities')
       cmd.addOption('-v, --verbose', { description: 'verbose output' })
       const child = cmd.command('child')
-      cmd.addArgument('<input>')
+      child.addArgument('<input>')
 
       expect(cmd.name).toBe('test')
       expect(cmd.version).toBe('1.0.0')
@@ -232,7 +232,8 @@ describe(Command.name, () => {
       expect(cmd.group).toBe('utilities')
       expect(cmd.parent).toBe(parent)
       expect(Object.values(cmd.commands)).toContain(child)
-      expect(cmd.arguments).toHaveLength(1)
+      expect(cmd.arguments).toEqual([])
+      expect(child.arguments).toHaveLength(1)
       expect(cmd.options).toHaveLength(2)
     })
   })

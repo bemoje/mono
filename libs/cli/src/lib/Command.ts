@@ -1,6 +1,7 @@
 import type { ActionHandler } from './types'
 import type { ActionResult } from './types'
 import type { AllowedArgumentUsage } from './types'
+import type { AllowedSubcommandName } from './types'
 import type { Argument } from './types'
 import type { ArgumentOptions } from './types'
 import type { ArgumentUsage } from './types'
@@ -208,9 +209,17 @@ export class Command<
   /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
-    name: Name,
+    name: AllowedSubcommandName<A, Name>,
+    cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
+  ): Sub
+
+  // implementation
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  command<Sub extends Command<any, any, any>>(
+    name: string,
     cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
   ): Sub {
+    // A word after the name of the command would be a subcommand or an argument, and nothing tells which
     if (this.arguments.length) {
       throw new Error(
         `Cannot add subcommand "${name}" to "${this.name}" because it already has arguments defined.`
@@ -229,21 +238,24 @@ export class Command<
         `Command name "${getCommandAndAncestors(sub).map((c) => c.name)}" is already used by this command or its aliases: ${taken.join(', ')}`
       )
     }
+
     const kebab = kebabCase(name)
     const words = kebab.split('-')
     const initials = words.map((s) => s[0]).join('')
-    if (taken.includes(initials)) {
-      const initials = words.map((s) => s[0] + s[1]).join('')
-      if (!taken.includes(initials)) {
+    // A name of one word and at most three characters gets no alias: it would save a letter or two, and take that
+    // letter from a longer command (`ts` would take `t` from `typecheck`)
+    if (initials.length > 1 || name.length > 3) {
+      if (taken.includes(initials)) {
+        const initials = words.map((s) => s[0] + s[1]).join('')
+        if (!taken.includes(initials)) {
+          sub.addAliases(initials)
+        }
+      } else {
         sub.addAliases(initials)
       }
-    } else {
-      sub.addAliases(initials)
     }
 
-    // asd
-
-    this.commands[name] = sub as never
+    ;(this.commands as Record<string, unknown>)[name] = sub
 
     return (cb ? cb(sub, this) : sub) as never
   }
@@ -251,10 +263,10 @@ export class Command<
   /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
-    name: Name,
+    name: AllowedSubcommandName<A, Name>,
     cb: (cmd: Command<[], O, {}>, parent: this) => Sub
   ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }> {
-    this.command(name, cb)
+    this.command(name as never, cb)
     return this as never
   }
 
@@ -292,6 +304,11 @@ export class Command<
   addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}) {
     if (!/^<(.*?)>$|^\[(.*?)]$/.test(usage)) {
       throw new Error(`Invalid argument format: ${usage}`)
+    }
+
+    // A word after the name of the command would be a subcommand or an argument, and nothing tells which
+    if (Object.keys(this.commands).length) {
+      throw new Error(`Cannot add argument ${usage} to "${this.name}" because it already has subcommands defined.`)
     }
 
     const name = usage.slice(1, -1).replace(/\.{3}$/, '')

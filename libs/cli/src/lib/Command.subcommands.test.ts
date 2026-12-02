@@ -111,6 +111,41 @@ describe(Command.name, () => {
     })
   })
 
+  describe('no generated alias for a short name', () => {
+    it('should give no alias to a name of one word and at most three characters', () => {
+      const parent = new Command('parent')
+      for (const name of ['a', 'ts', 'ws', 'wow', 'add']) {
+        expect(parent.command(name).aliases, name).toEqual([])
+      }
+    })
+
+    it('should not fall back to two letters for a short name either', () => {
+      const parent = new Command('parent')
+      // 'w' is taken, and 'wo' would be the two letters of 'wow'
+      parent.command('watch')
+      expect(parent.command('wow').aliases).toEqual([])
+    })
+
+    it('should leave the letter of a short name for a longer command', () => {
+      const parent = new Command('parent')
+      parent.command('ts')
+      expect(parent.command('typecheck').aliases).toEqual(['t'])
+    })
+
+    it('should give an alias to a name of four characters, and to a short name of more than one word', () => {
+      const parent = new Command('parent')
+      expect(parent.command('knip').aliases).toEqual(['k'])
+      expect(parent.command('a-b').aliases).toEqual(['ab'])
+    })
+
+    it('should keep the aliases a short name is given by hand', () => {
+      const parent = new Command('parent')
+      const sub = parent.command('ws').setAliases('w')
+      expect(sub.aliases).toEqual(['w'])
+      expect(parent.parseArgv(['w']).cmd).toBe(sub)
+    })
+  })
+
   describe('addAliases conflict', () => {
     it('should throw when alias conflicts with sibling command', () => {
       const parent = new Command('parent')
@@ -149,6 +184,31 @@ describe(Command.name, () => {
       expect(() => {
         ;(cmd as unknown as Command).command('sub')
       }).toThrow(/already has arguments defined/)
+    })
+  })
+
+  describe('argument after subcommands', () => {
+    it('should throw when adding an argument to a command with subcommands', () => {
+      const parent = new Command('parent')
+      parent.command('child')
+      expect(() => parent.addArgument('<input>')).toThrow(
+        'Cannot add argument <input> to "parent" because it already has subcommands defined.'
+      )
+      expect(() => parent.addArgument('[inputs...]')).toThrow(/already has subcommands defined/)
+      expect(parent.arguments).toEqual([])
+    })
+
+    it('should still take options and an action on a command with subcommands', async () => {
+      const action = vi.fn()
+      const parent = new Command('parent')
+      const child = parent.command('child')
+      parent.addOption('-f, --force').setAction(action)
+
+      expect(parent.parseArgv(['child']).cmd).toBe(child)
+      const parsed = parent.parseArgv(['--force'])
+      expect(parsed.errors).toBeUndefined()
+      await parsed.execute()
+      expect(action).toHaveBeenCalledTimes(1)
     })
   })
 })

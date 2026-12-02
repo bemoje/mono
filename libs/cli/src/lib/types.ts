@@ -387,6 +387,12 @@ type InferArgumentUsage<T extends Command<any, any, any>> =
 export type AllowedArgumentUsage<T extends Command<any, any, any>, Usage extends ArgumentUsage> =
   Usage extends InferArgumentUsage<T> ? Usage : never
 
+/**
+ * The name of a subcommand to add. None is allowed on a command with arguments: a word after its name could then be
+ * a subcommand or an argument, and nothing tells which.
+ */
+export type AllowedSubcommandName<A extends Arguments, Name extends string> = A extends [] ? Name : never
+
 /** Base type for addArgument options, extended by specific required/optional and variadic/non-variadic argument option types */
 type ArgumentOptionsBase = Omit<
   Argument,

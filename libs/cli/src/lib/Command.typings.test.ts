@@ -87,6 +87,39 @@ describe(`${Command.name} type inference`, () => {
       }).toThrow()
     })
 
+    it('should prevent an argument on a command with subcommands', () => {
+      const cmd = new Command('test').addCommand('sub', (sub) => sub)
+      expect(() => {
+        // @ts-expect-error - no arguments on a command with subcommands
+        cmd.addArgument('<input>')
+      }).toThrow()
+      expect(() => {
+        // @ts-expect-error - no arguments on a command with subcommands
+        cmd.addArgument('[inputs...]')
+      }).toThrow()
+    })
+
+    it('should prevent a subcommand on a command with arguments', () => {
+      const cmd = new Command('test').addArgument('<input>')
+      expect(() => {
+        // @ts-expect-error - no subcommands on a command with arguments
+        cmd.command('sub')
+      }).toThrow()
+      expect(() => {
+        // @ts-expect-error - no subcommands on a command with arguments
+        cmd.addCommand('sub', (sub) => sub)
+      }).toThrow()
+    })
+
+    it('should allow a subcommand on a command with options, and options on a command with subcommands', () => {
+      const cmd = new Command('test')
+        .addOption('-v, --verbose')
+        .addCommand('sub', (sub) => sub.addArgument('<input>'))
+        .addOption('-f, --force')
+        .addCommand('other', (sub) => sub)
+      expect(Object.keys(cmd.commands)).toEqual(['sub', 'other'])
+    })
+
     it('should prevent any argument after optional variadic', () => {
       const cmd = new Command('test').addArgument('[files...]')
       expect(() => {

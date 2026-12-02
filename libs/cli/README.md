@@ -99,7 +99,7 @@ const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'stagi
 
 - Required arguments must come before optional ones
 - Only the last argument may be variadic
-- A command with arguments cannot have subcommands (and vice versa)
+- A command with arguments cannot have subcommands, and a command with subcommands cannot have arguments: a word after its name could then be either. It can have options and an action.
 
 ### Options
 
@@ -190,7 +190,7 @@ cmd.parseArgv(['--output-dir', '/tmp'])
 
 Use `.command()` to create a subcommand and get it back, or `.addCommand()` to add one via callback and get the parent back for chaining.
 
-Options defined on the parent are automatically inherited by subcommands, and may be given before the subcommand's name (`git -v clone url`). An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`. Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`).
+Options defined on the parent are automatically inherited by subcommands, and may be given before the subcommand's name (`git -v clone url`). An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`. Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`), or from two letters of each word when the initials are taken. A name of one word and at most three characters (`ts`, `add`) gets none: give it one with `.setAliases()` if it should have one. The help lists the aliases in a column before the names.
 
 ```ts
 const cli = new Command('git')
