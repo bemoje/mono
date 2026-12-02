@@ -9,7 +9,9 @@
  *   of a match lie inside it, so the line is most often the same one or one just after it, and is found in a step or
  *   two. An index anywhere else is still found, in steps of half.
  */
-export default function lineColumnFinder(content: string): (index: number) => { line: number; column: number } {
+export default function lineColumnFinder(
+  getString: () => string
+): (index: number) => { line: number; column: number } {
   // Where each line starts, as far as the content has been read
   const lineStarts = [0]
   let readToTheEnd = false
@@ -19,7 +21,7 @@ export default function lineColumnFinder(content: string): (index: number) => { 
   return (index) => {
     // Read on, until a line starts after the index
     while (!readToTheEnd && lineStarts[lineStarts.length - 1] <= index) {
-      const lineBreak = content.indexOf('\n', lineStarts[lineStarts.length - 1])
+      const lineBreak = getString().indexOf('\n', lineStarts[lineStarts.length - 1])
       if (lineBreak === -1) {
         readToTheEnd = true
       } else {
