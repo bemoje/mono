@@ -36,6 +36,7 @@ const a = workspace('libs/a', {
   devDependencies: { '@types/ext-one': '^1.2.0', '@types/scope__pkg': '^3.1.0', 'tsup': '^8.0.0' },
   peerDependencies: { eslint: '>=9' },
   peerDependenciesMeta: { eslint: { optional: true } },
+  exports: { './fnOne': './src/fnOne.ts', '.': './src/index.ts', './Thing': './src/lib/Thing.ts' },
 })
 
 describe(createLibPublishedPackageJson.name, () => {
@@ -73,7 +74,8 @@ describe(createLibPublishedPackageJson.name, () => {
       // `default`, not `import`: on node 22.12 and later, require() loads an ES module through it
       exports: {
         '.': { types: './lib/index.d.ts', default: './lib/index.js' },
-        './*': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './fnOne': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './Thing': { types: './lib/index.d.ts', default: './lib/index.js' },
       },
       repository: { type: 'git', url: 'git+https://example.com/repo.git', directory: 'libs/a' },
       author: { name: 'Someone' },
@@ -89,6 +91,27 @@ describe(createLibPublishedPackageJson.name, () => {
       imported: [],
     })
     expect(packageJson).not.toHaveProperty('engines')
+  })
+
+  it('should export the subpaths that the lib exports and no other, the package itself first', () => {
+    const { packageJson } = createLibPublishedPackageJson({
+      workspace: a,
+      rootPackageJson: root,
+      workspaces: [a, b],
+      imported: [],
+    })
+    expect(Object.keys(packageJson.exports as object)).toEqual(['.', './fnOne', './Thing'])
+    expect(packageJson.exports).not.toHaveProperty('./*')
+  })
+
+  it('should export the package itself when the lib declares no exports', () => {
+    const { packageJson } = createLibPublishedPackageJson({
+      workspace: b,
+      rootPackageJson: root,
+      workspaces: [a, b],
+      imported: [],
+    })
+    expect(packageJson.exports).toEqual({ '.': { types: './lib/index.d.ts', default: './lib/index.js' } })
   })
 
   it('should name what the built files import and nothing lists, also a lib of the repo', () => {

@@ -17,8 +17,11 @@ export interface LibPublishedPackageJson {
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root
  * package.json: name, version, description, sideEffects, keywords, the dependencies and peer dependencies, and the
  * author, license and repository of the root, and the node range of the root's engines. Its code is in lib/, as ESM
- * only, with a declaration file, and every subpath (`<name>/<fn>`) is the whole package. CommonJS loads it with
- * require() on node 22.12 and later.
+ * only, with a declaration file. CommonJS loads it with require() on node 22.12 and later.
+ *
+ * It exports the package itself and the subpaths that the `exports` of the lib's package.json name (`<name>/<fn>`,
+ * which `fix-index-ts` writes, one for each file of the lib), and no other: the same names resolve from npm as in the
+ * repo. Each of them is the whole package, since the lib is built into one file.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range
  * stands for, and what the built files import from the root's dependencies. Of each dependency whose types are in
@@ -89,7 +92,7 @@ export function createLibPublishedPackageJson(options: {
       files: getLibBuiltFiles()
         .filter((file) => file.startsWith('lib/'))
         .map((file) => `./${file}`),
-      exports: { '.': exportDef, './*': exportDef },
+      exports: Object.fromEntries(['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => [subpath, exportDef])),
       repository: { ...(root.repository as object), directory: workspace.relativePath },
       author: root.author,
       license: root.license,

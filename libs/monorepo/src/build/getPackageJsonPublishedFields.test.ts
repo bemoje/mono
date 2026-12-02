@@ -16,6 +16,7 @@ const packageJson = {
   packageManager: 'yarn@4.0.0',
   publishConfig: { access: 'public' as const },
   preferGlobal: true,
+  exports: { '.': './src/index.ts', './fnOne': './src/fnOne.ts' },
 }
 
 describe(getPackageJsonPublishedFields.name, () => {
@@ -26,6 +27,7 @@ describe(getPackageJsonPublishedFields.name, () => {
       description: 'A.',
       keywords: ['a'],
       dependencies: { 'ext-one': '^1.0.0' },
+      exports: { '.': './src/index.ts', './fnOne': './src/fnOne.ts' },
     })
   })
 
@@ -38,6 +40,7 @@ describe(getPackageJsonPublishedFields.name, () => {
       type: 'module',
       dependencies: { 'ext-one': '^1.0.0' },
       preferGlobal: true,
+      exports: { '.': './src/index.ts', './fnOne': './src/fnOne.ts' },
     })
   })
 })

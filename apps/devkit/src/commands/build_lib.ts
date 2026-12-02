@@ -140,6 +140,15 @@ export async function buildLib(
     return fail(`tsup failed with exit code ${tsup.exitCode}`)
   }
 
+  // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
+  // not a function or class whose name is set by a call, and esbuild's keepNames writes such a call after each of
+  // them. tsup turns it on by itself when the tsconfig has emitDecoratorMetadata.
+  if ((await fs.readFile(upath.joinSafe(distDir, 'lib/index.js'), 'utf8')).includes('__name(')) {
+    return fail(
+      'The built file sets the name of each function and class with a call (`__name(...)`) that a bundler cannot remove, so nothing of the lib can be tree-shaken. tsup writes those calls when `emitDecoratorMetadata` is on in the tsconfig, or `keepNames` in the tsup config: turn it off.'
+    )
+  }
+
   const codeFiles = getLibBuiltFiles().filter((file) => file.startsWith('lib/') && !file.endsWith('.map'))
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,

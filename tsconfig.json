@@ -2,8 +2,9 @@
   "extends": "./tsconfig.paths.json",
   "compilerOptions": {
     "target": "ESNext",
+    // No emitDecoratorMetadata: nothing reads that metadata, and with it tsup builds a lib through swc and sets the name
+    // of every function and class with a call that no bundler can remove, so nothing of the lib can be tree-shaken.
     "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
     "noErrorTruncation": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
