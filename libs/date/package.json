@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "neutral"
+  },
   "description": "Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.",
   "keywords": [
     "date",

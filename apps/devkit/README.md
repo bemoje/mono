@@ -47,6 +47,7 @@ Build Commands
 Check Commands
   mcf  | missing-coverage-files [opts]                         Show files with missing test coverage.
   mtf  | missing-tsdoc-files [opts]                            Validate TSDoc documentation for all library exports.
+  pc   | platform-check [opts]                                 Check that the libs declared platform-neutral reach nothing of node, and warn for each lib that declares no platform.
 
 Fix Commands
   fa   | fix-all [opts]                                        Run all fix commands, for every workspace.

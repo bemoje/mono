@@ -54,6 +54,9 @@ export interface DependencyGraph {
   root: string
   /** The workspaces of the repo. */
   workspaces: Workspace[]
-  /** The files of the repo that were analyzed, by their path relative to the repo root. */
+  /**
+   * The files of the repo that were analyzed, by their path relative to the repo root. With `followPackages`, the
+   * files of the packages in node_modules too.
+   */
   modules: Map<string, GraphModule>
 }

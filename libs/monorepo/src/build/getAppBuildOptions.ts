@@ -12,14 +12,16 @@ export interface AppBuildOptions {
   copy: string[]
 }
 
-const DEVKIT_KEYS = ['build']
+// 'platform' is read by getLibPlatform
+const DEVKIT_KEYS = ['build', 'platform']
 const BUILD_KEYS = ['bundleDependencies', 'external', 'optionalImport', 'copy'] as const
 
 /**
  * Reads how an app is built from the `devkit` field of its package.json:
  * `"devkit": { "build": { "bundleDependencies": true, "external": [...], "optionalImport": [...], "copy": [...] } }`,
  * each key only where it is set. A workspace without the field gets the defaults. The field is not published:
- * `getPackageJsonPublishedFields` leaves it out.
+ * `getPackageJsonPublishedFields` leaves it out. Its `platform` key is the platform a lib declares, which
+ * `getLibPlatform` reads.
  *
  * @throws {Error} If the field has a key that devkit does not know, or a value of the wrong type: the message names the
  * workspace and the key.

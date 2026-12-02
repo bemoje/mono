@@ -9,6 +9,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "neutral"
+  },
   "keywords": [
     "array",
     "table",

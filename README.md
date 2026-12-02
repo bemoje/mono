@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 4345  | 4345    | 100%       |
-| Functions | 1579  | 1579    | 100%       |
-| Branches  | 2525  | 2525    | 100%       |
+| Lines     | 4482  | 4482    | 100%       |
+| Functions | 1626  | 1626    | 100%       |
+| Branches  | 2593  | 2593    | 100%       |
 
 ## Table of Contents
 
@@ -30,6 +30,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
     - [Introducing New Dependencies](#introducing-new-dependencies)
     - [libs](#libs)
       - [Directory Structure](#directory-structure)
+      - [Platform](#platform)
   - [Tests](#tests)
     - [Test Coverage](#test-coverage)
   - [Semantic Extname Prefix System](#semantic-extname-prefix-system)
@@ -58,6 +59,7 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
 - `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the builds in `.dist` to npm, each after the workspaces it depends on.
 - `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`.
 - `yarn precommit` is for before each commit: it installs, runs the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`), the typecheck and the tests of what changed. `yarn prepush` is the full gate, for finished work: the checks, all tests with coverage and the READMEs.
+- `yarn platform-check` checks the platform of the libs, see [Platform](#platform). It is part of `yarn prepush`.
 
 ## Workspaces
 
@@ -108,6 +110,19 @@ libs/<package-name>/
     ├── **/*.ts           # Implementation files
     └── **/*.test.ts      # Test files (Vitest)
 ```
+
+#### Platform
+
+A lib declares where it runs in its package.json: `"devkit": { "platform": "node" }` for node only, or `"neutral"` for anywhere, a browser too. The field is not published.
+
+`yarn platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
+
+- one of its source files imports a node built-in, also as a type,
+- it imports a package from which a built-in is reached, as a browser bundler resolves it,
+- its source does not typecheck without the types of node (`process`, `Buffer`, `NodeJS.Timeout`),
+- it imports from another lib that is tied to node. A published lib is one bundle, so importing one file of it loads all of it.
+
+A lib that declares nothing is not there yet: it counts as node, and the check warns with what ties it to node, or that it can be declared `neutral`. It never fails the check.
 
 ## Tests
 

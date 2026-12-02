@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "neutral"
+  },
   "description": "Utility functions for working with iterables, especially map-like key-value pair structures.",
   "keywords": [
     "iter",

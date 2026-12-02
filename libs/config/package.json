@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "node"
+  },
   "description": "Configuration file management with JSON persistence and TypeBox schema validation.",
   "keywords": [
     "config",

@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "node"
+  },
   "dependencies": {
     "@bemoje/path": "workspace:^",
     "@bemoje/queue": "workspace:^",
@@ -85,6 +88,10 @@
     "./getRootPackageJson": "./src/methods/getRootPackageJson.ts",
     "./getRootPackageJsonPath": "./src/methods/getRootPackageJsonPath.ts",
     "./getPublishedVersion": "./src/npm/getPublishedVersion.ts",
+    "./LibPlatform": "./src/platform/LibPlatform.ts",
+    "./NodeTie": "./src/platform/NodeTie.ts",
+    "./getLibNodeTies": "./src/platform/getLibNodeTies.ts",
+    "./getLibPlatform": "./src/platform/getLibPlatform.ts",
     "./findPackageBin": "./src/run/findPackageBin.ts",
     "./getWorkspacesForeachArgs": "./src/run/getWorkspacesForeachArgs.ts",
     "./runChild": "./src/run/runChild.ts",

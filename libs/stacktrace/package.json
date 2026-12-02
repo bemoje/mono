@@ -7,6 +7,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "node"
+  },
   "type": "module",
   "description": "Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.",
   "keywords": [

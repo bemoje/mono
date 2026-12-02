@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "neutral"
+  },
   "description": "A TypeScript template engine with schema validation and pluggable rendering strategies.",
   "keywords": [
     "template",

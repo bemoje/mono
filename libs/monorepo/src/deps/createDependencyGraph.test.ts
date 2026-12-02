@@ -3,6 +3,7 @@ import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createDependencyGraph } from './createDependencyGraph'
 import { createFixtureRepo } from '../internal/createFixtureRepo'
+import { createPlatformFixtureRepo } from '../internal/createPlatformFixtureRepo'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -159,6 +160,61 @@ describe(createDependencyGraph.name, () => {
     } finally {
       other.cleanup()
     }
+  })
+
+  describe('followPackages and resolveFor', () => {
+    let platform: ReturnType<typeof createPlatformFixtureRepo>
+    beforeAll(() => {
+      platform = createPlatformFixtureRepo()
+    })
+    afterAll(() => platform.cleanup())
+
+    const resolvedOf = (of: DependencyGraph, path: string) =>
+      Object.fromEntries(of.modules.get(path)!.dependencies.map((dep) => [dep.specifier, dep.resolved]))
+
+    it('should leave the files of packages out, and resolve for node, by default', async () => {
+      const ofNode = await createDependencyGraph({ root: platform.root, entries: ['libs/clean/src'] })
+      expect([...ofNode.modules.keys()].filter((path) => path.includes('node_modules'))).toEqual([])
+      expect(resolvedOf(ofNode, 'libs/clean/src/clean.ts')).toMatchObject({
+        'main-pkg': 'node_modules/main-pkg/node.js',
+        'alias-pkg': 'node_modules/alias-pkg/node.js',
+      })
+    })
+
+    it('should follow imports into packages, whose files are modules without a workspace', async () => {
+      const followed = await createDependencyGraph({
+        root: platform.root,
+        entries: ['libs/pkg/src'],
+        followPackages: true,
+      })
+      const inner = followed.modules.get('node_modules/deep-pkg/inner.js')!
+      expect(inner.workspace).toBeUndefined()
+      expect(inner.dependencies.map(({ kind, name }) => `${kind} ${name}`).sort()).toEqual([
+        'builtin os',
+        'builtin path',
+        'external dep-of-deep',
+      ])
+      expect(
+        followed.modules.get('node_modules/dep-of-deep/index.js')?.dependencies.map((dep) => dep.name)
+      ).toEqual(expect.arrayContaining(['events', 'deep-pkg']))
+      // A repo file is a module of its workspace as before
+      expect(followed.modules.get('libs/pkg/src/pkg.ts')?.workspace?.name).toBe('@fix/pkg')
+    })
+
+    it('should resolve as a browser bundler does: browser condition, browser main field and its aliases', async () => {
+      const forBrowser = await createDependencyGraph({
+        root: platform.root,
+        entries: ['libs/clean/src'],
+        resolveFor: 'browser',
+      })
+      expect(resolvedOf(forBrowser, 'libs/clean/src/clean.ts')).toEqual({
+        '@fix/leaf': 'libs/leaf/src/index.ts',
+        'types-only': 'types-only',
+        'alias-pkg': 'node_modules/alias-pkg/browser.js',
+        'cond-pkg': 'node_modules/cond-pkg/browser.js',
+        'main-pkg': 'node_modules/main-pkg/browser.js',
+      })
+    })
   })
 
   it('should throw if dependency-cruiser returns its result as text', async () => {

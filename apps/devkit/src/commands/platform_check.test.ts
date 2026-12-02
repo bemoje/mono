@@ -1,0 +1,134 @@
+import type { Logger } from '@bemoje/node/createLogger'
+import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { afterEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { it } from 'vitest'
+import { platformCheckAction } from './platform_check'
+import { vi } from 'vitest'
+
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: () => '/repo' }))
+vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn() }))
+vi.mock('@bemoje/monorepo/getLibNodeTies', () => ({ getLibNodeTies: vi.fn() }))
+
+const lib = (dirname: string, platform?: string): Workspace => ({
+  name: `@fix/${dirname}`,
+  path: `/repo/libs/${dirname}`,
+  relativePath: `libs/${dirname}`,
+  origin: 'libs',
+  packageJson: { name: `@fix/${dirname}`, ...(platform === undefined ? {} : { devkit: { platform } }) },
+})
+
+const chain = (file: string, builtin: string, ...through: string[]): NodeTie => ({
+  kind: 'package',
+  file,
+  package: through[0].split('/')[0],
+  builtin,
+  chain: [file, ...through, builtin],
+})
+
+// Every kind of tie, as the analysis gives them
+const TIES: NodeTie[] = [
+  { kind: 'builtin', file: 'libs/tied/src/a.ts', builtin: 'util', typeOnly: false },
+  { kind: 'builtin', file: 'libs/tied/src/a.ts', builtin: 'util', typeOnly: true },
+  { kind: 'builtin', file: 'libs/tied/src/b.ts', builtin: 'util', typeOnly: true },
+  { kind: 'builtin', file: 'libs/tied/src/b.ts', builtin: 'fs', typeOnly: false },
+  chain('libs/tied/src/a.ts', 'fs', 'fs-extra/lib/index.js', 'graceful-fs/graceful-fs.js'),
+  chain('libs/tied/src/a.ts', 'path', 'fs-extra/lib/index.js'),
+  chain('libs/tied/src/b.ts', 'fs', 'fs-extra/lib/index.js', 'graceful-fs/graceful-fs.js'),
+  chain('libs/tied/src/b.ts', 'path', 'fs-extra/lib/index.js'),
+  chain('libs/tied/src/b.ts', 'path', 'upath/dist/index.js'),
+  { kind: 'typecheck', file: 'libs/tied/src/c.ts', line: 3, message: "Cannot find name 'process'." },
+  { kind: 'typecheck', file: 'libs/tied/src/c.ts', line: 9, message: 'Type is wrong.\n  It is not right.' },
+  { kind: 'node-types', referrers: ['@types/fs-extra', 'libs/tied/src/d.ts'] },
+  { kind: 'node-types', referrers: [] },
+  { kind: 'lib', file: 'libs/tied/src/a.ts', lib: '@fix/fs' },
+  { kind: 'lib', file: 'libs/tied/src/b.ts', lib: '@fix/fs' },
+]
+
+describe(platformCheckAction.name, () => {
+  const lines: string[] = []
+  const logger = {
+    log: (...args: unknown[]) => lines.push(args.join(' ')),
+    warn: (...args: unknown[]) => lines.push(`WARN ${args.join(' ')}`),
+    error: (...args: unknown[]) => lines.push(`ERROR ${args.join(' ')}`),
+  } as unknown as Logger
+  afterEach(() => {
+    process.exitCode = undefined
+    lines.length = 0
+  })
+
+  const run = async (workspaces: Workspace[], ties: Record<string, NodeTie[]>) => {
+    vi.mocked(getWorkspaces).mockReturnValue(workspaces)
+    vi.mocked(getLibNodeTies).mockResolvedValue(new Map(Object.entries(ties)))
+    await platformCheckAction({}, { logger })
+    return lines.join('\n')
+  }
+
+  it('should list the declared libs, and warn for each lib that declares nothing, with its reasons when tied', async () => {
+    const output = await run(
+      [lib('fs', 'node'), lib('array', 'neutral'), lib('free'), lib('tied'), { ...lib('app'), origin: 'apps' }],
+      { '@fix/fs': TIES.slice(0, 1), '@fix/array': [], '@fix/free': [], '@fix/tied': TIES }
+    )
+    expect(output).toBe(
+      [
+        'Declared node (1):',
+        '  @fix/fs',
+        '',
+        'Declared neutral (1):',
+        '  ✓ @fix/array',
+        'WARN @fix/free declares no platform. It is eligible today and can be declared neutral.',
+        'WARN @fix/tied declares no platform, and is tied to node (TODO: declare it node, or clean it up):',
+        '  built-in fs: libs/tied/src/b.ts',
+        '  built-in util: libs/tied/src/a.ts, libs/tied/src/b.ts (type only)',
+        '  package fs-extra reaches fs, path, imported by 2 files, e.g.:',
+        '    libs/tied/src/a.ts -> fs-extra/lib/index.js -> path',
+        '  package upath reaches path, imported by 1 file, e.g.:',
+        '    libs/tied/src/b.ts -> upath/dist/index.js -> path',
+        "  does not typecheck without node's types:",
+        "    libs/tied/src/c.ts:3 Cannot find name 'process'.",
+        '    libs/tied/src/c.ts:9 Type is wrong. It is not right.',
+        "  node's types are loaded when it is typechecked, referenced by @types/fs-extra, libs/tied/src/d.ts",
+        "  node's types are loaded when it is typechecked, by a reference that could not be named",
+        '  imports @fix/fs, which is tied to node: libs/tied/src/a.ts, libs/tied/src/b.ts',
+      ].join('\n')
+    )
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should say when a group has no lib, and warn for none when every lib declares its platform', async () => {
+    const output = await run([lib('array', 'neutral')], { '@fix/array': [] })
+    expect(output).toBe(['Declared node (0):', '  none', '', 'Declared neutral (1):', '  ✓ @fix/array'].join('\n'))
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should fail when a lib declared neutral is tied to node, and give its reasons', async () => {
+    const output = await run([lib('array', 'neutral'), lib('map', 'neutral')], {
+      '@fix/array': [],
+      '@fix/map': TIES.slice(0, 1),
+    })
+    expect(output).toContain(
+      ['Declared neutral (2):', '  ✓ @fix/array', '  ✗ @fix/map', '    built-in util: libs/tied/src/a.ts'].join(
+        '\n'
+      )
+    )
+    expect(output).toContain('ERROR 1 lib declared neutral is tied to node: @fix/map.')
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should fail when a declaration is not valid, and leave that lib out of the groups', async () => {
+    const output = await run([lib('array', 'browser'), lib('free')], { '@fix/array': [], '@fix/free': [] })
+    expect(output).toContain(
+      'ERROR libs/array/package.json (@fix/array): devkit.platform is "browser", which is not a platform. It knows: node, neutral.'
+    )
+    expect(output).toContain(
+      'WARN @fix/free declares no platform. It is eligible today and can be declared neutral.'
+    )
+    expect(output).not.toContain('  @fix/array')
+    expect(output).not.toContain('WARN @fix/array')
+    expect(process.exitCode).toBe(1)
+  })
+})

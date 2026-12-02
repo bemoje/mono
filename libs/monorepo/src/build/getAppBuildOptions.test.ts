@@ -34,9 +34,14 @@ describe(getAppBuildOptions.name, () => {
     expect(getAppBuildOptions(app({ build: { copy: ['a.json'] } }))).toEqual({ ...none, copy: ['a.json'] })
   })
 
+  it('should take the platform a workspace declares in the same field (getLibPlatform reads it)', () => {
+    const none = { bundleDependencies: false, external: [], optionalImport: [], copy: [] }
+    expect(getAppBuildOptions(app({ platform: 'node' }))).toEqual(none)
+  })
+
   it('should throw for a key it does not know, and name the workspace and the key', () => {
     expect(() => getAppBuildOptions(app({ biuld: {} }))).toThrow(
-      'apps/app/package.json (@fix/app): devkit.biuld is not a setting of devkit. It knows: build.'
+      'apps/app/package.json (@fix/app): devkit.biuld is not a setting of devkit. It knows: build, platform.'
     )
     expect(() => getAppBuildOptions(app({ build: { extrnal: ['a'] } }))).toThrow(
       'apps/app/package.json (@fix/app): devkit.build.extrnal is not a setting of devkit. It knows: bundleDependencies, external, optionalImport, copy.'

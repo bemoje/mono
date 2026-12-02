@@ -9,6 +9,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "node"
+  },
   "keywords": [
     "cli",
     "command-line",

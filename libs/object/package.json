@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "neutral"
+  },
   "description": "Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.",
   "keywords": [
     "object",

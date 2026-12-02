@@ -27,9 +27,32 @@ export interface CreateDependencyGraphOptions {
   includeTests?: boolean
   /** The workspaces of the repo. Defaults to `getWorkspaces(root)`. */
   workspaces?: Workspace[]
+  /**
+   * Whether to follow imports into the packages in node_modules too. Their files are then modules of the graph,
+   * without a workspace. Defaults to false.
+   */
+  followPackages?: boolean
+  /**
+   * Whom the imports of packages are resolved for. Defaults to 'node': the conditions import, require, node, default
+   * and types. 'browser' resolves as a browser bundler does: the conditions browser, import and default, the main
+   * fields browser, module and main, and the aliases of the browser field.
+   */
+  resolveFor?: 'node' | 'browser'
 }
 
 const NODE_MODULES = 'node_modules/'
+
+const RESOLVE_FOR = {
+  node: {
+    conditionNames: ['import', 'require', 'node', 'default', 'types'],
+    mainFields: ['module', 'main', 'types', 'typings'],
+  },
+  browser: {
+    conditionNames: ['browser', 'import', 'default'],
+    mainFields: ['browser', 'module', 'main'],
+    aliasFields: ['browser'],
+  },
+}
 
 /**
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
@@ -37,7 +60,7 @@ const NODE_MODULES = 'node_modules/'
  * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
  * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (examples, benchmarks,
  * declarations etc.) are left out, and so are test files unless `includeTests` is set. Packages in node_modules
- * are not followed.
+ * are not followed, unless `followPackages` is set.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
  * read from it.
@@ -68,7 +91,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     {
       baseDir: root,
       tsPreCompilationDeps: true,
-      doNotFollow: { path: ['node_modules'] },
+      ...(!options.followPackages && { doNotFollow: { path: ['node_modules'] } }),
       // Only the repo's own files are excluded: packages often resolve to a file in 'dist' or to a '.d.ts' file.
       exclude: {
         path: [
@@ -79,8 +102,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
       ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),
       enhancedResolveOptions: {
         extensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'],
-        conditionNames: ['import', 'require', 'node', 'default', 'types'],
-        mainFields: ['module', 'main', 'types', 'typings'],
+        ...RESOLVE_FOR[options.resolveFor ?? 'node'],
         exportsFields: ['exports'],
       },
     },
@@ -97,8 +119,9 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     workspacesByPathLength.find((ws) => filepath.startsWith(`${ws.relativePath}/`))
 
   for (const { source, coreModule, couldNotResolve, dependencies } of output.modules) {
-    // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph.
-    if (coreModule || couldNotResolve || source.includes(NODE_MODULES)) {
+    // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph, and
+    // the files of packages when they are followed.
+    if (coreModule || couldNotResolve || (!options.followPackages && source.includes(NODE_MODULES))) {
       continue
     }
     const workspace = findWorkspace(source)

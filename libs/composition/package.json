@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "node"
+  },
   "dependencies": {
     "@bemoje/object": "workspace:^",
     "@bemoje/tschema": "workspace:^",

@@ -102,11 +102,17 @@ const FILES: Record<string, string | object> = {
 /**
  * Writes a small monorepo to a temporary directory, for tests that need real files.
  * Call `cleanup` when done.
+ *
+ * @param files - The files to write, by path relative to the root. An object is written as JSON. Defaults to the
+ * monorepo described above.
  */
-export function createFixtureRepo(): { root: string; cleanup: () => void } {
+export function createFixtureRepo(files: Record<string, string | object> = FILES): {
+  root: string
+  cleanup: () => void
+} {
   const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'monorepo-fixture-'))))
 
-  for (const [filepath, content] of Object.entries(FILES)) {
+  for (const [filepath, content] of Object.entries(files)) {
     const absolute = upath.join(root, filepath)
     if (typeof content === 'string') {
       fs.outputFileSync(absolute, content)

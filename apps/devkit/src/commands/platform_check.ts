@@ -1,0 +1,142 @@
+import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
+import type { Logger } from '@bemoje/node/createLogger'
+import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
+import { getLibPlatform } from '@bemoje/monorepo/getLibPlatform'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+
+/**
+ * Checks the platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against
+ * what ties it to node (`getLibNodeTies`). It prints the libs declared node and the libs declared neutral (each with
+ * its reasons when it is tied to node). For each lib that declares nothing it warns: that it can be declared neutral
+ * today, or what ties it to node.
+ *
+ * Exits with 1 when a lib declared neutral is tied to node, or a declaration is not valid. A lib that declares nothing
+ * is not there yet, and never fails it.
+ */
+export async function platformCheckAction(_opts: unknown, { logger: log }: { logger: Logger }) {
+  const root = getRepoRootDirpath()
+  const workspaces = getWorkspaces(root)
+  const tiesOf = await getLibNodeTies({ root, workspaces })
+
+  const invalid: string[] = []
+  const declared = new Map<string, LibPlatform | undefined>()
+  for (const ws of workspaces.filter((ws) => tiesOf.has(ws.name))) {
+    try {
+      declared.set(ws.name, getLibPlatform(ws))
+    } catch (error) {
+      invalid.push((error as Error).message)
+    }
+  }
+  const libsWhere = (platform: LibPlatform | undefined, tied?: boolean) =>
+    [...declared]
+      .filter(([, declaredPlatform]) => declaredPlatform === platform)
+      .map(([lib]) => lib)
+      .filter((lib) => tied === undefined || tied === tiesOf.get(lib)!.length > 0)
+
+  const section = (heading: string, lines: string[]) => [
+    heading,
+    ...(lines.length ? lines : ['none']).map((line) => `  ${line}`),
+  ]
+  const withReasons = (lib: string, label = lib) => [
+    label,
+    ...reasonsOf(tiesOf.get(lib)!).map((line) => `  ${line}`),
+  ]
+
+  const node = libsWhere('node')
+  const neutral = libsWhere('neutral')
+  log.log(
+    [
+      ...section(`Declared node (${node.length}):`, node),
+      '',
+      ...section(
+        `Declared neutral (${neutral.length}):`,
+        neutral.flatMap((lib) => (tiesOf.get(lib)!.length ? withReasons(lib, `✗ ${lib}`) : [`✓ ${lib}`]))
+      ),
+    ].join('\n')
+  )
+
+  // A lib that declares nothing is not there yet: a warning, never a failure
+  for (const lib of libsWhere(undefined, false)) {
+    log.warn(`${lib} declares no platform. It is eligible today and can be declared neutral.`)
+  }
+  for (const lib of libsWhere(undefined, true)) {
+    log.warn(
+      withReasons(
+        lib,
+        `${lib} declares no platform, and is tied to node (TODO: declare it node, or clean it up):`
+      ).join('\n')
+    )
+  }
+
+  // TODO: every lib is to declare its platform, and the undeclared ones are to be cleaned up or declared. Until then a
+  // lib that declares nothing counts as node.
+  const platformOf = (lib: string): LibPlatform => declared.get(lib) ?? 'node'
+  const failing = [...declared.keys()].filter((lib) => platformOf(lib) === 'neutral' && tiesOf.get(lib)!.length)
+
+  for (const message of invalid) {
+    log.error(message)
+  }
+  if (failing.length) {
+    log.error(
+      `${failing.length} lib${failing.length === 1 ? '' : 's'} declared neutral ${failing.length === 1 ? 'is' : 'are'} tied to node: ${failing.join(', ')}.`
+    )
+  }
+  if (invalid.length || failing.length) {
+    process.exitCode = 1
+  }
+}
+
+/** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */
+function reasonsOf(ties: NodeTie[]): string[] {
+  const groupBy = <T extends NodeTie, K>(kind: T['kind'], keyOf: (tie: T) => K) => {
+    const groups = new Map<K, T[]>()
+    for (const tie of ties.filter((tie): tie is T => tie.kind === kind)) {
+      groups.set(keyOf(tie), [...(groups.get(keyOf(tie)) ?? []), tie])
+    }
+    return [...groups]
+  }
+  const unique = (items: string[]) => [...new Set(items)]
+
+  const builtins = groupBy<Extract<NodeTie, { kind: 'builtin' }>, string>('builtin', (tie) => tie.builtin)
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([builtin, group]) => {
+      const files = unique(group.map((tie) => tie.file)).map((file) =>
+        group.some((tie) => tie.file === file && !tie.typeOnly) ? file : `${file} (type only)`
+      )
+      return `built-in ${builtin}: ${files.join(', ')}`
+    })
+
+  const packages = groupBy<Extract<NodeTie, { kind: 'package' }>, string>('package', (tie) => tie.package).flatMap(
+    ([name, group]) => {
+      const files = unique(group.map((tie) => tie.file)).length
+      const shortest = group.reduce((a, b) => (b.chain.length < a.chain.length ? b : a))
+      return [
+        `package ${name} reaches ${unique(group.map((tie) => tie.builtin))
+          .sort()
+          .join(', ')}, imported by ${files} file${files === 1 ? '' : 's'}, e.g.:`,
+        `  ${shortest.chain.join(' -> ')}`,
+      ]
+    }
+  )
+
+  const diagnostics = ties.flatMap((tie) =>
+    tie.kind === 'typecheck' ? [`  ${tie.file}:${tie.line} ${tie.message.replaceAll(/\s*\n\s*/g, ' ')}`] : []
+  )
+  const typecheck = diagnostics.length ? ["does not typecheck without node's types:", ...diagnostics] : []
+
+  const nodeTypes = ties.flatMap((tie) =>
+    tie.kind === 'node-types'
+      ? [
+          `node's types are loaded when it is typechecked, ${tie.referrers.length ? `referenced by ${tie.referrers.join(', ')}` : 'by a reference that could not be named'}`,
+        ]
+      : []
+  )
+
+  const libs = groupBy<Extract<NodeTie, { kind: 'lib' }>, string>('lib', (tie) => tie.lib).map(
+    ([lib, group]) => `imports ${lib}, which is tied to node: ${unique(group.map((tie) => tie.file)).join(', ')}`
+  )
+
+  return [...builtins, ...packages, ...typecheck, ...nodeTypes, ...libs]
+}

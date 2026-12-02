@@ -92,6 +92,17 @@ const cli = new Command('devkit')
       )
   )
 
+  .addCommand('platform-check', (cmd) =>
+    cmd
+      .setGroup('Check Commands')
+      .setDescription(
+        'Check that the libs declared platform-neutral reach nothing of node, and warn for each lib that declares no platform.'
+      )
+      .setAction(
+        async (opts, ctx) => await (await import('./commands/platform_check')).platformCheckAction(opts, ctx)
+      )
+  )
+
   .addCommand('fix-all', (cmd) =>
     cmd
       .setGroup('Fix Commands')
@@ -413,10 +424,8 @@ const cli = new Command('devkit')
         cmd
           .addArgument('<name>', { description: 'Your name' })
           .addArgument('[city]', { description: 'City name', choices: ['Herning', 'Ikast', 'Aarhus'] })
-          // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --age is now a validation error. Make it [value] or give it a default if it is optional.
-          .addOption('-a, --age <int>', { description: 'The persons age' })
-          // TODO: since @bemoje/cli 5.0.0 a <value> option is required at run time too: not passing --friends is now a validation error. Make it [value] or give it a default if it is optional.
-          .addOption('-f, --friends <names...>', { description: 'Names of friends' })
+          .addOption('-a, --age [int]', { description: 'The persons age' })
+          .addOption('-f, --friends [names...]', { description: 'Names of friends' })
           .setDescription('Such command!')
           .setAction((arg1, arg, opts, ctx) => {
             ctx.logger.log('Wow such command!', { arg1, arg2: arg, opts })
