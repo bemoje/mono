@@ -1,5 +1,5 @@
 import fs from 'fs-extra'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * Returns the home directory of the current user.
@@ -9,5 +9,5 @@ export function getHomeDirectory(...paths: string[]): string {
   if (!result) {
     throw new Error('Home directory not found')
   }
-  return upath.join(fs.realpathSync(result), ...paths)
+  return pathe.join(fs.realpathSync(result), ...paths)
 }

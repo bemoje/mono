@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 4482  | 4482    | 100%       |
-| Functions | 1626  | 1626    | 100%       |
-| Branches  | 2593  | 2593    | 100%       |
+| Lines     | 4551  | 4551    | 100%       |
+| Functions | 1640  | 1640    | 100%       |
+| Branches  | 2660  | 2660    | 100%       |
 
 ## Table of Contents
 
@@ -88,7 +88,8 @@ Before introducing a new dependency, check if if one of the library packages alr
 - **es-toolkit**: A state-of-the-art, high-performance JavaScript utility library with a small bundle size and strong type annotations.
 - **iter-tools**: The iterable toolbox
 - **type-fest**: A collection of essential TypeScript types
-- **upath**: A drop-in replacement / proxy to Node.js path, replacing \\ with / for all results & adding file extension functions.
+- **pathe**: Universal filesystem path utils It is the path library of this repo: it imports nothing of node, so it also runs in a browser.
+- **upath**: A drop-in replacement / proxy to Node.js path, replacing \\ with / for all results & adding file extension functions. It is being replaced by pathe: the calls that are left are marked `TODO: upath --> pathe dependency swap.`
 - **fs-extra**: fs-extra contains methods that aren't included in the vanilla Node.js fs package. Such as recursive mkdir, copy, and remove.
 - **ansi-colors**: Easily add ANSI colors to your text and symbols in the terminal. A faster drop-in replacement for chalk, kleur and turbocolor (without the dependencies and rendering bugs).
 
@@ -253,7 +254,7 @@ describe(ClassToTest.name, () => {
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 - [**libs/composition**](/libs/composition/README.md): Class composition utilities for views, proxy-based inheritance, object inspection, and parent-child relationships.
 - [**libs/config**](/libs/config/README.md): Configuration file management with JSON persistence and TypeBox schema validation.
-- [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on Node.js crypto.
+- [**libs/crypto**](/libs/crypto/README.md): Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.
 - [**libs/date**](/libs/date/README.md): Lightweight date and time utilities for formatting, time-unit conversion, and duration measurement.
 - [**libs/decorators**](/libs/decorators/README.md): TypeScript decorators for lazy property initialization and method memoization.
 - [**libs/eslint**](/libs/eslint/README.md): Custom ESLint plugin and rule utilities for consistent code style in TypeScript projects.
@@ -267,7 +268,7 @@ describe(ClassToTest.name, () => {
 - [**libs/number**](/libs/number/README.md): Number formatting, rounding, and mathematical utilities.
 - [**libs/object**](/libs/object/README.md): Comprehensive object manipulation utilities for property definition, traversal, filtering, mapping, prototype chains, and descriptor management.
 - [**libs/os**](/libs/os/README.md): Operating system detection and platform-specific utilities.
-- [**libs/path**](/libs/path/README.md): Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.
+- [**libs/path**](/libs/path/README.md): Cross-platform path utilities with validation, manipulation, and inspection helpers.
 - [**libs/profiler**](/libs/profiler/README.md): Performance profiling utilities for measuring execution time of functions, class methods, and modules.
 - [**libs/prompt**](/libs/prompt/README.md): Interactive terminal prompt utilities for Node.js with a fluent builder API.
 - [**libs/queue**](/libs/queue/README.md): Async task queue with dependency resolution, priority scheduling, and concurrency control.

@@ -1,12 +1,12 @@
 // vitest.config.ts
 import '@vitest/coverage-v8'
 import { defineConfig } from 'vitest/config'
-import upath from 'upath'
+import pathe from 'pathe'
 
 // This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,
 // where it finds the main checkout and runs its tests.
 function getRepoRoot() {
-  return upath.normalizeSafe(import.meta.dirname)
+  return pathe.normalize(import.meta.dirname)
 }
 
 // @type {import('vitest/config').UserConfig}

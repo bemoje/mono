@@ -2,7 +2,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getAllWorkspacePackageJsons } from './getAllWorkspacePackageJsons'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 import { vi } from 'vitest'
 
 describe(getAllWorkspacePackageJsons.name, () => {
@@ -22,7 +22,7 @@ describe(getAllWorkspacePackageJsons.name, () => {
 
   it('should read the same files from a directory inside the repo', async () => {
     const fromRoot = await getAllWorkspacePackageJsons()
-    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(upath.join(process.cwd(), 'libs/monorepo/src'))
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(pathe.join(process.cwd(), 'libs/monorepo/src'))
     try {
       expect(await getAllWorkspacePackageJsons()).toEqual(fromRoot)
     } finally {

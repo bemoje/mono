@@ -6,8 +6,8 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaceModules } from '../deps/getWorkspaceModules'
 import { getWorkspaces } from '../workspace/getWorkspaces'
+import pathe from 'pathe'
 import { typecheckWithoutNode } from '../internal/typecheckWithoutNode'
-import upath from 'upath'
 
 /**
  * Options of `getLibNodeTies`.
@@ -40,13 +40,13 @@ const NODE_MODULES = 'node_modules/'
  * @returns The ties of each lib, by its name, in the order of the workspaces. An empty list: it has none.
  */
 export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promise<Map<string, NodeTie[]>> {
-  const root = upath.resolve(options.root ?? getRepoRootDirpath())
+  const root = pathe.resolve(options.root ?? getRepoRootDirpath())
   const workspaces = options.workspaces ?? getWorkspaces(root)
   const libs = workspaces.filter((ws) => ws.origin === 'libs')
   const graph = await createDependencyGraph({
     root,
     workspaces,
-    entries: libs.map((ws) => upath.join(ws.path, 'src')).filter((dir) => fs.existsSync(dir)),
+    entries: libs.map((ws) => pathe.join(ws.path, 'src')).filter((dir) => fs.existsSync(dir)),
     followPackages: true,
     resolveFor: 'browser',
   })

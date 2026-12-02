@@ -17,9 +17,9 @@ import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportP
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
+import pathe from 'pathe'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
-import upath from 'upath'
 
 /**
  * `build-app <workspaces...>`: builds the selected apps, up to `--concurrency` at a time (`buildWorkspacesAction`).
@@ -56,8 +56,8 @@ export async function buildApp(
   const { rootDirpath: repoRootDirpath, rootPackageJson, workspaces, sharedInputs, force } = context
   const { name, packageJson: pkg } = workspace
   const wsDirpath = workspace.path
-  const wsDirname = upath.basename(wsDirpath)
-  const distDir = upath.joinSafe(wsDirpath, 'dist')
+  const wsDirname = pathe.basename(wsDirpath)
+  const distDir = pathe.join(wsDirpath, 'dist')
   const fail = (message: string): BuildOutcome => {
     log.error(colors.red(message))
     return { status: 'failed' }
@@ -90,7 +90,7 @@ export async function buildApp(
   )
   if (!force && buildRecord.isCurrent()) {
     log.log(
-      `${upath.relative(repoRootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-app ${wsDirname} --force`
+      `${pathe.relative(repoRootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-app ${wsDirname} --force`
     )
     return { status: 'skipped', reason: 'dist is current' }
   }
@@ -121,13 +121,13 @@ export async function buildApp(
   // Not the app's own tsconfig.json: with emitDecoratorMetadata on, tsup sends every file through swc to write that
   // metadata, and with it keeps the name of every function by wrapping it in a call. No app reads decorator metadata,
   // so it is off here: tsup then bundles with esbuild alone. A .temp. file in the app's folder, which git ignores.
-  const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
+  const tsconfig = pathe.join(wsDirpath, 'tsconfig.build.temp.json')
   fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { emitDecoratorMetadata: false } })
   try {
     await tsup.build({
       // No tsup.config file is looked for: everything is said here
       config: false,
-      entry: { [wsDirname]: upath.joinSafe(wsDirpath, 'src', 'main.ts') },
+      entry: { [wsDirname]: pathe.join(wsDirpath, 'src', 'main.ts') },
       outDir: distDir,
       format: ['cjs'],
       outExtension: () => ({ js: '.cjs' }),
@@ -165,19 +165,19 @@ export async function buildApp(
   // node reads the map of a file only if source maps are on when it loads the file, so the bundle cannot do it for
   // itself. With them on, the stack trace of an error names the line in the TypeScript source.
   await fs.outputFile(
-    upath.joinSafe(distDir, `${wsDirname}.mjs`),
+    pathe.join(distDir, `${wsDirname}.mjs`),
     `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${wsDirname}.cjs");\n`
   )
 
   const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, workspaces, external, copy })
-  await fs.outputFile(upath.joinSafe(distDir, 'package.json'), JSON.stringify(packageJson, null, 2))
+  await fs.outputFile(pathe.join(distDir, 'package.json'), JSON.stringify(packageJson, null, 2))
   for (const file of ['README.md', ...copy]) {
-    await fs.copyFile(upath.joinSafe(wsDirpath, file), upath.joinSafe(distDir, file))
+    await fs.copyFile(pathe.join(wsDirpath, file), pathe.join(distDir, file))
   }
   log.log(colors.green('✓ Build completed'))
 
   // Everything the bundle imports has to be there where the package is installed
-  const bundleFilepath = upath.joinSafe(distDir, `${wsDirname}.cjs`)
+  const bundleFilepath = pathe.join(distDir, `${wsDirname}.cjs`)
   const { notBundled, unlisted } = getAppBundleImportProblems({
     imported: await getImportedPackageNames([`${wsDirname}.cjs`], distDir),
     workspaces,
@@ -211,7 +211,7 @@ export async function buildApp(
 
   // Both the bundle and the file that the bin points to have to start: each is run with --help
   for (const extension of ['cjs', 'mjs']) {
-    const filepath = upath.joinSafe(distDir, `${wsDirname}.${extension}`)
+    const filepath = pathe.join(distDir, `${wsDirname}.${extension}`)
     const { exitCode, stdout } = await runChild(process.execPath, [filepath, '--help'], {
       cwd: repoRootDirpath,
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),

@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getWorkspaces } from './getWorkspaces'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(getWorkspaces.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -26,10 +26,10 @@ describe(getWorkspaces.name, () => {
     const a = getWorkspaces(fixture.root).find((ws) => ws.name === '@fix/a')
     expect(a).toEqual({
       name: '@fix/a',
-      path: upath.join(fixture.root, 'libs/a'),
+      path: pathe.join(fixture.root, 'libs/a'),
       relativePath: 'libs/a',
       origin: 'libs',
-      packageJson: fs.readJsonSync(upath.join(fixture.root, 'libs/a/package.json')),
+      packageJson: fs.readJsonSync(pathe.join(fixture.root, 'libs/a/package.json')),
     })
   })
 
@@ -46,7 +46,7 @@ describe(getWorkspaces.name, () => {
   it('should read the patterns of the object form of workspaces', () => {
     const other = createFixtureRepo()
     try {
-      const packageJsonPath = upath.join(other.root, 'package.json')
+      const packageJsonPath = pathe.join(other.root, 'package.json')
       fs.outputJsonSync(packageJsonPath, {
         ...fs.readJsonSync(packageJsonPath),
         workspaces: { packages: ['libs/*'] },
@@ -58,6 +58,6 @@ describe(getWorkspaces.name, () => {
   })
 
   it('should throw if the root package.json has no workspaces', () => {
-    expect(() => getWorkspaces(upath.join(fixture.root, 'libs/a'))).toThrow("missing 'workspaces' field")
+    expect(() => getWorkspaces(pathe.join(fixture.root, 'libs/a'))).toThrow("missing 'workspaces' field")
   })
 })

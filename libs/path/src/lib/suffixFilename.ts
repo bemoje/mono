@@ -1,4 +1,6 @@
-import upath from 'upath'
+import basename from '../internal/basename'
+import dirname from '../internal/dirname'
+import joinSafe from '../internal/joinSafe'
 
 /**
  * Append string to the end of the filename.
@@ -9,7 +11,7 @@ import upath from 'upath'
  * ```
  */
 export function suffixFilename(filePath: string, suffix: string) {
-  const split = upath.basename(filePath).split('.')
+  const split = basename(filePath).split('.')
   split[0] += suffix
-  return upath.joinSafe(upath.dirname(filePath), split.join('.'))
+  return joinSafe(dirname(filePath), split.join('.'))
 }

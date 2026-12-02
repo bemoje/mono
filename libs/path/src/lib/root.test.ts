@@ -30,4 +30,13 @@ describe(root.name, () => {
   it('should handle edge cases gracefully', () => {
     expect(root('')).toBe('')
   })
+
+  it('should return the root of a UNC path, of a path relative to a drive, and keep the case of the drive letter', () => {
+    expect(root('//server/share/x')).toBe('//server/share/')
+    expect(root('\\\\server\\share\\x')).toBe('//server/share/')
+    expect(root('//server')).toBe('/')
+    expect(root('C:x')).toBe('C:')
+    expect(root('c:/x')).toBe('c:/')
+    expect(root('x')).toBe('')
+  })
 })

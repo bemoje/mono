@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from './getImportedPackageNames'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 import { vi } from 'vitest'
 
 // Built files as tsup writes them: ESM as for a lib, CommonJS as for the bundle of an app, and declaration files
@@ -50,9 +50,9 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
 
   beforeAll(() => {
     fixture = createFixtureRepo()
-    dir = upath.join(fixture.root, 'libs/a')
+    dir = pathe.join(fixture.root, 'libs/a')
     for (const [name, code] of Object.entries(BUILT)) {
-      fs.outputFileSync(upath.join(dir, 'dist/lib', name), code)
+      fs.outputFileSync(pathe.join(dir, 'dist/lib', name), code)
     }
   })
   afterAll(() => fixture.cleanup())
@@ -86,13 +86,13 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
   it('should not follow an import into a package that node_modules links to a folder outside it', async () => {
     // How yarn installs a workspace of the repo: a link in node_modules to the workspace's own folder
     fs.ensureSymlinkSync(
-      upath.join(fixture.root, 'libs/b'),
-      upath.join(fixture.root, 'node_modules/@fix/b'),
+      pathe.join(fixture.root, 'libs/b'),
+      pathe.join(fixture.root, 'node_modules/@fix/b'),
       'junction'
     )
-    fs.outputJsonSync(upath.join(fixture.root, 'libs/b/package.json'), { name: '@fix/b', main: 'src/index.ts' })
+    fs.outputJsonSync(pathe.join(fixture.root, 'libs/b/package.json'), { name: '@fix/b', main: 'src/index.ts' })
     fs.outputFileSync(
-      upath.join(dir, 'dist/lib/linked.js'),
+      pathe.join(dir, 'dist/lib/linked.js'),
       "import { bee } from '@fix/b'\nexport const b = bee\n"
     )
     expect(await getImportedPackageNames(['dist/lib/linked.js'], dir)).toEqual(['@fix/b'])
@@ -111,7 +111,7 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
   })
 
   it('should take absolute paths, and name each package once for all the files', async () => {
-    const files = Object.keys(BUILT).map((name) => upath.join(dir, 'dist/lib', name))
+    const files = Object.keys(BUILT).map((name) => pathe.join(dir, 'dist/lib', name))
     expect(await getImportedPackageNames(files, dir)).toEqual([
       '@scope/pkg',
       '@types-scope/inline',
@@ -125,7 +125,7 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
   })
 
   it('should default to the current working directory', async () => {
-    expect(await getImportedPackageNames([upath.join(dir, 'dist/lib/index.cjs')])).toEqual(['root-dep'])
+    expect(await getImportedPackageNames([pathe.join(dir, 'dist/lib/index.cjs')])).toEqual(['root-dep'])
   })
 
   it('should name nothing for no files', async () => {

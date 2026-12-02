@@ -7,7 +7,7 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import { missingCoverageFilesAction } from './missing_coverage_files'
 import os from 'node:os'
-import upath from 'upath'
+import pathe from 'pathe'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
@@ -21,7 +21,7 @@ const entry = (pct: number) => ({
 })
 
 describe(missingCoverageFilesAction.name, () => {
-  const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'missing-coverage-')))
+  const root = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'missing-coverage-')))
   const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)
   afterEach(() => {
@@ -30,16 +30,16 @@ describe(missingCoverageFilesAction.name, () => {
   })
 
   it('should name each file with missing coverage from the repo root, whatever the case of the drive letter', async () => {
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'reportsDirectory: `.dist/coverage`,\n')
+    fs.outputFileSync(pathe.join(root, 'vitest.config.js'), 'reportsDirectory: `.dist/coverage`,\n')
     // The summary names the files with a drive letter of the other case, and backslashes
     const swapCase = (path: string) =>
       path.replace(/^[a-z]/i, (letter) =>
         letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()
       )
-    fs.outputJsonSync(upath.join(root, '.dist/coverage/coverage-summary.json'), {
+    fs.outputJsonSync(pathe.join(root, '.dist/coverage/coverage-summary.json'), {
       total: entry(50),
-      [swapCase(upath.join(root, 'libs/a/src/half.ts')).replaceAll('/', '\\')]: entry(50),
-      [upath.join(root, 'libs/a/src/whole.ts')]: entry(100),
+      [swapCase(pathe.join(root, 'libs/a/src/half.ts')).replaceAll('/', '\\')]: entry(50),
+      [pathe.join(root, 'libs/a/src/whole.ts')]: entry(100),
     })
     await missingCoverageFilesAction({ check: true }, { logger })
     expect(logger.log).toHaveBeenCalledWith('libs/a/src/half.ts')
@@ -48,11 +48,11 @@ describe(missingCoverageFilesAction.name, () => {
   })
 
   it("should read the folder of the report from the repo's own vitest.config.js", async () => {
-    const repoVitestConfig = upath.join(import.meta.dirname, '../../../../vitest.config.js')
-    fs.copyFileSync(repoVitestConfig, upath.join(root, 'vitest.config.js'))
-    fs.outputJsonSync(upath.join(root, '.dist/coverage/coverage-summary.json'), {
+    const repoVitestConfig = pathe.join(import.meta.dirname, '../../../../vitest.config.js')
+    fs.copyFileSync(repoVitestConfig, pathe.join(root, 'vitest.config.js'))
+    fs.outputJsonSync(pathe.join(root, '.dist/coverage/coverage-summary.json'), {
       total: entry(50),
-      [upath.join(root, 'libs/a/src/half.ts')]: entry(50),
+      [pathe.join(root, 'libs/a/src/half.ts')]: entry(50),
     })
     await missingCoverageFilesAction({}, { logger })
     expect(logger.error).not.toHaveBeenCalled()
@@ -61,15 +61,15 @@ describe(missingCoverageFilesAction.name, () => {
 
   it('should fail without exiting the process when the config or the summary is missing', async () => {
     const exit = vi.spyOn(process, 'exit')
-    fs.removeSync(upath.join(root, '.dist'))
+    fs.removeSync(pathe.join(root, '.dist'))
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     process.exitCode = undefined
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'no directory here\n')
+    fs.outputFileSync(pathe.join(root, 'vitest.config.js'), 'no directory here\n')
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     process.exitCode = undefined
-    fs.removeSync(upath.join(root, 'vitest.config.js'))
+    fs.removeSync(pathe.join(root, 'vitest.config.js'))
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     expect(exit).not.toHaveBeenCalled()

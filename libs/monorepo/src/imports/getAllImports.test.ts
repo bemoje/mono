@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import { getAllImports } from './getAllImports'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(getAllImports.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -18,7 +18,7 @@ describe(getAllImports.name, () => {
 
   it('should parse the imports of the source files of every given workspace', () => {
     const imports = getAllImports(getWorkspaces(fixture.root))
-    const byFile = Object.groupBy(imports, (imp) => upath.relative(fixture.root, imp.filepath))
+    const byFile = Object.groupBy(imports, (imp) => pathe.relative(fixture.root, imp.filepath))
     expect(Object.keys(byFile).sort()).toEqual([
       'apps/app/src/main.ts',
       'libs/a/src/nested/self.ts',

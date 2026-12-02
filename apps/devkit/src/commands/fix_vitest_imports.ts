@@ -1,14 +1,14 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
-import upath from 'upath'
+import pathe from 'pathe'
 
 export async function fixVitestImportsAction(
   fileGlob: string,
   _opts: unknown,
   { logger: log }: { logger: Logger }
 ) {
-  const filepaths = globSync(fileGlob, { cwd: process.cwd() }).map((fp) => upath.normalizeSafe(fp))
+  const filepaths = globSync(fileGlob, { cwd: process.cwd() }).map((fp) => pathe.normalize(fp))
 
   log.info(`Found ${filepaths.length} files matching glob: ${fileGlob}`)
   if (filepaths.length === 0) {

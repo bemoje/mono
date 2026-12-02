@@ -33,6 +33,7 @@ export async function missingCoverageFilesAction(opts: { check?: boolean }, { lo
   }
 
   const coverageSummary: Record<string, CoverageEntry> = fs.readJsonSync(coverageSummaryJsonFilepath)
+  // TODO: upath --> pathe dependency swap.
   const result = Object.entries(coverageSummary)
     .filter(([filepath]) => filepath !== 'total')
     .filter(([_, metrics]) => metrics.lines.total > 0)

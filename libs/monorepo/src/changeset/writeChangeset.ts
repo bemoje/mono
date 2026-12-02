@@ -1,5 +1,5 @@
 import fs from 'fs-extra'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * Writes `.changeset/<prefix>-<time>.md`, a changeset that bumps every named package by the same step, with the
@@ -19,7 +19,7 @@ export function writeChangeset(
   const time = now.toISOString().slice(0, 19).replaceAll(/[-:T]/g, '')
   const file = `.changeset/${prefix}-${time}.md`
   fs.outputFileSync(
-    upath.join(root, file),
+    pathe.join(root, file),
     `---\n${names.map((name) => `'${name}': ${bump}`).join('\n')}\n---\n\n${summary}\n`
   )
   return file

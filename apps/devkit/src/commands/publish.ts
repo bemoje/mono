@@ -11,10 +11,10 @@ import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpat
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
+import pathe from 'pathe'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
-import upath from 'upath'
 
 /** What publishing would do with one workspace, as found before anything is published. */
 type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; spec: string }
@@ -54,7 +54,7 @@ export async function publishAction(
   } catch (error) {
     return fail((error as Error).message)
   }
-  const notPublished = selected.filter((ws) => !['libs', 'apps'].includes(upath.dirname(ws.relativePath)))
+  const notPublished = selected.filter((ws) => !['libs', 'apps'].includes(pathe.dirname(ws.relativePath)))
   if (notPublished.length) {
     return fail(
       notPublished.map((ws) => `${ws.relativePath} is neither a lib nor an app: it is not published`).join('\n')
@@ -69,9 +69,9 @@ export async function publishAction(
       if (workspace.packageJson.private) {
         return { status: 'private' }
       }
-      const distPackageJson = upath.join(getWorkspaceDistDirpath(root, workspace), 'package.json')
+      const distPackageJson = pathe.join(getWorkspaceDistDirpath(root, workspace), 'package.json')
       if (!fs.existsSync(distPackageJson)) {
-        throw new Error(`${upath.relative(root, distPackageJson)} is not there: build it first`)
+        throw new Error(`${pathe.relative(root, distPackageJson)} is not there: build it first`)
       }
       const { name, version } = fs.readJsonSync(distPackageJson)
       // When npm already has this version there is nothing to publish: asked for by name and version, so it also
@@ -144,14 +144,14 @@ export async function publishAction(
     return summarize([], 'version bumps are pending')
   }
 
-  const token = process.env.NPM_TOKEN || readEnvFileValue(upath.join(root, '.env'), 'NPM_TOKEN')
+  const token = process.env.NPM_TOKEN || readEnvFileValue(pathe.join(root, '.env'), 'NPM_TOKEN')
   if (!token) {
-    fail(`NPM_TOKEN is not set and was not found in ${upath.join(root, '.env')}`)
+    fail(`NPM_TOKEN is not set and was not found in ${pathe.join(root, '.env')}`)
     return summarize([], 'no NPM_TOKEN')
   }
 
   // The config file names the variable: npm expands it from the environment, so the token is in no file
-  const userconfig = upath.join(fs.mkdtempSync(upath.join(os.tmpdir(), 'npm-publish-')), 'publish.npmrc')
+  const userconfig = pathe.join(fs.mkdtempSync(pathe.join(os.tmpdir(), 'npm-publish-')), 'publish.npmrc')
   fs.writeFileSync(userconfig, '//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n')
   try {
     const published = await runWorkspaceTasks(
@@ -178,7 +178,7 @@ export async function publishAction(
     )
     summarize(published)
   } finally {
-    fs.removeSync(upath.dirname(userconfig))
+    fs.removeSync(pathe.dirname(userconfig))
   }
 }
 
@@ -188,12 +188,12 @@ export async function publishAction(
  * changeset at all: nothing is pending then.
  */
 async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
-  const statusFile = upath.join(root, '.cache', `changeset-status.${process.pid}.json`)
-  fs.ensureDirSync(upath.dirname(statusFile))
+  const statusFile = pathe.join(root, '.cache', `changeset-status.${process.pid}.json`)
+  fs.ensureDirSync(pathe.dirname(statusFile))
   // `yarn run -B changeset` is the changesets CLI: -B leaves out the `changeset` script of the root package.json
   const { exitCode, output } = await runChild(
     'yarn',
-    ['run', '-B', 'changeset', 'status', `--output=${upath.relative(root, statusFile)}`],
+    ['run', '-B', 'changeset', 'status', `--output=${pathe.relative(root, statusFile)}`],
     { cwd: root }
   )
   if (exitCode) {

@@ -4,7 +4,7 @@ import fs from 'fs-extra'
 import { getLibDirnames } from './getLibDirnames'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(getLibDirnames.name, () => {
   it('should name the workspaces in libs, and nothing from apps', () => {
@@ -15,9 +15,9 @@ describe(getLibDirnames.name, () => {
   })
 
   it('should name only folders that have a package.json', () => {
-    const libs = upath.join(getRepoRootDirpath(), 'libs')
+    const libs = pathe.join(getRepoRootDirpath(), 'libs')
     for (const dirname of getLibDirnames()) {
-      expect(fs.existsSync(upath.join(libs, dirname, 'package.json'))).toBe(true)
+      expect(fs.existsSync(pathe.join(libs, dirname, 'package.json'))).toBe(true)
     }
   })
 })

@@ -1,7 +1,7 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import fs from 'fs-extra'
 import { glob } from 'glob'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * Replaces each em dash with a hyphen in the files of the repo. What is built or installed is left alone: dist,
@@ -24,10 +24,10 @@ export async function fixDashCharsAction(
   const regex = new RegExp(String.fromCharCode(8212), 'g')
 
   const promises = filepaths.map(async (filepath) => {
-    const src = await fs.readFile(upath.join(cwd, filepath), 'utf8')
+    const src = await fs.readFile(pathe.join(cwd, filepath), 'utf8')
     const res = src.replaceAll(regex, '-')
     if (src !== res) {
-      await fs.writeFile(upath.join(cwd, filepath), res, 'utf8')
+      await fs.writeFile(pathe.join(cwd, filepath), res, 'utf8')
       log.info(`Replaced bad dash char in ${filepath}`)
     }
   })

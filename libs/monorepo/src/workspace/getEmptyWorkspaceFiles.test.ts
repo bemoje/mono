@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getEmptyWorkspaceFiles } from './getEmptyWorkspaceFiles'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(getEmptyWorkspaceFiles.name, () => {
   const fixture = createFixtureRepo()
@@ -21,7 +21,7 @@ describe(getEmptyWorkspaceFiles.name, () => {
       'node_modules/empty/index.js',
       'docs/empty.md',
     ]) {
-      fs.outputFileSync(upath.join(fixture.root, file), '')
+      fs.outputFileSync(pathe.join(fixture.root, file), '')
     }
     expect(getEmptyWorkspaceFiles(fixture.root)).toEqual([
       'apps/app/README.md',

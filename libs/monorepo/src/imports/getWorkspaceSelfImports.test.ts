@@ -6,8 +6,8 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getWorkspaceSelfImports } from './getWorkspaceSelfImports'
 import { it } from 'vitest'
+import pathe from 'pathe'
 import { readWorkspace } from '../workspace/readWorkspace'
-import upath from 'upath'
 
 describe(getWorkspaceSelfImports.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -18,7 +18,7 @@ describe(getWorkspaceSelfImports.name, () => {
   afterAll(() => fixture.cleanup())
 
   it('should find imports of the own package name and suggest a relative import', () => {
-    const filepath = upath.join(fixture.root, 'libs/a/src/nested/self.ts')
+    const filepath = pathe.join(fixture.root, 'libs/a/src/nested/self.ts')
     expect(getWorkspaceSelfImports(readWorkspace('libs/a', fixture.root))).toEqual([
       // There is a source file named after the imported name.
       { filepath, replaceValue: '@fix/a', withValue: '../one' },
@@ -30,7 +30,7 @@ describe(getWorkspaceSelfImports.name, () => {
   it('should start the suggested import with "./" for a file in the same directory', () => {
     const other = createFixtureRepo()
     try {
-      const filepath = upath.join(other.root, 'libs/a/src/beside.ts')
+      const filepath = pathe.join(other.root, 'libs/a/src/beside.ts')
       fs.outputFileSync(filepath, "import { one } from '@fix/a'\n\nexport const beside = one\n")
       expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root))).toContainEqual({
         filepath,

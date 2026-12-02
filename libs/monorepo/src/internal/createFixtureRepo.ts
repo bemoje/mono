@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
 import os from 'os'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * The files of a small monorepo for tests, by path relative to its root. An object is written as JSON.
@@ -110,10 +110,10 @@ export function createFixtureRepo(files: Record<string, string | object> = FILES
   root: string
   cleanup: () => void
 } {
-  const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'monorepo-fixture-'))))
+  const root = pathe.normalize(fs.realpathSync(fs.mkdtempSync(pathe.join(os.tmpdir(), 'monorepo-fixture-'))))
 
   for (const [filepath, content] of Object.entries(files)) {
-    const absolute = upath.join(root, filepath)
+    const absolute = pathe.join(root, filepath)
     if (typeof content === 'string') {
       fs.outputFileSync(absolute, content)
     } else {

@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * The coverage-summary.json that a run with coverage writes: in the folder that vitest.config.js in the repo root names
@@ -9,7 +9,7 @@ import upath from 'upath'
  * @throws {Error} If there is no vitest.config.js, or it names no reportsDirectory.
  */
 export function getCoverageSummaryFilepath(repoRoot: string): string {
-  const vitestConfigFilepath = upath.join(repoRoot, 'vitest.config.js')
+  const vitestConfigFilepath = pathe.join(repoRoot, 'vitest.config.js')
   if (!fs.existsSync(vitestConfigFilepath)) {
     throw new Error(`Vitest config file not found at ${vitestConfigFilepath}`)
   }
@@ -22,5 +22,5 @@ export function getCoverageSummaryFilepath(repoRoot: string): string {
   if (!reportsDirectory) {
     throw new Error(`Could not find reportsDirectory in Vitest config at ${vitestConfigFilepath}`)
   }
-  return upath.join(repoRoot, reportsDirectory, 'coverage-summary.json')
+  return pathe.join(repoRoot, reportsDirectory, 'coverage-summary.json')
 }

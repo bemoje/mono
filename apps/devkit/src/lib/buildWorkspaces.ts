@@ -10,9 +10,9 @@ import fs from 'fs-extra'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import pathe from 'pathe'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
-import upath from 'upath'
 
 /** Why a build was left out. */
 export type SkipReason = 'dist is current' | 'private' | 'version already on npm'
@@ -56,13 +56,13 @@ const KINDS = {
  */
 export function checkBuildSelection(kind: 'lib' | 'app', selected: Workspace[]): void {
   const kindOf = (ws: Workspace) =>
-    Object.values(KINDS).find(({ origin }) => upath.dirname(ws.relativePath) === origin)
+    Object.values(KINDS).find(({ origin }) => pathe.dirname(ws.relativePath) === origin)
   const problems = selected
     .filter((ws) => kindOf(ws) !== KINDS[kind])
     .map((ws) => {
       const other = kindOf(ws)
       return other
-        ? `${ws.relativePath} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${other.command} ${upath.basename(ws.path)}`
+        ? `${ws.relativePath} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${other.command} ${pathe.basename(ws.path)}`
         : `${ws.relativePath} is neither a lib nor an app: it is not built`
     })
   if (problems.length) {
@@ -128,7 +128,7 @@ export async function buildWorkspacesAction(
 
   const context: BuildContext = {
     rootDirpath,
-    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, 'package.json')),
+    rootPackageJson: fs.readJsonSync(pathe.join(rootDirpath, 'package.json')),
     workspaces,
     sharedInputs: getBuildSharedInputs(rootDirpath),
     force: !!opts.force,

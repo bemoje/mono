@@ -5,8 +5,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getWorkspaceFiles } from './getWorkspaceFiles'
 import { it } from 'vitest'
+import pathe from 'pathe'
 import { readWorkspace } from './readWorkspace'
-import upath from 'upath'
 
 describe(getWorkspaceFiles.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -26,7 +26,7 @@ describe(getWorkspaceFiles.name, () => {
         'libs/a/src/one.ts',
         'libs/a/src/thing.examples.ts',
         'libs/a/src/two.ts',
-      ].map((filepath) => upath.join(fixture.root, filepath))
+      ].map((filepath) => pathe.join(fixture.root, filepath))
     )
   })
 

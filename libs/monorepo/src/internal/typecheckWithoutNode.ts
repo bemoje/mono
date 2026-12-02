@@ -1,8 +1,8 @@
 import type { NodeTie } from '../platform/NodeTie'
 import fs from 'fs-extra'
 import { getDependencyName } from '../deps/getDependencyName'
+import pathe from 'pathe'
 import ts from 'typescript'
-import upath from 'upath'
 
 const NODE_TYPES = '/node_modules/@types/node/'
 const NODE_MODULES = 'node_modules/'
@@ -39,7 +39,7 @@ export function typecheckWithoutNode(
   filesOf: Map<string, string[]>,
   importsOf: Map<string, Set<string>>
 ): Map<string, NodeTie[]> {
-  const tsConfigPath = upath.join(root, 'tsconfig.json')
+  const tsConfigPath = pathe.join(root, 'tsconfig.json')
   const { config, error } = fs.existsSync(tsConfigPath)
     ? ts.readConfigFile(tsConfigPath, ts.sys.readFile)
     : { config: {}, error: undefined }
@@ -58,14 +58,14 @@ export function typecheckWithoutNode(
   }
   const createProgram = (ofLibs: string[]) =>
     ts.createProgram({
-      rootNames: ofLibs.flatMap((lib) => filesOf.get(lib)!.map((file) => upath.join(root, file))),
+      rootNames: ofLibs.flatMap((lib) => filesOf.get(lib)!.map((file) => pathe.join(root, file))),
       options,
       host,
     })
 
   const diagnose = (program: ts.Program, lib: string): NodeTie[] =>
     filesOf.get(lib)!.flatMap((file) => {
-      const sourceFile = program.getSourceFile(upath.join(root, file))!
+      const sourceFile = program.getSourceFile(pathe.join(root, file))!
       return [...program.getSyntacticDiagnostics(sourceFile), ...program.getSemanticDiagnostics(sourceFile)].map(
         (diagnostic) => ({
           kind: 'typecheck' as const,
@@ -87,13 +87,13 @@ export function typecheckWithoutNode(
         (file) =>
           file.typeReferenceDirectives.some((reference) => reference.fileName === 'node') ||
           file.referencedFiles.some((reference) =>
-            upath.resolve(upath.dirname(file.fileName), reference.fileName).includes(NODE_TYPES)
+            pathe.resolve(pathe.dirname(file.fileName), reference.fileName).includes(NODE_TYPES)
           )
       )
       .map(({ fileName }) =>
         fileName.includes(NODE_MODULES)
           ? getDependencyName(fileName.slice(fileName.lastIndexOf(NODE_MODULES) + NODE_MODULES.length))
-          : upath.relative(root, fileName)
+          : pathe.relative(root, fileName)
       )
     return [...new Set(referrers)].sort()
   }

@@ -2,7 +2,7 @@ import type { PackageJson } from '@bemoje/types/PackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
-import path from 'upath'
+import pathe from 'pathe'
 import { workspacePatternsOf } from '../internal/workspacePatternsOf'
 
 /**
@@ -11,12 +11,12 @@ import { workspacePatternsOf } from '../internal/workspacePatternsOf'
  */
 export function getWorkspaceDirpaths(): string[] {
   const rootDirpath = getRepoRootDirpath()
-  const pkg = fs.readJsonSync(path.joinSafe(rootDirpath, 'package.json')) as PackageJson
+  const pkg = fs.readJsonSync(pathe.join(rootDirpath, 'package.json')) as PackageJson
   if (!pkg.workspaces) {
     throw new Error(`No workspaces found in package.json at ${rootDirpath}`)
   }
   return workspacePatternsOf(pkg)
     .filter((ws) => ws !== '.')
     .flatMap((workspace: string) => globSync(workspace, { cwd: rootDirpath }))
-    .map(path.normalizeSafe)
+    .map(pathe.normalize)
 }

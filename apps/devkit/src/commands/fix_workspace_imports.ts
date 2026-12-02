@@ -4,7 +4,7 @@ import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import fs from 'fs-extra'
 import { getWorkspaceSelfImports } from '@bemoje/monorepo/getWorkspaceSelfImports'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import upath from 'upath'
+import pathe from 'pathe'
 
 export interface FixWorkspaceImportsOptions {
   yes?: boolean
@@ -33,7 +33,7 @@ export async function fixWorkspaceImportsAction(
     : undefined
 
   for (const ws of getWorkspaces()) {
-    if (workspaces && !workspaces.includes(upath.basename(ws.path))) {
+    if (workspaces && !workspaces.includes(pathe.basename(ws.path))) {
       continue
     }
     if (options.fixes && !options.fixes.includes('imports')) {

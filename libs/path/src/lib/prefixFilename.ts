@@ -1,4 +1,7 @@
-import upath from 'upath'
+import basename from '../internal/basename'
+import dirname from '../internal/dirname'
+import joinSafe from '../internal/joinSafe'
+import pathe from 'pathe'
 
 /**
  * Append string to the beginning of the filename.
@@ -9,7 +12,8 @@ import upath from 'upath'
  * ```
  */
 export function prefixFilename(filePath: string, prefix: string) {
-  const ext = upath.extname(filePath)
-  const fileNameWithoutExt = upath.basename(filePath, ext)
-  return upath.joinSafe(upath.dirname(filePath), prefix + fileNameWithoutExt + ext)
+  // pathe takes the whole name of a dotfile for its extension, where node takes none: either way the prefix goes first
+  const ext = pathe.extname(filePath)
+  const fileNameWithoutExt = basename(filePath, ext)
+  return joinSafe(dirname(filePath), prefix + fileNameWithoutExt + ext)
 }

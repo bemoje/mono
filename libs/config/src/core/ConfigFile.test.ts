@@ -9,12 +9,12 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(ConfigFile.name, () => {
   const testDir = getTempDataPath('ConfigFile')
-  const testConfigPath = upath.join(testDir, 'test-config.json')
-  const testConfigPath2 = upath.join(testDir, 'test-config2.json')
+  const testConfigPath = pathe.join(testDir, 'test-config.json')
+  const testConfigPath2 = pathe.join(testDir, 'test-config2.json')
 
   const appConfigSchema = Type.Object({
     appName: Type.String({ default: 'My App' }),

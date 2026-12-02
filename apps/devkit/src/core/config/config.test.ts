@@ -4,7 +4,7 @@ import { expect } from 'vitest'
 import { getConfigFile } from './config'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe('config', () => {
   it('should export ConfigSchema as a TypeBox schema', () => {
@@ -15,7 +15,7 @@ describe('config', () => {
 
   describe(getConfigFile.name, () => {
     it('should give the config file in the repo root', () => {
-      expect(getConfigFile().filepath).toBe(upath.join(getRepoRootDirpath(), 'devkit.config.json'))
+      expect(getConfigFile().filepath).toBe(pathe.join(getRepoRootDirpath(), 'devkit.config.json'))
       expect(getConfigFile()).toHaveProperty('load')
     })
 

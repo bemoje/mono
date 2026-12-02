@@ -5,7 +5,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 import { vi } from 'vitest'
 
 describe(enterRepoRoot.name, () => {
@@ -14,7 +14,7 @@ describe(enterRepoRoot.name, () => {
   it('should make the repo root the current working directory, from a directory inside the repo', () => {
     const root = getRepoRootDirpath()
     const chdir = vi.spyOn(process, 'chdir').mockImplementation(() => {})
-    vi.spyOn(process, 'cwd').mockReturnValue(upath.join(root, 'apps/devkit/src'))
+    vi.spyOn(process, 'cwd').mockReturnValue(pathe.join(root, 'apps/devkit/src'))
 
     expect(enterRepoRoot()).toBe(root)
     expect(chdir).toHaveBeenCalledExactlyOnceWith(root)
@@ -22,7 +22,7 @@ describe(enterRepoRoot.name, () => {
 
   it('should change nothing and return undefined outside a repo', () => {
     const chdir = vi.spyOn(process, 'chdir').mockImplementation(() => {})
-    vi.spyOn(process, 'cwd').mockReturnValue(upath.join(getRepoRootDirpath(), 'no/repo/here'))
+    vi.spyOn(process, 'cwd').mockReturnValue(pathe.join(getRepoRootDirpath(), 'no/repo/here'))
     vi.spyOn(fs, 'existsSync').mockReturnValue(false)
 
     expect(enterRepoRoot()).toBeUndefined()

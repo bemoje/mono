@@ -1,4 +1,5 @@
 import fs from 'fs-extra'
+import pathe from 'pathe'
 import upath from 'upath'
 
 /**
@@ -16,9 +17,10 @@ export function findPackageBin(
   binName: string = packageName.split('/').at(-1)!,
   fromDirpath: string = process.cwd()
 ): string {
+  // TODO: upath --> pathe dependency swap.
   for (let dirpath = upath.resolve(fromDirpath); ; dirpath = upath.dirname(dirpath)) {
-    const packageDirpath = upath.join(dirpath, 'node_modules', packageName)
-    const packageJsonPath = upath.join(packageDirpath, 'package.json')
+    const packageDirpath = pathe.join(dirpath, 'node_modules', packageName)
+    const packageJsonPath = pathe.join(packageDirpath, 'package.json')
     if (fs.existsSync(packageJsonPath)) {
       const { bin } = fs.readJsonSync(packageJsonPath) as { bin?: string | Record<string, string> }
       // A bin that is a string is named after the package, without its scope
@@ -27,8 +29,9 @@ export function findPackageBin(
       if (!file) {
         throw new Error(`The package ${packageName} has no bin named ${binName}.`)
       }
-      return upath.join(packageDirpath, file)
+      return pathe.join(packageDirpath, file)
     }
+    // TODO: upath --> pathe dependency swap.
     if (upath.dirname(dirpath) === dirpath) {
       throw new Error(`The package ${packageName} is not installed in ${fromDirpath} or a directory above it.`)
     }

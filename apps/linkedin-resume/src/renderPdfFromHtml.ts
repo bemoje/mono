@@ -4,20 +4,20 @@ import type { Logger } from '@bemoje/node/createLogger'
 import { expandEnvVars } from './utils/expandEnvVars'
 import fs from 'fs-extra'
 import { pathToFileURL } from 'url'
+import pathe from 'pathe'
 import puppeteer from 'puppeteer'
-import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
 
 export async function renderPdfFromHtml(options: CliOptions, logger: Logger): Promise<void> {
-  const htmlPath = upath.join(DIST_PATH, 'resume.html')
-  const pdfPath = upath.join(DIST_PATH, 'resume.pdf')
+  const htmlPath = pathe.join(DIST_PATH, 'resume.html')
+  const pdfPath = pathe.join(DIST_PATH, 'resume.pdf')
   const htmlFileUrl = pathToFileURL(htmlPath).href
 
   if (!(await fs.pathExists(htmlPath))) {
     throw new Error(`HTML file not found: ${htmlPath}. Run renderResumeHtml first.`)
   }
 
-  await fs.ensureDir(upath.dirname(pdfPath))
+  await fs.ensureDir(pathe.dirname(pdfPath))
 
   if (options.debug) {
     logger.log('Generating PDF from:', htmlFileUrl)
@@ -49,7 +49,7 @@ export async function renderPdfFromHtml(options: CliOptions, logger: Logger): Pr
 
   const userConfig = userConfigFile.load()
   const outpathToUse = expandEnvVars(options.outpath || userConfig.outpath)
-  await fs.ensureDir(upath.dirname(outpathToUse))
+  await fs.ensureDir(pathe.dirname(outpathToUse))
   await fs.copy(pdfPath, outpathToUse)
   logger.log(outpathToUse)
 }

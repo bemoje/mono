@@ -3,8 +3,8 @@ import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { once } from 'es-toolkit'
+import pathe from 'pathe'
 import { templates } from '../templates/templates'
-import upath from 'upath'
 
 export const ConfigSchema = Type.Object(
   {
@@ -37,5 +37,5 @@ export type ConfigSchema = Static<typeof ConfigSchema>
  * for when it is first asked for, not when devkit starts.
  */
 export const getConfigFile = once(
-  () => new ConfigFile(ConfigSchema, upath.join(getRepoRootDirpath(), 'devkit.config.json'))
+  () => new ConfigFile(ConfigSchema, pathe.join(getRepoRootDirpath(), 'devkit.config.json'))
 )

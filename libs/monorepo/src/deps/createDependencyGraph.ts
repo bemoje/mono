@@ -9,7 +9,7 @@ import { getDependencyName } from './getDependencyName'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * Options of `createDependencyGraph`.
@@ -66,13 +66,13 @@ const RESOLVE_FOR = {
  * read from it.
  */
 export async function createDependencyGraph(options: CreateDependencyGraphOptions = {}): Promise<DependencyGraph> {
-  const root = upath.resolve(options.root ?? getRepoRootDirpath())
+  const root = pathe.resolve(options.root ?? getRepoRootDirpath())
   const workspaces = options.workspaces ?? getWorkspaces(root)
   const graph: DependencyGraph = { root, workspaces, modules: new Map() }
 
   const entries = (
-    options.entries ?? workspaces.map((ws) => upath.join(ws.path, 'src')).filter((dir) => fs.existsSync(dir))
-  ).map((entry) => upath.relative(root, upath.resolve(root, entry)))
+    options.entries ?? workspaces.map((ws) => pathe.join(ws.path, 'src')).filter((dir) => fs.existsSync(dir))
+  ).map((entry) => pathe.relative(root, pathe.resolve(root, entry)))
   if (!entries.length) {
     return graph
   }
@@ -80,7 +80,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter(
     (prefix) => !(options.includeTests && prefix === SemanticExtnamePrefix.test)
   )
-  const tsConfigPath = upath.join(root, 'tsconfig.json')
+  const tsConfigPath = pathe.join(root, 'tsconfig.json')
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
   const { cruise } = await loadDependencyCruiser()

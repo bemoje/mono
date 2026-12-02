@@ -2,6 +2,7 @@ import type { StackFrame } from 'stacktrace-parser'
 import colors from 'ansi-colors'
 import { inspect } from 'util'
 import { parse } from 'stacktrace-parser'
+import pathe from 'pathe'
 import upath from 'upath'
 
 /**
@@ -30,13 +31,14 @@ function renderStack(error: Error, options: { omitStack?: boolean; omitProps?: b
 
   const stack = frames.map((frame) => {
     if (frame.file) {
+      // TODO: upath --> pathe dependency swap.
       frame.file = upath.relative(process.cwd(), frame.file.replace(/^file:[/\\]+/, ''))
     }
     const { methodName, file, lineNumber, column } = frame
     let s = '  '
     let fp: string = ''
     if (file) {
-      const base = upath.basename(file)
+      const base = pathe.basename(file)
       if (file.startsWith('node:')) {
         s += colors.gray(methodName)
         fp = colors.gray(file)

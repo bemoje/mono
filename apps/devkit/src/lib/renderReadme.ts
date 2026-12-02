@@ -7,9 +7,9 @@ import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { outputFileIfChanged } from './outputFileIfChanged'
+import pathe from 'pathe'
 import { renderLibExportLines } from './renderLibExportLines'
 import { spliceReadmeExports } from './spliceReadmeExports'
-import upath from 'upath'
 
 const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
 
@@ -38,6 +38,7 @@ export async function renderReadme(): Promise<string> {
     ['<!-- ES_TOOLKIT_INFO -->', 'es-toolkit'],
     ['<!-- ITER_TOOLS_INFO -->', 'iter-tools'],
     ['<!-- TYPE_FEST_INFO -->', 'type-fest'],
+    ['<!-- PATHE_INFO -->', 'pathe'],
     ['<!-- UPATH_INFO -->', 'upath'],
     ['<!-- FS_EXTRA_INFO -->', 'fs-extra'],
     ['<!-- ANSI_COLORS_INFO -->', 'ansi-colors'],
@@ -74,7 +75,7 @@ async function renderLibsExportedModules(): Promise<string> {
   const { exports } = checkLibsTsDoc()
   const lines: string[] = []
   for (const workspace of getLibWorkspaces()) {
-    const lib = upath.basename(workspace.path)
+    const lib = pathe.basename(workspace.path)
     const libExports = exports.filter((exported) => exported.lib === lib)
     if (!libExports.length) {
       continue

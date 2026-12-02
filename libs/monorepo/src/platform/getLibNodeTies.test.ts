@@ -8,7 +8,7 @@ import fs from 'fs-extra'
 import { getLibNodeTies } from './getLibNodeTies'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 const NOT_FOUND_IN_TYPES = (name: string) => expect.stringContaining(`Cannot find name '${name}'.`)
 
@@ -89,7 +89,7 @@ describe(getLibNodeTies.name, () => {
     const other = createPlatformFixtureRepo()
     try {
       // TypeScript 6 refuses baseUrl unless told that the deprecation is known
-      fs.outputJsonSync(upath.join(other.root, 'tsconfig.json'), {
+      fs.outputJsonSync(pathe.join(other.root, 'tsconfig.json'), {
         extends: './tsconfig.paths.json',
         compilerOptions: { baseUrl: './' },
       })
@@ -104,7 +104,7 @@ describe(getLibNodeTies.name, () => {
   it('should analyze a repo that has no tsconfig.json, with the default compiler options', async () => {
     const other = createPlatformFixtureRepo()
     try {
-      fs.removeSync(upath.join(other.root, 'tsconfig.json'))
+      fs.removeSync(pathe.join(other.root, 'tsconfig.json'))
       const ties = await getLibNodeTies({ root: other.root })
       expect(ties.get('@fix/builtin')).toContainEqual(
         expect.objectContaining({ kind: 'builtin', builtin: 'util' })

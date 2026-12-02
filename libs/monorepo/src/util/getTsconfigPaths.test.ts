@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTsconfigPaths } from './getTsconfigPaths'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(getTsconfigPaths.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -24,14 +24,14 @@ describe(getTsconfigPaths.name, () => {
   })
 
   it('should return an empty object if the file does not exist', () => {
-    expect(getTsconfigPaths(upath.join(fixture.root, 'libs/a'))).toEqual({})
+    expect(getTsconfigPaths(pathe.join(fixture.root, 'libs/a'))).toEqual({})
   })
 
   it('should return an empty object if the file has no paths', () => {
-    const dirpath = upath.join(fixture.root, 'libs/b')
-    fs.outputJsonSync(upath.join(dirpath, 'tsconfig.paths.json'), { compilerOptions: {} })
+    const dirpath = pathe.join(fixture.root, 'libs/b')
+    fs.outputJsonSync(pathe.join(dirpath, 'tsconfig.paths.json'), { compilerOptions: {} })
     expect(getTsconfigPaths(dirpath)).toEqual({})
-    fs.outputJsonSync(upath.join(dirpath, 'tsconfig.paths.json'), {})
+    fs.outputJsonSync(pathe.join(dirpath, 'tsconfig.paths.json'), {})
     expect(getTsconfigPaths(dirpath)).toEqual({})
   })
 

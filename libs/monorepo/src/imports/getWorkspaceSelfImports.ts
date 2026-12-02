@@ -2,6 +2,7 @@ import type { Workspace } from '../workspace/Workspace'
 import { getFileImports } from './getFileImports'
 import { getWorkspaceFiles } from '../workspace/getWorkspaceFiles'
 import { getWorkspaceSourceFiles } from '../workspace/getWorkspaceSourceFiles'
+import pathe from 'pathe'
 import upath from 'upath'
 
 /**
@@ -25,9 +26,9 @@ export interface WorkspaceSelfImport {
  */
 export function getWorkspaceSelfImports(workspace: Workspace): WorkspaceSelfImport[] {
   const sourceFilesByName = new Map(
-    getWorkspaceSourceFiles(workspace).map((filepath) => [upath.parse(filepath).name, filepath])
+    getWorkspaceSourceFiles(workspace).map((filepath) => [pathe.parse(filepath).name, filepath])
   )
-  const indexFilepath = upath.join(workspace.path, 'src', 'index.ts')
+  const indexFilepath = pathe.join(workspace.path, 'src', 'index.ts')
 
   return getWorkspaceFiles(workspace).flatMap((filepath) =>
     getFileImports(filepath)
@@ -41,6 +42,7 @@ export function getWorkspaceSelfImports(workspace: Workspace): WorkspaceSelfImpo
 }
 
 function toRelativeSpecifier(fromFilepath: string, toFilepath: string): string {
-  const relative = upath.trimExt(upath.relative(upath.dirname(fromFilepath), toFilepath))
+  // TODO: upath --> pathe dependency swap.
+  const relative = upath.trimExt(pathe.relative(pathe.dirname(fromFilepath), toFilepath))
   return relative.startsWith('.') ? relative : `./${relative}`
 }

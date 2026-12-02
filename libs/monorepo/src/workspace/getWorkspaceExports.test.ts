@@ -7,7 +7,7 @@ import fs from 'fs-extra'
 import { getWorkspaceExports } from './getWorkspaceExports'
 import { getWorkspaces } from './getWorkspaces'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 // A lib whose index exports one of every kind, by every way of exporting
 const KINDS: Record<string, string> = {
@@ -67,14 +67,14 @@ describe(getWorkspaceExports.name, () => {
 
   beforeAll(() => {
     fixture = createFixtureRepo()
-    fs.outputJsonSync(upath.join(fixture.root, 'libs/kinds/package.json'), { name: '@fix/kinds' })
+    fs.outputJsonSync(pathe.join(fixture.root, 'libs/kinds/package.json'), { name: '@fix/kinds' })
     for (const [name, code] of Object.entries(KINDS)) {
-      fs.outputFileSync(upath.join(fixture.root, 'libs/kinds/src', name), code)
+      fs.outputFileSync(pathe.join(fixture.root, 'libs/kinds/src', name), code)
     }
-    fs.outputJsonSync(upath.join(fixture.root, 'libs/no-index/package.json'), { name: '@fix/no-index' })
+    fs.outputJsonSync(pathe.join(fixture.root, 'libs/no-index/package.json'), { name: '@fix/no-index' })
     // The index of a new lib: an empty file
-    fs.outputJsonSync(upath.join(fixture.root, 'libs/empty/package.json'), { name: '@fix/empty' })
-    fs.outputFileSync(upath.join(fixture.root, 'libs/empty/src/index.ts'), '')
+    fs.outputJsonSync(pathe.join(fixture.root, 'libs/empty/package.json'), { name: '@fix/empty' })
+    fs.outputFileSync(pathe.join(fixture.root, 'libs/empty/src/index.ts'), '')
     kinds = exportsOf('@fix/kinds')
   }, SLOW)
   afterAll(() => fixture.cleanup())
@@ -123,12 +123,12 @@ describe(getWorkspaceExports.name, () => {
 
   it('should give the file that declares each export, also one that the index exports under another name', () => {
     const files = Object.fromEntries(kinds.map((exported) => [exported.name, exported.filepath]))
-    const src = upath.join(fixture.root, 'libs/kinds/src')
-    expect(files.plain).toBe(upath.join(src, 'values.ts'))
-    expect(files.Shape).toBe(upath.join(src, 'types.ts'))
-    expect(files.renamed).toBe(upath.join(src, 'more.ts'))
-    expect(files.grouped).toBe(upath.join(src, 'values.ts'))
-    expect(files.ext).toBe(upath.join(fixture.root, 'node_modules/ext-one/index.d.ts'))
+    const src = pathe.join(fixture.root, 'libs/kinds/src')
+    expect(files.plain).toBe(pathe.join(src, 'values.ts'))
+    expect(files.Shape).toBe(pathe.join(src, 'types.ts'))
+    expect(files.renamed).toBe(pathe.join(src, 'more.ts'))
+    expect(files.grouped).toBe(pathe.join(src, 'values.ts'))
+    expect(files.ext).toBe(pathe.join(fixture.root, 'node_modules/ext-one/index.d.ts'))
   })
 
   it('should leave out what is not exported by the index, and an export of a file that is not there', () => {
@@ -167,7 +167,7 @@ describe(getWorkspaceExports.name, () => {
     () => {
       const bare = createFixtureRepo()
       try {
-        fs.removeSync(upath.join(bare.root, 'tsconfig.json'))
+        fs.removeSync(pathe.join(bare.root, 'tsconfig.json'))
         const b = getWorkspaces(bare.root).filter((ws) => ws.name === '@fix/b')
         expect(getWorkspaceExports(b, bare.root).map((exported) => exported.name)).toEqual(['B', 'bee'])
       } finally {
@@ -183,8 +183,8 @@ describe(getWorkspaceExports.name, () => {
       const bare = createFixtureRepo()
       try {
         // A folder of that name is there, but there is no file to read
-        fs.removeSync(upath.join(bare.root, 'tsconfig.json'))
-        fs.mkdirSync(upath.join(bare.root, 'tsconfig.json'))
+        fs.removeSync(pathe.join(bare.root, 'tsconfig.json'))
+        fs.mkdirSync(pathe.join(bare.root, 'tsconfig.json'))
         const b = getWorkspaces(bare.root).filter((ws) => ws.name === '@fix/b')
         expect(getWorkspaceExports(b, bare.root).map((exported) => exported.name)).toEqual(['B', 'bee'])
       } finally {

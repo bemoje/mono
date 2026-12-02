@@ -1,6 +1,6 @@
 import type { Workspace } from './Workspace'
 import { globSync } from 'glob'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * Lists the absolute paths of all TypeScript files in the 'src' directory of a workspace, sorted.
@@ -9,6 +9,6 @@ import upath from 'upath'
  */
 export function getWorkspaceFiles(workspace: Workspace): string[] {
   return globSync('src/**/*.{ts,tsx,mts,cts}', { cwd: workspace.path, ignore: '**/node_modules/**', posix: true })
-    .map((filepath) => upath.join(workspace.path, filepath))
+    .map((filepath) => pathe.join(workspace.path, filepath))
     .sort()
 }

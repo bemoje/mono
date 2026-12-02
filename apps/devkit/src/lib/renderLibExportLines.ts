@@ -1,5 +1,5 @@
 import type { LibExportTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * The list of a lib's exports for its README: each one a link to the file that declares it, with its TSDoc summary
@@ -10,6 +10,6 @@ import upath from 'upath'
  */
 export function renderLibExportLines(libPath: string, exports: LibExportTsDoc[]): string[] {
   return exports.map(
-    ({ name, filepath, summary }) => `- [**${name}**](./${upath.relative(libPath, filepath)}): ${summary ?? '?'}`
+    ({ name, filepath, summary }) => `- [**${name}**](./${pathe.relative(libPath, filepath)}): ${summary ?? '?'}`
   )
 }

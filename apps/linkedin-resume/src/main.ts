@@ -4,17 +4,17 @@ import { Command } from 'commander'
 import cp from 'child_process'
 import fs from 'fs-extra'
 import { loadUserConfig } from './loadUserConfig'
+import pathe from 'pathe'
 import { renderPdfFromHtml } from './renderPdfFromHtml'
 import { renderResumeHtml } from './renderResumeHtml'
 import { renderResumeJson } from './renderResumeJson'
 import { renderResumeMd } from './renderResumeMd'
 import { scrapeLinkedIn } from './scrapeLinkedIn'
 import { timer } from '@bemoje/node/timer'
-import upath from 'upath'
 import { userLogin } from './userLogin'
 
 const pkg = fs.readJsonSync(
-  upath.joinSafe(upath.dirname(process.argv[1]), ...(process.argv[1].endsWith('ts') ? ['..'] : []), 'package.json')
+  pathe.join(pathe.dirname(process.argv[1]), ...(process.argv[1].endsWith('ts') ? ['..'] : []), 'package.json')
 )
 
 const cli = new Command('linkedin-resume')

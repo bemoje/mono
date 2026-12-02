@@ -2,14 +2,14 @@ import { DIST_PATH } from './constants'
 import type { Resume } from './types/Resume'
 import { entriesOf } from '@bemoje/object/entriesOf'
 import fs from 'fs-extra'
-import upath from 'upath'
+import pathe from 'pathe'
 import { userConfigFile } from './userConfigFile'
 
 /**
  * Loads the resume JSON file and applies any user-defined ignore rules to filter out specific sections or entries.
  */
 export async function loadResumeJson(options?: { applyIgnoreRules?: boolean }): Promise<Resume> {
-  const resume = (await fs.readJson(upath.join(DIST_PATH, 'resume.json'))) as Resume
+  const resume = (await fs.readJson(pathe.join(DIST_PATH, 'resume.json'))) as Resume
 
   const userConfig = userConfigFile.load()
 

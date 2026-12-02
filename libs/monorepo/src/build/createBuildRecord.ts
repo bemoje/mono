@@ -4,7 +4,7 @@ import fs from 'fs-extra'
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
 import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
-import upath from 'upath'
+import pathe from 'pathe'
 
 // The file in the finished build that holds the commit the build was made at. It is not among the `files` of the
 // published package.json, so it is not published.
@@ -51,14 +51,14 @@ export function createBuildRecord(
   sharedInputs: string[]
 ): BuildRecord {
   const distDirpath = getWorkspaceDistDirpath(rootDirpath, workspace)
-  const recordFilepath = upath.joinSafe(distDirpath, RECORD_FILE)
+  const recordFilepath = pathe.join(distDirpath, RECORD_FILE)
 
   const git = (...args: string[]) =>
     cp.execFileSync('git', args, { cwd: rootDirpath, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
 
   const inputs = () => {
     const workspaces = getWorkspaces(rootDirpath)
-    const own = workspaces.find((ws) => ws.path === upath.resolve(workspace.path))
+    const own = workspaces.find((ws) => ws.path === pathe.resolve(workspace.path))
     if (!own) {
       throw new Error(`${workspace.path} is not a workspace of ${rootDirpath}`)
     }
@@ -79,7 +79,7 @@ export function createBuildRecord(
     inputs,
 
     isCurrent() {
-      if (![RECORD_FILE, ...builtFiles].every((file) => fs.existsSync(upath.joinSafe(distDirpath, file)))) {
+      if (![RECORD_FILE, ...builtFiles].every((file) => fs.existsSync(pathe.join(distDirpath, file)))) {
         return false
       }
       const commit = fs.readFileSync(recordFilepath, 'utf8').trim()

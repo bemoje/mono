@@ -1,7 +1,7 @@
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { globSync } from 'glob'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * The empty files (0 bytes) in the folders of the workspaces, as paths from the repo root, sorted. What is installed
@@ -21,6 +21,6 @@ export function getEmptyWorkspaceFiles(root: string = getRepoRootDirpath()): str
       })
     )
     .filter((entry) => entry.isFile() && entry.size === 0)
-    .map((entry) => upath.relative(root, entry.fullpath()))
+    .map((entry) => pathe.relative(root, entry.fullpath()))
     .sort()
 }

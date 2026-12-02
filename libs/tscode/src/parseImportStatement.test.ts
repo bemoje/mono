@@ -116,6 +116,19 @@ describe(parseImportStatement.name, () => {
       expect(result.modulePath.path).toBe('/absolute/path/module')
     })
 
+    it('should identify the absolute paths of Windows', () => {
+      for (const p of [
+        'C:/a/module',
+        'C:\\\\a\\\\module',
+        '\\\\a\\\\module',
+        '//server/share/module',
+        '//./device/module',
+      ]) {
+        expect(parseImportStatement(`import foo from '${p}'`).modulePath.type, p).toBe('absolute')
+      }
+      expect(parseImportStatement("import foo from 'C:module'").modulePath.type).toBe('package')
+    })
+
     it('should correctly identify workspace imports via isWorkspacePath option', () => {
       const result = parseImportStatement("import foo from '@bemoje/utils'", {
         isWorkspacePath: (p) => p.startsWith('@bemoje/'),

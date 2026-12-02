@@ -11,8 +11,8 @@ import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
 import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
+import pathe from 'pathe'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
-import upath from 'upath'
 import { vi } from 'vitest'
 
 // Every check passes unless a test says otherwise: tsup writes the bundle and its map, publint finds nothing, and both
@@ -21,8 +21,8 @@ const checks = { npx: 0 }
 vi.mock('tsup', () => ({
   build: vi.fn(async ({ outDir, entry }: { outDir: string; entry: Record<string, string> }) => {
     for (const name of Object.keys(entry)) {
-      fs.outputFileSync(upath.join(outDir, `${name}.cjs`), '')
-      fs.outputFileSync(upath.join(outDir, `${name}.cjs.map`), '')
+      fs.outputFileSync(pathe.join(outDir, `${name}.cjs`), '')
+      fs.outputFileSync(pathe.join(outDir, `${name}.cjs.map`), '')
     }
   }),
 }))
@@ -51,24 +51,24 @@ describe(buildApp.name, () => {
   let workspace: Workspace
   let context: BuildContext
   const log = { log: vi.fn(), error: vi.fn(), line: vi.fn() }
-  const built = () => upath.join(root, 'apps/app/dist')
-  const finished = () => upath.join(root, '.dist/apps/app')
+  const built = () => pathe.join(root, 'apps/app/dist')
+  const finished = () => pathe.join(root, '.dist/apps/app')
   // Whether the finished build was in .dist when the build record was saved
   const record = { current: false, savedWithFinishedBuild: undefined as boolean | undefined }
 
   beforeEach(() => {
-    root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-app-')))
+    root = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'build-app-')))
     workspace = {
       name: 'app',
-      path: upath.join(root, 'apps/app'),
+      path: pathe.join(root, 'apps/app'),
       relativePath: 'apps/app',
       origin: 'apps',
       packageJson: { name: 'app', version: '2.0.0' },
     }
-    fs.outputFileSync(upath.join(workspace.path, 'README.md'), '# app\n')
+    fs.outputFileSync(pathe.join(workspace.path, 'README.md'), '# app\n')
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
-    fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: 'app', version: '1.0.0' })
+    fs.outputJsonSync(pathe.join(finished(), 'package.json'), { name: 'app', version: '1.0.0' })
     checks.npx = 0
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
     vi.mocked(createBuildRecord).mockImplementation(() => ({
@@ -76,7 +76,7 @@ describe(buildApp.name, () => {
       inputs: () => [],
       isCurrent: () => record.current,
       save: () => {
-        record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'app.cjs'))
+        record.savedWithFinishedBuild = fs.existsSync(pathe.join(finished(), 'app.cjs'))
       },
     }))
   })
@@ -88,9 +88,9 @@ describe(buildApp.name, () => {
   it('should build in the dist folder of the app, check it there, and then move it to .dist', async () => {
     expect(await buildApp(workspace, context, log)).toEqual({ status: 'built' })
     for (const file of getAppBuiltFiles('app')) {
-      expect(fs.existsSync(upath.join(finished(), file)), file).toBe(true)
+      expect(fs.existsSync(pathe.join(finished(), file)), file).toBe(true)
     }
-    expect(fs.readJsonSync(upath.join(finished(), 'package.json')).version).toBe('2.0.0')
+    expect(fs.readJsonSync(pathe.join(finished(), 'package.json')).version).toBe('2.0.0')
     expect(fs.existsSync(built())).toBe(false)
     expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getAppBuiltFiles('app', []), [])
     expect(record.savedWithFinishedBuild).toBe(true)
@@ -100,7 +100,7 @@ describe(buildApp.name, () => {
     checks.npx = 1
     expect(await buildApp(workspace, context, log)).toEqual({ status: 'failed' })
     expect(fs.existsSync(finished())).toBe(false)
-    expect(fs.existsSync(upath.join(built(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(pathe.join(built(), 'package.json'))).toBe(true)
     expect(record.savedWithFinishedBuild).toBeUndefined()
   })
 
@@ -122,7 +122,7 @@ describe(buildApp.name, () => {
   it('should leave the build in .dist alone when the build is skipped because it is current', async () => {
     record.current = true
     expect(await buildApp(workspace, context, log)).toEqual({ status: 'skipped', reason: 'dist is current' })
-    expect(fs.existsSync(upath.join(finished(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(pathe.join(finished(), 'package.json'))).toBe(true)
     expect(log.log).toHaveBeenCalledWith(
       expect.stringContaining('.dist/apps/app holds a build of the files as they are now')
     )

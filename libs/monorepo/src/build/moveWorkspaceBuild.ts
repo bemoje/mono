@@ -1,7 +1,7 @@
 import type { Workspace } from '../workspace/Workspace'
 import fs from 'fs-extra'
 import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
-import upath from 'upath'
+import pathe from 'pathe'
 import { setTimeout as wait } from 'node:timers/promises'
 
 // What Windows answers, for a while, when a folder is renamed while another program (an editor, a virus scanner, the
@@ -21,9 +21,9 @@ export async function moveWorkspaceBuild(
   workspace: Pick<Workspace, 'path' | 'relativePath'>,
   { attempts = 5, waitMs = 500 }: { attempts?: number; waitMs?: number } = {}
 ): Promise<string> {
-  const from = upath.joinSafe(workspace.path, 'dist')
+  const from = pathe.join(workspace.path, 'dist')
   const to = getWorkspaceDistDirpath(rootDirpath, workspace)
-  const what = `the build from ${upath.relative(rootDirpath, from)} to ${upath.relative(rootDirpath, to)}`
+  const what = `the build from ${pathe.relative(rootDirpath, from)} to ${pathe.relative(rootDirpath, to)}`
   for (let attempt = 1; ; attempt++) {
     try {
       await fs.move(from, to, { overwrite: true })

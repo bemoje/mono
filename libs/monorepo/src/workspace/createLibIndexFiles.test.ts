@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
-import upath from 'upath'
+import pathe from 'pathe'
 
 const FILES: Record<string, string> = {
   'src/index.ts': 'old index\n',
@@ -22,9 +22,9 @@ const FILES: Record<string, string> = {
 }
 
 describe(createLibIndexFiles.name, () => {
-  const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-')))
+  const dir = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'lib-index-')))
   for (const [file, code] of Object.entries(FILES)) {
-    fs.outputFileSync(upath.join(dir, file), code)
+    fs.outputFileSync(pathe.join(dir, file), code)
   }
   const workspace: Workspace = {
     name: '@fix/x',

@@ -8,7 +8,7 @@ import { getAllImports } from './getAllImports'
 import { getTopImports } from './getTopImports'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(getTopImports.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -17,7 +17,7 @@ describe(getTopImports.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
     fs.outputFileSync(
-      upath.join(fixture.root, 'libs/b/src/more.ts'),
+      pathe.join(fixture.root, 'libs/b/src/more.ts'),
       [
         "import type { one } from '@fix/a'",
         "import * as extTwo from 'ext-two'",
@@ -26,7 +26,7 @@ describe(getTopImports.name, () => {
         '',
       ].join('\n')
     )
-    fs.outputFileSync(upath.join(fixture.root, 'libs/b/src/index.ts'), "import { left } from 'out-of-the-count'\n")
+    fs.outputFileSync(pathe.join(fixture.root, 'libs/b/src/index.ts'), "import { left } from 'out-of-the-count'\n")
     imports = getAllImports(getWorkspaces(fixture.root))
   })
   afterAll(() => fixture.cleanup())

@@ -1,5 +1,5 @@
 import type { FileImport } from './getFileImports'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * The import statements of packages that the given imports hold most often, each counted once for every name it
@@ -17,7 +17,7 @@ export function getTopImports(
 ): { count: number; code: string }[] {
   const counts = new Map<string, number>()
   for (const { filepath, statement } of imports) {
-    if (upath.parse(filepath).name === 'index' || statement.modulePath.type !== 'package') {
+    if (pathe.parse(filepath).name === 'index' || statement.modulePath.type !== 'package') {
       continue
     }
     for (const { oneliner } of statement.splitBySpecifier()) {

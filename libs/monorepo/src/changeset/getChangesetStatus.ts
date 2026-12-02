@@ -8,8 +8,8 @@ import { getPackageJsonPublishedFields } from '../build/getPackageJsonPublishedF
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { hasExtnamePrefix } from '../util/hasExtnamePrefix'
+import pathe from 'pathe'
 import { readChangesets } from './readChangesets'
-import upath from 'upath'
 
 /** What the changeset status says of a published workspace. */
 export type ChangesetVerdict = 'DOUBLE BUMP' | 'NEEDS A CHANGESET' | 'ok: bumped by hand' | 'ok: changeset'
@@ -237,7 +237,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       ? lines(git('diff', '--name-only', commit, '--', ...options.sharedBuildFiles))
       : []
     const before = packageJsonAt(commit, '.')
-    const now = fs.readJsonSync(upath.join(root, 'package.json')) as PackageJson
+    const now = fs.readJsonSync(pathe.join(root, 'package.json')) as PackageJson
     const fields = SHARED_ROOT_FIELDS.filter((field) => comparable(before?.[field]) !== comparable(now[field]))
     if (fields.length) {
       changed.push(`package.json (${fields.join(', ')})`)

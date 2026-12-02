@@ -7,11 +7,11 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
-import upath from 'upath'
+import pathe from 'pathe'
 
 describe(JsonFileStrategy.name, () => {
   const testDir = getTempDataPath('JsonFileStrategy')
-  const testFilePath = upath.join(testDir, 'test-config.json')
+  const testFilePath = pathe.join(testDir, 'test-config.json')
 
   beforeEach(async () => {
     await fs.ensureDir(testDir)
@@ -101,7 +101,7 @@ describe(JsonFileStrategy.name, () => {
     })
 
     it('should create directory if it does not exist', () => {
-      const deepPath = upath.join(testDir, 'deep', 'nested', 'path', 'config.json')
+      const deepPath = pathe.join(testDir, 'deep', 'nested', 'path', 'config.json')
       const strategy = new JsonFileStrategy(deepPath)
 
       strategy.save({ test: true })

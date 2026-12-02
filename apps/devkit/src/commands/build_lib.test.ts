@@ -11,9 +11,9 @@ import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
+import pathe from 'pathe'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
-import upath from 'upath'
 import { vi } from 'vitest'
 
 // Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and the
@@ -23,7 +23,7 @@ vi.mock('@bemoje/monorepo/runChild', () => ({
   runChild: vi.fn(async (command: string, args: string[], { cwd }: { cwd: string }) => {
     if (args.includes('tsup.js')) {
       for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
-        fs.outputFileSync(upath.join(cwd, 'dist', file), '')
+        fs.outputFileSync(pathe.join(cwd, 'dist', file), '')
       }
       return { exitCode: checks.tsup, stdout: '' }
     }
@@ -57,24 +57,24 @@ describe(buildLib.name, () => {
   let workspace: Workspace
   let context: BuildContext
   const log = { log: vi.fn(), error: vi.fn(), line: vi.fn() }
-  const built = () => upath.join(root, 'libs/a/dist')
-  const finished = () => upath.join(root, '.dist/libs/a')
+  const built = () => pathe.join(root, 'libs/a/dist')
+  const finished = () => pathe.join(root, '.dist/libs/a')
   // Whether the finished build was in .dist when the build record was saved
   const record = { current: false, savedWithFinishedBuild: undefined as boolean | undefined }
 
   beforeEach(() => {
-    root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-lib-')))
+    root = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'build-lib-')))
     workspace = {
       name: '@fix/a',
-      path: upath.join(root, 'libs/a'),
+      path: pathe.join(root, 'libs/a'),
       relativePath: 'libs/a',
       origin: 'libs',
       packageJson: { name: '@fix/a', version: '2.0.0' },
     }
-    fs.outputFileSync(upath.join(workspace.path, 'README.md'), '# a\n')
+    fs.outputFileSync(pathe.join(workspace.path, 'README.md'), '# a\n')
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
-    fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
+    fs.outputJsonSync(pathe.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
     Object.assign(checks, { tsup: 0, npx: 0, require: 0 })
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
     vi.mocked(createBuildRecord).mockImplementation(() => ({
@@ -82,7 +82,7 @@ describe(buildLib.name, () => {
       inputs: () => [],
       isCurrent: () => record.current,
       save: () => {
-        record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'lib/index.js'))
+        record.savedWithFinishedBuild = fs.existsSync(pathe.join(finished(), 'lib/index.js'))
       },
     }))
   })
@@ -94,9 +94,9 @@ describe(buildLib.name, () => {
   it('should build in the dist folder of the lib, check it there, and then move it to .dist', async () => {
     expect(await buildLib(workspace, context, log)).toEqual({ status: 'built' })
     for (const file of getLibBuiltFiles()) {
-      expect(fs.existsSync(upath.join(finished(), file)), file).toBe(true)
+      expect(fs.existsSync(pathe.join(finished(), file)), file).toBe(true)
     }
-    expect(fs.readJsonSync(upath.join(finished(), 'package.json')).version).toBe('2.0.0')
+    expect(fs.readJsonSync(pathe.join(finished(), 'package.json')).version).toBe('2.0.0')
     expect(fs.existsSync(built())).toBe(false)
     // The checks ran on the files in the lib's own folder
     for (const [, , options] of vi.mocked(runChild).mock.calls) {
@@ -134,7 +134,7 @@ describe(buildLib.name, () => {
     expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
     expect(log.error).toHaveBeenCalledWith(expect.stringContaining('by require()'))
     expect(fs.existsSync(finished())).toBe(false)
-    expect(fs.existsSync(upath.join(built(), 'lib/index.js'))).toBe(true)
+    expect(fs.existsSync(pathe.join(built(), 'lib/index.js'))).toBe(true)
   })
 
   it("should leave node's own modules out of the build by their node: name too", async () => {
@@ -157,7 +157,7 @@ describe(buildLib.name, () => {
     checks.npx = 1
     expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
     expect(fs.existsSync(finished())).toBe(false)
-    expect(fs.existsSync(upath.join(built(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(pathe.join(built(), 'package.json'))).toBe(true)
     expect(record.savedWithFinishedBuild).toBeUndefined()
   })
 
@@ -185,7 +185,7 @@ describe(buildLib.name, () => {
   it('should leave the build in .dist alone when the build is skipped because it is current', async () => {
     record.current = true
     expect(await buildLib(workspace, context, log)).toEqual({ status: 'skipped', reason: 'dist is current' })
-    expect(fs.existsSync(upath.join(finished(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(pathe.join(finished(), 'package.json'))).toBe(true)
     expect(log.log).toHaveBeenCalledWith(
       expect.stringContaining('.dist/libs/a holds a build of the files as they are now')
     )

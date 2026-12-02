@@ -29,8 +29,8 @@
     "commander": "^15.1.0",
     "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
-    "puppeteer": "^25.19.0",
-    "upath": "^3.0.8"
+    "pathe": "^2.0.3",
+    "puppeteer": "^25.19.0"
   },
   "devDependencies": {
     "@bemoje/config": "workspace:^",

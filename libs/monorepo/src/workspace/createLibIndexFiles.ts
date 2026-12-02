@@ -1,7 +1,7 @@
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /** What `createLibIndexFiles` returns. */
 export interface LibIndexFiles {
@@ -48,14 +48,14 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   // A folder with an index.ts of its own is exported as a whole, through that index
   const folders = filepaths
     .filter((filepath) => filepath.endsWith('/index.ts'))
-    .map((filepath) => upath.dirname(filepath))
+    .map((filepath) => pathe.dirname(filepath))
   // The files by their path without the extension, sorted as such
   const files = filepaths
     .filter((filepath) => !folders.some((folder) => filepath.startsWith(`${folder}/`)))
     .map((filepath) => filepath.replace(/\.ts$/, ''))
     .sort()
   const exportsSomething = (file: string) =>
-    /^\s*export\b/m.test(fs.readFileSync(upath.join(workspace.path, `${file}.ts`), 'utf8'))
+    /^\s*export\b/m.test(fs.readFileSync(pathe.join(workspace.path, `${file}.ts`), 'utf8'))
 
   return {
     indexTs: [...folders, ...files.filter(exportsSomething)]
@@ -66,8 +66,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     exports: {
       '.': './src/index.ts',
       ...Object.fromEntries([
-        ...folders.map((folder) => [`./${upath.basename(folder)}`, `./${folder}/index.ts`]),
-        ...files.map((file) => [`./${upath.basename(file)}`, `./${file}.ts`]),
+        ...folders.map((folder) => [`./${pathe.basename(folder)}`, `./${folder}/index.ts`]),
+        ...files.map((file) => [`./${pathe.basename(file)}`, `./${file}.ts`]),
       ]),
     },
   }

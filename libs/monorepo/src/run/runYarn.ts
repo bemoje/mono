@@ -1,6 +1,6 @@
 import cp from 'node:child_process'
 import crossSpawn from 'cross-spawn'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * Runs yarn with the given arguments, waits for it, and returns its exit code. Each argument reaches yarn as it is.
@@ -19,7 +19,7 @@ export function runYarn(
   const spawnOptions = { cwd: options.cwd, stdio: options.stdio ?? 'inherit' }
   const { COREPACK_ROOT } = process.env
   const result = COREPACK_ROOT
-    ? cp.spawnSync(process.execPath, [upath.join(COREPACK_ROOT, 'dist', 'yarn.js'), ...args], spawnOptions)
+    ? cp.spawnSync(process.execPath, [pathe.join(COREPACK_ROOT, 'dist', 'yarn.js'), ...args], spawnOptions)
     : crossSpawn.sync('yarn', args, spawnOptions)
   if (result.error) {
     throw result.error

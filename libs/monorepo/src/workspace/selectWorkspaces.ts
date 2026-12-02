@@ -1,6 +1,6 @@
 import type { Workspace } from './Workspace'
 import path from 'node:path'
-import upath from 'upath'
+import pathe from 'pathe'
 
 /**
  * The workspaces that the selectors name, each once, in the order of `workspaces`. A selector is a directory name
@@ -21,9 +21,9 @@ export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): 
   const selected = new Set<Workspace>()
   for (const selector of patterns) {
     // 'libs/string/', './libs/string' and 'libs\string' are paths like any other
-    const pattern = upath.normalize(selector).replace(/\/+$/, '')
+    const pattern = pathe.normalize(selector).replace(/\/+$/, '')
     const matches = workspaces.filter((ws) =>
-      [ws.name, ws.relativePath, upath.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
+      [ws.name, ws.relativePath, pathe.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
     )
     if (!matches.length) {
       throw new Error(`No workspace matches "${selector}".`)
