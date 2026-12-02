@@ -21,10 +21,40 @@ describe(getWorkspaceSelfImports.name, () => {
     const filepath = upath.join(fixture.root, 'libs/a/src/nested/self.ts')
     expect(getWorkspaceSelfImports(readWorkspace('libs/a', fixture.root))).toEqual([
       // There is a source file named after the imported name.
-      { filepath, replaceValue: '@fix/a', withValue: '../one' },
+      {
+        filepath,
+        statement: "import { one } from '@fix/a'",
+        fixedStatement: "import { one } from '../one'",
+        replaceValue: '@fix/a',
+        withValue: '../one',
+      },
       // There is not, so it points at the index file.
-      { filepath, replaceValue: '@fix/a', withValue: '../index' },
+      {
+        filepath,
+        statement: "import { other as renamed } from '@fix/a'",
+        fixedStatement: "import { other as renamed } from '../index'",
+        replaceValue: '@fix/a',
+        withValue: '../index',
+      },
     ])
+  })
+
+  it('should give the statement as it is in the file, over more lines and with double quotes, and fix only its specifier', () => {
+    const other = createFixtureRepo()
+    try {
+      const filepath = upath.join(other.root, 'libs/a/src/multi.ts')
+      const statement = 'import {\n  one,\n  type B,\n} from "@fix/a";'
+      fs.outputFileSync(filepath, `${statement}\n\nexport const multi = one\n`)
+      expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root))).toContainEqual({
+        filepath,
+        statement,
+        fixedStatement: 'import {\n  one,\n  type B,\n} from "./one";',
+        replaceValue: '@fix/a',
+        withValue: './one',
+      })
+    } finally {
+      other.cleanup()
+    }
   })
 
   it('should start the suggested import with "./" for a file in the same directory', () => {
@@ -34,6 +64,8 @@ describe(getWorkspaceSelfImports.name, () => {
       fs.outputFileSync(filepath, "import { one } from '@fix/a'\n\nexport const beside = one\n")
       expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root))).toContainEqual({
         filepath,
+        statement: "import { one } from '@fix/a'",
+        fixedStatement: "import { one } from './one'",
         replaceValue: '@fix/a',
         withValue: './one',
       })

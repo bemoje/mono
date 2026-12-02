@@ -69,9 +69,12 @@ const BUILT_IN: FileTemplateContents = {
     `})`,
     ``,
   ],
-  readmeMd: ['# {{libraryName}}', ''],
+  // build-readme writes the list of the lib's exports between the two markers
+  readmeMd: ['# {{libraryName}}', '', '## Exports', '', '<!-- EXPORTS_START -->', '<!-- EXPORTS_END -->', ''],
   tsconfigJson: { extends: `../../${tsconfigBaseJsonBasename}` },
-  indexTs: [''],
+  // What fix-index-ts writes for a lib that exports nothing: a module, and not an empty file, which fix-empty-files
+  // would delete
+  indexTs: ['export {}', ''],
 }
 
 /**

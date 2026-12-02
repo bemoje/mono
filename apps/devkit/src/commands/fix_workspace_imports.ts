@@ -25,6 +25,7 @@ export async function fixWorkspaceImportsAction(
   }
 
   const fixed = { count: 0 }
+  const failed: string[] = []
 
   const workspaces = options.workspaces
     ? Array.isArray(options.workspaces)
@@ -39,7 +40,7 @@ export async function fixWorkspaceImportsAction(
     if (options.fixes && !options.fixes.includes('imports')) {
       continue
     }
-    for (const { filepath, replaceValue, withValue } of getWorkspaceSelfImports(ws)) {
+    for (const { filepath, statement, fixedStatement, replaceValue, withValue } of getWorkspaceSelfImports(ws)) {
       if (!options.silent) {
         log.info(
           `\nIncorrect import in ${colors.magenta(filepath)}. Replace '${colors.red(replaceValue)}' with '${colors.green(withValue)}'`
@@ -57,17 +58,26 @@ export async function fixWorkspaceImportsAction(
 
       try {
         const code = await fs.readFile(filepath, 'utf8')
-        // The name as it is: a dot in it is a dot, not any character
-        await fs.writeFile(filepath, code.replaceAll(replaceValue, withValue))
+        // Only this import statement, the first one in the file that is not fixed yet: the name elsewhere in the file
+        // stays, and another import of the workspace gets a target of its own. The text as it is, not a pattern.
+        const index = code.indexOf(statement)
+        if (index === -1) {
+          throw new Error(`The import is no longer in the file: ${statement}`)
+        }
+        await fs.writeFile(filepath, code.slice(0, index) + fixedStatement + code.slice(index + statement.length))
         fixed.count++
       } catch (error) {
         log.error(error)
         log.error(`Failed to fix import in ${filepath}`)
+        failed.push(filepath)
       }
     }
   }
 
   if (!options.silent) {
     log.info(`${fixed.count} import${fixed.count === 1 ? '' : 's'} fixed.`)
+  }
+  if (failed.length) {
+    throw new Error(`Could not fix ${failed.length} import${failed.length === 1 ? '' : 's'}: ${failed.join(', ')}`)
   }
 }

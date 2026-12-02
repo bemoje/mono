@@ -14,6 +14,8 @@ import { toError } from '@bemoje/node/toError'
  * It follows the imports of the entry point of each workspace in 'libs' (index.ts) and 'apps' (main.ts): the ones
  * given, or else every one but apps/playground.
  * If it finds any missing dependencies that are not listed in package.json, it prompts the user to run the suggested commands to add them.
+ *
+ * @throws {Error} If a command fails, after the commands after it have run.
  */
 export async function fixMissingDependencies(
   wsPaths: string[],
@@ -59,12 +61,18 @@ export async function fixMissingDependencies(
   }
 
   if (opts.yes || (await confirmPrompt('Run the above commands to fix missing dependencies?'))) {
+    // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
+    const failed: string[] = []
     for (const cmd of commands) {
       try {
         cp.execSync(cmd, { stdio: 'inherit' })
       } catch (error) {
         logger.error(toError(error).message)
+        failed.push(cmd)
       }
+    }
+    if (failed.length) {
+      throw new Error(`Could not fix the missing dependencies. These commands failed: ${failed.join(', ')}`)
     }
   }
 }

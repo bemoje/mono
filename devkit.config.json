@@ -36,11 +36,19 @@
         "export default defineConfig({ ...base })",
         ""
       ],
-      "readmeMd": ["# {{libraryName}}", ""],
+      "readmeMd": [
+        "# {{libraryName}}",
+        "",
+        "## Exports",
+        "",
+        "<!-- EXPORTS_START -->",
+        "<!-- EXPORTS_END -->",
+        ""
+      ],
       "tsconfigJson": {
         "extends": "../../tsconfig.json"
       },
-      "indexTs": [""]
+      "indexTs": ["export {}", ""]
     }
   }
 }

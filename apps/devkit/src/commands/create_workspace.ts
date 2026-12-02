@@ -1,11 +1,13 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
+import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import fs from 'fs-extra'
 import { getConfigFile } from '../core/config/config'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
+import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
@@ -69,12 +71,37 @@ export async function createLibsWorkspaceAction(
       fs.outputFileSync(filepath, content)
     }
   }
+  // JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line), and a template
+  // may not either: what is written is laid out as prettier-check wants it.
+  if (!options.dryRun) {
+    await formatWithPrettier(
+      outputs.map(([filepath]) => filepath),
+      repoRootPath
+    )
+  }
   ctx.logger.info(
     `${scopedLibraryName} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
   )
 
   await cliExec(`yarn install`, { ...options, cwd: rootPath })
   await cliExec(`yarn install`, { ...options, cwd: repoRootPath })
+}
+
+/**
+ * Formats the files with prettier, in place, as prettier-check checks them: run in the repo root, whose ignore files
+ * prettier reads from there. It is the bin file of prettier, run with node.
+ *
+ * @throws {Error} If prettier fails.
+ */
+async function formatWithPrettier(filepaths: string[], repoRootPath: string) {
+  const { exitCode, output } = await runChild(
+    process.execPath,
+    [findPackageBin('prettier'), '--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
+    { cwd: repoRootPath }
+  )
+  if (exitCode) {
+    throw new Error(`prettier could not format the files of the new lib:\n${output}`)
+  }
 }
 
 /**

@@ -5,7 +5,10 @@ import upath from 'upath'
 
 /** What `createLibIndexFiles` returns. */
 export interface LibIndexFiles {
-  /** The content of src/index.ts: an `export *` of every file of the lib that exports something. */
+  /**
+   * The content of src/index.ts: an `export *` of every file of the lib that exports something, or `export {}` when
+   * no file does.
+   */
   indexTs: string
   /** The content of src/index.test.ts: a test that every export of the index loads. */
   indexTestTs: string
@@ -57,11 +60,15 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const exportsSomething = (file: string) =>
     /^\s*export\b/m.test(fs.readFileSync(upath.join(workspace.path, `${file}.ts`), 'utf8'))
 
+  const exported = [...folders, ...files.filter(exportsSomething)]
+  // With nothing to export, the index is still a module: an empty file is not one (its test cannot import it), and
+  // fix-empty-files would delete it
+  const indexLines = exported.length
+    ? exported.map((file) => `export * from '${file.replace(/^src/, '.')}'`)
+    : ['export {}']
+
   return {
-    indexTs: [...folders, ...files.filter(exportsSomething)]
-      .map((file) => `export * from '${file.replace(/^src/, '.')}'`)
-      .concat('')
-      .join('\n'),
+    indexTs: [...indexLines, ''].join('\n'),
     indexTestTs: INDEX_TEST_TS,
     exports: {
       '.': './src/index.ts',

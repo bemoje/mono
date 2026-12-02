@@ -3,6 +3,7 @@ import { afterAll } from 'vitest'
 import cp from 'child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { fixEmptyFilesAction } from './fix_empty_files'
 import { fixIndexTsAction } from './fix_index_ts'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -46,6 +47,23 @@ describe(fixIndexTsAction.name, () => {
     expect(execFileSync).not.toHaveBeenCalled()
     expect(execSync).not.toHaveBeenCalled()
     vi.restoreAllMocks()
+  })
+
+  it('should settle with fix-empty-files for a lib that exports nothing: neither undoes what the other wrote', async () => {
+    fs.outputJsonSync(upath.join(root, 'libs/none/package.json'), { name: '@fix/none' })
+    fs.outputFileSync(upath.join(root, 'libs/none/src/index.ts'), '')
+    fs.outputFileSync(upath.join(root, 'libs/none/src/types.ts'), 'type A = 1\n')
+    const info = vi.fn()
+    for (let round = 0; round < 2; round++) {
+      await fixEmptyFilesAction({}, { logger: { info } as unknown as Logger })
+      await fixIndexTsAction(['none'], {}, { logger })
+    }
+    // In the second round, fix-empty-files found nothing to delete, and fix-index-ts nothing to write
+    expect(info).toHaveBeenCalledTimes(1)
+    expect(
+      vi.mocked(logger.log).mock.calls.filter(([file]) => String(file).includes('none/src/index.ts'))
+    ).toHaveLength(1)
+    expect(fs.readFileSync(upath.join(root, 'libs/none/src/index.ts'), 'utf8')).toBe('export {}\n')
   })
 
   it('should leave out the libs that are ignored or not asked for', async () => {

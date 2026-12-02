@@ -10,6 +10,10 @@ import upath from 'upath'
 export interface WorkspaceSelfImport {
   /** Absolute path of the file that contains the import. */
   filepath: string
+  /** The import statement as it is in the file. */
+  statement: string
+  /** The import statement with the relative module specifier in place of the package name. */
+  fixedStatement: string
   /** The module specifier to replace: the workspace's package name. */
   replaceValue: string
   /** The relative module specifier to replace it with. */
@@ -35,7 +39,15 @@ export function getWorkspaceSelfImports(workspace: Workspace): WorkspaceSelfImpo
       .map(({ statement }) => {
         const firstName = statement.getNames({ unaliasNamedImports: true })[0]?.replace(/^type /, '')
         const target = (firstName && sourceFilesByName.get(firstName)) || indexFilepath
-        return { filepath, replaceValue: workspace.name, withValue: toRelativeSpecifier(filepath, target) }
+        const withValue = toRelativeSpecifier(filepath, target)
+        // The package name in its quotes is the specifier. A function as the replacement, so that a `$` in the path
+        // is not a pattern.
+        const { quote } = statement.modulePath
+        const fixedStatement = statement.code.replace(
+          `${quote}${workspace.name}${quote}`,
+          () => quote + withValue + quote
+        )
+        return { filepath, statement: statement.code, fixedStatement, replaceValue: workspace.name, withValue }
       })
   )
 }

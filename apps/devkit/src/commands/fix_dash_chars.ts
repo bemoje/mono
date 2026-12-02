@@ -1,33 +1,56 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import cp from 'child_process'
 import fs from 'fs-extra'
-import { glob } from 'glob'
 import upath from 'upath'
 
+// What is built or installed, also when a .gitignore leaves it out
+const SKIPPED_FOLDERS = new Set(['dist', '.dist', '.yarn', 'node_modules'])
+
 /**
- * Replaces each em dash with a hyphen in the files of the repo. What is built or installed is left alone: dist,
- * .dist (the finished builds and the coverage report), .yarn and node_modules.
+ * Replaces each em dash with a hyphen in the files of the repo: the files git tracks, and the new ones it does not
+ * ignore, dot folders such as .changeset and .claude included. What git ignores is left alone (local files, the
+ * checkouts in .claude/worktrees), and so is what is built or installed: dist, .dist (the finished builds and the
+ * coverage report), .yarn and node_modules. A file that is not UTF-8 text (an image) is not changed.
  *
- * @param cwd - The folder whose files are fixed. Defaults to the current working directory, the repo root.
+ * @param cwd - The folder whose files are fixed, in a git repo. Defaults to the current working directory, the repo
+ * root.
+ * @throws {Error} If git cannot list the files.
  */
 export async function fixDashCharsAction(
   _opts: unknown,
   { logger: log }: { logger: Logger },
   cwd: string = process.cwd()
 ) {
-  const filepaths = await glob('**/*', {
-    cwd,
-    ignore: '**/{dist,.dist,.yarn,node_modules}/**',
-    nodir: true,
-    follow: false,
-  })
+  const filepaths = cp
+    .execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+      cwd,
+      encoding: 'utf8',
+      maxBuffer: 256 * 1024 * 1024,
+    })
+    .split('\0')
+    .filter((filepath) => filepath && !filepath.split('/').some((segment) => SKIPPED_FOLDERS.has(segment)))
 
-  const regex = new RegExp(String.fromCharCode(8212), 'g')
+  const dash = String.fromCharCode(8212)
 
   const promises = filepaths.map(async (filepath) => {
-    const src = await fs.readFile(upath.join(cwd, filepath), 'utf8')
-    const res = src.replaceAll(regex, '-')
+    const absolute = upath.join(cwd, filepath)
+    // A file that git tracks can be deleted from the folder, and a repo inside the repo is listed as its folder
+    const isFile = await fs.stat(absolute).then(
+      (stat) => stat.isFile(),
+      () => false
+    )
+    if (!isFile) {
+      return
+    }
+    const bytes = await fs.readFile(absolute)
+    const src = bytes.toString('utf8')
+    // Not UTF-8 text: decoding it would change more than the dashes
+    if (src.includes('\0') || !Buffer.from(src, 'utf8').equals(bytes)) {
+      return
+    }
+    const res = src.replaceAll(dash, '-')
     if (src !== res) {
-      await fs.writeFile(upath.join(cwd, filepath), res, 'utf8')
+      await fs.writeFile(absolute, res, 'utf8')
       log.info(`Replaced bad dash char in ${filepath}`)
     }
   })

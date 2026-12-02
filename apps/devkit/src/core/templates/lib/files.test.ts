@@ -5,6 +5,7 @@ import { files } from './files'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
+import { spliceReadmeExports } from '../../../lib/spliceReadmeExports'
 import upath from 'upath'
 
 describe('file templates', () => {
@@ -41,7 +42,28 @@ describe('file templates', () => {
   })
 
   it('should render the README with the name of the lib', () => {
-    expect(files.readmeMd.renderString({ libraryName: '@bemoje/new' })).toBe('# @bemoje/new\n')
+    expect(files.readmeMd.renderString({ libraryName: '@bemoje/new' })).toMatch(/^# @bemoje\/new\n/)
+  })
+
+  describe('in the built-in templates and in the config file of the repo', () => {
+    const root = getRepoRootDirpath()
+    const configured = fs.readJsonSync(upath.join(root, 'devkit.config.json')).templates.files
+    const cases = [
+      ['built-in', files],
+      ['config file', createFileTemplates(configured)],
+    ] as const
+
+    it.each(cases)(
+      'should render a README that build-readme can write the exports of the lib into (%s)',
+      (_, t) => {
+        const readme = t.readmeMd.renderString({ libraryName: '@bemoje/new' })
+        expect(spliceReadmeExports(readme, ['- one'], 'README.md')).toContain('\n- one\n')
+      }
+    )
+
+    it.each(cases)('should render an index that is a module, and not an empty file (%s)', (_, t) => {
+      expect(t.indexTs.renderString()).toBe('export {}\n')
+    })
   })
 
   describe(createFileTemplates.name, () => {

@@ -107,12 +107,14 @@ describe(fixMissingDependencies.name, () => {
     expect(executed()).toEqual([])
   })
 
-  it('should log a command that fails and run the ones after it', async () => {
+  it('should log a command that fails, run the ones after it, and then fail with the commands that failed', async () => {
     vi.mocked(cp.execSync).mockImplementationOnce(() => {
       throw new Error('no network')
     })
 
-    await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
+    await expect(fixMissingDependencies(['libs/a'], { yes: true }, { logger })).rejects.toThrow(
+      'Could not fix the missing dependencies. These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
+    )
 
     expect(logger.error).toHaveBeenCalledWith('no network')
     expect(executed()).toHaveLength(2)

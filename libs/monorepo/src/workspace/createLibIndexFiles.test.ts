@@ -58,6 +58,16 @@ describe(createLibIndexFiles.name, () => {
     })
   })
 
+  it('should give a lib that exports nothing an index that is a module, and not an empty file', () => {
+    const none = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-none-')))
+    try {
+      fs.outputFileSync(upath.join(none, 'src/types.ts'), 'type A = 1\n')
+      expect(createLibIndexFiles({ ...workspace, path: none }).indexTs).toBe('export {}\n')
+    } finally {
+      fs.removeSync(none)
+    }
+  })
+
   it('should give a test that loads every export of the index', () => {
     expect(createLibIndexFiles(workspace).indexTestTs).toContain("import * as EXPORTS from './index'")
   })
