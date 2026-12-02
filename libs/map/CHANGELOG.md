@@ -1,5 +1,61 @@
 # @bemoje/map
 
+## 3.0.0
+
+### Major Changes
+
+- 5ff342d: The package is an ES module only. The CommonJS build is gone: there is no `lib/index.cjs`, `lib/index.cjs.map` or `lib/index.d.cts` any more, and the `module` field is gone, since `main` now points to the ES module, `lib/index.js`. The package holds `lib/index.js`, its declaration file `lib/index.d.ts` and its source map `lib/index.js.map`.
+
+  - `import` works as before, of the package and of a subpath (`@bemoje/<name>/<function>`).
+  - `require()` still works on node 22.12 and later, where node loads an ES module with `require()`. On an older node, `require()` of the package fails: use `import()` there.
+  - TypeScript finds the types under `"module": "nodenext"` and `"moduleResolution": "bundler"`. Under `nodenext`, a CommonJS file gets them with TypeScript 5.8 and later, the first to know that `require()` loads an ES module.
+  - The package.json declares `"engines": { "node": ">=24" }`, the versions of node it is built and tested with.
+
+- e6ca1bd: The package exports its subpaths by name, and a bundler can now leave out what a program does not use.
+
+  - `exports` names the package itself and one subpath for each file of the lib (`@bemoje/<name>/<function>`), where it had `./*`, which took any subpath. A subpath that names no file of the lib no longer resolves: import from the package itself, or from the subpath of the file. An editor now suggests the subpaths.
+  - Every subpath is still the whole package, which is built into one file. What a program gets of it is up to its bundler, and that works now: the built file no longer sets the name of each function and class with a call, which no bundler could remove. A program that imported one function got about 90% of the lib, with esbuild and with rollup. Now it gets that function and what it uses: a few percent of a lib of plain functions (`@bemoje/array`, `@bemoje/iter`, `@bemoje/object`, `@bemoje/string`). A lib that sets up its classes when it loads (`@bemoje/cli`, `@bemoje/decorators`, `@bemoje/map`, `@bemoje/terminal`) is still kept nearly whole.
+
+- 6b2daa9: `ExtMap` is deprecated: use a plain `Map` with the functions of this lib, of `@bemoje/iter` and of `@bemoje/object`, which do the same and take any Map. It will be removed in a later major version.
+
+  Until then it is a real `Map`: it extends `Map`, where it kept a Map behind it and passed every call on.
+
+  - `extMap instanceof Map` is true, and whatever takes a Map takes it (`new Map(extMap)`, `structuredClone`).
+  - Its `target` property is gone: the entries are in the map itself. `toMap()` gives a plain Map of them, as before.
+  - `ExtMap.map` gives a map of the key and the value that the mapper returns for each entry, as its type says. It kept the old key and stored the returned pair as the value.
+  - `countUniques` returns a plain `Map`, not an `ExtMap`: use `sortByValues`, `entriesArray` and the other functions on it.
+  - The lib no longer depends on `@bemoje/composition`, and `ExtMap` no longer imports node's `util` to be shown by `console.log`.
+
+### Minor Changes
+
+- 7f1d2ce: The other `@bemoje` packages that this one uses are now its dependencies, installed beside it, where it carried a copy of each of them in its own files. A class or function of one of them is then one and the same wherever several `@bemoje` packages are installed together, and a fix in one of them reaches this package without a new release of it. What the package exports is unchanged.
+
+### Patch Changes
+
+- 6804cf8: It imports single files of the libs of this repo that it uses, not their index. Nothing changes in how it is used.
+- 6fbd64a: Imports single functions and types from the packages it depends on (`es-toolkit/predicate/isFunction`, `@bemoje/types/Any`) instead of the whole package. Nothing changes in how it is used.
+- 0845d4f: `TimeoutWeakMap` uses only the timers that every platform has, so `@bemoje/map` and `@bemoje/decorators` (whose `lazyProp` with a `maxAge` uses it) also load in a browser. In node its timers still do not keep the process alive.
+
+  - An entry that replaces another gets its whole time. The timer of the replaced entry was left running, and removed the new entry when the time of the old one was over.
+  - Reading an entry gives it its whole time again by stopping its timer and starting a new one, with the timeout the entry was set with. It used a method that only node's timers have.
+  - For a class that extends it: the entries in `wmap` also hold the timeout of the entry, and the two new protected methods `refresh` and `startTimer` do the timer work.
+
+- 17282fc: Rebuilt with the current versions of the libraries that are bundled into it.
+- Updated dependencies [4efdf62]
+- Updated dependencies [6804cf8]
+- Updated dependencies [7f1d2ce]
+- Updated dependencies [5ff342d]
+- Updated dependencies [6fbd64a]
+- Updated dependencies [e6ca1bd]
+- Updated dependencies [6697319]
+- Updated dependencies [e86fa8e]
+- Updated dependencies [17282fc]
+- Updated dependencies [17282fc]
+  - @bemoje/fn@3.0.0
+  - @bemoje/object@4.0.0
+  - @bemoje/iter@3.0.0
+  - @bemoje/types@3.0.0
+
 ## 2.1.3
 
 ### Patch Changes

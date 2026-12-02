@@ -1,5 +1,45 @@
 # @bemoje/fs
 
+## 3.0.0
+
+### Major Changes
+
+- 5ff342d: The package is an ES module only. The CommonJS build is gone: there is no `lib/index.cjs`, `lib/index.cjs.map` or `lib/index.d.cts` any more, and the `module` field is gone, since `main` now points to the ES module, `lib/index.js`. The package holds `lib/index.js`, its declaration file `lib/index.d.ts` and its source map `lib/index.js.map`.
+
+  - `import` works as before, of the package and of a subpath (`@bemoje/<name>/<function>`).
+  - `require()` still works on node 22.12 and later, where node loads an ES module with `require()`. On an older node, `require()` of the package fails: use `import()` there.
+  - TypeScript finds the types under `"module": "nodenext"` and `"moduleResolution": "bundler"`. Under `nodenext`, a CommonJS file gets them with TypeScript 5.8 and later, the first to know that `require()` loads an ES module.
+  - The package.json declares `"engines": { "node": ">=24" }`, the versions of node it is built and tested with.
+
+- e6ca1bd: The package exports its subpaths by name, and a bundler can now leave out what a program does not use.
+
+  - `exports` names the package itself and one subpath for each file of the lib (`@bemoje/<name>/<function>`), where it had `./*`, which took any subpath. A subpath that names no file of the lib no longer resolves: import from the package itself, or from the subpath of the file. An editor now suggests the subpaths.
+  - Every subpath is still the whole package, which is built into one file. What a program gets of it is up to its bundler, and that works now: the built file no longer sets the name of each function and class with a call, which no bundler could remove. A program that imported one function got about 90% of the lib, with esbuild and with rollup. Now it gets that function and what it uses: a few percent of a lib of plain functions (`@bemoje/array`, `@bemoje/iter`, `@bemoje/object`, `@bemoje/string`). A lib that sets up its classes when it loads (`@bemoje/cli`, `@bemoje/decorators`, `@bemoje/map`, `@bemoje/terminal`) is still kept nearly whole.
+
+### Minor Changes
+
+- be67f6e: `updateJsonFile` and `updateJsonFileSync` write the file only when the result of the update differs from what the file holds. They wrote it on every call. A file that does not exist, or that is not JSON, is still written whatever the update returns.
+
+  The file is written indented by two spaces, with a newline at the end. It was written as one line.
+
+- 9b28b4a: The two parts of `@bemoje/table` that need node have moved, and the lib now also loads in a browser.
+
+  - `TableFormatter`, which formats a table for a terminal, is in `@bemoje/terminal`: import it from `@bemoje/terminal/TableFormatter`. `@bemoje/table` no longer exports it.
+  - `getHeadersFromCsvFile`, which reads a file, is in `@bemoje/fs`: import it from `@bemoje/fs/getHeadersFromCsvFile`. `@bemoje/table` no longer exports it.
+  - `@bemoje/table` keeps `formatAsStringTable`, `objectsToTable`, `iterateTableArrayAsObjects` and `parseCsvHeaderLine`, and depends only on `@bemoje/string`.
+  - `@bemoje/profiler` takes `TableFormatter` from `@bemoje/terminal`. What it prints is unchanged.
+
+### Patch Changes
+
+- e86fa8e: The list of exports in the README is whole: a summary with a parenthesis or an `@` in it is no longer cut short, and each export is described from its own file.
+- Updated dependencies [6804cf8]
+- Updated dependencies [7f1d2ce]
+- Updated dependencies [5ff342d]
+- Updated dependencies [e6ca1bd]
+- Updated dependencies [17282fc]
+- Updated dependencies [9b28b4a]
+  - @bemoje/table@3.0.0
+
 ## 2.0.3
 
 ### Patch Changes

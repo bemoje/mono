@@ -1,5 +1,12 @@
 # linkedin-resume
 
+## 1.2.1
+
+### Patch Changes
+
+- 6804cf8: It imports single files of the libs of this repo that it uses, not their index. Nothing changes in how it is used.
+- 17282fc: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.2.0
 
 ### Minor Changes

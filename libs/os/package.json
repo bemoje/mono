@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/os",
-  "version": "2.1.2",
+  "version": "3.0.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

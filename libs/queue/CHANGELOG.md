@@ -1,5 +1,30 @@
 # @bemoje/queue
 
+## 3.0.0
+
+### Major Changes
+
+- 5ff342d: The package is an ES module only. The CommonJS build is gone: there is no `lib/index.cjs`, `lib/index.cjs.map` or `lib/index.d.cts` any more, and the `module` field is gone, since `main` now points to the ES module, `lib/index.js`. The package holds `lib/index.js`, its declaration file `lib/index.d.ts` and its source map `lib/index.js.map`.
+
+  - `import` works as before, of the package and of a subpath (`@bemoje/<name>/<function>`).
+  - `require()` still works on node 22.12 and later, where node loads an ES module with `require()`. On an older node, `require()` of the package fails: use `import()` there.
+  - TypeScript finds the types under `"module": "nodenext"` and `"moduleResolution": "bundler"`. Under `nodenext`, a CommonJS file gets them with TypeScript 5.8 and later, the first to know that `require()` loads an ES module.
+  - The package.json declares `"engines": { "node": ">=24" }`, the versions of node it is built and tested with.
+
+- e6ca1bd: The package exports its subpaths by name, and a bundler can now leave out what a program does not use.
+
+  - `exports` names the package itself and one subpath for each file of the lib (`@bemoje/<name>/<function>`), where it had `./*`, which took any subpath. A subpath that names no file of the lib no longer resolves: import from the package itself, or from the subpath of the file. An editor now suggests the subpaths.
+  - Every subpath is still the whole package, which is built into one file. What a program gets of it is up to its bundler, and that works now: the built file no longer sets the name of each function and class with a call, which no bundler could remove. A program that imported one function got about 90% of the lib, with esbuild and with rollup. Now it gets that function and what it uses: a few percent of a lib of plain functions (`@bemoje/array`, `@bemoje/iter`, `@bemoje/object`, `@bemoje/string`). A lib that sets up its classes when it loads (`@bemoje/cli`, `@bemoje/decorators`, `@bemoje/map`, `@bemoje/terminal`) is still kept nearly whole.
+
+### Patch Changes
+
+- 4e5e55c: `AsyncDependencyQueue`: `onStateChange` can call `stop()`, `end()` and `invalidate()` on the queue it is told by.
+
+  - After such a call, the queue starts nothing that it took to be free to start before the call. It started the rest of the tasks it had lined up, so a task could run after `stop()`, after `run()` had resolved (while the report said it was not run), or before a dependency that had just been invalidated had run again.
+  - The same holds when `onStateChange` throws: the run ends, and no further task starts.
+
+- e86fa8e: The list of exports in the README is whole: a summary with a parenthesis or an `@` in it is no longer cut short, and each export is described from its own file.
+
 ## 2.0.1
 
 ### Patch Changes

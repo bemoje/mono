@@ -1,5 +1,58 @@
 # @bemoje/cli
 
+## 6.0.0
+
+### Major Changes
+
+- 5ff342d: The package is an ES module only. The CommonJS build is gone: there is no `lib/index.cjs`, `lib/index.cjs.map` or `lib/index.d.cts` any more, and the `module` field is gone, since `main` now points to the ES module, `lib/index.js`. The package holds `lib/index.js`, its declaration file `lib/index.d.ts` and its source map `lib/index.js.map`.
+
+  - `import` works as before, of the package and of a subpath (`@bemoje/<name>/<function>`).
+  - `require()` still works on node 22.12 and later, where node loads an ES module with `require()`. On an older node, `require()` of the package fails: use `import()` there.
+  - TypeScript finds the types under `"module": "nodenext"` and `"moduleResolution": "bundler"`. Under `nodenext`, a CommonJS file gets them with TypeScript 5.8 and later, the first to know that `require()` loads an ES module.
+  - The package.json declares `"engines": { "node": ">=24" }`, the versions of node it is built and tested with.
+
+- e6ca1bd: The package exports its subpaths by name, and a bundler can now leave out what a program does not use.
+
+  - `exports` names the package itself and one subpath for each file of the lib (`@bemoje/<name>/<function>`), where it had `./*`, which took any subpath. A subpath that names no file of the lib no longer resolves: import from the package itself, or from the subpath of the file. An editor now suggests the subpaths.
+  - Every subpath is still the whole package, which is built into one file. What a program gets of it is up to its bundler, and that works now: the built file no longer sets the name of each function and class with a call, which no bundler could remove. A program that imported one function got about 90% of the lib, with esbuild and with rollup. Now it gets that function and what it uses: a few percent of a lib of plain functions (`@bemoje/array`, `@bemoje/iter`, `@bemoje/object`, `@bemoje/string`). A lib that sets up its classes when it loads (`@bemoje/cli`, `@bemoje/decorators`, `@bemoje/map`, `@bemoje/terminal`) is still kept nearly whole.
+
+### Minor Changes
+
+- 6fbd64a: New helpers `getCommandAndSiblings` and `getCommandSiblings`: the subcommands of a command's parent, with and without the command itself.
+
+  A subcommand whose initials are taken by a sibling now gets no generated alias. It used to get one of the first two letters of each word (`bundle` got `bu` beside `build`). To give it an alias, use `.setAliases()` or `.addAliases()`.
+
+  The error of `addAliases` for an alias that a sibling command has now names the command and the sibling, and lists the aliases of every sibling.
+
+- 7f1d2ce: The other `@bemoje` packages that this one uses are now its dependencies, installed beside it, where it carried a copy of each of them in its own files. A class or function of one of them is then one and the same wherever several `@bemoje` packages are installed together, and a fix in one of them reaches this package without a new release of it. What the package exports is unchanged.
+
+### Patch Changes
+
+- 0219a3a: Imports only the functions it uses from the libs that are bundled into it. Nothing changes in how it is used.
+- e37121c: A subcommand with a name of one word and at most three characters (`ts`, `ws`, `add`) no longer gets a generated alias. The alias saved a letter or two, and took that letter from a longer command: `ts` took `t`, so `typecheck` got `ty`. To keep an alias on such a command, give it one with `.setAliases()`.
+
+  `addArgument` now throws on a command that has subcommands, as `command` and `addCommand` already did on a command that has arguments: a word after the command's name could otherwise be a subcommand or an argument. Adding a subcommand to a command with arguments is now also an error in the types. Options and an action on a command with subcommands work as before.
+
+  The help lists the aliases of the subcommands in a column of their own, so the names line up also for a subcommand without an alias. When no subcommand has an alias there is no such column.
+
+- 6fbd64a: Imports single functions and types from the packages it depends on (`es-toolkit/predicate/isFunction`, `@bemoje/types/Any`) instead of the whole package. Nothing changes in how it is used.
+- e86fa8e: The list of exports in the README is whole: a summary with a parenthesis or an `@` in it is no longer cut short, and each export is described from its own file.
+- 17282fc: Rebuilt with the current versions of the libraries that are bundled into it.
+- Updated dependencies [4efdf62]
+- Updated dependencies [6804cf8]
+- Updated dependencies [7f1d2ce]
+- Updated dependencies [5ff342d]
+- Updated dependencies [6fbd64a]
+- Updated dependencies [e6ca1bd]
+- Updated dependencies [0845d4f]
+- Updated dependencies [84bfbf6]
+- Updated dependencies [e86fa8e]
+- Updated dependencies [17282fc]
+  - @bemoje/fn@3.0.0
+  - @bemoje/decorators@3.0.0
+  - @bemoje/node@3.0.0
+  - @bemoje/object@4.0.0
+
 ## 5.1.0
 
 ### Minor Changes

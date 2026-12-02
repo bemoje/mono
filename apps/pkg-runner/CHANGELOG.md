@@ -1,5 +1,12 @@
 # pkg-runner
 
+## 1.1.5
+
+### Patch Changes
+
+- 6804cf8: It imports single files of the libs of this repo that it uses, not their index. Nothing changes in how it is used.
+- 84bfbf6: Built from a repo where the package has the name it is published under. Nothing changes in the published package.
+
 ## 1.1.4
 
 ### Patch Changes

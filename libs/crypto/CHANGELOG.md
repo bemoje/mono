@@ -1,5 +1,42 @@
 # @bemoje/crypto
 
+## 3.0.0
+
+### Major Changes
+
+- 3a16fce: `encrypt` now seals what it encrypts (AES-256-GCM, where it was AES-256-CBC), and `decrypt` throws for a wrong key and for data that was changed, every time. Before, about one decryption in 260 with a wrong key returned a string of garbage and no error, and changed data was not noticed at all.
+
+  - What `encrypt` returns has a new form: `gcm:`, then in hex a salt (32 characters), the IV (24), the authentication tag (32) and the data. It was the IV (32 characters) and the data. An earlier version of this package cannot decrypt it.
+  - `decrypt` still decrypts what an earlier version encrypted, which it knows by the missing `gcm:`. For that data a wrong key is still not always noticed: encrypt it again to seal it.
+  - The key is derived with a salt of its own for each call, where every call used the same one.
+  - `decrypt` says what is wrong: `Could not decrypt: the key is wrong, or the data was changed`, or `Could not decrypt: this is not something that encrypt() returned`.
+
+- c62ba4f: The lib is built on the Web Crypto API (`globalThis.crypto`) and no longer on node's `crypto` module and `Buffer`: it runs in a browser too. That makes its functions async.
+
+  - `encrypt` and `decrypt` return a promise. What they write and read is the same, byte for byte: data encrypted before still decrypts, in both formats. A `decrypt` that fails rejects its promise, with the same two messages as before, also for the format from before `gcm:` (where node's own messages came through).
+  - `strHashToBuffer` is now `strHashToUint8Array`: it returns a promise of a `Uint8Array`, not a `Buffer`.
+  - `strHashToString` and `strHashToUint32Array` return a promise. Their results are the same.
+  - The hash algorithms are the ones Web Crypto has: `sha1`, `sha256`, `sha384` and `sha512` (or `SHA-1`, `SHA-256`, `SHA-384`, `SHA-512`). md5, sha224, sha3, ripemd, blake2 and the rest are gone, from the type `TCryptoAlgorithm` too: the promise is rejected with a message that names the four.
+  - `strHashToString` writes `hex`, `base64`, `base64url`, `latin1` and `binary`. The text encodings (`utf8`, `utf16le`, `ucs2`, `ascii`) are gone: a hash is not text.
+  - `strHashToStringDJB2` returns the DJB2 hash for every string: an unsigned 32-bit integer. It let the number grow past 32 bits, so for a string of more than about ten characters it returned another number, often a negative one (`'The quick brown fox'` gave -1748763400 and now gives 2546203896). Hashes of short strings are the same; a stored hash of a longer string no longer matches.
+
+- 5ff342d: The package is an ES module only. The CommonJS build is gone: there is no `lib/index.cjs`, `lib/index.cjs.map` or `lib/index.d.cts` any more, and the `module` field is gone, since `main` now points to the ES module, `lib/index.js`. The package holds `lib/index.js`, its declaration file `lib/index.d.ts` and its source map `lib/index.js.map`.
+
+  - `import` works as before, of the package and of a subpath (`@bemoje/<name>/<function>`).
+  - `require()` still works on node 22.12 and later, where node loads an ES module with `require()`. On an older node, `require()` of the package fails: use `import()` there.
+  - TypeScript finds the types under `"module": "nodenext"` and `"moduleResolution": "bundler"`. Under `nodenext`, a CommonJS file gets them with TypeScript 5.8 and later, the first to know that `require()` loads an ES module.
+  - The package.json declares `"engines": { "node": ">=24" }`, the versions of node it is built and tested with.
+
+- e6ca1bd: The package exports its subpaths by name, and a bundler can now leave out what a program does not use.
+
+  - `exports` names the package itself and one subpath for each file of the lib (`@bemoje/<name>/<function>`), where it had `./*`, which took any subpath. A subpath that names no file of the lib no longer resolves: import from the package itself, or from the subpath of the file. An editor now suggests the subpaths.
+  - Every subpath is still the whole package, which is built into one file. What a program gets of it is up to its bundler, and that works now: the built file no longer sets the name of each function and class with a call, which no bundler could remove. A program that imported one function got about 90% of the lib, with esbuild and with rollup. Now it gets that function and what it uses: a few percent of a lib of plain functions (`@bemoje/array`, `@bemoje/iter`, `@bemoje/object`, `@bemoje/string`). A lib that sets up its classes when it loads (`@bemoje/cli`, `@bemoje/decorators`, `@bemoje/map`, `@bemoje/terminal`) is still kept nearly whole.
+
+### Patch Changes
+
+- 84bfbf6: Built from a repo where the package has the name it is published under. Nothing changes in the published package.
+- e86fa8e: The list of exports in the README is whole: a summary with a parenthesis or an `@` in it is no longer cut short, and each export is described from its own file.
+
 ## 2.0.2
 
 ### Patch Changes
