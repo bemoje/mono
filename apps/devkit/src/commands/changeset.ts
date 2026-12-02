@@ -18,6 +18,7 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/getChangesetStatus'
 import type { Logger } from '@bemoje/node/createLogger'
+import { ROOT_BUILD_CONFIGS } from '../lib/getBuildSharedInputs'
 import cp from 'node:child_process'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
@@ -34,10 +35,10 @@ const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries tha
 // The changesets CLI. `yarn changeset` is devkit's command: -B leaves the scripts of package.json out
 const CLI = ['run', '-B', 'changeset']
 
-/** The status of the repo: what every build reads is what the build commands load, and the root tsconfig files. */
+/** The status of the repo: what every build reads is what the build commands load, and the root configs. */
 function status(root: string): ChangesetStatus {
   return getChangesetStatus(root, {
-    sharedBuildFiles: [...getBuildCommandFiles(root), 'tsconfig.json', 'tsconfig.paths.json'],
+    sharedBuildFiles: [...getBuildCommandFiles(root), ...ROOT_BUILD_CONFIGS],
   })
 }
 

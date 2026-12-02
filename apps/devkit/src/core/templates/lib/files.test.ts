@@ -16,13 +16,28 @@ describe('file templates', () => {
     expect(packageJson.scripts).toBeUndefined()
   })
 
-  it('should render a tsup config that builds ESM only, in the built-in template and in the config file of the repo', () => {
-    const configured = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'devkit.config.json')).templates.files.tsup
-    for (const tsup of [files.tsup, createFileTemplates({ tsup: configured }).tsup]) {
-      const rendered = tsup.renderString()
-      expect(rendered).toContain(`  format: ['esm'],\n`)
-      expect(rendered).not.toContain('cjs')
-    }
+  it('should render a tsup config that builds ESM only in the built-in template', () => {
+    const rendered = files.tsup.renderString()
+    expect(rendered).toContain(`  format: ['esm'],\n`)
+    expect(rendered).not.toContain('cjs')
+  })
+
+  it('should render a tsup config that spreads the base of the repo, which builds ESM only, from the config file of the repo', () => {
+    const root = getRepoRootDirpath()
+    const configured = fs.readJsonSync(upath.join(root, 'devkit.config.json')).templates.files.tsup
+    expect(createFileTemplates({ tsup: configured }).tsup.renderString()).toBe(
+      [
+        `import base from '../../tsup.config.base.mjs'`,
+        `import { defineConfig } from 'tsup'`,
+        '',
+        '// What this lib builds differently from the base goes after it',
+        'export default defineConfig({ ...base })',
+        '',
+      ].join('\n')
+    )
+    const base = fs.readFileSync(upath.join(root, 'tsup.config.base.mjs'), 'utf8')
+    expect(base).toContain(`  format: ['esm'],\n`)
+    expect(base).not.toContain('cjs')
   })
 
   it('should render the README with the name of the lib', () => {
