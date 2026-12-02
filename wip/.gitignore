@@ -1,0 +1,2 @@
+# Each folder here is a yarn project of its own: yarn keeps its install state in it.
+.yarn/

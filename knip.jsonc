@@ -15,6 +15,8 @@
   ],
 
   "ignoreWorkspaces": ["apps/playground"],
+  // Each folder in wip is a yarn project of its own, not a workspace of this repo: nothing in it is looked at.
+  "ignore": ["wip/**"],
   // Commands of Windows itself, run by libs/os and libs/terminal: no package provides them.
   "ignoreBinaries": ["reg", "cls"],
 
