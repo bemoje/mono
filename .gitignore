@@ -10,7 +10,6 @@ node_modules/
 *.temp.*
 *.temp/
 temp/
-.coverage/
 .env
 .env.*
 !.env.yarn

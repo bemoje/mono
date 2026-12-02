@@ -30,13 +30,13 @@ describe(missingCoverageFilesAction.name, () => {
   })
 
   it('should name each file with missing coverage from the repo root, whatever the case of the drive letter', async () => {
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'reportsDirectory: `.coverage/html`,\n')
+    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'reportsDirectory: `.dist/coverage`,\n')
     // The summary names the files with a drive letter of the other case, and backslashes
     const swapCase = (path: string) =>
       path.replace(/^[a-z]/i, (letter) =>
         letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()
       )
-    fs.outputJsonSync(upath.join(root, '.coverage/html/coverage-summary.json'), {
+    fs.outputJsonSync(upath.join(root, '.dist/coverage/coverage-summary.json'), {
       total: entry(50),
       [swapCase(upath.join(root, 'libs/a/src/half.ts')).replaceAll('/', '\\')]: entry(50),
       [upath.join(root, 'libs/a/src/whole.ts')]: entry(100),
@@ -47,9 +47,21 @@ describe(missingCoverageFilesAction.name, () => {
     expect(process.exitCode).toBe(1)
   })
 
+  it("should read the folder of the report from the repo's own vitest.config.js", async () => {
+    const repoVitestConfig = upath.join(import.meta.dirname, '../../../../vitest.config.js')
+    fs.copyFileSync(repoVitestConfig, upath.join(root, 'vitest.config.js'))
+    fs.outputJsonSync(upath.join(root, '.dist/coverage/coverage-summary.json'), {
+      total: entry(50),
+      [upath.join(root, 'libs/a/src/half.ts')]: entry(50),
+    })
+    await missingCoverageFilesAction({}, { logger })
+    expect(logger.error).not.toHaveBeenCalled()
+    expect(logger.log).toHaveBeenCalledWith('libs/a/src/half.ts')
+  })
+
   it('should fail without exiting the process when the config or the summary is missing', async () => {
     const exit = vi.spyOn(process, 'exit')
-    fs.removeSync(upath.join(root, '.coverage'))
+    fs.removeSync(upath.join(root, '.dist'))
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     process.exitCode = undefined

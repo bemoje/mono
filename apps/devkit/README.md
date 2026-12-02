@@ -8,7 +8,7 @@ Development utilities for the monorepo: builds, publishing, changesets, the tool
 
 In the repo, devkit runs from its source with `yarn dk <command>`, from any folder of the repo: it works from the repo root. No workspace has scripts of its own.
 
-- `build-lib <workspaces...>` and `build-app <workspaces...>` build the selected workspaces, and `publish <workspaces...>` publishes their dist folders to npm. A workspace is named by its directory name, its path from the repo root, its package name or a glob over any of them, also comma-separated: `yarn dk build-lib string,array`, `yarn dk build-app 'apps/*'`. They run in one process, up to `--concurrency` at a time (10), with the workspace's name in front of each line, and end with a summary. How an app is built is in its package.json:
+- `build-lib <workspaces...>` and `build-app <workspaces...>` build the selected workspaces, and `publish <workspaces...>` publishes them to npm. A build is made and checked in the workspace's dist folder; one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root, and `publish` publishes it from there. A workspace is named by its directory name, its path from the repo root, its package name or a glob over any of them, also comma-separated: `yarn dk build-lib string,array`, `yarn dk build-app 'apps/*'`. They run in one process, up to `--concurrency` at a time (10), with the workspace's name in front of each line, and end with a summary. How an app is built is in its package.json:
 
   ```json
   "devkit": { "build": { "bundleDependencies": true, "external": ["typescript"], "optionalImport": ["tsup"], "copy": ["schema.json"] } }
@@ -32,17 +32,17 @@ Command Options
   -V, --version                                                Display semver version
 
 Commands:
-  cnm  | clear-node-modules [opts]                             Removes every node_modules and dist folder, the lock file, the coverage report and the caches, clears the yarn cache, and installs again.
+  cnm  | clear-node-modules [opts]                             Removes every node_modules folder, the lock file, .dist (the builds and the coverage report), a dist folder that a failed build left in a workspace, and the caches, clears the yarn cache, and installs again.
   c    | config [opts]                                         Edit the config
   clw  | create-libs-workspace [opts] <workspace>              Create a new library in the libs folder.
        | wow [opts]                                            Wow!
 
 Build Commands
-  ba   | build-app [opts] <workspaces...>                      Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, up to --concurrency at a time, and end with a summary.
-  bl   | build-lib [opts] <workspaces...>                      Build the selected libs into their dist folders, up to --concurrency at a time, and end with a summary.
+  ba   | build-app [opts] <workspaces...>                      Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, move each build that passes its checks to .dist/apps, up to --concurrency at a time, and end with a summary.
+  bl   | build-lib [opts] <workspaces...>                      Build the selected libs, each in its dist folder, move each build that passes its checks to .dist/libs, up to --concurrency at a time, and end with a summary.
   br   | build-readme [opts]                                   Generate the root README.md from template.
   chs  | changeset [opts]                                      From a change to a new version on npm, one step per command.
-  p    | publish [opts] <workspaces...>                        Publish the dist folder of each selected workspace to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.
+  p    | publish [opts] <workspaces...>                        Publish the build of each selected workspace in .dist to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.
 
 Check Commands
   mcf  | missing-coverage-files [opts]                         Show files with missing test coverage.

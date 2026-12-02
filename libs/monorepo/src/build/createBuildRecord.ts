@@ -1,11 +1,13 @@
+import type { Workspace } from '../workspace/Workspace'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
+import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import upath from 'upath'
 
-// The file in dist that holds the commit a build was made at. It is not among the `files` of the published
-// package.json, so it is not published.
+// The file in the finished build that holds the commit the build was made at. It is not among the `files` of the
+// published package.json, so it is not published.
 const RECORD_FILE = '.built-at-commit'
 
 /** What `createBuildRecord` returns. */
@@ -16,11 +18,11 @@ export interface BuildRecord {
    * anything, and give the answer to `save` when the build is done.
    */
   commitOfInputs(): string | undefined
-  /** Whether dist holds a build of the files as they are now. */
+  /** Whether the finished build in .dist is a build of the files as they are now. */
   isCurrent(): boolean
   /**
-   * Leaves the commit in dist, when the files are at that same commit after the build: a file that changed while
-   * the build ran may or may not be in it.
+   * Leaves the commit in the finished build in .dist, when the files are at that same commit after the build: a file
+   * that changed while the build ran may or may not be in it. Call it when the build passed and is in .dist.
    */
   save(commitBeforeBuild: string | undefined): void
   /** The folders and files the build reads, as paths from the repo root. */
@@ -28,26 +30,27 @@ export interface BuildRecord {
 }
 
 /**
- * Tells whether the ./dist of a workspace holds a build of the files as they are now, so that a build which would
- * give the same result can be left out. Nothing is hashed here: git is asked.
+ * Tells whether the finished build of a workspace, in .dist (`getWorkspaceDistDirpath`), is a build of the files as
+ * they are now, so that a build which would give the same result can be left out. Nothing is hashed here: git is
+ * asked. What is left in the workspace's own dist folder (a build that failed a check) does not count.
  *
- * A build that is made while git sees no change in the files it reads leaves the commit it was made at in dist. As
+ * A build that is made while git sees no change in the files it reads leaves the commit it was made at in it. As
  * long as git sees no difference between that commit and the files on disk, that build is current. A build made from
  * files with changes that are not committed leaves no commit, so the next build is always made.
  *
  * The files are the workspace's folder, the folder of every workspace it depends on, however deep, and the shared
  * inputs. That is more than a build reads (tests, changelogs), so that nothing it does read is left out.
  *
- * @param builtFiles - Every file a build writes to dist, as paths in dist: a build that lost one is not current.
+ * @param builtFiles - Every file a build writes, as paths in the build: a build that lost one is not current.
  * @param sharedInputs - What every build reads besides the workspaces, as paths from the repo root.
  */
 export function createBuildRecord(
   rootDirpath: string,
-  wsDirpath: string,
+  workspace: Pick<Workspace, 'path' | 'relativePath'>,
   builtFiles: string[],
   sharedInputs: string[]
 ): BuildRecord {
-  const distDirpath = upath.joinSafe(wsDirpath, 'dist')
+  const distDirpath = getWorkspaceDistDirpath(rootDirpath, workspace)
   const recordFilepath = upath.joinSafe(distDirpath, RECORD_FILE)
 
   const git = (...args: string[]) =>
@@ -55,13 +58,11 @@ export function createBuildRecord(
 
   const inputs = () => {
     const workspaces = getWorkspaces(rootDirpath)
-    const own = workspaces.find((workspace) => workspace.path === upath.resolve(wsDirpath))
+    const own = workspaces.find((ws) => ws.path === upath.resolve(workspace.path))
     if (!own) {
-      throw new Error(`${wsDirpath} is not a workspace of ${rootDirpath}`)
+      throw new Error(`${workspace.path} is not a workspace of ${rootDirpath}`)
     }
-    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map(
-      (workspace) => workspace.relativePath
-    )
+    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map((ws) => ws.relativePath)
     return [...new Set(dirs), ...sharedInputs]
   }
 

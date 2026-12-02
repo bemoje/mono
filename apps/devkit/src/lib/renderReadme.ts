@@ -1,6 +1,7 @@
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
+import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
 import { getInstalledPackageDescription } from './getInstalledPackageDescription'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -95,7 +96,7 @@ async function renderLibsExportedModules(): Promise<string> {
 }
 
 async function renderCoverageSummary(): Promise<string> {
-  const coverageJsonPath = '.coverage/html/coverage-summary.json'
+  const coverageJsonPath = getCoverageSummaryFilepath(getRepoRootDirpath())
   if (!fs.existsSync(coverageJsonPath)) {
     throw new Error('Coverage summary not found. Please run "yarn test-coverage" first.')
   }

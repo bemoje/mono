@@ -10,11 +10,14 @@ import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
 import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import { findWorkspaceDependencyCycle } from '@bemoje/monorepo/findWorkspaceDependencyCycle'
+import { finishBuild } from '../lib/finishBuild'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
+import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
+import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
 import upath from 'upath'
@@ -33,9 +36,11 @@ export async function buildLibAction(
 /**
  * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM and CommonJS with a declaration file and a
  * source map for each, the package.json that is published, and the README. Then checks what it built: publint and
- * attw on the packed package, and each built file is loaded.
+ * attw on the packed package, and each built file is loaded. A build that passed is moved to .dist/libs/<dirname>
+ * (`getWorkspaceDistDirpath`), which is what `publish` publishes. One that failed stays in the lib's dist folder, to be
+ * looked at.
  *
- * A build is skipped when the lib is private, when dist holds a build of the files as they are now, and in CI when
+ * A build is skipped when the lib is private, when .dist holds a build of the files as they are now, and in CI when
  * its version is already on npm. `force` builds anyway, but not a lib that is private.
  */
 export async function buildLib(
@@ -70,10 +75,12 @@ export async function buildLib(
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  const buildRecord = createBuildRecord(rootDirpath, wsDirpath, getLibBuiltFiles(), sharedInputs)
+  // Where the build is moved to from distDir when it passed every check
+  const finishedDir = getWorkspaceDistDirpath(rootDirpath, workspace)
+  const buildRecord = createBuildRecord(rootDirpath, workspace, getLibBuiltFiles(), sharedInputs)
   if (!force && buildRecord.isCurrent()) {
     log.log(
-      `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-lib ${wsDirname} --force`
+      `${upath.relative(rootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-lib ${wsDirname} --force`
     )
     return { status: 'skipped', reason: 'dist is current' }
   }
@@ -85,6 +92,13 @@ export async function buildLib(
   }
 
   const commitBeforeBuild = buildRecord.commitOfInputs()
+  // The build of the version before goes now, not when this one has passed: a build that fails must not leave it in
+  // .dist, where publish would take it for this version and find it on npm already
+  try {
+    await removeWorkspaceBuild(rootDirpath, workspace)
+  } catch (error) {
+    return fail((error as Error).message)
+  }
   await fs.emptyDir(distDir)
 
   // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
@@ -174,7 +188,6 @@ export async function buildLib(
     }
   }
 
-  buildRecord.save(commitBeforeBuild)
   log.log(colors.green('✓ Build validation success'))
-  return { status: 'built' }
+  return await finishBuild(rootDirpath, workspace, buildRecord, commitBeforeBuild, log)
 }

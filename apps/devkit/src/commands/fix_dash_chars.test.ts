@@ -15,6 +15,8 @@ describe(fixDashCharsAction.name, () => {
     const files = [
       'src/a.ts',
       'libs/x/dist/lib/index.cjs.map',
+      '.dist/libs/x/lib/index.cjs.map',
+      '.dist/coverage/index.html',
       'node_modules/pkg/index.js',
       'libs/x/node_modules/y.js',
     ]

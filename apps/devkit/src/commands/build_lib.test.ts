@@ -1,0 +1,144 @@
+import type { BuildContext } from '../lib/buildWorkspaces'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { buildLib } from './build_lib'
+import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
+import { it } from 'vitest'
+import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
+import os from 'node:os'
+import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
+import { runChild } from '@bemoje/monorepo/runChild'
+import upath from 'upath'
+import { vi } from 'vitest'
+
+// Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and each
+// built file loads
+const checks = { tsup: 0, npx: 0 }
+vi.mock('@bemoje/monorepo/runChild', () => ({
+  runChild: vi.fn(async (command: string, args: string[], { cwd }: { cwd: string }) => {
+    if (args.includes('tsup.js')) {
+      for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
+        fs.outputFileSync(upath.join(cwd, 'dist', file), '')
+      }
+      return { exitCode: checks.tsup, stdout: '' }
+    }
+    return command === 'npx' ? { exitCode: checks.npx, stdout: '' } : { exitCode: 0, stdout: 'OK\n' }
+  }),
+}))
+vi.mock('@bemoje/monorepo/findPackageBin', () => ({ findPackageBin: () => 'tsup.js' }))
+vi.mock('@bemoje/monorepo/getImportedPackageNames', () => ({ getImportedPackageNames: async () => [] }))
+vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: async () => undefined }))
+vi.mock('@bemoje/monorepo/createLibPublishedPackageJson', () => ({
+  createLibPublishedPackageJson: () => ({ packageJson: { name: '@fix/a', version: '2.0.0' }, unlisted: [] }),
+}))
+vi.mock('@bemoje/monorepo/createBuildRecord', () => ({ createBuildRecord: vi.fn() }))
+vi.mock('@bemoje/monorepo/removeWorkspaceBuild', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@bemoje/monorepo/removeWorkspaceBuild')>()
+  return { removeWorkspaceBuild: vi.fn(actual.removeWorkspaceBuild) }
+})
+vi.mock('@bemoje/monorepo/moveWorkspaceBuild', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@bemoje/monorepo/moveWorkspaceBuild')>()
+  return { moveWorkspaceBuild: vi.fn(actual.moveWorkspaceBuild) }
+})
+
+describe(buildLib.name, () => {
+  let root: string
+  let workspace: Workspace
+  let context: BuildContext
+  const log = { log: vi.fn(), error: vi.fn(), line: vi.fn() }
+  const built = () => upath.join(root, 'libs/a/dist')
+  const finished = () => upath.join(root, '.dist/libs/a')
+  // Whether the finished build was in .dist when the build record was saved
+  const record = { current: false, savedWithFinishedBuild: undefined as boolean | undefined }
+
+  beforeEach(() => {
+    root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-lib-')))
+    workspace = {
+      name: '@fix/a',
+      path: upath.join(root, 'libs/a'),
+      relativePath: 'libs/a',
+      origin: 'libs',
+      packageJson: { name: '@fix/a', version: '2.0.0' },
+    }
+    fs.outputFileSync(upath.join(workspace.path, 'README.md'), '# a\n')
+    context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
+    // The build of the version before, which a build of this one replaces
+    fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
+    Object.assign(checks, { tsup: 0, npx: 0 })
+    Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
+    vi.mocked(createBuildRecord).mockImplementation(() => ({
+      commitOfInputs: () => 'commit',
+      inputs: () => [],
+      isCurrent: () => record.current,
+      save: () => {
+        record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'lib/index.js'))
+      },
+    }))
+  })
+  afterEach(() => {
+    vi.clearAllMocks()
+    fs.removeSync(root)
+  })
+
+  it('should build in the dist folder of the lib, check it there, and then move it to .dist', async () => {
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'built' })
+    for (const file of getLibBuiltFiles()) {
+      expect(fs.existsSync(upath.join(finished(), file)), file).toBe(true)
+    }
+    expect(fs.readJsonSync(upath.join(finished(), 'package.json')).version).toBe('2.0.0')
+    expect(fs.existsSync(built())).toBe(false)
+    // The checks ran on the files in the lib's own folder
+    for (const [, , options] of vi.mocked(runChild).mock.calls) {
+      expect([workspace.path, built()]).toContain(options?.cwd)
+    }
+    expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getLibBuiltFiles(), [])
+  })
+
+  it('should save the build record when the build is in .dist', async () => {
+    await buildLib(workspace, context, log)
+    expect(record.savedWithFinishedBuild).toBe(true)
+  })
+
+  it('should remove the build of the version before from .dist when a check fails, and leave the failed build in the dist folder of the lib', async () => {
+    checks.npx = 1
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
+    expect(fs.existsSync(finished())).toBe(false)
+    expect(fs.existsSync(upath.join(built(), 'package.json'))).toBe(true)
+    expect(record.savedWithFinishedBuild).toBeUndefined()
+  })
+
+  it('should remove the build of the version before from .dist also when tsup fails', async () => {
+    checks.tsup = 1
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
+    expect(fs.existsSync(finished())).toBe(false)
+  })
+
+  it('should fail before it builds anything when the build of the version before cannot be removed from .dist', async () => {
+    vi.mocked(removeWorkspaceBuild).mockRejectedValueOnce(new Error('Could not remove the build'))
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Could not remove the build'))
+    expect(fs.existsSync(built())).toBe(false)
+    expect(record.savedWithFinishedBuild).toBeUndefined()
+  })
+
+  it('should fail, and save no build record, when the build cannot be moved to .dist', async () => {
+    vi.mocked(moveWorkspaceBuild).mockRejectedValueOnce(new Error('Could not move the build'))
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('Could not move the build'))
+    expect(record.savedWithFinishedBuild).toBeUndefined()
+  })
+
+  it('should leave the build in .dist alone when the build is skipped because it is current', async () => {
+    record.current = true
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'skipped', reason: 'dist is current' })
+    expect(fs.existsSync(upath.join(finished(), 'package.json'))).toBe(true)
+    expect(log.log).toHaveBeenCalledWith(
+      expect.stringContaining('.dist/libs/a holds a build of the files as they are now')
+    )
+  })
+})

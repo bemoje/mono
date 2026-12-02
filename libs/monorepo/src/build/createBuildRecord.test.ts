@@ -13,16 +13,20 @@ describe(createBuildRecord.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
   let root: string
   let wsDirpath: string
+  // Where a build is made and checked, and where it is moved when it passed
+  let builtDirpath: string
+  let finishedDirpath: string
   const git = (...args: string[]) => cp.execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
   const commitAll = () => {
     git('add', '--all')
     git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'commit')
   }
-  const record = () => createBuildRecord(root, wsDirpath, ['package.json'], ['tsconfig.json'])
+  const record = () =>
+    createBuildRecord(root, { path: wsDirpath, relativePath: 'libs/a' }, ['package.json'], ['tsconfig.json'])
   const build = () => {
     const buildRecord = record()
     const commit = buildRecord.commitOfInputs()
-    fs.outputJsonSync(upath.join(wsDirpath, 'dist/package.json'), {})
+    fs.outputJsonSync(upath.join(finishedDirpath, 'package.json'), {})
     buildRecord.save(commit)
   }
 
@@ -30,7 +34,9 @@ describe(createBuildRecord.name, () => {
     fixture = createFixtureRepo()
     root = fixture.root
     wsDirpath = upath.join(root, 'libs/a')
-    fs.outputFileSync(upath.join(root, '.gitignore'), 'node_modules\ndist\n')
+    builtDirpath = upath.join(wsDirpath, 'dist')
+    finishedDirpath = upath.join(root, '.dist/libs/a')
+    fs.outputFileSync(upath.join(root, '.gitignore'), 'node_modules\ndist\n.dist\n')
     git('init', '-q')
     commitAll()
   })
@@ -41,10 +47,19 @@ describe(createBuildRecord.name, () => {
   })
 
   it('should not be current before a build, and be current after a build of committed files', () => {
-    fs.removeSync(upath.join(wsDirpath, 'dist'))
+    fs.removeSync(finishedDirpath)
     expect(record().isCurrent()).toBe(false)
     build()
     expect(record().isCurrent()).toBe(true)
+    expect(fs.readFileSync(upath.join(finishedDirpath, '.built-at-commit'), 'utf8')).toMatch(/^[0-9a-f]{40,64}\n$/)
+  })
+
+  it("should look at the finished build in .dist, not at a build that is left in the workspace's dist folder", () => {
+    build()
+    fs.copySync(finishedDirpath, builtDirpath)
+    fs.removeSync(finishedDirpath)
+    expect(record().isCurrent()).toBe(false)
+    fs.removeSync(builtDirpath)
   })
 
   it('should not be current when a file of a workspace it depends on changed since', () => {
@@ -65,28 +80,33 @@ describe(createBuildRecord.name, () => {
   })
 
   it('should leave no commit when the files changed while the build ran, or were not committed', () => {
-    fs.removeSync(upath.join(wsDirpath, 'dist'))
+    fs.removeSync(finishedDirpath)
     const buildRecord = record()
     const commit = buildRecord.commitOfInputs()
-    fs.outputJsonSync(upath.join(wsDirpath, 'dist/package.json'), {})
+    fs.outputJsonSync(upath.join(finishedDirpath, 'package.json'), {})
     fs.appendFileSync(upath.join(wsDirpath, 'src/one.ts'), '// changed during the build\n')
     buildRecord.save(commit)
-    expect(fs.existsSync(upath.join(wsDirpath, 'dist/.built-at-commit'))).toBe(false)
+    expect(fs.existsSync(upath.join(finishedDirpath, '.built-at-commit'))).toBe(false)
     buildRecord.save(undefined)
-    expect(fs.existsSync(upath.join(wsDirpath, 'dist/.built-at-commit'))).toBe(false)
+    expect(fs.existsSync(upath.join(finishedDirpath, '.built-at-commit'))).toBe(false)
     commitAll()
   })
 
   it('should not be current when the record holds no commit, or one that git does not know', () => {
     build()
-    fs.writeFileSync(upath.join(wsDirpath, 'dist/.built-at-commit'), 'not a commit\n')
+    fs.writeFileSync(upath.join(finishedDirpath, '.built-at-commit'), 'not a commit\n')
     expect(record().isCurrent()).toBe(false)
-    fs.writeFileSync(upath.join(wsDirpath, 'dist/.built-at-commit'), `${'0'.repeat(40)}\n`)
+    fs.writeFileSync(upath.join(finishedDirpath, '.built-at-commit'), `${'0'.repeat(40)}\n`)
     expect(record().isCurrent()).toBe(false)
   })
 
   it('should throw for a folder that is not a workspace, and give no commit for it', () => {
-    const notAWorkspace = createBuildRecord(root, upath.join(root, 'libs/not-a-workspace'), [], [])
+    const notAWorkspace = createBuildRecord(
+      root,
+      { path: upath.join(root, 'libs/not-a-workspace'), relativePath: 'libs/not-a-workspace' },
+      [],
+      []
+    )
     expect(() => notAWorkspace.inputs()).toThrow('is not a workspace of')
     expect(notAWorkspace.commitOfInputs()).toBeUndefined()
   })

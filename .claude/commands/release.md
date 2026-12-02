@@ -69,7 +69,7 @@ yarn publish 'libs/*'
 yarn publish 'apps/*'
 ```
 
-Each of them is a devkit command (`yarn build-lib` is `yarn dk build-lib`) that handles all of its workspaces in one process and ends with a summary. The builds take minutes. A workspace is not built when its `dist` already holds a build of the files as they are now, or when it is private, and in CI not when its version is already on npm. A build that fails does not stop the other builds: the summary names the ones that failed. A version that is already on npm is not published again, and that counts as success. A publish waits for the selected workspaces its workspace depends on, and after a failure it starts nothing new. So running the four again after a failure is safe.
+Each of them is a devkit command (`yarn build-lib` is `yarn dk build-lib`) that handles all of its workspaces in one process and ends with a summary. The builds take minutes. A build is made and checked in the workspace's `dist` folder and, when it passed, moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>`, which is what `publish` publishes. A workspace is not built when `.dist` already holds a build of it from the files as they are now, or when it is private, and in CI not when its version is already on npm. A build that fails does not stop the other builds: the summary names the ones that failed. A version that is already on npm is not published again, and that counts as success. A publish waits for the selected workspaces its workspace depends on, and after a failure it starts nothing new. So running the four again after a failure is safe.
 
 When one of them fails, stop at that command and find the cause.
 

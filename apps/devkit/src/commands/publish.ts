@@ -7,6 +7,7 @@ import { formatRunSummary } from '../lib/formatRunSummary'
 import fs from 'fs-extra'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
@@ -19,15 +20,16 @@ import upath from 'upath'
 type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; spec: string }
 
 /**
- * `publish <workspaces...>`: publishes the dist folder of each selected workspace to npm, authenticating with
- * NPM_TOKEN, in this process, up to `--concurrency` at a time (10), each only when the selected workspaces it depends
- * on are published. After a failure nothing new is started. A summary ends the run: published, already on npm,
- * private, failed, not started. The process exits with 1 when anything failed or was not started.
+ * `publish <workspaces...>`: publishes the finished build of each selected workspace, in .dist (`build-lib` and
+ * `build-app` put it there), to npm, authenticating with NPM_TOKEN, in this process, up to `--concurrency` at a time
+ * (10), each only when the selected workspaces it depends on are published. After a failure nothing new is started. A
+ * summary ends the run: published, already on npm, private, failed, not started. The process exits with 1 when
+ * anything failed or was not started.
  *
- * Nothing is done, and that is success, for a workspace that is private and for one whose version in
- * dist/package.json npm already has. Refuses, once for the whole run and only when something is about to be
- * published, while the changesets CLI shows version bumps that are not applied yet: `changeset version` adds its bump
- * to the version that is in package.json, so publishing before it gives a package two releases for one change.
+ * Nothing is done, and that is success, for a workspace that is private and for one whose version in the package.json
+ * of its build npm already has. Refuses, once for the whole run and only when something is about to be published,
+ * while the changesets CLI shows version bumps that are not applied yet: `changeset version` adds its bump to the
+ * version that is in package.json, so publishing before it gives a package two releases for one change.
  *
  * NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root. For npm not to ask for a
  * one-time password, it has to be a granular access token with "Bypass 2FA". The token is never printed: npm reads it
@@ -63,11 +65,11 @@ export async function publishAction(
   const plans = await runWorkspaceTasks(
     selected,
     async (workspace): Promise<Plan> => {
-      // A workspace that is private is not published, and not built either: there is no dist
+      // A workspace that is private is not published, and not built either: there is no build
       if (workspace.packageJson.private) {
         return { status: 'private' }
       }
-      const distPackageJson = upath.join(workspace.path, 'dist', 'package.json')
+      const distPackageJson = upath.join(getWorkspaceDistDirpath(root, workspace), 'package.json')
       if (!fs.existsSync(distPackageJson)) {
         throw new Error(`${upath.relative(root, distPackageJson)} is not there: build it first`)
       }
@@ -161,7 +163,11 @@ export async function publishAction(
         const { exitCode } = await runChild(
           'npm',
           ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
-          { cwd: upath.join(workspace.path, 'dist'), env: { ...process.env, NPM_TOKEN: token }, onLine: log.line }
+          {
+            cwd: getWorkspaceDistDirpath(root, workspace),
+            env: { ...process.env, NPM_TOKEN: token },
+            onLine: log.line,
+          }
         )
         if (exitCode) {
           log.error(colors.red(`npm publish failed with exit code ${exitCode}`))

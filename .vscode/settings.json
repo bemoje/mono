@@ -12,31 +12,24 @@
     // }
   },
   "search.exclude": {
-    "**/.yarn/": true,
+    ".yarn/": true,
     ".claude/worktrees/": true,
-    "**/.git/": true,
-    "**/.dist/": true,
-    "**/.coverage/": true,
-    "**/node_modules/": true,
-    ".eslintcache": true,
-    "**/yarn.lock": true
-    // "**/LICENSE": true
+    ".git/": true,
+    ".dist/": true,
+    "node_modules/": true,
+    ".cache/": true,
+    "yarn.lock": true,
+    "LICENSE": true
   },
   "files.watcherExclude": {
-    // ---- made from scripts/lib/fileKinds.ts by task generate:file-kind-sections: edit that, not this ----
     ".claude/worktrees/**": true
-    // ---- end of what scripts/lib/fileKinds.ts makes ----
   },
   "git.detectWorktrees": false,
   "files.exclude": {
-    // "**/.yarn/": true,
+    ".yarn/": true,
     ".claude/worktrees/": true,
-    "**/.git/": true
-    // "**/.coverage/": true,
-    // "**/node_modules/": true,
-    // "**/yarn.lock": true,
-
-    // "**/LICENSE": true
+    ".git/": true,
+    "LICENSE": true
   },
   "editor.formatOnSave": true,
   "workbench.settings.showAISearchToggle": true,

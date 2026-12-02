@@ -50,7 +50,7 @@ const cli = new Command('devkit')
   .addCommand('clear-node-modules', (cmd) =>
     cmd
       .setDescription(
-        'Removes every node_modules and dist folder, the lock file, the coverage report and the caches, clears the yarn cache, and installs again.'
+        'Removes every node_modules folder, the lock file, .dist (the builds and the coverage report), a dist folder that a failed build left in a workspace, and the caches, clears the yarn cache, and installs again.'
       )
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .setAction(
@@ -282,7 +282,7 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription(
-        'Build the selected libs into their dist folders, up to --concurrency at a time, and end with a summary.'
+        'Build the selected libs, each in its dist folder, move each build that passes its checks to .dist/libs, up to --concurrency at a time, and end with a summary.'
       )
       .addArgument('<workspaces...>', {
         description:
@@ -290,7 +290,7 @@ const cli = new Command('devkit')
       })
       .addOption('-f, --force', {
         description:
-          'Build even when dist is current, or the version is on npm (CI). A private lib is never built.',
+          'Build even when the build in .dist is current, or the version is on npm (CI). A private lib is never built.',
       })
       .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
       .setAction(
@@ -303,7 +303,7 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription(
-        'Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, up to --concurrency at a time, and end with a summary.'
+        'Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, move each build that passes its checks to .dist/apps, up to --concurrency at a time, and end with a summary.'
       )
       .addArgument('<workspaces...>', {
         description:
@@ -311,7 +311,7 @@ const cli = new Command('devkit')
       })
       .addOption('-f, --force', {
         description:
-          'Build even when dist is current, or the version is on npm (CI). A private app is never built.',
+          'Build even when the build in .dist is current, or the version is on npm (CI). A private app is never built.',
       })
       .addOption('-c, --concurrency [n]', { description: 'How many builds run at once.', defaultValue: '10' })
       .setAction(
@@ -324,7 +324,7 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Build Commands')
       .setDescription(
-        'Publish the dist folder of each selected workspace to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.'
+        'Publish the build of each selected workspace in .dist to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.'
       )
       .addArgument('<workspaces...>', {
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",

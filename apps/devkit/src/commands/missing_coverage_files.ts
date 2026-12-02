@@ -1,5 +1,6 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import fs from 'fs-extra'
+import { getCoverageSummaryFilepath } from '../lib/getCoverageSummaryFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import upath from 'upath'
 
@@ -21,23 +22,12 @@ export async function missingCoverageFilesAction(opts: { check?: boolean }, { lo
     process.exitCode = 1
   }
   const repoRoot = getRepoRootDirpath()
-  const vitestConfigFilepath = upath.join(repoRoot, 'vitest.config.js')
-  if (!fs.existsSync(vitestConfigFilepath)) {
-    return fail(`Vitest config file not found at ${vitestConfigFilepath}`)
+  let coverageSummaryJsonFilepath: string
+  try {
+    coverageSummaryJsonFilepath = getCoverageSummaryFilepath(repoRoot)
+  } catch (error) {
+    return fail((error as Error).message)
   }
-
-  const coverageDirectory = fs
-    .readFileSync(vitestConfigFilepath, 'utf8')
-    .split('\n')
-    .find((line) => line.includes('reportsDirectory:'))
-    ?.match(/reportsDirectory:\s*["'`](.+?)["'`]/)?.[1]
-    ?.trim()
-  if (!coverageDirectory) {
-    return fail(`Could not find reportsDirectory in Vitest config at ${vitestConfigFilepath}`)
-  }
-
-  // The directory is relative to the repo root, as vitest takes it
-  const coverageSummaryJsonFilepath = upath.join(repoRoot, coverageDirectory, 'coverage-summary.json')
   if (!fs.existsSync(coverageSummaryJsonFilepath)) {
     return fail(`Coverage summary file not found at ${coverageSummaryJsonFilepath}`)
   }

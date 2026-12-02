@@ -5,7 +5,7 @@ import upath from 'upath'
 
 /**
  * Replaces each em dash with a hyphen in the files of the repo. What is built or installed is left alone: dist,
- * .coverage, .yarn and node_modules.
+ * .dist (the finished builds and the coverage report), .yarn and node_modules.
  *
  * @param cwd - The folder whose files are fixed. Defaults to the current working directory, the repo root.
  */
@@ -16,7 +16,7 @@ export async function fixDashCharsAction(
 ) {
   const filepaths = await glob('**/*', {
     cwd,
-    ignore: '**/{dist,.coverage,.yarn,node_modules}/**',
+    ignore: '**/{dist,.dist,.yarn,node_modules}/**',
     nodir: true,
     follow: false,
   })

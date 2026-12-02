@@ -8,6 +8,7 @@ import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import colors from 'ansi-colors'
 import { createAppPublishedPackageJson } from '@bemoje/monorepo/createAppPublishedPackageJson'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
+import { finishBuild } from '../lib/finishBuild'
 import fs from 'fs-extra'
 import { getAppBuildOptions } from '@bemoje/monorepo/getAppBuildOptions'
 import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
@@ -15,6 +16,8 @@ import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportProblems'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
+import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
+import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
 
@@ -31,7 +34,9 @@ export async function buildAppAction(
 
 /**
  * Builds an app into its dist folder: one CommonJS bundle of src/main.ts, its source map, the file that the bin of
- * the package points to, and the package.json that is published. Then checks what it built.
+ * the package points to, and the package.json that is published. Then checks what it built. A build that passed is
+ * moved to .dist/apps/<dirname> (`getWorkspaceDistDirpath`), which is what `publish` publishes. One that failed stays
+ * in the app's dist folder, to be looked at.
  *
  * How it is built is read from the `devkit.build` field of the app's package.json (`getAppBuildOptions`): whether its
  * dependencies are bundled, which stay external, which are imported only where they happen to be installed, and which
@@ -39,7 +44,7 @@ export async function buildAppAction(
  * everything of the repo that it uses in its one file. The build fails if the bundle still imports one, or imports a
  * package that the published package.json does not list.
  *
- * A build is skipped when the app is private, when dist holds a build of the files as they are now, and in CI when
+ * A build is skipped when the app is private, when .dist holds a build of the files as they are now, and in CI when
  * the version is already on npm. `force` builds anyway, but not an app that is private. tsup is loaded only here:
  * where it is not installed, the build says so.
  */
@@ -75,15 +80,17 @@ export async function buildApp(
     return fail('build-app needs tsup, which is not installed here: yarn add -D tsup')
   }
 
+  // Where the build is moved to from distDir when it passed every check
+  const finishedDir = getWorkspaceDistDirpath(repoRootDirpath, workspace)
   const buildRecord = createBuildRecord(
     repoRootDirpath,
-    wsDirpath,
+    workspace,
     getAppBuiltFiles(wsDirname, copy),
     sharedInputs
   )
   if (!force && buildRecord.isCurrent()) {
     log.log(
-      `dist holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-app ${wsDirname} --force`
+      `${upath.relative(repoRootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-app ${wsDirname} --force`
     )
     return { status: 'skipped', reason: 'dist is current' }
   }
@@ -102,6 +109,13 @@ export async function buildApp(
 
   log.log('Build started')
   const commitBeforeBuild = buildRecord.commitOfInputs()
+  // The build of the version before goes now, not when this one has passed: a build that fails must not leave it in
+  // .dist, where publish would take it for this version and find it on npm already
+  try {
+    await removeWorkspaceBuild(repoRootDirpath, workspace)
+  } catch (error) {
+    return fail((error as Error).message)
+  }
   await fs.emptyDir(distDir)
 
   // Not the app's own tsconfig.json: with emitDecoratorMetadata on, tsup sends every file through swc to write that
@@ -207,7 +221,6 @@ export async function buildApp(
     }
   }
 
-  buildRecord.save(commitBeforeBuild)
   log.log(colors.green('✓ Build validation success'))
-  return { status: 'built' }
+  return await finishBuild(repoRootDirpath, workspace, buildRecord, commitBeforeBuild, log)
 }
