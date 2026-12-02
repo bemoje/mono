@@ -10,6 +10,32 @@ describe(getNamedExportTsDocSummary.name, () => {
     expect(result).toBe('Does something useful.')
   })
 
+  it('should take the text between /** and */ of a one-line comment as the summary', () => {
+    const code = ['/** Does something useful. */', 'export function doSomething() {}'].join('\n')
+    expect(getNamedExportTsDocSummary('doSomething', code)).toBe('Does something useful.')
+  })
+
+  it('should find the one-line comment of each export, among comments of more lines', () => {
+    const code = [
+      '/** Docs for alpha. */',
+      'export function alpha() {}',
+      '/**',
+      ' * Docs for beta.',
+      ' */',
+      'export function beta() {}',
+      '/** Docs for gamma. */',
+      'export const gamma = 1',
+    ].join('\n')
+    expect(getNamedExportTsDocSummary('alpha', code)).toBe('Docs for alpha.')
+    expect(getNamedExportTsDocSummary('beta', code)).toBe('Docs for beta.')
+    expect(getNamedExportTsDocSummary('gamma', code)).toBe('Docs for gamma.')
+  })
+
+  it('should give an empty summary for a one-line comment that only has a block tag, as for one of more lines', () => {
+    const code = ['/** @internal */', 'export function hidden() {}'].join('\n')
+    expect(getNamedExportTsDocSummary('hidden', code)).toBe('')
+  })
+
   it('should return undefined for non-existent export', () => {
     const code = ['/**', ' * Does something.', ' */', 'export function doSomething() {}'].join('\n')
     const result = getNamedExportTsDocSummary('nonExistent', code)

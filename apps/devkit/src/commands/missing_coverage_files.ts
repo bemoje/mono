@@ -1,4 +1,6 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/createLogger'
+import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import fs from 'fs-extra'
 import { getCoverageSummaryFilepath } from '../lib/getCoverageSummaryFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -13,13 +15,26 @@ type CoverageEntry = {
 }
 
 /**
- * Prints each file that the last coverage run did not cover in full, as a path from the repo root. With `check`, the
- * process exits with 1 when there is one. A missing config or summary is an error too.
+ * The command `missing-coverage-files`: `checkCoverage`, and exit code 1 when it fails. Nothing more is printed for a
+ * failure than `checkCoverage` has printed.
  */
-export async function missingCoverageFilesAction(opts: { check?: boolean }, { logger: log }: { logger: Logger }) {
-  const fail = (message: string) => {
+export async function missingCoverageFilesAction(opts: { check?: boolean }, { logger }: { logger: Logger }) {
+  await checkFailureToExitCode(() => checkCoverage(opts, logger))
+}
+
+/**
+ * Prints each file that the last coverage run did not cover in full, as a path from the repo root. It sets no exit
+ * code.
+ *
+ * @param opts - With `check`, it throws when there is such a file.
+ * @param log - Where it prints: its `log` and `error`.
+ * @throws {CheckFailedError} When the config (vitest.config.js) or the coverage summary is missing, with or without
+ * `check`, or, with `check`, when a file is not covered in full. It has printed the reason by then.
+ */
+export async function checkCoverage(opts: { check?: boolean }, log: Logger): Promise<void> {
+  const fail = (message: string, error = message): never => {
     log.error(message)
-    process.exitCode = 1
+    throw new CheckFailedError(error)
   }
   const repoRoot = getRepoRootDirpath()
   let coverageSummaryJsonFilepath: string
@@ -45,6 +60,9 @@ export async function missingCoverageFilesAction(opts: { check?: boolean }, { lo
   })
 
   if (opts.check && result.length > 0) {
-    fail(`\nError: ${result.length} files with missing coverage found.`)
+    fail(
+      `\nError: ${result.length} files with missing coverage found.`,
+      `${result.length} files with missing coverage found.`
+    )
   }
 }

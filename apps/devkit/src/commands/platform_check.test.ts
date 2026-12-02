@@ -1,7 +1,9 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
+import { checkPlatforms } from './platform_check'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
@@ -130,5 +132,84 @@ describe(platformCheckAction.name, () => {
     expect(output).not.toContain('  @fix/array')
     expect(output).not.toContain('WARN @fix/array')
     expect(process.exitCode).toBe(1)
+  })
+
+  it('should print the same lines, set the exit code to 1 and throw nothing, when the check failed', async () => {
+    const output = await run([lib('map', 'neutral')], { '@fix/map': TIES.slice(0, 1) })
+    expect(output).toBe(
+      [
+        'Declared node (0):',
+        '  none',
+        '',
+        'Declared neutral (1):',
+        '  ✗ @fix/map',
+        '    built-in util: libs/tied/src/a.ts',
+        'ERROR 1 lib declared neutral is tied to node: @fix/map.',
+      ].join('\n')
+    )
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should throw on an error that is not a failed check, and leave the exit code alone', async () => {
+    vi.mocked(getWorkspaces).mockReturnValue([lib('map', 'neutral')])
+    vi.mocked(getLibNodeTies).mockRejectedValue(new Error('analysis crashed'))
+    await expect(platformCheckAction({}, { logger })).rejects.toThrow('analysis crashed')
+    expect(process.exitCode).toBeUndefined()
+  })
+})
+
+describe(checkPlatforms.name, () => {
+  const lines: string[] = []
+  const logger = {
+    log: (...args: unknown[]) => lines.push(args.join(' ')),
+    warn: (...args: unknown[]) => lines.push(`WARN ${args.join(' ')}`),
+    error: (...args: unknown[]) => lines.push(`ERROR ${args.join(' ')}`),
+  } as unknown as Logger
+  afterEach(() => {
+    process.exitCode = undefined
+    lines.length = 0
+  })
+
+  const check = (workspaces: Workspace[], ties: Record<string, NodeTie[]>) => {
+    vi.mocked(getWorkspaces).mockReturnValue(workspaces)
+    vi.mocked(getLibNodeTies).mockResolvedValue(new Map(Object.entries(ties)))
+    return checkPlatforms(logger)
+  }
+
+  it('should throw when a lib declared neutral is tied to node, and leave the exit code alone', async () => {
+    const workspaces = [lib('array', 'neutral'), lib('map', 'neutral'), lib('set', 'neutral')]
+    const ties = { '@fix/array': [], '@fix/map': TIES.slice(0, 1), '@fix/set': TIES.slice(0, 1) }
+    await expect(check(workspaces, ties)).rejects.toThrow(CheckFailedError)
+    await expect(check(workspaces, ties)).rejects.toThrow(
+      '2 libs declared neutral are tied to node: @fix/map, @fix/set.'
+    )
+    expect(lines).toContain('ERROR 2 libs declared neutral are tied to node: @fix/map, @fix/set.')
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should throw when a declaration is not valid, and say how many', async () => {
+    const result = check([lib('array', 'browser'), lib('free')], { '@fix/array': [], '@fix/free': [] })
+    await expect(result).rejects.toThrow(CheckFailedError)
+    await expect(result).rejects.toThrow('1 package.json declares a platform that is not valid.')
+    expect(lines.filter((line) => line.startsWith('ERROR'))).toHaveLength(1)
+    expect(process.exitCode).toBeUndefined()
+  })
+
+  it('should say both when a declaration is not valid and a lib is tied to node', async () => {
+    await expect(
+      check([lib('array', 'browser'), lib('map', 'neutral')], { '@fix/array': [], '@fix/map': TIES.slice(0, 1) })
+    ).rejects.toMatchObject({
+      message:
+        '1 package.json declares a platform that is not valid.\n1 lib declared neutral is tied to node: @fix/map.',
+    })
+  })
+
+  it('should only warn for libs that declare no platform, and not throw', async () => {
+    await expect(
+      check([lib('free'), lib('tied')], { '@fix/free': [], '@fix/tied': TIES })
+    ).resolves.toBeUndefined()
+    expect(lines.filter((line) => line.startsWith('WARN'))).toHaveLength(2)
+    expect(lines.filter((line) => line.startsWith('ERROR'))).toHaveLength(0)
+    expect(process.exitCode).toBeUndefined()
   })
 })

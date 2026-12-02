@@ -1,16 +1,33 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/createLogger'
+import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
 import { renderReadme } from '../lib/renderReadme'
 import { runChild } from '@bemoje/monorepo/runChild'
 
-/** Writes the root README.md from its template, then formats every README of the repo with prettier. */
-export async function buildReadmeAction(_opts: unknown, { logger: log }: { logger: Logger }) {
+/**
+ * The command `build-readme`: `buildReadme`, and when prettier fails the exit code that prettier gave. Nothing more is
+ * printed for a failure than `buildReadme` has printed.
+ */
+export async function buildReadmeAction(_opts: unknown, { logger }: { logger: Logger }) {
+  await checkFailureToExitCode(() => buildReadme(logger))
+}
+
+/**
+ * Writes the root README.md from its template, then formats every README of the repo with prettier. It sets no exit
+ * code.
+ *
+ * @param log - Where it prints: the file it wrote, and its `error`.
+ * @throws {CheckFailedError} When prettier fails, after it has printed that. Its `exitCode` is the one prettier gave.
+ * @throws {Error} When the README cannot be rendered, e.g. when there is no coverage summary.
+ */
+export async function buildReadme(log: Logger): Promise<void> {
   await outputFileIfChanged('README.md', await renderReadme(), log)
   const exitCode = await formatReadmes()
   if (exitCode) {
     log.error('prettier could not format the READMEs')
-    process.exitCode = exitCode
+    throw new CheckFailedError(`prettier could not format the READMEs (exit code ${exitCode}).`, exitCode)
   }
 }
 

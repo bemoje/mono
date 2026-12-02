@@ -21,10 +21,13 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
     if (!comment.nextLine || comment.nextLine.startsWith('export default ') || !declares.test(comment.nextLine)) {
       continue
     }
-    const lines = comment.match
-      .split('\n')
-      .slice(1, -1)
-      .map((line) => line.slice(2).trim())
+    // The text is on the lines between the first and the last, or between the opening and the closing of a one-line comment
+    const lines = comment.match.includes('\n')
+      ? comment.match
+          .split('\n')
+          .slice(1, -1)
+          .map((line) => line.slice(2).trim())
+      : [comment.match.slice(3, -2).trim()]
     const blockTag = lines.findIndex((line) => line.startsWith('@'))
     return (blockTag === -1 ? lines : lines.slice(0, blockTag)).filter(Boolean).join(' ').trim()
   }

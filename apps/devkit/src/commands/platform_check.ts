@@ -1,21 +1,32 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getLibPlatform } from '@bemoje/monorepo/getLibPlatform'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 
 /**
+ * The command `platform-check`: `checkPlatforms`, and exit code 1 when it fails. Nothing more is printed for a failure
+ * than `checkPlatforms` has printed.
+ */
+export async function platformCheckAction(_opts: unknown, { logger }: { logger: Logger }) {
+  await checkFailureToExitCode(() => checkPlatforms(logger))
+}
+
+/**
  * Checks the platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against
  * what ties it to node (`getLibNodeTies`). It prints the libs declared node and the libs declared neutral (each with
  * its reasons when it is tied to node). For each lib that declares nothing it warns: that it can be declared neutral
- * today, or what ties it to node.
+ * today, or what ties it to node. It sets no exit code.
  *
- * Exits with 1 when a lib declared neutral is tied to node, or a declaration is not valid. A lib that declares nothing
- * is not there yet, and never fails it.
+ * @param log - Where it prints: its `log`, `warn` and `error`.
+ * @throws {CheckFailedError} When a lib declared neutral is tied to node, or a declaration is not valid, after it has
+ * printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
-export async function platformCheckAction(_opts: unknown, { logger: log }: { logger: Logger }) {
+export async function checkPlatforms(log: Logger): Promise<void> {
   const root = getRepoRootDirpath()
   const workspaces = getWorkspaces(root)
   const tiesOf = await getLibNodeTies({ root, workspaces })
@@ -78,13 +89,17 @@ export async function platformCheckAction(_opts: unknown, { logger: log }: { log
   for (const message of invalid) {
     log.error(message)
   }
-  if (failing.length) {
-    log.error(
-      `${failing.length} lib${failing.length === 1 ? '' : 's'} declared neutral ${failing.length === 1 ? 'is' : 'are'} tied to node: ${failing.join(', ')}.`
-    )
+  const failures: string[] = []
+  if (invalid.length) {
+    failures.push(`${invalid.length} package.json declares a platform that is not valid.`)
   }
-  if (invalid.length || failing.length) {
-    process.exitCode = 1
+  if (failing.length) {
+    const tied = `${failing.length} lib${failing.length === 1 ? '' : 's'} declared neutral ${failing.length === 1 ? 'is' : 'are'} tied to node: ${failing.join(', ')}.`
+    log.error(tied)
+    failures.push(tied)
+  }
+  if (failures.length) {
+    throw new CheckFailedError(failures.join('\n'))
   }
 }
 
