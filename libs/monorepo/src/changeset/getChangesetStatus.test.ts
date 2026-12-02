@@ -292,10 +292,12 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
       repo.write('tools/build.ts', 'export const build = 2\n')
       repo.update('package.json', (json) => {
         json.devDependencies = { zeta: '^1.0.0', tool: '^2.0.0', alpha: '^1.0.0' }
+        // The node range of the root goes into the published package.json of every lib
+        json.engines = { node: '>=26' }
       })
       repo.commit()
-      expect(repo.status().shared?.changed).toEqual(['tools/build.ts', 'package.json (devDependencies)'])
-      expect(repo.status([]).shared?.changed).toEqual(['package.json (devDependencies)'])
+      expect(repo.status().shared?.changed).toEqual(['tools/build.ts', 'package.json (devDependencies, engines)'])
+      expect(repo.status([]).shared?.changed).toEqual(['package.json (devDependencies, engines)'])
     } finally {
       repo.cleanup()
     }

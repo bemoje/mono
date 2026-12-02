@@ -34,11 +34,11 @@ export async function buildLibAction(
 }
 
 /**
- * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM and CommonJS with a declaration file and a
- * source map for each, the package.json that is published, and the README. Then checks what it built: publint and
- * attw on the packed package, and each built file is loaded. A build that passed is moved to .dist/libs/<dirname>
- * (`getWorkspaceDistDirpath`), which is what `publish` publishes. One that failed stays in the lib's dist folder, to be
- * looked at.
+ * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only with a declaration file and a source
+ * map, the package.json that is published, and the README. Then checks what it built: publint and attw (as a package
+ * that is ESM only) on the packed package, and the built file is loaded by import and by require() from CommonJS. A
+ * build that passed is moved to .dist/libs/<dirname> (`getWorkspaceDistDirpath`), which is what `publish` publishes.
+ * One that failed stays in the lib's dist folder, to be looked at.
  *
  * A build is skipped when the lib is private, when .dist holds a build of the files as they are now, and in CI when
  * its version is already on npm. `force` builds anyway, but not a lib that is private.
@@ -160,30 +160,43 @@ export async function buildLib(
   if ((await run('npx', ['--yes', 'publint', '--level', 'warning', '--pack', 'npm'], distDir)).exitCode) {
     return fail('publint found problems in the packed package')
   }
-  if ((await run('npx', ['--yes', '@arethetypeswrong/cli', '--pack', 'dist', '--quiet'], wsDirpath)).exitCode) {
+  // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
+  // 22.12 and later load
+  const attwArgs = ['--yes', '@arethetypeswrong/cli', '--pack', 'dist', '--profile', 'esm-only', '--quiet']
+  if ((await run('npx', attwArgs, wsDirpath)).exitCode) {
     return fail('attw found problems in the types of the packed package')
   }
 
-  // Each built file is loaded. A lib of the repo that it imports is loaded from its source here, so tsx is there to
-  // load TypeScript: how the published package loads its siblings from npm is not something this repo can run.
-  for (const [file, loader] of [
-    ['lib/index.cjs', ['--require', 'tsx/cjs', '--require']],
-    ['lib/index.js', ['--import', 'tsx', '--import']],
+  // The built file is loaded by import, and by require() from CommonJS, as a CommonJS program on node 22.12 and later
+  // loads it (a module with top-level await does not load that way). A lib of the repo that it imports is loaded from
+  // its source here, so tsx is there to load TypeScript: how the published package loads its siblings from npm is not
+  // something this repo can run. For require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
+  // compile the file to CommonJS themselves, and node's own require() of an ES module would not be what is checked.
+  // That it is, the module namespace that require() returns tells.
+  const file = './dist/lib/index.js'
+  for (const [how, args] of [
+    ['import', ['--import', 'tsx', '--import', file, '-e', "console.log('OK')"]],
+    [
+      'require()',
+      [
+        '--import',
+        'tsx/esm',
+        '--input-type=commonjs',
+        '-e',
+        `console.log(require('${file}')[Symbol.toStringTag] === 'Module' ? 'OK' : 'not loaded as ESM')`,
+      ],
+    ],
   ] as const) {
-    const { exitCode, stdout } = await runChild(
-      process.execPath,
-      [...loader, `./dist/${file}`, '-e', "console.log('OK')"],
-      {
-        cwd: wsDirpath,
-        // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
-        env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, 'tsconfig.json') },
-        // What it writes to stdout is the answer, not something to print
-        onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
-      }
-    )
+    const { exitCode, stdout } = await runChild(process.execPath, [...args], {
+      cwd: wsDirpath,
+      // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
+      env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, 'tsconfig.json') },
+      // What it writes to stdout is the answer, not something to print
+      onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
+    })
     if (exitCode || stdout.trim() !== 'OK') {
       return fail(
-        `The build did not produce a module that loads: ${upath.joinSafe(distDir, file)}\n${stdout.trim()}`
+        `The build did not produce a module that loads by ${how}: ${upath.joinSafe(wsDirpath, file)}\n${stdout.trim()}`
       )
     }
   }

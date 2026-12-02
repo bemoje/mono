@@ -9,7 +9,7 @@ import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-// The built files of a lib, as tsup writes them: ESM, CommonJS and a declaration file for each
+// Built files as tsup writes them: ESM as for a lib, CommonJS as for the bundle of an app, and declaration files
 const BUILT: Record<string, string> = {
   'index.js': [
     "import fs from 'node:fs'",

@@ -4,16 +4,13 @@ import { getLibBuiltFiles } from './getLibBuiltFiles'
 import { it } from 'vitest'
 
 describe(getLibBuiltFiles.name, () => {
-  it('should list the package.json, the README, the code and its source maps', () => {
+  it('should list the package.json, the README, the ESM code, its declaration file and its source map', () => {
     expect(getLibBuiltFiles()).toEqual([
       'package.json',
       'README.md',
       'lib/index.js',
       'lib/index.d.ts',
-      'lib/index.cjs',
-      'lib/index.d.cts',
       'lib/index.js.map',
-      'lib/index.cjs.map',
     ])
   })
 })

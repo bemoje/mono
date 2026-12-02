@@ -66,8 +66,9 @@ const VERSION_LINE = String.raw`^\s*"version":`
 const BUILD_FILES = ['README.md', 'tsconfig.json', 'tsup.config.mjs']
 // The files of src that no build publishes
 const NOT_PUBLISHED = ['test', 'examples', 'benchmark', 'temp', 'wip'] as const
-// The fields of the root package.json that the builds read
-const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license']
+// The fields of the root package.json that the builds read. The node range of `engines` goes into the published
+// package.json of every lib.
+const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license', 'engines']
 
 /**
  * Tells, for every published workspace of the repo (a lib or an app that is not private), whether it has

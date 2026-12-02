@@ -2,7 +2,10 @@ import { createFileTemplates } from './files'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { files } from './files'
+import fs from 'fs-extra'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
+import upath from 'upath'
 
 describe('file templates', () => {
   it('should render the package.json of a new lib: private, ready to be published under its name, and without scripts', () => {
@@ -11,6 +14,15 @@ describe('file templates', () => {
     expect(packageJson).toMatchObject({ name: '@bemoje/new', private: true })
     // devkit builds and publishes it from the repo root
     expect(packageJson.scripts).toBeUndefined()
+  })
+
+  it('should render a tsup config that builds ESM only, in the built-in template and in the config file of the repo', () => {
+    const configured = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'devkit.config.json')).templates.files.tsup
+    for (const tsup of [files.tsup, createFileTemplates({ tsup: configured }).tsup]) {
+      const rendered = tsup.renderString()
+      expect(rendered).toContain(`  format: ['esm'],\n`)
+      expect(rendered).not.toContain('cjs')
+    }
   })
 
   it('should render the README with the name of the lib', () => {

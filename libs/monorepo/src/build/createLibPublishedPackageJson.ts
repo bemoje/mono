@@ -16,8 +16,9 @@ export interface LibPublishedPackageJson {
 /**
  * The package.json that a lib is published with. It is written from the lib's own package.json and the root
  * package.json: name, version, description, sideEffects, keywords, the dependencies and peer dependencies, and the
- * author, license and repository of the root. Its code is in lib/, as ESM and CommonJS, with a declaration file for
- * each, and every subpath (`<name>/<fn>`) is the whole package.
+ * author, license and repository of the root, and the node range of the root's engines. Its code is in lib/, as ESM
+ * only, with a declaration file, and every subpath (`<name>/<fn>`) is the whole package. CommonJS loads it with
+ * require() on node 22.12 and later.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range
  * stands for, and what the built files import from the root's dependencies. Of each dependency whose types are in
@@ -64,10 +65,10 @@ export function createLibPublishedPackageJson(options: {
     }
   }
 
-  const exportDef = {
-    import: { types: './lib/index.d.ts', default: './lib/index.js' },
-    require: { types: './lib/index.d.cts', default: './lib/index.cjs' },
-  }
+  // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it reaches
+  // under the `require` condition, which `default` matches and `import` does not
+  const exportDef = { types: './lib/index.d.ts', default: './lib/index.js' }
+  const node = root.engines?.node
 
   return {
     unlisted,
@@ -82,8 +83,8 @@ export function createLibPublishedPackageJson(options: {
       ...(Object.keys(peerDependencies).length ? { peerDependencies } : {}),
       ...(pkg.peerDependenciesMeta ? { peerDependenciesMeta: pkg.peerDependenciesMeta } : {}),
       keywords: pkg.keywords,
-      main: './lib/index.cjs',
-      module: './lib/index.js',
+      ...(node ? { engines: { node } } : {}),
+      main: './lib/index.js',
       types: './lib/index.d.ts',
       files: getLibBuiltFiles()
         .filter((file) => file.startsWith('lib/'))

@@ -14,8 +14,8 @@ describe(fixDashCharsAction.name, () => {
     const dash = String.fromCharCode(8212)
     const files = [
       'src/a.ts',
-      'libs/x/dist/lib/index.cjs.map',
-      '.dist/libs/x/lib/index.cjs.map',
+      'libs/x/dist/lib/index.js.map',
+      '.dist/libs/x/lib/index.js.map',
       '.dist/coverage/index.html',
       'node_modules/pkg/index.js',
       'libs/x/node_modules/y.js',

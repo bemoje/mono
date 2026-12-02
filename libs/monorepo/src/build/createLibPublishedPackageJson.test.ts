@@ -20,6 +20,7 @@ const root: PackageJson = {
   repository: { type: 'git', url: 'git+https://example.com/repo.git' },
   author: { name: 'Someone' },
   license: 'MIT',
+  engines: { node: '>=24', npm: '>=10' },
 }
 const b = workspace('libs/b', { name: '@fix/b', version: '2.3.4' })
 const a = workspace('libs/a', {
@@ -65,31 +66,29 @@ describe(createLibPublishedPackageJson.name, () => {
       peerDependencies: { eslint: '>=9' },
       peerDependenciesMeta: { eslint: { optional: true } },
       keywords: ['a'],
-      main: './lib/index.cjs',
-      module: './lib/index.js',
+      engines: { node: '>=24' },
+      main: './lib/index.js',
       types: './lib/index.d.ts',
-      files: [
-        './lib/index.js',
-        './lib/index.d.ts',
-        './lib/index.cjs',
-        './lib/index.d.cts',
-        './lib/index.js.map',
-        './lib/index.cjs.map',
-      ],
+      files: ['./lib/index.js', './lib/index.d.ts', './lib/index.js.map'],
+      // `default`, not `import`: on node 22.12 and later, require() loads an ES module through it
       exports: {
-        '.': {
-          import: { types: './lib/index.d.ts', default: './lib/index.js' },
-          require: { types: './lib/index.d.cts', default: './lib/index.cjs' },
-        },
-        './*': {
-          import: { types: './lib/index.d.ts', default: './lib/index.js' },
-          require: { types: './lib/index.d.cts', default: './lib/index.cjs' },
-        },
+        '.': { types: './lib/index.d.ts', default: './lib/index.js' },
+        './*': { types: './lib/index.d.ts', default: './lib/index.js' },
       },
       repository: { type: 'git', url: 'git+https://example.com/repo.git', directory: 'libs/a' },
       author: { name: 'Someone' },
       license: 'MIT',
     })
+  })
+
+  it('should declare no engines when the root declares no node range', () => {
+    const { packageJson } = createLibPublishedPackageJson({
+      workspace: b,
+      rootPackageJson: { name: 'root', engines: { npm: '>=10' } },
+      workspaces: [a, b],
+      imported: [],
+    })
+    expect(packageJson).not.toHaveProperty('engines')
   })
 
   it('should name what the built files import and nothing lists, also a lib of the repo', () => {

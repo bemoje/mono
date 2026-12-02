@@ -16,9 +16,9 @@ import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-// Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and each
-// built file loads
-const checks = { tsup: 0, npx: 0 }
+// Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and the
+// built file loads by import and by require()
+const checks = { tsup: 0, npx: 0, require: 0 }
 vi.mock('@bemoje/monorepo/runChild', () => ({
   runChild: vi.fn(async (command: string, args: string[], { cwd }: { cwd: string }) => {
     if (args.includes('tsup.js')) {
@@ -27,7 +27,13 @@ vi.mock('@bemoje/monorepo/runChild', () => ({
       }
       return { exitCode: checks.tsup, stdout: '' }
     }
-    return command === 'npx' ? { exitCode: checks.npx, stdout: '' } : { exitCode: 0, stdout: 'OK\n' }
+    if (command === 'npx') {
+      return { exitCode: checks.npx, stdout: '' }
+    }
+    if (checks.require && args.some((arg) => arg.includes('require('))) {
+      return { exitCode: 1, stdout: '' }
+    }
+    return { exitCode: 0, stdout: 'OK\n' }
   }),
 }))
 vi.mock('@bemoje/monorepo/findPackageBin', () => ({ findPackageBin: () => 'tsup.js' }))
@@ -69,7 +75,7 @@ describe(buildLib.name, () => {
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
-    Object.assign(checks, { tsup: 0, npx: 0 })
+    Object.assign(checks, { tsup: 0, npx: 0, require: 0 })
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
     vi.mocked(createBuildRecord).mockImplementation(() => ({
       commitOfInputs: () => 'commit',
@@ -97,6 +103,38 @@ describe(buildLib.name, () => {
       expect([workspace.path, built()]).toContain(options?.cwd)
     }
     expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getLibBuiltFiles(), [])
+  })
+
+  it('should check the types with attw as those of a package that is ESM only', async () => {
+    await buildLib(workspace, context, log)
+    const attw = vi.mocked(runChild).mock.calls.find(([, args]) => args.includes('@arethetypeswrong/cli'))
+    expect(attw?.[1]).toEqual(expect.arrayContaining(['--profile', 'esm-only']))
+  })
+
+  it('should load the built ESM file by import, and by require() from CommonJS without the CommonJS hooks of tsx', async () => {
+    await buildLib(workspace, context, log)
+    const loads = vi
+      .mocked(runChild)
+      .mock.calls.filter(([command, args]) => command === process.execPath && !args.includes('tsup.js'))
+      .map(([, args]) => args)
+    expect(loads).toEqual([
+      ['--import', 'tsx', '--import', './dist/lib/index.js', '-e', "console.log('OK')"],
+      [
+        '--import',
+        'tsx/esm',
+        '--input-type=commonjs',
+        '-e',
+        "console.log(require('./dist/lib/index.js')[Symbol.toStringTag] === 'Module' ? 'OK' : 'not loaded as ESM')",
+      ],
+    ])
+  })
+
+  it('should fail, and leave the build in the dist folder of the lib, when the built file does not load by require()', async () => {
+    checks.require = 1
+    expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
+    expect(log.error).toHaveBeenCalledWith(expect.stringContaining('by require()'))
+    expect(fs.existsSync(finished())).toBe(false)
+    expect(fs.existsSync(upath.join(built(), 'lib/index.js'))).toBe(true)
   })
 
   it('should save the build record when the build is in .dist', async () => {
