@@ -19,10 +19,10 @@ export async function renderReadme(): Promise<string> {
   let md = await fs.readFile(README_TEMPLATE_PATH, 'utf8')
   const rootPackageJson = await getRootPackageJson()
 
-  const [coverageSummary, libsExportedModules] = await Promise.all([
-    renderCoverageSummary(),
-    renderLibsExportedModules(),
-  ])
+  // First the part that can fail: a missing coverage summary stops the run before the README of a lib is rewritten,
+  // which would be left unformatted, as prettier runs only after this.
+  const coverageSummary = await renderCoverageSummary()
+  const libsExportedModules = await renderLibsExportedModules()
 
   md = md.replace('<!-- REPO_NAME -->', rootPackageJson.name)
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
