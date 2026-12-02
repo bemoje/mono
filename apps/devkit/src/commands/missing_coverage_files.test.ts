@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

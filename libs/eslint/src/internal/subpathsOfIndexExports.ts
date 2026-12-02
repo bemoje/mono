@@ -1,0 +1,76 @@
+import { exportChains } from './exportChains'
+import fs from 'node:fs'
+import path from 'node:path'
+
+// Per package directory: what was found, and the mtime of every file that was read to find it
+const cache = new Map<string, { mtimes: Map<string, number>; subpaths: Map<string, string> }>()
+
+/**
+ * Of each name that the index of a package exports (its `exports['.']` in package.json), the subpath (`'helpers'` for
+ * `'./helpers'`) of the deepest file on the name's way from the index that has a subpath of its own and exports the
+ * name by the same name. A name with no such file is not in the map.
+ *
+ * Kept for as long as no file that was read for it (package.json included) has changed, so that a long-lived ESLint
+ * process, as in an editor, sees new exports.
+ */
+export function subpathsOfIndexExports(packageDir: string): Map<string, string> {
+  const cached = cache.get(packageDir)
+  if (
+    cached &&
+    [...cached.mtimes].every(([file, mtime]) => fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs === mtime)
+  ) {
+    return cached.subpaths
+  }
+
+  const mtimes = new Map<string, number>()
+  const read = (file: string) => {
+    const { mtimeMs } = fs.statSync(file)
+    const content = fs.readFileSync(file, 'utf8')
+    mtimes.set(file, mtimeMs)
+    return content
+  }
+
+  const subpaths = findSubpaths(packageDir, read)
+  cache.set(packageDir, { mtimes, subpaths })
+  return subpaths
+}
+
+function findSubpaths(packageDir: string, read: (file: string) => string) {
+  const subpaths = new Map<string, string>()
+
+  // Only string values count: a subpath with conditions, or with a `*` in it, is not one file
+  const exports = readExports(packageDir, read)
+  const index = exports['.']
+  if (typeof index !== 'string') {
+    return subpaths
+  }
+  const subpathOfFile = new Map<string, string>()
+  for (const [key, value] of Object.entries(exports)) {
+    if (key.startsWith('./') && !key.includes('*') && typeof value === 'string') {
+      subpathOfFile.set(path.resolve(packageDir, value), key.slice(2))
+    }
+  }
+
+  // The index itself is never the answer, and a file that exports the name by another name is not either: an import
+  // from there would have to be written differently.
+  const indexFile = path.resolve(packageDir, index)
+  for (const [name, chain] of exportChains(indexFile, read)) {
+    const subpath = chain
+      .filter((link) => link.file !== indexFile && link.name === name)
+      .map((link) => subpathOfFile.get(link.file))
+      .findLast((found) => found !== undefined)
+    if (subpath !== undefined) {
+      subpaths.set(name, subpath)
+    }
+  }
+  return subpaths
+}
+
+function readExports(packageDir: string, read: (file: string) => string): Record<string, unknown> {
+  try {
+    const { exports } = JSON.parse(read(path.join(packageDir, 'package.json')))
+    return typeof exports === 'object' && exports !== null ? exports : {}
+  } catch {
+    return {}
+  }
+}

@@ -1,6 +1,6 @@
 import { createDependencyGraph } from '../src/deps/createDependencyGraph'
-import { filterObject } from '@bemoje/object'
-import { mapMap } from '@bemoje/iter'
+import { filterObject } from '@bemoje/object/filterObject'
+import { mapMap } from '@bemoje/iter/mapMap'
 
 const filepath = 'libs/fn/src/dethisify.ts'
 // const filepath = 'libs/cli/src/lib/Command.ts'

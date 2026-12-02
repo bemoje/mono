@@ -1,7 +1,7 @@
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'

@@ -1,5 +1,5 @@
 import { DIST_PATH } from './constants'
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import type { Resume } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'

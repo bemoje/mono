@@ -14,6 +14,8 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**findOption**](./src/lib/helpers/findOption.ts): Finds option by name, short name or long name
 - [**getCommandAncestors**](./src/lib/helpers/getCommandAncestors.ts): Returns all ancestor commands excluding this command
 - [**getCommandAndAncestors**](./src/lib/helpers/getCommandAndAncestors.ts): Returns command and all ancestor commands in hierarchy
+- [**getCommandAndSiblings**](./src/lib/helpers/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
+- [**getCommandSiblings**](./src/lib/helpers/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
 - [**parseOptionFlags**](./src/lib/helpers/parseOptionFlags.ts): Parses option flags string into its components
 
 <!-- EXPORTS_END -->

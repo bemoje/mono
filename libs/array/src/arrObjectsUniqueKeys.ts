@@ -1,4 +1,4 @@
-import type { AllKeys } from '@bemoje/types'
+import type { AllKeys } from '@bemoje/types/AllKeys'
 
 /**
  * Returns an array of all unique object keys found in an array of objects.

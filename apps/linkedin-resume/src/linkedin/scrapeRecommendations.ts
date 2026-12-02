@@ -1,6 +1,6 @@
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import type { ResumeRecommendation } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'
 import { getPageUrl } from './utils/getPageUrl'

@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { execa } from 'execa'
 import { parseCommandString } from 'execa'
 

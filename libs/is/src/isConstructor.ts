@@ -1,4 +1,4 @@
-import type { AnyConstructor } from '@bemoje/types'
+import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
 
 /**
  * Checks if the given value is a valid constructor function.

@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
 import colors from 'ansi-colors'

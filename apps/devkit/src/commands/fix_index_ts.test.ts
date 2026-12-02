@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { afterAll } from 'vitest'
 import cp from 'child_process'
 import { describe } from 'vitest'

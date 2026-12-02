@@ -1,6 +1,6 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import colors from 'ansi-colors'
-import { confirmPrompt } from '@bemoje/terminal'
+import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import fs from 'fs-extra'
 import { getWorkspaceSelfImports } from '@bemoje/monorepo/getWorkspaceSelfImports'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'

@@ -1,5 +1,5 @@
 import { FunctionProfiler } from '../FunctionProfiler/FunctionProfiler'
-import type { FunctionPrototype } from '@bemoje/types'
+import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import type { IProfilerFactory } from './IProfilerFactory'
 import type { MethodType } from '../FunctionIdentifier/types'
 import { StaticMethodIdentifier } from '../FunctionIdentifier/StaticMethodIdentifier'

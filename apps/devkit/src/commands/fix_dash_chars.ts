@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import fs from 'fs-extra'
 import { glob } from 'glob'
 import upath from 'upath'

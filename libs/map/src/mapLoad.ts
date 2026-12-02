@@ -1,4 +1,4 @@
-import type { GenericMap } from '@bemoje/types'
+import type { GenericMap } from '@bemoje/types/GenericMap'
 
 /**
  * Loads multiple entries into the map from an iterable.

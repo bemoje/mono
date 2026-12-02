@@ -1,4 +1,4 @@
-import type { Any } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
 import type { ArraySlice } from 'type-fest'
 import { setNameAndLength } from './setNameAndLength'
 

@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fixWorkspaceImportsAction } from './fix_workspace_imports'

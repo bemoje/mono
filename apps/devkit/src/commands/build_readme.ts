@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
 import { renderReadme } from '../lib/renderReadme'
 import { runTool } from '../lib/runTool'

@@ -1,5 +1,6 @@
 import type { PluginForEslint } from './ruleForEslint'
 import { noBlankLineBetweenCommentAndDeclaration } from '../rules/noBlankLineBetweenCommentAndDeclaration'
+import { noIndexImports } from '../rules/noIndexImports'
 import { ruleForEslint } from './ruleForEslint'
 import { splitImports } from '../rules/splitImports'
 
@@ -12,6 +13,7 @@ export const bemojePlugin: PluginForEslint = {
   meta: { name: '@bemoje/eslint' },
   rules: {
     'no-blank-line-between-comment-and-declaration': ruleForEslint(noBlankLineBetweenCommentAndDeclaration),
+    'no-index-imports': ruleForEslint(noIndexImports),
     'split-imports': ruleForEslint(splitImports),
   },
 }

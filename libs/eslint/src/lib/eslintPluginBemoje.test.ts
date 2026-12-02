@@ -16,6 +16,11 @@ describe(eslintPluginBemoje.name, () => {
     const recommended = plugin.configs.recommended
     expect(recommended).toHaveProperty('plugins')
     expect(recommended).toHaveProperty('rules')
+    expect(Object.keys(recommended.rules)).toEqual([
+      'eslint-plugin-bemoje/no-blank-line-between-comment-and-declaration',
+      'eslint-plugin-bemoje/no-index-imports',
+      'eslint-plugin-bemoje/split-imports',
+    ])
   })
 
   it('should return plugin recursively via plugins getter', () => {

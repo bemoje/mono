@@ -1,8 +1,8 @@
 import type { CliOptions } from '../../types/CliOptions'
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import type { ResumeSection } from '../../types/ResumeSection'
-import { prettyStackTrace } from '@bemoje/stacktrace'
-import { toError } from '@bemoje/node'
+import { prettyStackTrace } from '@bemoje/stacktrace/prettyStackTrace'
+import { toError } from '@bemoje/node/toError'
 
 export function onScrapeError(e: unknown, section: ResumeSection, options: CliOptions, logger: Logger) {
   if (e === 'ignore') {

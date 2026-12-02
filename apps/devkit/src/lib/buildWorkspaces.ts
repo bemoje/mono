@@ -1,5 +1,5 @@
-import type { Logger } from '@bemoje/node'
-import type { PackageJson } from '@bemoje/types'
+import type { Logger } from '@bemoje/node/createLogger'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from './workspaceLog'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'

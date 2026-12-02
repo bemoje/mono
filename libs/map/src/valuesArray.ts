@@ -1,4 +1,4 @@
-import type { GenericMap } from '@bemoje/types'
+import type { GenericMap } from '@bemoje/types/GenericMap'
 
 /**
  * Returns an array of all values in the map.

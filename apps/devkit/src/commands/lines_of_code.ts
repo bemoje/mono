@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { formatTableForTerminal } from '@bemoje/node/formatTableForTerminal'
 import { getLinesOfCode } from '../lib/getLinesOfCode'
 

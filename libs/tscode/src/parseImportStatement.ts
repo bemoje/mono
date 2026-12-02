@@ -1,6 +1,6 @@
 import { importStatementToFormattedOneLiner } from './importStatementToFormattedOneLiner'
 import { isBuiltin } from 'module'
-import { rexec } from '@bemoje/regex'
+import { rexec } from '@bemoje/regex/rexec'
 import upath from 'upath'
 
 /**

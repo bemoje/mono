@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 
 /**
  * A workspace of the monorepo: a directory with a package.json that is matched by the root package.json's

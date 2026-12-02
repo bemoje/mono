@@ -1,5 +1,5 @@
 import { CONFIG_PATH } from './constants'
-import { ConfigFile } from '@bemoje/config'
+import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { Type } from '@sinclair/typebox'
 import type { UserConfig } from './types/UserConfig'
 

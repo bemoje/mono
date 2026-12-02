@@ -1,4 +1,4 @@
-import { arrTableToMarkdown } from '@bemoje/array'
+import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
 import { getInstalledPackageDescription } from './getInstalledPackageDescription'

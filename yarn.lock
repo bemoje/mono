@@ -198,6 +198,7 @@ __metadata:
   resolution: "@bemoje/eslint@workspace:libs/eslint"
   dependencies:
     "@typescript-eslint/rule-tester": "npm:^8.74.0"
+    "@typescript-eslint/typescript-estree": "npm:^8.74.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
     eslint: "npm:^10.16.0"
     tsup: "npm:^8.5.1"
@@ -2732,7 +2733,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@typescript-eslint/typescript-estree@npm:8.74.0":
+"@typescript-eslint/typescript-estree@npm:8.74.0, @typescript-eslint/typescript-estree@npm:^8.74.0":
   version: 8.74.0
   resolution: "@typescript-eslint/typescript-estree@npm:8.74.0"
   dependencies:

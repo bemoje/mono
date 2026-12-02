@@ -17,12 +17,12 @@
  */
 import type { ChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/getChangesetStatus'
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import cp from 'node:child_process'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { prompt } from '@bemoje/prompt'
+import { prompt } from '@bemoje/prompt/prompt'
 import { runYarn } from '@bemoje/monorepo/runYarn'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 

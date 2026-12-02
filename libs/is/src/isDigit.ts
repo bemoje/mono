@@ -1,5 +1,5 @@
-import type { TChar } from '@bemoje/types'
-import type { TDigit } from '@bemoje/types'
+import type { TChar } from '@bemoje/types/TChar'
+import type { TDigit } from '@bemoje/types/TDigit'
 
 /**
  * Returns true if the given character is a digit between 0 and 9.

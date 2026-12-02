@@ -1,4 +1,4 @@
-import type { ValueOf } from '@bemoje/types'
+import type { ValueOf } from '@bemoje/types/ValueOf'
 
 /**
  * Mutably filter an object's own properties based on a given predicate.

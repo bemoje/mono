@@ -1,4 +1,4 @@
-import type { GenericMap } from '@bemoje/types'
+import type { GenericMap } from '@bemoje/types/GenericMap'
 
 /**
  * Sorts the map entries by their keys and updates the map in place.

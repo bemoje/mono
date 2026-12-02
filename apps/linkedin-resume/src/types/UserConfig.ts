@@ -1,4 +1,4 @@
-import type { PickPrimitive } from '@bemoje/types'
+import type { PickPrimitive } from '@bemoje/types/PickPrimitive'
 import type { ResumeEducation } from './Resume'
 import type { ResumeLanguage } from './Resume'
 import type { ResumeProject } from './Resume'

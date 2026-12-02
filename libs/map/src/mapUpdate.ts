@@ -1,4 +1,4 @@
-import type { GenericMap } from '@bemoje/types'
+import type { GenericMap } from '@bemoje/types/GenericMap'
 
 /**
  * Updates a value in the map using an update function.

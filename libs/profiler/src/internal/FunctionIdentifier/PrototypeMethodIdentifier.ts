@@ -1,6 +1,6 @@
 import { AbstractMethodIdentifier } from './AbstractMethodIdentifier'
-import type { AnyConstructor } from '@bemoje/types'
-import type { FunctionPrototype } from '@bemoje/types'
+import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
+import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import type { MethodTargetType } from './types'
 
 /**

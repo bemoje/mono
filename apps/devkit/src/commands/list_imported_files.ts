@@ -1,5 +1,5 @@
-import type { Logger } from '@bemoje/node'
-import { countUniques } from '@bemoje/map'
+import type { Logger } from '@bemoje/node/createLogger'
+import { countUniques } from '@bemoje/map/countUniques'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 
 export async function listImportedFilesAction(n = '5000', _opts: unknown, { logger: log }: { logger: Logger }) {

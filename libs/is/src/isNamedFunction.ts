@@ -1,4 +1,4 @@
-import type { AnyFunction } from '@bemoje/types'
+import type { AnyFunction } from '@bemoje/types/AnyFunction'
 
 /**
  * Checks if the provided value is a named function.

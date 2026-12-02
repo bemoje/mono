@@ -1,4 +1,4 @@
-import * as fnLib from '@bemoje/fn'
+import * as functionSpyModule from '@bemoje/fn/functionSpy'
 import { FunctionProfiler } from './FunctionProfiler'
 import { ModuleMethodIdentifier } from '../FunctionIdentifier/ModuleMethodIdentifier'
 import { afterEach } from 'vitest'
@@ -11,8 +11,8 @@ import { vitest } from 'vitest'
 
 describe('profilerWrap', () => {
   const functionSpyMock = vitest
-    .spyOn(fnLib, 'functionSpy')
-    .mockImplementation(((arg: unknown) => arg) as typeof fnLib.functionSpy)
+    .spyOn(functionSpyModule, 'functionSpy')
+    .mockImplementation(((arg: unknown) => arg) as typeof functionSpyModule.functionSpy)
 
   beforeEach(() => {
     vitest.clearAllMocks()

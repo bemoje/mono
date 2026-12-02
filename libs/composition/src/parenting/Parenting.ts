@@ -1,11 +1,11 @@
 import { DefaultMap } from 'mnemonist'
-import type { FunctionPrototype } from '@bemoje/types'
+import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import { ParentRelationTypes } from './ParentRelationTypes'
 import type { ParentingTarget } from './types'
 import type { ParentingTargetConstructor } from './types'
 import { View } from '../View'
-import { defineLazyProperty } from '@bemoje/object'
-import { hasProperty } from '@bemoje/object'
+import { defineLazyProperty } from '@bemoje/object/defineLazyProperty'
+import { hasProperty } from '@bemoje/object/hasProperty'
 
 /**
  * Class that handles the parent-child relationships between objects on their behalf.

@@ -7,7 +7,7 @@ import type { TStdin } from './types'
 import type { TStdout } from './types'
 import { cloneDeepWith } from 'es-toolkit/object'
 import prompts from 'prompts'
-import { setNonEnumerable } from '@bemoje/object'
+import { setNonEnumerable } from '@bemoje/object/setNonEnumerable'
 
 /**
  * Interactive terminal user prompts.

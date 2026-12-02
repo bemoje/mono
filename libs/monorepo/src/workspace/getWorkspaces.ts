@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'

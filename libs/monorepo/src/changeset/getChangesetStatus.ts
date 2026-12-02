@@ -1,5 +1,5 @@
 import type { ChangesetNaming } from './readChangesets'
-import type { PackageJson } from '@bemoje/types'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '../workspace/Workspace'
 import cp from 'node:child_process'
 import fs from 'fs-extra'

@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'

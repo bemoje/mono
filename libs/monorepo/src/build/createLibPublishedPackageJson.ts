@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '../workspace/Workspace'
 import { getLibBuiltFiles } from './getLibBuiltFiles'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'

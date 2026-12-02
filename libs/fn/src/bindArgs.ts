@@ -1,5 +1,5 @@
-import type { Any } from '@bemoje/types'
-import type { RemoveArrayElements } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
+import type { RemoveArrayElements } from '@bemoje/types/RemoveArrayElements'
 import type { TupleToObject } from 'type-fest'
 import type { UnionToTuple } from 'type-fest'
 import { range } from 'es-toolkit/math'

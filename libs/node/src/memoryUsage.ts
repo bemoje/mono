@@ -1,5 +1,5 @@
-import { bytesToMegabytes } from '@bemoje/number'
-import { round } from '@bemoje/number'
+import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
+import { round } from '@bemoje/number/round'
 
 /**
  * Returns the memory usage of the Node.js process with values converted from bytes to megabytes and rounded to the specified precision.

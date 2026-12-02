@@ -1,4 +1,4 @@
-import type { ParametersWithout } from '@bemoje/types'
+import type { ParametersWithout } from '@bemoje/types/ParametersWithout'
 import { setNameAndLength } from './setNameAndLength'
 
 /**

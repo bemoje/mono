@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { afterAll } from 'vitest'
 import { createLibsWorkspaceAction } from './create_workspace'
 import { describe } from 'vitest'

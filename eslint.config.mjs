@@ -58,6 +58,7 @@ export default [
     rules: {
       // eslint-plugin-bemoje
       'bemoje/no-blank-line-between-comment-and-declaration': 'error',
+      'bemoje/no-index-imports': 'error',
       'bemoje/split-imports': 'error',
 
       // manually enabled in: `.lintstagedrc.json`

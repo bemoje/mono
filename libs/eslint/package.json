@@ -25,6 +25,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "@typescript-eslint/typescript-estree": "^8.74.0",
     "@typescript-eslint/utils": "^8.74.0"
   },
   "peerDependencies": {
@@ -34,12 +35,14 @@
   "exports": {
     ".": "./src/index.ts",
     "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/configs/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
+    "./enforceNoIndexImports": "./src/configs/enforceNoIndexImports.ts",
     "./enforceSplitImports": "./src/configs/enforceSplitImports.ts",
     "./bemojePlugin": "./src/lib/bemojePlugin.ts",
     "./createRule": "./src/lib/createRule.ts",
     "./eslintPluginBemoje": "./src/lib/eslintPluginBemoje.ts",
     "./ruleForEslint": "./src/lib/ruleForEslint.ts",
     "./noBlankLineBetweenCommentAndDeclaration": "./src/rules/noBlankLineBetweenCommentAndDeclaration.ts",
+    "./noIndexImports": "./src/rules/noIndexImports.ts",
     "./splitImports": "./src/rules/splitImports.ts"
   }
 }

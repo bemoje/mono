@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 
 export async function listImportsRecursivelyForAction(

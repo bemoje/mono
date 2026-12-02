@@ -1,4 +1,4 @@
-import { ConfigFile } from '@bemoje/config'
+import { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'

@@ -1,8 +1,8 @@
-import type { FunctionPrototype } from '@bemoje/types'
+import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import type { FunctionType } from './types'
 import type { TargetType } from './types'
 import { inspect } from 'util'
-import { setNonEnumerable } from '@bemoje/object'
+import { setNonEnumerable } from '@bemoje/object/setNonEnumerable'
 
 /**
  * Abstract base class for identifying and naming functions in profiling contexts.

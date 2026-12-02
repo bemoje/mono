@@ -1,4 +1,4 @@
-import type { TChar } from '@bemoje/types'
+import type { TChar } from '@bemoje/types/TChar'
 
 /**
  * Determines whether a string is a single character.

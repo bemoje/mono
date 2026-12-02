@@ -1,4 +1,4 @@
-import type { AnyConstructor } from '@bemoje/types'
+import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
 import { getClassChain } from './getClassChain'
 
 /**

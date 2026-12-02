@@ -1,4 +1,4 @@
-import type { Any } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
 
 /**
  * Deletes the specified keys from an object in a mutable way.

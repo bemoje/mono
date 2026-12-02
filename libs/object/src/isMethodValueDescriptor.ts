@@ -1,4 +1,4 @@
-import type { Any } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
 import type { DescriptorValue } from './isValueDescriptor'
 import type { ValueDescriptorAttributes } from './isValueDescriptor'
 

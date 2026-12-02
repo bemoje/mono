@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 
 export async function missingTsdocFilesAction(_opts: unknown, { logger: log }: { logger: Logger }) {

@@ -1,4 +1,4 @@
-import type { AnyConstructor } from '@bemoje/types'
+import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
 
 /**
  * Get the class constructor chain for any target (constructor, prototype, or instance).

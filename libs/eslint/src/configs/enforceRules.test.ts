@@ -1,6 +1,7 @@
 import { Linter } from 'eslint'
 import { describe } from 'vitest'
 import { enforceNoBlankLineBetweenCommentAndDeclaration } from './enforceNoBlankLineBetweenCommentAndDeclaration'
+import { enforceNoIndexImports } from './enforceNoIndexImports'
 import { enforceSplitImports } from './enforceSplitImports'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -16,6 +17,17 @@ describe('the ready-made config entries', () => {
     const messages = new Linter().verify(`import { a, b } from "mod";`, asConfig(enforceSplitImports), 'file.js')
     expect(messages.map((message) => message.ruleId)).toEqual(['bemoje/split-imports'])
     expect(messages[0]?.severity).toBe(2)
+  })
+
+  it('enforceNoIndexImports alone turns its rule on, and its fix names the subpath', () => {
+    // The file is in the repo root, where node_modules links this package as a workspace
+    const code = `import { splitImports } from "@bemoje/eslint";`
+    const messages = new Linter().verify(code, asConfig(enforceNoIndexImports), 'file.js')
+    expect(messages.map((message) => message.ruleId)).toEqual(['bemoje/no-index-imports'])
+    expect(messages[0]?.severity).toBe(2)
+    expect(new Linter().verifyAndFix(code, asConfig(enforceNoIndexImports), 'file.js').output).toBe(
+      `import { splitImports } from "@bemoje/eslint/splitImports";`
+    )
   })
 
   it('enforceNoBlankLineBetweenCommentAndDeclaration alone turns its rule on', () => {

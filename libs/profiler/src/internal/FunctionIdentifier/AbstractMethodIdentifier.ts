@@ -1,9 +1,9 @@
 import { AbstractFunctionIdentifier } from './AbstractFunctionIdentifier'
-import type { FunctionPrototype } from '@bemoje/types'
+import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import type { MethodTargetType } from './types'
 import type { MethodType } from './types'
 import { isSymbol } from 'es-toolkit/predicate'
-import { setNonEnumerable } from '@bemoje/object'
+import { setNonEnumerable } from '@bemoje/object/setNonEnumerable'
 
 /**
  * Abstract base class for identifying and naming method functions in profiling contexts.

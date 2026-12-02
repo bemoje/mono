@@ -1,5 +1,5 @@
 import { AbstractFunctionIdentifier } from '../FunctionIdentifier/AbstractFunctionIdentifier'
-import type { IFunctionSpyStrategy } from '@bemoje/fn'
+import type { IFunctionSpyStrategy } from '@bemoje/fn/functionSpy'
 import { inspect } from 'util'
 
 /**

@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
 import fs from 'fs-extra'

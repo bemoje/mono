@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types'
+import type { PackageJson } from '@bemoje/types/PackageJson'
 
 // The fields of a lib's package.json that its published package.json is written from
 const LIB_FIELDS = [

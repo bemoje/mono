@@ -1,13 +1,13 @@
-import type { Logger } from '@bemoje/node'
-import { confirmPrompt } from '@bemoje/terminal'
+import type { Logger } from '@bemoje/node/createLogger'
+import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import cp from 'child_process'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
-import { toCwdRelative } from '@bemoje/path'
-import { toError } from '@bemoje/node'
+import { toCwdRelative } from '@bemoje/path/toCwdRelative'
+import { toError } from '@bemoje/node/toError'
 
 /**
  * Checks for missing dependencies in the workspace and suggests commands to add them.

@@ -1,6 +1,6 @@
-import type { Any } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
 import { DefaultMap } from 'mnemonist'
-import type { FunctionPrototype } from '@bemoje/types'
+import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import { MultiSet } from 'mnemonist'
 import type { ParentingTargetConstructor } from './types'
 import { View } from '../View'

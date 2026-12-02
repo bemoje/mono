@@ -1,5 +1,5 @@
 import { hasExtnamePrefix } from './hasExtnamePrefix'
-import { hasParentDirname } from '@bemoje/path'
+import { hasParentDirname } from '@bemoje/path/hasParentDirname'
 
 /**
  * Whether the file is a source file: located in a 'src' directory and without a semantic extname prefix.

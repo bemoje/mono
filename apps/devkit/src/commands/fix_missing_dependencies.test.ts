@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { beforeEach } from 'vitest'
 import cp from 'child_process'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'

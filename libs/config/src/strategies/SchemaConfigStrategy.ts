@@ -2,7 +2,7 @@ import type { ConfigValidationStrategy } from '../interfaces/ConfigValidationStr
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
 import { Value } from '@sinclair/typebox/value'
-import { assertValidSchema } from '@bemoje/tschema'
+import { assertValidSchema } from '@bemoje/tschema/assertValidSchema'
 
 /**
  * Strategy for validating configuration data against a TypeBox schema and applying default values.

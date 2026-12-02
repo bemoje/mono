@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node'
+import type { Logger } from '@bemoje/node/createLogger'
 import { getAllImports } from '@bemoje/monorepo/getAllImports'
 import { getTopImports } from '@bemoje/monorepo/getTopImports'
 

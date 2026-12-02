@@ -1,4 +1,4 @@
-import type { ValueOf } from '@bemoje/types'
+import type { ValueOf } from '@bemoje/types/ValueOf'
 
 /**
  * Converts an object to a Map.

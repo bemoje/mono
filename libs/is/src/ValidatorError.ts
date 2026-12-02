@@ -1,4 +1,4 @@
-import type { Validator } from '@bemoje/types'
+import type { Validator } from '@bemoje/types/Validator'
 
 /**
  * Custom error class for validation failures, providing detailed information about the input, expected outcome, and cause of failure.

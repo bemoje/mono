@@ -1,4 +1,4 @@
-import type { Any } from '@bemoje/types'
+import type { Any } from '@bemoje/types/Any'
 
 /**
  * Creates a function that merges objects based on a predicate function.

@@ -1,0 +1,46 @@
+import { afterAll } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import os from 'node:os'
+import path from 'node:path'
+import { subpathsOfIndexExports } from './subpathsOfIndexExports'
+
+const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'subpaths-of-index-exports-')))
+afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
+
+const write = (file: string, content: string) => {
+  fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
+  fs.writeFileSync(path.join(dir, file), content)
+}
+
+// A file written twice in the same moment may keep its mtime: a time of its own makes the change seen
+let time = Date.now() / 1000
+const touch = (file: string) => {
+  time += 10
+  fs.utimesSync(path.join(dir, file), time, time)
+}
+
+describe(subpathsOfIndexExports.name, () => {
+  it('keeps what it found until a file that it read changes or is gone', () => {
+    write('package.json', JSON.stringify({ exports: { '.': './index.ts', './a': './a.ts', './b': './b.ts' } }))
+    write('index.ts', `export * from './a'\n`)
+    write('a.ts', `export const a = 1\n`)
+    write('b.ts', `export const b = 1\n`)
+
+    const first = subpathsOfIndexExports(dir)
+    expect([...first]).toEqual([['a', 'a']])
+    expect(subpathsOfIndexExports(dir)).toBe(first)
+
+    write('index.ts', `export * from './a'\nexport * from './b'\n`)
+    touch('index.ts')
+    expect([...subpathsOfIndexExports(dir)]).toEqual([
+      ['a', 'a'],
+      ['b', 'b'],
+    ])
+
+    fs.rmSync(path.join(dir, 'a.ts'))
+    expect([...subpathsOfIndexExports(dir)]).toEqual([['b', 'b']])
+  })
+})

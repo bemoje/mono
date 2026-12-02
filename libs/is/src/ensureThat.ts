@@ -1,6 +1,6 @@
-import type { Validator } from '@bemoje/types'
+import type { Validator } from '@bemoje/types/Validator'
 import { ValidatorError } from './ValidatorError'
-import type { ValidatorResult } from '@bemoje/types'
+import type { ValidatorResult } from '@bemoje/types/Validator'
 import { isPromise } from 'es-toolkit/predicate'
 import { isString } from 'es-toolkit/predicate'
 

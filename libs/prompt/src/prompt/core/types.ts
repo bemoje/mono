@@ -1,6 +1,6 @@
 import type { IChoice } from '../additions/searchPrompt/core/IChoice'
-import type { LocalesMonths } from '@bemoje/types'
-import type { LocalesWeeks } from '@bemoje/types'
+import type { LocalesMonths } from '@bemoje/types/Locale'
+import type { LocalesWeeks } from '@bemoje/types/Locale'
 import type { PromptObject } from 'prompts'
 import type { PromptType } from 'prompts'
 import { Readable } from 'stream'
