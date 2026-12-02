@@ -8,7 +8,10 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Encryption, decryption, and string hashing utilities built on Node.js crypto.",
+  "devkit": {
+    "platform": "neutral"
+  },
+  "description": "Encryption, decryption, and string hashing utilities built on the Web Crypto API, for node and the browser.",
   "keywords": [
     "crypto",
     "encryption",
@@ -29,9 +32,9 @@
     "./TCryptoAlgorithm": "./src/TCryptoAlgorithm.ts",
     "./decrypt": "./src/decrypt.ts",
     "./encrypt": "./src/encrypt.ts",
-    "./strHashToBuffer": "./src/strHashToBuffer.ts",
     "./strHashToString": "./src/strHashToString.ts",
     "./strHashToStringDJB2": "./src/strHashToStringDJB2.ts",
-    "./strHashToUint32Array": "./src/strHashToUint32Array.ts"
+    "./strHashToUint32Array": "./src/strHashToUint32Array.ts",
+    "./strHashToUint8Array": "./src/strHashToUint8Array.ts"
   }
 }
