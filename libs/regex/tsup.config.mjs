@@ -10,7 +10,6 @@ export default defineConfig({
   treeshake: 'recommended',
   tsconfig: 'tsconfig.json',
   target: 'esnext',
-  noExternal: ['type-fest', '@types/*'],
   format: ['esm'],
   dts: 'src/index.ts',
   dtsResolve: true,
