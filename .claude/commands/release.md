@@ -1,11 +1,11 @@
 ---
-description: Commit, run ci and fix what it finds, apply the changesets, push, then build and publish to npm
+description: Commit, run the three gates and fix what they find, apply the changesets, push, then build and publish to npm
 argument-hint: '[what to do differently]'
 ---
 
 # Release
 
-Get the repo into a state that can be released, then release it: everything committed, `yarn precommit` and `yarn prepush` passing, every changeset applied, all of it pushed, and then every workspace with a new version built and published to npm.
+Get the repo into a state that can be released, then release it: everything committed, `yarn precommit`, `yarn prepush` and `yarn prepublish` passing, every changeset applied, all of it pushed, and then every workspace with a new version built and published to npm.
 
 A published version cannot be taken back. So the order below matters, and nothing is built or published before step 6 is done: what goes to npm is exactly what is pushed.
 
@@ -27,20 +27,26 @@ These are cheap and each of them would otherwise fail late, after all the work.
 
 Commit as `/commit` does. With a clean working tree and no workspace that needs a changeset there is nothing to commit, and that is fine.
 
-## 3. Run precommit and prepush until they pass
+## 3. Run the three gates until they pass
 
-Run `yarn precommit`, then `yarn prepush`. `yarn precommit` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the typecheck and the tests of what changed. `yarn prepush` installs with the lockfile as it is, and runs the checks (missing tsdoc, eslint, prettier, typecheck, knip), all tests with coverage, `yarn build-readme` and the check that every file is covered in full. Together they take minutes, so give them a long timeout.
+Run `yarn precommit`, then `yarn prepush`, then `yarn prepublish`.
 
-Each stops at the first step that fails. Find the cause, fix it, and run both again from the start, all of it, because the fixers and your own fix both change files. Repeat until both pass.
+- `yarn precommit` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the typecheck and the tests of what is changed and not committed.
+- `yarn prepush` runs `yarn install`, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests of what changed since `origin/dev`.
+- `yarn prepublish` is the full gate: it installs with the lockfile as it is, and runs the checks, the check for missing tsdoc, all tests with coverage, `yarn build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
+
+Together they take minutes, so give them a long timeout.
+
+Each stops at the first step that fails. Find the cause, fix it, and run all three again from the start, all of it, because the fixers and your own fix both change files. Repeat until all three pass.
 
 - Fix the cause, not the check. Do not get a check to pass by turning a rule off, skipping or deleting a test, lowering a threshold, or adding to an ignore list. An ignore entry is right only when the tool is wrong about the thing it reports.
 - Coverage that is missing gets a test. Tsdoc that is missing gets written.
 - When a fix would change what a published function does, or you cannot tell whether the test or the code is the wrong one, stop and ask.
 - When you cannot get it to pass, stop there and report. Nothing is versioned, pushed or published.
 
-## 4. Commit what ci changed
+## 4. Commit what the gates changed
 
-Commit as `/commit` does. A fix in a workspace's `src` needs a changeset like any other change, and those steps see to it. When ci changed nothing, there is nothing to commit.
+Commit as `/commit` does. A fix in a workspace's `src` needs a changeset like any other change, and those steps see to it. When the gates changed nothing, there is nothing to commit.
 
 ## 5. Apply the changesets
 
