@@ -15,7 +15,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   ```
 
 - `ws`, `wsp` and `wss` run a yarn command in one or in the selected workspaces. Every word after the command goes to yarn as it is.
-- The tools of the repo (tsc, knip, prettier, eslint, vitest) are not commands of devkit: the scripts of the root package.json run them (`yarn typecheck`, `yarn check-knip`, `yarn prettier-check`, `yarn eslint-check`, `yarn test`, `yarn test-coverage`).
+- The tools of the repo (tsc, knip, prettier, eslint, vitest) are not commands of devkit: the scripts of the root package.json run them (`yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn eslint-check`, `yarn test`, `yarn test-coverage`).
 
 ## Help
 

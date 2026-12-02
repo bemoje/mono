@@ -5,7 +5,7 @@ argument-hint: '[what to do differently]'
 
 # Release
 
-Get the repo into a state that can be released, then release it: everything committed, `yarn ci` passing, every changeset applied, all of it pushed, and then every workspace with a new version built and published to npm.
+Get the repo into a state that can be released, then release it: everything committed, `yarn precommit` and `yarn prepush` passing, every changeset applied, all of it pushed, and then every workspace with a new version built and published to npm.
 
 A published version cannot be taken back. So the order below matters, and nothing is built or published before step 6 is done: what goes to npm is exactly what is pushed.
 
@@ -27,11 +27,11 @@ These are cheap and each of them would otherwise fail late, after all the work.
 
 Commit as `/commit` does. With a clean working tree and no workspace that needs a changeset there is nothing to commit, and that is fine.
 
-## 3. Run ci until it passes
+## 3. Run precommit and prepush until they pass
 
-`yarn ci` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the checks (missing tsdoc, typecheck, knip, the tests with coverage, 100% coverage of every file) and `yarn build-readme`. It takes minutes, so give it a long timeout.
+Run `yarn precommit`, then `yarn prepush`. `yarn precommit` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn eslint-fix`, `yarn prettier-fix`, which rewrite files), the typecheck and the tests of what changed. `yarn prepush` installs with the lockfile as it is, and runs the checks (missing tsdoc, eslint, prettier, typecheck, knip), all tests with coverage, `yarn build-readme` and the check that every file is covered in full. Together they take minutes, so give them a long timeout.
 
-It stops at the first step that fails. Find the cause, fix it, and run `yarn ci` again from the start, all of it, because the fixers and your own fix both change files. Repeat until it passes.
+Each stops at the first step that fails. Find the cause, fix it, and run both again from the start, all of it, because the fixers and your own fix both change files. Repeat until both pass.
 
 - Fix the cause, not the check. Do not get a check to pass by turning a rule off, skipping or deleting a test, lowering a threshold, or adding to an ignore list. An ignore entry is right only when the tool is wrong about the thing it reports.
 - Coverage that is missing gets a test. Tsdoc that is missing gets written.

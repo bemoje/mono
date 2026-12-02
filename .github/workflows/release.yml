@@ -47,12 +47,13 @@ jobs:
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: yarn changeset status
 
-      # The fixers, which are part of yarn ci, may rewrite files. What they rewrote is committed, so that what is
+      # The fixers, which are part of yarn precommit, may rewrite files. What they rewrote is committed, so that what is
       # published is what is on the branch.
-      - name: Run ci, and commit and push what it fixed
+      - name: Run the fixers and the checks, and commit and push what was fixed
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: |
-          yarn ci
+          yarn precommit
+          yarn prepush
           git add .
           git commit -m "chore: auto-fixes" || true
           git push
