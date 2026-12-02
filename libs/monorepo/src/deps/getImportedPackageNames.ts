@@ -1,6 +1,6 @@
 import { getDependencyName } from './getDependencyName'
 import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * Lists the names of the packages that the given files import, sorted, using dependency-cruiser: every `import`,
@@ -20,12 +20,12 @@ export async function getImportedPackageNames(
   if (!filepaths.length) {
     return []
   }
-  const base = pathe.resolve(baseDir)
+  const base = upath.resolve(baseDir)
 
   const { cruise } = await loadDependencyCruiser()
 
   const { output } = await cruise(
-    filepaths.map((filepath) => pathe.relative(base, pathe.resolve(base, filepath))),
+    filepaths.map((filepath) => upath.relative(base, upath.resolve(base, filepath))),
     {
       baseDir: base,
       // A declaration file imports types only, and those count
@@ -49,7 +49,7 @@ export async function getImportedPackageNames(
   const names = new Set<string>()
   for (const { dependencies } of output.modules) {
     for (const { module: specifier, coreModule } of dependencies) {
-      const isPath = specifier.startsWith('.') || pathe.isAbsolute(specifier)
+      const isPath = specifier.startsWith('.') || upath.isAbsolute(specifier)
       if (!coreModule && !isPath) {
         names.add(getDependencyName(specifier))
       }

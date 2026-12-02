@@ -15,7 +15,6 @@ export async function winExplorerOpenDirectory(fspath: string) {
     throw new Error('Path does not exist')
   }
   const stats = await fs.stat(fspath)
-  // TODO: upath --> pathe dependency swap.
   fspath = stats.isFile() ? upath.dirname(fspath) : fspath
   await util.promisify(spawn)('explorer.exe', [fspath], { detached: true })
 }

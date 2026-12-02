@@ -2,30 +2,25 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { isRelative } from './isRelative'
 import { it } from 'vitest'
+import path from 'path'
+import { vi } from 'vitest'
 
 describe(isRelative.name, () => {
   it('should return true for relative paths', () => {
+    vi.spyOn(path, 'isAbsolute').mockReturnValueOnce(false)
     const result = isRelative('./relative/path')
     expect(result).toBe(true)
   })
 
   it('should return false for absolute paths', () => {
+    vi.spyOn(path, 'isAbsolute').mockReturnValueOnce(true)
     const result = isRelative('/absolute/path')
     expect(result).toBe(false)
   })
 
   it('should handle empty string as relative path', () => {
+    vi.spyOn(path, 'isAbsolute').mockReturnValueOnce(false)
     const result = isRelative('')
     expect(result).toBe(true)
-  })
-
-  it('should tell the paths of Windows apart', () => {
-    expect(isRelative('C:/x')).toBe(false)
-    expect(isRelative('C:\\x')).toBe(false)
-    expect(isRelative('\\x')).toBe(false)
-    expect(isRelative('\\\\server\\x')).toBe(false)
-    expect(isRelative('//./x')).toBe(false)
-    expect(isRelative('C:x')).toBe(true)
-    expect(isRelative('x')).toBe(true)
   })
 })

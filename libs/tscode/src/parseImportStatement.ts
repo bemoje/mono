@@ -1,7 +1,7 @@
 import { importStatementToFormattedOneLiner } from './importStatementToFormattedOneLiner'
 import { isBuiltin } from 'module'
-import pathe from 'pathe'
 import { rexec } from '@bemoje/regex/rexec'
+import upath from 'upath'
 
 /**
  * Parses an import statement into its constituent parts for detailed analysis.
@@ -87,8 +87,7 @@ export function parseImportStatement(
       const p = groups.path!
       return options?.isWorkspacePath?.(p)
         ? 'workspace'
-        : // As in node on Windows, a path that starts with a slash is absolute: pathe does not count a device path
-          /^[/\\]/.test(p) || pathe.isAbsolute(p)
+        : upath.isAbsolute(p)
           ? 'absolute'
           : p.startsWith('.')
             ? 'relative'

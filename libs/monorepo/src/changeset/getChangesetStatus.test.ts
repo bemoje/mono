@@ -5,7 +5,7 @@ import fs from 'fs-extra'
 import { getChangesetStatus } from './getChangesetStatus'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
+import upath from 'upath'
 
 // A repo with two published libs, b depending on a, a private lib, an app that carries lib a in its bundle, and a
 // workspace that is neither a lib nor an app
@@ -43,7 +43,7 @@ const FILES: Record<string, string | object> = {
 
 /** A throwaway git repo with FILES committed, and what is asked of it */
 function createRepo() {
-  const root = pathe.normalize(fs.realpathSync(fs.mkdtempSync(pathe.join(os.tmpdir(), 'changeset-status-'))))
+  const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'changeset-status-'))))
   const git = (...args: string[]) =>
     cp.execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], {
       cwd: root,
@@ -51,10 +51,10 @@ function createRepo() {
     })
   const write = (file: string, content: string | object) =>
     typeof content === 'string'
-      ? fs.outputFileSync(pathe.join(root, file), content)
-      : fs.outputJsonSync(pathe.join(root, file), content, { spaces: 2 })
+      ? fs.outputFileSync(upath.join(root, file), content)
+      : fs.outputJsonSync(upath.join(root, file), content, { spaces: 2 })
   const update = (file: string, change: (json: Record<string, unknown>) => void) => {
-    const json = fs.readJsonSync(pathe.join(root, file))
+    const json = fs.readJsonSync(upath.join(root, file))
     change(json)
     write(file, json)
   }
@@ -320,13 +320,13 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
   it('should name no shared change in a repo without a release, and take a repo without .changeset', () => {
     const repo = createRepo()
     try {
-      fs.removeSync(pathe.join(repo.root, '.changeset'))
+      fs.removeSync(upath.join(repo.root, '.changeset'))
       expect(repo.status().unchanged).toBe(3)
-      const fresh = pathe.normalize(fs.realpathSync(fs.mkdtempSync(pathe.join(os.tmpdir(), 'changeset-fresh-'))))
+      const fresh = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'changeset-fresh-'))))
       try {
-        fs.outputJsonSync(pathe.join(fresh, 'package.json'), { name: 'root', workspaces: ['libs/*'] })
-        fs.outputJsonSync(pathe.join(fresh, 'libs/x/package.json'), { name: 'x' })
-        fs.outputFileSync(pathe.join(fresh, 'libs/x/src/x.ts'), 'export const x = 1\n')
+        fs.outputJsonSync(upath.join(fresh, 'package.json'), { name: 'root', workspaces: ['libs/*'] })
+        fs.outputJsonSync(upath.join(fresh, 'libs/x/package.json'), { name: 'x' })
+        fs.outputFileSync(upath.join(fresh, 'libs/x/src/x.ts'), 'export const x = 1\n')
         cp.execFileSync('git', ['init', '-q'], { cwd: fresh })
         const status = getChangesetStatus(fresh, { sharedBuildFiles: [] })
         expect(status.shared).toBeUndefined()

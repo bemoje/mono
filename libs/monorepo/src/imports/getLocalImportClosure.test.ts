@@ -6,7 +6,7 @@ import fs from 'fs-extra'
 import { getLocalImportClosure } from './getLocalImportClosure'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
+import upath from 'upath'
 
 const FILES: Record<string, string | object> = {
   'package.json': { name: 'root', workspaces: ['libs/*', 'apps/*'] },
@@ -40,13 +40,13 @@ const FILES: Record<string, string | object> = {
 }
 
 describe(getLocalImportClosure.name, () => {
-  const root = pathe.normalize(fs.realpathSync(fs.mkdtempSync(pathe.join(os.tmpdir(), 'import-closure-'))))
+  const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'import-closure-'))))
   beforeAll(() => {
     for (const [file, content] of Object.entries(FILES)) {
       if (typeof content === 'string') {
-        fs.outputFileSync(pathe.join(root, file), content)
+        fs.outputFileSync(upath.join(root, file), content)
       } else {
-        fs.outputJsonSync(pathe.join(root, file), content)
+        fs.outputJsonSync(upath.join(root, file), content)
       }
     }
   })
@@ -65,7 +65,7 @@ describe(getLocalImportClosure.name, () => {
   })
 
   it('should take an absolute path and a file that is not there', () => {
-    expect(getLocalImportClosure([pathe.join(root, 'libs/lib/src/fn.ts'), 'not/there.ts'], root)).toEqual([
+    expect(getLocalImportClosure([upath.join(root, 'libs/lib/src/fn.ts'), 'not/there.ts'], root)).toEqual([
       'libs/lib/src/fn.ts',
     ])
   })

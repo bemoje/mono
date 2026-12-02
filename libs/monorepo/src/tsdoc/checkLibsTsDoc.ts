@@ -3,7 +3,7 @@ import { getLibsExports } from '../workspace/getLibsExports'
 import { getNamedExportTsDocSummary } from './getNamedExportTsDocSummary'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaceSourceFiles } from '../workspace/getWorkspaceSourceFiles'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /** An export of a lib, as `checkLibsTsDoc` sees it. */
 export interface LibExportTsDoc {
@@ -50,14 +50,14 @@ export function checkLibsTsDoc(root: string = getRepoRootDirpath()): LibsTsDocCh
   const exports = [...getLibsExports(root)].flatMap(([lib, libExports]) =>
     libExports.map(({ name, filepath: declaredIn, workspace }) => {
       // Its own file: the one that declares it, or one of the lib that re-exports it (`export { x } from 'pkg'`)
-      const ownFiles = getWorkspaceSourceFiles(workspace).filter((file) => pathe.basename(file) === `${name}.ts`)
+      const ownFiles = getWorkspaceSourceFiles(workspace).filter((file) => upath.basename(file) === `${name}.ts`)
       const ownFile = ownFiles.find((file) => file === declaredIn) ?? ownFiles[0]
       const filepath = ownFile ?? declaredIn
       return {
         lib,
         libPath: workspace.relativePath,
         name,
-        filepath: pathe.relative(root, filepath),
+        filepath: upath.relative(root, filepath),
         hasOwnFile: !!ownFile,
         summary: getNamedExportTsDocSummary(name, read(filepath)) || undefined,
         ignored: read(filepath).includes('// @ignore missing-tsdoc-files'),

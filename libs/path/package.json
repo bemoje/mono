@@ -8,11 +8,11 @@
   "publishConfig": {
     "access": "public"
   },
-  "description": "Cross-platform path utilities with validation, manipulation, and inspection helpers.",
+  "description": "Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.",
   "keywords": [
     "path",
     "cross-platform",
-    "pathe",
+    "upath",
     "validation",
     "manipulation",
     "inspection",
@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@bemoje/fn": "workspace:^",
-    "pathe": "^2.0.3"
+    "upath": "^3.0.8"
   },
   "exports": {
     ".": "./src/index.ts",

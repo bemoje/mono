@@ -62,8 +62,7 @@ Before introducing a new dependency, check if if one of the library packages alr
 - **es-toolkit**: <!-- ES_TOOLKIT_INFO -->
 - **iter-tools**: <!-- ITER_TOOLS_INFO -->
 - **type-fest**: <!-- TYPE_FEST_INFO -->
-- **pathe**: <!-- PATHE_INFO --> It is the path library of this repo: it imports nothing of node, so it also runs in a browser.
-- **upath**: <!-- UPATH_INFO --> It is being replaced by pathe: the calls that are left are marked `TODO: upath --> pathe dependency swap.`
+- **upath**: <!-- UPATH_INFO -->
 - **fs-extra**: <!-- FS_EXTRA_INFO -->
 - **ansi-colors**: <!-- ANSI_COLORS_INFO -->
 

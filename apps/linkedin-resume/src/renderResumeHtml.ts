@@ -5,7 +5,7 @@ import type { ResumeWork } from './types/Resume'
 import css from './renderResumeHtml.css'
 import fs from 'fs-extra'
 import { loadResumeJson } from './LoadResumeJson'
-import pathe from 'pathe'
+import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
 
 export async function renderResumeHtml(logger: Logger): Promise<void> {
@@ -42,11 +42,11 @@ export async function renderResumeHtml(logger: Logger): Promise<void> {
     .filter(Boolean)
     .join('\n')
 
-  const outPath = pathe.join(DIST_PATH, 'resume.html')
+  const outPath = upath.join(DIST_PATH, 'resume.html')
   await fs.outputFile(outPath, html)
   logger.log(outPath)
 
-  const cssPath = pathe.join(DIST_PATH, 'resume.css')
+  const cssPath = upath.join(DIST_PATH, 'resume.css')
   await fs.outputFile(cssPath, css)
   logger.log(cssPath)
 }

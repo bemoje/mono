@@ -29,7 +29,6 @@
     "command-exists": "^1.2.9",
     "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
-    "pathe": "^2.0.3",
     "upath": "^3.0.8"
   },
   "exports": {

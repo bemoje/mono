@@ -6,7 +6,7 @@ import { getConfigFile } from '../core/config/config'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
-import pathe from 'pathe'
+import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
   yes?: boolean
@@ -30,15 +30,15 @@ export async function createLibsWorkspaceAction(
 
   // lib dirpaths
   const repoRootPath = getRepoRootDirpath()
-  const rootPath = pathe.join(repoRootPath, 'libs', workspaceName)
-  const srcPath = pathe.join(rootPath, 'src')
+  const rootPath = upath.join(repoRootPath, 'libs', workspaceName)
+  const srcPath = upath.join(rootPath, 'src')
 
   // lib filepaths
-  const tsupConfigMjsPath = pathe.join(rootPath, 'tsup.config.mjs')
-  const packageJsonPath = pathe.join(rootPath, 'package.json')
-  const readmeMdPath = pathe.join(rootPath, 'README.md')
-  const tsconfigJsonPath = pathe.join(rootPath, 'tsconfig.json')
-  const indexTsPath = pathe.join(srcPath, 'index.ts')
+  const tsupConfigMjsPath = upath.join(rootPath, 'tsup.config.mjs')
+  const packageJsonPath = upath.join(rootPath, 'package.json')
+  const readmeMdPath = upath.join(rootPath, 'README.md')
+  const tsconfigJsonPath = upath.join(rootPath, 'tsconfig.json')
+  const indexTsPath = upath.join(srcPath, 'index.ts')
 
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`

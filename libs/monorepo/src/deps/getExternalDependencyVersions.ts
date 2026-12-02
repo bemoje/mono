@@ -1,6 +1,6 @@
 import type { GraphModule } from './DependencyGraph'
 import fs from 'fs-extra'
-import pathe from 'pathe'
+import upath from 'upath'
 
 const NODE_MODULES = 'node_modules/'
 
@@ -21,7 +21,7 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
       continue
     }
     const { name, resolved } = dependency
-    const packageDir = pathe.join(root, resolved.slice(0, resolved.lastIndexOf(NODE_MODULES)), NODE_MODULES, name)
+    const packageDir = upath.join(root, resolved.slice(0, resolved.lastIndexOf(NODE_MODULES)), NODE_MODULES, name)
     const pkg = readPackageJson(packageDir)
     versions[name] = toCaretRange(pkg?.version)
 
@@ -29,7 +29,7 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
     const typesPkg =
       name.startsWith('@types/') || hasOwnTypes(packageDir, pkg)
         ? undefined
-        : readPackageJson(pathe.join(root, NODE_MODULES, typesName))
+        : readPackageJson(upath.join(root, NODE_MODULES, typesName))
     if (typesPkg) {
       versions[typesName] = toCaretRange(typesPkg.version)
     }
@@ -46,7 +46,7 @@ interface InstalledPackageJson {
 }
 
 function readPackageJson(dirpath: string): InstalledPackageJson | undefined {
-  return fs.readJsonSync(pathe.join(dirpath, 'package.json'), { throws: false }) ?? undefined
+  return fs.readJsonSync(upath.join(dirpath, 'package.json'), { throws: false }) ?? undefined
 }
 
 function hasOwnTypes(packageDir: string, pkg: InstalledPackageJson | undefined): boolean {
@@ -54,7 +54,7 @@ function hasOwnTypes(packageDir: string, pkg: InstalledPackageJson | undefined):
     !!pkg?.types ||
     !!pkg?.typings ||
     JSON.stringify(pkg?.exports ?? '').includes('"types"') ||
-    fs.existsSync(pathe.join(packageDir, 'index.d.ts'))
+    fs.existsSync(upath.join(packageDir, 'index.d.ts'))
   )
 }
 

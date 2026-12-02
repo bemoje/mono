@@ -5,7 +5,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getFileImports } from './getFileImports'
 import { it } from 'vitest'
-import pathe from 'pathe'
+import upath from 'upath'
 
 describe(getFileImports.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -16,7 +16,7 @@ describe(getFileImports.name, () => {
   afterAll(() => fixture.cleanup())
 
   it('should parse every import statement of the file', () => {
-    const filepath = pathe.join(fixture.root, 'libs/a/src/one.ts')
+    const filepath = upath.join(fixture.root, 'libs/a/src/one.ts')
     const imports = getFileImports(filepath)
     expect(imports.map((imp) => imp.filepath)).toEqual([filepath, filepath, filepath])
     expect(imports.map((imp) => imp.statement.modulePath.path)).toEqual(['node:fs', 'ext-one', './two'])
@@ -25,12 +25,12 @@ describe(getFileImports.name, () => {
   })
 
   it('should tell type imports apart', () => {
-    const [first, second] = getFileImports(pathe.join(fixture.root, 'libs/a/src/two.ts'))
+    const [first, second] = getFileImports(upath.join(fixture.root, 'libs/a/src/two.ts'))
     expect(first.statement.keywords.hasTypeKeyword).toBe(true)
     expect(second.statement.keywords.hasTypeKeyword).toBe(false)
   })
 
   it('should return an empty array for a file without imports', () => {
-    expect(getFileImports(pathe.join(fixture.root, 'libs/a/src/index.ts'))).toEqual([])
+    expect(getFileImports(upath.join(fixture.root, 'libs/a/src/index.ts'))).toEqual([])
   })
 })

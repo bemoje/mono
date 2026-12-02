@@ -2,12 +2,12 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { it } from 'vitest'
-import pathe from 'pathe'
 import { resolveModuleImportPath } from './resolveModuleImportPath'
+import upath from 'upath'
 
 describe(resolveModuleImportPath.name, () => {
   // This file itself: the imports below are resolved as if they were written in it.
-  const filepath = pathe.join(getRepoRootDirpath(), 'libs/monorepo/src/util/resolveModuleImportPath.test.ts')
+  const filepath = upath.join(getRepoRootDirpath(), 'libs/monorepo/src/util/resolveModuleImportPath.test.ts')
 
   it('should resolve a relative import to a path relative to the repo root', () => {
     expect(resolveModuleImportPath(filepath, './isTestFile')?.resolvedFileName).toBe(

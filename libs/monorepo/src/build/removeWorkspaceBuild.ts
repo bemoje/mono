@@ -1,7 +1,7 @@
 import type { Workspace } from '../workspace/Workspace'
 import fs from 'node:fs'
 import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * Removes the finished build of a workspace from .dist (`getWorkspaceDistDirpath`), if there is one. A build does this
@@ -22,7 +22,7 @@ export async function removeWorkspaceBuild(
     await fs.promises.rm(dirpath, { recursive: true, force: true, maxRetries: attempts - 1, retryDelay: waitMs })
   } catch (error) {
     throw new Error(
-      `Could not remove the build in ${pathe.relative(rootDirpath, dirpath)}: ${(error as Error).message}. Another program may have a file in it open: close it, and build again.`,
+      `Could not remove the build in ${upath.relative(rootDirpath, dirpath)}: ${(error as Error).message}. Another program may have a file in it open: close it, and build again.`,
       { cause: error }
     )
   }

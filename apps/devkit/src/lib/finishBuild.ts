@@ -4,7 +4,7 @@ import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from './workspaceLog'
 import colors from 'ansi-colors'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * The last step of a build that passed every check, of a lib and of an app alike: moves it from the dist folder of the
@@ -28,6 +28,6 @@ export async function finishBuild(
     return { status: 'failed' }
   }
   buildRecord.save(commitBeforeBuild)
-  log.log(colors.green(`✓ Moved to ${pathe.relative(rootDirpath, finishedDir)}`))
+  log.log(colors.green(`✓ Moved to ${upath.relative(rootDirpath, finishedDir)}`))
   return { status: 'built' }
 }

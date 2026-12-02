@@ -2,7 +2,7 @@ import type { Logger } from '@bemoje/node/createLogger'
 import { createCommandTemplates } from '../core/templates/lib/commands'
 import { execSync } from 'child_process'
 import { getConfigFile } from '../core/config/config'
-import pathe from 'pathe'
+import upath from 'upath'
 
 export function configAction(
   opts: {
@@ -29,6 +29,6 @@ export function configFilepathHook({ logger }: { logger: Logger }) {
 }
 
 export function configDirpathHook({ logger }: { logger: Logger }) {
-  logger.log('config dir:', pathe.dirname(getConfigFile().filepath))
+  logger.log('config dir:', upath.dirname(getConfigFile().filepath))
   process.exitCode = 0
 }

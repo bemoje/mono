@@ -7,7 +7,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import pathe from 'pathe'
+import upath from 'upath'
 
 // libs/b of the fixture, with an export in a file of its own that is documented, two that share a file, and two that
 // share a file with the ignore comment
@@ -37,9 +37,9 @@ describe(checkLibsTsDoc.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
     for (const [file, code] of Object.entries(FILES)) {
-      fs.outputFileSync(pathe.join(fixture.root, 'libs/b', file), code)
+      fs.outputFileSync(upath.join(fixture.root, 'libs/b', file), code)
     }
-    fs.removeSync(pathe.join(fixture.root, 'libs/b/src/bee.ts'))
+    fs.removeSync(upath.join(fixture.root, 'libs/b/src/bee.ts'))
     result = checkLibsTsDoc(fixture.root)
   }, 60_000)
   afterAll(() => fixture.cleanup())

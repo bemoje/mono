@@ -2,13 +2,11 @@ import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import cp from 'node:child_process'
 import crossSpawn from 'cross-spawn'
-import { delimiter } from 'pathe'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
 import { runYarn } from './runYarn'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -38,7 +36,7 @@ describe(runYarn.name, () => {
       expect(runYarn(['workspace', 'a b', 'run', 'build'], { cwd: '/repo' })).toBe(3)
       expect(cp.spawnSync).toHaveBeenCalledWith(
         process.execPath,
-        [pathe.join('/corepack', 'dist', 'yarn.js'), 'workspace', 'a b', 'run', 'build'],
+        [upath.join('/corepack', 'dist', 'yarn.js'), 'workspace', 'a b', 'run', 'build'],
         { cwd: '/repo', stdio: 'inherit' }
       )
     })
@@ -59,23 +57,22 @@ describe(runYarn.name, () => {
     it('should run the yarn on the PATH, and give it each argument as it is, also on Windows', () => {
       // A yarn of its own on the PATH, which writes the arguments it gets to a file. On Windows it is a .cmd file,
       // which only a shell can start: the arguments go through that shell.
-      const dir = fs.mkdtempSync(pathe.join(os.tmpdir(), 'run-yarn-'))
-      const out = pathe.join(dir, 'args.json')
-      const script = pathe.join(dir, 'yarn.cjs')
+      const dir = fs.mkdtempSync(upath.join(os.tmpdir(), 'run-yarn-'))
+      const out = upath.join(dir, 'args.json')
+      const script = upath.join(dir, 'yarn.cjs')
       fs.writeFileSync(
         script,
         `require('fs').writeFileSync(${JSON.stringify(out)}, JSON.stringify(process.argv.slice(2)))`
       )
       if (process.platform === 'win32') {
-        fs.writeFileSync(pathe.join(dir, 'yarn.cmd'), `@"${process.execPath}" "${script}" %*\r\n`)
+        fs.writeFileSync(upath.join(dir, 'yarn.cmd'), `@"${process.execPath}" "${script}" %*\r\n`)
       } else {
-        fs.writeFileSync(pathe.join(dir, 'yarn'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, {
+        fs.writeFileSync(upath.join(dir, 'yarn'), `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, {
           mode: 0o755,
         })
       }
       const path = process.env.PATH
-      // TODO: upath --> pathe dependency swap.
-      process.env.PATH = `${upath.toUnix(dir)}${delimiter}${path}`
+      process.env.PATH = `${upath.toUnix(dir)}${upath.delimiter}${path}`
       const args = ['run', 'with space', 'with "quotes"', 'a&b|c', 'C:\\dir\\', '@scope/{a,b}', '50%']
       try {
         expect(runYarn(args, { stdio: 'pipe' })).toBe(0)

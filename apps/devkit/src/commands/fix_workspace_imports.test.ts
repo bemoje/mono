@@ -7,7 +7,7 @@ import { getWorkspaceSelfImports } from '@bemoje/monorepo/getWorkspaceSelfImport
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn() }))
@@ -15,8 +15,8 @@ vi.mock('@bemoje/monorepo/getWorkspaceSelfImports', () => ({ getWorkspaceSelfImp
 
 describe(fixWorkspaceImportsAction.name, () => {
   it('should replace the name as it is, not as a pattern, and say how many imports it fixed', async () => {
-    const dir = fs.mkdtempSync(pathe.join(os.tmpdir(), 'fix-workspace-imports-'))
-    const filepath = pathe.join(dir, 'file.ts')
+    const dir = fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-workspace-imports-'))
+    const filepath = upath.join(dir, 'file.ts')
     fs.writeFileSync(filepath, "import { a } from 'lodash.merge'\nimport { b } from 'lodashXmerge'\n")
     vi.mocked(getWorkspaces).mockReturnValue([{ path: '/repo/libs/x' }] as never)
     vi.mocked(getWorkspaceSelfImports).mockReturnValue([

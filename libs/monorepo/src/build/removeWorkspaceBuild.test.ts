@@ -5,17 +5,17 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
 import { removeWorkspaceBuild } from './removeWorkspaceBuild'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 describe(removeWorkspaceBuild.name, () => {
   let root: string
   const workspace = { relativePath: 'libs/a' }
-  const finished = () => pathe.join(root, '.dist/libs/a')
+  const finished = () => upath.join(root, '.dist/libs/a')
 
   beforeEach(() => {
-    root = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'remove-build-')))
+    root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'remove-build-')))
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -23,12 +23,12 @@ describe(removeWorkspaceBuild.name, () => {
   })
 
   it('should remove the finished build of the workspace from .dist, and no other', async () => {
-    fs.mkdirSync(pathe.join(finished(), 'lib'), { recursive: true })
-    fs.writeFileSync(pathe.join(finished(), 'lib/index.js'), '')
-    fs.mkdirSync(pathe.join(root, '.dist/libs/b'), { recursive: true })
+    fs.mkdirSync(upath.join(finished(), 'lib'), { recursive: true })
+    fs.writeFileSync(upath.join(finished(), 'lib/index.js'), '')
+    fs.mkdirSync(upath.join(root, '.dist/libs/b'), { recursive: true })
     await removeWorkspaceBuild(root, workspace)
     expect(fs.existsSync(finished())).toBe(false)
-    expect(fs.existsSync(pathe.join(root, '.dist/libs/b'))).toBe(true)
+    expect(fs.existsSync(upath.join(root, '.dist/libs/b'))).toBe(true)
   })
 
   it('should do nothing when there is no finished build', async () => {

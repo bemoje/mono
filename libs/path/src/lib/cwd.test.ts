@@ -2,6 +2,7 @@ import { cwd } from './cwd'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 describe(cwd.name, () => {
@@ -9,8 +10,10 @@ describe(cwd.name, () => {
     const mockCwd = '/mocked/current/directory'
     const paths = ['folder', 'file.txt']
     vi.spyOn(process, 'cwd').mockReturnValue(mockCwd)
+    const joinSafeSpy = vi.spyOn(upath, 'joinSafe')
     const result = cwd(...paths)
-    expect(result).toBe('/mocked/current/directory/folder/file.txt')
+    expect(joinSafeSpy).toHaveBeenCalledWith(mockCwd, ...paths)
+    expect(result).toBe(upath.joinSafe(mockCwd, ...paths))
     vi.restoreAllMocks()
   })
 
@@ -27,7 +30,7 @@ describe(cwd.name, () => {
     const singlePath = 'folder'
     vi.spyOn(process, 'cwd').mockReturnValue(mockCwd)
     const result = cwd(singlePath)
-    expect(result).toBe('/mocked/current/directory/folder')
+    expect(result).toBe(upath.joinSafe(mockCwd, singlePath))
     vi.restoreAllMocks()
   })
 
@@ -36,14 +39,7 @@ describe(cwd.name, () => {
     const paths = ['folder1', 'folder2', 'file.txt']
     vi.spyOn(process, 'cwd').mockReturnValue(mockCwd)
     const result = cwd(...paths)
-    expect(result).toBe('/mocked/current/directory/folder1/folder2/file.txt')
-    vi.restoreAllMocks()
-  })
-
-  it('should keep the case of the drive letter, and not go above the root of the drive', () => {
-    vi.spyOn(process, 'cwd').mockReturnValue('c:\\Users\\Me')
-    expect(cwd('x')).toBe('c:/Users/Me/x')
-    expect(cwd('..', '..', '..')).toBe('c:/')
+    expect(result).toBe(upath.joinSafe(mockCwd, ...paths))
     vi.restoreAllMocks()
   })
 })

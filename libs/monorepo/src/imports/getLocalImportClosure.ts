@@ -2,7 +2,7 @@ import type { Workspace } from '../workspace/Workspace'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
-import pathe from 'pathe'
+import upath from 'upath'
 
 // What a file imports, re-exports or loads: `import ... from`, `import '...'`, `export ... from` and `import('...')`.
 // The first group is 'type' for a statement that brings in types only, the second the names in braces.
@@ -35,7 +35,7 @@ export function getLocalImportClosure(
     seen.add(filepath)
     for (const specifier of runtimeSpecifiersOf(fs.readFileSync(filepath, 'utf8'))) {
       const resolved = specifier.startsWith('.')
-        ? resolveFile(pathe.resolve(pathe.dirname(filepath), specifier))
+        ? resolveFile(upath.resolve(upath.dirname(filepath), specifier))
         : resolveWorkspaceExport(specifier, workspaces)
       if (resolved) {
         visit(resolved)
@@ -43,9 +43,9 @@ export function getLocalImportClosure(
     }
   }
   for (const entry of entries) {
-    visit(pathe.resolve(root, entry))
+    visit(upath.resolve(root, entry))
   }
-  return [...seen].map((filepath) => pathe.relative(root, filepath)).sort()
+  return [...seen].map((filepath) => upath.relative(root, filepath)).sort()
 }
 
 function runtimeSpecifiersOf(code: string): string[] {
@@ -68,7 +68,7 @@ function runtimeSpecifiersOf(code: string): string[] {
 }
 
 function resolveFile(base: string): string | undefined {
-  return [base, `${base}.ts`, `${base}.tsx`, pathe.join(base, 'index.ts')].find(
+  return [base, `${base}.ts`, `${base}.tsx`, upath.join(base, 'index.ts')].find(
     (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()
   )
 }
@@ -80,5 +80,5 @@ function resolveWorkspaceExport(specifier: string, workspaces: Workspace[]): str
   }
   const subpath = specifier === workspace.name ? '.' : `.${specifier.slice(workspace.name.length)}`
   const target = (workspace.packageJson.exports as Record<string, unknown> | undefined)?.[subpath]
-  return typeof target === 'string' ? resolveFile(pathe.resolve(workspace.path, target)) : undefined
+  return typeof target === 'string' ? resolveFile(upath.resolve(workspace.path, target)) : undefined
 }

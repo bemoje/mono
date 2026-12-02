@@ -6,7 +6,7 @@ import { getInstalledPackageDescription } from './getInstalledPackageDescription
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 describe(getInstalledPackageDescription.name, () => {
@@ -23,12 +23,12 @@ describe(getInstalledPackageDescription.name, () => {
   })
 
   it('should give the first line of the description, and nothing for a package without one', () => {
-    const root = fs.mkdtempSync(pathe.join(os.tmpdir(), 'installed-description-'))
+    const root = fs.mkdtempSync(upath.join(os.tmpdir(), 'installed-description-'))
     try {
-      fs.outputJsonSync(pathe.join(root, 'node_modules/two-lines/package.json'), {
+      fs.outputJsonSync(upath.join(root, 'node_modules/two-lines/package.json'), {
         description: ' First.\nSecond.',
       })
-      fs.outputJsonSync(pathe.join(root, 'node_modules/@scope/none/package.json'), {})
+      fs.outputJsonSync(upath.join(root, 'node_modules/@scope/none/package.json'), {})
       expect(getInstalledPackageDescription('two-lines', root)).toBe('First.')
       expect(getInstalledPackageDescription('@scope/none', root)).toBe('')
       expect(() => getInstalledPackageDescription('missing', root)).toThrow('missing is not installed in')

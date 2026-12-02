@@ -1,6 +1,6 @@
 import { getLibWorkspaces } from './getLibWorkspaces'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * The directory name of every workspace in the 'libs' folder of the repo, e.g. 'string' for libs/string.
@@ -9,5 +9,5 @@ import pathe from 'pathe'
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export function getLibDirnames(root: string = getRepoRootDirpath()): string[] {
-  return getLibWorkspaces(root).map((workspace) => pathe.basename(workspace.path))
+  return getLibWorkspaces(root).map((workspace) => upath.basename(workspace.path))
 }

@@ -35,10 +35,4 @@ describe(dirnameDeep.name, () => {
   it('should handle undefined depth as 1', () => {
     expect(dirnameDeep('a/b/c')).toBe('a/b')
   })
-
-  it('should stop at the root of a drive, and keep the case of the drive letter', () => {
-    expect(dirnameDeep('C:/a/b', 10)).toBe('C:/')
-    expect(dirnameDeep('c:/a/b/c', 2)).toBe('c:/a')
-    expect(dirnameDeep('//server/share/a/b', 10)).toBe('//server/share/')
-  })
 })

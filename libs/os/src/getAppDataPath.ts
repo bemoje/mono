@@ -1,6 +1,6 @@
 import { getOS } from './getOS'
 import os from 'os'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * Get the app data path, depending on the current OS (win, osx, linux).
@@ -11,17 +11,17 @@ export function getAppDataPath(...paths: string[]) {
     const OS = getOS()
     switch (OS) {
       case 'windows': {
-        result = pathe.join(os.homedir(), 'AppData', 'Roaming')
+        result = upath.join(os.homedir(), 'AppData', 'Roaming')
 
         break
       }
       case 'osx': {
-        result = pathe.join(os.homedir(), 'Library', 'Application Support')
+        result = upath.join(os.homedir(), 'Library', 'Application Support')
 
         break
       }
       case 'linux': {
-        result = pathe.join(os.homedir(), '.config')
+        result = upath.join(os.homedir(), '.config')
 
         break
       }
@@ -36,5 +36,5 @@ export function getAppDataPath(...paths: string[]) {
   if (paths[0] === os.homedir()) {
     paths[0] = `.${paths[0]}`
   }
-  return pathe.join(result, ...paths)
+  return upath.join(result, ...paths)
 }

@@ -5,7 +5,7 @@ import { files } from './files'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
-import pathe from 'pathe'
+import upath from 'upath'
 
 describe('file templates', () => {
   it('should render the package.json of a new lib: private, ready to be published under its name, and without scripts', () => {
@@ -24,7 +24,7 @@ describe('file templates', () => {
 
   it('should render a tsup config that spreads the base of the repo, which builds ESM only, from the config file of the repo', () => {
     const root = getRepoRootDirpath()
-    const configured = fs.readJsonSync(pathe.join(root, 'devkit.config.json')).templates.files.tsup
+    const configured = fs.readJsonSync(upath.join(root, 'devkit.config.json')).templates.files.tsup
     expect(createFileTemplates({ tsup: configured }).tsup.renderString()).toBe(
       [
         `import base from '../../tsup.config.base.mjs'`,
@@ -35,7 +35,7 @@ describe('file templates', () => {
         '',
       ].join('\n')
     )
-    const base = fs.readFileSync(pathe.join(root, 'tsup.config.base.mjs'), 'utf8')
+    const base = fs.readFileSync(upath.join(root, 'tsup.config.base.mjs'), 'utf8')
     expect(base).toContain(`  format: ['esm'],\n`)
     expect(base).not.toContain('cjs')
   })

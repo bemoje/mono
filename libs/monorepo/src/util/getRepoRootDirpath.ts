@@ -1,6 +1,5 @@
 import fs from 'fs-extra'
 import { memoize } from 'es-toolkit'
-import pathe from 'pathe'
 import upath from 'upath'
 import { workspacePatternsOf } from '../internal/workspacePatternsOf'
 
@@ -17,13 +16,11 @@ import { workspacePatternsOf } from '../internal/workspacePatternsOf'
 export const getRepoRootDirpath = memoize(
   (fspath: string = process.cwd()) =>
     (function recurse(dirpath: string): string {
-      // TODO: upath --> pathe dependency swap.
       dirpath = upath.normalizeSafe(dirpath)
-      const pkgpath = pathe.join(dirpath, 'package.json')
+      const pkgpath = upath.joinSafe(dirpath, 'package.json')
       if (fs.existsSync(pkgpath) && workspacePatternsOf(fs.readJsonSync(pkgpath, { throws: false })).length) {
         return dirpath
       }
-      // TODO: upath --> pathe dependency swap.
       const parent = upath.dirname(dirpath)
       if (parent === dirpath) {
         throw new Error(`No package.json with "workspaces" in ${fspath} or in a directory above it.`)

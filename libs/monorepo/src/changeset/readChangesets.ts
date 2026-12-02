@@ -1,6 +1,6 @@
 import cp from 'node:child_process'
 import fs from 'fs-extra'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /** A changeset that names a package. */
 export interface ChangesetNaming {
@@ -18,7 +18,7 @@ export interface ChangesetNaming {
  * @param root - The repo root.
  */
 export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
-  const dir = pathe.join(root, '.changeset')
+  const dir = upath.join(root, '.changeset')
   const changesets = new Map<string, ChangesetNaming[]>()
   const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(
     (file) => file.endsWith('.md') && file !== 'README.md'
@@ -49,7 +49,7 @@ export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
   }
 
   for (const file of files) {
-    const header = fs.readFileSync(pathe.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
+    const header = fs.readFileSync(upath.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
     const added = addedBy.get(`.changeset/${file}`) ?? ''
     for (const [, name, bump] of header.matchAll(/^['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/gm)) {
       changesets.set(name, [

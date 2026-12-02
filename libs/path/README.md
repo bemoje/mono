@@ -1,6 +1,6 @@
 # @bemoje/path
 
-Cross-platform path utilities with validation, manipulation, and inspection helpers.
+Cross-platform path utilities extending upath with validation, manipulation, and inspection helpers.
 
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)](https://www.typescriptlang.org/) [![Module](https://img.shields.io/badge/Module-ESM-yellow)](https://nodejs.org/api/esm.html)
 

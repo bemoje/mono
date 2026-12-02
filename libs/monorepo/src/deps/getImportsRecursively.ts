@@ -5,8 +5,8 @@ import fs from 'fs-extra'
 import { getExternalDependencyVersions } from './getExternalDependencyVersions'
 import { getReachableModules } from './getReachableModules'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
-import pathe from 'pathe'
 import { summarizeDependencies } from './summarizeDependencies'
+import upath from 'upath'
 
 /**
  * What a set of files depends on.
@@ -44,9 +44,9 @@ export async function getImportsRecursively(
   entryPoints: string[],
   options: { root?: string; graph?: DependencyGraph } = {}
 ): Promise<ImportsRecursivelyResult> {
-  const root = pathe.resolve(options.graph?.root ?? options.root ?? getRepoRootDirpath())
-  const entries = entryPoints.map((entry) => pathe.relative(root, pathe.resolve(root, entry)))
-  const missing = entries.find((entry) => !fs.existsSync(pathe.join(root, entry)))
+  const root = upath.resolve(options.graph?.root ?? options.root ?? getRepoRootDirpath())
+  const entries = entryPoints.map((entry) => upath.relative(root, upath.resolve(root, entry)))
+  const missing = entries.find((entry) => !fs.existsSync(upath.join(root, entry)))
   if (missing) {
     throw new Error(`Entry point not found: ${missing}`)
   }

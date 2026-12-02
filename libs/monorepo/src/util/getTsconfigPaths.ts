@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * Reads the 'compilerOptions.paths' of the tsconfig.paths.json file in the repo root.
@@ -9,6 +9,6 @@ import pathe from 'pathe'
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export function getTsconfigPaths(root: string = getRepoRootDirpath()): Record<string, string[]> {
-  const filepath = pathe.join(root, 'tsconfig.paths.json')
+  const filepath = upath.join(root, 'tsconfig.paths.json')
   return fs.existsSync(filepath) ? (fs.readJsonSync(filepath).compilerOptions?.paths ?? {}) : {}
 }

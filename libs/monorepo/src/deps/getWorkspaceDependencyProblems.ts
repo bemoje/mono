@@ -6,8 +6,8 @@ import fs from 'fs-extra'
 import { getTsconfigPaths } from '../util/getTsconfigPaths'
 import { getWorkspaceModules } from './getWorkspaceModules'
 import { isTestFile } from '../util/isTestFile'
-import pathe from 'pathe'
 import { summarizeDependencies } from './summarizeDependencies'
+import upath from 'upath'
 
 /**
  * The dependency problems of a workspace. A property is left out if there is nothing to report for it.
@@ -40,7 +40,7 @@ export function getWorkspaceDependencyProblems(
   workspace: Workspace,
   graph: DependencyGraph
 ): WorkspaceDependencyProblems | undefined {
-  const rootPkg = fs.readJsonSync(pathe.join(graph.root, 'package.json')) as PackageJson
+  const rootPkg = fs.readJsonSync(upath.join(graph.root, 'package.json')) as PackageJson
   const tsconfigPaths = getTsconfigPaths(graph.root)
   const rootDependencies = rootPkg.dependencies ?? {}
   const rootDevDependencies = rootPkg.devDependencies ?? {}

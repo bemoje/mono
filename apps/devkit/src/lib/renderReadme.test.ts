@@ -6,8 +6,8 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import { outputFileIfChanged } from './outputFileIfChanged'
-import pathe from 'pathe'
 import { renderReadme } from './renderReadme'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('./outputFileIfChanged', () => ({ outputFileIfChanged: vi.fn() }))
@@ -29,7 +29,7 @@ describe(renderReadme.name, () => {
   })
 
   it('should read the coverage summary from .dist/coverage, where vitest writes the report', async () => {
-    const summaryPath = pathe.join(getRepoRootDirpath(), '.dist/coverage/coverage-summary.json')
+    const summaryPath = upath.join(getRepoRootDirpath(), '.dist/coverage/coverage-summary.json')
     const metric = { total: 10, covered: 5, pct: 50 }
     const { existsSync, readJson } = fs
     vi.spyOn(fs, 'existsSync').mockImplementation((path) => path === summaryPath || existsSync(path))

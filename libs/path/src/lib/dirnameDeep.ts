@@ -1,4 +1,4 @@
-import dirname from '../internal/dirname'
+import upath from 'upath'
 
 /**
  * Returns the absolute path of the parent directory of the given path.
@@ -7,6 +7,6 @@ import dirname from '../internal/dirname'
  * @example dirnameDeep('a/b/c/d', 2) => 'a/b'
  */
 export function dirnameDeep(p: string, depth?: number): string {
-  const parent = dirname(p)
+  const parent = upath.dirname(p)
   return depth && depth > 1 ? dirnameDeep(parent, depth - 1) : parent
 }

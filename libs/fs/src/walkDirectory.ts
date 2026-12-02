@@ -1,7 +1,6 @@
 import type { Stats } from 'fs-extra'
 import type { WalkOptions } from 'walkdir'
 import fs from 'fs-extra'
-import pathe from 'pathe'
 import upath from 'upath'
 import walkdir from 'walkdir'
 
@@ -22,14 +21,14 @@ export function walkDirectory(
  * Walk a directory recursively.
  */
 export function walkDirectory(dirpath: string, options: WalkDirectoryOptions) {
-  dirpath = pathe.normalize(dirpath)
+  dirpath = upath.normalizeSafe(dirpath)
   if (!options.stats && !options.only) {
     return walkdir
       .sync(dirpath, {
         ...convertToWalkdirOptions(options), //
         return_object: false,
       })
-      .map((fspath) => pathe.normalize(fspath))
+      .map((fspath) => upath.normalizeSafe(fspath))
   }
 
   let entries = Object.entries(walkdir.sync(dirpath, convertToWalkdirOptions(options)))
@@ -40,7 +39,7 @@ export function walkDirectory(dirpath: string, options: WalkDirectoryOptions) {
     entries = entries.filter(([_, stats]) => stats.isDirectory())
   }
 
-  entries = entries.map(([fspath, stats]) => [pathe.normalize(fspath), stats])
+  entries = entries.map(([fspath, stats]) => [upath.normalizeSafe(fspath), stats])
 
   return options.stats ? entries : entries.map(([fspath]) => fspath)
 }
@@ -94,9 +93,8 @@ function convertToWalkdirOptions(options: WalkDirectoryOptions): WalkOptions {
   }
   if (options.filter) {
     const filter = options.filter!
-    // TODO: upath --> pathe dependency swap.
     result.filter = (dirpath: string, files: string[]) =>
-      filter(upath.normalizeSafe(dirpath), pathe.basename(dirpath)) ? files : []
+      filter(upath.normalizeSafe(dirpath), upath.basename(dirpath)) ? files : []
   }
   return result
 }

@@ -23,7 +23,6 @@ export function execute(commands: string[] | string, options: IExecuteCommandOpt
   const noEcho = options.noEcho ?? false
 
   if (!noEcho) {
-    // TODO: upath --> pathe dependency swap.
     const relative = upath
       .relative(process.cwd(), cwd)
       .replaceAll('\\', '/')

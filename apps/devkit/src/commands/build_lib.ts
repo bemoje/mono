@@ -18,10 +18,10 @@ import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
-import pathe from 'pathe'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
+import upath from 'upath'
 
 /**
  * `build-lib <workspaces...>`: builds the selected libs, up to `--concurrency` at a time (`buildWorkspacesAction`).
@@ -52,8 +52,8 @@ export async function buildLib(
   const { rootDirpath, rootPackageJson, workspaces, sharedInputs, force } = context
   const { name, packageJson: pkg } = workspace
   const wsDirpath = workspace.path
-  const wsDirname = pathe.basename(wsDirpath)
-  const distDir = pathe.join(wsDirpath, 'dist')
+  const wsDirname = upath.basename(wsDirpath)
+  const distDir = upath.joinSafe(wsDirpath, 'dist')
   const fail = (message: string): BuildOutcome => {
     log.error(colors.red(message))
     return { status: 'failed' }
@@ -81,7 +81,7 @@ export async function buildLib(
   const buildRecord = createBuildRecord(rootDirpath, workspace, getLibBuiltFiles(), sharedInputs)
   if (!force && buildRecord.isCurrent()) {
     log.log(
-      `${pathe.relative(rootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-lib ${wsDirname} --force`
+      `${upath.relative(rootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-lib ${wsDirname} --force`
     )
     return { status: 'skipped', reason: 'dist is current' }
   }
@@ -106,7 +106,7 @@ export async function buildLib(
   // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
   // It is a .temp. file in the lib's folder, which git ignores: there the types of node are found as from any tsconfig.
-  const tsconfig = pathe.join(wsDirpath, 'tsconfig.build.temp.json')
+  const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
   fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { baseUrl: null, paths: {} } })
   // Besides the packages, node's own modules by their node: name. The declaration build of tsup knows `util` as a
   // module of node but not `node:util`: it looks for that one among the installed packages, and fails on a type that
@@ -146,7 +146,7 @@ export async function buildLib(
     rootPackageJson,
     workspaces,
     imported: await getImportedPackageNames(
-      codeFiles.map((file) => pathe.join(distDir, file)),
+      codeFiles.map((file) => upath.joinSafe(distDir, file)),
       wsDirpath
     ),
   })
@@ -155,10 +155,10 @@ export async function buildLib(
       `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.relativePath}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
     )
   }
-  await fs.outputJson(pathe.join(distDir, 'package.json'), packageJson, { spaces: 2 })
+  await fs.outputJson(upath.joinSafe(distDir, 'package.json'), packageJson, { spaces: 2 })
   await fs.outputFile(
-    pathe.join(distDir, 'README.md'),
-    stripReadmeLinks(await fs.readFile(pathe.join(wsDirpath, 'README.md'), 'utf8'))
+    upath.joinSafe(distDir, 'README.md'),
+    stripReadmeLinks(await fs.readFile(upath.joinSafe(wsDirpath, 'README.md'), 'utf8'))
   )
   log.log(colors.green('✓ Build files created'))
 
@@ -196,13 +196,13 @@ export async function buildLib(
     const { exitCode, stdout } = await runChild(process.execPath, [...args], {
       cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
-      env: { ...process.env, TSX_TSCONFIG_PATH: pathe.join(rootDirpath, 'tsconfig.json') },
+      env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, 'tsconfig.json') },
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })
     if (exitCode || stdout.trim() !== 'OK') {
       return fail(
-        `The build did not produce a module that loads by ${how}: ${pathe.join(wsDirpath, file)}\n${stdout.trim()}`
+        `The build did not produce a module that loads by ${how}: ${upath.joinSafe(wsDirpath, file)}\n${stdout.trim()}`
       )
     }
   }

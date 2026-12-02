@@ -6,7 +6,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getImportsRecursively } from './getImportsRecursively'
 import { it } from 'vitest'
-import pathe from 'pathe'
+import upath from 'upath'
 
 describe(getImportsRecursively.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -42,7 +42,7 @@ describe(getImportsRecursively.name, () => {
   })
 
   it('should accept absolute entry points and several of them', async () => {
-    const entryPoints = ['libs/a/src/two.ts', 'libs/a/src/one.ts'].map((entry) => pathe.join(fixture.root, entry))
+    const entryPoints = ['libs/a/src/two.ts', 'libs/a/src/one.ts'].map((entry) => upath.join(fixture.root, entry))
     const result = await getImportsRecursively(entryPoints, { root: fixture.root })
     expect(result.filepaths).toEqual([
       'libs/a/src/two.ts',

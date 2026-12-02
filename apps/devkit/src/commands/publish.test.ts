@@ -8,9 +8,9 @@ import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import pathe from 'pathe'
 import { publishAction } from './publish'
 import { runChild } from '@bemoje/monorepo/runChild'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
@@ -24,9 +24,9 @@ vi.mock('@bemoje/monorepo/runChild', () => ({
   ),
 }))
 
-const root = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'publish-')))
-fs.outputJsonSync(pathe.join(root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })
-fs.outputJsonSync(pathe.join(root, 'libs/a/package.json'), { name: '@fix/a', version: '2.0.0' })
+const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'publish-')))
+fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })
+fs.outputJsonSync(upath.join(root, 'libs/a/package.json'), { name: '@fix/a', version: '2.0.0' })
 vi.mocked(getRepoRootDirpath).mockReturnValue(root)
 
 describe(publishAction.name, () => {
@@ -36,24 +36,24 @@ describe(publishAction.name, () => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
     process.exitCode = undefined
-    fs.removeSync(pathe.join(root, '.dist'))
-    fs.removeSync(pathe.join(root, 'libs/a/dist'))
+    fs.removeSync(upath.join(root, '.dist'))
+    fs.removeSync(upath.join(root, 'libs/a/dist'))
   })
   afterAll(() => fs.removeSync(root))
 
   it('should publish the finished build in .dist, and run npm there', async () => {
     vi.stubEnv('NPM_TOKEN', 'not-a-real-token')
-    fs.outputJsonSync(pathe.join(root, '.dist/libs/a/package.json'), { name: '@fix/a', version: '2.0.0' })
+    fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), { name: '@fix/a', version: '2.0.0' })
     await publishAction(['a'], { dryRun: true }, { logger })
     vi.unstubAllEnvs()
     expect(getPublishedVersion).toHaveBeenCalledWith('@fix/a', '2.0.0')
     const npm = vi.mocked(runChild).mock.calls.find(([command]) => command === 'npm')
-    expect(npm?.[2]?.cwd).toBe(pathe.join(root, '.dist/libs/a'))
+    expect(npm?.[2]?.cwd).toBe(upath.join(root, '.dist/libs/a'))
     expect(process.exitCode).toBeUndefined()
   })
 
   it('should take the version of the build in .dist, and leave it alone when npm has it', async () => {
-    fs.outputJsonSync(pathe.join(root, '.dist/libs/a/package.json'), { name: '@fix/a', version: '1.0.0' })
+    fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), { name: '@fix/a', version: '1.0.0' })
     vi.mocked(getPublishedVersion).mockResolvedValue('1.0.0')
     await publishAction(['a'], {}, { logger })
     expect(logger.log).toHaveBeenCalledWith('already on npm (1): @fix/a')
@@ -62,7 +62,7 @@ describe(publishAction.name, () => {
 
   it("should not take a build that is left in the workspace's own dist folder, and say to build first", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    fs.outputJsonSync(pathe.join(root, 'libs/a/dist/package.json'), { name: '@fix/a', version: '2.0.0' })
+    fs.outputJsonSync(upath.join(root, 'libs/a/dist/package.json'), { name: '@fix/a', version: '2.0.0' })
     await publishAction(['a'], {}, { logger })
     expect(errors()).toContain('.dist/libs/a/package.json is not there: build it first')
     expect(getPublishedVersion).not.toHaveBeenCalled()

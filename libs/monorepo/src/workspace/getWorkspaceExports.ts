@@ -1,8 +1,8 @@
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
-import pathe from 'pathe'
 import ts from 'typescript'
+import upath from 'upath'
 
 /**
  * Something that the entry file of a workspace exports.
@@ -45,10 +45,10 @@ export function getWorkspaceExports(
   workspaces: Workspace[],
   root: string = getRepoRootDirpath()
 ): WorkspaceExport[] {
-  const entryOf = (workspace: Workspace) => pathe.join(workspace.path, 'src', 'index.ts')
+  const entryOf = (workspace: Workspace) => upath.join(workspace.path, 'src', 'index.ts')
   const withEntry = workspaces.filter((workspace) => fs.existsSync(entryOf(workspace)))
 
-  const tsConfigPath = pathe.join(pathe.resolve(root), 'tsconfig.json')
+  const tsConfigPath = upath.join(upath.resolve(root), 'tsconfig.json')
   const options = fs.existsSync(tsConfigPath)
     ? ts.getParsedCommandLineOfConfigFile(
         tsConfigPath,
@@ -75,7 +75,7 @@ export function getWorkspaceExports(
         name,
         kind: KINDS.find(([flag]) => target.flags & flag)?.[1] ?? 'type',
         isTypeOnly: !(target.flags & ts.SymbolFlags.Value),
-        filepath: pathe.normalize(declaration!.getSourceFile().fileName),
+        filepath: upath.normalize(declaration!.getSourceFile().fileName),
       }))
       .sort((a, b) => (a.name < b.name ? -1 : 1))
   })

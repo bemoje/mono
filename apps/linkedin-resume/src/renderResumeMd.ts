@@ -4,7 +4,7 @@ import type { Resume } from './types/Resume'
 import type { ResumeWork } from './types/Resume'
 import fs from 'fs-extra'
 import { loadResumeJson } from './LoadResumeJson'
-import pathe from 'pathe'
+import upath from 'upath'
 import { userConfigFile } from './userConfigFile'
 
 export async function renderResumeMd(logger: Logger): Promise<void> {
@@ -22,7 +22,7 @@ export async function renderResumeMd(logger: Logger): Promise<void> {
 
   const md = `${sections.filter(Boolean).join('\n\n---\n\n')}\n`
 
-  const outPath = pathe.join(DIST_PATH, 'resume.md')
+  const outPath = upath.join(DIST_PATH, 'resume.md')
   await fs.outputFile(outPath, md)
   logger.log(outPath)
 }

@@ -9,7 +9,7 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { it } from 'vitest'
-import pathe from 'pathe'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 describe(createDependencyGraph.name, () => {
@@ -117,7 +117,7 @@ describe(createDependencyGraph.name, () => {
   it('should start from the given entries and follow their imports into other workspaces', async () => {
     const fromEntry = await createDependencyGraph({
       root: fixture.root,
-      entries: [pathe.join(fixture.root, 'libs/a/src/one.ts')],
+      entries: [upath.join(fixture.root, 'libs/a/src/one.ts')],
     })
     expect([...fromEntry.modules.keys()].sort()).toEqual([
       'libs/a/src/one.ts',
@@ -144,7 +144,7 @@ describe(createDependencyGraph.name, () => {
   it('should analyze a repo that has no tsconfig.json, without its paths', async () => {
     const other = createFixtureRepo()
     try {
-      fs.removeSync(pathe.join(other.root, 'tsconfig.json'))
+      fs.removeSync(upath.join(other.root, 'tsconfig.json'))
       const withoutPaths = await createDependencyGraph({ root: other.root })
       expect(
         withoutPaths.modules

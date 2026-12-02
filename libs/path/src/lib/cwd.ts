@@ -1,4 +1,4 @@
-import joinSafe from '../internal/joinSafe'
+import upath from 'upath'
 
 /**
  * Join paths starting from process.cwd()
@@ -9,5 +9,5 @@ import joinSafe from '../internal/joinSafe'
  * ```
  */
 export function cwd(...p: string[]) {
-  return joinSafe(process.cwd(), ...p)
+  return upath.joinSafe(process.cwd(), ...p)
 }

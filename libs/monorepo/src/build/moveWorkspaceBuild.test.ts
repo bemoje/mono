@@ -6,7 +6,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { moveWorkspaceBuild } from './moveWorkspaceBuild'
 import os from 'node:os'
-import pathe from 'pathe'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 // An error as node gives it when a folder cannot be renamed
@@ -15,14 +15,14 @@ const fsError = (code: string) => Object.assign(new Error(`${code}: operation fa
 describe(moveWorkspaceBuild.name, () => {
   let root: string
   let workspace: { path: string; relativePath: string }
-  const built = () => pathe.join(workspace.path, 'dist')
-  const finished = () => pathe.join(root, '.dist/libs/a')
+  const built = () => upath.join(workspace.path, 'dist')
+  const finished = () => upath.join(root, '.dist/libs/a')
 
   beforeEach(() => {
-    root = pathe.normalize(fs.mkdtempSync(pathe.join(os.tmpdir(), 'move-workspace-build-')))
-    workspace = { path: pathe.join(root, 'libs/a'), relativePath: 'libs/a' }
-    fs.outputJsonSync(pathe.join(built(), 'package.json'), { name: 'a' })
-    fs.outputFileSync(pathe.join(built(), 'lib/index.js'), 'export {}\n')
+    root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'move-workspace-build-')))
+    workspace = { path: upath.join(root, 'libs/a'), relativePath: 'libs/a' }
+    fs.outputJsonSync(upath.join(built(), 'package.json'), { name: 'a' })
+    fs.outputFileSync(upath.join(built(), 'lib/index.js'), 'export {}\n')
   })
   afterEach(() => {
     vi.restoreAllMocks()
@@ -31,16 +31,16 @@ describe(moveWorkspaceBuild.name, () => {
 
   it('should move the dist folder of the workspace to .dist, and give where it is now', async () => {
     expect(await moveWorkspaceBuild(root, workspace)).toBe(finished())
-    expect(fs.readJsonSync(pathe.join(finished(), 'package.json'))).toEqual({ name: 'a' })
-    expect(fs.existsSync(pathe.join(finished(), 'lib/index.js'))).toBe(true)
+    expect(fs.readJsonSync(upath.join(finished(), 'package.json'))).toEqual({ name: 'a' })
+    expect(fs.existsSync(upath.join(finished(), 'lib/index.js'))).toBe(true)
     expect(fs.existsSync(built())).toBe(false)
   })
 
   it('should replace a build that is in .dist already', async () => {
-    fs.outputFileSync(pathe.join(finished(), 'old.js'), 'old\n')
+    fs.outputFileSync(upath.join(finished(), 'old.js'), 'old\n')
     await moveWorkspaceBuild(root, workspace)
-    expect(fs.existsSync(pathe.join(finished(), 'old.js'))).toBe(false)
-    expect(fs.existsSync(pathe.join(finished(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(upath.join(finished(), 'old.js'))).toBe(false)
+    expect(fs.existsSync(upath.join(finished(), 'package.json'))).toBe(true)
   })
 
   it('should try again when another program holds a file in a folder open, and then move it', async () => {
@@ -54,7 +54,7 @@ describe(moveWorkspaceBuild.name, () => {
       .mockImplementation(move)
     expect(await moveWorkspaceBuild(root, workspace, { attempts: 5, waitMs: 1 })).toBe(finished())
     expect(spy).toHaveBeenCalledTimes(5)
-    expect(fs.existsSync(pathe.join(finished(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(upath.join(finished(), 'package.json'))).toBe(true)
   })
 
   it('should give up after the last attempt, say why and what to do, and leave the build where it was', async () => {
@@ -63,7 +63,7 @@ describe(moveWorkspaceBuild.name, () => {
       'Could not move the build from libs/a/dist to .dist/libs/a in 3 attempts: EPERM: operation failed. Another program may have a file in one of the folders open: close it, and build again.'
     )
     expect(spy).toHaveBeenCalledTimes(3)
-    expect(fs.existsSync(pathe.join(built(), 'package.json'))).toBe(true)
+    expect(fs.existsSync(upath.join(built(), 'package.json'))).toBe(true)
   })
 
   it('should not try again when the error is of another kind', async () => {

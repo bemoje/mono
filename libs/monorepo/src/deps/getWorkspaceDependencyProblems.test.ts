@@ -9,7 +9,7 @@ import { findWorkspace } from '../workspace/findWorkspace'
 import fs from 'fs-extra'
 import { getWorkspaceDependencyProblems } from './getWorkspaceDependencyProblems'
 import { it } from 'vitest'
-import pathe from 'pathe'
+import upath from 'upath'
 
 describe(getWorkspaceDependencyProblems.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
@@ -19,7 +19,7 @@ describe(getWorkspaceDependencyProblems.name, () => {
     fixture = createFixtureRepo()
     // A test file that imports a package which only the root package.json lists.
     fs.outputFileSync(
-      pathe.join(fixture.root, 'libs/b/src/bee.test.ts'),
+      upath.join(fixture.root, 'libs/b/src/bee.test.ts'),
       "import { bee } from './bee'\nimport { rootDep } from 'root-dep'\n\nrootDep(bee)\n"
     )
     graph = await createDependencyGraph({ root: fixture.root, includeTests: true })
@@ -54,9 +54,9 @@ describe(getWorkspaceDependencyProblems.name, () => {
   it('should report it as missing if the root package.json lists no dependencies at all', async () => {
     const other = createFixtureRepo()
     try {
-      fs.outputJsonSync(pathe.join(other.root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })
+      fs.outputJsonSync(upath.join(other.root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })
       fs.outputFileSync(
-        pathe.join(other.root, 'libs/b/src/bee.test.ts'),
+        upath.join(other.root, 'libs/b/src/bee.test.ts'),
         "import { bee } from './bee'\nimport { rootDep } from 'root-dep'\n\nrootDep(bee)\n"
       )
       const otherGraph = await createDependencyGraph({ root: other.root, includeTests: true })

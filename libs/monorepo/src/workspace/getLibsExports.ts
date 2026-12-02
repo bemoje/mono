@@ -3,7 +3,7 @@ import { getLibWorkspaces } from './getLibWorkspaces'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaceExports } from './getWorkspaceExports'
 import { memoize } from 'es-toolkit'
-import pathe from 'pathe'
+import upath from 'upath'
 
 /**
  * What each lib of the repo exports that is there when the code runs: its named exports, without the types and
@@ -17,7 +17,7 @@ import pathe from 'pathe'
 export const getLibsExports = memoize(
   (root: string = getRepoRootDirpath()): Map<string, WorkspaceExport[]> => {
     const libs = getLibWorkspaces(root)
-    const dirnameOf = (workspace: { path: string }) => pathe.basename(workspace.path)
+    const dirnameOf = (workspace: { path: string }) => upath.basename(workspace.path)
     const exportsByLib = new Map(libs.map((lib) => [dirnameOf(lib), [] as WorkspaceExport[]]))
     for (const exported of getWorkspaceExports(libs, root)) {
       if (!exported.isTypeOnly && exported.name !== 'default') {
