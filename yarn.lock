@@ -96,7 +96,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/composition@workspace:^, @bemoje/composition@workspace:libs/composition":
+"@bemoje/composition@workspace:libs/composition":
   version: 0.0.0-use.local
   resolution: "@bemoje/composition@workspace:libs/composition"
   dependencies:
@@ -256,7 +256,6 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/map@workspace:libs/map"
   dependencies:
-    "@bemoje/composition": "workspace:^"
     "@bemoje/fn": "workspace:^"
     "@bemoje/iter": "workspace:^"
     "@bemoje/object": "workspace:^"

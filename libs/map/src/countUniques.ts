@@ -1,16 +1,20 @@
-import { ExtMap } from './ExtMap'
 import { MultiSet } from 'mnemonist'
 import { reduce } from 'iter-tools'
+import { sortByValues } from './sortByValues'
 
 /**
- * Count unique occurrences of values in an iterable, returning a sorted map by count descending.
+ * Count unique occurrences of values in an iterable, returning a Map of each value to its count, sorted by count
+ * descending.
  */
-export function countUniques<V>(input: Iterable<V>) {
-  return new ExtMap<V, number>(
-    reduce(
-      new MultiSet<V>(), //
-      (acc, imp) => acc.add(imp),
-      input
-    ).multiplicities()
-  ).sortByValues((a, b) => b - a)
+export function countUniques<V>(input: Iterable<V>): Map<V, number> {
+  return sortByValues<Map<V, number>, V, number>(
+    new Map(
+      reduce(
+        new MultiSet<V>(), //
+        (acc, imp) => acc.add(imp),
+        input
+      ).multiplicities()
+    ),
+    (a, b) => b - a
+  )
 }

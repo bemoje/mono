@@ -10,6 +10,6 @@ export async function listImportedFilesAction(n = '5000', _opts: unknown, { logg
       .map((dep) => dep.resolved)
   )
   // The n most imported files, printed with the most imported one last.
-  const res = countUniques(resolved).entriesArray().slice(0, Number(n)).reverse()
+  const res = [...countUniques(resolved)].slice(0, Number(n)).reverse()
   res.forEach(([v, c]) => log.info(c, v))
 }

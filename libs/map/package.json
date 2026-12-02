@@ -23,7 +23,6 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "@bemoje/composition": "workspace:^",
     "@bemoje/fn": "workspace:^",
     "@bemoje/iter": "workspace:^",
     "@bemoje/object": "workspace:^",

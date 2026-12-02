@@ -251,6 +251,27 @@ describe('ExtMap', () => {
     })
   })
 
+  describe('map', () => {
+    it('should give a new ExtMap of the key and the value that the mapper returns for each entry', () => {
+      const map = new ExtMap([
+        ['a', 1],
+        ['b', 2],
+      ])
+
+      const mapped = map.map((value, key) => [key.toUpperCase(), String(value * 2)])
+
+      expect(mapped.entriesArray()).toEqual([
+        ['A', '2'],
+        ['B', '4'],
+      ])
+      expect(mapped).toBeInstanceOf(ExtMap)
+      expect(map.entriesArray()).toEqual([
+        ['a', 1],
+        ['b', 2],
+      ])
+    })
+  })
+
   describe('mapKeys', () => {
     it('should transform keys while preserving values', () => {
       const map = new ExtMap([
@@ -341,10 +362,22 @@ describe('ExtMap', () => {
   })
 
   describe('inspect.custom', () => {
-    it('should return a string representation', () => {
+    it('should be shown by node as the Map of its entries', () => {
+      expect(inspect(new ExtMap([['a', 1]]))).toBe("Map(1) { 'a' => 1 }")
+      expect(inspect({ nested: new ExtMap([['a', 1]]) })).toBe("{ nested: Map(1) { 'a' => 1 } }")
+    })
+  })
+
+  describe('a Map', () => {
+    it('should be an instance of Map, so that whatever takes a Map takes it', () => {
       const map = new ExtMap([['a', 1]])
-      const result = inspect(map)
-      expect(typeof result).toBe('string')
+      expect(map).toBeInstanceOf(Map)
+      expect(structuredClone(map)).toEqual(new Map([['a', 1]]))
+      expect(new Map(map)).toEqual(new Map([['a', 1]]))
+    })
+
+    it('should keep the entries in the map itself, with no other object behind it', () => {
+      expect('target' in new ExtMap()).toBe(false)
     })
   })
 })

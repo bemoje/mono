@@ -8,9 +8,9 @@ Extended Map class and utilities for sorting, filtering, mapping, and managing k
 
 <!-- EXPORTS_START -->
 
-- [**ExtMap**](./src/ExtMap.ts): Minimal Extended Map class focused only on Map-specific utilities.
+- [**ExtMap**](./src/ExtMap.ts): Minimal Extended Map class focused only on Map-specific utilities. It is a Map: whatever takes a Map takes it.
 - [**TimeoutWeakMap**](./src/TimeoutWeakMap.ts): A WeakMap with automatic timeout-based expiry for entries. Entries are automatically removed after a specified timeout period. Accessing an entry refreshes its timeout, extending its lifetime. This is useful for caching scenarios where you want automatic cleanup of unused entries while keeping frequently accessed ones alive.
-- [**countUniques**](./src/countUniques.ts): Count unique occurrences of values in an iterable, returning a sorted map by count descending.
+- [**countUniques**](./src/countUniques.ts): Count unique occurrences of values in an iterable, returning a Map of each value to its count, sorted by count descending.
 - [**entriesArray**](./src/entriesArray.ts): Returns an array of all key-value pairs in the map. Convenience method that converts the entries iterator to an array.
 - [**isGenericMap**](./src/isGenericMap.ts): Checks if the provided value implements the Map interface with the specified required properties.
 - [**keysArray**](./src/keysArray.ts): Returns an array of all keys in the map. Convenience method that converts the keys iterator to an array.
@@ -36,7 +36,9 @@ npm install @bemoje/map
 
 ### ExtMap
 
-An extended Map with built-in sorting, filtering, mapping, and chaining:
+**Deprecated.** Use a plain `Map` with the functions of this lib, of `@bemoje/iter` and of `@bemoje/object`: they do the same and take any Map. `ExtMap` will be removed in a later major version.
+
+An extended Map with built-in sorting, filtering, mapping, and chaining. It is a `Map`: whatever takes a Map takes it.
 
 ```ts
 import { ExtMap } from '@bemoje/map'

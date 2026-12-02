@@ -1,14 +1,11 @@
-import type { InspectOptions } from 'util'
-import { View } from '@bemoje/composition/View'
 import { defineMethod } from '@bemoje/object/defineMethod'
 import { entriesArray } from './entriesArray'
 import { entriesOf } from '@bemoje/object/entriesOf'
 import { filterIterableValues } from '@bemoje/iter/filterIterableValues'
-import { inheritProxifiedPrototype } from '@bemoje/composition/inheritProxifiedPrototype'
-import { inspect } from 'util'
 import { isIterable } from 'iter-tools'
 import { keysArray } from './keysArray'
 import { mapGetOrDefault } from './mapGetOrDefault'
+import { mapIterableEntries } from '@bemoje/iter/mapIterableEntries'
 import { mapIterableKeys } from '@bemoje/iter/mapIterableKeys'
 import { mapIterableValues } from '@bemoje/iter/mapIterableValues'
 import { mapLoad } from './mapLoad'
@@ -23,6 +20,10 @@ import { toMap } from './toMap'
 import { toObjectIterable } from '@bemoje/iter/toObjectIterable'
 import { transformReturnValue } from '@bemoje/fn/transformReturnValue'
 import { valuesArray } from './valuesArray'
+
+// The key under which node's inspect (console.log) looks for a method that says how to show an object. It is the same
+// symbol as `inspect.custom` of node's util module, which is not imported, so that this also loads outside node.
+const INSPECT: unique symbol = Symbol.for('nodejs.util.inspect.custom')
 
 declare module './ExtMap' {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -49,7 +50,10 @@ declare module './ExtMap' {
 }
 
 /**
- * Minimal Extended Map class focused only on Map-specific utilities.
+ * Minimal Extended Map class focused only on Map-specific utilities. It is a Map: whatever takes a Map takes it.
+ *
+ * @deprecated Use a plain Map with the functions of this lib, of `@bemoje/iter` and of `@bemoje/object`: they do the
+ * same and take any Map. It will be removed in a later major version.
  *
  * @template K - The type of keys in the map
  * @template V - The type of values in the map
@@ -73,11 +77,18 @@ declare module './ExtMap' {
  * ```
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export class ExtMap<K = any, V = any> extends View<Map<K, V>> implements Map<K, V> {
+export class ExtMap<K = any, V = any> extends Map<K, V> {
   constructor(iterable?: Iterable<readonly [K, V]> | null | undefined)
   constructor(obj?: Record<Extract<K, PropertyKey>, V>)
   constructor(arg?: Record<Extract<K, PropertyKey>, V> | Iterable<readonly [K, V]> | null | undefined) {
-    super(new Map(isIterable(arg) ? arg : arg ? entriesOf(arg) : undefined))
+    super(isIterable(arg) ? arg : arg ? entriesOf(arg) : undefined)
+  }
+
+  /**
+   * The name of the class, so that `Object.prototype.toString` gives '[object ExtMap]'.
+   */
+  get [Symbol.toStringTag](): string {
+    return this.constructor.name
   }
 
   /**
@@ -119,18 +130,31 @@ export class ExtMap<K = any, V = any> extends View<Map<K, V>> implements Map<K, 
   }
 
   /**
-   * Custom inspection method for better debugging output.
+   * How node's inspect (console.log) shows the map: as the Map of its entries. Node calls it and hands it its own
+   * inspect function, so node's util module is not imported here.
    *
    * @param _depth - The depth of inspection
    * @param _options - Options for inspection
+   * @param inspect - Node's inspect function
    * @returns A string representation of the map
    */
-  [inspect.custom](_depth: number, _options: InspectOptions): string {
-    return inspect(this.target, { breakLength: 50 })
+  [INSPECT](
+    _depth: number,
+    _options: unknown,
+    inspect: (value: unknown, options: { breakLength: number }) => string
+  ): string {
+    // A plain Map of the entries: given this map, inspect would come back here
+    return inspect(new Map(this), { breakLength: 50 })
   }
 }
 
-inheritProxifiedPrototype(ExtMap, Map, [])
+// The mapper of ExtMap.map takes the value first, as the mappers of the other methods do
+function mapEntries<K, V, NewK, NewV>(
+  map: Iterable<[K, V]>,
+  mapper: (value: V, key: K) => [NewK, NewV]
+): Iterable<[NewK, NewV]> {
+  return mapIterableEntries(map, ([key, value]: [K, V]) => mapper(value, key))
+}
 
 defineMethod(ExtMap.prototype, 'load', thisify(mapLoad))
 defineMethod(ExtMap.prototype, 'sort', thisify(sort))
@@ -145,7 +169,7 @@ defineMethod(ExtMap.prototype, 'entriesArray', thisify(entriesArray))
 defineMethod(ExtMap.prototype, 'toObject', thisify(toObjectIterable))
 defineMethod(ExtMap.prototype, 'toMap', thisify(toMap))
 defineMethod(ExtMap.prototype, 'reduce', thisify(reduceIterableValues))
-defineMethod(ExtMap.prototype, 'map', thisify(transformReturnValue(mapIterableValues, ExtMap.fromIterable)))
+defineMethod(ExtMap.prototype, 'map', thisify(transformReturnValue(mapEntries, ExtMap.fromIterable)))
 defineMethod(ExtMap.prototype, 'mapKeys', thisify(transformReturnValue(mapIterableKeys, ExtMap.fromIterable)))
 defineMethod(ExtMap.prototype, 'mapValues', thisify(transformReturnValue(mapIterableValues, ExtMap.fromIterable)))
 defineMethod(ExtMap.prototype, 'filter', thisify(transformReturnValue(filterIterableValues, ExtMap.fromIterable)))

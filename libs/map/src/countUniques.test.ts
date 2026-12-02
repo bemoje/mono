@@ -3,7 +3,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-// Helper to convert ExtMap to plain object for easier assertions
+// Helper to convert a Map to plain object for easier assertions
 function extMapToObject<K, V>(map: any): Record<string, V> {
   const obj: Record<string, V> = {}
   for (const [k, v] of map) {
@@ -44,6 +44,10 @@ describe('countUniques', () => {
     expect(entries[0][0]).toBe('c')
     expect(entries[1][0]).toBe('b')
     expect(entries[2][0]).toBe('a')
+  })
+
+  it('returns a plain Map, not the deprecated ExtMap', () => {
+    expect(countUniques(['a', 'a', 'b']).constructor).toBe(Map)
   })
 
   it('handles non-primitive values', () => {
