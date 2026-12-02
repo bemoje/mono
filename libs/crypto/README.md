@@ -8,8 +8,8 @@ Encryption, decryption, and string hashing utilities built on Node.js `crypto`.
 
 <!-- EXPORTS_START -->
 
-- [**decrypt**](./src/decrypt.ts): Decrypts a string that was encrypted using encrypt(). Expects input in format: hexadecimal IV (32 chars) + encrypted data Uses PBKDF2 for key derivation with 100k iterations.
-- [**encrypt**](./src/encrypt.ts): Encrypts a string using AES-256-CBC with a random IV. Uses PBKDF2 for key derivation with 100k iterations.
+- [**decrypt**](./src/decrypt.ts): Decrypts what `encrypt` returned. It also decrypts what `encrypt` returned before it sealed its data: hex from the first character, the IV (32 characters) and then the data, AES-256-CBC. Of that format a wrong key is not always noticed: about one time in 260 the result is a string of garbage and no error.
+- [**encrypt**](./src/encrypt.ts): Encrypts a string with AES-256-GCM, which also seals it: `decrypt` throws for a wrong key and for data that was changed. The key is derived from `privateKey` with PBKDF2 (100k iterations) and a salt of its own for each call.
 - [**strHashToBuffer**](./src/strHashToBuffer.ts): Hash a string into a buffer with a given algorithm
 - [**strHashToString**](./src/strHashToString.ts): Hash a string into a buffer with a given algorithm
 - [**strHashToStringDJB2**](./src/strHashToStringDJB2.ts): Hashes a string using the DJB2 algorithm, returning a numeric hash value.
@@ -27,14 +27,14 @@ npm install @bemoje/crypto
 
 ### Encrypt & Decrypt
 
-AES-256-CBC encryption with PBKDF2 key derivation:
+AES-256-GCM encryption with PBKDF2 key derivation. The data is sealed: `decrypt` throws for a wrong key and for data that was changed.
 
 ```ts
 import { encrypt, decrypt } from '@bemoje/crypto'
 
 const secret = 'my-private-key'
 const encrypted = encrypt(secret, 'Hello, World!')
-// => '7f3a...c8b2' (hex string with IV prefix)
+// => 'gcm:7f3a...c8b2' (then in hex: salt, IV, authentication tag, data)
 
 decrypt(secret, encrypted)
 // => 'Hello, World!'
