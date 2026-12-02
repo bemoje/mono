@@ -38,32 +38,32 @@ const queue = new AsyncDependencyQueue({
         await xegg({})(`yarn lint:fix`)
       },
     },
-    'format:write:all': {
+    'format:fix:all': {
       dependencies: ['install', 'fix', 'lint:fix'],
       run: async () => {
-        await xegg({})(`yarn format:write:all`)
+        await xegg({})(`yarn format:fix:all`)
       },
     },
     'typecheck': {
-      dependencies: ['install', 'fix', 'lint:fix', 'format:write:all'],
+      dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all'],
       run: async () => {
         await xegg({})(`yarn typecheck`)
       },
     },
     'check': {
-      dependencies: ['install', 'fix', 'lint:fix', 'format:write:all'],
+      dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all'],
       run: async () => {
         await xegg({})(`yarn check`)
       },
     },
     'build': {
-      dependencies: ['install', 'fix', 'lint:fix', 'format:write:all', 'typecheck'],
+      dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all', 'typecheck'],
       run: async () => {
         await xegg({})(`yarn build`)
       },
     },
     'test-coverage': {
-      dependencies: ['install', 'fix', 'lint:fix', 'format:write:all'],
+      dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all'],
       run: async () => {
         await xegg({})(`yarn test-coverage`)
       },
@@ -75,7 +75,7 @@ const queue = new AsyncDependencyQueue({
       },
     },
     'readme': {
-      dependencies: ['install', 'format:write:all', 'test-coverage'],
+      dependencies: ['install', 'format:fix:all', 'test-coverage'],
       run: async () => {
         await xegg({})(`yarn readme`)
       },

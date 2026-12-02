@@ -27,11 +27,12 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 The [devkit](/apps/devkit) CLI provides development utilities for the monorepo. It is the single consolidated tool for all repo management tasks including builds, code cleanup, insight/analysis, documentation generation, and more.
 
-Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and `yarn dk --help` lists its commands. No workspace has scripts of its own, and the scripts of the root package.json are short names for devkit commands:
+Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and `yarn dk --help` lists its commands. No workspace has scripts of its own. The root package.json has a script of the same name for most devkit commands (`yarn build-lib` is `yarn dk build-lib`), and scripts that run the tools:
 
-- `yarn build:libs` and `yarn build:apps` (`yarn dk build-lib 'libs/*'`, `yarn dk build-app 'apps/*'`) build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn dk build-lib string,array --force`. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json.
-- `yarn npmPublish:libs` and `yarn npmPublish:apps` (`yarn dk publish 'libs/*'`, `yarn dk publish 'apps/*'`) publish the dist folders to npm, each after the workspaces it depends on.
-- The tools run with the settings of this repo: `yarn dk knip`, `check-prettier`, `fix-prettier`, `check-eslint`, `fix-eslint`, `vitest`, `typecheck`, and `ts` for a TypeScript file. Every word after the command goes to the tool as it is, after the defaults, and a default is left out when you give that option yourself: `yarn dk check-eslint --cache-location .cache/x libs/array/src/arrSwap.ts`. `yarn test`, `yarn test:watch`, `yarn lint:check`, `yarn lint:fix`, `yarn format:check`, `yarn format:write`, `yarn check:knip`, `yarn typecheck` and `yarn ts` are short names for them.
+- `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib string,array --force`. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json.
+- `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the dist folders to npm, each after the workspaces it depends on.
+- `yarn typecheck`, `yarn check-knip`, `yarn check-prettier`, `yarn fix-prettier`, `yarn check-eslint`, `yarn fix-eslint`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn check-eslint libs/array/src/arrSwap.ts`.
+- `yarn ci` is the full gate: it installs, runs the fixers (`yarn fix-all -y`, `yarn fix-eslint`, `yarn fix-prettier`), then the checks, the tests with coverage and the READMEs.
 
 ## Workspaces
 

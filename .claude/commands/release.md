@@ -29,9 +29,9 @@ Commit as `/commit` does. With a clean working tree and no workspace that needs 
 
 ## 3. Run ci until it passes
 
-`yarn ci` runs `yarn install`, `yarn fix` (which rewrites files), `yarn check` (typecheck, knip, missing tsdoc, the tests with coverage, 100% coverage of every file) and `yarn readme`. It takes minutes, so give it a long timeout.
+`yarn ci` runs `yarn install`, the fixers (`yarn fix-all -y`, `yarn fix-eslint`, `yarn fix-prettier`, which rewrite files), the checks (missing tsdoc, typecheck, knip, the tests with coverage, 100% coverage of every file) and `yarn build-readme`. It takes minutes, so give it a long timeout.
 
-It stops at the first step that fails. Find the cause, fix it, and run `yarn ci` again from the start, all of it, because `yarn fix` and your own fix both change files. Repeat until it passes.
+It stops at the first step that fails. Find the cause, fix it, and run `yarn ci` again from the start, all of it, because the fixers and your own fix both change files. Repeat until it passes.
 
 - Fix the cause, not the check. Do not get a check to pass by turning a rule off, skipping or deleting a test, lowering a threshold, or adding to an ignore list. An ignore entry is right only when the tool is wrong about the thing it reports.
 - Coverage that is missing gets a test. Tsdoc that is missing gets written.
@@ -63,13 +63,13 @@ When the push is refused, stop and report. Do not force it.
 In this order, each one only when the one before it succeeded:
 
 ```sh
-yarn build:libs
-yarn build:apps
-yarn npmPublish:libs
-yarn npmPublish:apps
+yarn build-lib 'libs/*'
+yarn build-app 'apps/*'
+yarn publish 'libs/*'
+yarn publish 'apps/*'
 ```
 
-Each of them is a devkit command (`yarn dk build-lib 'libs/*'`, `build-app`, `publish`) that handles all of its workspaces in one process and ends with a summary. The builds take minutes. A workspace is not built when its `dist` already holds a build of the files as they are now, or when it is private, and in CI not when its version is already on npm. A build that fails does not stop the other builds: the summary names the ones that failed. A version that is already on npm is not published again, and that counts as success. A publish waits for the selected workspaces its workspace depends on, and after a failure it starts nothing new. So running the four again after a failure is safe.
+Each of them is a devkit command (`yarn build-lib` is `yarn dk build-lib`) that handles all of its workspaces in one process and ends with a summary. The builds take minutes. A workspace is not built when its `dist` already holds a build of the files as they are now, or when it is private, and in CI not when its version is already on npm. A build that fails does not stop the other builds: the summary names the ones that failed. A version that is already on npm is not published again, and that counts as success. A publish waits for the selected workspaces its workspace depends on, and after a failure it starts nothing new. So running the four again after a failure is safe.
 
 When one of them fails, stop at that command and find the cause.
 

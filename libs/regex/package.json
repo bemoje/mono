@@ -18,6 +18,7 @@
     "typescript"
   ],
   "devDependencies": {
+    "@types/node": "^26.6.11",
     "tsup": "^8.5.1"
   },
   "exports": {

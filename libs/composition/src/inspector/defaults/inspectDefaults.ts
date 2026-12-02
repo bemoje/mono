@@ -2,7 +2,7 @@ import type { InspectOptions } from 'util'
 import { inspect } from 'util'
 
 /**
- * Default options for Node.js util.inspect with enhanced settings for better debugging output.
+ * Default options for Node.js inspect with enhanced settings for better debugging output.
  */
 export const inspectDefaults: InspectOptions = {
   ...inspect.defaultOptions,

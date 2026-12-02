@@ -53,8 +53,9 @@ const cli = new Command('devkit')
   .addCommand('clear-node-modules', (cmd) =>
     cmd
       .setDescription(
-        'Removes every node_modules folder and lock file, clears the yarn cache, and installs again.'
+        'Removes every node_modules and dist folder, the lock file, the coverage report and the caches, clears the yarn cache, and installs again.'
       )
+      .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .setAction(
         async (opts, ctx) =>
           await (await import('./commands/clear_node_modules')).clearNodeModulesAction(opts, ctx)
@@ -84,7 +85,10 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Check Commands')
       .setDescription('Show files with missing test coverage.')
-      .addOption('-c, --check', { description: 'Exit with error code if files with missing coverage are found.' })
+      .addOption('-c, --check', {
+        description: 'Exit with error code if files with missing coverage are found.',
+        defaultValue: true,
+      })
       .setAction(
         async (opts, ctx) =>
           await (await import('./commands/missing_coverage_files')).missingCoverageFilesAction(opts, ctx)
@@ -98,12 +102,12 @@ const cli = new Command('devkit')
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .setAction(async (opts) => {
         const yes = opts.yes ? ['--yes'] : []
-        // One after the other, in the order of the `fix` script of the root package.json: two of them rewrite the
-        // same source files, and at the same time one would undo what the other wrote.
+        // One after the other: two of them rewrite the same source files, and at the same time one would undo what
+        // the other wrote.
         await cli.parseArgv(['fix-empty-files']).execute()
         await cli.parseArgv(['fix-dash-chars']).execute()
-        await cli.parseArgv(['fix-workspace-imports', ...yes]).execute()
         await cli.parseArgv(['fix-index-ts']).execute()
+        await cli.parseArgv(['fix-workspace-imports', ...yes]).execute()
         await cli.parseArgv(['fix-missing-dependencies', ...yes]).execute()
       })
   )
@@ -143,6 +147,7 @@ const cli = new Command('devkit')
   )
 
   .addCommand('fix-vitest-imports', (cmd) =>
+    // TODO: delete this command and the library functions that it uses. none of it is needed any longer.
     cmd
       .setGroup('Fix Commands')
       .setDescription('Ensure all test files have necessary Vitest imports.')
@@ -336,12 +341,14 @@ const cli = new Command('devkit')
   )
   // the tests with coverage: their words go to vitest as they are (RAW_COMMANDS), options and files alike
   .addCommand('test-coverage', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd
       .setGroup('Check Commands')
       .setDescription('Run the tests with coverage: `test-coverage [vitest options and files...]`.')
       .setAction(rawUsage('test-coverage'))
   )
   .addCommand('test-coverage-watch', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd
       .setGroup('Check Commands')
       .setDescription(
@@ -444,30 +451,38 @@ const cli = new Command('devkit')
 
   // tools: their words go to the tool as they are (RAW_COMMANDS). `devkit <tool> --help` shows the tool's own help.
   .addCommand('knip', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('knip')).setAction(rawUsage('knip'))
   )
   .addCommand('check-prettier', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd
       .setGroup('Tool Commands')
       .setDescription(describeTool('check-prettier'))
       .setAction(rawUsage('check-prettier'))
   )
   .addCommand('fix-prettier', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('fix-prettier')).setAction(rawUsage('fix-prettier'))
   )
   .addCommand('check-eslint', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('check-eslint')).setAction(rawUsage('check-eslint'))
   )
   .addCommand('fix-eslint', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('fix-eslint')).setAction(rawUsage('fix-eslint'))
   )
   .addCommand('vitest', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('vitest')).setAction(rawUsage('vitest'))
   )
   .addCommand('typecheck', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('typecheck')).setAction(rawUsage('typecheck'))
   )
   .addCommand('ts', (cmd) =>
+    // TODO: remove from devkit and revert back to repo root npm script
     cmd.setGroup('Tool Commands').setDescription(describeTool('ts')).setAction(rawUsage('ts'))
   )
 

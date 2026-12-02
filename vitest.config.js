@@ -25,7 +25,7 @@ export default defineConfig({
     root: getRepoRoot(),
     include: ['{libs,apps}/*/{src,examples}/**/*.test.ts'],
     exclude: ['apps/playground'],
-    reporters: ['default'],
+    reporters: ['agent'],
     coverage: {
       enabled: false,
       // In a watch session (`yarn dk test-coverage-watch`) the coverage of the tests that are not run again is kept,

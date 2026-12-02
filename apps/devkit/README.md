@@ -33,7 +33,7 @@ Command Options
   -V, --version                                                Display semver version
 
 Commands:
-  cnm  | clear-node-modules [opts]                             Removes every node_modules folder and lock file, clears the yarn cache, and installs again.
+  cnm  | clear-node-modules [opts]                             Removes every node_modules and dist folder, the lock file, the coverage report and the caches, clears the yarn cache, and installs again.
   c    | config [opts]                                         Edit the config
   clw  | create-libs-workspace [opts] <workspace>              Create a new library in the libs folder.
        | wow [opts]                                            Wow!

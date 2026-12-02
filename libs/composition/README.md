@@ -17,7 +17,7 @@ Class composition utilities for views, proxy-based inheritance, object inspectio
 - [**ignoreValuesFilterDefaults**](./src/inspector/defaults/ignoreValuesFilterDefaults.ts): Default filter functions for ignoring values during object inspection.
 - [**inheritProxifiedPrototype**](./src/inheritProxifiedPrototype.ts): Inherits prototype properties from a target class to a viewer class with proxification, excluding specified keys.
 - [**inheritProxifiedPrototypeProperty**](./src/inheritProxifiedPrototypeProperty.ts): Inherits a single prototype property from a target class to a viewer class with proxification.
-- [**inspectDefaults**](./src/inspector/defaults/inspectDefaults.ts): Default options for Node.js util.inspect with enhanced settings for better debugging output.
+- [**inspectDefaults**](./src/inspector/defaults/inspectDefaults.ts): Default options for Node.js inspect with enhanced settings for better debugging output.
 - [**inspectorDefaults**](./src/inspector/defaults/inspectorDefaults.ts): The default inspector configuration options.
 
 <!-- EXPORTS_END -->

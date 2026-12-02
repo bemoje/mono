@@ -47,7 +47,7 @@ jobs:
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: yarn changeset status
 
-      # yarn fix, which is part of yarn ci, may rewrite files. What it rewrote is committed, so that what is
+      # The fixers, which are part of yarn ci, may rewrite files. What they rewrote is committed, so that what is
       # published is what is on the branch.
       - name: Run ci, and commit and push what it fixed
         if: steps.changesets.outputs.hasChangesets == 'false'
@@ -62,8 +62,8 @@ jobs:
       - name: Build
         if: steps.changesets.outputs.hasChangesets == 'false'
         run: |
-          yarn build:libs
-          yarn build:apps
+          yarn build-lib 'libs/*'
+          yarn build-app 'apps/*'
 
       # A version that is already on npm is skipped, so running this again after a failure is safe. Each workspace is
       # published after the ones it depends on, and nothing new starts after a failure.
@@ -72,5 +72,5 @@ jobs:
         env:
           NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
-          yarn npmPublish:libs
-          yarn npmPublish:apps
+          yarn publish 'libs/*'
+          yarn publish 'apps/*'

@@ -29,5 +29,5 @@
     "verbatimModuleSyntax": true,
     "noEmit": true
   },
-  "exclude": ["**/dist/", "apps/playground"]
+  "exclude": ["**/dist/**", "apps/playground/**"]
 }

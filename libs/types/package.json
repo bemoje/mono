@@ -4,6 +4,8 @@
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
     "access": "public"
