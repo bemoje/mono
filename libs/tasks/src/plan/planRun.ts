@@ -1,3 +1,4 @@
+import type { HashCache } from '../files/hashTaskFiles'
 import type { ImportGraph } from '../files/ImportGraph'
 import type { Plan } from './Plan'
 import type { PlanEdge } from './Plan'
@@ -6,6 +7,8 @@ import type { TaskFilesNow } from '../files/TaskFileHashes'
 import { decideTask } from '../decide/decideTask'
 import { defaultRecordFile } from '../record/defaultRecordFile'
 import { findCycle } from '@bemoje/queue/findCycle'
+import foldersToEmptyOf from '../internal/foldersToEmptyOf'
+import fs from 'fs-extra'
 import { hashTaskFiles } from '../files/hashTaskFiles'
 import matchesGlobs from '../internal/matchesGlobs'
 import pathFromRoot from '../internal/pathFromRoot'
@@ -31,6 +34,8 @@ export type PlanRunOptions = {
   readonly recordFile?: string
   /** What the files of the repo import. Without it, a `'related'` task is decided as a `'whole'` one. */
   readonly importGraph?: ImportGraph
+  /** Hashes kept between calls, by absolute path. Default: a cache of this plan alone. */
+  readonly hashCache?: HashCache
 }
 
 /** The tasks of a run by name, with the files of each as they are now. */
@@ -84,7 +89,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
     foldersToEmpty.some((folder) => file === folder || file.startsWith(`${folder}/`))
 
   // The files of every task as they are now, as if the folders to empty were emptied
-  const hashCache = new Map<string, Promise<string | undefined>>()
+  const hashCache = options.hashCache ?? new Map<string, Promise<string | undefined>>()
   const filesOf = new Map<string, Required<TaskFilesNow>>()
   const kept = (hashes: Record<string, string>) =>
     Object.fromEntries(Object.entries(hashes).filter(([file]) => !isEmptied(file)))
@@ -104,9 +109,14 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   }
   const run: TasksOfRun = { root, taskOf: (name) => byName.get(name)!, filesOf }
 
-  const { edges, teardownOf } = declaredEdgesOf(reached)
-  const written = writerEdgesOf(names, edges, run)
-  edges.push(...written.edges)
+  // What the tasks declare decides which writers and readers are ordered; a teardown then comes after all that comes
+  // after the task that names it, through any edge
+  const declared = declaredEdgesOf(reached)
+  const written = writerEdgesOf(names, declared.edges, run)
+  const dependsOnEdges = declared.edges.filter(({ kind }) => kind === 'dependsOn')
+  const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...dependsOnEdges, ...written.edges])
+  const edges = [...dependsOnEdges, ...teardownEdges, ...written.edges]
+  const { teardownOf } = declared
   refusals.push(...written.refusals)
   const waitsOn = (name: string) => edges.filter(({ after }) => after === name).map(({ before }) => before)
   const cycle = findCycle(names, waitsOn)
@@ -143,6 +153,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
           isForced,
           isTeardown: teardownOf.get(name)!.length > 0,
           ...(importGraph ? { importGraph } : {}),
+          isOnDisk: (file) => !isEmptied(file) && fs.existsSync(upath.resolve(root, file)),
         }),
       }
     })
@@ -170,29 +181,19 @@ function nameRefusalsOf(tasks: readonly Task[]): string[] {
   )
 }
 
-/** The folders that the named tasks empty before the run, from the root, each once; and a refusal for each outside. */
-function foldersToEmptyOf(named: readonly Task[], root: string): { foldersToEmpty: string[]; refusals: string[] } {
-  const foldersToEmpty: string[] = []
-  const refusals: string[] = []
-  for (const task of named) {
-    for (const folder of task.emptyBeforeRun) {
-      const fromRoot = pathFromRoot(folder, root)
-      if (fromRoot === '' || upath.isAbsolute(fromRoot)) {
-        refusals.push(`${task.name}: emptyBeforeRun names ${folder}, which is not inside the root`)
-      } else if (!foldersToEmpty.includes(fromRoot)) {
-        foldersToEmpty.push(fromRoot)
-      }
-    }
-  }
-  return { foldersToEmpty, refusals }
-}
+/** A task that names another as its teardown. */
+type TeardownPair = { readonly owner: string; readonly teardown: string }
 
 /**
  * The order the tasks declare: each after what it depends on, and a teardown after the task that names it and after
  * every task of the run that depends on that one, directly or through others. Also, for each task, the tasks that name
- * it as their teardown.
+ * it as their teardown, and each such pair.
  */
-function declaredEdgesOf(reached: readonly Task[]): { edges: PlanEdge[]; teardownOf: Map<string, string[]> } {
+function declaredEdgesOf(reached: readonly Task[]): {
+  edges: PlanEdge[]
+  teardownOf: Map<string, string[]>
+  teardowns: TeardownPair[]
+} {
   const names = reached.map(({ name }) => name)
   const edges: PlanEdge[] = reached.flatMap((task) =>
     task.dependsOn.map((dependency) => ({ before: dependency.name, after: task.name, kind: 'dependsOn' as const }))
@@ -200,9 +201,11 @@ function declaredEdgesOf(reached: readonly Task[]): { edges: PlanEdge[]; teardow
   const dependenciesOf = new Map(reached.map((task) => [task.name, task.dependsOn.map(({ name }) => name)]))
   const dependsOnClosure = closureOf(names, (name) => dependenciesOf.get(name)!)
   const teardownOf = new Map<string, string[]>(names.map((name) => [name, []]))
+  const teardowns: TeardownPair[] = []
   for (const task of reached) {
     for (const teardown of task.teardown) {
       teardownOf.get(teardown.name)!.push(task.name)
+      teardowns.push({ owner: task.name, teardown: teardown.name })
       const before = names.filter((name) => name === task.name || dependsOnClosure.get(name)!.has(task.name))
       edges.push(
         ...before.map((one) => ({
@@ -214,7 +217,29 @@ function declaredEdgesOf(reached: readonly Task[]): { edges: PlanEdge[]; teardow
       )
     }
   }
-  return { edges, teardownOf }
+  return { edges, teardownOf, teardowns }
+}
+
+/**
+ * A teardown after the task that names it and after everything that comes after that task, through any edge (`edges`,
+ * and the teardowns of other tasks), however deep; never through the teardown itself, and not after another teardown
+ * of the same task.
+ */
+function teardownEdgesOf(
+  names: readonly string[],
+  teardowns: readonly TeardownPair[],
+  edges: readonly PlanEdge[]
+): PlanEdge[] {
+  const comesAfter = (name: string, ownerOfThis: string) => [
+    ...edges.filter(({ before }) => before === name).map(({ after }) => after),
+    ...teardowns.filter(({ owner }) => owner === name && owner !== ownerOfThis).map(({ teardown }) => teardown),
+  ]
+  return teardowns.flatMap(({ owner, teardown }) => {
+    const before = reachable([owner], (name) => (name === teardown ? [] : comesAfter(name, owner)))
+    return names
+      .filter((name) => name !== teardown && before.has(name))
+      .map((name) => ({ before: name, after: teardown, kind: 'teardown' as const, teardownOf: owner }))
+  })
 }
 
 /**

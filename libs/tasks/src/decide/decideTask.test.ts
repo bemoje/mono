@@ -50,6 +50,7 @@ const decide = (options: {
   isForced?: boolean
   isTeardown?: boolean
   importGraph?: ImportGraph
+  isOnDisk?: (file: string) => boolean
 }) =>
   decideTask({
     task: taskOf(options.granularity),
@@ -60,6 +61,7 @@ const decide = (options: {
     isForced: options.isForced ?? false,
     isTeardown: options.isTeardown ?? false,
     ...(options.importGraph ? { importGraph: options.importGraph } : {}),
+    ...(options.isOnDisk ? { isOnDisk: options.isOnDisk } : {}),
   })
 
 describe(decideTask.name, () => {
@@ -440,11 +442,29 @@ describe(decideTask.name, () => {
         })
       })
 
-      it('should run everything when a file it read is gone or no longer imported', () => {
+      it('should let a file that is no longer imported but still there just leave: the importer changed', () => {
+        const { 'lib/x': _dropped, ...rest } = IMPORTED
+        const now = filesOf({ ...INPUT, 'src/a': 'A' }, { config: 'c' }, {}, rest)
+        const isOnDisk = (file: string) => file === 'lib/x'
+        expect(decide({ granularity: 'related', entry: entryOf(READ), now, importGraph, isOnDisk })).toMatchObject(
+          { kind: 'run', scope: 'changed', files: ['src/a'], changedFiles: ['src/a'], removedFiles: [] }
+        )
+        expect(
+          decide({
+            granularity: 'related',
+            entry: entryOf(READ),
+            now: filesOf(INPUT, {}, {}, rest),
+            importGraph,
+            isOnDisk,
+          })
+        ).toMatchObject({ kind: 'run', reason: 'config file config is gone', removedFiles: [] })
+      })
+
+      it('should run everything when a file it read is gone from disk', () => {
         const { 'lib/x': _gone, ...rest } = IMPORTED
         expect(decideRelated({}, rest, ['src/b', 'src/c'])).toEqual({
           kind: 'run',
-          reason: 'lib/x is gone or no longer imported',
+          reason: 'lib/x is gone',
           scope: 'everything',
           files: ['src/b', 'src/c'],
           isEverything: false,

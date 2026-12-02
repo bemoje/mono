@@ -34,7 +34,7 @@ export type EntryAfterPassInput = {
  *   itself. Otherwise its old hash stays (a new file stays out), so it counts as changed again next time: a narrowed
  *   run does not hide work that a full run still owes.
  * - A run on some files (`scope: 'changed'`) merges: its changed files and the files it worked on get their new hashes
- *   as above, removed files leave, the rest stays.
+ *   as above, removed files leave (and for a `'related'` task, files it no longer reads), the rest stays.
  * - A run on everything replaces the entry, with only the files that get their new hash as above: when a selection
  *   narrowed it, the others were not seen with this config, so they count as new next time.
  * - The output files are those after the run.
@@ -74,8 +74,13 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
     inputFileHashes = Object.fromEntries(kept(readHashes, Object.keys(readHashes).filter(isDone)))
   } else {
     const done = [...new Set([...decision.changedFiles, ...decision.files])].filter(isDone)
+    // A related task's recorded file that it no longer reads (an import was dropped) leaves
+    const previous = previousEntry?.inputFileHashes ?? {}
+    const noLongerRead = graph
+      ? Object.keys(previous).filter((file) => hashOf(readHashes, file) === undefined)
+      : []
     inputFileHashes = {
-      ...without(previousEntry?.inputFileHashes ?? {}, [...decision.removedFiles, ...done]),
+      ...without(previous, [...decision.removedFiles, ...noLongerRead, ...done]),
       ...Object.fromEntries(kept(readHashes, done)),
     }
   }

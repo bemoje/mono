@@ -263,6 +263,20 @@ describe(entryAfterPass.name, () => {
       })
     })
 
+    it('should drop, when it merges, a recorded file that it no longer reads', () => {
+      // a no longer imports x
+      expect(
+        after({
+          granularity: 'related',
+          importGraph: new Map([['b', ['y']]]),
+          decision: run('changed', ['a'], [], false, ['a']),
+          previousEntry: BEFORE_ENTRY,
+          filesAtTurn: filesOf({ a: '2', b: '1', c: '1' }, {}, {}, {}),
+          outputFileHashesAfterRun: {},
+        })?.inputFileHashes
+      ).toEqual({ a: '2', b: '1', c: '1' })
+    })
+
     it('should keep all it read after everything', () => {
       expect(related(run('everything', ['a', 'b', 'c'], [], true, []), { x: '2' })).toEqual({
         a: '1',

@@ -52,6 +52,9 @@
     "./defaultRecordFile": "./src/record/defaultRecordFile.ts",
     "./readTaskRecord": "./src/record/readTaskRecord.ts",
     "./writeTaskRecord": "./src/record/writeTaskRecord.ts",
+    "./RunReport": "./src/run/RunReport.ts",
+    "./formatRunReport": "./src/run/formatRunReport.ts",
+    "./runTasks": "./src/run/runTasks.ts",
     "./Task": "./src/task/Task.ts",
     "./defineTask": "./src/task/defineTask.ts"
   }

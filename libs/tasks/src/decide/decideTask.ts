@@ -3,10 +3,12 @@ import type { Task } from '../task/Task'
 import type { TaskDecision } from './TaskDecision'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import type { TaskRecordEntry } from '../record/TaskRecord'
+import fs from 'fs-extra'
 import hashOf from '../internal/hashOf'
 import importersOf from '../internal/importersOf'
 import { isSelected } from '../files/isSelected'
 import reachable from '../internal/reachable'
+import upath from 'upath'
 
 /** What {@link decideTask} takes. */
 export type DecideTaskInput = {
@@ -24,6 +26,11 @@ export type DecideTaskInput = {
   readonly isTeardown?: boolean
   /** What the files of the repo import. Without it, a `'related'` task is decided as a `'whole'` one. */
   readonly importGraph?: ImportGraph
+  /**
+   * Whether a file is there. Asked of a recorded file that a `'related'` task no longer reads: one that is there just
+   * leaves the entry, one that is gone means everything. Default: it is looked for on disk.
+   */
+  readonly isOnDisk?: (file: string) => boolean
 }
 
 /**
@@ -41,7 +48,9 @@ export type DecideTaskInput = {
  * A `'related'` task given an import graph reads its input files and every file they import, directly or through
  * others. Its changed and removed files are looked for in all it reads, and it works on the input files within the
  * selection that a changed file affects: the changed files and every file that imports one, directly or through
- * others. A removed file means everything. Without a graph it is decided as `'whole'`.
+ * others. A recorded file that is gone from disk means everything; one that is there but no longer read just leaves
+ * the entry (the file that dropped the import changed, and the work is found from there). Without a graph it is
+ * decided as `'whole'`.
  *
  * Everything is the input files within the selection for a task that can be narrowed (skipped when there are none),
  * and all of them for a `'whole'` task, which cannot be.
@@ -61,9 +70,12 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
   const isCounted = isRelated ? () => true : selected
   const changedOf = (isIn: (file: string) => boolean) =>
     reads.filter((file) => isIn(file) && hashOf(readNow, file) !== hashOf(entry?.inputFileHashes ?? {}, file))
+  // A recorded file that a related task no longer reads, but that is still there, just leaves its entry
+  const isOnDisk = input.isOnDisk ?? ((file: string) => fs.existsSync(upath.resolve(root, file)))
+  const isGone = (file: string) => hashOf(readNow, file) === undefined && !(isRelated && isOnDisk(file))
   const removedOf = (isIn: (file: string) => boolean) =>
     Object.keys(entry?.inputFileHashes ?? {})
-      .filter((file) => isIn(file) && hashOf(readNow, file) === undefined)
+      .filter((file) => isIn(file) && isGone(file))
       .sort()
 
   if (input.isTeardown) {
@@ -97,13 +109,13 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
   if (changed.length === 0 && removed.length === 0) {
     return { kind: 'skip', reason: 'nothing it reads changed', removedFiles: [] }
   }
-  const areGone = (suffix = '') => `${andMore(removed)} ${removed.length > 1 ? 'are' : 'is'} gone${suffix}`
+  const areGone = () => `${andMore(removed)} ${removed.length > 1 ? 'are' : 'is'} gone`
   if (isWhole) {
     return everything(changed.length > 0 ? `${andMore(changed)} changed` : areGone())
   }
   if (isRelated) {
     return removed.length > 0
-      ? everything(areGone(' or no longer imported'))
+      ? everything(areGone())
       : affectedRun(changed, inputs, importGraph!, selected, selection.length > 0)
   }
   if (changed.length === 0) {

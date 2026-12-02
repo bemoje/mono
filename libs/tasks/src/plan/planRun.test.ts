@@ -112,6 +112,52 @@ describe(planRun.name, () => {
       ])
     })
 
+    it('should put a teardown after everything that comes after the task that names it, through any edge', async () => {
+      const stop = defineTask({ name: 'stop', run })
+      const server = defineTask({ name: 'server', run, outputFiles: ['dist/**'], teardown: [stop] })
+      const reader = defineTask({ name: 'reader', run, inputFiles: ['dist/**'] })
+      const after = defineTask({ name: 'after', run, dependsOn: [reader] })
+      const plan = await planRun({ root, tasks: [server, after] })
+      expect(namesOf(plan)).toEqual(['server', 'reader', 'after', 'stop'])
+      expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => before)).toEqual(['server', 'reader', 'after'])
+    })
+
+    it('should put a teardown after the teardowns of what comes after its task, and reach it through edges', async () => {
+      // The client comes after the server, and the server's teardown after the client, through files only
+      write('gen/a.txt')
+      write('gen/log.txt')
+      const stopServer = defineTask({ name: 'stop-server', run, inputFiles: ['gen/log.txt'] })
+      const server = defineTask({ name: 'server', run, outputFiles: ['gen/a.txt'], teardown: [stopServer] })
+      const client = defineTask({ name: 'client', run, inputFiles: ['gen/a.txt'], outputFiles: ['gen/log.txt'] })
+      const plan = await planRun({ root, tasks: [server, client] })
+      expect(plan.refusals).toEqual([])
+      expect(plannedOf(plan, 'stop-server').runsAfter).toEqual([
+        { before: 'server', after: 'stop-server', kind: 'teardown', teardownOf: 'server' },
+        { before: 'client', after: 'stop-server', kind: 'teardown', teardownOf: 'server' },
+        { before: 'client', after: 'stop-server', kind: 'writesWhatItReads', file: 'gen/log.txt' },
+      ])
+
+      // The teardown of a task that comes after the server comes before the server's teardown
+      const stopClient = defineTask({ name: 'stop-client', run })
+      const tornDownClient = defineTask({ name: 'client', run, inputFiles: ['gen/a.txt'], teardown: [stopClient] })
+      const chained = await planRun({ root, tasks: [server, tornDownClient] })
+      expect(namesOf(chained)).toEqual(['server', 'client', 'stop-client', 'stop-server'])
+      expect(plannedOf(chained, 'stop-server').runsAfter.map(({ before }) => before)).toEqual([
+        'server',
+        'client',
+        'stop-client',
+      ])
+    })
+
+    it('should not order two teardowns of one task after each other', async () => {
+      const stopA = defineTask({ name: 'stop-a', run })
+      const stopB = defineTask({ name: 'stop-b', run })
+      const server = defineTask({ name: 'server', run, teardown: [stopA, stopB] })
+      const plan = await planRun({ root, tasks: [server] })
+      expect(plan.refusals).toEqual([])
+      expect(plannedOf(plan, 'stop-b').runsAfter.map(({ before }) => before)).toEqual(['server'])
+    })
+
     it('should keep both orders of a teardown that also depends on something', async () => {
       const server = defineTask({ name: 'server', run })
       const stop = defineTask({ name: 'stop', run, dependsOn: [server] })
@@ -330,7 +376,28 @@ describe(planRun.name, () => {
       const emptyDist = defineTask({ name: 'empty-dist', run, emptyBeforeRun: ['dist'] })
       expect(
         plannedOf(await planRun({ root, tasks: [test, emptyDist], importGraph }), 'test').decision.reason
-      ).toBe('dist/a.js is gone or no longer imported')
+      ).toBe('dist/a.js is gone')
+    })
+
+    it("should let a file that a 'related' task no longer imports, but that is there, leave its entry", async () => {
+      write('lib/x.ts')
+      const test = defineTask({ name: 'test', run, inputFiles: ['src/a.ts'], granularity: 'related' })
+      const importGraph = new Map([['src/a.ts', ['lib/x.ts']]])
+      const { importedFileHashes, ...files } = await hashTaskFiles(test, { root, importGraph })
+      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
+        passed: {
+          test: { ...files, inputFileHashes: { ...files.inputFileHashes, ...importedFileHashes }, passedAtMs: 1 },
+        },
+      })
+      const decision = plannedOf(await planRun({ root, tasks: [test], importGraph: new Map() }), 'test').decision
+      expect(decision).toEqual({ kind: 'skip', reason: 'nothing it reads changed', removedFiles: [] })
+    })
+
+    it('should hash with the cache it is given', async () => {
+      const lint = defineTask({ name: 'lint', run, inputFiles: ['src/a.ts'], granularity: 'file' })
+      const hashCache = new Map<string, Promise<string | undefined>>()
+      await planRun({ root, tasks: [lint], hashCache })
+      expect([...hashCache.keys()]).toEqual([upath.join(root, 'src/a.ts')])
     })
 
     it('should use the ignore list of the run', async () => {
