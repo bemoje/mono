@@ -185,6 +185,13 @@ describe(resolveRunTargetToExecaCall.name, () => {
         'set -- "$BEMOJE_RUN_ARG_1"; unset BEMOJE_RUN_ARG_1\nexec "$BASH" "$@"',
         'bash',
       ])
+      // Without args no unset, but still a space: msys expands braces of a word node leaves unquoted
+      expect(resolveRunTargetToExecaCall({ sh: 'echo${HOME:0:1}' }, [], {}).fileArguments).toEqual([
+        '-e',
+        '-c',
+        'set --\necho${HOME:0:1}',
+        'sh',
+      ])
     }
   )
 

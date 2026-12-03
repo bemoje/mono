@@ -9,8 +9,9 @@ const STRICT_FLAGS = { bash: ['-e', '-o', 'pipefail'], sh: ['-e'] }
  * The execa call that runs bash or sh code, strict, or a bash file, with `args` as its positional parameters.
  *
  * On Windows the shell is Git's, and `args` go by environment variables that the code moves to `"$@"` first: an msys
- * program reads its command line by rules of its own (a `'` quotes, a `*` is expanded), which node's quoting does not
- * follow. The code itself is safe there: with the line that moves them, it holds a space, so node quotes it whole.
+ * program reads its command line by rules of its own (a `'` quotes, a `*` or `{}` is expanded), which node's quoting
+ * does not follow. The code itself is safe there: with the line that moves them, `set --` even for none, it holds a
+ * space, so node quotes it whole.
  */
 export default function callPosixShell<OptionsType extends Options | SyncOptions>(
   name: 'bash' | 'sh',
@@ -27,7 +28,8 @@ export default function callPosixShell<OptionsType extends Options | SyncOptions
   const [code, flags, parameters] =
     'code' in script ? [script.code, STRICT_FLAGS[name], args] : ['exec "$BASH" "$@"', [], [script.file, ...args]]
   const names = parameters.map((_, index) => `BEMOJE_RUN_ARG_${index + 1}`)
-  const moveToParameters = `set --${names.map((variable) => ` "$${variable}"`).join('')}; unset ${names.join(' ')}`
+  const unset = names.length > 0 ? `; unset ${names.join(' ')}` : ''
+  const moveToParameters = `set --${names.map((variable) => ` "$${variable}"`).join('')}${unset}`
   return {
     file: findBashOfGitForWindows(name, options),
     fileArguments: [...flags, '-c', `${moveToParameters}\n${code}`, name],

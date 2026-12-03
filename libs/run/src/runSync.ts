@@ -22,12 +22,8 @@ export function runSync<OptionsType extends RunSyncOptions = {}>(
   args: readonly string[] = [],
   options: OptionsType = {} as OptionsType
 ): SyncResult<OptionsType> {
-  const { ctrlC: askedCtrlC, ...callerOptions } = options
-  const call = resolveRunTargetToExecaCall(
-    target,
-    args,
-    ignoreStdinUnlessInputIsGiven(callerOptions as SyncOptions)
-  )
+  const { ctrlC: askedCtrlC, ...callerOptions }: RunSyncOptions = options
+  const call = resolveRunTargetToExecaCall(target, args, ignoreStdinUnlessInputIsGiven<SyncOptions>(callerOptions))
   throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, true)
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}

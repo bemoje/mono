@@ -1,21 +1,14 @@
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
-import endChildTreeWhenThisProcessExits from '../internal/endChildTreeWhenThisProcessExits'
 import { expect } from 'vitest'
 import findProgramAsExecaWouldStartIt from '../internal/findProgramAsExecaWouldStartIt'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import platform from '../internal/platform'
 import { run } from '../run'
 import { vi } from 'vitest'
-
-vi.mock('../internal/endChildTreeWhenThisProcessExits', async (importOriginal) => {
-  const original = await importOriginal<typeof import('../internal/endChildTreeWhenThisProcessExits')>()
-  return { default: vi.fn(original.default) }
-})
 
 const isWindows = process.platform === 'win32'
 const hasPwsh = findProgramAsExecaWouldStartIt('pwsh', {}) !== undefined
@@ -58,6 +51,13 @@ const startsGrandchild = (detached = false) =>
     `const grandchild = cp.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: ["ignore", "inherit", "inherit"], detached: ${detached}, windowsHide: true })`,
     'console.log(process.pid, grandchild.pid)',
   ].join('\n')
+/** The ids of the processes whose command line holds a marker: found without parent ids. */
+const pidsOfProcessesWhoseCommandLineHolds = async (marker: string) => {
+  const query = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${marker}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { $_.ProcessId }`
+  const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])
+  return stdout.split(/\r?\n/).filter(Boolean).map(Number)
+}
+const hasGitBash = isWindows && findProgramAsExecaWouldStartIt('git', {}) !== undefined
 const firstLineOf = (stdout: NodeJS.ReadableStream) =>
   new Promise<number[]>((resolve) =>
     stdout.once('data', (data) => resolve(String(data).trim().split(' ').map(Number)))
@@ -301,6 +301,27 @@ describe(run.name, () => {
   })
 
   describe('ending every process the child started', () => {
+    it.runIf(hasGitBash)(
+      'should end on Windows what Git Bash started, whose parent is gone, when the run times out',
+      { timeout: 60_000 },
+      async () => {
+        // msys starts a program by a process that exits: the program's parent id names a process that is gone
+        const marker = `31.${process.pid}${Date.now() % 10_000}`
+        const startedAt = Date.now()
+        try {
+          const result = await run({ bash: `sleep ${marker} & sleep ${marker}1 & wait` }, [], {
+            timeout: 1500,
+            reject: false,
+          })
+          expect(result.timedOut).toBe(true)
+          expect(Date.now() - startedAt).toBeLessThan(10_000)
+          expect(await pidsOfProcessesWhoseCommandLineHolds(marker)).toEqual([])
+        } finally {
+          ;(await pidsOfProcessesWhoseCommandLineHolds(marker)).forEach((pid) => process.kill(pid))
+        }
+      }
+    )
+
     it('should end them when the child is canceled', { timeout: 30_000 }, async () => {
       const controller = new AbortController()
       const subprocess = run(process.execPath, ['-e', `${startsGrandchild()}\nsetTimeout(() => {}, 60000)`], {
@@ -384,21 +405,5 @@ describe(run.name, () => {
         process.kill(detachedPid)
       }
     )
-
-    it('should leave a child alone when this process exits that is detached or whose cleanup is off', async () => {
-      vi.mocked(endChildTreeWhenThisProcessExits).mockClear()
-      await Promise.all([
-        run(process.execPath, ['-e', ''], { detached: true }),
-        run(process.execPath, ['-e', ''], { cleanup: false }),
-      ])
-      expect(endChildTreeWhenThisProcessExits).not.toHaveBeenCalled()
-    })
-
-    it('should leave it to execa elsewhere', async () => {
-      vi.spyOn(platform, 'isWindows').mockReturnValue(false)
-      vi.mocked(endChildTreeWhenThisProcessExits).mockClear()
-      await run(process.execPath, ['-e', ''])
-      expect(endChildTreeWhenThisProcessExits).not.toHaveBeenCalled()
-    })
   })
 })

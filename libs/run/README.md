@@ -13,7 +13,7 @@
 | `{ cmd }` | cmd.exe code, Windows only, no args |
 | `{ node }` | JavaScript code |
 
-Where it differs from execa, for an option not set: `stdin: 'ignore'`; `nodeOptions: []`; ending the child ends its tree, on Windows hidden. `ctrlC: 'child' | 'both' | 'parent'` says who gets Ctrl+C. A missing program, or a command line too long for Windows, throws before the start.
+Where it differs from execa, for an option not set: `stdin: 'ignore'`; `nodeOptions: []`; ending the child ends its tree, on Windows hidden, by a job object that also holds what a process that is gone started (Git's bash). `ctrlC: 'child' | 'both' | 'parent'` says who gets Ctrl+C. A missing program, or a command line too long for Windows, throws before the start.
 
 ```ts
 const { stdout } = await run('git', ['status', '--short'])

@@ -27,28 +27,38 @@ export default function decideWhoGetsCtrlC(
   const inherited = findWhichStandardStreamsAreInherited(options)
   const place = placeOfChild(options, isSync)
   if (asked === undefined) {
-    return place === 'apart'
-      ? 'parent'
-      : inherited.input
-        ? 'child'
-        : inherited.output || place === 'together'
-          ? 'both'
-          : 'parent'
+    return decideByDefault(place, inherited)
   }
   const reason =
-    asked === 'parent'
-      ? place === 'together'
-        ? WHY_TOGETHER[platform.isWindows() ? 'windows' : isSync ? 'sync' : 'killDescendants']
-        : place === 'free' && inherited.input
-          ? 'a child that reads the terminal from a process group of its own is stopped (SIGTTIN)'
-          : undefined
-      : place === 'apart'
-        ? WHY_APART[platform.isWindows() ? 'windows' : 'elsewhere']
-        : undefined
+    asked === 'parent' ? whyChildCannotBeLeftOut(place, inherited.input, isSync) : whyChildCannotGetIt(place)
   if (reason) {
     throw new Error(`ctrlC: '${asked}' cannot be kept: ${reason}.`)
   }
   return asked
+}
+
+function decideByDefault(place: Place, inherited: { input: boolean; output: boolean }): CtrlC {
+  if (place === 'apart') {
+    return 'parent'
+  }
+  if (inherited.input) {
+    return 'child'
+  }
+  return inherited.output || place === 'together' ? 'both' : 'parent'
+}
+
+function whyChildCannotBeLeftOut(place: Place, readsTerminal: boolean, isSync: boolean): string | undefined {
+  if (place === 'together') {
+    return WHY_TOGETHER[platform.isWindows() ? 'windows' : isSync ? 'sync' : 'killDescendants']
+  }
+  if (place === 'free' && readsTerminal) {
+    return 'a child that reads the terminal from a process group of its own is stopped (SIGTTIN)'
+  }
+  return undefined
+}
+
+function whyChildCannotGetIt(place: Place): string | undefined {
+  return place === 'apart' ? WHY_APART[platform.isWindows() ? 'windows' : 'elsewhere'] : undefined
 }
 
 const WHY_TOGETHER = {
@@ -63,8 +73,10 @@ const WHY_APART = {
   elsewhere: 'the child is in a process group of its own (detached, or killDescendants: true)',
 }
 
+type Place = 'apart' | 'together' | 'free'
+
 /** Whether the child is apart from Ctrl+C of the terminal, together with this process, or free to be either. */
-function placeOfChild(options: Options | SyncOptions, isSync: boolean): 'apart' | 'together' | 'free' {
+function placeOfChild(options: Options | SyncOptions, isSync: boolean): Place {
   if (platform.isWindows()) {
     return doesChildShareConsoleOnWindows(options) ? 'together' : 'apart'
   }
