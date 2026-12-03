@@ -25,17 +25,12 @@ vi.mock('./endChildTreeWhenThisProcessExits', () => {
   return { default: vi.fn(() => stopFallback) }
 })
 
-/** Prepares, starts a fake child of pid 7, and gives what settles the run. */
+/** Prepares, starts a fake child of pid 7, and gives what closes it. */
 const follow = (options: Options, orphansWhatItStarts = false) => {
   const followChild = prepareToEndChildTreeOnWindows(options, orphansWhatItStarts)
-  const child = Object.assign(new EventEmitter(), { pid: 7, killed: false })
-  let resolve!: () => void
-  const promise = new Promise<void>((settle) => (resolve = settle))
-  followChild(Object.assign(promise, { nodeChildProcess: child as unknown as ChildProcess }))
-  const settle = async () => {
-    resolve()
-    await promise
-  }
+  const child = Object.assign(new EventEmitter(), { pid: 7 as number | undefined, killed: false })
+  followChild(child as unknown as ChildProcess)
+  const settle = () => child.emit('close')
   return { child, settle }
 }
 
@@ -79,10 +74,18 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
       helper.release.mockClear()
       const { settle } = follow(options)
       expect(helper.add).toHaveBeenCalledWith(7, 1000, endsWithThisProcess)
-      await settle()
+      settle()
       expect(helper.release).toHaveBeenCalledWith(7)
     }
     expect(helper.end).not.toHaveBeenCalled()
+  })
+
+  it('should follow nothing of a child that did not start', () => {
+    const followChild = prepareToEndChildTreeOnWindows({ timeout: 100 }, false)
+    const child = Object.assign(new EventEmitter(), { pid: undefined })
+    followChild(child as unknown as ChildProcess)
+    expect(helper.add).not.toHaveBeenCalled()
+    expect(child.listenerCount('close')).toBe(0)
   })
 
   it('should end the job when execa ended the child, not when it exited by itself', async () => {
@@ -93,7 +96,7 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
     killed.child.killed = true
     killed.child.emit('exit')
     expect(helper.end).toHaveBeenCalledWith(7)
-    await killed.settle()
+    killed.settle()
     expect(helper.release).not.toHaveBeenCalled()
   })
 
@@ -107,10 +110,10 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
     expect(helper.end).toHaveBeenCalledTimes(2)
     const otherController = new AbortController()
     const settled = follow({ cancelSignal: otherController.signal, timeout: 100 })
-    await settled.settle()
+    settled.settle()
     otherController.abort()
     vi.advanceTimersByTime(100)
-    await timedOut.settle()
+    timedOut.settle()
     expect(helper.end).toHaveBeenCalledTimes(2)
   })
 
@@ -125,7 +128,7 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
     expect(isEndedByJob()).toBe(false)
     helper.status.mockReturnValue('ready')
     expect(isEndedByJob()).toBe(true)
-    await settle()
+    settle()
     expect(stopFallback).toHaveBeenCalled()
   })
 })

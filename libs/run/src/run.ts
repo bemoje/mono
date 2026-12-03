@@ -2,6 +2,7 @@ import type { Options } from 'execa'
 import type { ResultPromise } from 'execa'
 import type { RunOptions } from './types/RunOptions'
 import type { RunTarget } from './types/RunTarget'
+import callOnceChildHasClosedOrDidNotStart from './internal/callOnceChildHasClosedOrDidNotStart'
 import decideWhoGetsCtrlC from './internal/decideWhoGetsCtrlC'
 import endWholeTreeByDefault from './internal/endWholeTreeByDefault'
 import { execa } from 'execa'
@@ -52,7 +53,7 @@ export function run<OptionsType extends RunOptions = {}>(
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   const followChildTreeOnWindows = prepareToEndChildTreeOnWindows(call.options, call.orphansWhatItStarts === true)
   const subprocess = execa(call.file, call.fileArguments, endWholeTreeByDefault(call.options, ctrlC))
-  void subprocess.then(stopKeepingThisProcess, stopKeepingThisProcess)
-  followChildTreeOnWindows(subprocess)
+  callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
+  followChildTreeOnWindows(subprocess.nodeChildProcess)
   return subprocess as unknown as ResultPromise<ExecaOptionsOfRun<OptionsType>>
 }

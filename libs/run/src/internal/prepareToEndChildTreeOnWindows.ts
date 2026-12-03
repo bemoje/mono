@@ -31,7 +31,7 @@ const WAIT_FOR_HELPER_AT_MOST_MS = 2000
 export default function prepareToEndChildTreeOnWindows(
   options: Options,
   orphansWhatItStarts: boolean
-): (subprocess: PromiseLike<unknown> & { nodeChildProcess: ChildProcess }) => void {
+): (child: ChildProcess) => void {
   if (!platform.isWindows() || options.killDescendants === false) {
     return () => {}
   }
@@ -42,9 +42,12 @@ export default function prepareToEndChildTreeOnWindows(
   }
   const startedAtMs = Date.now()
   const endsWithThisProcess = options.cleanup !== false && !options.detached
-  return (subprocess) => {
-    const child = subprocess.nodeChildProcess
-    const pid = child.pid!
+  return (child) => {
+    const pid = child.pid
+    // It did not start: there is no tree
+    if (pid === undefined) {
+      return
+    }
     helper.add(pid, startedAtMs, endsWithThisProcess)
     const stopEach: (() => void)[] = []
     if (helper.status() !== 'ready' && endsWithThisProcess) {
@@ -75,6 +78,7 @@ export default function prepareToEndChildTreeOnWindows(
         helper.release(pid)
       }
     }
-    void subprocess.then(settle, settle)
+    // Not by the promise of the subprocess: see callOnceChildHasClosedOrDidNotStart
+    child.once('close', settle)
   }
 }

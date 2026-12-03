@@ -1,17 +1,4 @@
-# @bemoje/run
-
-One function that starts any child process: `run(target, args?, options?)`. It is [execa](https://github.com/sindresorhus/execa) underneath, so the options, the returned subprocess, the result and the error are execa's. What it adds is the target (what to start), arguments that never need escaping, a whole process tree that ends when the child is stopped, and a say in who gets Ctrl+C.
-
-```ts
-import { run, runSync } from '@bemoje/run'
-
-const { stdout } = await run('git', ['status', '--short'])
-```
-
-## Table of Contents
-
 - [@bemoje/run](#bemojerun)
-  - [Table of Contents](#table-of-contents)
   - [What it starts](#what-it-starts)
     - [A program](#a-program)
     - [The bin of a package](#the-bin-of-a-package)
@@ -29,6 +16,18 @@ const { stdout } = await run('git', ['status', '--short'])
   - [Where it differs from execa](#where-it-differs-from-execa)
   - [Limits](#limits)
   - [Exports](#exports)
+
+---
+
+# @bemoje/run
+
+One function that starts any child process: `run(target, args?, options?)`. It is [execa](https://github.com/sindresorhus/execa) underneath, so the options, the returned subprocess, the result and the error are execa's. What it adds is the target (what to start), arguments that never need escaping, a whole process tree that ends when the child is stopped, and a say in who gets Ctrl+C.
+
+```ts
+import { run, runSync } from '@bemoje/run'
+
+const { stdout } = await run('git', ['status', '--short'])
+```
 
 ## What it starts
 

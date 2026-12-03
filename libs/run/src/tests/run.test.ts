@@ -429,4 +429,22 @@ describe(run.name, () => {
       }
     )
   })
+
+  it(
+    'should leave a failure that nobody handles unhandled, which ends this process, as execa does',
+    { timeout: 30_000 },
+    async () => {
+      const parent = write(
+        'unawaited.mts',
+        [
+          `import { run } from ${runTs}`,
+          `run(process.execPath, ['-e', 'process.exit(3)'])`,
+          `setTimeout(() => console.log('swallowed'), 2000)`,
+        ].join(String.fromCharCode(10))
+      )
+      const { exitCode, stdout, stderr } = await run({ file: parent }, [], { reject: false, timeout: 30_000 })
+      expect([exitCode, stdout]).toEqual([1, ''])
+      expect(stderr).toContain('Command failed with exit code 3')
+    }
+  )
 })
