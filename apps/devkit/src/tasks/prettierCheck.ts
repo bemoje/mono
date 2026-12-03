@@ -1,6 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /** `yarn prettier-check`: checks that the changed files are formatted, each on its own. */
@@ -13,7 +13,7 @@ export const prettierCheck = defineTask({
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
   run: (context) =>
-    runYarnForTask(['prettier-check:files'], context, context.isEverything ? undefined : context.files, [
+    runScriptForTask(['prettier-check:files'], context, context.isEverything ? undefined : context.files, [
       'prettier-check',
     ]),
 })

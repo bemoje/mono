@@ -7,7 +7,6 @@ import type { Task } from '@bemoje/tasks/Task'
 import type { TaskFilesNow } from '@bemoje/tasks/TaskFileHashes'
 import type { TaskRecordEntry } from '@bemoje/tasks/TaskRecord'
 import { beforeAll } from 'vitest'
-import cp from 'node:child_process'
 import { createImportGraph } from './createImportGraph'
 import { decideTask } from '@bemoje/tasks/decideTask'
 import { describe } from 'vitest'
@@ -22,6 +21,7 @@ import { it } from 'vitest'
 import { loadRepoGlobs } from './repoGlobs'
 import { planRun } from '@bemoje/tasks/planRun'
 import { repoGlobsOf } from './repoGlobs'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 /**
@@ -229,12 +229,7 @@ describe('GATE_TASKS', () => {
 
   it('should leave out of the files of the repo what git ignores, as fix-dash-chars does', async () => {
     const git = (args: string[], input?: string) => {
-      const result = cp.spawnSync('git', args, {
-        cwd: root,
-        encoding: 'utf8',
-        input,
-        maxBuffer: 256 * 1024 * 1024,
-      })
+      const result = runProgramSync('git', args, { cwd: root, input })
       return result.stdout.split('\0').filter(Boolean)
     }
     const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])

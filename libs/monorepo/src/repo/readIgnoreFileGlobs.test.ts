@@ -1,5 +1,4 @@
 import { afterAll } from 'vitest'
-import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -7,6 +6,7 @@ import { it } from 'vitest'
 import { minimatch } from 'minimatch'
 import os from 'node:os'
 import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 describe(readIgnoreFileGlobs.name, () => {
@@ -135,14 +135,9 @@ describe(readIgnoreFileGlobs.name, () => {
     for (const file of files) {
       fs.outputFileSync(upath.join(root, file), '')
     }
-    cp.spawnSync('git', ['init', '-q'], { cwd: root })
+    runProgramSync('git', ['init', '-q'], { cwd: root })
     const ignoredByGit = new Set(
-      cp
-        .spawnSync('git', ['check-ignore', '--no-index', '--stdin'], {
-          cwd: root,
-          input: files.join('\n'),
-          encoding: 'utf8',
-        })
+      runProgramSync('git', ['check-ignore', '--no-index', '--stdin'], { cwd: root, input: files.join('\n') })
         .stdout.split('\n')
         .filter(Boolean)
     )

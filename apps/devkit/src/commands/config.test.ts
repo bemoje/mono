@@ -5,17 +5,17 @@ import { configAction } from './config'
 import { configDirpathHook } from './config'
 import { configFilepathHook } from './config'
 import { describe } from 'vitest'
-import { execSync } from 'node:child_process'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-vi.mock('node:child_process', () => ({ execSync: vi.fn() }))
+vi.mock('@bemoje/monorepo/runRepoProgram', () => ({ runRepoProgram: vi.fn(async () => ({ exitCode: 0 })) }))
 
 describe('config', () => {
   const dirs: string[] = []
@@ -36,26 +36,31 @@ describe('config', () => {
   const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as Logger
 
   describe(configAction.name, () => {
-    it('should open repo.config.ts with the command of its devkit part', async () => {
-      const root = repoWith({
-        'repo.config.ts':
-          "export default { tools: {}, devkit: { templates: { commands: { openFileInIDE: 'idea {{filepath}}' } } } }\n",
-      })
+    it('should open repo.config.ts in the editor, as the repo declares it, given the file, in the root', async () => {
+      const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
       await configAction({}, { logger })
-      expect(execSync).toHaveBeenCalledWith(`idea ${upath.join(root, 'repo.config.ts')}`)
+      expect(runRepoProgram).toHaveBeenCalledExactlyOnceWith('editor', [upath.join(root, 'repo.config.ts')], {
+        cwd: root,
+        stdio: 'inherit',
+      })
+      expect(logger.log).toHaveBeenCalledWith('Opened config file in IDE')
       expect(process.exitCode).toBeUndefined()
     })
 
-    it('should open it with the built-in command when its devkit part names none', async () => {
+    it('should say so, and exit with the exit code of the editor, when it fails', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
+      vi.mocked(runRepoProgram).mockResolvedValueOnce({ exitCode: 2 } as never)
       await configAction({}, { logger })
-      expect(execSync).toHaveBeenCalledWith(`code ${upath.join(root, 'repo.config.ts')}`)
+      expect(logger.error).toHaveBeenCalledWith(
+        `The editor could not open ${upath.join(root, 'repo.config.ts')}: it failed with exit code 2.`
+      )
+      expect(process.exitCode).toBe(2)
     })
 
     it('should say what is missing, open nothing and exit with 1 in a repo without a repo.config.ts', async () => {
       const root = repoWith({})
       await configAction({}, { logger })
-      expect(execSync).not.toHaveBeenCalled()
+      expect(runRepoProgram).not.toHaveBeenCalled()
       expect(logger.error).toHaveBeenCalledWith(
         `There is no repo.config.ts in ${root}: devkit's settings are its devkit part (defineRepoConfig of @bemoje/monorepo).`
       )

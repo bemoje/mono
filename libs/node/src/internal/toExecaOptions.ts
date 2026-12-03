@@ -3,7 +3,7 @@ import type { Options } from 'execa'
 import type { RunProgramOptions } from '../runProgram'
 
 /** How long an ended program gets to end on its own before it is forced, where the system can ask it. */
-const DEFAULT_GRACE_MS = 5000
+const DEFAULT_GRACE_MS = 3000
 
 /**
  * The options of execa for a run of `runProgram`, on Windows or elsewhere.

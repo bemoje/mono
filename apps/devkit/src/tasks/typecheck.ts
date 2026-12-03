@@ -1,6 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -16,5 +16,5 @@ export const typecheck = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
-  run: (context) => runYarnForTask(['typecheck'], context),
+  run: (context) => runScriptForTask(['typecheck'], context),
 })

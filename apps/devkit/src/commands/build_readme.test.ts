@@ -5,14 +5,14 @@ import { buildReadme } from './build_readme'
 import { buildReadmeAction } from './build_readme'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
 import { renderReadme } from '../lib/renderReadme'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/findPackageBin', () => ({ findPackageBin: () => '/prettier/bin.js' }))
-vi.mock('@bemoje/monorepo/runChild', () => ({ runChild: vi.fn() }))
+vi.mock('@bemoje/monorepo/runRepoProgram', () => ({ runRepoProgram: vi.fn() }))
 vi.mock('../lib/outputFileIfChanged', () => ({ outputFileIfChanged: vi.fn() }))
 vi.mock('../lib/renderReadme', () => ({ renderReadme: vi.fn() }))
 // The READMEs of a repo whose workspaces are not only in libs and apps
@@ -21,7 +21,15 @@ vi.mock('../lib/getReadmeFiles', () => ({
 }))
 
 const prettierExits = (exitCode: number) =>
-  vi.mocked(runChild).mockResolvedValue({ exitCode, stdout: '', stderr: '', output: '' })
+  vi.mocked(runRepoProgram).mockResolvedValue({
+    exitCode,
+    stdout: '',
+    stderr: '',
+    output: '',
+    canceled: false,
+    timedOut: false,
+    endedBySignal: undefined,
+  })
 
 describe(buildReadme.name, () => {
   const logger = { error: vi.fn() } as unknown as Logger
@@ -35,18 +43,10 @@ describe(buildReadme.name, () => {
     prettierExits(0)
     await expect(buildReadme(logger)).resolves.toBeUndefined()
     expect(outputFileIfChanged).toHaveBeenCalledWith('README.md', '# mono', logger)
-    expect(runChild).toHaveBeenCalledWith(
-      process.execPath,
-      [
-        '/prettier/bin.js',
-        '--write',
-        '--ignore-unknown',
-        '--list-different',
-        'README.md',
-        'libs/a/README.md',
-        'tools/README.md',
-      ],
-      { onLine: expect.any(Function) }
+    expect(runRepoProgram).toHaveBeenCalledWith(
+      'prettier',
+      ['--write', '--ignore-unknown', '--list-different', 'README.md', 'libs/a/README.md', 'tools/README.md'],
+      { cwd: getRepoRootDirpath(), onLine: expect.any(Function) }
     )
     expect(logger.error).not.toHaveBeenCalled()
     expect(process.exitCode).toBeUndefined()
@@ -57,7 +57,7 @@ describe(buildReadme.name, () => {
     vi.mocked(renderReadme).mockResolvedValue('# mono')
     prettierExits(0)
     await buildReadme(lines as unknown as Logger)
-    const { onLine } = vi.mocked(runChild).mock.calls[0][2]!
+    const { onLine } = vi.mocked(runRepoProgram).mock.calls[0][2]!
     onLine!('README.md', 'stdout')
     onLine!('[error] oops', 'stderr')
     expect(lines.log).toHaveBeenCalledWith('README.md')

@@ -7,7 +7,6 @@ import { RepoRootFile } from '../repo/RepoRootFile'
 import type { Workspace } from '../workspace/Workspace'
 import { WorkspaceBuildFile } from '../build/WorkspaceBuildFile'
 import type { WorkspacePackageJson } from '../workspace/WorkspacePackageJson'
-import cp from 'node:child_process'
 import fs from 'fs-extra'
 import { getAppBuildOptions } from '../build/getAppBuildOptions'
 import { getPackageJsonPublishedFields } from '../build/getPackageJsonPublishedFields'
@@ -18,6 +17,7 @@ import { getWorkspaceSrcDirpath } from '../workspace/getWorkspaceSrcDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { hasExtnamePrefix } from '../extname/hasExtnamePrefix'
 import { readChangesets } from './readChangesets'
+import { runGitSync } from '@bemoje/node/runGitSync'
 import upath from 'upath'
 
 /** What the changeset status says of a published workspace. */
@@ -104,15 +104,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
 export function getChangesetStatus(root: string, options: { sharedBuildFiles: string[] }): ChangesetStatus {
-  const git = (...args: string[]) =>
-    cp
-      .execFileSync('git', args, {
-        cwd: root,
-        encoding: 'utf8',
-        maxBuffer: 2 ** 28,
-        stdio: ['ignore', 'pipe', 'pipe'],
-      })
-      .trim()
+  const git = (...args: string[]) => runGitSync(args, { cwd: root })
   // The last commit that changed a version line of the given files: '' when none did, or there is no commit at all
   const lastVersionCommit = (...files: string[]) => {
     try {

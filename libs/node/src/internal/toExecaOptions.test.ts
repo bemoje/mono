@@ -21,7 +21,7 @@ describe(toExecaOptions.name, () => {
       detached: false,
       killDescendants: false,
       cleanup: false,
-      forceKillAfterDelay: 5000,
+      forceKillAfterDelay: 3000,
     })
   })
 

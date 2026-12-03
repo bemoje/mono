@@ -1,6 +1,5 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import { afterAll } from 'vitest'
-import cp from 'child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fixEmptyFilesAction } from './fix_empty_files'
@@ -9,10 +8,12 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
+import { runGitSync } from '@bemoje/node/runGitSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
+vi.mock('@bemoje/node/runGitSync', () => ({ runGitSync: vi.fn(() => '') }))
 
 describe(fixIndexTsAction.name, () => {
   // A repo with one lib, in a folder whose name has a space
@@ -25,28 +26,23 @@ describe(fixIndexTsAction.name, () => {
   afterAll(() => fs.removeSync(root))
 
   it('should write the index, its test and the exports, and stage each file as an argument of its own', async () => {
-    const execFileSync = vi.spyOn(cp, 'execFileSync').mockReturnValue('' as never)
+    vi.mocked(runGitSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
     expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe("export * from './one'\n")
     expect(fs.readJsonSync(upath.join(root, 'libs/a b/package.json')).exports).toEqual({
       '.': './src/index.ts',
       './one': './src/one.ts',
     })
-    expect(execFileSync).toHaveBeenCalledWith(
-      'git',
+    expect(runGitSync).toHaveBeenCalledExactlyOnceWith(
       ['add', '--', 'libs/a b/package.json', 'libs/a b/src/index.ts', 'libs/a b/src/index.test.ts'],
       { cwd: root, stdio: 'inherit' }
     )
-    execFileSync.mockRestore()
   })
 
   it('should stage nothing when nothing changed', async () => {
-    const execFileSync = vi.spyOn(cp, 'execFileSync').mockReturnValue('' as never)
-    const execSync = vi.spyOn(cp, 'execSync').mockReturnValue('' as never)
+    vi.mocked(runGitSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
-    expect(execFileSync).not.toHaveBeenCalled()
-    expect(execSync).not.toHaveBeenCalled()
-    vi.restoreAllMocks()
+    expect(runGitSync).not.toHaveBeenCalled()
   })
 
   it('should settle with fix-empty-files for a lib that exports nothing: neither undoes what the other wrote', async () => {

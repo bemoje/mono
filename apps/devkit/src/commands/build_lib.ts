@@ -15,7 +15,6 @@ import { clearForBuild } from '../lib/startBuild'
 import colors from 'ansi-colors'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
-import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import { findWorkspaceDependencyCycle } from '@bemoje/monorepo/findWorkspaceDependencyCycle'
 import { finishBuild } from '../lib/finishBuild'
 import fs from 'fs-extra'
@@ -23,7 +22,8 @@ import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageName
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
 import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runProgram } from '@bemoje/node/runProgram'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
@@ -64,8 +64,6 @@ export async function buildLib(
     log.error(colors.red(message))
     return { status: 'failed' }
   }
-  // Runs a command in a child process, each line it prints with the lib's name in front
-  const run = (command: string, args: string[], cwd: string) => runChild(command, args, { cwd, onLine: log.line })
 
   const privateSkip = skipPrivateBuild(workspace, log)
   if (privateSkip) {
@@ -104,10 +102,10 @@ export async function buildLib(
     wsDirpath,
     { baseUrl: null, paths: {} },
     async (tsconfig) =>
-      await run(
-        process.execPath,
+      // Each line it prints with the lib's name in front
+      await runRepoProgram(
+        'tsup',
         [
-          findPackageBin('tsup', 'tsup', wsDirpath),
           '--dts-resolve',
           '--sourcemap',
           '--silent',
@@ -117,7 +115,7 @@ export async function buildLib(
           tsconfig,
           ...externalArgs,
         ],
-        wsDirpath
+        { cwd: wsDirpath, onLine: log.line }
       )
   )
   if (tsup.exitCode) {
@@ -163,16 +161,8 @@ export async function buildLib(
   }
   // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
   // 22.12 and later load
-  const attwArgs = [
-    '--yes',
-    '@arethetypeswrong/cli',
-    '--pack',
-    upath.relative(wsDirpath, distDir),
-    '--profile',
-    'esm-only',
-    '--quiet',
-  ]
-  if ((await run('npx', attwArgs, wsDirpath)).exitCode) {
+  const attwArgs = ['--pack', upath.relative(wsDirpath, distDir), '--profile', 'esm-only', '--quiet']
+  if ((await runRepoProgram('attw', attwArgs, { cwd: wsDirpath, onLine: log.line })).exitCode) {
     return fail('attw found problems in the types of the packed package')
   }
 
@@ -196,10 +186,10 @@ export async function buildLib(
       ],
     ],
   ] as const) {
-    const { exitCode, stdout } = await runChild(process.execPath, [...args], {
+    const { exitCode, stdout } = await runProgram(process.execPath, args, {
       cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
-      env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
+      env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })

@@ -17,7 +17,7 @@ import { vi } from 'vitest'
 
 // Every check passes unless a test says otherwise: tsup writes the bundle and its map, publint finds nothing, and both
 // the bundle and the bin file start
-const checks = { npx: 0 }
+const checks = { publint: 0 }
 vi.mock('tsup', () => ({
   build: vi.fn(async ({ outDir, entry }: { outDir: string; entry: Record<string, string> }) => {
     for (const name of Object.keys(entry)) {
@@ -26,11 +26,10 @@ vi.mock('tsup', () => ({
     }
   }),
 }))
-vi.mock('@bemoje/monorepo/runChild', () => ({
-  runChild: vi.fn(async (command: string) =>
-    command === 'npx' ? { exitCode: checks.npx, stdout: '' } : { exitCode: 0, stdout: 'Usage: app\n' }
-  ),
+vi.mock('@bemoje/monorepo/runRepoProgram', () => ({
+  runRepoProgram: vi.fn(async () => ({ exitCode: checks.publint, stdout: '' })),
 }))
+vi.mock('@bemoje/node/runNode', () => ({ runNode: vi.fn(async () => ({ exitCode: 0, stdout: 'Usage: app\n' })) }))
 vi.mock('@bemoje/monorepo/getImportedPackageNames', () => ({ getImportedPackageNames: async () => [] }))
 vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: async () => undefined }))
 vi.mock('@bemoje/monorepo/createAppPublishedPackageJson', () => ({
@@ -69,7 +68,7 @@ describe(buildApp.name, () => {
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: 'app', version: '1.0.0' })
-    checks.npx = 0
+    checks.publint = 0
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
     vi.mocked(createBuildRecord).mockImplementation(() => ({
       commitOfInputs: () => 'commit',
@@ -97,7 +96,7 @@ describe(buildApp.name, () => {
   })
 
   it('should remove the build of the version before from .dist when a check fails, and leave the failed build in the dist folder of the app', async () => {
-    checks.npx = 1
+    checks.publint = 1
     expect(await buildApp(workspace, context, log)).toEqual({ status: 'failed' })
     expect(fs.existsSync(finished())).toBe(false)
     expect(fs.existsSync(upath.join(built(), 'package.json'))).toBe(true)

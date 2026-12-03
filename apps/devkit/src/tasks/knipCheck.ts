@@ -1,6 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /** `yarn knip-check`: unused files, exports and dependencies, and unlisted ones, in the whole repo. */
@@ -12,5 +12,5 @@ export const knipCheck = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).knip.config),
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
-  run: (context) => runYarnForTask(['knip-check'], context),
+  run: (context) => runScriptForTask(['knip-check'], context),
 })

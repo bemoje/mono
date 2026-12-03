@@ -1,4 +1,5 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
 import type { RepoReport } from '../lib/repoReport'
 import colors from 'ansi-colors'
 import { createRepoReport } from '../lib/repoReport'
@@ -25,7 +26,7 @@ type Context = { logger: Pick<Logger, 'error' | 'warn'> }
  * `dk repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
  * `dk run` have it (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
- * the config of each tool, devkit's settings, the workspaces with their kind; and the files of each tool and those
+ * the config of each tool, the programs devkit starts and how, devkit's settings, the workspaces with their kind; and the files of each tool and those
  * that decide its result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
  * Each problem of the config it read is a warning first, and the report is printed all the same. A repo without a
  * repo.config.ts is told so, with exit code 1.
@@ -108,7 +109,7 @@ async function orExit<T>(step: () => Promise<T>, logger: Context['logger']): Pro
 }
 
 /** What repo.config.ts declares, and what devkit provides. */
-function declared({ root, config, tags, placeholders }: RepoReport, isListed: boolean): string[] {
+function declared({ root, config, tags, placeholders, programs }: RepoReport, isListed: boolean): string[] {
   const settings = Object.entries(config.devkit?.templates ?? {}).flatMap(([kind, templates]) =>
     Object.entries(templates ?? {}).map(([name, value]) => [
       `templates.${kind}.${name}`,
@@ -152,9 +153,36 @@ function declared({ root, config, tags, placeholders }: RepoReport, isListed: bo
       ['vitest', formatTagQuery(tools.vitest.tests), tools.vitest.configuredBy.join(' ')],
       ['coverage', formatTagQuery(tools.vitest.coverage), ''],
     ]),
+    'Programs that devkit starts, and how: as repo.config.ts declares it, or the built-in way',
+    ...columns(
+      programs.map(({ name, program, isDeclared }) => [
+        name,
+        startedBy(name, program),
+        isDeclared ? 'declared' : 'built-in',
+      ])
+    ),
     'devkit, where it differs from its built-in settings',
     ...(settings.length ? columns(settings) : ['  nothing: every setting is the built-in one']),
   ]
+}
+
+/** How a program is started, in words: its launcher, what it names, and the arguments given before those of a run. */
+function startedBy(name: string, program: RepoProgram): string {
+  const args = program.args?.length ? ` ${program.args.join(' ')}` : ''
+  switch (program.run) {
+    case 'program': {
+      return `program ${program.command ?? name}${args}`
+    }
+    case 'bin': {
+      return `bin ${name} of ${program.package ?? name}${args}`
+    }
+    case 'package': {
+      return `bin ${name} of ${program.package ?? name}, fetched${args}`
+    }
+    case 'ts': {
+      return `ts ${program.file}${args}`
+    }
+  }
 }
 
 /** What follows from what repo.config.ts declares. */

@@ -22,7 +22,7 @@ describe(defineRepoConfig.name, () => {
 
   it("should take devkit's settings: the templates it changes, and no other", () => {
     const devkit = {
-      templates: { files: { tsup: ['export default {}', ''] }, commands: { openFileInIDE: 'idea {{filepath}}' } },
+      templates: { files: { tsup: ['export default {}', ''] } },
     }
     expect(defineRepoConfig({ tags: {}, tools, devkit }).devkit).toBe(devkit)
     defineRepoConfig({
@@ -36,6 +36,26 @@ describe(defineRepoConfig.name, () => {
       tools,
       // @ts-expect-error: a text file is an array of lines
       devkit: { templates: { files: { readmeMd: '# {{libraryName}}' } } },
+    })
+  })
+
+  it('should take how the programs that devkit starts are started, by the name of each, and no other', () => {
+    const programs = {
+      editor: { run: 'program', command: 'idea', args: ['--wait'] },
+      tsup: { run: 'bin' },
+    } as const
+    expect(defineRepoConfig({ tags: {}, tools, programs }).programs).toBe(programs)
+    defineRepoConfig({
+      tags: {},
+      tools,
+      // @ts-expect-error: devkit starts no program of that name
+      programs: { git: { run: 'program' } },
+    })
+    defineRepoConfig({
+      tags: {},
+      tools,
+      // @ts-expect-error: a TypeScript file is named by its file
+      programs: { tsup: { run: 'ts' } },
     })
   })
 

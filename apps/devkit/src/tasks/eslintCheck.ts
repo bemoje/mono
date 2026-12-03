@@ -1,6 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -19,7 +19,7 @@ export const eslintCheck = defineTask({
   isSafeToKill: true,
   timeoutMs: 15 * 60_000,
   run: (context) =>
-    runYarnForTask(
+    runScriptForTask(
       ['eslint-check:no-cache', '--quiet'],
       context,
       context.isEverything ? undefined : context.files

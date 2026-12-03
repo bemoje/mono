@@ -15,7 +15,7 @@ import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
@@ -176,12 +176,12 @@ export async function publishAction(
         const log = createWorkspaceLog(workspace.name)
         const spec = (planOf(workspace) as { spec: string }).spec
         log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
-        const { exitCode } = await runChild(
+        const { exitCode } = await runRepoProgram(
           'npm',
           ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
           {
             cwd: getWorkspaceDistDirpath(root, workspace),
-            env: { ...process.env, NPM_TOKEN: token },
+            env: { NPM_TOKEN: token },
             onLine: log.line,
           }
         )
@@ -206,10 +206,10 @@ export async function publishAction(
 async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
   const statusFile = upath.join(root, RepoFolder.cache, `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
-  // `yarn run -B changeset` is the changesets CLI: -B leaves out the `changeset` script of the root package.json
-  const { exitCode, output } = await runChild(
-    'yarn',
-    ['run', '-B', 'changeset', 'status', `--output=${upath.relative(root, statusFile)}`],
+  // The changesets CLI, as the repo declares it: the bin of @changesets/cli, not the `changeset` script of the root
+  const { exitCode, output } = await runRepoProgram(
+    'changeset',
+    ['status', `--output=${upath.relative(root, statusFile)}`],
     { cwd: root }
   )
   if (exitCode) {

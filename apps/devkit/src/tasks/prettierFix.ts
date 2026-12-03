@@ -1,7 +1,7 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { eslintFix } from './eslintFix'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -18,7 +18,7 @@ export const prettierFix = defineTask({
   granularity: 'file',
   timeoutMs: 10 * 60_000,
   run: (context) =>
-    runYarnForTask(['prettier-fix:files'], context, context.isEverything ? undefined : context.files, [
+    runScriptForTask(['prettier-fix:files'], context, context.isEverything ? undefined : context.files, [
       'prettier-fix',
     ]),
 })

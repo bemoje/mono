@@ -52,8 +52,20 @@ const REPORT = {
       typescript: { projects: ['tsconfig.json'], configuredBy: ['typescript'] },
       vitest: { tests: ['test', '!ignored'], coverage: ['ts', '!test'], configuredBy: ['vitest'] },
     },
-    devkit: { templates: { files: { tsup: ['a', 'b', ''] }, commands: { openFileInIDE: 'idea {{filepath}}' } } },
+    programs: {
+      editor: { run: 'program', command: 'idea', args: ['--wait'] },
+      npm: { run: 'ts', file: 'npm.ts' },
+    },
+    devkit: { templates: { files: { tsup: ['a', 'b', ''] } } },
   },
+  programs: [
+    { name: 'npm', program: { run: 'ts', file: 'npm.ts', args: ['-q'] }, isDeclared: true },
+    { name: 'prettier', program: { run: 'bin' }, isDeclared: false },
+    { name: 'changeset', program: { run: 'bin', package: '@changesets/cli' }, isDeclared: false },
+    { name: 'publint', program: { run: 'package' }, isDeclared: false },
+    { name: 'editor', program: { run: 'program', command: 'idea', args: ['--wait'] }, isDeclared: true },
+    { name: 'tsup', program: { run: 'program' }, isDeclared: true },
+  ],
   tags: [
     tag('ts', ['src/a.ts', 'src/a.test.ts'], '**/*.ts'),
     tag('test', ['src/a.test.ts'], '**/*.test.ts', 'tests'),
@@ -113,9 +125,15 @@ describe(repoAction.name, () => {
       '  typescript   projects tsconfig.json   typescript',
       '  vitest       test !ignored            vitest',
       '  coverage     ts !test',
+      'Programs that devkit starts, and how: as repo.config.ts declares it, or the built-in way',
+      '  npm         ts npm.ts -q                       declared',
+      '  prettier    bin prettier of prettier           built-in',
+      '  changeset   bin changeset of @changesets/cli   built-in',
+      '  publint     bin publint of publint, fetched    built-in',
+      '  editor      program idea --wait                declared',
+      '  tsup        program tsup                       declared',
       'devkit, where it differs from its built-in settings',
-      '  templates.files.tsup               3 lines',
-      '  templates.commands.openFileInIDE   idea {{filepath}}',
+      '  templates.files.tsup   3 lines',
       '',
       'Files that git holds and no tag takes: 1',
       '  LICENSE',
@@ -198,6 +216,7 @@ describe(repoAction.name, () => {
     expect(json.workspaces).toEqual(REPORT.workspaces)
     expect(json.tags[0]).toEqual({ ...REPORT.tags[0], files: 2 })
     expect(json.tools.eslint).toEqual({ query: ['ts'], globs: REPORT.tools.eslint.globs, files: 2, config: 1 })
+    expect(json.programs).toEqual(REPORT.programs)
   })
 
   it('should print the report as JSON with every list, with --files', async () => {

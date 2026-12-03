@@ -1,7 +1,6 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { Logger } from '@bemoje/node/createLogger'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
-import cp from 'child_process'
 import { createLibIndexFiles } from '@bemoje/monorepo/createLibIndexFiles'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
@@ -9,6 +8,7 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
 import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
+import { runGitSync } from '@bemoje/node/runGitSync'
 import { testFileOf } from '../lib/testFileOf'
 import upath from 'upath'
 
@@ -50,7 +50,7 @@ export async function fixIndexTsAction(
 
   // Staged as paths of their own, each one an argument: nothing is staged when nothing changed
   if (opts.addToStaged && changedFiles.length) {
-    cp.execFileSync('git', ['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
+    runGitSync(['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
   }
 
   // Two files of a lib with the same name are one entry of its exports, which no writing fixes: a file has to be

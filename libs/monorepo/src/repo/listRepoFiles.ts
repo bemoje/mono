@@ -1,5 +1,5 @@
-import cp from 'node:child_process'
 import fs from 'node:fs'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 /**
@@ -12,14 +12,12 @@ import upath from 'upath'
  * @param options.isHeld - Only the files git holds (`--cached`): whether git holds a file is a question of this list.
  */
 export function listRepoFiles(root: string, options: { isHeld?: boolean } = {}): string[] {
+  // git cannot be started in a folder that is not there
+  if (!fs.existsSync(root)) {
+    return []
+  }
   const which = options.isHeld ? ['--cached'] : ['--cached', '--others', '--exclude-standard']
-  const { stdout } = cp.spawnSync('git', ['ls-files', '-z', ...which], {
-    cwd: root,
-    encoding: 'utf8',
-    windowsHide: true,
-    maxBuffer: 256 * 1024 * 1024,
-  })
-  return [...new Set((stdout ?? '').split('\0'))]
-    .filter((file) => file && fs.existsSync(upath.join(root, file)))
-    .sort()
+  // Outside a git repository git fails, and writes nothing to stdout
+  const { stdout } = runProgramSync('git', ['ls-files', '-z', ...which], { cwd: root })
+  return [...new Set(stdout.split('\0'))].filter((file) => file && fs.existsSync(upath.join(root, file))).sort()
 }

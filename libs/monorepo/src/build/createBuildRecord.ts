@@ -1,10 +1,10 @@
 import type { Workspace } from '../workspace/Workspace'
-import cp from 'node:child_process'
 import { findWorkspace } from '../workspace/findWorkspace'
 import fs from 'fs-extra'
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
 import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
+import { runGitSync } from '@bemoje/node/runGitSync'
 import upath from 'upath'
 
 // The file in the finished build that holds the commit the build was made at. It is not among the `files` of the
@@ -54,8 +54,7 @@ export function createBuildRecord(
   const distDirpath = getWorkspaceDistDirpath(rootDirpath, workspace)
   const recordFilepath = upath.joinSafe(distDirpath, RECORD_FILE)
 
-  const git = (...args: string[]) =>
-    cp.execFileSync('git', args, { cwd: rootDirpath, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+  const git = (...args: string[]) => runGitSync(args, { cwd: rootDirpath })
 
   const inputs = () => {
     const workspaces = getWorkspaces(rootDirpath)

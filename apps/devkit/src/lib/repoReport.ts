@@ -1,5 +1,8 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
+import type { RepoProgramName } from '@bemoje/monorepo/RepoProgram'
+import type { RepoPrograms } from '@bemoje/monorepo/RepoProgram'
 import { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagIndex } from '@bemoje/tags/TagIndex'
@@ -8,6 +11,7 @@ import type { ToolGlobs } from './repoGlobs'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { formatTagDefinition } from '@bemoje/tags/formatTagDefinition'
+import { getRepoPrograms } from '@bemoje/monorepo/getRepoPrograms'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { indexTags } from '@bemoje/tags/indexTags'
@@ -35,6 +39,14 @@ export interface ReportedTag {
   /** The files devkit makes a tag it provides from (.gitignore for `ignored`). */
   readFrom: string[]
   files: string[]
+}
+
+/** A program that devkit starts, and how it starts it (`runRepoProgram`). */
+export interface ReportedProgram {
+  name: RepoProgramName
+  program: RepoProgram
+  /** Whether the programs of repo.config.ts declare it; else it is started the built-in way (`BuiltInRepoPrograms`). */
+  isDeclared: boolean
 }
 
 /** The globs of a tool as the tasks have it (`RepoGlobs`), the query of its files, and the files they name. */
@@ -67,6 +79,8 @@ export interface RepoReport {
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
   tools: Record<'eslint' | 'prettier' | 'knip' | 'typescript' | 'tests', ReportedTool>
+  /** Every program that devkit starts, in the order of `BuiltInRepoPrograms`, with how it starts it. */
+  programs: ReportedProgram[]
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
   problems: ConfigProblem[]
 }
@@ -126,8 +140,23 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
       typescript: await toolOf(globs.typescript, []),
       tests: await toolOf(globs.tests, config.tools.vitest.tests),
     },
+    programs: getReportedPrograms(config.programs),
     problems: globs.problems,
   }
+}
+
+/**
+ * Every program that devkit starts, in the order of `BuiltInRepoPrograms`, each with how it is started
+ * (`getRepoPrograms`) and whether the programs of repo.config.ts declare it.
+ *
+ * @param programs - The programs of repo.config.ts, as devkit takes them (`parseRepoConfig`).
+ */
+export function getReportedPrograms(programs: RepoPrograms = {}): ReportedProgram[] {
+  return Object.entries(getRepoPrograms(programs)).map(([name, program]) => ({
+    name: name as RepoProgramName,
+    program,
+    isDeclared: programs[name as RepoProgramName] !== undefined,
+  }))
 }
 
 /**

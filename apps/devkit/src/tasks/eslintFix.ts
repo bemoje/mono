@@ -1,7 +1,7 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixMissingDependencies } from './fixMissingDependencies'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -20,5 +20,5 @@ export const eslintFix = defineTask({
   granularity: 'related',
   timeoutMs: 15 * 60_000,
   run: (context) =>
-    runYarnForTask(['eslint-fix:no-cache'], context, context.isEverything ? undefined : context.files),
+    runScriptForTask(['eslint-fix:no-cache'], context, context.isEverything ? undefined : context.files),
 })

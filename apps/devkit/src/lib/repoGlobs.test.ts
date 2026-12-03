@@ -2,7 +2,6 @@
 // @reads **/*
 
 import { afterAll } from 'vitest'
-import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -12,6 +11,7 @@ import { loadRepoGlobs } from './repoGlobs'
 import os from 'node:os'
 import { readIgnoreFileGlobs } from '@bemoje/monorepo/readIgnoreFileGlobs'
 import { repoGlobsOf } from './repoGlobs'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 /** The globs of the tasks of this repo, made from its repo.config.ts and the files it names. */
@@ -109,7 +109,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     for (const [file, content] of Object.entries(files)) {
       fs.outputFileSync(upath.join(fixture, file), content)
     }
-    cp.spawnSync('git', ['init', '-q'], { cwd: fixture, windowsHide: true })
+    runProgramSync('git', ['init', '-q'], { cwd: fixture })
 
     it('should give the files of the query when the run starts, with one problem that says to declare a tag', async () => {
       const { eslint, sourceFiles, problems } = await loadRepoGlobs(fixture)

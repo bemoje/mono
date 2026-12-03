@@ -1,8 +1,8 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
-import cp from 'child_process'
 import fs from 'fs-extra'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 // What is built or installed, also when a .gitignore leaves it out
@@ -28,13 +28,11 @@ export async function fixDashCharsAction(
   { logger: log }: { logger: Logger },
   cwd: string = process.cwd()
 ) {
-  const filepaths = cp
-    .execFileSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
-      cwd,
-      encoding: 'utf8',
-      maxBuffer: 256 * 1024 * 1024,
-    })
-    .split('\0')
+  const filepaths = runProgramSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+    cwd,
+    throwOnFailure: true,
+  })
+    .stdout.split('\0')
     .filter((filepath) => filepath && !filepath.split('/').some((segment) => SKIPPED_FOLDERS.has(segment)))
 
   await replaceDashChars(filepaths, log, cwd)

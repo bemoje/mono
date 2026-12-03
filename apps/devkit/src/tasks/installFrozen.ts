@@ -1,7 +1,7 @@
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runInstallForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -18,5 +18,5 @@ export const installFrozen = defineTask({
   // uses the installed packages reads it, and so runs after this one, as it runs after `install`.
   outputFiles: [RepoRootFile.lockfile, RepoRootFile.installState],
   timeoutMs: 10 * 60_000,
-  run: (context) => runYarnForTask(['install', '--immutable'], context),
+  run: (context) => runInstallForTask(context, { frozen: true }),
 })

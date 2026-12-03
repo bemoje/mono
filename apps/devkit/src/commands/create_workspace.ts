@@ -2,17 +2,17 @@ import type { Logger } from '@bemoje/node/createLogger'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
-import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
-import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
+import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
 import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
 import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { loadDevkitConfig } from '../core/config/config'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runInstall } from '@bemoje/monorepo/runInstall'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
@@ -90,20 +90,27 @@ export async function createLibsWorkspaceAction(
     `${scopedLibraryName} is private: it is not built and not published. To publish it, take "private" out of its package.json.`
   )
 
-  await cliExec(`yarn install`, { ...options, cwd: rootPath })
-  await cliExec(`yarn install`, { ...options, cwd: repoRootPath })
+  // The new lib is a workspace of the repo once it is installed: one install of the repo, in its root
+  if (options.dryRun) {
+    if (options.debug || (!options.quiet && !options.silent)) {
+      ctx.logger.info(`dryRun. Not run: ${getPackageManager(repoRootPath).install().typed}`)
+    }
+    return
+  }
+  const stdio = options.debug ? 'inherit' : options.silent ? 'ignore' : options.quiet ? 'pipe' : 'inherit'
+  await runInstall({ cwd: repoRootPath, stdio, throwOnFailure: true })
 }
 
 /**
  * Formats the files with prettier, in place, as prettier-check checks them: run in the repo root, whose ignore files
- * prettier reads from there. It is the bin file of prettier, run with node.
+ * prettier reads from there. prettier is started as the repo declares it (`runRepoProgram`).
  *
  * @throws {Error} If prettier fails.
  */
 async function formatWithPrettier(filepaths: string[], repoRootPath: string) {
-  const { exitCode, output } = await runChild(
-    process.execPath,
-    [findPackageBin('prettier'), '--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
+  const { exitCode, output } = await runRepoProgram(
+    'prettier',
+    ['--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
     { cwd: repoRootPath }
   )
   if (exitCode) {

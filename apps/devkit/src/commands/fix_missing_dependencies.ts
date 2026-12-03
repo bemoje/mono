@@ -1,17 +1,19 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { Logger } from '@bemoje/node/createLogger'
+import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
+import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runProgram } from '@bemoje/node/runProgram'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
 
@@ -20,8 +22,9 @@ import { toError } from '@bemoje/node/toError'
  * It follows the imports of the entry point of each workspace in 'libs' (index.ts) and 'apps' (main.ts): the ones
  * given, or else every one but the playground (a workspace whose package.json has the tag `playground` of repo.config.ts:
  * tried out by hand). The config is read as every command reads it: its problems are left to the commands that check it.
- * If it finds any missing dependencies that are not listed in package.json, it prompts the user to run the suggested commands to add them.
- * Each command runs as a child process, one after the other, without waiting in this process; the lines it prints go
+ * If it finds any missing dependencies that are not listed in package.json, it prompts the user to run the suggested commands to add them:
+ * those of the package manager of the repo (`getPackageManager`), and with `addToStaged` git's.
+ * Each command runs in the root, one after the other, without waiting in this process; the lines it prints go
  * to the logger (what it writes to stderr to its `error`).
  *
  * @param opts.signal - When aborted, the command that runs is ended and no other starts.
@@ -34,14 +37,15 @@ export async function fixMissingDependencies(
 ) {
   const asked = new Set(wsPaths.map(toCwdRelative))
 
-  const commands = [] as string[]
-  const addCommand = (cmd: string) => {
-    logger.info(cmd)
-    commands.push(cmd)
+  const commands: ProgramCall[] = []
+  const addCommand = (command: ProgramCall) => {
+    logger.info(command.typed)
+    commands.push(command)
   }
 
   // Analyzed once for the whole repo, instead of once per workspace. Its workspaces are the ones looked at.
   const graph = await createDependencyGraph()
+  const packageManager = getPackageManager(graph.root)
 
   const isPlayground = await playgroundOf(graph.root)
 
@@ -59,12 +63,13 @@ export async function fixMissingDependencies(
     }
 
     const imports = await getImportsRecursively([entryPoint], { graph })
-    const addCommands = getMissingDependencyCommands(ws, imports.local)
+    const addCommands = getMissingDependencyCommands(ws, imports.local, packageManager)
     addCommands.forEach(addCommand)
 
     // The package.json that those commands change is staged after them
     if (opts.addToStaged && addCommands.length) {
-      commands.push(`git add ${getWorkspacePackageJsonPath(ws, 'root')}`)
+      const packageJson = getWorkspacePackageJsonPath(ws, 'root')
+      commands.push({ program: 'git', args: ['add', packageJson], typed: `git add ${packageJson}` })
     }
   }
 
@@ -75,11 +80,10 @@ export async function fixMissingDependencies(
   if (opts.yes || (await confirmPrompt('Run the above commands to fix missing dependencies?'))) {
     // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
     const failed: string[] = []
-    for (const cmd of commands) {
-      // Each word is an argument: the commands are made of names and versions, none with a space
-      const [command, ...args] = cmd.split(' ')
+    for (const { program, args, typed: cmd } of commands) {
       try {
-        const { exitCode } = await runChild(command, args, {
+        const { exitCode } = await runProgram(program, args, {
+          cwd: graph.root,
           signal: opts.signal,
           onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
         })

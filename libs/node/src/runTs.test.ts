@@ -7,7 +7,8 @@ import os from 'node:os'
 import path from 'node:path'
 import { runTs } from './runTs'
 
-describe(runTs.name, () => {
+// tsx starts slowly while the other test files run: each test here starts it
+describe(runTs.name, { timeout: 30_000 }, () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'runTs-'))
   afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
 

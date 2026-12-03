@@ -182,7 +182,6 @@ __metadata:
     "@types/strip-comments": "npm:^2.0.4"
     ansi-colors: "npm:^4.1.3"
     dependency-cruiser: "npm:^18.9.0"
-    execa: "npm:^10.2.1"
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
     prompts: "npm:^2.4.2"
@@ -275,6 +274,7 @@ __metadata:
   resolution: "@bemoje/monorepo@workspace:libs/monorepo"
   dependencies:
     "@bemoje/iter": "workspace:^"
+    "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
@@ -282,9 +282,7 @@ __metadata:
     "@bemoje/tscode": "workspace:^"
     "@bemoje/types": "workspace:^"
     "@eslint/config-helpers": "npm:^0.7.0"
-    "@types/cross-spawn": "npm:^6.0.6"
     "@types/fs-extra": "npm:^11.0.4"
-    cross-spawn: "npm:^7.0.6"
     dependency-cruiser: "npm:^18.9.0"
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
@@ -2480,15 +2478,6 @@ __metadata:
   version: 1.2.3
   resolution: "@types/command-exists@npm:1.2.3"
   checksum: 10c0/8e92b72b2e4e85bab6b832b9b95bc0f11b7f2c3b94ffe1ffc577fe70af699d901969e49a6307782bb262c195368ab78111db2fddda4a7dc1c218e319f2b63b9a
-  languageName: node
-  linkType: hard
-
-"@types/cross-spawn@npm:^6.0.6":
-  version: 6.0.6
-  resolution: "@types/cross-spawn@npm:6.0.6"
-  dependencies:
-    "@types/node": "npm:*"
-  checksum: 10c0/e3d476bb6b3a54a8934a97fe6ee4bd13e2e5eb29073929a4be76a52466602ffaea420b20774ffe8503f9fa24f3ae34817e95e7f625689fb0d1c10404f5b2889c
   languageName: node
   linkType: hard
 

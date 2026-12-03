@@ -23,7 +23,7 @@ import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportP
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runNode } from '@bemoje/node/runNode'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
 import upath from 'upath'
@@ -198,7 +198,7 @@ export async function buildApp(
   // Both the bundle and the file that the bin points to have to start: each is run with --help
   for (const file of [AppBuiltFile.bundle(wsDirname), AppBuiltFile.bin(wsDirname)]) {
     const filepath = upath.joinSafe(distDir, file)
-    const { exitCode, stdout } = await runChild(process.execPath, [filepath, '--help'], {
+    const { exitCode, stdout } = await runNode(filepath, ['--help'], {
       cwd: repoRootDirpath,
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })

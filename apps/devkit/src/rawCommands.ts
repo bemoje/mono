@@ -7,8 +7,8 @@ export interface RawCommand {
 export type RawCommandName = 'ws' | 'wsp' | 'wss'
 
 /**
- * The commands that devkit does not parse: the workspace runners (`yarn ws string run test`), whose words go to yarn,
- * so that an option meant for yarn is not taken for one of devkit's. They are run before the command line of devkit is
+ * The commands that devkit does not parse: the workspace runners (`yarn ws string run test`), whose words go to the
+ * package manager of the repo, so that an option meant for it is not taken for one of devkit's. They are run before the command line of devkit is
  * loaded at all.
  *
  * Each is named here, and has its help in cli.ts: a raw command without its help is a type error there.

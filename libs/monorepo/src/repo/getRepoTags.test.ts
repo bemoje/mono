@@ -5,7 +5,6 @@ import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
 import { WorkspaceEntryFile } from '../workspace/WorkspaceEntryFile'
 import { afterAll } from 'vitest'
-import cp from 'node:child_process'
 import { createLibIndexFiles } from '../workspace/createLibIndexFiles'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -27,6 +26,7 @@ import { it } from 'vitest'
 import { listRepoFiles } from './listRepoFiles'
 import { loadRepoConfig } from './loadRepoConfig'
 import os from 'node:os'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 describe(getRepoTags.name, () => {
@@ -50,8 +50,8 @@ describe(getRepoTags.name, () => {
     '.gitignore': 'dist/\n!keep\n',
     'held.ts': '',
   })
-  cp.spawnSync('git', ['init', '-q'], { cwd: root, windowsHide: true })
-  cp.spawnSync('git', ['add', 'held.ts'], { cwd: root, windowsHide: true })
+  runProgramSync('git', ['init', '-q'], { cwd: root })
+  runProgramSync('git', ['add', 'held.ts'], { cwd: root })
 
   it('should make each placeholder one glob of its folders, a brace of more than one, and leave out what it cannot', () => {
     const { tags, placeholders, problems } = getRepoTags(root, {

@@ -15,6 +15,10 @@ export default defineRepoConfig({
     benchmark: { files: '**/*.benchmark.*', what: 'benchmark files' },
     temp: { files: '**/*.temp.*', what: 'can be deleted at any time with no harm; never in git' },
     internal: { files: ['**/internal/**', '**/*.internal.*'], what: 'internal to a lib: not in its index' },
+    engine: {
+      files: ['libs/node/src/{runProgram,runProgramSync}{,.test}.ts', 'libs/node/src/internal/**'],
+      what: 'the engine that starts child processes: the only code that imports child_process, cross-spawn or execa',
+    },
     source: '<workspace>/src/**',
     sourceTs: {
       files: '<workspace>/src/**/*.{ts,tsx,mts,cts}',
@@ -92,6 +96,10 @@ export default defineRepoConfig({
       coverage: ['libSourceTs', '!temp', '!benchmark'],
       configuredBy: ['vitest', 'typescript'],
     },
+  },
+  programs: {
+    publint: { run: 'package' },
+    editor: { run: 'program', command: 'code', args: ['-w'] },
   },
   devkit: {
     templates: {

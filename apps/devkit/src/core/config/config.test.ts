@@ -20,7 +20,7 @@ describe(loadDevkitConfig.name, () => {
     }
     return root
   }
-  const devkit = { templates: { commands: { openFileInIDE: 'idea {{filepath}}' } } }
+  const devkit = { templates: { files: { tsup: ['a', 'b'] } } }
 
   // The other parts of a repo.config.ts, without a problem
   const rest = parseRepoConfig({}).config
@@ -40,16 +40,25 @@ describe(loadDevkitConfig.name, () => {
   })
 
   it('should warn of each problem of repo.config.ts, and give what it can take, the built-in one for the rest', async () => {
-    const broken = { ...rest, devkit: { templates: { commands: { openFileInIDE: 1 } }, theme: 'dark' } }
+    const broken = {
+      ...rest,
+      devkit: {
+        templates: { commands: { openFileInIDE: 'idea {{filepath}}' }, files: { tsup: 1 } },
+        theme: 'dark',
+      },
+    }
     const root = repoWith({ 'repo.config.ts': `export default ${JSON.stringify(broken)}\n` })
     const warn = vi.fn()
-    expect(await loadDevkitConfig(root, warn)).toEqual({ templates: { commands: {} } })
+    expect(await loadDevkitConfig(root, warn)).toEqual({ templates: { files: {} } })
     expect(warn.mock.calls).toEqual([
       [
         'repo.config.ts: devkit.theme is unknown to this version of devkit, which leaves it out. It knows: templates.',
       ],
       [
-        'repo.config.ts: devkit.templates.commands.openFileInIDE has to be a string. devkit takes the built-in one.',
+        'repo.config.ts: devkit.templates.commands is replaced by programs: openFileInIDE is programs.editor, a program and its arguments, given the file last. devkit leaves it out.',
+      ],
+      [
+        'repo.config.ts: devkit.templates.files.tsup has to be a list of strings, its lines. devkit takes the built-in one.',
       ],
     ])
   })

@@ -27,7 +27,7 @@ const cli = new Command('devkit')
   .addCommand('config', (cmd) =>
     cmd
       .setDescription(
-        "Open repo.config.ts, the config of the repo and devkit's settings (its devkit part), with the openFileInIDE command it names."
+        "Open repo.config.ts, the config of the repo and devkit's settings (its devkit part), in the editor it names (programs.editor)."
       )
 
       .addOption('-f, --filepath', { description: 'Print the path of repo.config.ts.' })
@@ -45,7 +45,7 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Insight Commands')
       .setDescription(
-        'Print what repo.config.ts declares and what follows from it, as the tasks have it: every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
+        'Print what repo.config.ts declares and what follows from it, as the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
       )
       .addOption('-f, --files', { description: 'List the files, where only their number is printed without it.' })
       .addOption('-j, --json', { description: 'Print it as JSON.' })
@@ -410,24 +410,31 @@ const cli = new Command('devkit')
       )
   )
 
-  // workspace runners: their words go to yarn as they are (RAW_COMMANDS). main.ts runs one by its name, before this
-  // file is loaded. They have no alias: an alias would be found here only, and its words taken for devkit's.
+  // workspace runners: their words go to the package manager of the repo as they are (RAW_COMMANDS). main.ts runs one
+  // by its name, before this file is loaded. They have no alias: an alias would be found here only, and its words taken
+  // for devkit's.
   .addCommand('ws', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
-      .setDescription('Run a yarn command in one workspace: `ws <workspace> <command> [...args]`.')
+      .setDescription(
+        'Run a command of the package manager in one workspace: `ws <workspace> <command> [...args]`.'
+      )
       .setAction(rawUsage('ws'))
   )
   .addCommand('wsp', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
-      .setDescription('Run a yarn command in the selected workspaces, up to 10 at a time, in topological order.')
+      .setDescription(
+        'Run a command of the package manager in the selected workspaces, up to 10 at a time, in topological order.'
+      )
       .setAction(rawUsage('wsp'))
   )
   .addCommand('wss', (cmd) =>
     cmd
       .setGroup('Workspace Commands')
-      .setDescription('Run a yarn command in the selected workspaces, one at a time, in topological order.')
+      .setDescription(
+        'Run a command of the package manager in the selected workspaces, one at a time, in topological order.'
+      )
       .setAction(rawUsage('wss'))
   )
 

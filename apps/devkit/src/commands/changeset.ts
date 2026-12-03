@@ -18,13 +18,14 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/getChangesetStatus'
 import type { Logger } from '@bemoje/node/createLogger'
-import cp from 'node:child_process'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { prompt } from '@bemoje/prompt/prompt'
-import { runYarn } from '@bemoje/monorepo/runYarn'
+import { runGit } from '@bemoje/node/runGit'
+import { runInstall } from '@bemoje/monorepo/runInstall'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 
 type Ctx = { logger: Logger }
@@ -32,8 +33,13 @@ type Bump = 'patch' | 'minor' | 'major'
 
 const BUMPS: Bump[] = ['patch', 'minor', 'major']
 const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries that are bundled into it.'
-// The changesets CLI. `yarn changeset` is devkit's command: -B leaves the scripts of package.json out
-const CLI = ['run', '-B', 'changeset']
+/**
+ * Runs the changesets CLI in the root, as the repo declares it (the bin of @changesets/cli, not the `changeset` script of
+ * the root package.json, which is devkit's command), on the terminal of this process, and gives its exit code.
+ */
+async function changesetCli(root: string, args: string[] = []): Promise<number> {
+  return (await runRepoProgram('changeset', args, { cwd: root, stdio: 'inherit' })).exitCode
+}
 
 /** The status of the repo: what every build reads is what the build commands load, and the configs they read. */
 function status(root: string): ChangesetStatus {
@@ -80,7 +86,7 @@ export async function changesetAddAction(
         'A summary and --bump go with --all. Without --all the changesets CLI asks for them itself.'
       )
     }
-    process.exitCode = runYarn(CLI, { cwd: root })
+    process.exitCode = await changesetCli(root)
     return
   }
   const bump = (opts.bump ?? 'patch') as Bump
@@ -95,10 +101,10 @@ export async function changesetAddAction(
   if (bundleOnly.length) {
     logger.log(`Only carries a changed lib, a patch:\n${indented(bundleOnly)}`)
   }
-  const git = (...args: string[]) => cp.execFileSync('git', args, { cwd: root, encoding: 'utf8' }).trim()
+  const git = (...args: string[]) => runGit(args, { cwd: root })
   if (!changed.length && !bundleOnly.length) {
     logger.log('No workspace needs a changeset. Nothing written.')
-    if (!git('status', '--porcelain')) {
+    if (!(await git('status', '--porcelain'))) {
       logger.log('Nothing to commit.')
       return
     }
@@ -126,13 +132,13 @@ export async function changesetAddAction(
   if (bundleOnly.length) {
     logger.log(`Wrote ${writeChangeset(root, 'rebundle', bundleOnly, 'patch', REBUNDLE_SUMMARY)}`)
   }
-  git('add', '--all')
-  if (!git('status', '--porcelain')) {
+  await git('add', '--all')
+  if (!(await git('status', '--porcelain'))) {
     logger.log('Nothing to commit.')
     return
   }
   try {
-    cp.execFileSync('git', ['commit', '-m', message], { cwd: root, stdio: 'inherit' })
+    await runGit(['commit', '-m', message], { cwd: root, stdio: 'inherit' })
   } catch {
     fail(logger, 'The commit failed. What was written is still there, staged.')
   }
@@ -140,24 +146,26 @@ export async function changesetAddAction(
 
 /** Step 4: the versions that the changesets add up to. */
 export async function changesetPlanAction(_opts: unknown, _ctx: Ctx) {
-  process.exitCode = runYarn([...CLI, 'status', '--verbose'], { cwd: getRepoRootDirpath() })
+  process.exitCode = await changesetCli(getRepoRootDirpath(), ['status', '--verbose'])
 }
 
-/** Step 5: apply the changesets, refusing on a DOUBLE BUMP, then install. Nothing is committed or published. */
+/**
+ * Step 5: apply the changesets, refusing on a DOUBLE BUMP, then install with the package manager of the repo. Nothing
+ * is committed or published.
+ */
 export async function changesetVersionAction(_opts: unknown, { logger }: Ctx) {
   const root = getRepoRootDirpath()
   if (!printStatus(status(root))) {
     process.exitCode = 1
     return
   }
-  for (const args of [[...CLI, 'version'], ['install']]) {
-    const code = runYarn(args, { cwd: root })
-    if (code) {
-      process.exitCode = code
-      return
-    }
+  const code =
+    (await changesetCli(root, ['version'])) || (await runInstall({ cwd: root, stdio: 'inherit' })).exitCode
+  if (code) {
+    process.exitCode = code
+    return
   }
-  cp.execFileSync('git', ['status', '--short'], { cwd: root, stdio: 'inherit' })
+  await runGit(['status', '--short'], { cwd: root, stdio: 'inherit' })
   logger.log('\nLook the changes over and commit them. Nothing is published yet.')
 }
 

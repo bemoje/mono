@@ -1,3 +1,4 @@
+import type { RepoPrograms } from '../run/RepoProgram'
 import type { RepoProvidedTag } from './RepoProvidedTag'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
@@ -35,27 +36,21 @@ export type DevkitFileTemplates = {
   readonly indexTs: string[]
 }
 
-/** The commands that devkit runs, each a command line with `{{variables}}` for what differs per run. */
-export type DevkitCommandTemplates = {
-  /** Opens a file in the editor (`dk config`), with `{{filepath}}` for its path. */
-  readonly openFileInIDE: string
-}
-
 /**
  * devkit's own settings for a repo: what it does there differently from what it has built in. Each template that is
  * named takes the place of the built-in one, whole; one that is left out is the built-in one. A repo without a
- * repo.config.ts, or without this part, gets the built-in ones.
+ * repo.config.ts, or without this part, gets the built-in ones. How a program is started is no setting of devkit's
+ * but of the repo (`programs`).
  */
 export type DevkitConfig = {
   readonly templates?: {
     readonly files?: Partial<DevkitFileTemplates>
-    readonly commands?: Partial<DevkitCommandTemplates>
   }
 }
 
 /**
  * The structure of a repo, as the repo.config.ts in its root declares it: what each file is, by tags; for each tool the
- * files it works on and what decides its result, by tags; and devkit's own settings. It is the one place of the repo's
+ * files it works on and what decides its result, by tags; how each program is started; and devkit's own settings. It is the one place of the repo's
  * own config: the configs of the tools that are TypeScript import it, the tasks of devkit (`dk run`) take their globs
  * from it, and `dk repo` prints it and what follows from it. What the files of a tool hold stays in them: what
  * .gitignore leaves out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what
@@ -96,6 +91,12 @@ export type RepoConfig<Tag extends string = string> = {
       readonly coverage: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
     }
   }
+  /**
+   * How each program that devkit starts is started, by which launcher (`RepoProgram`), where it differs from the
+   * built-in way (`BuiltInRepoPrograms`): a program on the PATH, the bin of an installed package, a package fetched for
+   * the run, or a TypeScript file. A program is started by its name (`runRepoProgram`), never by a command line.
+   */
+  readonly programs?: RepoPrograms
   /** devkit's settings, where they differ from its built-in ones (`DevkitConfig`). */
   readonly devkit?: DevkitConfig
 }

@@ -1,10 +1,11 @@
-import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getChangesetStatus } from './getChangesetStatus'
 import { it } from 'vitest'
 import os from 'node:os'
+import { runGitSync } from '@bemoje/node/runGitSync'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 // A repo with two published libs, b depending on a, a private lib, an app that carries lib a in its bundle, and a
@@ -45,10 +46,10 @@ const FILES: Record<string, string | object> = {
 function createRepo() {
   const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'changeset-status-'))))
   const git = (...args: string[]) =>
-    cp.execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], {
+    runProgramSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], {
       cwd: root,
-      encoding: 'utf8',
-    })
+      throwOnFailure: true,
+    }).stdout
   const write = (file: string, content: string | object) =>
     typeof content === 'string'
       ? fs.outputFileSync(upath.join(root, file), content)
@@ -330,7 +331,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
         fs.outputJsonSync(upath.join(fresh, 'package.json'), { name: 'root', workspaces: ['libs/*'] })
         fs.outputJsonSync(upath.join(fresh, 'libs/x/package.json'), { name: 'x' })
         fs.outputFileSync(upath.join(fresh, 'libs/x/src/x.ts'), 'export const x = 1\n')
-        cp.execFileSync('git', ['init', '-q'], { cwd: fresh })
+        runGitSync(['init', '-q'], { cwd: fresh })
         const status = getChangesetStatus(fresh, { sharedBuildFiles: [] })
         expect(status.shared).toBeUndefined()
         expect(status.rows).toMatchObject([{ name: 'x', version: '', verdict: 'NEEDS A CHANGESET' }])

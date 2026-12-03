@@ -1,5 +1,4 @@
 import { afterAll } from 'vitest'
-import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -7,6 +6,7 @@ import { getRepoFileProblems } from './getRepoFileProblems'
 import { getRepoTags } from './getRepoTags'
 import { it } from 'vitest'
 import os from 'node:os'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 
 describe(getRepoFileProblems.name, () => {
@@ -24,11 +24,8 @@ describe(getRepoFileProblems.name, () => {
   for (const [file, content] of Object.entries(files)) {
     fs.outputFileSync(upath.join(root, file), content)
   }
-  cp.spawnSync('git', ['init', '-q'], { cwd: root, windowsHide: true })
-  cp.spawnSync('git', ['add', 'package.json', 'libs', '.gitignore', 'held.temp.ts', 'LICENSE'], {
-    cwd: root,
-    windowsHide: true,
-  })
+  runProgramSync('git', ['init', '-q'], { cwd: root })
+  runProgramSync('git', ['add', 'package.json', 'libs', '.gitignore', 'held.temp.ts', 'LICENSE'], { cwd: root })
   const tags = {
     ts: '**/*.ts',
     temp: '**/*.temp.*',

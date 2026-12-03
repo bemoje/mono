@@ -1,15 +1,14 @@
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
-import fs from 'node:fs'
+import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { getWorkspacesForeachArgs } from '@bemoje/monorepo/getWorkspacesForeachArgs'
-import path from 'node:path'
-import { runYarn } from '@bemoje/monorepo/runYarn'
+import { runProgram } from '@bemoje/node/runProgram'
+import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
 
 /**
- * `ws <workspace> <command> [...args]`: runs a yarn command in one workspace, named by its directory name, its path
- * or its package name. The process exits with the exit code of yarn.
+ * `ws <workspace> <command> [...args]`: runs a command of the package manager of the repo (`getPackageManager`) in one
+ * workspace, named by its directory name, its path or its package name, on the terminal of this process. The process
+ * exits with the exit code of the package manager.
  */
 export async function wsAction(argv: string[]) {
   const [name, ...args] = argv
@@ -18,14 +17,20 @@ export async function wsAction(argv: string[]) {
     process.exitCode = 1
     return
   }
-  process.exitCode = runYarn(['workspace', toWorkspaceName(name, getWorkspaces()), ...args])
+  const root = getRepoRootDirpath()
+  const { program, args: callArgs } = getPackageManager(root).inWorkspace(
+    toWorkspaceName(name, getWorkspaces(root)),
+    args
+  )
+  process.exitCode = (await runProgram(program, callArgs, { cwd: root, stdio: 'inherit' })).exitCode
 }
 
 /**
- * `wsp|wss <workspace>[,<workspace>...] <command> [...args]`: runs a yarn command in every selected workspace, in
- * topological order, via `yarn workspaces foreach`. The selectors are comma-separated directory names, paths, package
- * names or globs, e.g. `string,array`, `@bemoje/devkit` or `'@bemoje/st*'`. The process exits with the exit code of
- * yarn.
+ * `wsp|wss <workspace>[,<workspace>...] <command> [...args]`: runs a command of the package manager of the repo in every
+ * selected workspace, each after those it depends on where the package manager orders them (`yarn workspaces
+ * foreach`, `pnpm --recursive`). The selectors are comma-separated directory names, paths, package names or globs, e.g.
+ * `string,array`, `@bemoje/devkit` or `'@bemoje/st*'` (`selectWorkspaces`). The process exits with the exit code of the
+ * package manager.
  *
  * @param parallel - Up to 10 workspaces at a time. One at a time without.
  */
@@ -37,14 +42,14 @@ export async function wsForeachAction(scriptName: string, argv: string[], parall
     return
   }
   const root = getRepoRootDirpath()
-  const rootName = JSON.parse(fs.readFileSync(path.join(root, RepoRootFile.packageJson), 'utf8')).name
-  let yarnArgs: string[]
+  let names: string[]
   try {
-    yarnArgs = getWorkspacesForeachArgs(selectors, args, { workspaces: getWorkspaces(root), rootName, parallel })
+    names = selectWorkspaces([selectors], getWorkspaces(root)).map((ws) => ws.name)
   } catch (error) {
     console.error((error as Error).message)
     process.exitCode = 1
     return
   }
-  process.exitCode = runYarn(yarnArgs)
+  const { program, args: callArgs } = getPackageManager(root).inWorkspaces(names, args, { parallel })
+  process.exitCode = (await runProgram(program, callArgs, { cwd: root, stdio: 'inherit' })).exitCode
 }

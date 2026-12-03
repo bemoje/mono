@@ -19,31 +19,33 @@ import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runProgram } from '@bemoje/node/runProgram'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 // Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and the
 // built file loads by import and by require()
-const checks = { tsup: 0, npx: 0, require: 0 }
-vi.mock('@bemoje/monorepo/runChild', () => ({
-  runChild: vi.fn(async (command: string, args: string[], { cwd }: { cwd: string }) => {
-    if (args.includes('tsup.js')) {
+const checks = { tsup: 0, package: 0, require: 0 }
+vi.mock('@bemoje/monorepo/runRepoProgram', () => ({
+  runRepoProgram: vi.fn(async (name: string, _args: string[], { cwd }: { cwd: string }) => {
+    if (name === 'tsup') {
       for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
         fs.outputFileSync(upath.join(cwd, 'dist', file), '')
       }
       return { exitCode: checks.tsup, stdout: '' }
     }
-    if (command === 'npx') {
-      return { exitCode: checks.npx, stdout: '' }
-    }
-    if (checks.require && args.some((arg) => arg.includes('require('))) {
-      return { exitCode: 1, stdout: '' }
-    }
-    return { exitCode: 0, stdout: 'OK\n' }
+    // publint and attw
+    return { exitCode: checks.package, stdout: '' }
   }),
 }))
-vi.mock('@bemoje/monorepo/findPackageBin', () => ({ findPackageBin: () => 'tsup.js' }))
+vi.mock('@bemoje/node/runProgram', () => ({
+  runProgram: vi.fn(async (_program: string, args: string[]) =>
+    checks.require && args.some((arg) => arg.includes('require('))
+      ? { exitCode: 1, stdout: '' }
+      : { exitCode: 0, stdout: 'OK\n' }
+  ),
+}))
 vi.mock('@bemoje/monorepo/getImportedPackageNames', () => ({ getImportedPackageNames: async () => [] }))
 vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: async () => undefined }))
 vi.mock('@bemoje/monorepo/createLibPublishedPackageJson', () => ({
@@ -103,7 +105,7 @@ describe(buildLib.name, () => {
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
-    Object.assign(checks, { tsup: 0, npx: 0, require: 0 })
+    Object.assign(checks, { tsup: 0, package: 0, require: 0 })
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
     vi.mocked(createBuildRecord).mockImplementation(() => ({
       commitOfInputs: () => 'commit',
@@ -127,7 +129,7 @@ describe(buildLib.name, () => {
     expect(fs.readJsonSync(upath.join(finished(), 'package.json')).version).toBe('2.0.0')
     expect(fs.existsSync(built())).toBe(false)
     // The checks ran on the files in the lib's own folder
-    for (const [, , options] of vi.mocked(runChild).mock.calls) {
+    for (const [, , options] of [...vi.mocked(runRepoProgram).mock.calls, ...vi.mocked(runProgram).mock.calls]) {
       expect([workspace.path, built()]).toContain(options?.cwd)
     }
     expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getLibBuiltFiles(), [])
@@ -135,15 +137,15 @@ describe(buildLib.name, () => {
 
   it('should check the types with attw as those of a package that is ESM only', async () => {
     await buildLib(workspace, context, log)
-    const attw = vi.mocked(runChild).mock.calls.find(([, args]) => args.includes('@arethetypeswrong/cli'))
+    const attw = vi.mocked(runRepoProgram).mock.calls.find(([name]) => name === 'attw')
     expect(attw?.[1]).toEqual(expect.arrayContaining(['--profile', 'esm-only']))
   })
 
   it('should load the built ESM file by import, and by require() from CommonJS without the CommonJS hooks of tsx', async () => {
     await buildLib(workspace, context, log)
     const loads = vi
-      .mocked(runChild)
-      .mock.calls.filter(([command, args]) => command === process.execPath && !args.includes('tsup.js'))
+      .mocked(runProgram)
+      .mock.calls.filter(([program]) => program === process.execPath)
       .map(([, args]) => args)
     expect(loads).toEqual([
       ['--import', 'tsx', '--import', './dist/lib/index.js', '-e', "console.log('OK')"],
@@ -169,7 +171,7 @@ describe(buildLib.name, () => {
     // tsup's declaration build knows `util` as a module of node but not `node:util`: it looks for that one among the
     // installed packages, and fails on a type that a lib imports from it
     await buildLib(workspace, context, log)
-    const tsupArgs = vi.mocked(runChild).mock.calls.find(([, args]) => args.includes('tsup.js'))![1]
+    const tsupArgs = vi.mocked(runRepoProgram).mock.calls.find(([name]) => name === 'tsup')![1]
     for (const name of ['node:util', 'node:fs', 'node:fs/promises', 'node:test']) {
       expect(tsupArgs, name).toContain(`--external=${name}`)
     }
@@ -182,7 +184,7 @@ describe(buildLib.name, () => {
   })
 
   it('should remove the build of the version before from .dist when a check fails, and leave the failed build in the dist folder of the lib', async () => {
-    checks.npx = 1
+    checks.package = 1
     expect(await buildLib(workspace, context, log)).toEqual({ status: 'failed' })
     expect(fs.existsSync(finished())).toBe(false)
     expect(fs.existsSync(upath.join(built(), 'package.json'))).toBe(true)

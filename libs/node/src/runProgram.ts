@@ -35,7 +35,7 @@ export interface RunProgramOptions {
   timeoutMs?: number
   /**
    * How long a program that is ended gets to end on its own before it is forced, where the system can ask a program
-   * to end. Default: 5000.
+   * to end. Default: 3000.
    */
   graceMs?: number
   /**

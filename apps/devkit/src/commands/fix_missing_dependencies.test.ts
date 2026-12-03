@@ -1,4 +1,5 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { defineTags } from '@bemoje/tags/defineTags'
@@ -8,12 +9,12 @@ import { fixMissingDependencies } from './fix_missing_dependencies'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { it } from 'vitest'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runProgram } from '@bemoje/node/runProgram'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
 vi.mock('@bemoje/monorepo/getImportsRecursively', () => ({ getImportsRecursively: vi.fn() }))
-vi.mock('@bemoje/monorepo/runChild', () => ({ runChild: vi.fn() }))
+vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
 // The playground is a tag of repo.config.ts
 vi.mock('@bemoje/monorepo/findRepoConfig', () => ({
   findRepoConfig: vi.fn(async () => ({ config: {}, problems: [] })),
@@ -37,11 +38,28 @@ const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]
 }))
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
-const executed = () => vi.mocked(runChild).mock.calls.map(([command, args]) => [command, ...args].join(' '))
-const exits = (exitCode: number) => ({ exitCode, stdout: '', stderr: '', output: '' })
+const executed = () =>
+  vi.mocked(runProgram).mock.calls.map(([program, args]) => [program, ...(args ?? [])].join(' '))
+const exits = (exitCode: number) => ({
+  exitCode,
+  stdout: '',
+  stderr: '',
+  output: '',
+  canceled: false,
+  timedOut: false,
+  endedBySignal: undefined,
+})
 
 describe(fixMissingDependencies.name, () => {
+  // yarn on the PATH, as it is typed, also where corepack started this
+  const corepackRoot = process.env.COREPACK_ROOT
+  afterAll(() => {
+    if (corepackRoot !== undefined) {
+      process.env.COREPACK_ROOT = corepackRoot
+    }
+  })
   beforeEach(() => {
+    delete process.env.COREPACK_ROOT
     vi.restoreAllMocks()
     vi.clearAllMocks()
     vi.mocked(createDependencyGraph).mockResolvedValue({ root: '/repo', workspaces, modules: new Map() } as never)
@@ -50,7 +68,7 @@ describe(fixMissingDependencies.name, () => {
         ? { internal: ['@fix/b/sub'], external: { 'ext-one': '^1.0.0' } }
         : { internal: ['@fix/a'], external: {} },
     })) as never)
-    vi.mocked(runChild).mockResolvedValue(exits(0))
+    vi.mocked(runProgram).mockResolvedValue(exits(0))
     vi.spyOn(fs, 'existsSync').mockReturnValue(true)
     vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => (dir === 'libs' ? ['a'] : ['app'])) as never)
     vi.spyOn(fs, 'readJsonSync').mockImplementation(
@@ -119,7 +137,7 @@ describe(fixMissingDependencies.name, () => {
   })
 
   it('should log a command that fails, run the ones after it, and then fail with the commands that failed', async () => {
-    vi.mocked(runChild).mockResolvedValueOnce(exits(1))
+    vi.mocked(runProgram).mockResolvedValueOnce(exits(1))
 
     await expect(fixMissingDependencies(['libs/a'], { yes: true }, { logger })).rejects.toThrow(
       'Could not fix the missing dependencies. These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
@@ -132,7 +150,7 @@ describe(fixMissingDependencies.name, () => {
   })
 
   it('should log a command that cannot be started at all, and fail the same way', async () => {
-    vi.mocked(runChild).mockRejectedValueOnce(new Error('spawn yarn ENOENT'))
+    vi.mocked(runProgram).mockRejectedValueOnce(new Error('spawn yarn ENOENT'))
 
     await expect(fixMissingDependencies(['libs/a'], { yes: true }, { logger })).rejects.toThrow(
       'These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
@@ -140,18 +158,17 @@ describe(fixMissingDependencies.name, () => {
     expect(logger.error).toHaveBeenCalledWith('spawn yarn ENOENT')
   })
 
-  it('should run each command as a child, each word an argument, without waiting in this process', async () => {
+  it('should run each command of the package manager of the repo in the root, each word an argument', async () => {
     await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
 
-    expect(vi.mocked(runChild).mock.calls[1].slice(0, 2)).toEqual([
-      'yarn',
-      ['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'],
-    ])
+    const [, args, options] = vi.mocked(runProgram).mock.calls[1]
+    expect(args!.slice(-4)).toEqual(['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'])
+    expect(options).toMatchObject({ cwd: '/repo' })
   })
 
   it("should print the child's lines through the logger: what it writes to stderr as errors", async () => {
     await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
-    const { onLine } = vi.mocked(runChild).mock.calls[0][2]!
+    const { onLine } = vi.mocked(runProgram).mock.calls[0][2]!
 
     onLine!('➤ YN0000: Done', 'stdout')
     onLine!('oops', 'stderr')
@@ -162,7 +179,7 @@ describe(fixMissingDependencies.name, () => {
 
   it('should give each command the stop signal, and run nothing more once it is aborted, and fail', async () => {
     const controller = new AbortController()
-    vi.mocked(runChild).mockImplementationOnce(async () => {
+    vi.mocked(runProgram).mockImplementationOnce(async () => {
       controller.abort()
       return exits(1)
     })
@@ -172,6 +189,6 @@ describe(fixMissingDependencies.name, () => {
     ).rejects.toThrow('Stopped before the missing dependencies were fixed')
 
     expect(executed()).toHaveLength(1)
-    expect(vi.mocked(runChild).mock.calls[0][2]).toMatchObject({ signal: controller.signal })
+    expect(vi.mocked(runProgram).mock.calls[0][2]).toMatchObject({ signal: controller.signal })
   })
 })

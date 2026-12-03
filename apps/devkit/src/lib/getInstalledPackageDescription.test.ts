@@ -1,7 +1,6 @@
 // The package.json of an installed package, which yarn.lock stands for
 // @reads yarn.lock
 
-import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -9,20 +8,20 @@ import { getInstalledPackageDescription } from './getInstalledPackageDescription
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
+import { runProgram } from '@bemoje/node/runProgram'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
+// No program is started: npm is not asked
+vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
+vi.mock('@bemoje/node/runProgramSync', () => ({ runProgramSync: vi.fn() }))
+
 describe(getInstalledPackageDescription.name, () => {
   it('should read the description from the installed package, without asking npm', () => {
-    const exec = vi.spyOn(cp, 'exec')
-    const execSync = vi.spyOn(cp, 'execSync')
-    try {
-      expect(getInstalledPackageDescription('upath', getRepoRootDirpath())).toMatch(/path/i)
-      expect(exec).not.toHaveBeenCalled()
-      expect(execSync).not.toHaveBeenCalled()
-    } finally {
-      vi.restoreAllMocks()
-    }
+    expect(getInstalledPackageDescription('upath', getRepoRootDirpath())).toMatch(/path/i)
+    expect(runProgram).not.toHaveBeenCalled()
+    expect(runProgramSync).not.toHaveBeenCalled()
   })
 
   it('should give the first line of the description, and nothing for a package without one', () => {

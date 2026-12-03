@@ -2,12 +2,11 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/createLogger'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
-import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import { getReadmeFiles } from '../lib/getReadmeFiles'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
 import { renderReadme } from '../lib/renderReadme'
-import { runChild } from '@bemoje/monorepo/runChild'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 
 /**
  * The command `build-readme`: `buildReadme`, and when prettier fails the exit code that prettier gave. Nothing more is
@@ -35,21 +34,16 @@ export async function buildReadme(log: Logger): Promise<void> {
 }
 
 /**
- * Runs prettier on every README of the repo (`getReadmeFiles`) and gives its exit code. It is the bin file of
- * prettier, run with node: no shell is in between, so each path reaches prettier as it is. What prettier prints goes to the logger (to its `error`
- * from stderr), so that run as a task its lines have the task's name in front.
+ * Runs prettier on every README of the repo (`getReadmeFiles`), in the root, and gives its exit code. prettier is
+ * started as the repo declares it (`runRepoProgram`): each path reaches it as it is. What prettier prints goes to the
+ * logger (to its `error` from stderr), so that run as a task its lines have the task's name in front.
  */
 async function formatReadmes(log: Logger): Promise<number> {
-  const { exitCode } = await runChild(
-    process.execPath,
-    [
-      findPackageBin('prettier'),
-      '--write',
-      '--ignore-unknown',
-      '--list-different',
-      ...getReadmeFiles(getRepoRootDirpath()),
-    ],
-    { onLine: (line, stream) => (stream === 'stdout' ? log.log(line) : log.error(line)) }
+  const root = getRepoRootDirpath()
+  const { exitCode } = await runRepoProgram(
+    'prettier',
+    ['--write', '--ignore-unknown', '--list-different', ...getReadmeFiles(root)],
+    { cwd: root, onLine: (line, stream) => (stream === 'stdout' ? log.log(line) : log.error(line)) }
   )
   return exitCode
 }

@@ -1,6 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -16,5 +16,5 @@ export const test = defineTask({
   granularity: 'related',
   isSafeToKill: true,
   timeoutMs: 20 * 60_000,
-  run: (context) => runYarnForTask(['test'], context, context.isEverything ? undefined : context.files),
+  run: (context) => runScriptForTask(['test'], context, context.isEverything ? undefined : context.files),
 })

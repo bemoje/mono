@@ -1,6 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runYarnForTask } from '../lib/runYarnForTask'
+import { runScriptForTask } from '../lib/runForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /** `yarn test-coverage`: all the tests, with coverage, which it writes to .dist/coverage. */
@@ -24,5 +24,5 @@ export const testCoverage = defineTask({
   }),
   outputFiles: ({ root }) => [`${repoGlobsOf(root).coverageReport}/**`],
   timeoutMs: 30 * 60_000,
-  run: (context) => runYarnForTask(['test-coverage'], context),
+  run: (context) => runScriptForTask(['test-coverage'], context),
 })

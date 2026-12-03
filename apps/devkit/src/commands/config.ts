@@ -1,15 +1,16 @@
 import type { Logger } from '@bemoje/node/createLogger'
-import { createCommandTemplates } from '../core/templates/lib/commands'
-import { execSync } from 'node:child_process'
 import fs from 'node:fs'
 import { getRepoConfigFilepath } from '@bemoje/monorepo/getRepoConfigFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { loadDevkitConfig } from '../core/config/config'
+import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 
 /**
- * `dk config`: opens the repo.config.ts of the repo, where devkit's settings are (its devkit part), with the
- * `openFileInIDE` command that it names, or the built-in one. A repo without one is told so, with exit code 1.
+ * `dk config`: opens the repo.config.ts of the repo, where devkit's settings are (its devkit part), in the editor: the
+ * program `editor` as the repo declares it (`runRepoProgram`), given the file last, on the terminal of this process.
+ * Each problem of the config is a warning first. A repo without one is told so, with exit code 1, and an editor that
+ * fails sets its exit code.
  */
 export async function configAction(
   _opts: unknown,
@@ -24,8 +25,13 @@ export async function configAction(
     process.exitCode = 1
     return
   }
-  const { templates } = await loadDevkitConfig(root, logger.warn)
-  execSync(createCommandTemplates(templates?.commands).openFileInIDE.renderString({ filepath }))
+  await loadDevkitConfig(root, logger.warn)
+  const { exitCode } = await runRepoProgram('editor', [filepath], { cwd: root, stdio: 'inherit' })
+  if (exitCode) {
+    logger.error(`The editor could not open ${filepath}: it failed with exit code ${exitCode}.`)
+    process.exitCode = exitCode
+    return
+  }
   logger.log('Opened config file in IDE')
 }
 

@@ -1,12 +1,14 @@
 // What the repo says and what follows from it, against the repo as it is
 // @reads **/*
 
+import { BuiltInRepoPrograms } from '@bemoje/monorepo/BuiltInRepoPrograms'
 import { createRepoReport } from './repoReport'
 import { describe } from 'vitest'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { expect } from 'vitest'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getReportedPrograms } from './repoReport'
 import { getReportedTags } from './repoReport'
 import { it } from 'vitest'
 import { loadRepoGlobs } from './repoGlobs'
@@ -74,6 +76,33 @@ describe(getReportedTags.name, { timeout: 60_000 }, () => {
 
   it('should make the index once for a root', async () => {
     expect(await loadRepoIndex(root)).toBe(await loadRepoIndex(root))
+  })
+})
+
+describe(getReportedPrograms.name, () => {
+  it('should give every program devkit starts, the built-in way where repo.config.ts declares none', () => {
+    const programs = getReportedPrograms({ editor: { run: 'program', command: 'idea' } })
+    expect(programs.map(({ name }) => name)).toEqual(Object.keys(BuiltInRepoPrograms))
+    expect(programs.find(({ name }) => name === 'editor')).toEqual({
+      name: 'editor',
+      program: { run: 'program', command: 'idea' },
+      isDeclared: true,
+    })
+    expect(programs.find(({ name }) => name === 'attw')).toEqual({
+      name: 'attw',
+      program: BuiltInRepoPrograms.attw,
+      isDeclared: false,
+    })
+  })
+
+  it('should give the built-in way of each without programs', () => {
+    expect(getReportedPrograms().every(({ isDeclared }) => !isDeclared)).toBe(true)
+  })
+
+  it('should be in the report, from the programs of repo.config.ts', { timeout: 60_000 }, async () => {
+    const root = getRepoRootDirpath()
+    const { config, programs } = await createRepoReport(root)
+    expect(programs).toEqual(getReportedPrograms(config.programs))
   })
 })
 

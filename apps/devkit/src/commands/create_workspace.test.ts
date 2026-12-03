@@ -6,23 +6,30 @@ import { beforeAll } from 'vitest'
 import { createLibsWorkspaceAction } from './create_workspace'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
 import { parseRepoConfig } from '@bemoje/monorepo/parseRepoConfig'
+import { runInstall } from '@bemoje/monorepo/runInstall'
 import { spliceReadmeExports } from '../lib/spliceReadmeExports'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-vi.mock('../lib/cliExec', () => ({ cliExec: vi.fn() }))
+vi.mock('@bemoje/monorepo/runInstall', () => ({ runInstall: vi.fn() }))
 
 describe(createLibsWorkspaceAction.name, () => {
   // A repo with one lib in the scope @fix, whose tsconfig.paths.json is laid out the way prettier lays it out, and
   // the prettier config of this repo: a module, as the repo's own package.json says, or node warns when it loads it
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-workspace-')))
-  fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'root', type: 'module', workspaces: ['libs/*'] })
+  fs.outputJsonSync(upath.join(root, 'package.json'), {
+    name: 'root',
+    type: 'module',
+    workspaces: ['libs/*'],
+    packageManager: 'pnpm@9.15.0',
+  })
   fs.outputFileSync(
     upath.join(root, 'tsconfig.paths.json'),
     [
@@ -41,6 +48,13 @@ describe(createLibsWorkspaceAction.name, () => {
     upath.join(import.meta.dirname, '../../../../prettier.config.ts'),
     upath.join(root, 'prettier.config.ts')
   )
+  // prettier, installed in the repo: its bin, which loads the prettier of this repo
+  fs.outputJsonSync(upath.join(root, 'node_modules/prettier/package.json'), { name: 'prettier', bin: 'bin.cjs' })
+  fs.outputFileSync(
+    upath.join(root, 'node_modules/prettier/bin.cjs'),
+    `require(${JSON.stringify(findPackageBin('prettier', 'prettier', import.meta.dirname))})
+`
+  )
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)
   const logger = { info: vi.fn(), log: vi.fn(), debug: vi.fn(), warn: vi.fn() } as unknown as Logger
   afterAll(() => fs.removeSync(root))
@@ -51,6 +65,8 @@ describe(createLibsWorkspaceAction.name, () => {
     expect(fs.existsSync(upath.join(root, 'libs/new'))).toBe(false)
     expect(fs.readFileSync(upath.join(root, 'tsconfig.paths.json'), 'utf8')).toBe(pathsBefore)
     expect(logger.info).toHaveBeenCalledWith(`dryRun. Not written: ${upath.join(root, 'libs/new/package.json')}`)
+    expect(logger.info).toHaveBeenCalledWith('dryRun. Not run: pnpm install')
+    expect(runInstall).not.toHaveBeenCalled()
   })
 
   it('should print on a dry run what it would write into each file, after the line that names it', async () => {
@@ -71,8 +87,11 @@ describe(createLibsWorkspaceAction.name, () => {
   })
 
   describe('a lib that is created', () => {
+    // The calls of the mocks are cleared before each test: the installs are kept as they were made
+    let installs: Parameters<typeof runInstall>[]
     beforeAll(async () => {
       await createLibsWorkspaceAction('new', {}, { logger })
+      installs = [...vi.mocked(runInstall).mock.calls]
     })
 
     it('should leave tsconfig.paths.json the way prettier lays it out', () => {
@@ -94,6 +113,10 @@ describe(createLibsWorkspaceAction.name, () => {
     it('should give the lib a README that build-readme can write the exports into', () => {
       const readme = fs.readFileSync(upath.join(root, 'libs/new/README.md'), 'utf8')
       expect(() => spliceReadmeExports(readme, ['- one'], 'README.md')).not.toThrow()
+    })
+
+    it('should install the repo once, in its root, with the output to the terminal', () => {
+      expect(installs).toEqual([[{ cwd: root, stdio: 'inherit', throwOnFailure: true }]])
     })
 
     it('should give the lib an index that is a module, which fix-empty-files does not delete', () => {
