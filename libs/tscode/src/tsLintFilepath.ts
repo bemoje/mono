@@ -1,9 +1,10 @@
-import { execSync } from 'child_process'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 
 /**
  * Runs ESLint with auto-fix on a TypeScript file, suppressing any errors.
  * This function attempts to automatically fix linting issues in the specified file
  * using ESLint's auto-fix capability. Any errors during execution are silently ignored.
+ * The path reaches ESLint as one argument, also one with spaces.
  * @param filepath - The path to the TypeScript file to lint and fix
  * @example
  * ```typescript
@@ -14,7 +15,7 @@ import { execSync } from 'child_process'
  */
 export function tsLintFilepath(filepath: string) {
   try {
-    execSync(`yarn run eslint --fix ${filepath}`, { stdio: 'ignore' })
+    runProgramSync('yarn', ['run', 'eslint', '--fix', filepath], { stdio: 'ignore' })
   } catch (_) {
     //
   }

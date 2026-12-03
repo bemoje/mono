@@ -1,10 +1,10 @@
 import { DefaultMap } from 'mnemonist'
 import { ExtMap } from '@bemoje/map'
 import { MultiSet } from 'mnemonist'
-import cp from 'child_process'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { reduce } from 'iter-tools'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import { tsExtractImports } from '@bemoje/tscode'
 
 function parseNameFromImportStatement(line: string): string {
@@ -91,7 +91,9 @@ const lines = globSync('{libs,apps,packages}/*/src/**/*.ts')
     }
     return Array.from(defaultImports.get(line).multiplicities()).sort((a, b) => b[1] - a[1])[0][0]
   })
-  .concat(...cp.execSync(`yarn devkit imports statements`).toString().trim().split('\n'))
+  .concat(
+    ...runProgramSync('yarn', ['devkit', 'imports', 'statements'], { throwOnFailure: true }).stdout.trim().split('\n')
+  )
 
 const counts = countUniques(lines)
 

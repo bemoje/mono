@@ -1,16 +1,18 @@
 import type { AutocompleteMultiselectPrompt } from '../lib/AutocompleteMultiselectPrompt'
-import { spawnChildProcess } from '@bemoje/node/spawnChildProcess'
-import { spawnNodeProcess } from '@bemoje/node/spawnNodeProcess'
+import { runNode } from '@bemoje/node/runNode'
+import { runTs } from '@bemoje/node/runTs'
 
 export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
   if (prompt.userInput?.trim()) {
     const filepath = process.argv[1]
-    const spawnArgs = [filepath, ...process.argv.slice(2)]
-    const env = { ...process.env, INITIAL_VALUES: prompt.selectedValues.join(',') }
-
-    const exitCode = filepath.endsWith('.ts')
-      ? await spawnChildProcess('tsx', spawnArgs, { stdio: 'inherit', env, shell: true }).catch(() => 1)
-      : await spawnNodeProcess(spawnArgs, { stdio: 'inherit', env }).catch(() => 1)
+    const run = filepath.endsWith('.ts') ? runTs : runNode
+    const exitCode = await run(filepath, process.argv.slice(2), {
+      stdio: 'inherit',
+      env: { INITIAL_VALUES: prompt.selectedValues.join(',') },
+    }).then(
+      (result) => result.exitCode,
+      () => 1
+    )
 
     process.exitCode = process.exitCode || exitCode
     process.exit(process.exitCode)

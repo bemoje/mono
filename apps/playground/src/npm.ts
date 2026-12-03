@@ -1,7 +1,7 @@
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import { prompt } from '@bemoje/prompt'
-import { spawnChildProcess } from '@bemoje/node'
+import { runProgram } from '@bemoje/node/runProgram'
 import stringArgv from 'string-argv'
 import { uniq } from 'es-toolkit/array'
 
@@ -82,10 +82,10 @@ if (confirmed) {
     const program = args.shift()!
     // console.log({ program, args })
 
-    process.exitCode ??= await spawnChildProcess(program, args, {
-      stdio: 'inherit', //
-      shell: true,
-    }).catch(() => 1)
+    process.exitCode ??= await runProgram(program, args, { stdio: 'inherit' }).then(
+      (result) => result.exitCode,
+      () => 1
+    )
 
     if (process.exitCode) {
       break

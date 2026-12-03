@@ -8,8 +8,6 @@ export default {
   ignoreExportsUsedInFile: { interface: true, type: true },
 
   ignoreWorkspaces: ['apps/playground'],
-  // Commands of Windows itself, run by libs/os and libs/terminal: no package provides them.
-  ignoreBinaries: ['reg', 'cls'],
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.

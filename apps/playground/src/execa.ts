@@ -1,26 +1,10 @@
-import { $ } from 'execa'
 import { AsyncDependencyQueue } from '@bemoje/queue'
+import { runProgram } from '@bemoje/node/runProgram'
 
-// const child = $({
-//   shell: 'C:/Program Files/Git/bin/bash.exe',
-//   env: { FORCE_COLOR: 'true' },
-//   preferLocal: true,
-//   all: true,
-//   reject: false,
-//   detatch: true,
-// })`
-// # yarn install
-// # yarn wsp '**' exec echo hi
-// # yarn dk asf asaa
-// eslint -h
-// `
-// for await (const line of child.iterable()) {
-//   const stripped = ansiColors.stripColor(line)
-//   if (!stripped.includes('fix')) {
-//     console.log(line)
-//   }
-// }
-// console.log('Done', child.exitCode)
+/** Runs a yarn script with its output in the terminal, in color, and fails when it fails. */
+const yarn = async (script: string) => {
+  await runProgram('yarn', [script], { stdio: 'inherit', env: { FORCE_COLOR: 'true' }, throwOnFailure: true })
+}
 
 const queue = new AsyncDependencyQueue({
   concurrency: 3,
@@ -29,87 +13,58 @@ const queue = new AsyncDependencyQueue({
     'fix': {
       dependencies: ['install'],
       run: async () => {
-        await xegg({})(`yarn fix`)
+        await yarn('fix')
       },
     },
     'lint:fix': {
       dependencies: ['install', 'fix'],
       run: async () => {
-        await xegg({})(`yarn lint:fix`)
+        await yarn('lint:fix')
       },
     },
     'format:fix:all': {
       dependencies: ['install', 'fix', 'lint:fix'],
       run: async () => {
-        await xegg({})(`yarn format:fix:all`)
+        await yarn('format:fix:all')
       },
     },
     'typecheck': {
       dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all'],
       run: async () => {
-        await xegg({})(`yarn typecheck`)
+        await yarn('typecheck')
       },
     },
     'check': {
       dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all'],
       run: async () => {
-        await xegg({})(`yarn check`)
+        await yarn('check')
       },
     },
     'build': {
       dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all', 'typecheck'],
       run: async () => {
-        await xegg({})(`yarn build`)
+        await yarn('build')
       },
     },
     'test-coverage': {
       dependencies: ['install', 'fix', 'lint:fix', 'format:fix:all'],
       run: async () => {
-        await xegg({})(`yarn test-coverage`)
+        await yarn('test-coverage')
       },
     },
     'test-coverage-full': {
       dependencies: ['install', 'test-coverage'],
       run: async () => {
-        await xegg({})(`yarn test-coverage-full`)
+        await yarn('test-coverage-full')
       },
     },
     'readme': {
       dependencies: ['install', 'format:fix:all', 'test-coverage'],
       run: async () => {
-        await xegg({})(`yarn readme`)
+        await yarn('readme')
       },
     },
   },
 })
 
-const xegg = function xegg(...args: any[]) {
-  if (typeof args[0] === 'string') {
-    args.unshift({})
-  }
-  if (typeof args[0] === 'object') {
-    const opts = args[0]
-    opts.stdio ??= 'inherit'
-    opts.env ??= {}
-    opts.env.FORCE_COLOR ??= 'true'
-  }
-  // @ts-ignore
-  return $(...args)
-} as typeof $
-
 await queue.run()
-
-// const transform = function* (line: any) {
-//   yield line
-// }
-
-// await xegg({
-//   stdout: [transform, 'inherit'],
-//   // shell: 'C:/Program Files/Git/bin/bash.exe',
-//   shell: true,
-//   preferLocal: true,
-//   // reject: false,
-//   // detatch: true,
-// })`
-// Get-Command bash
-// `

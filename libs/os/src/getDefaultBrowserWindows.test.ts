@@ -1,80 +1,60 @@
 import assert from 'assert'
+import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
-import { execSync } from 'child_process'
 import { expect } from 'vitest'
 import { getDefaultBrowserWindows } from './getDefaultBrowserWindows'
 import { it } from 'vitest'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 import { vi } from 'vitest'
 
-// Mock child_process
-vi.mock('child_process', () => ({ execSync: vi.fn() }))
+vi.mock('@bemoje/node/runProgramSync', () => ({ runProgramSync: vi.fn() }))
 
-const mockExecSync = vi.mocked(execSync)
+const mockRun = vi.mocked(runProgramSync)
+const regOutput = (stdout: string) => mockRun.mockReturnValue({ stdout } as never)
 
 describe(getDefaultBrowserWindows.name, () => {
+  beforeEach(() => vi.clearAllMocks())
+
   it('examples', () => {
-    expect(() => {
-      mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    ChromeHTML'))
-      const browser = getDefaultBrowserWindows()
-
-      assert.strictEqual(browser.name, 'Chrome', 'browser name')
-      assert.strictEqual(browser.run, 'chrome', 'browser run command')
-    }).not.toThrow()
+    regOutput('ProgId    REG_SZ    ChromeHTML')
+    const browser = getDefaultBrowserWindows()
+    assert.strictEqual(browser.name, 'Chrome', 'browser name')
+    assert.strictEqual(browser.run, 'chrome', 'browser run command')
   })
 
-  it('should return Chrome browser info when ChromeHTML is found', () => {
-    mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    ChromeHTML'))
-
-    const result = getDefaultBrowserWindows()
-
-    expect(result).toEqual({ name: 'Chrome', run: 'chrome', id: 'com.google.chrome' })
+  it('should ask the registry with reg, each argument as it is, failing when reg fails', () => {
+    regOutput('ProgId    REG_SZ    ChromeHTML')
+    getDefaultBrowserWindows()
+    expect(mockRun).toHaveBeenCalledWith(
+      'reg',
+      [
+        'QUERY',
+        'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice',
+        '/v',
+        'ProgId',
+      ],
+      { throwOnFailure: true }
+    )
   })
 
-  it('should return Edge browser info when MSEdgeHTM is found', () => {
-    mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    MSEdgeHTM'))
-
-    const result = getDefaultBrowserWindows()
-
-    expect(result).toEqual({ name: 'Edge', run: 'msedge', id: 'com.microsoft.edge' })
+  it.each([
+    ['ChromeHTML', { name: 'Chrome', run: 'chrome', id: 'com.google.chrome' }],
+    ['MSEdgeHTM', { name: 'Edge', run: 'msedge', id: 'com.microsoft.edge' }],
+    ['FirefoxURL', { name: 'Firefox', run: 'firefox', id: 'org.mozilla.firefox' }],
+    ['BraveHTML', { name: 'Brave', run: 'brave', id: 'com.brave.Browser' }],
+    ['IE.HTTP', { name: 'Internet Explorer', run: 'iexplore', id: 'com.microsoft.ie' }],
+  ])('should give the browser of %s', (progId, browser) => {
+    regOutput(`\r\nHKEY_CURRENT_USER\\...\\UserChoice\r\n    ProgId    REG_SZ    ${progId}\r\n\r\n`)
+    expect(getDefaultBrowserWindows()).toEqual(browser)
   })
 
-  it('should return Firefox browser info when FirefoxURL is found', () => {
-    mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    FirefoxURL'))
-
-    const result = getDefaultBrowserWindows()
-
-    expect(result).toEqual({ name: 'Firefox', run: 'firefox', id: 'org.mozilla.firefox' })
+  it('should throw when reg gives no ProgId', () => {
+    regOutput('Invalid output without ProgId')
+    expect(() => getDefaultBrowserWindows()).toThrow('Cannot find Windows browser in stdout')
   })
 
-  it('should throw error when no ProgId match is found', () => {
-    mockExecSync.mockReturnValue(Buffer.from('Invalid output without ProgId'))
-
-    expect(() => {
-      getDefaultBrowserWindows()
-    }).toThrow('Cannot find Windows browser in stdout')
-  })
-
-  it('should throw error when unknown browser ID is found', () => {
-    mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    UnknownBrowserHTML'))
-
-    expect(() => {
-      getDefaultBrowserWindows()
-    }).toThrow('Unknown browser ID: UnknownBrowserHTML')
-  })
-
-  it('should handle Brave browser variants', () => {
-    mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    BraveHTML'))
-
-    const result = getDefaultBrowserWindows()
-
-    expect(result).toEqual({ name: 'Brave', run: 'brave', id: 'com.brave.Browser' })
-  })
-
-  it('should handle Internet Explorer', () => {
-    mockExecSync.mockReturnValue(Buffer.from('ProgId    REG_SZ    IE.HTTP'))
-
-    const result = getDefaultBrowserWindows()
-
-    expect(result).toEqual({ name: 'Internet Explorer', run: 'iexplore', id: 'com.microsoft.ie' })
+  it('should throw for a browser it does not know', () => {
+    regOutput('ProgId    REG_SZ    UnknownBrowserHTML')
+    expect(() => getDefaultBrowserWindows()).toThrow('Unknown browser ID: UnknownBrowserHTML')
   })
 })

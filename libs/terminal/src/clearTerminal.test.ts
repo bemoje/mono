@@ -1,19 +1,27 @@
+import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { clearTerminal } from './clearTerminal'
 import { describe } from 'vitest'
-import { execSync } from 'child_process'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-// Mock child_process module
-vi.mock('child_process', () => ({ execSync: vi.fn() }))
-
-const mockedExecSync = vi.mocked(execSync)
-
 describe(clearTerminal.name, () => {
+  const isTTY = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY')
+  const onTerminal = (value: boolean) =>
+    Object.defineProperty(process.stdout, 'isTTY', { value, configurable: true })
+  let write: ReturnType<typeof vi.spyOn>
+
   beforeEach(() => {
-    vi.clearAllMocks()
+    write = vi.spyOn(process.stdout, 'write').mockImplementation(() => true)
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    if (isTTY) {
+      Object.defineProperty(process.stdout, 'isTTY', isTTY)
+    } else {
+      delete (process.stdout as { isTTY?: boolean }).isTTY
+    }
   })
 
   it('examples', () => {
@@ -23,38 +31,22 @@ describe(clearTerminal.name, () => {
     }).not.toThrow()
   })
 
-  describe('terminal clearing behavior', () => {
-    it('should call execSync with correct command and options', () => {
-      clearTerminal()
-
-      expect(mockedExecSync).toHaveBeenCalledWith('cls', { stdio: 'inherit' })
-      expect(mockedExecSync).toHaveBeenCalledTimes(1)
-    })
-
-    it('should use inherit stdio to display output directly', () => {
-      clearTerminal()
-
-      const [, options] = mockedExecSync.mock.calls[0]
-      expect(options).toEqual({ stdio: 'inherit' })
-    })
-
-    it('should handle execSync errors gracefully', () => {
-      mockedExecSync.mockImplementationOnce(() => {
-        throw new Error('Command failed')
-      })
-
-      expect(() => clearTerminal()).toThrow('Command failed')
-    })
+  it('should clear the screen and the scrollback, and put the cursor at the top, on every system', () => {
+    onTerminal(true)
+    clearTerminal()
+    expect(write).toHaveBeenCalledExactlyOnceWith('\u001B[2J\u001B[3J\u001B[H')
   })
 
-  describe('edge cases', () => {
-    it('should work when called multiple times in succession', () => {
-      clearTerminal()
-      clearTerminal()
-      clearTerminal()
+  it('should write nothing when the output is not a terminal', () => {
+    onTerminal(false)
+    clearTerminal()
+    expect(write).not.toHaveBeenCalled()
+  })
 
-      expect(mockedExecSync).toHaveBeenCalledTimes(3)
-      expect(mockedExecSync).toHaveBeenCalledWith('cls', { stdio: 'inherit' })
-    })
+  it('should work when called multiple times in succession', () => {
+    onTerminal(true)
+    clearTerminal()
+    clearTerminal()
+    expect(write).toHaveBeenCalledTimes(2)
   })
 })

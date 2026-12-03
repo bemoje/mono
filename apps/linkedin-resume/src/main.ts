@@ -1,13 +1,13 @@
 import { CONFIG_PATH } from './constants'
 import type { CliOptions } from './types/CliOptions'
 import { Command } from 'commander'
-import cp from 'child_process'
 import fs from 'fs-extra'
 import { loadUserConfig } from './loadUserConfig'
 import { renderPdfFromHtml } from './renderPdfFromHtml'
 import { renderResumeHtml } from './renderResumeHtml'
 import { renderResumeJson } from './renderResumeJson'
 import { renderResumeMd } from './renderResumeMd'
+import { runProgram } from '@bemoje/node/runProgram'
 import { scrapeLinkedIn } from './scrapeLinkedIn'
 import { timer } from '@bemoje/node/timer'
 import upath from 'upath'
@@ -62,7 +62,8 @@ cli
       return
     }
 
-    cp.execSync(`code -w "${CONFIG_PATH}"`, { stdio: 'inherit' })
+    // The path is an argument of its own: no shell reads it, whatever it holds
+    await runProgram('code', ['-w', CONFIG_PATH], { stdio: 'inherit', throwOnFailure: true })
   })
 
 void cli.parseAsync()

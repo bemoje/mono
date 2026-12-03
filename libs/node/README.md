@@ -37,22 +37,40 @@ npm install @bemoje/node
 
 ## Usage
 
-### Execute Shell Commands
+### Run Programs
+
+A program and its arguments, never a command string: no shell is in between, so each argument reaches the program as
+it is, on every system, also a program that is a script of the system's shell (`yarn`, `npm`, `code`). Ending a
+program, by an abort signal, a timeout, or because this process ends, ends every process it started too. Every process
+is started hidden.
 
 ```ts
-import { execute } from '@bemoje/node'
+import { runGit, runGitSync, runNode, runProgram, runProgramSync, runTs } from '@bemoje/node'
 
-// Execute a single command with colored echo
-execute('git status')
+// What it wrote, in order and by stream, and its exit code: an exit code that is not 0 is a result
+const { exitCode, stdout, stderr, output } = await runProgram('npm', ['view', '@bemoje/node', 'version'])
 
-// Execute silently and capture output
-const output = execute('git branch', { silent: true })
+// Each line as it comes; ended, with all it started, when the signal is aborted or after a minute
+const controller = new AbortController()
+await runProgram('yarn', ['eslint-check:no-cache', 'path with spaces/a.ts'], {
+  onLine: (line, stream) => console.log(stream, line),
+  signal: controller.signal,
+  timeoutMs: 60_000,
+})
 
-// Execute multiple commands
-execute(['npm run build', 'npm test'])
+// In the terminal, Ctrl+C left to the program; a failure throws a ProgramError with what it wrote
+await runProgram('yarn', ['install'], { stdio: 'inherit', throwOnFailure: true })
 
-// Execute in a specific directory
-execute('ls -la', { cwd: '/some/path' })
+// For a caller that is not async: no lines as they come, no signal, no timeout
+const result = runProgramSync('reg', ['QUERY', 'HKCU\\Software'], { throwOnFailure: true })
+
+// Node on a file, or on a TypeScript file with tsx loaded
+await runNode('dist/cli.mjs', ['--help'])
+await runTs('scripts/build.ts', ['--watch'], { stdio: 'inherit' })
+
+// Git: its stdout, trimmed; a failure throws a ProgramError with git's stderr
+const head = runGitSync(['rev-parse', 'HEAD'], { cwd: '/some/repo' })
+const branch = await runGit(['branch', '--show-current'])
 ```
 
 ### Create Logger
@@ -129,13 +147,4 @@ const mem = memoryUsage(2) // rounded to 2 decimals
 console.log(mem.heapUsed) // e.g. 45.23 (MB)
 
 const heapMB = getCurrentMemoryUsage() // current heap in MB
-```
-
-### Spawn Processes
-
-```ts
-import { spawnChildProcess, spawnNodeProcess } from '@bemoje/node'
-
-await spawnChildProcess('/usr/bin/python3', ['script.py'])
-await spawnNodeProcess(['--version'])
 ```

@@ -1,6 +1,6 @@
 import colors from 'ansi-colors'
 import { confirm } from '@clack/prompts'
-import { spawnChildProcess } from '@bemoje/node/spawnChildProcess'
+import { runProgram } from '@bemoje/node/runProgram'
 
 export async function executeScripts(selections: string[], pkgManRun: string) {
   const formattedArgs = process.argv.slice(2).map((arg) => (arg.startsWith('-') ? arg : `'${arg}'`))
@@ -25,10 +25,14 @@ export async function executeScripts(selections: string[], pkgManRun: string) {
         .filter(Boolean)
       const program = spawnArgs.shift()!
 
-      const exitCode = await spawnChildProcess(program, spawnArgs, {
-        stdio: 'inherit', //
-        shell: true,
-      }).catch(() => 1)
+      // No shell: each argument given to pkg-runner reaches the script as it is, also one with a space
+      const exitCode = await runProgram(program, spawnArgs, { stdio: 'inherit' }).then(
+        (result) => result.exitCode,
+        (error: Error) => {
+          console.error(error.message)
+          return 1
+        }
+      )
 
       process.exitCode = process.exitCode || exitCode
 

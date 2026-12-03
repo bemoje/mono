@@ -9,13 +9,11 @@ import path from 'node:path'
  * not in it. Measured on this repository (about 4,100 files, 73 of them changed or new) on Windows, 2026-11-27 (pull
  * request 118): 95 to 115 ms, three runs of git and the hashes of the changed files.
  */
-import { spawnSync } from 'node:child_process'
+import type { ProgramResult } from '@bemoje/node/runProgram'
+import { runProgramSync } from '@bemoje/node/runProgramSync'
 
 /** The fingerprint of the working tree; or, when git cannot give one, why. */
 export type WholeRepositoryFingerprint = { readonly fingerprint: string } | { readonly whyUnavailable: string }
-
-/** How much git may print of the status of a working tree: far more than any real one. */
-const LARGEST_GIT_OUTPUT_BYTES = 512 * 1024 * 1024
 
 /** The content hash of a file that git lists as deleted, or that is gone by the time it is read. */
 const DELETED_FILE_HASH = 'deleted'
@@ -30,26 +28,27 @@ export function takeWholeRepositoryFingerprint(
   leftOutFiles: readonly string[] = []
 ): WholeRepositoryFingerprint {
   const leftOut = new Set(leftOutFiles.map((file) => comparablePath(path.resolve(rootFolder, file))))
-  const runGit = (gitArguments: readonly string[]) =>
-    spawnSync('git', gitArguments, { cwd: rootFolder, maxBuffer: LARGEST_GIT_OUTPUT_BYTES, windowsHide: true })
-  const topLevel = runGit(['rev-parse', '--show-toplevel'])
-  if (topLevel.error) {
-    return { whyUnavailable: `git could not be started (${topLevel.error.message}), so the repository is unseen` }
+  const runGit = (gitArguments: readonly string[]) => runProgramSync('git', gitArguments, { cwd: rootFolder })
+  let topLevel: ProgramResult
+  try {
+    topLevel = runGit(['rev-parse', '--show-toplevel'])
+  } catch (error) {
+    return { whyUnavailable: `git could not be started (${(error as Error).message}), so the repository is unseen` }
   }
-  if (topLevel.status !== 0) {
+  if (topLevel.exitCode !== 0) {
     return { whyUnavailable: `${rootFolder} is not in a git checkout` }
   }
-  const topLevelFolder = topLevel.stdout.toString('utf8').trim()
+  const topLevelFolder = topLevel.stdout.trim()
   const head = runGit(['rev-parse', '--verify', '--quiet', 'HEAD'])
   // A repository with no commit yet: every file is then listed as untracked
-  const checkedOutCommit = head.status === 0 ? head.stdout.toString('utf8').trim() : 'no commit'
+  const checkedOutCommit = head.exitCode === 0 ? head.stdout.trim() : 'no commit'
   const status = runGit(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--', '.'])
-  if (status.status !== 0) {
-    return { whyUnavailable: `git status failed: ${status.stderr.toString('utf8').trim().split('\n')[0] ?? ''}` }
+  if (status.exitCode !== 0) {
+    return { whyUnavailable: `git status failed: ${status.stderr.trim().split('\n')[0] ?? ''}` }
   }
 
   const changedFiles: [relativePath: string, gitStatus: string, contentHash: string][] = []
-  const fields = status.stdout.toString('utf8').split('\0')
+  const fields = status.stdout.split('\0')
   for (let index = 0; index < fields.length; index++) {
     const field = fields[index] ?? ''
     if (field.length < 4) {

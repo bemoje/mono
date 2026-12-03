@@ -23,6 +23,7 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/node": "workspace:^",
     "@bemoje/regex": "workspace:^",
     "strip-comments": "^2.0.1"
   },

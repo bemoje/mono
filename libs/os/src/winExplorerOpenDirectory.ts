@@ -1,11 +1,12 @@
 import fs from 'fs-extra'
 import { isWindows } from './isWindows'
-import { spawn } from 'child_process'
+import path from 'node:path'
+import { runProgram } from '@bemoje/node/runProgram'
 import upath from 'upath'
-import util from 'util'
 
 /**
- * Opens a directory in Windows Explorer. Works on Windows only.
+ * Opens a directory in Windows Explorer, or the directory of a file. Works on Windows only. Resolves once Explorer
+ * has taken it; Explorer runs on its own.
  */
 export async function winExplorerOpenDirectory(fspath: string) {
   if (!isWindows()) {
@@ -15,6 +16,7 @@ export async function winExplorerOpenDirectory(fspath: string) {
     throw new Error('Path does not exist')
   }
   const stats = await fs.stat(fspath)
-  fspath = stats.isFile() ? upath.dirname(fspath) : fspath
-  await util.promisify(spawn)('explorer.exe', [fspath], { detached: true })
+  const dirpath = stats.isFile() ? upath.dirname(fspath) : fspath
+  // Explorer opens another folder for a path with forward slashes. Its exit code is 1 also when it opened the folder.
+  await runProgram('explorer.exe', [path.win32.normalize(dirpath)], { detached: true, stdio: 'ignore' })
 }
