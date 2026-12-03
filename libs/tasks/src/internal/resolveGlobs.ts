@@ -1,7 +1,7 @@
 import type { Task } from '../types/Task'
 
 /** The kinds of files a task declares. */
-export type FilesKey = 'inputFiles' | 'configFiles' | 'outputFiles'
+export type FilesKey = 'inputFiles' | 'configFiles' | 'outputFiles' | 'fixable.outputFiles'
 
 /**
  * The globs of one kind of files of a task, a function of them called with the root; undefined when the task declares
@@ -10,7 +10,7 @@ export type FilesKey = 'inputFiles' | 'configFiles' | 'outputFiles'
  * @throws {TypeError} If the function does not give a list of strings.
  */
 export default function resolveGlobs(task: Task, key: FilesKey, root: string): readonly string[] | undefined {
-  const globs = task[key]
+  const globs = key === 'fixable.outputFiles' ? task.fixable?.outputFiles : task[key]
   if (typeof globs !== 'function') {
     return globs
   }

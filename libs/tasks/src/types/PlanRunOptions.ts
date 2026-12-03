@@ -12,6 +12,8 @@ export type PlanRunOptions = {
   readonly selection?: readonly string[]
   /** Ignore the record. Default: false. */
   readonly isForced?: boolean
+  /** A fixable task repairs instead of checking. Default: false. */
+  readonly isFix?: boolean
   /** Left out of every task's files. Default: `defaultIgnore`. */
   readonly ignore?: readonly string[]
   /** From the root, or absolute. Default: {@link defaultRecordFile}. */

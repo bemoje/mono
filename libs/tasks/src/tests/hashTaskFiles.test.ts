@@ -43,6 +43,24 @@ describe(hashTaskFiles.name, () => {
     })
   })
 
+  it('should hash the output files of fixable as output files too, each once', async () => {
+    const task = defineTask({
+      name: 'lint',
+      run() {},
+      outputFiles: ['dist/**', 'src/b.ts'],
+      fixable: { outputFiles: () => ['src/**', '!src/b.ts'] },
+    })
+    expect(Object.keys((await hashTaskFiles(task, { root })).outputFileHashes)).toEqual([
+      'dist/a.js',
+      'src/a.ts',
+      'src/b.ts',
+    ])
+    const bad = defineTask({ name: 'a', run() {}, fixable: { outputFiles: () => 'x' as never } })
+    await expect(hashTaskFiles(bad, { root })).rejects.toThrow(
+      'The fixable.outputFiles of a must be a list of globs'
+    )
+  })
+
   describe("the imports of a 'related' task", () => {
     beforeEach(() => {
       write('lib/x.ts', 'x')

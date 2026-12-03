@@ -12,6 +12,8 @@ export type RunTasksOptions = {
   readonly selection?: readonly string[]
   /** Ignore the record. Default: false. */
   readonly isForced?: boolean
+  /** A fixable task repairs instead of checking. Default: false. */
+  readonly isFix?: boolean
   /** How many tasks run at once. Default: 4. */
   readonly concurrency?: number
   /** From the root, or absolute. Default: `defaultRecordFile`. */

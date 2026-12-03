@@ -15,6 +15,7 @@ import { sortRunArguments } from '../lib/sortRunArguments'
 export interface RunOptions {
   plan?: boolean
   force?: boolean
+  fix?: boolean
   concurrency?: string
   list?: boolean
 }
@@ -34,7 +35,8 @@ const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
  * ignore files and its tsconfig files. What it cannot take of them is a warning each, and the run goes on. A repo
  * without a repo.config.ts is told so, as a refused command line.
  *
- * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing.
+ * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing. With `fix`, the
+ * tasks that can repair what they check do so (`isFix` of `runTasks`); without it, they only check.
  */
 export async function runAction(names: string[], opts: RunOptions, { logger }: { logger: Logger }): Promise<void> {
   const root = getRepoRootDirpath()
@@ -60,9 +62,17 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
     logger.warn(message)
   }
   const isForced = !!opts.force
+  const isFix = !!opts.fix
 
   if (opts.plan) {
-    const plan = await planRun({ root, tasks, selection, isForced, importGraph: await createImportGraph(root) })
+    const plan = await planRun({
+      root,
+      tasks,
+      selection,
+      isForced,
+      isFix,
+      importGraph: await createImportGraph(root),
+    })
     printLines(formatPlan(plan))
     process.exitCode = plan.refusals.length > 0 ? 1 : 0
     return
@@ -86,6 +96,7 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
       tasks,
       selection,
       isForced,
+      isFix,
       concurrency,
       stopSignal: controller.signal,
       getImportGraph: () => createImportGraph(root),

@@ -1,5 +1,4 @@
 import type { FileHashes } from './types/FileHashes'
-import type { FilesKey } from './internal/resolveGlobs'
 import type { HashCache } from './types/HashCache'
 import type { ImportGraph } from './types/ImportGraph'
 import type { Task } from './types/Task'
@@ -8,13 +7,15 @@ import { expandGlobs } from './expandGlobs'
 import { hashFile } from './hashFile'
 import reachable from './internal/reachable'
 import resolveGlobs from './internal/resolveGlobs'
+import taskInMode from './internal/taskInMode'
 import upath from 'upath'
 
 /** How many files are read at once. */
 const CONCURRENCY = 32
 
 /**
- * Finds the files of a task as its globs name them now, and hashes each. Given an import graph, also the files that its
+ * Finds the files of a task as its globs name them now, and hashes each. Its output files are those of `fixable` too,
+ * with fix on or off, so that a pass with one counts with the other. Given an import graph, also the files that its
  * config files import, directly or through others, and for a `'related'` task those that its input files import
  * (`importedFileHashes`); one of those that is not on disk is left out, and so is one of its input or config files.
  *
@@ -53,13 +54,12 @@ export async function hashTaskFiles(
     }
     return hashes
   }
-  const filesOf = async (key: FilesKey) => {
-    const globs = resolveGlobs(task, key, root)
-    return globs ? await expandGlobs(globs, { root, ...(options.ignore ? { ignore: options.ignore } : {}) }) : []
-  }
+  const filesOf = async (globs: readonly string[] | undefined) =>
+    globs ? await expandGlobs(globs, { root, ...(options.ignore ? { ignore: options.ignore } : {}) }) : []
 
-  const inputFiles = await filesOf('inputFiles')
-  const configFiles = await filesOf('configFiles')
+  const inputFiles = await filesOf(resolveGlobs(task, 'inputFiles', root))
+  const configFiles = await filesOf(resolveGlobs(task, 'configFiles', root))
+  const outputFiles = await Promise.all(taskInMode(task, true).outputGlobs(root).map(filesOf))
   const { importGraph } = options
   const own = new Set([...inputFiles, ...configFiles])
   const starts = [...configFiles, ...(task.granularity === 'related' ? inputFiles : [])]
@@ -69,7 +69,7 @@ export async function hashTaskFiles(
   return {
     inputFileHashes: await hashesOf(inputFiles),
     configFileHashes: await hashesOf(configFiles),
-    outputFileHashes: await hashesOf(await filesOf('outputFiles')),
+    outputFileHashes: await hashesOf([...new Set(outputFiles.flat())].sort()),
     importedFileHashes: await hashesOf(importedFiles),
   }
 }

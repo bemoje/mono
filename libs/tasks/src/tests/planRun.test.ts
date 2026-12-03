@@ -338,6 +338,55 @@ describe(planRun.name, () => {
       })
     })
 
+    describe('fixable', () => {
+      const first = () => defineTask({ name: 'first', run })
+
+      it('should put a task after one of its fixable.after in the run only when fixing, and bring none in', async () => {
+        const before = first()
+        const fixer = defineTask({ name: 'fixer', run, fixable: { after: [before] } })
+        const fixing = await planRun({ root, tasks: [fixer, before], isFix: true })
+        expect(namesOf(fixing)).toEqual(['first', 'fixer'])
+        expect(plannedOf(fixing, 'fixer').runsAfter).toEqual([{ before: 'first', after: 'fixer', kind: 'after' }])
+        expect(namesOf(await planRun({ root, tasks: [fixer], isFix: true }))).toEqual(['fixer'])
+        expect(namesOf(await planRun({ root, tasks: [fixer, before] }))).toEqual(['fixer', 'first'])
+      })
+
+      it('should count its fixable.outputFiles as written only when fixing', async () => {
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['src/b.ts'] })
+        const fixer = defineTask({
+          name: 'fixer',
+          run,
+          inputFiles: ['src/a.ts'],
+          fixable: { outputFiles: ['src/**'] },
+        })
+        const fixing = await planRun({ root, tasks: [reader, fixer], isFix: true })
+        expect(plannedOf(fixing, 'reader').runsAfter).toEqual([
+          { before: 'fixer', after: 'reader', kind: 'writesWhatItReads', file: 'src/b.ts' },
+        ])
+        expect(namesOf(await planRun({ root, tasks: [reader, fixer] }))).toEqual(['reader', 'fixer'])
+      })
+
+      it('should refuse two that each write what the other reads only when fixing, unless fixable.after orders them', async () => {
+        const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
+        const b = (after: Task[]) =>
+          defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], fixable: { outputFiles: ['src/a.ts'], after } })
+        expect((await planRun({ root, tasks: [a, b([])], isFix: true })).refusals).toHaveLength(1)
+        expect((await planRun({ root, tasks: [a, b([])] })).refusals).toEqual([])
+        const ordered = await planRun({ root, tasks: [b([a]), a], isFix: true })
+        expect(ordered.refusals).toEqual([])
+        expect(namesOf(ordered)).toEqual(['a', 'b'])
+      })
+
+      it('should note a glob that matches no file where only fixable.outputFiles may write, unless fixing', async () => {
+        const fixer = defineTask({ name: 'fixer', run, fixable: { outputFiles: ['gen/**'] } })
+        const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/x.txt'] })
+        expect((await planRun({ root, tasks: [fixer, reader], isFix: true })).notes).toEqual([])
+        expect((await planRun({ root, tasks: [fixer, reader] })).notes).toEqual([
+          { kind: 'matchesNoFile', task: 'reader', option: 'inputFiles', glob: 'gen/x.txt' },
+        ])
+      })
+    })
+
     describe('cycles', () => {
       it('should refuse a cycle of what the tasks write and read, naming its links', async () => {
         write('c.txt')
@@ -507,12 +556,14 @@ describe(planRun.name, () => {
         tasks: [],
         selection: ['src'],
         isForced: true,
+        isFix: true,
       })
       expect((await planRun({ root, tasks: [], importGraph: new Map() })).hasImportGraph).toBe(true)
       expect(plan).toEqual({
         root,
         selection: ['src'],
         isForced: true,
+        isFix: true,
         hasImportGraph: false,
         foldersToEmpty: [],
         refusals: [],

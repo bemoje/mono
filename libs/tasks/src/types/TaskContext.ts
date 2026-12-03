@@ -20,6 +20,8 @@ export type TaskContext = {
   readonly selection: readonly string[]
   /** The root of the run, absolute, with forward slashes. */
   readonly root: string
+  /** The run has fix on and the task is fixable: it repairs instead of checking. */
+  readonly isFix: boolean
   /** Aborted when the run stops, or the task takes longer than its `timeoutMs`. */
   readonly stopSignal: AbortSignal
   readonly log: TaskLog

@@ -6,8 +6,9 @@ export type PlanEdge = {
   readonly after: string
   /**
    * `'dependsOn'`: `after` depends on `before`. `'teardown'`: `after` is a teardown of `teardownOf`, and `before` is
-   * that task or one in the run that depends on it. `'after'`: `after` names `before` in its option `after`.
-   * `'writesWhatItReads'`: `before` writes `file`, which `after` reads, and nothing declared orders the two.
+   * that task or one in the run that depends on it. `'after'`: `after` names `before` in its option `after` (or, with
+   * fix on, in `fixable.after`). `'writesWhatItReads'`: `before` writes `file`, which `after` reads, and nothing
+   * declared orders the two.
    */
   readonly kind: 'dependsOn' | 'teardown' | 'after' | 'writesWhatItReads'
   /** For `'teardown'`: the task that names it as its teardown. */

@@ -11,6 +11,7 @@ const plan: Plan = {
   root: '/repo',
   selection: [],
   isForced: false,
+  isFix: false,
   hasImportGraph: false,
   foldersToEmpty: [],
   refusals: [],

@@ -8,6 +8,7 @@ export type Plan = {
   /** The globs that the run is narrowed to; empty when it is not. */
   readonly selection: readonly string[]
   readonly isForced: boolean
+  readonly isFix: boolean
   /** The run was given an import graph. Without one, a `'related'` task is decided as a `'whole'` one. */
   readonly hasImportGraph: boolean
   /** The folders, from the root, that the tasks named for the run empty before it. */

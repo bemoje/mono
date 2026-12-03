@@ -1,3 +1,4 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import { LIB_INDEX_TEST_FILE } from '../lib/LIB_INDEX_TEST_FILE'
 import type { Logger } from '@bemoje/node/Logger'
@@ -12,11 +13,19 @@ import { testFileOf } from '../lib/testFileOf'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import upath from 'upath'
 
+/**
+ * The command `fix-index-ts`.
+ *
+ * @param opts.isFix - Default true. When false, it writes, removes and stages nothing.
+ * @throws {Error} For what breaks the rule of what a lib exports.
+ * @throws {CheckFailedError} When `isFix` is false, naming that and every file it would write or remove.
+ */
 export async function fixIndexTsAction(
   dirnames: string[],
-  opts: { ignore?: string[]; addToStaged?: boolean },
+  opts: { ignore?: string[]; addToStaged?: boolean; isFix?: boolean },
   { logger }: { logger: Logger }
 ) {
+  const { isFix = true } = opts
   const repoRoot = getRepoRootDirpath()
   const libs = getLibWorkspaces(repoRoot)
     .filter((workspace) => !dirnames.length || dirnames.includes(upath.basename(workspace.path)))
@@ -41,17 +50,20 @@ export async function fixIndexTsAction(
         : await outputFileIfChanged(
             workspace.absolute(pkgPath),
             `${JSON.stringify({ ...pkg, exports }, null, 2)}\n`,
-            logger
+            logger,
+            { isFix }
           ),
       await outputFileIfChanged(
         workspace.absolute(upath.joinSafe(srcDir, WorkspaceEntryFile.lib)),
         indexTs,
-        logger
+        logger,
+        { isFix }
       ),
       await outputFileIfChanged(
         workspace.absolute(upath.joinSafe(srcDir, LIB_INDEX_TEST_FILE)),
         indexTestTs,
-        logger
+        logger,
+        { isFix }
       ),
     ]
     changedFiles.push(...changed.filter((fp) => fp !== undefined).map((fp) => upath.relative(repoRoot, fp)))
@@ -59,18 +71,20 @@ export async function fixIndexTsAction(
     // The test of the index was beside it, where it would now be one of the exports of the lib
     const oldIndexTest = upath.joinSafe(srcDir, testFileOf(WorkspaceEntryFile.lib))
     if (fs.existsSync(workspace.absolute(oldIndexTest))) {
-      fs.removeSync(workspace.absolute(oldIndexTest))
-      logger.log(toCwdRelative(workspace.absolute(oldIndexTest)))
+      if (isFix) {
+        fs.removeSync(workspace.absolute(oldIndexTest))
+        logger.log(toCwdRelative(workspace.absolute(oldIndexTest)))
+      }
       removedFiles.push(oldIndexTest)
     }
   }
 
   // Staged as paths of their own, each one an argument: nothing is staged when nothing changed. A removed file is
   // staged by `git rm --cached`, which also takes one that git never had (`git add` of it fails).
-  if (opts.addToStaged && changedFiles.length) {
+  if (isFix && opts.addToStaged && changedFiles.length) {
     runGitSync(['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
   }
-  if (opts.addToStaged && removedFiles.length) {
+  if (isFix && opts.addToStaged && removedFiles.length) {
     runGitSync(['rm', '--cached', '--quiet', '--ignore-unmatch', '--', ...removedFiles], {
       cwd: repoRoot,
       stdio: 'inherit',
@@ -79,11 +93,20 @@ export async function fixIndexTsAction(
 
   // What breaks the rule of what a lib exports, which no writing fixes: a file has to be changed, moved or renamed.
   // Everything else is written first, so the rest of the repo is as it should be.
-  if (allProblems.length) {
-    allProblems.forEach((problem) => logger.error(problem.message))
-    const where = allProblems.map(({ file, key }) => `${file} ${key.replace(/^exports\[(.*)\]$/, '$1')}`)
-    throw new Error(
-      `What breaks the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/): ${where.join(', ')}`
-    )
+  const rule =
+    'the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/)'
+  allProblems.forEach((problem) => logger.error(problem.message))
+  const where = allProblems.map(({ file, key }) => `${file} ${key.replace(/^exports\[(.*)\]$/, '$1')}`)
+  if (!isFix) {
+    const found = [
+      ...changedFiles.map((file) => `${file}: to be written`),
+      ...removedFiles.map((file) => `${file}: to be removed, the test of the index is in src/tests/`),
+      ...where.map((problem) => `${problem}: breaks ${rule}`),
+    ]
+    if (found.length) {
+      throw new CheckFailedError(`The index files of the libs are not as they should be:\n${found.join('\n')}`)
+    }
+  } else if (where.length) {
+    throw new Error(`What breaks ${rule}: ${where.join(', ')}`)
   }
 }

@@ -112,8 +112,20 @@ describe(runTasks.name, () => {
         isEverything: false,
         selection: ['src/a.ts'],
         root,
+        isFix: false,
       })
       expect(contexts[0].stopSignal.aborted).toBe(false)
+    })
+
+    it('should give isFix to a fixable task in a run with fix on, and to no other', async () => {
+      const isFixOf: Record<string, boolean> = {}
+      const task = (name: string, fixable?: object) =>
+        defineTask({ name, run: ({ isFix }) => void (isFixOf[name] = isFix), ...(fixable ? { fixable } : {}) })
+      const tasks = [task('fixer', {}), task('other')]
+      await run({ tasks, isFix: true })
+      expect(isFixOf).toEqual({ fixer: true, other: false })
+      await run({ tasks })
+      expect(isFixOf).toEqual({ fixer: false, other: false })
     })
 
     it('should decide from the files as they are at its turn, after what ran before it wrote them', async () => {
@@ -312,6 +324,29 @@ describe(runTasks.name, () => {
       expect(readTaskRecord(recordFile())).toEqual(before)
     })
 
+    it('should count a pass with fix on in a run with fix off, and the reverse', async () => {
+      // It edits its input files in place, and writes a report that it does not read, when fixing
+      const lint = defineTask({
+        name: 'lint',
+        inputFiles: ['src/**'],
+        fixable: { outputFiles: ['src/**', 'gen/report.txt'] },
+        run({ isFix }) {
+          if (isFix) {
+            write('src/a.ts', 'fixed')
+            write('gen/report.txt', 'fixed src/a.ts')
+          }
+        },
+      })
+      expect(statesOf(await run({ tasks: [lint], isFix: true }))).toEqual({ lint: 'passed' })
+      expect(stateOf(await run({ tasks: [lint] }), 'lint')).toMatchObject({
+        state: 'skipped',
+        reason: 'nothing it reads changed',
+      })
+      write('src/b.ts', 'changed')
+      expect(statesOf(await run({ tasks: [lint] }))).toEqual({ lint: 'passed' })
+      expect(statesOf(await run({ tasks: [lint], isFix: true }))).toEqual({ lint: 'skipped' })
+    })
+
     it('should drop removed files from the entry of a file task that has nothing to run', async () => {
       const lint = defineTask({ name: 'lint', inputFiles: ['src/**'], granularity: 'file', run() {} })
       await run({ tasks: [lint] })
@@ -444,6 +479,23 @@ describe(runTasks.name, () => {
       expect(stateOf(report, 'careful')).toMatchObject({ state: 'stopped' })
       expect(stateOf(report, 'careful').durationMs).toBeGreaterThanOrEqual(70)
       expect(report.leftRunning).toEqual(['careful'])
+    })
+
+    it('should wait for a fixable task with fix on, though it is safe to kill', async () => {
+      const fixerStarted = handOff()
+      const fixer = defineTask({
+        name: 'fixer',
+        isSafeToKill: true,
+        timeoutMs: 80,
+        fixable: {},
+        run: () => {
+          fixerStarted.reach()
+          return forever()
+        },
+      })
+      const bad = defineTask({ name: 'bad', run: async () => fixerStarted.reached.then(fails('bad')) })
+      const report = await run({ tasks: [fixer, bad], stopGracePeriodMs: 5, isFix: true })
+      expect(stateOf(report, 'fixer').durationMs).toBeGreaterThanOrEqual(70)
     })
   })
 
@@ -732,6 +784,25 @@ describe(runTasks.name, () => {
       expect(report.notes).toEqual([
         { kind: 'readBeforeWritten', reader: 'reader', writer: 'writer', file: 'gen/x.txt' },
       ])
+    })
+
+    it('should take what a fixable task writes as written by it only with fix on', async () => {
+      const reads: string[] = []
+      const reader = defineTask({ name: 'reader', inputFiles: ['gen/**'], run: () => void reads.push('reader') })
+      // It writes the file also with fix off, where it does not say it writes it
+      const fixer = defineTask({
+        name: 'fixer',
+        fixable: { outputFiles: ['gen/**'], after: [reader] },
+        run: () => write('gen/x.txt', String(reads.length)),
+      })
+      const fixing = await run({ tasks: [fixer, reader], isFix: true })
+      expect(fixing.notes).toEqual([
+        { kind: 'readBeforeWritten', reader: 'reader', writer: 'fixer', file: 'gen/x.txt' },
+      ])
+      const checking = await run({ tasks: [reader, fixer], concurrency: 1 })
+      expect(statesOf(checking)).toEqual({ reader: 'passed', fixer: 'passed' })
+      expect(stateOf(checking, 'reader').rerunCount).toBe(0)
+      expect(checking.notes).toEqual([])
     })
 
     it('should end the run when it would run again a task after a teardown of what it needs started', async () => {

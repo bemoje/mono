@@ -1,4 +1,5 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
@@ -25,13 +26,16 @@ import { toError } from '@bemoje/node/toError'
  * to the logger (what it writes to stderr to its `error`).
  *
  * @param opts.signal - When aborted, the command that runs is ended and no other starts.
+ * @param opts.isFix - Default true. When false, it runs, stages and asks nothing.
  * @throws {Error} If a command fails, after the commands after it have run; or when it is stopped.
+ * @throws {CheckFailedError} When `isFix` is false, naming every command that would add a missing dependency.
  */
 export async function fixMissingDependencies(
   wsPaths: string[],
-  opts: { yes?: boolean; addToStaged?: boolean; signal?: AbortSignal },
+  opts: { yes?: boolean; addToStaged?: boolean; signal?: AbortSignal; isFix?: boolean },
   { logger }: { logger: Logger }
 ) {
+  const { isFix = true } = opts
   const asked = new Set(wsPaths.map(toCwdRelative))
 
   const commands: ProgramCall[] = []
@@ -64,7 +68,7 @@ export async function fixMissingDependencies(
     addCommands.forEach(addCommand)
 
     // The package.json that those commands change is staged after them
-    if (opts.addToStaged && addCommands.length) {
+    if (isFix && opts.addToStaged && addCommands.length) {
       const packageJson = ws.packageJsonPath
       commands.push({ program: 'git', args: ['add', packageJson], typed: `git add ${packageJson}` })
     }
@@ -73,35 +77,50 @@ export async function fixMissingDependencies(
   if (!commands.length) {
     return
   }
+  if (!isFix) {
+    throw new CheckFailedError(
+      `Dependencies are missing. These commands add them:\n${commands.map(({ typed }) => typed).join('\n')}`
+    )
+  }
 
   if (opts.yes || (await confirmPrompt('Run the above commands to fix missing dependencies?'))) {
-    // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
-    const failed: string[] = []
-    for (const { program, args, typed: cmd } of commands) {
-      try {
-        const { exitCode } = await runProgram(program, args, {
-          cwd: graph.root,
-          signal: opts.signal,
-          onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
-        })
-        if (opts.signal?.aborted) {
-          throw new Error(`Stopped before the missing dependencies were fixed, while it ran: ${cmd}`)
-        }
-        if (exitCode !== 0) {
-          logger.error(`${cmd} failed with exit code ${exitCode}`)
-          failed.push(cmd)
-        }
-      } catch (error) {
-        if (opts.signal?.aborted) {
-          throw error
-        }
-        logger.error(toError(error).message)
+    await runCommands(commands, graph.root, opts.signal, logger)
+  }
+}
+
+/** Runs the commands in the root, one after the other. */
+async function runCommands(
+  commands: readonly ProgramCall[],
+  root: string,
+  signal: AbortSignal | undefined,
+  logger: Logger
+) {
+  // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
+  const failed: string[] = []
+  for (const { program, args, typed: cmd } of commands) {
+    try {
+      const { exitCode } = await runProgram(program, args, {
+        cwd: root,
+        signal,
+        onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
+      })
+      if (signal?.aborted) {
+        throw new Error(`Stopped before the missing dependencies were fixed, while it ran: ${cmd}`)
+      }
+      if (exitCode !== 0) {
+        logger.error(`${cmd} failed with exit code ${exitCode}`)
         failed.push(cmd)
       }
+    } catch (error) {
+      if (signal?.aborted) {
+        throw error
+      }
+      logger.error(toError(error).message)
+      failed.push(cmd)
     }
-    if (failed.length) {
-      throw new Error(`Could not fix the missing dependencies. These commands failed: ${failed.join(', ')}`)
-    }
+  }
+  if (failed.length) {
+    throw new Error(`Could not fix the missing dependencies. These commands failed: ${failed.join(', ')}`)
   }
 }
 

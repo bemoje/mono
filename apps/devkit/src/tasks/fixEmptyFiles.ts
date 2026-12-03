@@ -13,20 +13,19 @@ const workspaceFilesOf = (root: string) => [
 ]
 
 /**
- * Deletes the empty files of the workspaces, each changed file on its own. The first of the fixers, after the install,
- * which the fixers that come after it need.
+ * Fails on the empty files of the workspaces, each changed file on its own. With fix, it deletes them: the first of
+ * the fixers, after the install.
  */
 export const fixEmptyFiles = defineTask({
   name: 'fix-empty-files',
-  description: 'Delete the empty files of the workspaces.',
-  dependsOn: [install],
+  description: 'Fail on the empty files of the workspaces; with --fix, delete them.',
   inputFiles: ({ root }) => workspaceFilesOf(root),
   // The workspaces of the root package.json
   configFiles: withTaskCode(import.meta.url, [RepoRootFile.packageJson]),
-  outputFiles: ({ root }) => workspaceFilesOf(root),
+  fixable: { outputFiles: ({ root }) => workspaceFilesOf(root), after: [install] },
   granularity: 'file',
-  run: async ({ files, root, log }) => {
+  run: async ({ files, root, log, isFix }) => {
     const { removeEmptyFiles } = await import('../commands/fix_empty_files')
-    await removeEmptyFiles(files, taskLogger(log), root)
+    await removeEmptyFiles(files, taskLogger(log), root, { isFix })
   },
 })

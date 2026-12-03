@@ -112,4 +112,44 @@ describe(fixIndexTsAction.name, () => {
       "export { one } from './one'\n"
     )
   })
+
+  it('should only check without isFix: write, remove and stage nothing, and fail once naming every file and problem', async () => {
+    // Lib "a b" has a new file since its index was written, and its old test of the index again
+    fs.outputFileSync(upath.join(root, 'libs/a b/src/index.test.ts'), 'old test\n')
+    fs.outputJsonSync(upath.join(root, 'libs/same/package.json'), { name: '@fix/same' })
+    fs.outputFileSync(upath.join(root, 'libs/same/src/empty.ts'), 'const empty = 1\n')
+    const log = vi.fn()
+    vi.mocked(runGitSync).mockClear()
+
+    await expect(
+      fixIndexTsAction(
+        [],
+        { isFix: false, addToStaged: true },
+        { logger: { log, error: vi.fn() } as unknown as Logger }
+      )
+    ).rejects.toMatchObject({
+      message: [
+        'The index files of the libs are not as they should be:',
+        'libs/a b/package.json: to be written',
+        'libs/a b/src/index.ts: to be written',
+        'libs/same/package.json: to be written',
+        'libs/same/src/index.ts: to be written',
+        'libs/same/src/tests/index.test.ts: to be written',
+        'libs/a b/src/index.test.ts: to be removed, the test of the index is in src/tests/',
+        'libs/same/src/empty.ts export: breaks the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/)',
+      ].join('\n'),
+    })
+
+    expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
+      "export { one } from './one'\n"
+    )
+    expect(fs.existsSync(upath.join(root, 'libs/a b/src/index.test.ts'))).toBe(true)
+    expect(fs.existsSync(upath.join(root, 'libs/same/src/index.ts'))).toBe(false)
+    expect(log).not.toHaveBeenCalled()
+    expect(runGitSync).not.toHaveBeenCalled()
+
+    fs.removeSync(upath.join(root, 'libs/same'))
+    await fixIndexTsAction([], {}, { logger })
+    await expect(fixIndexTsAction([], { isFix: false }, { logger })).resolves.toBeUndefined()
+  })
 })

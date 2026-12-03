@@ -1,3 +1,4 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import fs from 'fs-extra'
 import { getEmptyWorkspaceFiles } from '@bemoje/monorepo/getEmptyWorkspaceFiles'
@@ -16,22 +17,34 @@ export async function fixEmptyFilesAction(_opts: unknown, { logger: log }: { log
  *
  * @param files - From `cwd`.
  * @param cwd - Defaults to the current working directory, the repo root.
+ * @param options.isFix - Default true. When false, it deletes nothing and fails if a file is empty.
  * @returns The files it deleted, in the order given.
+ * @throws {CheckFailedError} Naming every empty file, when `isFix` is false.
  */
 export async function removeEmptyFiles(
   files: readonly string[],
   log: Logger,
-  cwd: string = process.cwd()
+  cwd: string = process.cwd(),
+  options: { readonly isFix?: boolean } = {}
 ): Promise<string[]> {
-  const removed: string[] = []
+  const { isFix = true } = options
+  const empty: string[] = []
   for (const file of files) {
-    const absolute = upath.resolve(cwd, file)
-    const stat = await fs.stat(absolute).catch(() => {})
+    const stat = await fs.stat(upath.resolve(cwd, file)).catch(() => {})
     if (stat?.isFile() && stat.size === 0) {
-      log.info('Deleting empty file:', file)
-      await fs.remove(absolute)
-      removed.push(file)
+      empty.push(file)
     }
   }
-  return removed
+
+  if (!isFix) {
+    if (empty.length) {
+      throw new CheckFailedError(`These files are empty:\n${empty.join('\n')}`)
+    }
+    return []
+  }
+  for (const file of empty) {
+    log.info('Deleting empty file:', file)
+    await fs.remove(upath.resolve(cwd, file))
+  }
+  return empty
 }

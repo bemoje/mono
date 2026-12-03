@@ -14,6 +14,7 @@ const plan = (tasks: PlannedTask[], more: Partial<Plan> = {}): Plan => {
     root: '/repo',
     selection: [],
     isForced: false,
+    isFix: false,
     hasImportGraph: true,
     foldersToEmpty: [],
     refusals: [],

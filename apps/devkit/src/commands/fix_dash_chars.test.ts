@@ -108,6 +108,25 @@ describe(fixDashCharsAction.name, () => {
     }
   })
 
+  it('should only check without isFix: change nothing, and fail once naming every file with an em dash', async () => {
+    const dir = createRepo({ 'a.md': `a ${dash} b`, 'b.md': `b ${dash} c`, 'c.md': 'no dash' })
+    try {
+      const info = vi.fn()
+      const logger = { info } as unknown as Logger
+      await expect(
+        replaceDashChars(['a.md', 'b.md', 'c.md'], logger, dir, { isFix: false })
+      ).rejects.toMatchObject({
+        message: 'These files have an em dash:\na.md\nb.md',
+      })
+      expect(fs.readFileSync(upath.join(dir, 'a.md'), 'utf8')).toBe(`a ${dash} b`)
+      expect(fs.readFileSync(upath.join(dir, 'b.md'), 'utf8')).toBe(`b ${dash} c`)
+      expect(info).not.toHaveBeenCalled()
+      expect(await replaceDashChars(['c.md'], logger, dir, { isFix: false })).toEqual([])
+    } finally {
+      fs.removeSync(dir)
+    }
+  })
+
   it('should skip a file that git tracks but that is deleted from the folder', async () => {
     const dir = createRepo({ 'gone.md': 'gone\n', 'kept.md': `a ${dash} b` })
     try {

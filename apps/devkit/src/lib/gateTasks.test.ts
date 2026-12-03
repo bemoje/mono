@@ -99,8 +99,8 @@ describe('GATE_TASKS', () => {
         'fix-index-ts',
         'fix-workspace-imports',
         'fix-missing-dependencies',
-        'eslint-fix',
-        'prettier-fix',
+        'eslint',
+        'prettier',
         'typecheck',
         'test',
       ].sort()
@@ -114,8 +114,8 @@ describe('GATE_TASKS', () => {
         'fix-index-ts',
         'fix-workspace-imports',
         'fix-missing-dependencies',
-        'eslint-fix',
-        'prettier-fix',
+        'eslint',
+        'prettier',
         'missing-tsdoc-files',
         'typecheck',
         'knip-check',
@@ -128,10 +128,15 @@ describe('GATE_TASKS', () => {
     expect(reachOf(byName('prepublish'))).toEqual(
       [
         'prepublish',
-        'install-frozen',
+        'install',
+        'fix-empty-files',
+        'fix-dash-chars',
+        'fix-index-ts',
+        'fix-workspace-imports',
+        'fix-missing-dependencies',
         'missing-tsdoc-files',
-        'eslint-check',
-        'prettier-check',
+        'eslint',
+        'prettier',
         'typecheck',
         'platform-check',
         'knip-check',
@@ -163,7 +168,7 @@ describe('GATE_TASKS', () => {
     expect(globs).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
-  it('should order the fixers, each after the one before, the install first', () => {
+  it('should order the fixers with fix, each after every one before it, the install first, and bring none in', () => {
     const chain = [
       'install',
       'fix-empty-files',
@@ -171,12 +176,16 @@ describe('GATE_TASKS', () => {
       'fix-index-ts',
       'fix-workspace-imports',
       'fix-missing-dependencies',
-      'eslint-fix',
-      'prettier-fix',
+      'eslint',
+      'prettier',
     ]
-    for (let index = 1; index < chain.length; index++) {
+    for (let index = 0; index < chain.length; index++) {
       const task = byName(chain[index])
-      expect([...task.dependsOn, ...task.after].map(({ name }) => name)).toContain(chain[index - 1])
+      expect(
+        task.fixable?.after.map(({ name }) => name),
+        task.name
+      ).toEqual(chain.slice(0, index))
+      expect([...task.dependsOn, ...task.after], task.name).toEqual([])
     }
   })
 
@@ -186,10 +195,16 @@ describe('GATE_TASKS', () => {
       importGraph = await createImportGraph(root)
     }, 60_000)
 
-    it.each(['precommit', 'prepush', 'prepublish'])(
-      'should plan %s with no refusal',
-      async (gate) => {
-        const plan = await planRun({ root, tasks: [byName(gate)], importGraph, isForced: true })
+    it.each([
+      ['precommit', true],
+      ['precommit', false],
+      ['prepush', true],
+      ['prepush', false],
+      ['prepublish', false],
+    ] as const)(
+      'should plan %s with no refusal, fix %s',
+      async (gate, isFix) => {
+        const plan = await planRun({ root, tasks: [byName(gate)], importGraph, isForced: true, isFix })
         expect(plan.refusals).toEqual([])
         expect(plan.tasks.map(({ task }) => task.name).sort()).toEqual(reachOf(byName(gate)))
       },
@@ -199,7 +214,7 @@ describe('GATE_TASKS', () => {
     // eslint.config.ts imports the plugin of the repo from its source, and a function of @bemoje/monorepo: a change in
     // either changes what ESLint does, and no glob of the task names them
     it('should run the ESLint task again when a file that eslint.config.ts imports changes, through others too', async () => {
-      const task = byName('eslint-check')
+      const task = byName('eslint')
       const files = await hashTaskFiles(task, { root, importGraph })
       const reached = { ...files.importedFileHashes, ...files.inputFileHashes }
       const imported = ['libs/monorepo/src/isTestFile.ts', 'libs/eslint/src/noIndexImports.ts']

@@ -1,6 +1,6 @@
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { prettierFix } from './prettierFix'
+import { prettier } from './prettier'
 import { readmeTemplateFilepath } from '../core/constants/paths'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
@@ -17,8 +17,8 @@ export const buildReadme = defineTask({
   description:
     'Write README.md from its template and the exports into the README of each lib (devkit build-readme).',
   dependsOn: [testCoverage],
-  // In a gate with the fixers, after them: each writes what the other reads. The last of them reaches the others
-  after: [prettierFix],
+  // After the last of the fixers: with fix, each writes what the other reads
+  after: [prettier],
   inputFiles: ({ root }) => {
     const { libPackageJsons, readmes, libSourceFiles, gitIgnored } = repoGlobsOf(root)
     return [

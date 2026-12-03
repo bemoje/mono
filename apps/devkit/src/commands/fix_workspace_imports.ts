@@ -1,3 +1,4 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import type { WorkspaceSelfImport } from '@bemoje/monorepo/WorkspaceSelfImport'
 import colors from 'ansi-colors'
@@ -15,8 +16,16 @@ export interface FixWorkspaceImportsOptions {
   debug?: boolean
   workspaces?: string | string[]
   fixes?: string[]
+  /** Default true. When false, it writes and asks nothing. */
+  isFix?: boolean
 }
 
+/**
+ * The command `fix-workspace-imports`.
+ *
+ * @throws {Error} When an import could not be fixed.
+ * @throws {CheckFailedError} When `isFix` is false, naming every import to fix.
+ */
 export async function fixWorkspaceImportsAction(
   options: FixWorkspaceImportsOptions,
   { logger: log }: { logger: Logger }
@@ -25,6 +34,8 @@ export async function fixWorkspaceImportsAction(
     log.debug({ options })
   }
 
+  const { isFix = true } = options
+  const found: string[] = []
   const fixed = { count: 0 }
   const failed = { count: 0, files: [] as string[] }
 
@@ -43,6 +54,11 @@ export async function fixWorkspaceImportsAction(
     }
     const byFile = Map.groupBy(getWorkspaceSelfImports(ws), (imp) => imp.filepath)
     for (const [filepath, imports] of byFile) {
+      if (!isFix) {
+        const file = upath.relative(ws.root, filepath)
+        found.push(...imports.map((imp) => `${file}: replace '${imp.specifier}' with '${imp.withValue}'`))
+        continue
+      }
       const accepted = await acceptedOf(imports, options, log)
       if (!accepted.length) {
         continue
@@ -60,6 +76,12 @@ export async function fixWorkspaceImportsAction(
     }
   }
 
+  if (!isFix) {
+    if (found.length) {
+      throw new CheckFailedError(`Incorrect imports:\n${found.join('\n')}`)
+    }
+    return
+  }
   if (!options.silent) {
     log.info(`${fixed.count} import${fixed.count === 1 ? '' : 's'} fixed.`)
   }

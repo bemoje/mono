@@ -17,7 +17,7 @@ A small task runner. Each task says which files it reads and writes. The runner 
 - [**formatPlan**](./src/formatPlan.ts): The lines that show a plan: how many tasks run and are skipped, then one line for each task, in order, with what it would do and why. A refused plan gives why instead.
 - [**formatRunReport**](./src/formatRunReport.ts): The lines that sum up a run: the tasks of each state, in the order passed, skipped, failed, stopped, not run, with the first line of why each failed; then why the run was ended or stopped, what was left running, and the notes. A refused run gives why instead.
 - [**hashFile**](./src/hashFile.ts): The SHA-256 of a file's content, in hex.
-- [**hashTaskFiles**](./src/hashTaskFiles.ts): Finds the files of a task as its globs name them now, and hashes each. Given an import graph, also the files that its config files import, directly or through others, and for a `'related'` task those that its input files import (`importedFileHashes`); one of those that is not on disk is left out, and so is one of its input or config files.
+- [**hashTaskFiles**](./src/hashTaskFiles.ts): Finds the files of a task as its globs name them now, and hashes each. Its output files are those of `fixable` too, with fix on or off, so that a pass with one counts with the other. Given an import graph, also the files that its config files import, directly or through others, and for a `'related'` task those that its input files import (`importedFileHashes`); one of those that is not on disk is left out, and so is one of its input or config files.
 - [**isSelected**](./src/isSelected.ts): Whether a file is in the selection of a run: a glob of the selection matches it or a folder above it, and none with a leading `!` does. No selection selects every file; one of excluding globs only, every file they do not exclude.
 - [**planRun**](./src/planRun.ts): Works out a run before it starts, from the files as they are now: the tasks in it, their order, why the run would be refused, and what each task would do.
 - [**readTaskRecord**](./src/readTaskRecord.ts): Reads the record of a root. A file that is missing, is not JSON or is of another version counts as empty; an entry whose shape does not fit is dropped.
@@ -45,6 +45,7 @@ A small task runner. Each task says which files it reads and writes. The runner 
 | `isSafeToKill` | When the run stops, it is not waited for beyond a short grace period. | false |
 | `timeoutMs` | Past it the task has failed. Also the most a stopping run waits for it. | none |
 | `emptyBeforeRun` | Folders, inside the root, removed before the run is planned when the task is named for the run. | none |
+| `fixable` | It can repair what it checks. In a run with `isFix` it is given `isFix`, also writes `fixable.outputFiles`, also starts after `fixable.after` (as `after`), and is not safe to kill. `fixable: {}`: it repairs, and writes nothing more. | none |
 
 Globs are always from the root of the run. A path outside the root is absolute. A glob without wildcards that names a folder means everything in it (`src` is `src/**`). Where the file system finds a path whatever its case (Windows, macOS), so do the globs, the selection and the import graph, and each file is kept once, in the case it has on disk. The run has an `ignore` list of its own, by default `node_modules` and `.git`; the record file is never among a task's files. A glob of `inputFiles` or `configFiles` that matches no file is noted in the plan: it may be a file that a task of the run is about to write, or a typo.
 
@@ -53,6 +54,7 @@ Globs are always from the root of the run. A path outside the root is absolute. 
 - `files`: the files to work on, from the root, with forward slashes. A removed file is never among them.
 - `isEverything`: `files` is every input file of the task, so a tool may be run with no list of files (a list of 1500 files makes a command line that is too long).
 - `changedFiles`: its input files that are new or changed since its last pass (for a `'related'` task: of which the file or something it imports changed). `removedFiles`: its input files of the last pass that are gone.
+- `isFix`: the run has `isFix` and the task is fixable: it repairs instead of checking.
 - `selection`, `root`, `stopSignal` (aborted when the run stops or the task takes longer than its `timeoutMs`).
 - `log`: `log.log(message)`, `log.error(message)` and `log.line(line, stream)`, each line printed with `[<task name>]:` in front. The run's `formatPrefix(name)` option gives that prefix instead, for one that is styled (a coloured name).
 
@@ -74,7 +76,7 @@ The record is one JSON file, `.cache/tasks/record.json` under the root by defaul
 }
 ```
 
-For each task that passed, it keeps the SHA-256 of each input file it worked on, of its config files and of its output files. For a `'related'` task run with an import graph, it keeps for each input file the fingerprint of its closure instead: the SHA-256 of the file and of every file it reaches through imports, each with its path. It is written whole after every pass (to a file beside it, then renamed), so a run that dies keeps what passed. A failure, or a task that returns after it was asked to stop, leaves its entry as it was. A group and a teardown leave no entry. A file of another version counts as empty.
+For each task that passed, it keeps the SHA-256 of each input file it worked on, of its config files and of its output files. For a `'related'` task run with an import graph, it keeps for each input file the fingerprint of its closure instead: the SHA-256 of the file and of every file it reaches through imports, each with its path. It is written whole after every pass (to a file beside it, then renamed), so a run that dies keeps what passed. A failure, or a task that returns after it was asked to stop, leaves its entry as it was. A group and a teardown leave no entry. A file of another version counts as empty. A pass counts with `isFix` on or off: the output files kept are those of `fixable` too in both.
 
 ## Changed files
 
@@ -94,7 +96,7 @@ A run can be narrowed to globs from the root (`libs/string/**`). A file is selec
 
 - A task starts after what it depends on has passed.
 - A task that writes a file another reads goes first. This is found when the run is planned, from the files on disk. Where the folder that an output glob writes in is not there yet, or is empty, the writer also goes first when a glob of the reader could match a file in it.
-- Where `dependsOn`, `teardown` or `after` already orders two tasks, in either direction, nothing is added. A reader declared before a writer sees the change at its next run, and the report notes it. This is how fixers are chained: `eslint-fix`, then `prettier-fix`, which depends on it.
+- Where `dependsOn`, `teardown` or `after` (with `isFix`, also `fixable.after`) already orders two tasks, in either direction, nothing is added. A reader declared before a writer sees the change at its next run, and the report notes it. This is how fixers are chained: `prettier` names `eslint` in its `fixable.after`.
 - A run is refused when two tasks have one name, when there is a cycle (its links are named), or when two tasks each write what the other reads and nothing declares their order.
 - When a task passed and wrote a file that a task which has passed, was skipped or is running reads, and nothing declared puts that reader first, the reader runs again on what changed. A task that would run again a second time ends the run, and so does one that would run again after a teardown of what it needs has started: declare the order with `dependsOn`.
 - What a task's run may have written, also without declaring it, is hashed again before the next task's turn.

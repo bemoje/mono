@@ -1,3 +1,4 @@
+import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
@@ -46,40 +47,55 @@ export async function fixDashCharsAction(
  * @param files - From `cwd`.
  * @param cwd - Defaults to the current working directory: the repo root, which devkit enters before it runs a
  * command.
+ * @param options.isFix - Default true. When false, it changes nothing and fails if a file has an em dash.
  * @returns The files it changed, in the order given.
+ * @throws {CheckFailedError} Naming every file with an em dash, when `isFix` is false.
  */
 export async function replaceDashChars(
   files: readonly string[],
   log: Logger,
-  cwd: string = process.cwd()
+  cwd: string = process.cwd(),
+  options: { readonly isFix?: boolean } = {}
 ): Promise<string[]> {
-  const dash = String.fromCharCode(8212)
+  const { isFix = true } = options
+  const fixed = await Promise.all(files.map((filepath) => withHyphens(filepath, cwd)))
+  const found = files.flatMap((filepath, index) =>
+    fixed[index] === undefined ? [] : [{ filepath, res: fixed[index] }]
+  )
 
-  const promises = files.map(async (filepath) => {
-    const absolute = upath.join(cwd, filepath)
-    // A file that git tracks can be deleted from the folder, and a repo inside the repo is listed as its folder
-    const isFile = await fs.stat(absolute).then(
-      (stat) => stat.isFile(),
-      () => false
-    )
-    if (!isFile) {
-      return false
+  if (!isFix) {
+    if (found.length) {
+      throw new CheckFailedError(
+        `These files have an em dash:\n${found.map(({ filepath }) => filepath).join('\n')}`
+      )
     }
-    const bytes = await fs.readFile(absolute)
-    const src = bytes.toString('utf8')
-    // Not UTF-8 text: decoding it would change more than the dashes
-    if (src.includes('\0') || !Buffer.from(src, 'utf8').equals(bytes)) {
-      return false
-    }
-    const res = src.replaceAll(dash, '-')
-    if (src === res) {
-      return false
-    }
-    await fs.writeFile(absolute, res, 'utf8')
-    log.info(`Replaced bad dash char in ${filepath}`)
-    return true
-  })
+    return []
+  }
+  await Promise.all(
+    found.map(async ({ filepath, res }) => {
+      await fs.writeFile(upath.join(cwd, filepath), res, 'utf8')
+      log.info(`Replaced bad dash char in ${filepath}`)
+    })
+  )
+  return found.map(({ filepath }) => filepath)
+}
 
-  const isChanged = await Promise.all(promises)
-  return files.filter((_, index) => isChanged[index])
+/** The text of a file with a hyphen for each em dash, or undefined when it has none, or is not a UTF-8 text file. */
+async function withHyphens(filepath: string, cwd: string): Promise<string | undefined> {
+  // A file that git tracks can be deleted from the folder, and a repo inside the repo is listed as its folder
+  const isFile = await fs.stat(upath.join(cwd, filepath)).then(
+    (stat) => stat.isFile(),
+    () => false
+  )
+  if (!isFile) {
+    return undefined
+  }
+  const bytes = await fs.readFile(upath.join(cwd, filepath))
+  const src = bytes.toString('utf8')
+  // Not UTF-8 text: decoding it would change more than the dashes
+  if (src.includes('\0') || !Buffer.from(src, 'utf8').equals(bytes)) {
+    return undefined
+  }
+  const res = src.replaceAll(String.fromCharCode(8212), '-')
+  return src === res ? undefined : res
 }

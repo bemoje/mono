@@ -123,6 +123,29 @@ describe(fixWorkspaceImportsAction.name, () => {
     expect(fs.readFileSync(filepath, 'utf8')).toBe(`// A line more\n${SELF}`)
   })
 
+  it('should only check without isFix: write and ask nothing, and fail once naming every import to fix', async () => {
+    // From the root of the repo, as every path we print
+    const file = upath.relative(upath.dirname(dir), filepath)
+    await expect(fixWorkspaceImportsAction({ isFix: false }, { logger })).rejects.toMatchObject({
+      name: 'CheckFailedError',
+      message: [
+        'Incorrect imports:',
+        `${file}: replace '@fix/a' with '../one'`,
+        `${file}: replace '@fix/a' with '../two'`,
+        `${file}: replace '@fix/a' with '../index'`,
+        `${file}: replace '@fix/a' with '../index'`,
+        `${file}: replace '@fix/a' with '../one'`,
+        `${file}: replace '@fix/a' with '../two'`,
+      ].join('\n'),
+    })
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(SELF)
+    expect(confirmPrompt).not.toHaveBeenCalled()
+    expect(logger.info).not.toHaveBeenCalled()
+
+    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    await expect(fixWorkspaceImportsAction({ isFix: false }, { logger })).resolves.toBeUndefined()
+  })
+
   it('should say "import" for one', async () => {
     const [first] = getWorkspaceSelfImports(vi.mocked(getWorkspaces)()[0])
     vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([first])

@@ -35,4 +35,25 @@ describe(removeEmptyFiles.name, () => {
     expect(fs.existsSync(upath.join(dir, 'libs/a/folder'))).toBe(true)
     expect(info).toHaveBeenCalledWith('Deleting empty file:', 'libs/a/src/empty.ts')
   })
+
+  it('should only check without isFix: delete nothing, and fail once naming every empty file', async () => {
+    const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-empty-files-')))
+    dirs.push(dir)
+    fs.outputFileSync(upath.join(dir, 'a.ts'), '')
+    fs.outputFileSync(upath.join(dir, 'b.ts'), '')
+    fs.outputFileSync(upath.join(dir, 'full.ts'), 'export {}\n')
+    const info = vi.fn()
+    const logger = { info } as unknown as Logger
+
+    await expect(
+      removeEmptyFiles(['a.ts', 'full.ts', 'b.ts'], logger, dir, { isFix: false })
+    ).rejects.toMatchObject({
+      message: 'These files are empty:\na.ts\nb.ts',
+    })
+
+    expect(fs.existsSync(upath.join(dir, 'a.ts'))).toBe(true)
+    expect(fs.existsSync(upath.join(dir, 'b.ts'))).toBe(true)
+    expect(info).not.toHaveBeenCalled()
+    expect(await removeEmptyFiles(['full.ts'], logger, dir, { isFix: false })).toEqual([])
+  })
 })

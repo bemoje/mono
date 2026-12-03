@@ -5,6 +5,7 @@ import type { PlanNote } from './types/PlanNote'
 import type { PlanRunOptions } from './types/PlanRunOptions'
 import type { Task } from './types/Task'
 import type { TaskFilesNow } from './types/TaskFilesNow'
+import type { TaskInMode } from './internal/taskInMode'
 import { decideTask } from './decideTask'
 import { defaultRecordFile } from './defaultRecordFile'
 import { expandGlobs } from './expandGlobs'
@@ -21,6 +22,7 @@ import pathFromRoot from './internal/pathFromRoot'
 import reachable from './internal/reachable'
 import { readTaskRecord } from './readTaskRecord'
 import resolveGlobs from './internal/resolveGlobs'
+import taskInMode from './internal/taskInMode'
 import { topologicalOrder } from '@bemoje/queue/topologicalOrder'
 import upath from 'upath'
 
@@ -28,6 +30,8 @@ import upath from 'upath'
 type TasksOfRun = {
   readonly root: string
   readonly taskOf: (name: string) => Task
+  /** What holds for a task with fix on or off, as the run has it. */
+  readonly inModeOf: (name: string) => TaskInMode
   readonly filesOf: ReadonlyMap<string, Required<TaskFilesNow>>
 }
 
@@ -43,7 +47,7 @@ type TasksOfRun = {
  * glob of the reader could match a file in it. A task comes after one of its `after` that is in the run, which `after`
  * does not bring in. Where what the tasks declare (`dependsOn`, `teardown`, `after`, directly or through others) orders
  * two tasks, in either direction, nothing is added. Where nothing orders tasks, the order they are named and reached in
- * stands.
+ * stands. With `isFix`, a fixable task also writes `fixable.outputFiles` and comes after `fixable.after`.
  *
  * Refused: two tasks of one name; two tasks that each write what the other reads, with no declared order; a cycle; a
  * folder of `emptyBeforeRun` that is not inside the root; and a glob of the selection that matches no file.
@@ -59,6 +63,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   const importGraph = options.importGraph && normalizeImportGraph(options.importGraph, root)
   const selection = options.selection ?? []
   const isForced = options.isForced ?? false
+  const isFix = options.isFix ?? false
   const planOf = (
     refusals: string[],
     foldersToEmpty: string[],
@@ -69,6 +74,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
       root,
       selection,
       isForced,
+      isFix,
       hasImportGraph: importGraph !== undefined,
       foldersToEmpty,
       refusals,
@@ -110,12 +116,18 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
       importedFileHashes: kept(files.importedFileHashes),
     })
   }
-  const run: TasksOfRun = { root, taskOf: (name) => byName.get(name)!, filesOf }
+  const inMode = new Map(reached.map((task) => [task.name, taskInMode(task, isFix)]))
+  const run: TasksOfRun = {
+    root,
+    taskOf: (name) => byName.get(name)!,
+    inModeOf: (name) => inMode.get(name)!,
+    filesOf,
+  }
   const notes = await notesOf(reached, run, ignore)
 
   // What the tasks declare decides which writers and readers are ordered; a teardown then comes after all that comes
   // after the task that names it, through any edge
-  const declared = declaredEdgesOf(reached)
+  const declared = declaredEdgesOf(reached, run)
   const written = writerEdgesOf(names, declared.edges, run)
   const orderEdges = declared.edges.filter(({ kind }) => kind !== 'teardown')
   const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...orderEdges, ...written.edges])
@@ -187,7 +199,7 @@ async function selectionRefusalsOf(
  */
 async function notesOf(reached: readonly Task[], run: TasksOfRun, ignore: readonly string[]): Promise<PlanNote[]> {
   const writtenIn = reached
-    .flatMap((task) => resolveGlobs(task, 'outputFiles', run.root) ?? [])
+    .flatMap((task) => run.inModeOf(task.name).outputGlobs(run.root).flat())
     .flatMap((glob) => fixedFoldersOf(normalizeGlob(glob)))
   const notes: PlanNote[] = []
   for (const task of reached) {
@@ -234,7 +246,10 @@ type TeardownPair = { readonly owner: string; readonly teardown: string }
  * after the task that names it and after every task of the run that depends on that one, directly or through others.
  * Also, for each task, the tasks that name it as their teardown, and each such pair.
  */
-function declaredEdgesOf(reached: readonly Task[]): {
+function declaredEdgesOf(
+  reached: readonly Task[],
+  run: TasksOfRun
+): {
   edges: PlanEdge[]
   teardownOf: Map<string, string[]>
   teardowns: TeardownPair[]
@@ -244,8 +259,9 @@ function declaredEdgesOf(reached: readonly Task[]): {
     ...task.dependsOn.map((dependency) => {
       return { before: dependency.name, after: task.name, kind: 'dependsOn' as const }
     }),
-    ...task.after
-      .filter((other) => reached.includes(other))
+    ...run
+      .inModeOf(task.name)
+      .after.filter((other) => reached.includes(other))
       .map((other) => {
         return { before: other.name, after: task.name, kind: 'after' as const }
       }),
@@ -346,8 +362,8 @@ function writerEdgesOf(
  * empty), and a glob of the reader could match a file in it, that output glob: there are no files to test with yet.
  */
 function fileWrittenAndRead(writer: string, reader: string, run: TasksOfRun): string | undefined {
-  const writes = resolveGlobs(run.taskOf(writer), 'outputFiles', run.root)
-  if (!writes) {
+  const writes = run.inModeOf(writer).outputGlobs(run.root)
+  if (writes.length === 0) {
     return undefined
   }
   const readGlobs = [
@@ -360,13 +376,14 @@ function fileWrittenAndRead(writer: string, reader: string, run: TasksOfRun): st
     ...Object.keys(importedFileHashes),
     ...Object.keys(configFileHashes),
   ]
-  const writerFiles = Object.keys(run.filesOf.get(writer)!.outputFileHashes)
-  const isWritten = globMatcher(writes, run.root)
+  const isWritten = run.inModeOf(writer).writesOf(run.root)
+  // Its output files hashed are those of `fixable` too: only those it writes in this run count
+  const writerFiles = Object.keys(run.filesOf.get(writer)!.outputFileHashes).filter(isWritten)
   const reads = readGlobs.map((globs) => globMatcher(globs, run.root))
   return (
     readerFiles.find(isWritten) ??
     writerFiles.find((file) => reads.some((isRead) => isRead(file))) ??
-    writtenInFolderNotThere(writes, readGlobs.flat(), run.root)
+    writtenInFolderNotThere(writes.flat(), readGlobs.flat(), run.root)
   )
 }
 

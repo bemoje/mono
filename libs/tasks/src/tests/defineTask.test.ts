@@ -46,6 +46,7 @@ describe(defineTask.name, () => {
       const other = defineTask({ name: 'other', run() {} })
       const stop = defineTask({ name: 'stop', run() {} })
       const first = defineTask({ name: 'first', run() {} })
+      const lint = defineTask({ name: 'lint', run() {} })
       const globs = () => ['x']
       const run = () => {}
       const task = defineTask({
@@ -62,6 +63,7 @@ describe(defineTask.name, () => {
         isSafeToKill: true,
         timeoutMs: 1000,
         emptyBeforeRun: ['.cache'],
+        fixable: { outputFiles: ['src/**'], after: [lint] },
       })
       expect(task).toEqual({
         name: 'a',
@@ -77,7 +79,9 @@ describe(defineTask.name, () => {
         isSafeToKill: true,
         timeoutMs: 1000,
         emptyBeforeRun: ['.cache'],
+        fixable: { outputFiles: ['src/**'], after: [lint] },
       })
+      expect(defineTask({ name: 'b', run, fixable: {} }).fixable).toEqual({ after: [] })
     })
 
     it('should freeze the task and its lists, apart from the lists it was given', () => {
@@ -91,6 +95,16 @@ describe(defineTask.name, () => {
       expect(Object.isFrozen(task.inputFiles)).toBe(true)
       expect(Object.isFrozen(task.emptyBeforeRun)).toBe(true)
       expect(Object.isFrozen(inputFiles)).toBe(false)
+      const fixAfter = [...dependsOn]
+      const fixable = defineTask({
+        name: 'c',
+        run() {},
+        fixable: { outputFiles: inputFiles, after: fixAfter },
+      }).fixable!
+      expect(Object.isFrozen(fixable)).toBe(true)
+      expect(Object.isFrozen(fixable.after)).toBe(true)
+      expect(Object.isFrozen(fixable.outputFiles)).toBe(true)
+      expect(fixable.after).not.toBe(fixAfter)
       inputFiles.push('b')
       expect(task.inputFiles).toEqual(['a'])
     })
@@ -153,6 +167,38 @@ describe(defineTask.name, () => {
       const b = defineTask({ name: 'b', run })
       expect(() => defineTask({ name: 'a', run, dependsOn: [b], after: [b] })).toThrow(
         'defineTask(a): b is both in `dependsOn` and in `after`'
+      )
+    })
+
+    it('should refuse a task that is both in after and in fixable.after, or a dependency and in it', () => {
+      const b = defineTask({ name: 'b', run })
+      expect(() => defineTask({ name: 'a', run, after: [b], fixable: { after: [b] } })).toThrow(
+        'defineTask(a): b is both in `after` and in `fixable.after`'
+      )
+      expect(() => defineTask({ name: 'a', run, dependsOn: [b], fixable: { after: [b] } })).toThrow(
+        'defineTask(a): b is both in `dependsOn` and in `fixable.after`'
+      )
+    })
+
+    it('should refuse a fixable that is not an object of what it knows', () => {
+      const message = 'defineTask(a): `fixable` must be an object'
+      expect(() => defineTask({ name: 'a', run, fixable: true } as never)).toThrow(message)
+      expect(() => defineTask({ name: 'a', run, fixable: null } as never)).toThrow(message)
+      expect(() => defineTask({ name: 'a', run, fixable: [] } as never)).toThrow(message)
+      expect(() => defineTask({ name: 'a', run, fixable: { outputFile: ['x'] } } as never)).toThrow(
+        'defineTask(a): unknown option `fixable.outputFile`'
+      )
+      expect(() => defineTask({ name: 'a', run, fixable: { outputFiles: [] } })).toThrow(
+        'defineTask(a): `fixable.outputFiles` must be a non-empty list of globs, or a function that gives them'
+      )
+      expect(() => defineTask({ name: 'a', run, fixable: { after: [{ name: 'b' }] } } as never)).toThrow(
+        'defineTask(a): `fixable.after` must be a list of tasks made by defineTask'
+      )
+    })
+
+    it('should refuse a fixable group', () => {
+      expect(() => defineTask({ name: 'a', fixable: {} })).toThrow(
+        'defineTask(a): a group (a task without `run`) cannot have `fixable`'
       )
     })
 

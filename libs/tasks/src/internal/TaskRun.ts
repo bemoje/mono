@@ -25,6 +25,7 @@ import normalizeImportGraph from './normalizeImportGraph'
 import reachable from './reachable'
 import resolveGlobs from './resolveGlobs'
 import runHandler from './runHandler'
+import taskInMode from './taskInMode'
 import { writeTaskRecord } from '../writeTaskRecord'
 
 /** What a run is made with, its options resolved. */
@@ -156,7 +157,7 @@ export default class TaskRun {
       dependencies: runsAfter.filter((edge) => !isEnded(edge)).map(({ before }) => before),
       runsAfterEndOf: runsAfter.filter(isEnded).map(({ before }) => before),
       runsEvenAfterFailure: isTeardown,
-      stopMode: task.isSafeToKill ? 'signal' : 'signalAndWait',
+      stopMode: taskInMode(task, this.options.plan.isFix).isSafeToKill ? 'signal' : 'signalAndWait',
       decideAtTurn: () => this.track(task.name, this.decideAtTurn(task.name)),
       run: (control) => this.track(task.name, this.runTask(task.name, control)),
     }
@@ -249,6 +250,7 @@ export default class TaskRun {
     }
     const { task } = this.plannedOf.get(name)!
     const { plan, ignore } = this.options
+    const inMode = taskInMode(task, plan.isFix)
     try {
       await runHandler({
         run: task.run!,
@@ -259,6 +261,7 @@ export default class TaskRun {
           removedFiles: decision.removedFiles,
           selection: plan.selection,
           root: plan.root,
+          isFix: inMode.isFix,
           log: createTaskLog(name, this.options.print, this.options.formatPrefix),
         },
         control,
@@ -288,7 +291,8 @@ export default class TaskRun {
         })
       )
     }
-    const written = filesWritten(files.outputFileHashes, after.outputFileHashes)
+    // Its output files hashed are those of `fixable` too: only those it writes in this run count
+    const written = filesWritten(files.outputFileHashes, after.outputFileHashes).filter(inMode.writesOf(plan.root))
     if (written.length > 0) {
       this.isGraphStale = this.options.getImportGraph !== undefined
       this.invalidateReaders(name, written)

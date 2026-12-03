@@ -20,4 +20,5 @@ export type TaskOptions = {
   readonly isSafeToKill?: boolean
   readonly timeoutMs?: number
   readonly emptyBeforeRun?: readonly string[]
+  readonly fixable?: { readonly outputFiles?: FileGlobs; readonly after?: readonly Task[] }
 }

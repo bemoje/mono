@@ -125,6 +125,9 @@ const cli = new Command('devkit')
       .addOption('-f, --force', {
         description: 'Run every task in full: the record of what passed is not looked at.',
       })
+      .addOption('-x, --fix', {
+        description: 'Let each task that can repair what it checks do so. Without it, every task only checks.',
+      })
       .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
       .addOption('-l, --list', { description: 'List the tasks, with what each does.' })
       .setAction(async (names, opts, ctx) => await (await import('./commands/run')).runAction(names, opts, ctx))

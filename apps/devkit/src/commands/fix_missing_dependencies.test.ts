@@ -2,6 +2,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
+import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
@@ -21,6 +22,9 @@ vi.mock('@bemoje/monorepo/getImportsRecursively', () => {
 })
 vi.mock('@bemoje/node/runProgram', () => {
   return { runProgram: vi.fn() }
+})
+vi.mock('@bemoje/terminal/confirmPrompt', () => {
+  return { confirmPrompt: vi.fn() }
 })
 // The playground is a tag of repo.config.ts
 vi.mock('@bemoje/monorepo/findRepoConfig', () => {
@@ -149,6 +153,22 @@ describe(fixMissingDependencies.name, () => {
     await fixMissingDependencies(['apps/app'], { yes: true, addToStaged: true }, { logger })
 
     expect(executed()).toEqual([])
+  })
+
+  it('should only check without isFix: run, stage and ask nothing, and fail once naming every command that adds a missing dependency', async () => {
+    await expect(
+      fixMissingDependencies(['libs/a', 'apps/app'], { isFix: false, addToStaged: true }, { logger })
+    ).rejects.toMatchObject({
+      message: [
+        'Dependencies are missing. These commands add them:',
+        'yarn workspace @fix/a add @fix/b@workspace:^',
+        'yarn workspace @fix/a add ext-one@^1.0.0',
+      ].join('\n'),
+    })
+    expect(executed()).toEqual([])
+    expect(confirmPrompt).not.toHaveBeenCalled()
+
+    await expect(fixMissingDependencies(['apps/app'], { isFix: false }, { logger })).resolves.toBeUndefined()
   })
 
   it('should log a command that fails, run the ones after it, and then fail with the commands that failed', async () => {

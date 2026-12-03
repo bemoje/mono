@@ -17,7 +17,10 @@ const OPTION_NAMES: ReadonlySet<string> = new Set<keyof TaskOptions>([
   'isSafeToKill',
   'timeoutMs',
   'emptyBeforeRun',
+  'fixable',
 ])
+
+const FIXABLE_NAMES: ReadonlySet<string> = new Set(['outputFiles', 'after'])
 
 const GRANULARITIES: ReadonlySet<unknown> = new Set<Granularity>(['file', 'related', 'whole'])
 
@@ -40,7 +43,7 @@ const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolea
   ],
 }
 
-/** The tasks that this function made: what `dependsOn`, `teardown` and `after` may name. */
+/** The tasks that this function made: what `dependsOn`, `teardown`, `after` and `fixable.after` may name. */
 const definedTasks = new WeakSet<Task>()
 
 /**
@@ -74,14 +77,8 @@ export function defineTask(options: TaskOptions): Task {
   const dependsOn = tasksOf(options.dependsOn, 'dependsOn', refuse)
   const teardown = tasksOf(options.teardown, 'teardown', refuse)
   const after = tasksOf(options.after, 'after', refuse)
-  const refuseBoth = (others: readonly Task[], key: string) => {
-    const both = dependsOn.find((task) => others.includes(task))
-    if (both) {
-      refuse(`${both.name} is both in \`dependsOn\` and in \`${key}\``)
-    }
-  }
-  refuseBoth(teardown, 'teardown')
-  refuseBoth(after, 'after')
+  const fixable = fixableOf(options, refuse)
+  refuseInBoth({ dependsOn, teardown, after, ...fixable }, refuse)
   const files = filesOf(options, refuse)
 
   const task: Task = Object.freeze({
@@ -96,6 +93,7 @@ export function defineTask(options: TaskOptions): Task {
     isSafeToKill: isSafeToKill ?? false,
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     emptyBeforeRun: Object.freeze([...emptyBeforeRun]),
+    ...fixable,
   })
   definedTasks.add(task)
   return task
@@ -119,6 +117,51 @@ function filesOf(
     refuse('`granularity` needs `inputFiles`: it says how the result depends on them')
   }
   return Object.fromEntries(given)
+}
+
+/** A task that is in two lists that cannot share one. */
+function refuseInBoth(
+  { dependsOn, teardown, after, fixable }: Pick<Task, 'dependsOn' | 'teardown' | 'after' | 'fixable'>,
+  refuse: (message: string) => never
+): void {
+  const fixAfter = fixable?.after ?? []
+  const pairs = [
+    [dependsOn, 'dependsOn', teardown, 'teardown'],
+    [dependsOn, 'dependsOn', after, 'after'],
+    [dependsOn, 'dependsOn', fixAfter, 'fixable.after'],
+    [after, 'after', fixAfter, 'fixable.after'],
+  ] as const
+  for (const [tasks, key, others, otherKey] of pairs) {
+    const both = tasks.find((task) => others.includes(task))
+    if (both) {
+      refuse(`${both.name} is both in \`${key}\` and in \`${otherKey}\``)
+    }
+  }
+}
+
+/** `fixable` when it is given, checked and frozen, with `after` filled in. */
+function fixableOf(options: TaskOptions, refuse: (message: string) => never): Pick<Task, 'fixable'> {
+  const { fixable } = options
+  if (fixable === undefined) {
+    return {}
+  }
+  if (typeof fixable !== 'object' || fixable === null || Array.isArray(fixable)) {
+    return refuse('`fixable` must be an object')
+  }
+  const unknown = Object.keys(fixable).find((key) => !FIXABLE_NAMES.has(key))
+  if (unknown !== undefined) {
+    refuse(`unknown option \`fixable.${unknown}\``)
+  }
+  if (options.run === undefined) {
+    refuse('a group (a task without `run`) cannot have `fixable`')
+  }
+  const outputFiles = globsOf(fixable.outputFiles, 'fixable.outputFiles', refuse)
+  return {
+    fixable: Object.freeze({
+      ...(outputFiles === undefined ? {} : { outputFiles }),
+      after: tasksOf(fixable.after, 'fixable.after', refuse),
+    }),
+  }
 }
 
 /** A frozen copy of a list of tasks made by {@link defineTask}. */

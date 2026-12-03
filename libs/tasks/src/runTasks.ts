@@ -4,13 +4,12 @@ import TaskRun from './internal/TaskRun'
 import { defaultRecordFile } from './defaultRecordFile'
 import foldersToEmptyOf from './internal/foldersToEmptyOf'
 import fs from 'fs-extra'
-import globMatcher from './internal/globMatcher'
 import ignoreOfRun from './internal/ignoreOfRun'
 import normalizeImportGraph from './internal/normalizeImportGraph'
 import { planRun } from './planRun'
 import { readTaskRecord } from './readTaskRecord'
-import resolveGlobs from './internal/resolveGlobs'
 import runHashCache from './internal/runHashCache'
+import taskInMode from './internal/taskInMode'
 import upath from 'upath'
 
 /**
@@ -23,6 +22,7 @@ import upath from 'upath'
  * - Each is decided at its turn (`decideTask`), and given the files to work on. The record is written whole after every
  *   pass, and after a skip that drops removed files; a failure leaves the entry as it was. A group and a teardown leave
  *   none.
+ * - With `isFix`, a fixable task is given `isFix`, to repair instead of checking, and it is not safe to kill.
  * - A failure stops the run: nothing new starts but teardowns, what waits is not run. So does `stopSignal`. The stop
  *   signal of each task that runs is aborted. One that is safe to kill is let go after `stopGracePeriodMs`, any other is
  *   waited for, at most its `timeoutMs`. Past its `timeoutMs` a task has failed.
@@ -51,6 +51,7 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
     tasks: options.tasks,
     ...(options.selection ? { selection: options.selection } : {}),
     ...(options.isForced ? { isForced: options.isForced } : {}),
+    ...(options.isFix ? { isFix: options.isFix } : {}),
     ignore,
     ...(importGraph ? { importGraph } : {}),
     recordFile,
@@ -62,7 +63,7 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
   }
 
   // A file that a task of the run may write is never taken from the cache
-  const writes = plan.tasks.map(({ task }) => globMatcher(resolveGlobs(task, 'outputFiles', root) ?? [], root))
+  const writes = plan.tasks.map(({ task }) => taskInMode(task, plan.isFix).writesOf(root))
   return new TaskRun({
     plan,
     record: readTaskRecord(recordFile),

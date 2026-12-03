@@ -32,4 +32,9 @@ export type Task = {
   readonly timeoutMs?: number
   /** Folders, from the root and inside it, removed before the run is planned, when this task is named for the run. */
   readonly emptyBeforeRun: readonly string[]
+  /**
+   * It can repair what it checks. In a run with fix on, it also writes `outputFiles` and starts after `after` of this,
+   * and it is not safe to kill.
+   */
+  readonly fixable?: { readonly outputFiles?: FileGlobs; readonly after: readonly Task[] }
 }
