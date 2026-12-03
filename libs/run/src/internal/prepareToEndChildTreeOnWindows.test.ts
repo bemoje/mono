@@ -117,6 +117,16 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
     expect(helper.end).toHaveBeenCalledTimes(2)
   })
 
+  it('should leave a cancel that the child handles itself (gracefulCancel) to the child', () => {
+    const controller = new AbortController()
+    const { child } = follow({ cancelSignal: controller.signal, gracefulCancel: true })
+    controller.abort()
+    expect(helper.end).not.toHaveBeenCalled()
+    child.killed = true
+    child.emit('exit')
+    expect(helper.end).toHaveBeenCalledWith(7)
+  })
+
   it('should end the tree by taskkill when this process exits, unless the helper is ready by then', async () => {
     follow({})
     helper.status.mockReturnValue('starting')

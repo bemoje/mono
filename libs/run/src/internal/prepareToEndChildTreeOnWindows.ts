@@ -63,7 +63,8 @@ export default function prepareToEndChildTreeOnWindows(
         endTree()
       }
     })
-    if (options.cancelSignal) {
+    // A cancel that the child handles itself (`gracefulCancel`) is the child's to end on
+    if (options.cancelSignal && !options.gracefulCancel) {
       const signal = options.cancelSignal
       signal.addEventListener('abort', endTree)
       stopEach.push(() => signal.removeEventListener('abort', endTree))
