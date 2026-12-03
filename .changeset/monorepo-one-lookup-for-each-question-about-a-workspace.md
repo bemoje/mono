@@ -9,7 +9,7 @@ For `@bemoje/monorepo`:
 - New `getWorkspaceKind(workspace)` and `WorkspaceKind`: whether a workspace is a lib or an app, by the folder it is directly in. `getLibWorkspaces`, `getLibNodeTies`, `getWorkspaceEntryPoint`, `getMissingDependencyCommands` and `getChangesetStatus` decide by it. They went by `origin`, which is the name of the checkout folder for a workspace that lies in the repo root, so such a workspace counted as a lib in a checkout folder named `libs`.
 - New `LibBuiltFile`: the files of a built lib by what they are (`code`, `types`, `sourceMap`).
 - `getWorkspaceDirpaths` takes the repo root, leaves out a folder with no package.json, and gives its paths sorted. `getWorkspaces` is built on it.
-- `findWorkspacePackageName` is deprecated and will be removed in the next major version: it is `findWorkspace(name)?.name`. 
+- `findWorkspacePackageName` is deprecated and will be removed in the next major version: it is `findWorkspace(name)?.name`.
 
 For `@bemoje/devkit`:
 
