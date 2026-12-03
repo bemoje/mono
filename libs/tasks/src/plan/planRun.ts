@@ -198,17 +198,22 @@ async function selectionRefusalsOf(
 }
 
 /**
- * A note for each glob of a task's input or config files that matches no file. A glob that matches one of the files
- * the task was found to have does; only one that matches none of them is looked for on disk.
+ * A note for each glob of a task's input or config files that matches no file, and could not match a file that a task
+ * of the run may write: one in the fixed leading folder of an output glob (the same partial matching as orders a
+ * writer before a reader). A glob that matches one of the files the task was found to have does; only one that matches
+ * none of them is looked for on disk.
  */
 async function notesOf(reached: readonly Task[], run: TasksOfRun, ignore: readonly string[]): Promise<PlanNote[]> {
+  const writtenIn = reached
+    .flatMap((task) => resolveGlobs(task, 'outputFiles', run.root) ?? [])
+    .flatMap((glob) => fixedFoldersOf(normalizeGlob(glob)))
   const notes: PlanNote[] = []
   for (const task of reached) {
     const { inputFileHashes, configFileHashes } = run.filesOf.get(task.name)!
     const files = [...Object.keys(inputFileHashes), ...Object.keys(configFileHashes)]
     for (const option of ['inputFiles', 'configFiles'] as const) {
       for (const glob of (resolveGlobs(task, option, run.root) ?? []).filter((one) => !one.startsWith('!'))) {
-        const isFound = files.some(globMatcher([glob], run.root))
+        const isFound = files.some(globMatcher([glob], run.root)) || writtenIn.some(couldMatchIn([glob], run.root))
         if (!isFound && (await expandGlobs([glob], { root: run.root, ignore })).length === 0) {
           notes.push({ kind: 'matchesNoFile', task: task.name, option, glob })
         }
@@ -381,20 +386,28 @@ function writtenInFolderNotThere(
   reads: readonly string[],
   root: string
 ): string | undefined {
-  const options = { dot: true, nocase: isCaseInsensitive(root), partial: true }
-  const readers = reads
-    .map(normalizeGlob)
-    .filter((glob) => !glob.startsWith('!') && !upath.isAbsolute(glob) && !glob.startsWith('..'))
-    .flatMap(withFolder)
-    .map((glob) => new Minimatch(glob, options))
+  const couldRead = couldMatchIn(reads, root)
   return writes
     .map(normalizeGlob)
     .find((glob) =>
       fixedFoldersOf(glob).some(
-        (folder) =>
-          isNotThereOrEmpty(upath.join(root, folder)) && readers.some((reader) => reader.match(folder, true))
+        (folder) => folder !== '' && isNotThereOrEmpty(upath.join(root, folder)) && couldRead(folder)
       )
     )
+}
+
+/**
+ * Whether one of the globs (from the root) could match a file in a folder, by minimatch's partial matching: the folder
+ * could be the start of a path the glob matches. Any glob could match a file in the root (`''`).
+ */
+function couldMatchIn(globs: readonly string[], root: string): (folder: string) => boolean {
+  const options = { dot: true, nocase: isCaseInsensitive(root), partial: true }
+  const matchers = globs
+    .map(normalizeGlob)
+    .filter((glob) => !glob.startsWith('!') && !upath.isAbsolute(glob) && !glob.startsWith('..'))
+    .flatMap(withFolder)
+    .map((glob) => new Minimatch(glob, options))
+  return (folder) => matchers.some((matcher) => folder === '' || matcher.match(folder, true))
 }
 
 /** A glob without wildcards names a file or a folder: it names what is in the folder too. */
@@ -403,20 +416,19 @@ function withFolder(glob: string): string[] {
 }
 
 /**
- * The folders, from the root, that a glob writes in before its first wildcard (one for each brace alternative). A glob
- * without wildcards is written in the folder above it.
+ * The folders, from the root, that a glob writes in before its first wildcard (one for each brace alternative; `''` is
+ * the root). A glob without wildcards is written in the folder above it. An absolute glob, or one outside the root, has
+ * none.
  */
 function fixedFoldersOf(glob: string): string[] {
   if (glob.startsWith('!') || upath.isAbsolute(glob) || glob.startsWith('..')) {
     return []
   }
-  return new Minimatch(glob, { dot: true }).set
-    .map((parts) => {
-      const firstWildcard = parts.findIndex((part) => typeof part !== 'string')
-      const fixed = firstWildcard === -1 ? parts.slice(0, -1) : parts.slice(0, firstWildcard)
-      return (fixed as string[]).join('/')
-    })
-    .filter((folder) => folder !== '')
+  return new Minimatch(glob, { dot: true }).set.map((parts) => {
+    const firstWildcard = parts.findIndex((part) => typeof part !== 'string')
+    const fixed = firstWildcard === -1 ? parts.slice(0, -1) : parts.slice(0, firstWildcard)
+    return (fixed as string[]).join('/')
+  })
 }
 
 function isNotThereOrEmpty(folder: string): boolean {

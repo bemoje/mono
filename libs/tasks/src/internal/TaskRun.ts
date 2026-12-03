@@ -41,6 +41,7 @@ export type TaskRunOptions = {
   readonly getImportGraph: (() => ImportGraph | Promise<ImportGraph>) | undefined
   readonly stopSignal: AbortSignal | undefined
   readonly print: PrintLine
+  readonly formatPrefix: ((name: string) => string) | undefined
 }
 
 /** What a task was decided to do at its turn, with the files it was decided from. */
@@ -257,7 +258,7 @@ export default class TaskRun {
           removedFiles: decision.removedFiles,
           selection: plan.selection,
           root: plan.root,
-          log: createTaskLog(name, this.options.print),
+          log: createTaskLog(name, this.options.print, this.options.formatPrefix),
         },
         control,
         timeoutMs: task.timeoutMs,

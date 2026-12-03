@@ -40,6 +40,11 @@ export type RunTasksOptions = {
   readonly getImportGraph?: () => ImportGraph | Promise<ImportGraph>
   /** Where the lines that tasks print go. Default: `console.log` for stdout, `console.error` for stderr. */
   readonly print?: (line: string, stream: 'stdout' | 'stderr') => void
+  /**
+   * What goes before each line that a task prints, given the task's name: to style it (colour the name). A space
+   * follows it. Default: `[<task name>]:`.
+   */
+  readonly formatPrefix?: (name: string) => string
   /** Given the plan before any task starts, to show it. A refused plan is given too. */
   readonly onPlan?: (plan: Plan) => void | Promise<void>
   /** How long a task that is safe to kill is given to stop, when the run stops, before it is let go. Default: 3 s. */
@@ -108,5 +113,6 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
     getImportGraph: options.getImportGraph,
     stopSignal: options.stopSignal,
     print: options.print ?? ((line, stream) => (stream === 'stdout' ? console.log(line) : console.error(line))),
+    formatPrefix: options.formatPrefix,
   }).run()
 }

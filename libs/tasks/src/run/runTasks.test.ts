@@ -34,6 +34,20 @@ const seenOf = ({ files, changedFiles, removedFiles, isEverything }: TaskContext
 const fails = (message: string) => () => {
   throw new Error(message)
 }
+/**
+ * A point that one task reaches and another waits for. Tests order what tasks do with these, never with a time: on a
+ * busy machine a sleep can end in any order.
+ */
+const handOff = () => {
+  let reach!: () => void
+  const reached = new Promise<void>((resolve) => (reach = resolve))
+  return { reach, reached }
+}
+/** Resolves when the signal is aborted. */
+const abortOf = (signal: AbortSignal) =>
+  new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+/** A run that never ends by itself. */
+const forever = () => new Promise<void>(() => {})
 
 describe(runTasks.name, () => {
   let root: string
@@ -177,6 +191,18 @@ describe(runTasks.name, () => {
         'stdout [talk]: out',
         'stderr [talk]: err',
       ])
+    })
+
+    it('should put before each line what formatPrefix gives for the task, to style the name', async () => {
+      const task = defineTask({
+        name: 'talk',
+        run({ log }) {
+          log.log('one\ntwo')
+          log.line('err', 'stderr')
+        },
+      })
+      await run({ tasks: [task], formatPrefix: (name) => `<${name}>` })
+      expect(lines).toEqual(['stdout <talk> one', 'stdout <talk> two', 'stderr <talk> err'])
     })
 
     it('should print to the console when it is given nowhere else', async () => {
@@ -328,9 +354,9 @@ describe(runTasks.name, () => {
       const slow = defineTask({
         name: 'slow',
         timeoutMs: 20,
-        run: async ({ stopSignal }) => {
+        run: ({ stopSignal }) => {
           signal = stopSignal
-          await sleep(60)
+          return forever()
         },
       })
       const report = await run({ tasks: [slow] })
@@ -375,8 +401,16 @@ describe(runTasks.name, () => {
     })
 
     it('should let a task that is safe to kill go after the grace period, and name it as left running', async () => {
-      const stuck = defineTask({ name: 'stuck', isSafeToKill: true, run: () => new Promise(() => {}) })
-      const bad = defineTask({ name: 'bad', run: async () => sleep(10).then(fails('bad')) })
+      const stuckStarted = handOff()
+      const stuck = defineTask({
+        name: 'stuck',
+        isSafeToKill: true,
+        run: () => {
+          stuckStarted.reach()
+          return forever()
+        },
+      })
+      const bad = defineTask({ name: 'bad', run: async () => stuckStarted.reached.then(fails('bad')) })
       const report = await run({ tasks: [stuck, bad], stopGracePeriodMs: 20 })
       expect(stateOf(report, 'stuck').state).toBe('stopped')
       expect(report.leftRunning).toEqual(['stuck'])
@@ -385,13 +419,17 @@ describe(runTasks.name, () => {
 
     it('should wait for a task that is not safe to kill, at most its timeoutMs', async () => {
       let wasAsked = false
+      const carefulStarted = handOff()
       const careful = defineTask({
         name: 'careful',
         timeoutMs: 80,
-        run: ({ stopSignal }) =>
-          new Promise<void>(() => stopSignal.addEventListener('abort', () => void (wasAsked = true))),
+        run: ({ stopSignal }) => {
+          stopSignal.addEventListener('abort', () => void (wasAsked = true))
+          carefulStarted.reach()
+          return forever()
+        },
       })
-      const bad = defineTask({ name: 'bad', run: async () => sleep(10).then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => carefulStarted.reached.then(fails('bad')) })
       const report = await run({ tasks: [careful, bad], stopGracePeriodMs: 5 })
       expect(wasAsked).toBe(true)
       expect(stateOf(report, 'careful')).toMatchObject({ state: 'stopped' })
@@ -401,33 +439,49 @@ describe(runTasks.name, () => {
   })
 
   describe('a stop that the task heeds', () => {
-    /** A task that works on its files one by one, and stops when it is asked to. */
-    const politeLint = (handled: string[], inputFiles = ['src/**']) =>
-      defineTask({
+    /**
+     * A task that works on its files one by one, and stops when it is asked to. In its first run, after the first file
+     * it says so (`firstFileHandled`) and waits until it is asked to stop: what the test does then happens while it runs.
+     */
+    const politeLint = (handled: string[], inputFiles = ['src/**'], firstFileHandled = handOff()) => {
+      let runs = 0
+      return defineTask({
         name: 'lint',
         inputFiles,
         granularity: 'file',
         run: async ({ files, stopSignal }) => {
+          const isFirstRun = ++runs === 1
           for (const file of files) {
             if (stopSignal.aborted) {
               return
             }
             handled.push(file)
-            await sleep(30)
+            if (isFirstRun) {
+              firstFileHandled.reach()
+              await abortOf(stopSignal)
+            }
           }
         },
       })
+    }
 
     it('should report a task that returned after its stop signal was aborted as stopped, and write no entry', async () => {
       write('src/c.ts')
       const handled: string[] = []
-      const bad = defineTask({ name: 'bad', run: async () => sleep(40).then(fails('bad')) })
-      const report = await run({ tasks: [politeLint(handled), bad] })
+      const firstFileHandled = handOff()
+      const bad = defineTask({ name: 'bad', run: async () => firstFileHandled.reached.then(fails('bad')) })
+      const report = await run({ tasks: [politeLint(handled, ['src/**'], firstFileHandled), bad] })
       expect(stateOf(report, 'lint').state).toBe('stopped')
-      expect(handled.length).toBeLessThan(3)
+      expect(handled).toEqual(['src/a.ts'])
       expect(readTaskRecord(recordFile()).passed.lint).toBeUndefined()
       const next: string[] = []
-      await run({ tasks: [politeLint(next)] })
+      const quick = defineTask({
+        name: 'lint',
+        inputFiles: ['src/**'],
+        granularity: 'file',
+        run: ({ files }) => void next.push(...files),
+      })
+      await run({ tasks: [quick] })
       expect(next).toEqual(['src/a.ts', 'src/b.ts', 'src/c.ts'])
     })
 
@@ -435,17 +489,20 @@ describe(runTasks.name, () => {
       write('src/c.ts')
       write('gen/other.md')
       const handled: string[] = []
+      const firstFileHandled = handOff()
       const writer = defineTask({
         name: 'writer',
         outputFiles: ['gen/x.txt'],
         run: async () => {
-          await sleep(40)
+          await firstFileHandled.reached
           write('gen/x.txt')
         },
       })
-      const report = await run({ tasks: [politeLint(handled, ['src/**', 'gen/*.txt']), writer] })
+      const lint = politeLint(handled, ['src/**', 'gen/*.txt'], firstFileHandled)
+      const report = await run({ tasks: [lint, writer] })
       expect(stateOf(report, 'lint')).toMatchObject({ state: 'passed', rerunCount: 1 })
-      expect(handled.slice(-4)).toEqual(['gen/x.txt', 'src/a.ts', 'src/b.ts', 'src/c.ts'])
+      // Its files are always given sorted: once the first, then all of them again, gen/x.txt among them
+      expect(handled).toEqual(['src/a.ts', 'gen/x.txt', 'src/a.ts', 'src/b.ts', 'src/c.ts'])
     })
 
     it('should not start the run of a task whose turn came while the run stopped', async () => {
@@ -468,10 +525,18 @@ describe(runTasks.name, () => {
 
     it('should name a task as left running when it was still deciding as the run ended', async () => {
       let asked = 0
-      const getImportGraph = () => (++asked === 1 ? new Map() : new Promise<Map<string, string[]>>(() => {}))
+      const decisionWaits = handOff()
+      // The second time the graph is asked for, by `deciding` after the writer wrote a file, it never comes
+      const getImportGraph = () => {
+        if (++asked === 1) {
+          return new Map()
+        }
+        decisionWaits.reach()
+        return new Promise<Map<string, string[]>>(() => {})
+      }
       const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => write('gen/y.ts') })
       const deciding = defineTask({ name: 'deciding', isSafeToKill: true, dependsOn: [writer], run() {} })
-      const bad = defineTask({ name: 'bad', run: async () => sleep(30).then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => decisionWaits.reached.then(fails('bad')) })
       const report = await run({ tasks: [writer, bad, deciding], getImportGraph, stopGracePeriodMs: 10 })
       expect(report.leftRunning).toEqual(['deciding'])
       expect(report.fatalReason).toBe('deciding does not stop')
@@ -631,7 +696,14 @@ describe(runTasks.name, () => {
     it('should end the run when it would run again a task after a teardown of what it needs started', async () => {
       write('gen/other.md')
       const events: string[] = []
-      const stop = defineTask({ name: 'stop', run: () => void events.push('stop') })
+      const stopped = handOff()
+      const stop = defineTask({
+        name: 'stop',
+        run: () => {
+          events.push('stop')
+          stopped.reach()
+        },
+      })
       const server = defineTask({ name: 'server', run: () => void events.push('server'), teardown: [stop] })
       const e2e = defineTask({
         name: 'e2e',
@@ -639,11 +711,12 @@ describe(runTasks.name, () => {
         inputFiles: ['gen/*.txt'],
         run: () => void events.push('e2e'),
       })
+      // It writes what e2e reads only once the server's teardown has run
       const generate = defineTask({
         name: 'generate',
         outputFiles: ['gen/x.txt'],
         run: async () => {
-          await sleep(40)
+          await stopped.reached
           write('gen/x.txt')
         },
       })

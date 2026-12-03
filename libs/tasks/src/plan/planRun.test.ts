@@ -480,6 +480,26 @@ describe(planRun.name, () => {
         { kind: 'matchesNoFile', task: 'lint', option: 'configFiles', glob: '.lintrc' },
       ])
     })
+
+    it('should not note a glob that names a file a task of the run may write', async () => {
+      const generate = defineTask({ name: 'generate', run, outputFiles: ['gen/x'] })
+      const read = defineTask({ name: 'read', run, dependsOn: [generate], inputFiles: ['gen/x'] })
+      expect((await planRun({ root, tasks: [read] })).notes).toEqual([])
+
+      const coverage = defineTask({ name: 'test-coverage', run, outputFiles: ['.dist/coverage/**'] })
+      const readme = defineTask({
+        name: 'build-readme',
+        run,
+        dependsOn: [coverage],
+        configFiles: ['.dist/coverage/coverage-summary.json'],
+      })
+      expect((await planRun({ root, tasks: [readme] })).notes).toEqual([])
+
+      // An output glob at the root may write any file
+      const anywhere = defineTask({ name: 'anywhere', run, outputFiles: ['**/*.json'] })
+      const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/y.json'] })
+      expect((await planRun({ root, tasks: [anywhere, reader] })).notes).toEqual([])
+    })
   })
 
   describe('a writer of files that are not there yet', () => {

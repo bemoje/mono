@@ -53,7 +53,7 @@ Globs are always from the root of the run. A path outside the root is absolute. 
 - `isEverything`: `files` is every input file of the task, so a tool may be run with no list of files (a list of 1500 files makes a command line that is too long).
 - `changedFiles`: its input files that are new or changed since its last pass (for a `'related'` task: of which the file or something it imports changed). `removedFiles`: its input files of the last pass that are gone.
 - `selection`, `root`, `stopSignal` (aborted when the run stops or the task takes longer than its `timeoutMs`).
-- `log`: `log.log(message)`, `log.error(message)` and `log.line(line, stream)`, each line printed with `[<task name>]:` in front.
+- `log`: `log.log(message)`, `log.error(message)` and `log.line(line, stream)`, each line printed with `[<task name>]:` in front. The run's `formatPrefix(name)` option gives that prefix instead, for one that is styled (a coloured name).
 
 ## The record
 
