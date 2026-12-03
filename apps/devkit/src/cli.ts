@@ -1,21 +1,8 @@
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { Command } from '@bemoje/cli/Command'
 import { GATE_TASKS } from './lib/gateTasks'
 import type { RawCommandName } from './rawCommands'
-import fs from 'node:fs'
-import path from 'node:path'
+import pkg from '../package.json' with { type: 'json' }
 import { rawUsage } from './rawCommands'
-
-const pkg = JSON.parse(
-  fs.readFileSync(
-    path.join(
-      path.dirname(process.argv[1]),
-      ...(process.argv[1].endsWith('ts') ? ['..'] : []),
-      BuiltPackageFile.packageJson
-    ),
-    'utf8'
-  )
-)
 
 /**
  * The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it needs when it runs.
