@@ -2,7 +2,6 @@
 '@bemoje/node': major
 '@bemoje/os': patch
 '@bemoje/terminal': patch
-'@bemoje/tscode': patch
 'pkg-runner': patch
 'linkedin-resume': patch
 ---
