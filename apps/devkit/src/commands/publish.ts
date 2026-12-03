@@ -7,6 +7,7 @@ import colors from 'ansi-colors'
 import { createWorkspaceLog } from '../lib/workspaceLog'
 import { formatRunSummary } from '../lib/formatRunSummary'
 import fs from 'fs-extra'
+import { getPrivateWorkspaceDependencies } from '@bemoje/monorepo/getPrivateWorkspaceDependencies'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
@@ -34,6 +35,8 @@ type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'pu
  * of its build npm already has. Refuses, once for the whole run and only when something is about to be published,
  * while the changesets CLI shows version bumps that are not applied yet: `changeset version` adds its bump to the
  * version that is in package.json, so publishing before it gives a package two releases for one change.
+ * A build that depends on a workspace that is private fails before anything is published: npm does not have that
+ * workspace, so the package could not be installed (`getPrivateWorkspaceDependencies`).
  *
  * NPM_TOKEN is taken from the environment (CI), or else from the .env file in the repo root. For npm not to ask for a
  * one-time password, it has to be a granular access token with "Bypass 2FA". The token is never printed: npm reads it
@@ -77,12 +80,21 @@ export async function publishAction(
       if (!fs.existsSync(distPackageJson)) {
         throw new Error(`${upath.relative(root, distPackageJson)} is not there: build it first`)
       }
-      const { name, version } = fs.readJsonSync(distPackageJson)
+      const built = fs.readJsonSync(distPackageJson)
+      const { name, version } = built
       // When npm already has this version there is nothing to publish: asked for by name and version, so it also
       // holds when the version on npm is not the latest one
-      return (await getPublishedVersion(name, version)) === version
-        ? { status: 'already on npm' }
-        : { status: 'publish', spec: `${name}@${version}` }
+      if ((await getPublishedVersion(name, version)) === version) {
+        return { status: 'already on npm' }
+      }
+      // What the build needs installed with it has to be on npm too, and a workspace that is private never is
+      const held = getPrivateWorkspaceDependencies(built, workspaces)
+      if (held.length) {
+        throw new Error(
+          `${name}@${version} depends on what is private, and so not on npm: ${held.join(', ')}. ${name} could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.`
+        )
+      }
+      return { status: 'publish', spec: `${name}@${version}` }
     },
     { concurrency }
   )

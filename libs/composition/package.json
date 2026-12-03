@@ -45,12 +45,13 @@
     "./inheritProxifiedPrototype": "./src/inheritProxifiedPrototype.ts",
     "./inheritProxifiedPrototypeProperty": "./src/inheritProxifiedPrototypeProperty.ts",
     "./Inspector": "./src/inspector/Inspector.ts",
+    "./InspectorTypes": "./src/inspector/InspectorTypes.ts",
     "./ignoreValuesDefaults": "./src/inspector/defaults/ignoreValuesDefaults.ts",
     "./ignoreValuesFilterDefaults": "./src/inspector/defaults/ignoreValuesFilterDefaults.ts",
     "./inspectDefaults": "./src/inspector/defaults/inspectDefaults.ts",
     "./inspectorDefaults": "./src/inspector/defaults/inspectorDefaults.ts",
-    "./types": "./src/parenting/types.ts",
     "./ParentRelationTypes": "./src/parenting/ParentRelationTypes.ts",
-    "./Parenting": "./src/parenting/Parenting.ts"
+    "./Parenting": "./src/parenting/Parenting.ts",
+    "./types": "./src/parenting/types.ts"
   }
 }

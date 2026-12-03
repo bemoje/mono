@@ -1,4 +1,4 @@
-import type { InspectorOptions } from '../types'
+import type { InspectorOptions } from '../InspectorTypes'
 import { ignoreValuesDefaults } from './ignoreValuesDefaults'
 import { inspectDefaults } from './inspectDefaults'
 

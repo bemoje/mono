@@ -102,6 +102,37 @@ describe(publishAction.name, () => {
     })
   })
 
+  it('should not publish a build that depends on a workspace that is private, which npm does not have', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    fs.outputJsonSync(upath.join(root, 'libs/held/package.json'), { name: '@fix/held', private: true })
+    fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), {
+      name: '@fix/a',
+      version: '2.0.0',
+      dependencies: { '@fix/held': '^1.0.0' },
+    })
+    await publishAction(['a'], {}, { logger })
+    fs.removeSync(upath.join(root, 'libs/held'))
+    expect(errors()).toContain(
+      '@fix/a@2.0.0 depends on what is private, and so not on npm: @fix/held. @fix/a could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.'
+    )
+    expect(runChild).not.toHaveBeenCalled()
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should leave a build alone that npm already has, also when it depends on a workspace that is private', async () => {
+    fs.outputJsonSync(upath.join(root, 'libs/held/package.json'), { name: '@fix/held', private: true })
+    fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), {
+      name: '@fix/a',
+      version: '1.0.0',
+      dependencies: { '@fix/held': '^1.0.0' },
+    })
+    vi.mocked(getPublishedVersion).mockResolvedValue('1.0.0')
+    await publishAction(['a'], {}, { logger })
+    fs.removeSync(upath.join(root, 'libs/held'))
+    expect(logger.log).toHaveBeenCalledWith('already on npm (1): @fix/a')
+    expect(process.exitCode).toBeUndefined()
+  })
+
   it("should not take a build that is left in the workspace's own dist folder, and say to build first", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     fs.outputJsonSync(upath.join(root, 'libs/a/dist/package.json'), { name: '@fix/a', version: '2.0.0' })

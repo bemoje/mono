@@ -1,3 +1,4 @@
+import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { Logger } from '@bemoje/node/createLogger'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import cp from 'child_process'
@@ -22,8 +23,10 @@ export async function fixIndexTsAction(
     .filter((workspace) => !opts.ignore?.includes(upath.basename(workspace.path)))
 
   const changedFiles: string[] = []
+  const sameNames: ConfigProblem[] = []
   for (const workspace of libs) {
-    const { indexTs, indexTestTs, exports } = createLibIndexFiles(workspace)
+    const { indexTs, indexTestTs, exports, problems } = createLibIndexFiles(workspace)
+    sameNames.push(...problems)
 
     // Every file of the lib also gets an entry in the `exports` of its package.json, under its own name, so that it
     // can be imported by itself ('@bemoje/object/entriesOf'). The package.json is written only when the entries
@@ -48,5 +51,13 @@ export async function fixIndexTsAction(
   // Staged as paths of their own, each one an argument: nothing is staged when nothing changed
   if (opts.addToStaged && changedFiles.length) {
     cp.execFileSync('git', ['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
+  }
+
+  // Two files of a lib with the same name are one entry of its exports, which no writing fixes: a file has to be
+  // renamed. Everything else is written first, so the rest of the repo is as it should be.
+  if (sameNames.length) {
+    sameNames.forEach((problem) => logger.error(problem.message))
+    const entries = sameNames.map(({ file, key }) => `${file} ${key.replace(/^exports\[(.*)\]$/, '$1')}`)
+    throw new Error(`Names that stand for more than one file of a lib: ${entries.join(', ')}`)
   }
 }

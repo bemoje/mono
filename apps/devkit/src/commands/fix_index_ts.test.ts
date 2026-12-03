@@ -66,6 +66,23 @@ describe(fixIndexTsAction.name, () => {
     expect(fs.readFileSync(upath.join(root, 'libs/none/src/index.ts'), 'utf8')).toBe('export {}\n')
   })
 
+  it('should fail for two files of a lib with the same name, after it wrote what it could', async () => {
+    fs.outputJsonSync(upath.join(root, 'libs/same/package.json'), { name: '@fix/same' })
+    fs.outputFileSync(upath.join(root, 'libs/same/src/one/types.ts'), 'export type A = 1\n')
+    fs.outputFileSync(upath.join(root, 'libs/same/src/two/types.ts'), 'export type B = 1\n')
+    const error = vi.fn()
+    await expect(
+      fixIndexTsAction(['same'], {}, { logger: { log: vi.fn(), error } as unknown as Logger })
+    ).rejects.toThrow('Names that stand for more than one file of a lib: libs/same/package.json "./types"')
+    expect(error).toHaveBeenCalledWith(
+      'libs/same/package.json: exports: "./types" is the name of 2 files (src/one/types.ts, src/two/types.ts), and stands for the last of them only. Give each file of a lib a name of its own.'
+    )
+    expect(fs.readFileSync(upath.join(root, 'libs/same/src/index.ts'), 'utf8')).toBe(
+      "export * from './one/types'\nexport * from './two/types'\n"
+    )
+    fs.removeSync(upath.join(root, 'libs/same'))
+  })
+
   it('should leave out the libs that are ignored or not asked for', async () => {
     fs.outputFileSync(upath.join(root, 'libs/a b/src/two.ts'), 'export const two = 2\n')
     await fixIndexTsAction(['other'], {}, { logger })

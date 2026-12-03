@@ -1,7 +1,9 @@
+import type { ConfigProblem } from './ConfigProblem'
 import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import type { Workspace } from './Workspace'
 import { WorkspaceEntryFile } from './WorkspaceEntryFile'
 import fs from 'fs-extra'
+import { getWorkspacePackageJsonPath } from './getWorkspacePackageJsonPath'
 import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import { globSync } from 'glob'
 import upath from 'upath'
@@ -17,6 +19,11 @@ export interface LibIndexFiles {
   indexTestTs: string
   /** The `exports` of the lib's package.json: the index, and each file of the lib by its own name. */
   exports: Record<string, string>
+  /**
+   * Each entry of the `exports` that more than one file or folder has the name of: it stands for the last of them
+   * only, so the others cannot be loaded by themselves. `fix-index-ts` fails for them.
+   */
+  problems: ConfigProblem[]
 }
 
 // What the index leaves out: a file with one of these names as its semantic extname prefix, and a folder with one of
@@ -48,7 +55,8 @@ const INDEX_TEST_TS = [
  * Left out are tests and the other files with a semantic extname prefix (`.test.`, `.example.`, `.temp.` etc.), and
  * the files in a folder named as one of those prefixes or `internal`. A folder with an index.ts of its own is
  * exported as that folder. A file that exports nothing is not in the index (`export *` from it would only run it),
- * but it is in the `exports`, which leaves a way to load it by itself.
+ * but it is in the `exports`, which leaves a way to load it by itself. An entry of the `exports` is the name of a file
+ * without its folders ('@bemoje/object/entriesOf'), so two files of the same name are one entry: a problem.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   // The paths are from the lib's folder, as the exports of its package.json are: 'src/...'
@@ -78,15 +86,29 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     ? exported.map((file) => `export * from '.${file.slice(src.length)}'`)
     : ['export {}']
 
+  // Each entry of the exports with the file it is: a folder by its index, a file by itself
+  const entries = [
+    ...folders.map((folder) => [`./${upath.basename(folder)}`, `${folder}/${WorkspaceEntryFile.lib}`]),
+    ...files.map((file) => [`./${upath.basename(file)}`, `${file}.ts`]),
+  ]
+  const packageJson = getWorkspacePackageJsonPath(workspace, 'root')
+  const problems = [...Map.groupBy(entries, ([entry]) => entry)]
+    .filter(([, same]) => same.length > 1)
+    .map(([entry, same]) => ({
+      file: packageJson,
+      key: `exports["${entry}"]`,
+      message: `${packageJson}: exports: "${entry}" is the name of ${same.length} files (${same
+        .map(([, file]) => file)
+        .join(', ')}), and stands for the last of them only. Give each file of a lib a name of its own.`,
+    }))
+
   return {
     indexTs: [...indexLines, ''].join('\n'),
     indexTestTs: INDEX_TEST_TS,
     exports: {
       '.': `./${index}`,
-      ...Object.fromEntries([
-        ...folders.map((folder) => [`./${upath.basename(folder)}`, `./${folder}/${WorkspaceEntryFile.lib}`]),
-        ...files.map((file) => [`./${upath.basename(file)}`, `./${file}.ts`]),
-      ]),
+      ...Object.fromEntries(entries.map(([entry, file]) => [entry, `./${file}`])),
     },
+    problems,
   }
 }

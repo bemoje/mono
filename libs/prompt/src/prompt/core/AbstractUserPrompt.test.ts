@@ -1,6 +1,6 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
 import type { Choice } from 'prompts'
-import type { ICommonPromptFields } from './types'
+import type { ICommonPromptFields } from './PromptTypes'
 import { PassThrough } from 'stream'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

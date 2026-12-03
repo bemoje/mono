@@ -1,6 +1,6 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { IConfirmPrompt } from './types'
-import type { TOnRender } from './types'
+import type { IConfirmPrompt } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
 
 /**
  * Interactive confirm user prompts in the terminal.

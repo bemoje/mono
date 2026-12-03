@@ -1,11 +1,11 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
 import type { Any } from '@bemoje/types/Any'
-import type { IDatePrompt } from './types'
+import type { IDatePrompt } from './PromptTypes'
 import type { LocalesMonths } from '@bemoje/types/Locale'
 import type { LocalesWeeks } from '@bemoje/types/Locale'
 import type { Options as PromptsOptions } from 'prompts'
-import type { TOnRender } from './types'
-import type { TValidate } from './types'
+import type { TOnRender } from './PromptTypes'
+import type { TValidate } from './PromptTypes'
 
 /**
  * Interactive date user prompts in the terminal.

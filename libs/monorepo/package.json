@@ -140,6 +140,7 @@
     "./getEmptyWorkspaceFiles": "./src/workspace/getEmptyWorkspaceFiles.ts",
     "./getLibWorkspaces": "./src/workspace/getLibWorkspaces.ts",
     "./getLibsExports": "./src/workspace/getLibsExports.ts",
+    "./getPrivateWorkspaceDependencies": "./src/workspace/getPrivateWorkspaceDependencies.ts",
     "./getWorkspaceDependencyClosure": "./src/workspace/getWorkspaceDependencyClosure.ts",
     "./getWorkspaceDirpaths": "./src/workspace/getWorkspaceDirpaths.ts",
     "./getWorkspaceEntryPoint": "./src/workspace/getWorkspaceEntryPoint.ts",

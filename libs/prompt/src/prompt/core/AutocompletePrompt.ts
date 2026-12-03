@@ -1,11 +1,11 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { IAutocompletePrompt } from './types'
+import type { IAutocompletePrompt } from './PromptTypes'
 import type { IChoice } from '../additions/searchPrompt/core/IChoice'
 import type { Options as PromptsOptions } from 'prompts'
-import type { TFormat } from './types'
-import type { TOnRender } from './types'
-import type { TStyle } from './types'
-import type { TSuggest } from './types'
+import type { TFormat } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
+import type { TStyle } from './PromptTypes'
+import type { TSuggest } from './PromptTypes'
 import { suggestDefault } from '../suggest/suggestDefault'
 
 /**

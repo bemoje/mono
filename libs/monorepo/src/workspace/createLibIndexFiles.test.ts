@@ -96,6 +96,41 @@ describe(createLibIndexFiles.name, () => {
     }
   })
 
+  it('should name each entry of the exports that two files or folders share, which stands for the last only', () => {
+    const same = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-same-')))
+    try {
+      fs.outputFileSync(upath.join(same, 'src/one/types.ts'), 'export type A = 1\n')
+      fs.outputFileSync(upath.join(same, 'src/two/types.ts'), 'export type B = 1\n')
+      fs.outputFileSync(upath.join(same, 'src/sub/index.ts'), 'export const sub = 1\n')
+      fs.outputFileSync(upath.join(same, 'src/sub.ts'), 'export const file = 1\n')
+      fs.outputFileSync(upath.join(same, 'src/alone.ts'), 'export const alone = 1\n')
+      const { exports, problems } = createLibIndexFiles({ ...workspace, path: same })
+      expect(exports).toEqual({
+        '.': './src/index.ts',
+        './sub': './src/sub.ts',
+        './alone': './src/alone.ts',
+        './types': './src/two/types.ts',
+      })
+      expect(problems).toEqual([
+        {
+          file: 'libs/x/package.json',
+          key: 'exports["./sub"]',
+          message:
+            'libs/x/package.json: exports: "./sub" is the name of 2 files (src/sub/index.ts, src/sub.ts), and stands for the last of them only. Give each file of a lib a name of its own.',
+        },
+        {
+          file: 'libs/x/package.json',
+          key: 'exports["./types"]',
+          message:
+            'libs/x/package.json: exports: "./types" is the name of 2 files (src/one/types.ts, src/two/types.ts), and stands for the last of them only. Give each file of a lib a name of its own.',
+        },
+      ])
+      expect(createLibIndexFiles(workspace).problems).toEqual([])
+    } finally {
+      fs.removeSync(same)
+    }
+  })
+
   it('should give a test that loads every export of the index', () => {
     expect(createLibIndexFiles(workspace).indexTestTs).toContain("import * as EXPORTS from './index'")
   })

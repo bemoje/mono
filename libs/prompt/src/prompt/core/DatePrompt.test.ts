@@ -1,5 +1,5 @@
 import { DatePrompt } from './DatePrompt'
-import type { TLocales } from './types'
+import type { TLocales } from './PromptTypes'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

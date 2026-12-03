@@ -1,8 +1,8 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { IInvisiblePrompt } from './types'
-import type { TFormat } from './types'
-import type { TOnRender } from './types'
-import type { TValidate } from './types'
+import type { IInvisiblePrompt } from './PromptTypes'
+import type { TFormat } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
+import type { TValidate } from './PromptTypes'
 /**
  * Interactive invisible user prompts in the terminal.
  */

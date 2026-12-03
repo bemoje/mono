@@ -1,9 +1,9 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { IAutocompleteMultiselectPrompt } from './types'
+import type { IAutocompleteMultiselectPrompt } from './PromptTypes'
 import type { IChoice } from '../additions/searchPrompt/core/IChoice'
 import type { Options as PromptsOptions } from 'prompts'
-import type { TOnRender } from './types'
-import type { TSuggest } from './types'
+import type { TOnRender } from './PromptTypes'
+import type { TSuggest } from './PromptTypes'
 import { suggestDefault } from '../suggest/suggestDefault'
 
 /**

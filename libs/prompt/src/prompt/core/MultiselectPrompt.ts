@@ -1,9 +1,9 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
 import type { IChoice } from '../additions/searchPrompt/core/IChoice'
-import type { IMultiselectPrompt } from './types'
+import type { IMultiselectPrompt } from './PromptTypes'
 import type { Options as PromptsOptions } from 'prompts'
-import type { TFormat } from './types'
-import type { TOnRender } from './types'
+import type { TFormat } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
 
 /**
  * Interactive multiselect user prompts in the terminal.

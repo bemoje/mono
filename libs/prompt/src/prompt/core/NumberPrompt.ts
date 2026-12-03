@@ -1,8 +1,8 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { INumberPrompt } from './types'
-import type { TOnRender } from './types'
-import type { TStyle } from './types'
-import type { TValidate } from './types'
+import type { INumberPrompt } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
+import type { TStyle } from './PromptTypes'
+import type { TValidate } from './PromptTypes'
 
 /**
  * Interactive numner user prompts in the terminal.

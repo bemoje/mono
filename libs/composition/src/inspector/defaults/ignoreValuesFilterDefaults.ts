@@ -1,4 +1,4 @@
-import type { IgnoreValuesOptions } from '../types'
+import type { IgnoreValuesOptions } from '../InspectorTypes'
 
 /**
  * Default filter functions for ignoring values during object inspection.

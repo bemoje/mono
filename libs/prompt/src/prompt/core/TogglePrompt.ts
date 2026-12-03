@@ -1,8 +1,8 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { ITogglePrompt } from './types'
-import type { TActive } from './types'
-import type { TInactive } from './types'
-import type { TOnRender } from './types'
+import type { ITogglePrompt } from './PromptTypes'
+import type { TActive } from './PromptTypes'
+import type { TInactive } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
 
 /**
  * Interactive toggle user prompts in the terminal.

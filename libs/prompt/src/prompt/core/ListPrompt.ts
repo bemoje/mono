@@ -1,8 +1,8 @@
 import { AbstractUserPrompt } from './AbstractUserPrompt'
-import type { IListPrompt } from './types'
-import type { TOnRender } from './types'
-import type { TStyle } from './types'
-import type { TValidate } from './types'
+import type { IListPrompt } from './PromptTypes'
+import type { TOnRender } from './PromptTypes'
+import type { TStyle } from './PromptTypes'
+import type { TValidate } from './PromptTypes'
 
 /**
  * Interactive list user prompts in the terminal.
