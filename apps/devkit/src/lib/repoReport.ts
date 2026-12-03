@@ -12,14 +12,13 @@ import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { formatTagDefinition } from '@bemoje/tags/formatTagDefinition'
 import { getRepoPrograms } from '@bemoje/monorepo/getRepoPrograms'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
 import { loadRepoGlobs } from './repoGlobs'
 import { untaggedFiles } from '@bemoje/tags/untaggedFiles'
 
-/** A workspace of the repo, by its path from the root, with its name and its kind (`getWorkspaceKind`). */
+/** A workspace of the repo, by its path from the root, with its name and its kind (`Workspace.kind`). */
 export interface ReportedWorkspace {
   path: string
   name: string
@@ -194,13 +193,13 @@ export async function getReportedTags(root: string): Promise<ReportedTag[]> {
   })
 }
 
-/** The workspaces of a repo (`getWorkspaces`), each with its kind (`getWorkspaceKind`), in the order of their paths. */
+/** The workspaces of a repo (`getWorkspaces`), each with its kind (`Workspace.kind`), in the order of their paths. */
 export function workspacesOf(root: string): ReportedWorkspace[] {
   return getWorkspaces(root).map((workspace) => {
     return {
-      path: workspace.relativePath,
+      path: workspace.path,
       name: workspace.name,
-      kind: getWorkspaceKind(workspace) ?? null,
+      kind: workspace.kind ?? null,
     }
   })
 }

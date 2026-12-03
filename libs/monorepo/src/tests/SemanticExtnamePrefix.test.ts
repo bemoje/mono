@@ -1,19 +1,18 @@
 import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import { SemanticExtnamePrefix } from '../SemanticExtnamePrefix'
 import { TestExtnamePrefixes } from '../TestExtnamePrefixes'
+import { Workspace } from '../Workspace'
 import { afterAll } from 'vitest'
 import { createDependencyGraph } from '../createDependencyGraph'
 import { createLibIndexFiles } from '../createLibIndexFiles'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getWorkspaceFiles } from '../getWorkspaceFiles'
 import { hasExtnamePrefix } from '../hasExtnamePrefix'
 import { isSourceFile } from '../isSourceFile'
 import { isTestFile } from '../isTestFile'
 import { it } from 'vitest'
 import os from 'node:os'
-import { readWorkspace } from '../readWorkspace'
 import upath from 'upath'
 
 /**
@@ -60,7 +59,7 @@ describe('SemanticExtnamePrefix', () => {
   })
 
   it('should leave every prefixed file but a declaration file out of the exports of a lib', () => {
-    const { indexTs, exports } = createLibIndexFiles(readWorkspace('libs/a', root)!)
+    const { indexTs, exports } = createLibIndexFiles(Workspace.read('libs/a', root)!)
     // one.d.ts exports no name of its own (one.d is no name), so the index has no line for it
     expect(indexTs).toBe("export { one } from './one'\n")
     expect(Object.keys(exports)).toEqual(['.', './one', './one.d'])
@@ -85,7 +84,8 @@ describe('SemanticExtnamePrefix', () => {
     })
 
     it('should be among the test files of a workspace, as a spec file', () => {
-      const files = getWorkspaceFiles(readWorkspace('libs/a', root)!)
+      const files = Workspace.read('libs/a', root)!
+        .files()
         .filter((file) => isTestFile(file))
         .map((file) => upath.basename(file))
       expect(files.sort()).toEqual(['one.spec.ts', 'one.test.ts'])

@@ -9,7 +9,6 @@ import type { Tags } from '@bemoje/tags/Tags'
 import { WorkspaceKind } from './WorkspaceKind'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { escape } from 'minimatch'
-import { getWorkspaceKind } from './getWorkspaceKind'
 import { getWorkspaces } from './getWorkspaces'
 import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
 
@@ -34,14 +33,11 @@ export function getRepoTags<Tag extends string>(
   const file = RepoRootFile.repoConfig
   const workspaces = getWorkspaces(root)
   const folders = (filter: (ws: (typeof workspaces)[number]) => boolean) =>
-    workspaces.filter(filter).map((ws) => ws.relativePath)
+    workspaces.filter(filter).map((ws) => ws.path)
   const placeholders: Record<string, string[]> = {
     workspace: folders(() => true),
     ...Object.fromEntries(
-      (Object.keys(WorkspaceKind) as WorkspaceKind[]).map((kind) => [
-        kind,
-        folders((ws) => getWorkspaceKind(ws) === kind),
-      ])
+      (Object.keys(WorkspaceKind) as WorkspaceKind[]).map((kind) => [kind, folders((ws) => ws.kind === kind)])
     ),
   }
 
@@ -92,7 +88,6 @@ export function getRepoTags<Tag extends string>(
   problems.push(...ignored.problems)
   // What is in the folders, as one glob: none for no folder
   const under = (dirs: readonly string[]) => (dirs.length ? [`${braceOf(dirs)}/**`] : [])
-  const isPrivate = (ws: (typeof workspaces)[number]) => ws.packageJson.private === true
   const what = (name: RepoProvidedTag) => RepoProvidedTag[name]
   const provided: Record<RepoProvidedTag, TagDefinition> = {
     ignored: { files: ignored.globs, what: what('ignored') },
@@ -100,8 +95,8 @@ export function getRepoTags<Tag extends string>(
     root: { not: ['workspace'], what: what('root') },
     lib: { files: under(placeholders.lib), what: what('lib') },
     app: { files: under(placeholders.app), what: what('app') },
-    private: { files: under(folders(isPrivate)), what: what('private') },
-    published: { files: under(folders((ws) => !isPrivate(ws))), what: what('published') },
+    private: { files: under(folders((ws) => ws.isPrivate)), what: what('private') },
+    published: { files: under(folders((ws) => !ws.isPrivate)), what: what('published') },
   }
   const packageJsons = [
     RepoRootFile.packageJson,

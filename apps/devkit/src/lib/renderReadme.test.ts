@@ -9,7 +9,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from './repoReport'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
 import { outputFileIfChanged } from './outputFileIfChanged'
@@ -63,14 +62,12 @@ describe(renderReadme.name, { timeout: 60_000 }, () => {
   })
   it('should list the apps, each with the description of its package.json', async () => {
     const readme = await renderWithCoverage()
-    const apps = getWorkspaces().filter((workspace) => getWorkspaceKind(workspace) === 'app')
+    const apps = getWorkspaces().filter((workspace) => workspace.kind === 'app')
     expect(apps.length).toBeGreaterThan(1)
     expect(readme).not.toContain('<!-- APPS_LIST -->')
-    for (const { relativePath, packageJson } of apps) {
-      expect(packageJson.description, relativePath).toBeTruthy()
-      expect(readme).toContain(
-        `\n- [${upath.basename(relativePath)}](/${relativePath}/README.md) - ${packageJson.description}\n`
-      )
+    for (const { path, packageJson } of apps) {
+      expect(packageJson.description, path).toBeTruthy()
+      expect(readme).toContain(`\n- [${upath.basename(path)}](/${path}/README.md) - ${packageJson.description}\n`)
     }
   })
 
@@ -79,8 +76,8 @@ describe(renderReadme.name, { timeout: 60_000 }, () => {
     const workspaces = getWorkspaces()
     const named = (kind: string | undefined) =>
       workspaces
-        .filter((workspace) => getWorkspaceKind(workspace) === kind)
-        .map(({ relativePath }) => `\`${relativePath}\``)
+        .filter((workspace) => workspace.kind === kind)
+        .map(({ path }) => `\`${path}\``)
         .join(', ')
     expect(readme).not.toContain('<!-- WORKSPACES_TABLE -->')
     // This repo has no workspace of no kind: its row is left out

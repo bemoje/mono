@@ -1,5 +1,5 @@
 import type { BuildOutcome } from './buildWorkspaces'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { checkBuildSelection } from './buildWorkspaces'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -8,15 +8,8 @@ import { parseConcurrency } from './buildWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { summarizeBuilds } from './buildWorkspaces'
 
-const workspace = (name: string, relativePath: string): Workspace => {
-  return {
-    name,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: relativePath.includes('/') ? relativePath.split('/')[0] : 'repo',
-    packageJson: { name },
-  }
-}
+const workspace = (name: string, relativePath: string) =>
+  new Workspace({ path: relativePath, root: '/repo', packageJson: { name } })
 const array = workspace('@fix/array', 'libs/array')
 const string = workspace('@fix/string', 'libs/string')
 const cli = workspace('@fix/cli', 'libs/cli')

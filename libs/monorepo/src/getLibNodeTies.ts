@@ -3,9 +3,7 @@ import type { GetLibNodeTiesOptions } from './types/GetLibNodeTiesOptions'
 import type { NodeTie } from './types/NodeTie'
 import { createDependencyGraph } from './createDependencyGraph'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { getWorkspaceKind } from './getWorkspaceKind'
 import { getWorkspaceModules } from './getWorkspaceModules'
-import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import { getWorkspaceSrcDirpaths } from './getWorkspaceSrcDirpaths'
 import { getWorkspaces } from './getWorkspaces'
 import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
@@ -33,7 +31,7 @@ import upath from 'upath'
 export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promise<Map<string, NodeTie[]>> {
   const root = upath.resolve(options.root ?? getRepoRootDirpath())
   const workspaces = options.workspaces ?? getWorkspaces(root)
-  const libs = workspaces.filter((ws) => getWorkspaceKind(ws) === 'lib')
+  const libs = workspaces.filter((ws) => ws.kind === 'lib')
   const graph = await createDependencyGraph({
     root,
     workspaces,
@@ -49,9 +47,7 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
   const importsOf = new Map(libs.map((ws) => [ws.name, new Map<string, string[]>()]))
 
   for (const ws of libs) {
-    const own = getWorkspaceModules(ws, graph).filter((module) =>
-      module.path.startsWith(`${getWorkspaceSrcDirpath(ws, 'root')}/`)
-    )
+    const own = getWorkspaceModules(ws, graph).filter((module) => module.path.startsWith(`${ws.srcDir}/`))
     filesOf.set(
       ws.name,
       own.map((module) => module.path)

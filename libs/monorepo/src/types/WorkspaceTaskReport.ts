@@ -1,4 +1,4 @@
-import type { Workspace } from './Workspace'
+import type { Workspace } from '../Workspace'
 
 /** What became of the task of one workspace. */
 export type WorkspaceTaskReport<R> =

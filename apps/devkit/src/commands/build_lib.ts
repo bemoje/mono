@@ -21,7 +21,6 @@ import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
-import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
 import { runProgram } from '@bemoje/node/runProgram'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { skipPrivateBuild } from '../lib/startBuild'
@@ -45,7 +44,7 @@ export async function buildLibAction(
  * Builds a lib into its dist folder with tsup: the code in dist/lib, as ESM only with a declaration file and a source
  * map, the package.json that is published, and the README. Then checks what it built: publint and attw (as a package
  * that is ESM only) on the packed package, and the built file is loaded by import and by require() from CommonJS. A
- * build that passed is moved to .dist/libs/<dirname> (`getWorkspaceDistDirpath`), which is what `publish` publishes.
+ * build that passed is moved to .dist/libs/<dirname> (`Workspace.distDir`), which is what `publish` publishes.
  * One that failed stays in the lib's dist folder, to be looked at.
  *
  * A build is skipped when the lib is private, when .dist holds a build of the files as they are now, and in CI when
@@ -58,8 +57,8 @@ export async function buildLib(
 ): Promise<BuildOutcome> {
   const { rootDirpath, rootPackageJson, workspaces, sharedInputs } = context
   const { packageJson: pkg } = workspace
-  const wsDirpath = workspace.path
-  const distDir = getWorkspaceBuildDirpath(workspace)
+  const wsDir = workspace.path
+  const buildDir = workspace.buildDir
   const fail = (message: string): BuildOutcome => {
     log.error(colors.red(message))
     return { status: 'failed' }
@@ -99,7 +98,7 @@ export async function buildLib(
   // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
   const tsup = await withBuildTsconfig(
-    wsDirpath,
+    workspace.absolute(wsDir),
     { baseUrl: null, paths: {} },
     async (tsconfig) =>
       // Each line it prints with the lib's name in front
@@ -115,7 +114,7 @@ export async function buildLib(
           tsconfig,
           ...externalArgs,
         ],
-        { cwd: wsDirpath, onLine: log.line }
+        { cwd: workspace.absolute(wsDir), onLine: log.line }
       )
   )
   if (tsup.exitCode) {
@@ -125,8 +124,8 @@ export async function buildLib(
   // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
   // not a function or class whose name is set by a call, and esbuild's keepNames writes such a call after each of
   // them. tsup turns it on by itself when the tsconfig has emitDecoratorMetadata.
-  const codeFilepath = upath.joinSafe(distDir, LibBuiltFile.code)
-  if ((await fs.readFile(codeFilepath, 'utf8')).includes('__name(')) {
+  const codeFilepath = upath.joinSafe(buildDir, LibBuiltFile.code)
+  if ((await fs.readFile(workspace.absolute(codeFilepath), 'utf8')).includes('__name(')) {
     return fail(
       'The built file sets the name of each function and class with a call (`__name(...)`) that a bundler cannot remove, so nothing of the lib can be tree-shaken. tsup writes those calls when `emitDecoratorMetadata` is on in the tsconfig, or `keepNames` in the tsup config: turn it off.'
     )
@@ -138,31 +137,35 @@ export async function buildLib(
     rootPackageJson,
     workspaces,
     imported: await getImportedPackageNames(
-      codeFiles.map((file) => upath.joinSafe(distDir, file)),
-      wsDirpath
+      codeFiles.map((file) => workspace.absolute(upath.joinSafe(buildDir, file))),
+      workspace.absolute(wsDir)
     ),
   })
   if (unlisted.length) {
     return fail(
-      `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.relativePath}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
+      `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.path}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
     )
   }
-  await fs.outputJson(upath.joinSafe(distDir, BuiltPackageFile.packageJson), packageJson, { spaces: 2 })
+  await fs.outputJson(workspace.absolute(upath.joinSafe(buildDir, BuiltPackageFile.packageJson)), packageJson, {
+    spaces: 2,
+  })
   await fs.outputFile(
-    upath.joinSafe(distDir, BuiltPackageFile.readme),
-    stripReadmeLinks(await fs.readFile(upath.joinSafe(wsDirpath, WorkspaceBuildFile.readme), 'utf8'))
+    workspace.absolute(upath.joinSafe(buildDir, BuiltPackageFile.readme)),
+    stripReadmeLinks(
+      await fs.readFile(workspace.absolute(upath.joinSafe(wsDir, WorkspaceBuildFile.readme)), 'utf8')
+    )
   )
   log.log(colors.green('✓ Build files created'))
 
   // The package is checked as npm packs it
-  const publintProblem = await checkWithPublint(distDir, log)
+  const publintProblem = await checkWithPublint(workspace.absolute(buildDir), log)
   if (publintProblem) {
     return fail(publintProblem)
   }
   // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
   // 22.12 and later load
-  const attwArgs = ['--pack', upath.relative(wsDirpath, distDir), '--profile', 'esm-only', '--quiet']
-  if ((await runRepoProgram('attw', attwArgs, { cwd: wsDirpath, onLine: log.line })).exitCode) {
+  const attwArgs = ['--pack', upath.relative(wsDir, buildDir), '--profile', 'esm-only', '--quiet']
+  if ((await runRepoProgram('attw', attwArgs, { cwd: workspace.absolute(wsDir), onLine: log.line })).exitCode) {
     return fail('attw found problems in the types of the packed package')
   }
 
@@ -172,9 +175,9 @@ export async function buildLib(
   // something this repo can run. For require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
   // compile the file to CommonJS themselves, and node's own require() of an ES module would not be what is checked.
   // That it is, the module namespace that require() returns tells.
-  const file = `./${upath.relative(wsDirpath, codeFilepath)}`
+  const workspaceRelativeCode = `./${upath.relative(wsDir, codeFilepath)}`
   for (const [how, args] of [
-    ['import', ['--import', 'tsx', '--import', file, '-e', "console.log('OK')"]],
+    ['import', ['--import', 'tsx', '--import', workspaceRelativeCode, '-e', "console.log('OK')"]],
     [
       'require()',
       [
@@ -182,12 +185,12 @@ export async function buildLib(
         'tsx/esm',
         '--input-type=commonjs',
         '-e',
-        `console.log(require('${file}')[Symbol.toStringTag] === 'Module' ? 'OK' : 'not loaded as ESM')`,
+        `console.log(require('${workspaceRelativeCode}')[Symbol.toStringTag] === 'Module' ? 'OK' : 'not loaded as ESM')`,
       ],
     ],
   ] as const) {
     const { exitCode, stdout } = await runProgram(process.execPath, args, {
-      cwd: wsDirpath,
+      cwd: workspace.absolute(wsDir),
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
       env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
       // What it writes to stdout is the answer, not something to print
@@ -195,7 +198,7 @@ export async function buildLib(
     })
     if (exitCode || stdout.trim() !== 'OK') {
       return fail(
-        `The build did not produce a module that loads by ${how}: ${upath.joinSafe(wsDirpath, file)}\n${stdout.trim()}`
+        `The build did not produce a module that loads by ${how}: ${upath.joinSafe(wsDir, workspaceRelativeCode)}\n${stdout.trim()}`
       )
     }
   }

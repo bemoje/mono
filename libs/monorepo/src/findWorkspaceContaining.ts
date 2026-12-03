@@ -1,4 +1,4 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { getWorkspaces } from './getWorkspaces'
 import { normalizeWorkspacePath } from './internal/normalizeWorkspacePath'
 import upath from 'upath'
@@ -13,15 +13,11 @@ export function findWorkspaceContaining(
   fspath: string,
   workspaces: Workspace[] = getWorkspaces()
 ): Workspace | undefined {
-  const path = normalizeWorkspacePath(fspath)
-  const isAbsolute = upath.isAbsolute(path)
+  const query = normalizeWorkspacePath(fspath)
   let found: Workspace | undefined
   for (const ws of workspaces) {
-    const dir = isAbsolute ? ws.path : ws.relativePath
-    if (
-      (path === dir || path.startsWith(`${dir}/`)) &&
-      ws.relativePath.length > (found?.relativePath.length ?? -1)
-    ) {
+    const path = upath.isAbsolute(query) ? upath.relative(ws.root, query) : query
+    if ((path === ws.path || path.startsWith(`${ws.path}/`)) && ws.path.length > (found?.path.length ?? -1)) {
       found = ws
     }
   }

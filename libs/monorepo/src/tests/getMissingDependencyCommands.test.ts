@@ -1,19 +1,11 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getMissingDependencyCommands } from '../getMissingDependencyCommands'
 import { getPackageManager } from '../getPackageManager'
 import { it } from 'vitest'
 
-const workspace = (name: string, relativePath: string, packageJson: object = {}): Workspace => {
-  return {
-    name,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: relativePath.split('/')[0],
-    packageJson: { name, ...packageJson } as Workspace['packageJson'],
-  }
-}
+const workspace = createTestWorkspace
 
 // The package manager of this repo, yarn: those of pnpm and npm are told apart by getPackageManager's tests
 const yarn = getPackageManager()

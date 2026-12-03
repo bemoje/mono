@@ -43,7 +43,7 @@ describe(getWorkspaceDirpaths.name, () => {
   )
 
   it('should be where getWorkspaces reads the workspaces', () => {
-    expect(getWorkspaces(fixture.root).map((ws) => ws.relativePath)).toEqual(getWorkspaceDirpaths(fixture.root))
+    expect(getWorkspaces(fixture.root).map((ws) => ws.path)).toEqual(getWorkspaceDirpaths(fixture.root))
   })
 
   it('should read the patterns of the object form of workspaces', () => {

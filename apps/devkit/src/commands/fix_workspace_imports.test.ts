@@ -1,5 +1,5 @@
 import type { Logger } from '@bemoje/node/Logger'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
@@ -71,13 +71,7 @@ describe(fixWorkspaceImportsAction.name, () => {
     fs.outputFileSync(upath.join(dir, 'src/two.ts'), 'export const two = 2\n')
     fs.outputFileSync(upath.join(dir, 'src/index.ts'), "export * from './one'\nexport * from './two'\n")
     fs.outputFileSync(filepath, SELF)
-    const workspace: Workspace = {
-      name: '@fix/a',
-      path: dir,
-      relativePath: 'libs/a',
-      origin: 'libs',
-      packageJson: {},
-    }
+    const workspace = new Workspace({ path: dir, root: upath.dirname(dir), packageJson: { name: '@fix/a' } })
     vi.mocked(getWorkspaces).mockReturnValue([workspace])
     logger = { info: vi.fn(), error: vi.fn(), debug: vi.fn() } as unknown as Logger
   })

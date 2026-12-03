@@ -3,7 +3,7 @@
 
 import type { BuildContext } from '../lib/buildWorkspaces'
 import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { buildLib } from './build_lib'
@@ -14,7 +14,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
 import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
@@ -78,21 +77,21 @@ vi.mock('@bemoje/monorepo/moveWorkspaceBuild', async (importOriginal) => {
 describe('the outDir of the tsup configs', () => {
   // tsup writes the code where the config says, and the build looks for it where LibBuiltFile says. A config that is
   // .mjs cannot import that constant, so the two are held together here.
-  const lib = { path: '/repo/libs/a' }
-  const outDir = upath.relative(
+  const lib = new Workspace({ path: 'libs/a', root: '/repo', packageJson: { name: '@fix/a' } })
+  const workspaceRelativeOutDir = upath.relative(
     lib.path,
-    upath.join(getWorkspaceBuildDirpath(lib), upath.dirname(LibBuiltFile.code))
+    upath.join(lib.buildDir, upath.dirname(LibBuiltFile.code))
   )
   const outDirOf = (config: string) => /^\s*outDir: '([^']*)',$/m.exec(config)?.[1]
 
   it('should be the folder of LibBuiltFile in the base that every lib of the repo spreads (tsup.config.base.mjs)', () => {
     expect(outDirOf(fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.mjs'), 'utf8'))).toBe(
-      outDir
+      workspaceRelativeOutDir
     )
   })
 
   it("should be the folder of LibBuiltFile in devkit's built-in template of a lib's tsup config", () => {
-    expect(outDirOf(createFileTemplates().tsup.renderString())).toBe(outDir)
+    expect(outDirOf(createFileTemplates().tsup.renderString())).toBe(workspaceRelativeOutDir)
   })
 })
 
@@ -108,14 +107,8 @@ describe(buildLib.name, () => {
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-lib-')))
-    workspace = {
-      name: '@fix/a',
-      path: upath.join(root, 'libs/a'),
-      relativePath: 'libs/a',
-      origin: 'libs',
-      packageJson: { name: '@fix/a', version: '2.0.0' },
-    }
-    fs.outputFileSync(upath.join(workspace.path, 'README.md'), '# a\n')
+    workspace = new Workspace({ path: 'libs/a', root, packageJson: { name: '@fix/a', version: '2.0.0' } })
+    fs.outputFileSync(workspace.absolute(upath.join(workspace.path, 'README.md')), '# a\n')
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
@@ -146,7 +139,7 @@ describe(buildLib.name, () => {
     expect(fs.existsSync(built())).toBe(false)
     // The checks ran on the files in the lib's own folder
     for (const [, , options] of [...vi.mocked(runRepoProgram).mock.calls, ...vi.mocked(runProgram).mock.calls]) {
-      expect([workspace.path, built()]).toContain(options?.cwd)
+      expect([workspace.absolute(workspace.path), built()]).toContain(options?.cwd)
     }
     expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getLibBuiltFiles(), [])
   })

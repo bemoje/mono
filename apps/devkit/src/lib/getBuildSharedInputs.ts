@@ -4,7 +4,6 @@ import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import ts from 'typescript'
 import upath from 'upath'
@@ -33,7 +32,7 @@ export function getBuildCommandFiles(root: string): string[] {
  * @param root - The repo root.
  */
 export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getWorkspaces(root)): string[] {
-  const built = workspaces.filter((ws) => getWorkspaceKind(ws))
+  const built = workspaces.filter((ws) => ws.kind)
   const found = new Set<string>()
   const followExtends = (tsconfig: string) => {
     if (found.has(tsconfig) || !fs.existsSync(tsconfig)) {
@@ -49,10 +48,10 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
     }
   }
   for (const ws of built) {
-    followExtends(upath.join(ws.path, WorkspaceBuildFile.tsconfig))
+    followExtends(ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsconfig)))
   }
   const tsupConfigs = getLocalImportClosure(
-    built.map((ws) => upath.join(ws.path, WorkspaceBuildFile.tsupConfig)),
+    built.map((ws) => ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsupConfig))),
     root,
     workspaces
   )

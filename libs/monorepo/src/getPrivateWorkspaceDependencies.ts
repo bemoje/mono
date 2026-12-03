@@ -1,5 +1,5 @@
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 
 /**
  * The workspaces of the repo that a package.json has to have installed with it (its dependencies and its peer
@@ -13,8 +13,8 @@ import type { Workspace } from './types/Workspace'
  */
 export function getPrivateWorkspaceDependencies(
   packageJson: PackageJson,
-  workspaces: Pick<Workspace, 'name' | 'packageJson'>[]
+  workspaces: Pick<Workspace, 'name' | 'isPrivate'>[]
 ): string[] {
   const needed = new Set(Object.keys({ ...packageJson.dependencies, ...packageJson.peerDependencies }))
-  return workspaces.filter((ws) => ws.packageJson.private === true && needed.has(ws.name)).map((ws) => ws.name)
+  return workspaces.filter((ws) => ws.isPrivate && needed.has(ws.name)).map((ws) => ws.name)
 }

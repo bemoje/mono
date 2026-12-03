@@ -1,4 +1,4 @@
-import type { Workspace } from './Workspace'
+import type { Workspace } from '../Workspace'
 
 /**
  * Something that the entry file of a workspace exports.

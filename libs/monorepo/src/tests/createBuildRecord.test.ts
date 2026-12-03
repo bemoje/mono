@@ -1,3 +1,4 @@
+import { Workspace } from '../Workspace'
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createBuildRecord } from '../createBuildRecord'
@@ -22,7 +23,12 @@ describe(createBuildRecord.name, () => {
     git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'commit')
   }
   const record = () =>
-    createBuildRecord(root, { path: wsDirpath, relativePath: 'libs/a' }, ['package.json'], ['tsconfig.json'])
+    createBuildRecord(
+      root,
+      new Workspace({ path: wsDirpath, root, packageJson: { name: '@fix/a' } }),
+      ['package.json'],
+      ['tsconfig.json']
+    )
   const build = () => {
     const buildRecord = record()
     const commit = buildRecord.commitOfInputs()
@@ -103,7 +109,7 @@ describe(createBuildRecord.name, () => {
   it('should throw for a folder that is not a workspace, and give no commit for it', () => {
     const notAWorkspace = createBuildRecord(
       root,
-      { path: upath.join(root, 'libs/not-a-workspace'), relativePath: 'libs/not-a-workspace' },
+      new Workspace({ path: 'libs/not-a-workspace', root, packageJson: { name: 'not-a-workspace' } }),
       [],
       []
     )

@@ -1,9 +1,8 @@
 import type { BuildRecord } from './types/BuildRecord'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { findWorkspace } from './findWorkspace'
 import fs from 'fs-extra'
 import { getWorkspaceDependencyClosure } from './getWorkspaceDependencyClosure'
-import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { runGitSync } from '@bemoje/node/runGitSync'
 import upath from 'upath'
@@ -13,7 +12,7 @@ import upath from 'upath'
 const RECORD_FILE = '.built-at-commit'
 
 /**
- * Tells whether the finished build of a workspace, in .dist (`getWorkspaceDistDirpath`), is a build of the files as
+ * Tells whether the finished build of a workspace, in .dist (`Workspace.distDir`), is a build of the files as
  * they are now, so that a build which would give the same result can be left out. Nothing is hashed here: git is
  * asked. What is left in the workspace's own dist folder (a build that failed a check) does not count.
  *
@@ -29,22 +28,22 @@ const RECORD_FILE = '.built-at-commit'
  */
 export function createBuildRecord(
   rootDirpath: string,
-  workspace: Pick<Workspace, 'path' | 'relativePath'>,
+  workspace: Pick<Workspace, 'path' | 'distDir'>,
   builtFiles: string[],
   sharedInputs: string[]
 ): BuildRecord {
-  const distDirpath = getWorkspaceDistDirpath(rootDirpath, workspace)
-  const recordFilepath = upath.joinSafe(distDirpath, RECORD_FILE)
+  const distDir = workspace.distDir
+  const recordFile = upath.join(distDir, RECORD_FILE)
 
   const git = (...args: string[]) => runGitSync(args, { cwd: rootDirpath })
 
   const inputs = () => {
     const workspaces = getWorkspaces(rootDirpath)
-    const own = findWorkspace(upath.resolve(workspace.path), workspaces)
+    const own = findWorkspace(workspace.path, workspaces)
     if (!own) {
       throw new Error(`${workspace.path} is not a workspace of ${rootDirpath}`)
     }
-    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map((ws) => ws.relativePath)
+    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map((ws) => ws.path)
     return [...new Set(dirs), ...sharedInputs]
   }
 
@@ -61,10 +60,10 @@ export function createBuildRecord(
     inputs,
 
     isCurrent() {
-      if (![RECORD_FILE, ...builtFiles].every((file) => fs.existsSync(upath.joinSafe(distDirpath, file)))) {
+      if (![RECORD_FILE, ...builtFiles].every((file) => fs.existsSync(upath.join(rootDirpath, distDir, file)))) {
         return false
       }
-      const commit = fs.readFileSync(recordFilepath, 'utf8').trim()
+      const commit = fs.readFileSync(upath.join(rootDirpath, recordFile), 'utf8').trim()
       if (!/^[0-9a-f]{40,64}$/.test(commit)) {
         return false
       }
@@ -81,7 +80,7 @@ export function createBuildRecord(
 
     save(commitBeforeBuild) {
       if (commitBeforeBuild && commitOfInputs() === commitBeforeBuild) {
-        fs.writeFileSync(recordFilepath, `${commitBeforeBuild}\n`)
+        fs.writeFileSync(upath.join(rootDirpath, recordFile), `${commitBeforeBuild}\n`)
       }
     },
   }

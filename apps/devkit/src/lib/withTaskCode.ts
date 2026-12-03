@@ -1,4 +1,5 @@
 import type { GlobScope } from '@bemoje/tasks/GlobScope'
+import { TS_EXTENSIONS } from '@bemoje/monorepo/TS_EXTENSIONS'
 import { fileURLToPath } from 'node:url'
 import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
@@ -27,7 +28,7 @@ export function withTaskCode(
   globs: readonly string[] | ((root: string) => readonly string[])
 ): (scope: GlobScope) => string[] {
   return ({ root }) => {
-    const isSource = moduleUrl?.startsWith('file:') && /\.[cm]?tsx?$/.test(moduleUrl)
+    const isSource = moduleUrl?.startsWith('file:') && TS_EXTENSIONS.includes(upath.extname(moduleUrl))
     const key = JSON.stringify([isSource ? moduleUrl : process.argv[1], root])
     let code = codeFiles.get(key)
     if (code === undefined) {

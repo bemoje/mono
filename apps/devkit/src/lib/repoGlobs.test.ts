@@ -32,7 +32,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     expect(problems).toEqual([])
     expect(gitIgnored).toEqual(not(gitignore))
     expect(notTests).toEqual(['!**/*.{test,spec}.ts'])
-    expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,cjs,mjs,jsx}', ...not(gitignore)])
+    expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,mjs,cjs,jsx}', ...not(gitignore)])
     expect(eslint.config).toEqual([
       ...globsOf({ or: ['eslint', 'typescript'] }),
       '.gitignore',

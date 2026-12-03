@@ -14,7 +14,7 @@ import upath from 'upath'
 export function getEmptyWorkspaceFiles(root: string = getRepoRootDirpath()): string[] {
   return getWorkspaces(root)
     .flatMap((workspace) =>
-      globSync(`${workspace.relativePath}/**/*`, {
+      globSync(`${workspace.path}/**/*`, {
         cwd: root,
         dot: true,
         withFileTypes: true,

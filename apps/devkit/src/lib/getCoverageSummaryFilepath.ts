@@ -1,8 +1,11 @@
+import { JS_EXTENSIONS } from '@bemoje/monorepo/JS_EXTENSIONS'
+import { TS_EXTENSIONS } from '@bemoje/monorepo/TS_EXTENSIONS'
+import { braceOfExtnames } from '@bemoje/monorepo/braceOfExtnames'
 import fs from 'node:fs'
 import upath from 'upath'
 
-/** The extensions of vitest.config in the repo root, in the order vitest itself looks for them. */
-const VITEST_CONFIG_EXTENSIONS = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs']
+/** The extnames of vitest.config in the repo root, in the order vitest itself looks for them: no tsx or jsx. */
+const VITEST_CONFIG_EXTENSIONS = [...TS_EXTENSIONS, ...JS_EXTENSIONS].filter((extname) => !extname.endsWith('x'))
 
 /**
  * The coverage-summary.json that a run with coverage writes: in the folder that the vitest config in the repo root
@@ -14,10 +17,10 @@ const VITEST_CONFIG_EXTENSIONS = ['ts', 'mts', 'cts', 'js', 'mjs', 'cjs']
  */
 export function getCoverageSummaryFilepath(repoRoot: string): string {
   const vitestConfigFilepath = VITEST_CONFIG_EXTENSIONS.map((ext) =>
-    upath.join(repoRoot, `vitest.config.${ext}`)
+    upath.join(repoRoot, `vitest.config${ext}`)
   ).find((filepath) => fs.existsSync(filepath))
   if (!vitestConfigFilepath) {
-    const tried = upath.join(repoRoot, `vitest.config.{${VITEST_CONFIG_EXTENSIONS.join(',')}}`)
+    const tried = upath.join(repoRoot, `vitest.config.${braceOfExtnames(VITEST_CONFIG_EXTENSIONS)}`)
     throw new Error(`Vitest config file not found at ${tried}`)
   }
   const reportsDirectory = fs

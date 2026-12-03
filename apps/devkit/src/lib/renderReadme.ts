@@ -11,7 +11,6 @@ import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from './repoGlobs'
 import { outputFileIfChanged } from './outputFileIfChanged'
@@ -93,17 +92,17 @@ async function renderLibsExportedModules(): Promise<string> {
   const lines: string[] = []
   for (const workspace of getLibWorkspaces()) {
     const lib = upath.basename(workspace.path)
-    const readmePath = upath.join(workspace.relativePath, BuiltPackageFile.readme)
+    const readmePath = upath.join(workspace.path, BuiltPackageFile.readme)
     const libExports = exports.filter((exported) => exported.lib === lib)
     if (!libExports.length) {
       continue
     }
-    lines.push(`- [**${workspace.relativePath}**](/${readmePath}): ${workspace.packageJson.description}`)
+    lines.push(`- [**${workspace.path}**](/${readmePath}): ${workspace.packageJson.description}`)
     await outputFileIfChanged(
       readmePath,
       spliceReadmeExports(
         await fs.readFile(readmePath, 'utf8'),
-        renderLibExportLines(workspace.relativePath, libExports),
+        renderLibExportLines(workspace.path, libExports),
         readmePath
       )
     )
@@ -166,10 +165,10 @@ function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
 /** The list of the apps, each with the description of its package.json. */
 function renderApps(): string {
   return getWorkspaces()
-    .filter((workspace) => getWorkspaceKind(workspace) === 'app')
+    .filter((workspace) => workspace.kind === 'app')
     .map(
-      ({ relativePath, packageJson }) =>
-        `- [${upath.basename(relativePath)}](/${upath.join(relativePath, BuiltPackageFile.readme)}) - ${packageJson.description}`
+      ({ path, packageJson }) =>
+        `- [${upath.basename(path)}](/${upath.join(path, BuiltPackageFile.readme)}) - ${packageJson.description}`
     )
     .join('\n')
 }

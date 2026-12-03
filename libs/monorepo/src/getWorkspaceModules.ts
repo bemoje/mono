@@ -1,6 +1,6 @@
 import type { DependencyGraph } from './types/DependencyGraph'
 import type { GraphModule } from './types/GraphModule'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 
 /**
  * Returns the modules of the dependency graph that belong to the given workspace.

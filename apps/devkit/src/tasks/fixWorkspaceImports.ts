@@ -12,7 +12,7 @@ export const fixWorkspaceImports = defineTask({
   name: 'fix-workspace-imports',
   description: 'Replace the imports of a workspace by its own package name with relative imports.',
   dependsOn: [fixIndexTs],
-  // The source files of every lib and app, as `getWorkspaceFiles` finds them (the playground too)
+  // The source files of every lib and app, as `Workspace.files` finds them (the playground too)
   inputFiles: ({ root }) => repoGlobsOf(root).sourceFiles,
   // The names of the workspaces
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).packageJsons),

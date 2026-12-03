@@ -36,7 +36,7 @@ describe('getLibsExports', () => {
     const names = getLibsExports()
       .get('monorepo')!
       .map((exported) => exported.name)
-    expect(names).not.toContain('Workspace')
+    expect(names).not.toContain('WorkspacePackageJson')
     expect(names).not.toContain('DependencyGraph')
   })
 

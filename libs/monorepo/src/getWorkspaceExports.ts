@@ -1,10 +1,9 @@
 import { RepoRootFile } from './RepoRootFile'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { WorkspaceEntryFile } from './WorkspaceEntryFile'
 import type { WorkspaceExport } from './types/WorkspaceExport'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import ts from 'typescript'
 import upath from 'upath'
 
@@ -33,8 +32,8 @@ export function getWorkspaceExports(
   workspaces: Workspace[],
   root: string = getRepoRootDirpath()
 ): WorkspaceExport[] {
-  const entryOf = (workspace: Workspace) => upath.join(getWorkspaceSrcDirpath(workspace), WorkspaceEntryFile.lib)
-  const withEntry = workspaces.filter((workspace) => fs.existsSync(entryOf(workspace)))
+  const entryOf = (workspace: Workspace) => upath.join(workspace.srcDir, WorkspaceEntryFile.lib)
+  const withEntry = workspaces.filter((workspace) => fs.existsSync(workspace.absolute(entryOf(workspace))))
 
   const tsConfigPath = upath.join(upath.resolve(root), RepoRootFile.tsconfig)
   const options = fs.existsSync(tsConfigPath)
@@ -45,11 +44,14 @@ export function getWorkspaceExports(
       )?.options
     : undefined
 
-  const program = ts.createProgram({ rootNames: withEntry.map(entryOf), options: options ?? {} })
+  const program = ts.createProgram({
+    rootNames: withEntry.map((workspace) => workspace.absolute(entryOf(workspace))),
+    options: options ?? {},
+  })
   const checker = program.getTypeChecker()
 
   return withEntry.flatMap((workspace) => {
-    const entry = checker.getSymbolAtLocation(program.getSourceFile(entryOf(workspace))!)
+    const entry = checker.getSymbolAtLocation(program.getSourceFile(workspace.absolute(entryOf(workspace)))!)
     // A file that exports and imports nothing is not a module, and has no exports
     return (entry ? checker.getExportsOfModule(entry) : [])
       .map((exported) => {

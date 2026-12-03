@@ -1,5 +1,5 @@
 import type { GraphDependency } from './GraphDependency'
-import type { Workspace } from './Workspace'
+import type { Workspace } from '../Workspace'
 
 /**
  * A file of the repo in the dependency graph.

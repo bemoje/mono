@@ -1,3 +1,5 @@
+import { JS_EXTENSIONS } from '../JS_EXTENSIONS'
+import { TS_EXTENSIONS } from '../TS_EXTENSIONS'
 // The conditions of `exports` and the main fields of package.json, by whom the imports are resolved for
 const RESOLVE_FOR = {
   node: {
@@ -18,7 +20,7 @@ const RESOLVE_FOR = {
  */
 export function enhancedResolveOptionsFor(resolveFor: 'node' | 'browser') {
   return {
-    extensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'],
+    extensions: [...TS_EXTENSIONS, ...JS_EXTENSIONS, '.json'],
     ...RESOLVE_FOR[resolveFor],
     exportsFields: ['exports'],
   }

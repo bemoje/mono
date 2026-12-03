@@ -1,5 +1,5 @@
 import type { BuildContext } from '../lib/buildWorkspaces'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { buildApp } from './build_app'
@@ -79,14 +79,8 @@ describe(buildApp.name, () => {
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-app-')))
-    workspace = {
-      name: 'app',
-      path: upath.join(root, 'apps/app'),
-      relativePath: 'apps/app',
-      origin: 'apps',
-      packageJson: { name: 'app', version: '2.0.0' },
-    }
-    fs.outputFileSync(upath.join(workspace.path, 'README.md'), '# app\n')
+    workspace = new Workspace({ path: 'apps/app', root, packageJson: { name: 'app', version: '2.0.0' } })
+    fs.outputFileSync(workspace.absolute(upath.join(workspace.path, 'README.md')), '# app\n')
     context = { rootDirpath: root, rootPackageJson: {}, workspaces: [workspace], sharedInputs: [], force: false }
     // The build of the version before, which a build of this one replaces
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: 'app', version: '1.0.0' })

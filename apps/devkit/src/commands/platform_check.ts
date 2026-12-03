@@ -6,14 +6,10 @@ import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
-import { getAppBuildOptions } from '@bemoje/monorepo/getAppBuildOptions'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
-import { getDevkitSettings } from '@bemoje/monorepo/getDevkitSettings'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
-import { getLibPlatform } from '@bemoje/monorepo/getLibPlatform'
 import { getRepoFileProblems } from '@bemoje/monorepo/getRepoFileProblems'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from '../lib/repoGlobs'
@@ -52,7 +48,7 @@ export async function checkPlatforms(log: Logger): Promise<void> {
   // A lib whose declaration is not valid is in none of the lists: its problem says what is wrong
   const declared = new Map<string, LibPlatform | undefined>()
   for (const ws of workspaces.filter((ws) => tiesOf.has(ws.name))) {
-    const { platform, problems } = getLibPlatform(ws)
+    const { platform, problems } = ws.platform
     if (!problems.length) {
       declared.set(ws.name, platform)
     }
@@ -134,7 +130,7 @@ export async function checkPlatforms(log: Logger): Promise<void> {
  * Every problem in the config that devkit reads, which its commands leave out with a warning: what the tasks read when
  * a run starts (`loadRepoGlobs`: repo.config.ts, the ignore files, the `@reads` lines of the tests), and a repo without
  * a repo.config.ts, where no run can start; the workspaces as the root package.json lists them
- * (`getWorkspaceProblems`), the `devkit` field of every workspace (`getDevkitSettings`), and the externals of every
+ * (`getWorkspaceProblems`), the `devkit` field of every workspace (`Workspace.devkitSettings`), and the externals of every
  * app (`getAppBundleExternals`).
  */
 export async function getConfigProblems(root: string, workspaces: Workspace[]): Promise<ConfigProblem[]> {
@@ -147,11 +143,11 @@ export async function getConfigProblems(root: string, workspaces: Workspace[]): 
   return [
     ...ofRun,
     ...getWorkspaceProblems(root),
-    ...workspaces.flatMap((ws) => getDevkitSettings(ws).problems),
+    ...workspaces.flatMap((ws) => ws.devkitSettings.problems),
     ...workspaces
-      .filter((ws) => getWorkspaceKind(ws) === 'app')
+      .filter((ws) => ws.kind === 'app')
       .flatMap((ws) => {
-        const { bundleDependencies, external } = getAppBuildOptions(ws).options
+        const { bundleDependencies, external } = ws.buildOptions.options
         return getAppBundleExternals({ workspace: ws, workspaces, bundleDependencies, external }).problems
       }),
   ]

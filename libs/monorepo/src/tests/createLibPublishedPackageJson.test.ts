@@ -1,19 +1,12 @@
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import type { Workspace } from '../types/Workspace'
+import { Workspace } from '../Workspace'
 import { createLibPublishedPackageJson } from '../createLibPublishedPackageJson'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-const workspace = (relativePath: string, packageJson: PackageJson): Workspace => {
-  return {
-    name: packageJson.name!,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: 'libs',
-    packageJson,
-  }
-}
+const workspace = (path: string, packageJson: PackageJson): Workspace =>
+  new Workspace({ path, root: '/repo', packageJson })
 
 const root: PackageJson = {
   name: 'root',

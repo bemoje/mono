@@ -1,8 +1,7 @@
 import type { PackageManager } from './types/PackageManager'
 import type { ProgramCall } from './types/ProgramCall'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { getDependencyName } from './getDependencyName'
-import { getWorkspaceKind } from './getWorkspaceKind'
 import { isTypesPackageName } from './isTypesPackageName'
 
 /**
@@ -30,7 +29,7 @@ export function getMissingDependencyCommands(
   const isListed = (dep: string) => !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
   const libs = [...new Set(internal.map((dep) => getDependencyName(dep)))]
   const libCommands =
-    getWorkspaceKind(workspace) === 'lib'
+    workspace.kind === 'lib'
       ? libs.flatMap((dep) =>
           packageJson.dependencies?.[dep]
             ? []

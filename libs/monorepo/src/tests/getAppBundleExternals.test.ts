@@ -1,20 +1,11 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getAppBundleExternals } from '../getAppBundleExternals'
 import { it } from 'vitest'
 
-const workspace = (name: string, relativePath: string, packageJson: object = {}): Workspace => {
-  return {
-    name,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: relativePath.split('/')[0],
-    packageJson: { name, ...packageJson },
-  }
-}
-const lib = workspace('@fix/a', 'libs/a')
-const app = workspace('app', 'apps/app', {
+const lib = createTestWorkspace('@fix/a', 'libs/a')
+const app = createTestWorkspace('app', 'apps/app', {
   dependencies: { 'ext-one': '^1.0.0', 'ext-two': '^2.0.0', '@fix/a': 'workspace:^' },
 })
 const workspaces = [lib, app]

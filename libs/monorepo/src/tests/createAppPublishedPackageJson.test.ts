@@ -1,21 +1,14 @@
-import type { Workspace } from '../types/Workspace'
+import { Workspace } from '../Workspace'
 import { createAppPublishedPackageJson } from '../createAppPublishedPackageJson'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-const lib: Workspace = {
-  name: '@fix/a',
-  path: '/repo/libs/a',
-  relativePath: 'libs/a',
-  origin: 'libs',
-  packageJson: {},
-}
-const app: Workspace = {
-  name: '@fix/app',
-  path: '/repo/apps/app',
-  relativePath: 'apps/app',
-  origin: 'apps',
+const lib = createTestWorkspace('@fix/a', 'libs/a')
+const app = new Workspace({
+  path: 'apps/app',
+  root: '/repo',
   packageJson: {
     name: '@fix/app',
     version: '1.2.3',
@@ -31,7 +24,7 @@ const app: Workspace = {
     packageManager: 'yarn@4.0.0',
     publishConfig: { access: 'public' },
   },
-}
+})
 const root = {
   repository: { type: 'git', url: 'git+https://example.com/repo.git' },
   author: { name: 'Someone' },

@@ -1,4 +1,5 @@
 import type { Logger } from '@bemoje/node/Logger'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
@@ -8,8 +9,6 @@ import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
-import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
-import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { loadDevkitConfig } from '../core/config/config'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
@@ -37,17 +36,15 @@ export async function createLibsWorkspaceAction(
 
   // The folder of the new lib, among the libs, and its files, by the names the build and the lib's index have
   const repoRootPath = getRepoRootDirpath()
-  const relativePath = upath.join(WorkspaceKind.lib, workspaceName)
-  const lib = { path: upath.join(repoRootPath, relativePath), relativePath }
-  const rootPath = lib.path
-  const tsupConfigMjsPath = upath.join(rootPath, WorkspaceBuildFile.tsupConfig)
-  const packageJsonPath = getWorkspacePackageJsonPath(lib)
-  const readmeMdPath = upath.join(rootPath, WorkspaceBuildFile.readme)
-  const tsconfigJsonPath = upath.join(rootPath, WorkspaceBuildFile.tsconfig)
-  const indexTsPath = upath.join(getWorkspaceSrcDirpath(lib), WorkspaceEntryFile.lib)
-
+  const path = upath.join(WorkspaceKind.lib, workspaceName)
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
+  const lib = new Workspace({ path, root: repoRootPath, packageJson: { name: scopedLibraryName } })
+  const tsupConfigMjsPath = upath.join(lib.path, WorkspaceBuildFile.tsupConfig)
+  const packageJsonPath = lib.packageJsonPath
+  const readmeMdPath = upath.join(lib.path, WorkspaceBuildFile.readme)
+  const tsconfigJsonPath = upath.join(lib.path, WorkspaceBuildFile.tsconfig)
+  const indexTsPath = upath.join(lib.srcDir, WorkspaceEntryFile.lib)
 
   // The built-in templates, with those the repo sets in the devkit part of its repo.config.ts in their place
   const files = createFileTemplates((await loadDevkitConfig(repoRootPath, ctx.logger.warn)).templates?.files)
@@ -55,11 +52,12 @@ export async function createLibsWorkspaceAction(
   // The path of the lib in tsconfig.paths.json, and its files
   const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
   const tsconfigBasePathsJson = fs.readJsonSync(tsconfigBasePathsJsonPath)
-  tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [
-    `./${upath.relative(repoRootPath, indexTsPath)}`,
-  ]
+  tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [`./${indexTsPath}`]
   const outputs: [string, string][] = [
-    [tsconfigBasePathsJsonPath, `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`],
+    [
+      upath.relative(repoRootPath, tsconfigBasePathsJsonPath),
+      `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`,
+    ],
     [tsupConfigMjsPath, files.tsup.renderString()],
     [packageJsonPath, files.packageJson.renderString({ libraryName: scopedLibraryName })],
     [readmeMdPath, files.readmeMd.renderString({ libraryName: scopedLibraryName })],
@@ -75,7 +73,7 @@ export async function createLibsWorkspaceAction(
         ctx.logger.log(content)
       }
     } else {
-      fs.outputFileSync(filepath, content)
+      fs.outputFileSync(lib.absolute(filepath), content)
     }
   }
   // JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line), and a template

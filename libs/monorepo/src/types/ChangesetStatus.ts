@@ -12,6 +12,6 @@ export interface ChangesetStatus {
    * any workspace: no workspace is listed for it. Undefined when nothing did.
    */
   shared?: { commit: string; changed: string[] }
-  /** What could not be read of the build settings of the published workspaces, left out (getAppBuildOptions). */
+  /** What could not be read of the build settings of the published workspaces, left out (Workspace.buildOptions). */
   problems: ConfigProblem[]
 }

@@ -1,5 +1,5 @@
 import type { GraphModule } from './GraphModule'
-import type { Workspace } from './Workspace'
+import type { Workspace } from '../Workspace'
 
 /**
  * The files of the repo and what they import. Created by `createDependencyGraph`.

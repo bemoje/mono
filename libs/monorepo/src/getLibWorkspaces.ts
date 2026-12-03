@@ -1,6 +1,5 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { getWorkspaceKind } from './getWorkspaceKind'
 import { getWorkspaces } from './getWorkspaces'
 
 /**
@@ -10,5 +9,5 @@ import { getWorkspaces } from './getWorkspaces'
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export function getLibWorkspaces(root: string = getRepoRootDirpath()): Workspace[] {
-  return getWorkspaces(root).filter((workspace) => getWorkspaceKind(workspace) === 'lib')
+  return getWorkspaces(root).filter((workspace) => workspace.kind === 'lib')
 }

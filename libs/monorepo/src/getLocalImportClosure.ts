@@ -1,4 +1,4 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { findImportedWorkspace } from './findImportedWorkspace'
 import fs from 'fs-extra'
 import { getFileImports } from './getFileImports'
@@ -60,5 +60,7 @@ function resolveWorkspaceExport(specifier: string, workspaces: Workspace[]): str
   }
   const subpath = specifier === workspace.name ? '.' : `.${specifier.slice(workspace.name.length)}`
   const target = (workspace.packageJson.exports as Record<string, unknown> | undefined)?.[subpath]
-  return typeof target === 'string' ? resolveFile(upath.resolve(workspace.path, target)) : undefined
+  return typeof target === 'string'
+    ? resolveFile(upath.resolve(workspace.absolute(workspace.path), target))
+    : undefined
 }

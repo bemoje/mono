@@ -1,4 +1,5 @@
 import type { Logger } from '@bemoje/node/Logger'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
@@ -43,15 +44,9 @@ const packageJsons: Record<string, { name: string; dependencies?: Record<string,
   'apps/app': { name: 'app', dependencies: { '@fix/a': 'workspace:^' } },
   'apps/playground': { name: 'playground', dependencies: {} },
 }
-const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => {
-  return {
-    name: packageJson.name,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: relativePath.split('/')[0],
-    packageJson,
-  }
-})
+const workspaces = Object.entries(packageJsons).map(
+  ([relativePath, packageJson]) => new Workspace({ path: relativePath, root: '/repo', packageJson })
+)
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
 const executed = () =>

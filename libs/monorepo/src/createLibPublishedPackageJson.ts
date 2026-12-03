@@ -1,7 +1,7 @@
 import { LibBuiltFile } from './LibBuiltFile'
 import type { LibPublishedPackageJson } from './types/LibPublishedPackageJson'
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { WorkspaceKind } from './WorkspaceKind'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
@@ -85,7 +85,7 @@ export function createLibPublishedPackageJson(options: {
       types: exportDef.types,
       files: Object.values(LibBuiltFile).map((file) => `./${file}`),
       exports: Object.fromEntries(['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => [subpath, exportDef])),
-      repository: { ...(root.repository as object), directory: workspace.relativePath },
+      repository: { ...(root.repository as object), directory: workspace.path },
       author: root.author,
       license: root.license,
     },

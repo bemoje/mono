@@ -1,4 +1,4 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { getDependencyName } from './getDependencyName'
 import { getWorkspaces } from './getWorkspaces'
 

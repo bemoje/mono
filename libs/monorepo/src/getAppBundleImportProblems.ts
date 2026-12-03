@@ -1,5 +1,5 @@
 import type { AppBundleImportProblems } from './types/AppBundleImportProblems'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { findImportedWorkspace } from './findImportedWorkspace'
 
 /**

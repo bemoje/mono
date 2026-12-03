@@ -12,13 +12,13 @@ describe(findImportedWorkspace.name, () => {
   ]
 
   it('should find the workspace that a package name names', () => {
-    expect(findImportedWorkspace('@fix/a', workspaces)?.relativePath).toBe('libs/a')
-    expect(findImportedWorkspace('app', workspaces)?.relativePath).toBe('apps/app')
+    expect(findImportedWorkspace('@fix/a', workspaces)?.path).toBe('libs/a')
+    expect(findImportedWorkspace('app', workspaces)?.path).toBe('apps/app')
   })
 
   it('should find the workspace that a specifier with a subpath names', () => {
-    expect(findImportedWorkspace('@fix/ab/one', workspaces)?.relativePath).toBe('libs/ab')
-    expect(findImportedWorkspace('app/deep/file', workspaces)?.relativePath).toBe('apps/app')
+    expect(findImportedWorkspace('@fix/ab/one', workspaces)?.path).toBe('libs/ab')
+    expect(findImportedWorkspace('app/deep/file', workspaces)?.path).toBe('apps/app')
   })
 
   it('should not take a package whose name only starts with the name of a workspace', () => {
@@ -33,6 +33,6 @@ describe(findImportedWorkspace.name, () => {
   })
 
   it('should default to the workspaces of the current repo', () => {
-    expect(findImportedWorkspace('@bemoje/monorepo/getWorkspaces')?.relativePath).toBe('libs/monorepo')
+    expect(findImportedWorkspace('@bemoje/monorepo/getWorkspaces')?.path).toBe('libs/monorepo')
   })
 })

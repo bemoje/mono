@@ -16,13 +16,10 @@ import { createAppPublishedPackageJson } from '@bemoje/monorepo/createAppPublish
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { finishBuild } from '../lib/finishBuild'
 import fs from 'fs-extra'
-import { getAppBuildOptions } from '@bemoje/monorepo/getAppBuildOptions'
 import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportProblems'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
-import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
-import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
 import { runNode } from '@bemoje/node/runNode'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
@@ -43,10 +40,10 @@ export async function buildAppAction(
 /**
  * Builds an app into its dist folder: one CommonJS bundle of src/main.ts, its source map, the file that the bin of
  * the package points to, and the package.json that is published. Then checks what it built. A build that passed is
- * moved to .dist/apps/<dirname> (`getWorkspaceDistDirpath`), which is what `publish` publishes. One that failed stays
+ * moved to .dist/apps/<dirname> (`Workspace.distDir`), which is what `publish` publishes. One that failed stays
  * in the app's dist folder, to be looked at.
  *
- * How it is built is read from the `devkit.build` field of the app's package.json (`getAppBuildOptions`): whether its
+ * How it is built is read from the `devkit.build` field of the app's package.json (`Workspace.buildOptions`): whether its
  * dependencies are bundled, which stay external, which are imported only where they happen to be installed, and which
  * files are published as they are. Whatever it says, the workspaces of this repo are always bundled: an app carries
  * everything of the repo that it uses in its one file. The build fails if the bundle still imports one, or imports a
@@ -62,9 +59,9 @@ export async function buildApp(
   log: WorkspaceLog
 ): Promise<BuildOutcome> {
   const { rootDirpath: repoRootDirpath, rootPackageJson, workspaces, sharedInputs } = context
-  const wsDirpath = workspace.path
-  const wsDirname = upath.basename(wsDirpath)
-  const distDir = getWorkspaceBuildDirpath(workspace)
+  const wsDir = workspace.path
+  const wsDirname = upath.basename(wsDir)
+  const buildDir = workspace.buildDir
   const fail = (message: string): BuildOutcome => {
     log.error(colors.red(message))
     return { status: 'failed' }
@@ -75,7 +72,7 @@ export async function buildApp(
     return privateSkip
   }
 
-  const buildOptions = getAppBuildOptions(workspace)
+  const buildOptions = workspace.buildOptions
   const { bundleDependencies, external: wantedExternal, optionalImport, copy } = buildOptions.options
   // What cannot be read of the build settings is left out, and the build goes on as if it were not there
   const warn = ({ message }: ConfigProblem) => log.log(colors.yellow(`warning: ${message}`))
@@ -116,12 +113,12 @@ export async function buildApp(
   // Not the app's own tsconfig.json: with emitDecoratorMetadata on, tsup sends every file through swc to write that
   // metadata, and with it keeps the name of every function by wrapping it in a call. No app reads decorator metadata,
   // so it is off here: tsup then bundles with esbuild alone.
-  await withBuildTsconfig(wsDirpath, { emitDecoratorMetadata: false }, async (tsconfig) => {
+  await withBuildTsconfig(workspace.absolute(wsDir), { emitDecoratorMetadata: false }, async (tsconfig) => {
     await tsup.build({
       // No tsup.config file is looked for: everything is said here
       config: false,
-      entry: { [wsDirname]: upath.joinSafe(repoRootDirpath, getWorkspaceEntryPoint(workspace)) },
-      outDir: distDir,
+      entry: { [wsDirname]: workspace.absolute(workspace.entryPoint) },
+      outDir: workspace.absolute(buildDir),
       format: ['cjs'],
       // The entry's name is the bin: the bundle is named as AppBuiltFile.bundle says
       outExtension: () => {
@@ -159,21 +156,27 @@ export async function buildApp(
   // node reads the map of a file only if source maps are on when it loads the file, so the bundle cannot do it for
   // itself. With them on, the stack trace of an error names the line in the TypeScript source.
   await fs.outputFile(
-    upath.joinSafe(distDir, AppBuiltFile.bin(wsDirname)),
+    workspace.absolute(upath.joinSafe(buildDir, AppBuiltFile.bin(wsDirname))),
     `#!/usr/bin/env node\nprocess.setSourceMapsEnabled?.(true);\nawait import("./${AppBuiltFile.bundle(wsDirname)}");\n`
   )
 
   const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, workspaces, external, copy })
-  await fs.outputFile(upath.joinSafe(distDir, BuiltPackageFile.packageJson), JSON.stringify(packageJson, null, 2))
+  await fs.outputFile(
+    workspace.absolute(upath.joinSafe(buildDir, BuiltPackageFile.packageJson)),
+    JSON.stringify(packageJson, null, 2)
+  )
   for (const file of [WorkspaceBuildFile.readme, ...copy]) {
-    await fs.copyFile(upath.joinSafe(wsDirpath, file), upath.joinSafe(distDir, file))
+    await fs.copyFile(
+      workspace.absolute(upath.joinSafe(wsDir, file)),
+      workspace.absolute(upath.joinSafe(buildDir, file))
+    )
   }
   log.log(colors.green('✓ Build completed'))
 
   // Everything the bundle imports has to be there where the package is installed
-  const bundleFilepath = upath.joinSafe(distDir, AppBuiltFile.bundle(wsDirname))
+  const bundleFilepath = upath.joinSafe(buildDir, AppBuiltFile.bundle(wsDirname))
   const { notBundled, unlisted } = getAppBundleImportProblems({
-    imported: await getImportedPackageNames([AppBuiltFile.bundle(wsDirname)], distDir),
+    imported: await getImportedPackageNames([AppBuiltFile.bundle(wsDirname)], workspace.absolute(buildDir)),
     workspaces,
     packageJson: packageJson as Parameters<typeof getAppBundleImportProblems>[0]['packageJson'],
     optionalImports: optionalImport,
@@ -185,22 +188,22 @@ export async function buildApp(
   }
   if (unlisted.length) {
     fail(
-      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.relativePath}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: "devkit": { "build": { "optionalImport": [...] } } in that package.json.`
+      `The bundle imports ${unlisted.join(', ')}, which the published package.json does not list: add ${unlisted.length > 1 ? 'them' : 'it'} to the dependencies of ${workspace.path}/package.json, or bundle ${unlisted.length > 1 ? 'them' : 'it'}. For a package that is imported only where it happens to be installed: "devkit": { "build": { "optionalImport": [...] } } in that package.json.`
     )
   }
   if (notBundled.length || unlisted.length) {
     return { status: 'failed' }
   }
 
-  const publintProblem = await checkWithPublint(distDir, log)
+  const publintProblem = await checkWithPublint(workspace.absolute(buildDir), log)
   if (publintProblem) {
     return fail(publintProblem)
   }
 
   // Both the bundle and the file that the bin points to have to start: each is run with --help
   for (const file of [AppBuiltFile.bundle(wsDirname), AppBuiltFile.bin(wsDirname)]) {
-    const filepath = upath.joinSafe(distDir, file)
-    const { exitCode, stdout } = await runNode(filepath, ['--help'], {
+    const filepath = upath.joinSafe(buildDir, file)
+    const { exitCode, stdout } = await runNode(workspace.absolute(filepath), ['--help'], {
       cwd: repoRootDirpath,
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })

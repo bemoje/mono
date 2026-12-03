@@ -1,4 +1,4 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { findCycle } from '@bemoje/queue/findCycle'
 
 /**

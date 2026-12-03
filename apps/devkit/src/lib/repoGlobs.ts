@@ -4,15 +4,16 @@ import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { RepoTags } from '@bemoje/monorepo/RepoTags'
 import type { RepoToolFiles } from '@bemoje/monorepo/RepoToolFiles'
+import { TS_EXTENSIONS } from '@bemoje/monorepo/TS_EXTENSIONS'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
+import { braceOfExtnames } from '@bemoje/monorepo/braceOfExtnames'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getReadmeFiles } from './getReadmeFiles'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
-import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { globsOf as globsOfQuery } from '@bemoje/tags/globsOf'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
@@ -216,9 +217,9 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     // One glob for each lib, which names a file of it, the index, also where the others are not there yet or no more
     libIndexFiles: libs.map((workspace) => {
       const files = [WorkspaceEntryFile.lib, LIB_INDEX_TEST_FILE, testFileOf(WorkspaceEntryFile.lib)]
-      return `${getWorkspaceSrcDirpath(workspace, 'root')}/{${files.join(',')}}`
+      return `${workspace.srcDir}/{${files.join(',')}}`
     }),
-    libExportFiles: libs.map((workspace) => `${getWorkspaceSrcDirpath(workspace, 'root')}/{*,types/*}.ts`),
+    libExportFiles: libs.map((workspace) => `${workspace.srcDir}/{*,types/*}.ts`),
     readmes: getReadmeFiles(root),
     coverageReport,
     coverageSummary,
@@ -262,5 +263,5 @@ function not(globs: readonly string[]): string[] {
 function projectFiles(root: string, project: string): string[] {
   const { config } = ts.readConfigFile(upath.join(root, project), ts.sys.readFile)
   const { include, exclude } = (config ?? {}) as { include?: string[]; exclude?: string[] }
-  return [...(include ?? ['**/*.{ts,tsx,mts,cts}', '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
+  return [...(include ?? [`**/*.${braceOfExtnames(TS_EXTENSIONS)}`, '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
 }

@@ -1,4 +1,4 @@
-import type { Workspace } from '../types/Workspace'
+import { Workspace } from '../Workspace'
 import { afterAll } from 'vitest'
 import { createLibIndexFiles } from '../createLibIndexFiles'
 import { describe } from 'vitest'
@@ -48,12 +48,12 @@ const BREAKS: Record<string, string> = {
 describe(createLibIndexFiles.name, () => {
   const dirs: string[] = []
   const libWith = (files: Record<string, string>): Workspace => {
-    const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-')))
-    dirs.push(dir)
+    const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-')))
+    dirs.push(root)
     for (const [file, code] of Object.entries(files)) {
-      fs.outputFileSync(upath.join(dir, file), code)
+      fs.outputFileSync(upath.join(root, 'libs/x', file), code)
     }
-    return { name: '@fix/x', path: dir, relativePath: 'libs/x', origin: 'libs', packageJson: {} }
+    return new Workspace({ path: 'libs/x', root, packageJson: { name: '@fix/x' } })
   }
   afterAll(() => dirs.forEach((dir) => fs.removeSync(dir)))
   const follows = createLibIndexFiles(libWith(FOLLOWS))

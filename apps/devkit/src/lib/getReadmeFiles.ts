@@ -14,7 +14,7 @@ export function getReadmeFiles(root: string): string[] {
   return [
     RepoRootFile.readme,
     ...getWorkspaces(root)
-      .map((workspace) => upath.join(workspace.relativePath, BuiltPackageFile.readme))
+      .map((workspace) => upath.join(workspace.path, BuiltPackageFile.readme))
       .filter((file) => fs.existsSync(upath.join(root, file))),
   ]
 }

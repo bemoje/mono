@@ -1,4 +1,4 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { getWorkspaces } from './getWorkspaces'
 import { normalizeWorkspacePath } from './internal/normalizeWorkspacePath'
 import upath from 'upath'
@@ -18,10 +18,12 @@ import upath from 'upath'
  */
 export function findWorkspace(query: string, workspaces: Workspace[] = getWorkspaces()): Workspace | undefined {
   // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other
-  const path = normalizeWorkspacePath(query)
+  const normalized = normalizeWorkspacePath(query)
   return (
     workspaces.find((ws) => ws.name === query) ??
-    workspaces.find((ws) => (upath.isAbsolute(path) ? ws.path : ws.relativePath) === path) ??
-    workspaces.find((ws) => upath.basename(ws.path) === path)
+    workspaces.find(
+      (ws) => (upath.isAbsolute(normalized) ? upath.relative(ws.root, normalized) : normalized) === ws.path
+    ) ??
+    workspaces.find((ws) => upath.basename(ws.path) === normalized)
   )
 }

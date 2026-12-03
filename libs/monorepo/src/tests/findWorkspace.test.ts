@@ -1,24 +1,18 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findWorkspace } from '../findWorkspace'
 import { it } from 'vitest'
 
-const workspace = (name: string, relativePath: string): Workspace => {
-  return {
-    name,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: relativePath.split('/')[0],
-    packageJson: { name },
-  }
-}
-
 describe(findWorkspace.name, () => {
-  const workspaces = [workspace('@fix/a', 'libs/a'), workspace('@fix/b', 'libs/b'), workspace('app', 'apps/app')]
+  const workspaces = [
+    createTestWorkspace('@fix/a', 'libs/a'),
+    createTestWorkspace('@fix/b', 'libs/b'),
+    createTestWorkspace('app', 'apps/app'),
+  ]
 
   it('should find a workspace by package name', () => {
-    expect(findWorkspace('@fix/b', workspaces)?.relativePath).toBe('libs/b')
+    expect(findWorkspace('@fix/b', workspaces)?.path).toBe('libs/b')
   })
 
   it('should find a workspace by directory name', () => {
@@ -44,8 +38,8 @@ describe(findWorkspace.name, () => {
   })
 
   it('should prefer a package name over a directory name', () => {
-    const ambiguous = [workspace('other', 'libs/app'), workspace('app', 'apps/main')]
-    expect(findWorkspace('app', ambiguous)?.relativePath).toBe('apps/main')
+    const ambiguous = [createTestWorkspace('other', 'libs/app'), createTestWorkspace('app', 'apps/main')]
+    expect(findWorkspace('app', ambiguous)?.path).toBe('apps/main')
   })
 
   it('should return undefined if nothing matches', () => {

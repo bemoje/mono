@@ -3,7 +3,6 @@ import fs from 'fs-extra'
 import { getLibsExports } from './getLibsExports'
 import { getNamedExportTsDocSummary } from './getNamedExportTsDocSummary'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
-import { getWorkspaceSourceFiles } from './getWorkspaceSourceFiles'
 import upath from 'upath'
 
 /**
@@ -16,22 +15,23 @@ export function checkLibsTsDoc(root: string = getRepoRootDirpath()): LibsTsDocCh
   const codeOf = new Map<string, string>()
   const read = (filepath: string) => {
     if (!codeOf.has(filepath)) {
-      codeOf.set(filepath, fs.readFileSync(filepath, 'utf8'))
+      codeOf.set(filepath, fs.readFileSync(upath.join(root, filepath), 'utf8'))
     }
     return codeOf.get(filepath)!
   }
 
   const exports = [...getLibsExports(root)].flatMap(([lib, libExports]) =>
-    libExports.map(({ name, filepath: declaredIn, workspace }) => {
+    libExports.map(({ name, filepath: absoluteDeclaredIn, workspace }) => {
+      const declaredIn = upath.relative(root, absoluteDeclaredIn)
       // Its own file: the one that declares it, or one of the lib that re-exports it (`export { x } from 'pkg'`)
-      const ownFiles = getWorkspaceSourceFiles(workspace).filter((file) => upath.basename(file) === `${name}.ts`)
+      const ownFiles = workspace.sourceFiles().filter((file) => upath.basename(file) === `${name}.ts`)
       const ownFile = ownFiles.find((file) => file === declaredIn) ?? ownFiles[0]
       const filepath = ownFile ?? declaredIn
       return {
         lib,
-        libPath: workspace.relativePath,
+        libPath: workspace.path,
         name,
-        filepath: upath.relative(root, filepath),
+        filepath,
         hasOwnFile: !!ownFile,
         summary: getNamedExportTsDocSummary(name, read(filepath)) || undefined,
         ignored: read(filepath).includes('// @ignore missing-tsdoc-files'),

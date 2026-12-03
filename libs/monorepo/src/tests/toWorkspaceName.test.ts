@@ -1,12 +1,10 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { toWorkspaceName } from '../toWorkspaceName'
 
-const workspaces: Workspace[] = [
-  { name: '@fix/string', path: '/repo/libs/string', relativePath: 'libs/string', origin: 'libs', packageJson: {} },
-]
+const workspaces = [createTestWorkspace('@fix/string', 'libs/string')]
 
 describe(toWorkspaceName.name, () => {
   it('should name a workspace given by its directory name or its path', () => {

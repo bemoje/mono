@@ -1,3 +1,4 @@
+import { Workspace } from '../Workspace'
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createFixtureRepo } from '../internal/createFixtureRepo'
@@ -6,7 +7,6 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getWorkspaceSelfImports } from '../getWorkspaceSelfImports'
 import { it } from 'vitest'
-import { readWorkspace } from '../readWorkspace'
 import upath from 'upath'
 
 describe(getWorkspaceSelfImports.name, () => {
@@ -26,7 +26,7 @@ describe(getWorkspaceSelfImports.name, () => {
     try {
       const filepath = upath.join(other.root, 'libs/a/src', relativePath)
       fs.outputFileSync(filepath, fileCode)
-      return getWorkspaceSelfImports(readWorkspace('libs/a', other.root)!)
+      return getWorkspaceSelfImports(Workspace.read('libs/a', other.root)!)
         .filter((imp) => imp.filepath === filepath)
         .map(({ kind, code, withValue, specifierStart, specifierEnd }) => {
           const at = fileCode.slice(specifierStart, specifierEnd)
@@ -39,7 +39,7 @@ describe(getWorkspaceSelfImports.name, () => {
 
   it('should find imports of the own package name and suggest a relative import', () => {
     const filepath = upath.join(fixture.root, 'libs/a/src/nested/self.ts')
-    const found = getWorkspaceSelfImports(readWorkspace('libs/a', fixture.root)!)
+    const found = getWorkspaceSelfImports(Workspace.read('libs/a', fixture.root)!)
     expect(
       found.map(({ filepath, code, specifier, withValue }) => [filepath, code, specifier, withValue])
     ).toEqual([
@@ -94,7 +94,7 @@ describe(getWorkspaceSelfImports.name, () => {
   })
 
   it('should not report imports of other workspaces', () => {
-    expect(getWorkspaceSelfImports(readWorkspace('apps/app', fixture.root)!)).toEqual([])
-    expect(getWorkspaceSelfImports(readWorkspace('libs/b', fixture.root)!)).toEqual([])
+    expect(getWorkspaceSelfImports(Workspace.read('apps/app', fixture.root)!)).toEqual([])
+    expect(getWorkspaceSelfImports(Workspace.read('libs/b', fixture.root)!)).toEqual([])
   })
 })

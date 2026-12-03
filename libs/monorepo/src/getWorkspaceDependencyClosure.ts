@@ -1,5 +1,5 @@
 import type { DependencyField } from './types/DependencyField'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 
 /**
  * The workspaces that a workspace depends on, however deep: the ones named in the given fields of its package.json,

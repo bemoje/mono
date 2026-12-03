@@ -11,7 +11,6 @@ import { formatRunSummary } from './formatRunSummary'
 import fs from 'fs-extra'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
@@ -60,12 +59,12 @@ const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
  */
 export function checkBuildSelection(kind: WorkspaceKind, selected: Workspace[]): void {
   const problems = selected
-    .filter((ws) => getWorkspaceKind(ws) !== kind)
+    .filter((ws) => ws.kind !== kind)
     .map((ws) => {
-      const other = getWorkspaceKind(ws)
+      const other = ws.kind
       return other
-        ? `${ws.relativePath} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${KINDS[other].command} ${upath.basename(ws.path)}`
-        : `${ws.relativePath} is neither a lib nor an app: it is not built`
+        ? `${ws.path} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${KINDS[other].command} ${upath.basename(ws.path)}`
+        : `${ws.path} is neither a lib nor an app: it is not built`
     })
   if (problems.length) {
     throw new Error(problems.join('\n'))

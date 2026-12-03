@@ -1,3 +1,4 @@
+import { Workspace } from '../Workspace'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -11,11 +12,12 @@ import { vi } from 'vitest'
 
 describe(removeWorkspaceBuild.name, () => {
   let root: string
-  const workspace = { relativePath: 'libs/a' }
+  let workspace: Workspace
   const finished = () => upath.join(root, '.dist/libs/a')
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'remove-build-')))
+    workspace = new Workspace({ path: 'libs/a', root, packageJson: { name: 'a' } })
   })
   afterEach(() => {
     vi.restoreAllMocks()

@@ -1,6 +1,6 @@
 import { AppBuiltFile } from './AppBuiltFile'
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { WorkspaceKind } from './WorkspaceKind'
 import { findImportedWorkspace } from './findImportedWorkspace'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
@@ -26,7 +26,7 @@ export function createAppPublishedPackageJson(options: {
 }): Record<string, unknown> {
   const { workspace, rootPackageJson: root, workspaces, external, copy = [] } = options
   const pkg = workspace.packageJson as PackageJson
-  const dirname = workspace.relativePath.split('/').at(-1)!
+  const dirname = workspace.path.split('/').at(-1)!
   const isWorkspace = (name: string) => !!findImportedWorkspace(name, workspaces)
   const withoutWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
     const kept = Object.entries(packages ?? {}).filter(([name]) => !isWorkspace(name))
@@ -40,7 +40,7 @@ export function createAppPublishedPackageJson(options: {
     files: [AppBuiltFile.bin(dirname), AppBuiltFile.bundle(dirname), AppBuiltFile.sourceMap(dirname), ...copy],
     license: root.license,
     author: root.author,
-    repository: { ...(root.repository as object), directory: workspace.relativePath },
+    repository: { ...(root.repository as object), directory: workspace.path },
     dependencies: Object.fromEntries(external.map((name) => [name, pkg.dependencies?.[name]])),
     peerDependencies: withoutWorkspaces(pkg.peerDependencies),
     peerDependenciesMeta: withoutWorkspaces(pkg.peerDependenciesMeta),

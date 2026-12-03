@@ -1,10 +1,15 @@
+import { JS_EXTENSIONS } from '@bemoje/monorepo/JS_EXTENSIONS'
+import { TS_EXTENSIONS } from '@bemoje/monorepo/TS_EXTENSIONS'
+import { braceOfExtnames } from '@bemoje/monorepo/braceOfExtnames'
 import { defineRepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+
+const TS = braceOfExtnames(TS_EXTENSIONS)
 
 export default defineRepoConfig({
   tags: {
     // what a file is
-    ts: '**/*.{ts,tsx,mts,cts}',
-    js: '**/*.{js,cjs,mjs,jsx}',
+    ts: `**/*.${TS}`,
+    js: `**/*.${braceOfExtnames(JS_EXTENSIONS)}`,
     code: { any: ['ts', 'js'] },
     declaration: { files: '**/*.d.{ts,mts,cts}', what: 'declarations' },
     test: { files: '**/*.{test,spec}.ts', what: 'vitest test suite (`.test.` or `.spec.`)' },
@@ -28,11 +33,11 @@ export default defineRepoConfig({
     },
     source: '<workspace>/src/**',
     sourceTs: {
-      files: '<workspace>/src/**/*.{ts,tsx,mts,cts}',
+      files: `<workspace>/src/**/*.${TS}`,
       what: 'the TypeScript of the src folder of a workspace',
     },
     libSourceTs: {
-      files: '<lib>/src/**/*.{ts,tsx,mts,cts}',
+      files: `<lib>/src/**/*.${TS}`,
       what: 'the TypeScript of the src folder of a lib',
     },
     libPackage: '<lib>/package.json',
@@ -42,8 +47,11 @@ export default defineRepoConfig({
       what: 'what the build of a workspace publishes',
     },
     playground: { files: 'apps/playground/**', what: 'tried out by hand' },
-    formatted:
-      '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
+    formatted: `**/*.${braceOfExtnames([
+      ...TS_EXTENSIONS,
+      ...JS_EXTENSIONS,
+      ...['json', 'jsonc', 'json5', 'md', 'mdx', 'yml', 'yaml', 'css', 'scss', 'less', 'html', 'graphql', 'vue'],
+    ])}`,
     docs: { files: ['**/*.md', 'LICENSE'], what: 'for a reader' },
     changeset: {
       files: ['.changeset/*.md', '!.changeset/README.md'],

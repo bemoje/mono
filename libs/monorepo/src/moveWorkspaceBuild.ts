@@ -1,7 +1,5 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
-import { getWorkspaceBuildDirpath } from './getWorkspaceBuildDirpath'
-import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
 import upath from 'upath'
 import { setTimeout as wait } from 'node:timers/promises'
 
@@ -10,8 +8,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'ENOTEMPTY', 'EACCES'])
 
 /**
- * Moves the dist folder of a workspace, where its build was made and checked (`getWorkspaceBuildDirpath`), to the folder
- * of its finished build in .dist (`getWorkspaceDistDirpath`), in place of what is there. Resolves with that folder.
+ * Moves the dist folder of a workspace, where its build was made and checked (`Workspace.buildDir`), to the folder
+ * of its finished build in .dist (`Workspace.distDir`), in place of what is there. Resolves with that folder, from the repo root.
  *
  * A move that fails because a file is open elsewhere is tried again, `attempts` times in all, `waitMs` apart.
  *
@@ -19,15 +17,15 @@ const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'ENOTEMPTY', 'EACCES'])
  */
 export async function moveWorkspaceBuild(
   rootDirpath: string,
-  workspace: Pick<Workspace, 'path' | 'relativePath'>,
+  workspace: Pick<Workspace, 'buildDir' | 'distDir'>,
   { attempts = 5, waitMs = 500 }: { attempts?: number; waitMs?: number } = {}
 ): Promise<string> {
-  const from = getWorkspaceBuildDirpath(workspace)
-  const to = getWorkspaceDistDirpath(rootDirpath, workspace)
-  const what = `the build from ${upath.relative(rootDirpath, from)} to ${upath.relative(rootDirpath, to)}`
+  const from = workspace.buildDir
+  const to = workspace.distDir
+  const what = `the build from ${from} to ${to}`
   for (let attempt = 1; ; attempt++) {
     try {
-      await fs.move(from, to, { overwrite: true })
+      await fs.move(upath.join(rootDirpath, from), upath.join(rootDirpath, to), { overwrite: true })
       return to
     } catch (error) {
       const { code, message } = error as NodeJS.ErrnoException

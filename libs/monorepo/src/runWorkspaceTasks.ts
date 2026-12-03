@@ -1,6 +1,6 @@
 import { AsyncDependencyQueue } from '@bemoje/queue/AsyncDependencyQueue'
 import type { TaskDefinitions } from '@bemoje/queue/TaskDefinitions'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import type { WorkspaceTaskReport } from './types/WorkspaceTaskReport'
 import type { WorkspaceTasksOptions } from './types/WorkspaceTasksOptions'
 import { getWorkspaceDependencyClosure } from './getWorkspaceDependencyClosure'

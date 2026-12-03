@@ -1,5 +1,6 @@
 import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
 import type { GraphDependency } from '@bemoje/monorepo/GraphDependency'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { createImportGraph } from './createImportGraph'
 import { describe } from 'vitest'
@@ -17,9 +18,7 @@ vi.mock('@bemoje/monorepo/getWorkspaces', () => {
   return { getWorkspaces: vi.fn(() => WORKSPACES) }
 })
 
-const WORKSPACES = [
-  { name: '@x/a', path: 'C:/repo/libs/a', relativePath: 'libs/a', origin: 'libs', packageJson: {} },
-]
+const WORKSPACES = [new Workspace({ path: 'libs/a', root: 'C:/repo', packageJson: { name: '@x/a' } })]
 
 describe(createImportGraph.name, () => {
   const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => {
@@ -119,11 +118,11 @@ describe(createImportGraph.name, () => {
       }
       vi.mocked(createDependencyGraph).mockClear()
       vi.mocked(createDependencyGraph).mockResolvedValue({ root, workspaces: [], modules: new Map() })
-      const workspace = { ...WORKSPACES[0], path: `${root}/libs/a` }
+      const workspace = new Workspace({ path: 'libs/a', root, packageJson: { name: '@x/a' } })
       const configFiles = ['eslint.config.ts', 'tsup.config.base.mjs', 'package.json', 'gone.config.ts']
       await createImportGraph(root, {}, configFiles, [workspace])
       expect(vi.mocked(createDependencyGraph).mock.calls[0][0]).toMatchObject({
-        entries: [`${root}/libs/a/src`, 'eslint.config.ts', 'tsup.config.base.mjs'],
+        entries: ['libs/a/src', 'eslint.config.ts', 'tsup.config.base.mjs'],
         includeConfigs: true,
       })
     } finally {

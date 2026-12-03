@@ -1,6 +1,6 @@
 import type { DependencyGraph } from './types/DependencyGraph'
 import type { DependencySummary } from './types/DependencySummary'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { getReachableModules } from './getReachableModules'
 import { getWorkspaceModules } from './getWorkspaceModules'
 import { isTestFile } from './isTestFile'

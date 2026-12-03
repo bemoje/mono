@@ -10,8 +10,6 @@ import fs from 'fs-extra'
 import { getPrivateWorkspaceDependencies } from '@bemoje/monorepo/getPrivateWorkspaceDependencies'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
@@ -61,11 +59,9 @@ export async function publishAction(
   } catch (error) {
     return fail((error as Error).message)
   }
-  const notPublished = selected.filter((ws) => !getWorkspaceKind(ws))
+  const notPublished = selected.filter((ws) => !ws.kind)
   if (notPublished.length) {
-    return fail(
-      notPublished.map((ws) => `${ws.relativePath} is neither a lib nor an app: it is not published`).join('\n')
-    )
+    return fail(notPublished.map((ws) => `${ws.path} is neither a lib nor an app: it is not published`).join('\n'))
   }
 
   // What each would need, asked of npm for all at once: nothing is published before every answer is in
@@ -73,14 +69,14 @@ export async function publishAction(
     selected,
     async (workspace): Promise<Plan> => {
       // A workspace that is private is not published, and not built either: there is no build
-      if (workspace.packageJson.private) {
+      if (workspace.isPrivate) {
         return { status: 'private' }
       }
-      const distPackageJson = upath.join(getWorkspaceDistDirpath(root, workspace), BuiltPackageFile.packageJson)
-      if (!fs.existsSync(distPackageJson)) {
-        throw new Error(`${upath.relative(root, distPackageJson)} is not there: build it first`)
+      const distPackageJson = upath.join(workspace.distDir, BuiltPackageFile.packageJson)
+      if (!fs.existsSync(workspace.absolute(distPackageJson))) {
+        throw new Error(`${distPackageJson} is not there: build it first`)
       }
-      const built = fs.readJsonSync(distPackageJson)
+      const built = fs.readJsonSync(workspace.absolute(distPackageJson))
       const { name, version } = built
       // When npm already has this version there is nothing to publish: asked for by name and version, so it also
       // holds when the version on npm is not the latest one
@@ -180,7 +176,7 @@ export async function publishAction(
           'npm',
           ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
           {
-            cwd: getWorkspaceDistDirpath(root, workspace),
+            cwd: workspace.absolute(workspace.distDir),
             env: { NPM_TOKEN: token },
             onLine: log.line,
           }

@@ -80,7 +80,7 @@ describe(createLibsWorkspaceAction.name, () => {
     await createLibsWorkspaceAction('new', { dryRun: true }, { logger })
     expect(fs.existsSync(upath.join(root, 'libs/new'))).toBe(false)
     expect(fs.readFileSync(upath.join(root, 'tsconfig.paths.json'), 'utf8')).toBe(pathsBefore)
-    expect(logger.info).toHaveBeenCalledWith(`dryRun. Not written: ${upath.join(root, 'libs/new/package.json')}`)
+    expect(logger.info).toHaveBeenCalledWith('dryRun. Not written: libs/new/package.json')
     expect(logger.info).toHaveBeenCalledWith('dryRun. Not run: pnpm install')
     expect(runInstall).not.toHaveBeenCalled()
   })
@@ -89,8 +89,7 @@ describe(createLibsWorkspaceAction.name, () => {
     vi.mocked(logger.info).mockClear()
     vi.mocked(logger.log).mockClear()
     await createLibsWorkspaceAction('new', { dryRun: true }, { logger })
-    const indexTs = upath.join(root, 'libs/new/src/index.ts')
-    expect(logger.info).toHaveBeenCalledWith(`dryRun. Not written: ${indexTs}`)
+    expect(logger.info).toHaveBeenCalledWith('dryRun. Not written: libs/new/src/index.ts')
     expect(logger.log).toHaveBeenCalledWith('export {}\n')
     // tsconfig.paths.json, tsup.config.mjs, package.json, README.md, tsconfig.json and src/index.ts
     expect(logger.log).toHaveBeenCalledTimes(6)
@@ -155,9 +154,7 @@ describe(createLibsWorkspaceAction.name, () => {
     const lines = { info: vi.fn(), log: vi.fn(), debug: vi.fn(), warn: vi.fn() } as unknown as Logger
     try {
       await createLibsWorkspaceAction('new', { dryRun: true }, { logger: lines })
-      expect(lines.info).toHaveBeenCalledWith(
-        `dryRun. Not written: ${upath.join(other, 'libs/new/tsup.config.mjs')}`
-      )
+      expect(lines.info).toHaveBeenCalledWith('dryRun. Not written: libs/new/tsup.config.mjs')
       expect(lines.log).toHaveBeenCalledWith('export default {}\n')
       expect(lines.warn).toHaveBeenCalledTimes(1)
       expect(lines.warn).toHaveBeenCalledWith(expect.stringContaining('devkit.config.json is not read any more'))

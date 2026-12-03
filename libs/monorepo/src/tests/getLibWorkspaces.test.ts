@@ -12,7 +12,7 @@ describe(getLibWorkspaces.name, () => {
   afterAll(() => fixture.cleanup())
 
   it('should be the workspaces in libs, and only those with a package.json', () => {
-    expect(getLibWorkspaces(fixture.root).map((workspace) => workspace.relativePath)).toEqual(['libs/a', 'libs/b'])
+    expect(getLibWorkspaces(fixture.root).map((workspace) => workspace.path)).toEqual(['libs/a', 'libs/b'])
   })
 
   it('should default to the repo of the current working directory', () => {

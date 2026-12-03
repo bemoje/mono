@@ -3,7 +3,7 @@ import type { DevkitSettings } from '@bemoje/monorepo/DevkitSettings'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { Logger } from '@bemoje/node/Logger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { checkPlatforms } from './platform_check'
 import { describe } from 'vitest'
@@ -37,18 +37,15 @@ vi.mock('../lib/repoGlobs', () => {
 })
 
 // A platform as it could be on disk, also one that is not a platform: the check is what is tested
-const lib = (dirname: string, platform?: string): Workspace => {
-  return {
-    name: `@fix/${dirname}`,
-    path: `/repo/libs/${dirname}`,
-    relativePath: `libs/${dirname}`,
-    origin: 'libs',
+const lib = (dirname: string, platform?: string) =>
+  new Workspace({
+    path: `libs/${dirname}`,
+    root: '/repo',
     packageJson: {
       name: `@fix/${dirname}`,
       ...(platform === undefined ? {} : { devkit: { platform: platform as LibPlatform } }),
     },
-  }
-}
+  })
 
 const chain = (file: string, builtin: string, ...through: string[]): NodeTie => {
   return {
@@ -100,7 +97,13 @@ describe(platformCheckAction.name, () => {
 
   it('should list the declared libs, and warn for each lib that declares nothing, with its reasons when tied', async () => {
     const output = await run(
-      [lib('fs', 'node'), lib('array', 'neutral'), lib('free'), lib('tied'), { ...lib('app'), origin: 'apps' }],
+      [
+        lib('fs', 'node'),
+        lib('array', 'neutral'),
+        lib('free'),
+        lib('tied'),
+        new Workspace({ path: 'apps/app', root: '/repo', packageJson: { name: '@fix/app' } }),
+      ],
       { '@fix/fs': TIES.slice(0, 1), '@fix/array': [], '@fix/free': [], '@fix/tied': TIES }
     )
     expect(output).toBe(
@@ -236,19 +239,17 @@ describe(checkPlatforms.name, () => {
 
   it('should fail on every problem of the config that the commands leave out: an unknown key, a wrong value, an external that is no dependency, a pattern that names the root', async () => {
     // A devkit field as it could be on disk, with what this version of devkit does not take
-    const withDevkit = (ws: Workspace, devkit: unknown): Workspace => {
-      return {
-        ...ws,
+    const withDevkit = (ws: Workspace, devkit: unknown) =>
+      new Workspace({
+        path: ws.path,
+        root: ws.root,
         packageJson: { name: ws.name, devkit: devkit as DevkitSettings },
-      }
-    }
-    const app: Workspace = {
-      name: 'app',
-      path: '/repo/apps/app',
-      relativePath: 'apps/app',
-      origin: 'apps',
+      })
+    const app = new Workspace({
+      path: 'apps/app',
+      root: '/repo',
       packageJson: { name: 'app', devkit: { build: { bundleDependencies: true, external: ['not-a-dep'] } } },
-    }
+    })
     vi.mocked(getWorkspaceProblems).mockReturnValueOnce([
       { file: 'package.json', key: 'workspaces', message: 'package.json: workspaces: "." names the repo root' },
     ])

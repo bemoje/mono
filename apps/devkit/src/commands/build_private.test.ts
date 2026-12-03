@@ -1,5 +1,5 @@
 import type { BuildContext } from '../lib/buildWorkspaces'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import { buildApp } from './build_app'
 import { buildLib } from './build_lib'
 import { describe } from 'vitest'
@@ -7,15 +7,8 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-const workspace = (name: string, relativePath: string): Workspace => {
-  return {
-    name,
-    path: `/nowhere/${relativePath}`,
-    relativePath,
-    origin: relativePath.split('/')[0],
-    packageJson: { name, private: true },
-  }
-}
+const workspace = (name: string, path: string) =>
+  new Workspace({ path, root: '/nowhere', packageJson: { name, private: true } })
 // Nothing of it is read before the build of a private workspace is skipped
 const context = { force: true } as BuildContext
 

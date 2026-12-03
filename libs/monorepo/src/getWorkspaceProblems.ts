@@ -1,18 +1,18 @@
 import type { ConfigProblem } from './types/ConfigProblem'
 import { RepoRootFile } from './RepoRootFile'
+import { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaceDirpaths } from './getWorkspaceDirpaths'
 import { globSync } from 'glob'
 import { isRepoRootPath } from './internal/isRepoRootPath'
-import { readWorkspace } from './readWorkspace'
 import upath from 'upath'
 import { workspacePatternsOf } from './internal/workspacePatternsOf'
 
 /**
  * The problems of the workspaces as the root package.json lists them, which the commands leave out and go on: each
  * 'workspaces' pattern that names the repo root, which `getWorkspaceDirpaths` leaves out, and each folder whose
- * package.json has no name, which `getWorkspaces` leaves out (`readWorkspace`). It never throws for what the files
+ * package.json has no name, which `getWorkspaces` leaves out (`Workspace.read`). It never throws for what the files
  * say, and is empty when there are none. `platform-check` names each of them.
  *
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
@@ -30,7 +30,7 @@ export function getWorkspaceProblems(root: string = getRepoRootDirpath()): Confi
       }
     })
   const nameless = (patterns.length ? getWorkspaceDirpaths(root) : [])
-    .filter((dirpath) => !readWorkspace(dirpath, root))
+    .filter((dirpath) => !Workspace.read(dirpath, root))
     .map((dirpath) => {
       const packageJson = `${dirpath}/${file}`
       return {

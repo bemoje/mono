@@ -1,12 +1,10 @@
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { LibIndexFiles } from './types/LibIndexFiles'
 import { NOT_PUBLISHED_PREFIXES } from './internal/NOT_PUBLISHED_PREFIXES'
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { WorkspaceEntryFile } from './WorkspaceEntryFile'
 import { WorkspaceFolder } from './WorkspaceFolder'
 import fs from 'fs-extra'
-import { getWorkspacePackageJsonPath } from './getWorkspacePackageJsonPath'
-import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
 import { readTopLevelExports } from './internal/readTopLevelExports'
 import upath from 'upath'
@@ -54,13 +52,13 @@ const INDEX_TEST_TS = [
  * and is not when it does not, as there is nothing to name. Every file is in the `exports`.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
-  const srcDirpath = getWorkspaceSrcDirpath(workspace)
+  const srcDir = workspace.srcDir
   // Each file by its path from the src folder, without the extension, sorted in each folder
   const files = FOLDERS.flatMap(({ folder, kind }) => {
-    const dirpath = upath.join(srcDirpath, folder)
-    const names = fs.existsSync(dirpath)
+    const dirpath = upath.join(srcDir, folder)
+    const names = fs.existsSync(workspace.absolute(dirpath))
       ? fs
-          .readdirSync(dirpath, { withFileTypes: true })
+          .readdirSync(workspace.absolute(dirpath), { withFileTypes: true })
           .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
           .map((entry) => entry.name)
           .filter((name) => name !== WorkspaceEntryFile.lib && !hasExtnamePrefix(name, NOT_PUBLISHED_PREFIXES))
@@ -73,8 +71,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
         name,
         kind,
         path: `${folder}${name}`,
-        fromRoot: `${getWorkspaceSrcDirpath(workspace, 'root')}/${folder}${basename}`,
-        exported: readTopLevelExports(fs.readFileSync(upath.join(dirpath, basename), 'utf8')),
+        fromRoot: `${srcDir}/${folder}${basename}`,
+        exported: readTopLevelExports(fs.readFileSync(workspace.absolute(upath.join(dirpath, basename)), 'utf8')),
       }
     })
   })
@@ -107,7 +105,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   }
 
   // An entry of the exports is the name of a file without its folder: a name in both folders is one entry
-  const packageJson = getWorkspacePackageJsonPath(workspace, 'root')
+  const packageJson = workspace.packageJsonPath
   for (const [name, same] of Map.groupBy(files, (file) => file.name)) {
     if (same.length > 1) {
       const [value, type] = same.map((file) => file.fromRoot)

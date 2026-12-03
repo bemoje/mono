@@ -1,7 +1,6 @@
 import type { AppBundleExternals } from './types/AppBundleExternals'
 import type { ConfigProblem } from './types/ConfigProblem'
-import type { Workspace } from './types/Workspace'
-import { getWorkspacePackageJsonPath } from './getWorkspacePackageJsonPath'
+import type { Workspace } from './Workspace'
 
 /**
  * What the bundle of an app leaves out and what it takes in. Every workspace of the repo goes in, whatever the
@@ -26,7 +25,7 @@ export function getAppBundleExternals(options: {
   const workspaceNames = workspaces.map((ws) => ws.name)
   const isWorkspace = (name: string) => workspaceNames.includes(name)
 
-  const file = getWorkspacePackageJsonPath(workspace, 'root')
+  const file = workspace.packageJsonPath
   const problems: ConfigProblem[] = []
   const valid = wanted.filter((name) => {
     const why = isWorkspace(name)

@@ -9,7 +9,6 @@ import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import fs from 'node:fs'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
-import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
@@ -290,11 +289,11 @@ function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, name: strin
   if (!workspace) {
     throw new Error(`The plugin ${name} is loaded from its source, and no workspace of the repo has that name.`)
   }
-  const dir = getWorkspaceSrcDirpath(workspace)
+  const dir = workspace.srcDir
   const hash = createHash('sha1')
-  for (const file of fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
+  for (const file of fs.readdirSync(workspace.absolute(dir), { recursive: true, encoding: 'utf8' }).sort()) {
     if (file.endsWith('.ts') && !isTestFile(file)) {
-      hash.update(file).update(fs.readFileSync(`${dir}/${file}`))
+      hash.update(file).update(fs.readFileSync(workspace.absolute(`${dir}/${file}`)))
     }
   }
   return { ...plugin, meta: { ...plugin.meta, version: hash.digest('hex') } }

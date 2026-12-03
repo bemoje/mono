@@ -1,4 +1,4 @@
-import type { Workspace } from '../types/Workspace'
+import type { Workspace } from '../Workspace'
 import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

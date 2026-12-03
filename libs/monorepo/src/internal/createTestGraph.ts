@@ -1,19 +1,13 @@
 import type { DependencyGraph } from '../types/DependencyGraph'
 import type { GraphDependency } from '../types/GraphDependency'
-import type { Workspace } from '../types/Workspace'
+import { Workspace } from '../Workspace'
 import { findWorkspaceContaining } from '../findWorkspaceContaining'
 
 /**
- * Creates a workspace as plain data for tests, without touching the file system.
+ * Creates a workspace in the repo root '/repo' for tests, without touching the file system.
  */
-export function createTestWorkspace(name: string, relativePath: string, packageJson: object = {}): Workspace {
-  return {
-    name,
-    path: `/repo/${relativePath}`,
-    relativePath,
-    origin: relativePath.split('/')[0],
-    packageJson: { name, ...packageJson },
-  }
+export function createTestWorkspace(name: string, path: string, packageJson: object = {}): Workspace {
+  return new Workspace({ path, root: '/repo', packageJson: { name, ...packageJson } })
 }
 
 /**

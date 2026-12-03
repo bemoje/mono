@@ -1,12 +1,10 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getAppBundleImportProblems } from '../getAppBundleImportProblems'
 import { it } from 'vitest'
 
-const workspaces: Workspace[] = [
-  { name: '@fix/a', path: '/repo/libs/a', relativePath: 'libs/a', origin: 'libs', packageJson: {} },
-]
+const workspaces = [createTestWorkspace('@fix/a', 'libs/a')]
 
 describe(getAppBundleImportProblems.name, () => {
   it('should name a workspace the bundle imports, and a package the published package.json does not list', () => {

@@ -1,5 +1,5 @@
 import type { BuildRecord } from '@bemoje/monorepo/BuildRecord'
-import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from './workspaceLog'
 import { afterEach } from 'vitest'
 import colors from 'ansi-colors'
@@ -15,13 +15,11 @@ vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
 })
 
 describe(skipUnneededBuild.name, () => {
-  const workspace = {
-    name: '@x/a',
-    path: 'C:/repo/libs/a',
-    relativePath: 'libs/a',
-    origin: 'libs',
+  const workspace = new Workspace({
+    path: 'libs/a',
+    root: 'C:/repo',
     packageJson: { name: '@x/a', version: '1.0.0' },
-  } as Workspace
+  })
   const notCurrent = { isCurrent: () => false } as unknown as BuildRecord
   afterEach(() => {
     vi.unstubAllEnvs()
@@ -33,13 +31,7 @@ describe(skipUnneededBuild.name, () => {
       vi.stubEnv('CI', 'true')
       vi.mocked(getPublishedVersion).mockResolvedValue('1.0.0')
       const log = { log: vi.fn() } as unknown as WorkspaceLog
-      const outcome = await skipUnneededBuild(
-        kind,
-        workspace,
-        { rootDirpath: 'C:/repo', force: false },
-        notCurrent,
-        log
-      )
+      const outcome = await skipUnneededBuild(kind, workspace, { force: false }, notCurrent, log)
       expect(outcome).toEqual({ status: 'skipped', reason: 'version already on npm' })
       expect(log.log).toHaveBeenCalledWith(
         colors.green('Package @x/a@1.0.0 is already published. Skipping build.')

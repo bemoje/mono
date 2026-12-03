@@ -10,7 +10,8 @@
 - Before doing what is asked, ask yourself whether it is a good idea. If it is not, say so and give your recommendation first.
 - State a critique directly: the problem, why it is one, a concrete better option, and what you recommend.
 - Zoom out to the whole repository before planning or building: an existing tool, library or pattern that fits, or a different approach that beats the local change. Flag a rabbit hole or tech debt and propose the better path.
-- All actual work goes in the background or to a subagent, so that the owner can keep talking with you while it runs: a command that takes more than a few seconds (tests, typecheck, lint, a gate, a build, a script over many files) is started in the background, and a job of several steps goes to a subagent. Never block the conversation on a command in the foreground. Answer the owner's messages while the work runs, and report when it is done.
+- Run anything slower than a few seconds in the background or in a subagent, and keep answering the owner meanwhile.
+- Write a quarter of what you first would, everywhere: replies, comments, TSDoc, changesets, docs. Add no file, section or comment that was not asked for, and cut before you add.
 - Never the em dash character (U+2014) in any text; use a hyphen.
 - Commit as you go. When you finish a task, run slash-command: `.claude/commands/commit.md`
 

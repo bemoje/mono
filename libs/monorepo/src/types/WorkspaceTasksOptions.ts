@@ -1,4 +1,4 @@
-import type { Workspace } from './Workspace'
+import type { Workspace } from '../Workspace'
 
 /** The options of `runWorkspaceTasks`. */
 export interface WorkspaceTasksOptions<R> {

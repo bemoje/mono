@@ -1,18 +1,12 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getPublishedDependencyRange } from '../getPublishedDependencyRange'
 import { it } from 'vitest'
 
-const workspaces: Workspace[] = [
-  {
-    name: '@fix/b',
-    path: '/repo/libs/b',
-    relativePath: 'libs/b',
-    origin: 'libs',
-    packageJson: { version: '2.3.4' },
-  },
-  { name: 'app', path: '/repo/apps/app', relativePath: 'apps/app', origin: 'apps', packageJson: {} },
+const workspaces = [
+  createTestWorkspace('@fix/b', 'libs/b', { version: '2.3.4' }),
+  createTestWorkspace('app', 'apps/app'),
 ]
 
 describe(getPublishedDependencyRange.name, () => {

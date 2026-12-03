@@ -13,9 +13,6 @@ import fs from 'fs-extra'
 import { getLibWorkspaces } from '../getLibWorkspaces'
 import { getRepoRootDirpath } from '../getRepoRootDirpath'
 import { getRepoTags } from '../getRepoTags'
-import { getWorkspaceExamplesDirpath } from '../getWorkspaceExamplesDirpath'
-import { getWorkspaceFiles } from '../getWorkspaceFiles'
-import { getWorkspaceKind } from '../getWorkspaceKind'
 import { getWorkspaces } from '../getWorkspaces'
 import { hasExtnamePrefix } from '../hasExtnamePrefix'
 import { indexTags } from '@bemoje/tags/indexTags'
@@ -160,8 +157,8 @@ describe(getRepoTags.name, () => {
 /**
  * The lib decides some things by a name part or a folder, in code that has no config at hand: what a build publishes
  * and the changeset status (`NOT_PUBLISHED_PREFIXES`), what a test is (`isTestFile`), a source file (`isSourceFile`),
- * the index of a lib (`createLibIndexFiles`), the files of a workspace (`getWorkspaceFiles`), an example
- * (`getWorkspaceExamplesDirpath`), the kind of a workspace (`getWorkspaceKind`). Each has to agree with the tags of
+ * the index of a lib (`createLibIndexFiles`), the files of a workspace (`Workspace.files`), an example
+ * (`Workspace.examplesDir`), the kind of a workspace (`Workspace.kind`). Each has to agree with the tags of
  * repo.config.ts, for every file of this repo.
  */
 describe('the tags of this repo and the lib that decides by name', { timeout: 60_000 }, async () => {
@@ -191,7 +188,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   })
 
   it('should make an example what the name part and the examples folder of a workspace make one', () => {
-    const folders = getWorkspaces(root).map((ws) => `${getWorkspaceExamplesDirpath(ws, 'root')}/`)
+    const folders = getWorkspaces(root).map((ws) => `${ws.examplesDir}/`)
     const isExample = (file: string) =>
       hasExtnamePrefix(file, SemanticExtnamePrefix.example) || folders.some((folder) => file.startsWith(folder))
     expect(disagreeing(isExample, (file) => has(file, 'example'))).toEqual([])
@@ -213,41 +210,41 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
     for (const ws of getLibWorkspaces(root)) {
       const { exports } = createLibIndexFiles(ws)
       // The index itself, of src/ and of src/types/, is no export
-      const indexes = ['', 'types/'].map((folder) => `${ws.relativePath}/src/${folder}${WorkspaceEntryFile.lib}`)
+      const indexes = ['', 'types/'].map((folder) => `${ws.path}/src/${folder}${WorkspaceEntryFile.lib}`)
       const byTags = filesTagged(index, 'libSourceTs').filter(
-        (file) => file.startsWith(`${ws.relativePath}/`) && !has(file, ...leftOut) && !indexes.includes(file)
+        (file) => file.startsWith(`${ws.path}/`) && !has(file, ...leftOut) && !indexes.includes(file)
       )
       // By the name of each export: a file of src/ and one of src/types/ with one name are one entry of the exports
       const namesByTags = [...new Set(byTags.map((file) => upath.basename(file).replace(/\.ts$/, '')))]
       const exportedNames = Object.keys(exports)
         .filter((entry) => entry !== '.')
         .map((entry) => entry.slice(2))
-      expect(exportedNames.sort(), ws.relativePath).toEqual(namesByTags.sort())
+      expect(exportedNames.sort(), ws.path).toEqual(namesByTags.sort())
     }
   })
 
-  it('should give a workspace the files of sourceTs that getWorkspaceFiles finds in its src folder', () => {
+  it('should give a workspace the files of sourceTs that Workspace.files finds in its src folder', () => {
     for (const ws of getWorkspaces(root)) {
-      const found = getWorkspaceFiles(ws).map((file) => upath.relative(root, file))
-      const byTags = filesTagged(index, 'sourceTs').filter((file) => file.startsWith(`${ws.relativePath}/`))
+      const found = ws.files()
+      const byTags = filesTagged(index, 'sourceTs').filter((file) => file.startsWith(`${ws.path}/`))
       expect(
         found.filter((file) => index.paths.includes(file)),
-        ws.relativePath
+        ws.path
       ).toEqual(byTags)
     }
   })
 
-  it('should make lib and app what getWorkspaceKind makes the workspace of a file', () => {
+  it('should make lib and app what Workspace.kind makes the workspace of a file', () => {
     for (const ws of getWorkspaces(root)) {
-      const ofWorkspace = files.filter((file) => file.startsWith(`${ws.relativePath}/`))
-      const kind = getWorkspaceKind(ws)
+      const ofWorkspace = files.filter((file) => file.startsWith(`${ws.path}/`))
+      const kind = ws.kind
       expect(
         disagreeing(
           () => kind === 'lib',
           (file) => has(file, 'lib'),
           ofWorkspace
         ),
-        ws.relativePath
+        ws.path
       ).toEqual([])
       expect(
         disagreeing(
@@ -255,7 +252,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
           (file) => has(file, 'app'),
           ofWorkspace
         ),
-        ws.relativePath
+        ws.path
       ).toEqual([])
     }
   })

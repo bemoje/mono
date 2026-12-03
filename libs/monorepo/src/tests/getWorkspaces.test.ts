@@ -1,5 +1,6 @@
 // @reads **/package.json
 
+import { Workspace } from '../Workspace'
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createFixtureRepo } from '../internal/createFixtureRepo'
@@ -20,32 +21,27 @@ describe(getWorkspaces.name, () => {
 
   it('should read every workspace matched by the workspaces patterns, sorted by path', () => {
     const workspaces = getWorkspaces(fixture.root)
-    expect(workspaces.map((ws) => ws.relativePath)).toEqual(['apps/app', 'libs/a', 'libs/b'])
+    expect(workspaces.map((ws) => ws.path)).toEqual(['apps/app', 'libs/a', 'libs/b'])
     expect(workspaces.map((ws) => ws.name)).toEqual(['app', '@fix/a', '@fix/b'])
   })
 
   it('should leave out a folder whose package.json has no name, and not throw', () => {
     fs.outputJsonSync(upath.join(fixture.root, 'libs/nameless/package.json'), {})
     try {
-      expect(getWorkspaces(fixture.root).map((ws) => ws.relativePath)).toEqual(['apps/app', 'libs/a', 'libs/b'])
+      expect(getWorkspaces(fixture.root).map((ws) => ws.path)).toEqual(['apps/app', 'libs/a', 'libs/b'])
     } finally {
       fs.removeSync(upath.join(fixture.root, 'libs/nameless'))
     }
   })
 
-  it('should describe a workspace as plain data', () => {
+  it('should read each as Workspace.read does', () => {
     const a = getWorkspaces(fixture.root).find((ws) => ws.name === '@fix/a')
-    expect(a).toEqual({
-      name: '@fix/a',
-      path: upath.join(fixture.root, 'libs/a'),
-      relativePath: 'libs/a',
-      origin: 'libs',
-      packageJson: fs.readJsonSync(upath.join(fixture.root, 'libs/a/package.json')),
-    })
+    expect(a).toBeInstanceOf(Workspace)
+    expect(a).toEqual(Workspace.read('libs/a', fixture.root))
   })
 
   it('should leave out the repo root and directories without a package.json', () => {
-    const paths = getWorkspaces(fixture.root).map((ws) => ws.relativePath)
+    const paths = getWorkspaces(fixture.root).map((ws) => ws.path)
     expect(paths).not.toContain('')
     expect(paths).not.toContain('libs/not-a-workspace')
   })
@@ -62,7 +58,7 @@ describe(getWorkspaces.name, () => {
         ...fs.readJsonSync(packageJsonPath),
         workspaces: { packages: ['libs/*'] },
       })
-      expect(getWorkspaces(other.root).map((ws) => ws.relativePath)).toEqual(['libs/a', 'libs/b'])
+      expect(getWorkspaces(other.root).map((ws) => ws.path)).toEqual(['libs/a', 'libs/b'])
     } finally {
       other.cleanup()
     }

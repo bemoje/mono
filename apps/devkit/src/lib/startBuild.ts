@@ -7,8 +7,6 @@ import type { WorkspaceLog } from './workspaceLog'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
-import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
-import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import upath from 'upath'
 
@@ -20,7 +18,7 @@ import upath from 'upath'
  * @returns The outcome when the build is skipped, or undefined when it goes on.
  */
 export function skipPrivateBuild(workspace: Workspace, log: WorkspaceLog): BuildOutcome | undefined {
-  if (!workspace.packageJson.private) {
+  if (!workspace.isPrivate) {
     return undefined
   }
   log.log(
@@ -39,14 +37,14 @@ export function skipPrivateBuild(workspace: Workspace, log: WorkspaceLog): Build
 export async function skipUnneededBuild(
   kind: WorkspaceKind,
   workspace: Workspace,
-  { rootDirpath, force }: Pick<BuildContext, 'rootDirpath' | 'force'>,
+  { force }: Pick<BuildContext, 'force'>,
   buildRecord: BuildRecord,
   log: WorkspaceLog
 ): Promise<BuildOutcome | undefined> {
   const { name, packageJson: pkg } = workspace
   if (!force && buildRecord.isCurrent()) {
     log.log(
-      `${upath.relative(rootDirpath, getWorkspaceDistDirpath(rootDirpath, workspace))} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-${kind} ${upath.basename(workspace.path)} --force`
+      `${workspace.distDir} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-${kind} ${upath.basename(workspace.path)} --force`
     )
     return { status: 'skipped', reason: 'dist is current' }
   }
@@ -60,7 +58,7 @@ export async function skipUnneededBuild(
 /**
  * Clears the way for a build, before it writes anything: the build of the version before goes from .dist now, not when
  * this one has passed, since a build that fails must not leave it there, where publish would take it for this version
- * and find it on npm already. Then the workspace's own dist folder (`getWorkspaceBuildDirpath`) is emptied.
+ * and find it on npm already. Then the workspace's own dist folder (`Workspace.buildDir`) is emptied.
  *
  * @returns What `buildRecord.commitOfInputs()` gave before the build wrote anything, for `finishBuild`; or the outcome
  * of a build that failed, when the build in .dist cannot be removed.
@@ -78,6 +76,6 @@ export async function clearForBuild(
     log.error(colors.red((error as Error).message))
     return { status: 'failed' }
   }
-  await fs.emptyDir(getWorkspaceBuildDirpath(workspace))
+  await fs.emptyDir(workspace.absolute(workspace.buildDir))
   return { commitBeforeBuild }
 }

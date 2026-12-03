@@ -1,19 +1,12 @@
-import type { Workspace } from '../types/Workspace'
+import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getPrivateWorkspaceDependencies } from '../getPrivateWorkspaceDependencies'
 import { it } from 'vitest'
 
 describe(getPrivateWorkspaceDependencies.name, () => {
-  const workspace = (name: string, isPrivate?: boolean): Workspace => {
-    return {
-      name,
-      path: `/repo/libs/${name}`,
-      relativePath: `libs/${name}`,
-      origin: 'libs',
-      packageJson: { name, ...(isPrivate !== undefined && { private: isPrivate }) },
-    }
-  }
+  const workspace = (name: string, isPrivate?: boolean) =>
+    createTestWorkspace(name, `libs/${name}`, isPrivate === undefined ? {} : { private: isPrivate })
   const workspaces = [
     workspace('held', true),
     workspace('open'),

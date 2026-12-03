@@ -9,9 +9,6 @@ import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
-import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
-import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
-import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
 import { isTagged } from '@bemoje/tags/isTagged'
 import { runProgram } from '@bemoje/node/runProgram'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
@@ -50,14 +47,14 @@ export async function fixMissingDependencies(
   const isPlayground = await playgroundOf(graph.root)
 
   for (const ws of graph.workspaces) {
-    if (!getWorkspaceKind(ws) || isPlayground(ws)) {
+    if (!ws.kind || isPlayground(ws)) {
       continue
     }
-    if (asked.size && !asked.has(ws.relativePath)) {
+    if (asked.size && !asked.has(ws.path)) {
       continue
     }
 
-    const entryPoint = getWorkspaceEntryPoint(ws)
+    const entryPoint = ws.entryPoint
     if (!fs.existsSync(entryPoint)) {
       continue
     }
@@ -68,7 +65,7 @@ export async function fixMissingDependencies(
 
     // The package.json that those commands change is staged after them
     if (opts.addToStaged && addCommands.length) {
-      const packageJson = getWorkspacePackageJsonPath(ws, 'root')
+      const packageJson = ws.packageJsonPath
       commands.push({ program: 'git', args: ['add', packageJson], typed: `git add ${packageJson}` })
     }
   }
@@ -112,11 +109,11 @@ export async function fixMissingDependencies(
  * Whether a workspace is the playground, tried out by hand: its package.json has the tag `playground` of the repo's
  * repo.config.ts. None is, in a repo without one.
  */
-async function playgroundOf(root: string): Promise<(ws: { relativePath: string }) => boolean> {
+async function playgroundOf(root: string): Promise<(ws: { path: string }) => boolean> {
   const found = await findRepoConfig(root)
   if (!found) {
     return () => false
   }
   const { tags } = getRepoTags(root, found.config)
-  return (ws) => isTagged(tags, `${ws.relativePath}/${BuiltPackageFile.packageJson}`, 'playground')
+  return (ws) => isTagged(tags, `${ws.path}/${BuiltPackageFile.packageJson}`, 'playground')
 }

@@ -1,4 +1,4 @@
-import type { Workspace } from './types/Workspace'
+import type { Workspace } from './Workspace'
 import { normalizeWorkspacePath } from './internal/normalizeWorkspacePath'
 import path from 'node:path'
 import upath from 'upath'
@@ -24,7 +24,7 @@ export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): 
     // 'libs/string/', './libs/string' and 'libs\string' are paths like any other
     const pattern = normalizeWorkspacePath(selector)
     const matches = workspaces.filter((ws) =>
-      [ws.name, ws.relativePath, upath.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
+      [ws.name, ws.path, upath.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
     )
     if (!matches.length) {
       throw new Error(`No workspace matches "${selector}".`)
