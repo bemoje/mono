@@ -28,7 +28,9 @@ export interface RepoGlobs {
   config: RepoConfig
   /** Every config file of the repo by what it configures, as paths from the root (`getRepoConfigFiles`). */
   configFiles: Record<string, string[]>
-  /** What git ignores, as globs that exclude (the patterns of its ignore file, `readIgnoreFileGlobs`). */
+  /** What each ignore file of repo.config.ts leaves out, as globs (its patterns, `readIgnoreFileGlobs`). */
+  ignored: Record<IgnoreFileKey, string[]>
+  /** What git ignores, as globs that exclude (`ignored.git`). */
   gitIgnored: string[]
   eslint: ToolGlobs
   prettier: ToolGlobs
@@ -78,8 +80,10 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   const config = await loadRepoConfig(root)
   const { tools, ignoreFiles } = config
   const configFiles = getRepoConfigFiles(root, config)
-  const ignoredBy = (keys: readonly IgnoreFileKey[]) =>
-    not([...new Set(keys.flatMap((key) => readIgnoreFileGlobs(upath.join(root, ignoreFiles[key]))))])
+  const ignored = Object.fromEntries(
+    Object.entries(ignoreFiles).map(([key, file]) => [key, readIgnoreFileGlobs(upath.join(root, file))])
+  ) as Record<IgnoreFileKey, string[]>
+  const ignoredBy = (keys: readonly IgnoreFileKey[]) => not([...new Set(keys.flatMap((key) => ignored[key]))])
   // The config files of some keys, and what every tool depends on: the config of the repo and the versions installed
   const decidedBy = (keys: readonly string[], more: readonly string[] = []) => [
     ...new Set([
@@ -113,6 +117,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   const globs: RepoGlobs = {
     config,
     configFiles,
+    ignored,
     gitIgnored,
     eslint: toolGlobs(tools.eslint),
     prettier: toolGlobs(tools.prettier),

@@ -11,8 +11,10 @@ import { findWorkspaceContaining } from '../workspace/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getDependencyName } from './getDependencyName'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getWorkspaceSrcDirpaths } from '../workspace/getWorkspaceSrcDirpaths'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
+import { splitNodeModulesPath } from '../internal/splitNodeModulesPath'
 import upath from 'upath'
 
 /**
@@ -24,7 +26,7 @@ export interface CreateDependencyGraphOptions {
   /**
    * The files and directories to start from. Relative paths are resolved against the repo root.
    * Everything they import is followed, also into other workspaces. Defaults to the 'src' directory of every
-   * workspace.
+   * workspace (`getWorkspaceSrcDirpaths`).
    */
   entries?: string[]
   /** Whether to include test files (*.test.* and *.spec.*, `TestExtnamePrefixes`). Defaults to false. */
@@ -60,9 +62,9 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   const workspaces = options.workspaces ?? getWorkspaces(root)
   const graph: DependencyGraph = { root, workspaces, modules: new Map() }
 
-  const entries = (
-    options.entries ?? workspaces.map((ws) => upath.join(ws.path, 'src')).filter((dir) => fs.existsSync(dir))
-  ).map((entry) => upath.relative(root, upath.resolve(root, entry)))
+  const entries = (options.entries ?? getWorkspaceSrcDirpaths(workspaces)).map((entry) =>
+    upath.relative(root, upath.resolve(root, entry))
+  )
   if (!entries.length) {
     return graph
   }
@@ -81,7 +83,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     {
       baseDir: root,
       tsPreCompilationDeps: true,
-      ...(!options.followPackages && { doNotFollow: { path: ['node_modules'] } }),
+      ...(!options.followPackages && { doNotFollow: { path: [NODE_MODULES] } }),
       // Only the repo's own files are excluded: packages often resolve to a file in 'dist' or to a '.d.ts' file.
       exclude: {
         path: [
@@ -134,10 +136,10 @@ function toGraphDependency(
   if (dependency.couldNotResolve) {
     return { ...base, kind: 'unresolved' }
   }
-  if (resolved.includes(NODE_MODULES)) {
+  const installed = splitNodeModulesPath(resolved)
+  if (installed) {
     // Named after its directory in node_modules, which is what has to be listed in a package.json.
-    const pathInNodeModules = resolved.slice(resolved.lastIndexOf(NODE_MODULES) + NODE_MODULES.length)
-    return { ...base, kind: 'external', name: getDependencyName(pathInNodeModules) }
+    return { ...base, kind: 'external', name: getDependencyName(installed[1]) }
   }
   const workspace = findWorkspace(resolved)
   return workspace && workspace.name !== from?.name

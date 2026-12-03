@@ -1,4 +1,4 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
+import type { WorkspacePackageJson } from './WorkspacePackageJson'
 
 /**
  * A workspace of the monorepo: a directory with a package.json that is matched by the root package.json's
@@ -16,6 +16,6 @@ export interface Workspace {
    * (`scripts`), the name of the root's own folder. Whether it is a lib or an app, `getWorkspaceKind` tells.
    */
   origin: string
-  /** The parsed package.json of the workspace. */
-  packageJson: PackageJson
+  /** The parsed package.json of the workspace, with the settings of devkit (`WorkspacePackageJson`). */
+  packageJson: WorkspacePackageJson
 }

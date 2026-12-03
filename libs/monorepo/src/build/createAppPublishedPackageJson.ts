@@ -1,3 +1,4 @@
+import { AppBuiltFile } from './AppBuiltFile'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '../workspace/Workspace'
 import { WorkspaceKind } from '../workspace/WorkspaceKind'
@@ -8,7 +9,7 @@ import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
  * The package.json that an app is published with: the app's own package.json, without what only the repo needs
  * (scripts, the settings of devkit, devDependencies, packageManager and publishConfig), with the author, license and
  * repository of the root, a bin named after the app's directory that points to `<dirname>.mjs`, and as files the
- * bundle, its source map, that bin file and the copied files.
+ * bundle, its source map, that bin file (`AppBuiltFile`) and the copied files.
  *
  * Its dependencies are the external ones alone, with the ranges the app lists. A workspace of the repo is left out of
  * the peer dependencies, peerDependenciesMeta and optionalDependencies: it is in the bundle.
@@ -33,10 +34,10 @@ export function createAppPublishedPackageJson(options: {
   }
   return {
     ...getPackageJsonPublishedFields(pkg, WorkspaceKind.app),
-    bin: { [dirname]: `./${dirname}.mjs` },
-    main: `./${dirname}.cjs`,
-    module: `./${dirname}.mjs`,
-    files: [`${dirname}.mjs`, `${dirname}.cjs`, `${dirname}.cjs.map`, ...copy],
+    bin: { [dirname]: `./${AppBuiltFile.bin(dirname)}` },
+    main: `./${AppBuiltFile.bundle(dirname)}`,
+    module: `./${AppBuiltFile.bin(dirname)}`,
+    files: [AppBuiltFile.bin(dirname), AppBuiltFile.bundle(dirname), AppBuiltFile.sourceMap(dirname), ...copy],
     license: root.license,
     author: root.author,
     repository: { ...(root.repository as object), directory: workspace.relativePath },

@@ -13,7 +13,7 @@ import upath from 'upath'
 const FILES: Record<string, string | object> = {
   'package.json': {
     name: 'fixture',
-    workspaces: ['libs/*', 'apps/*', '.'],
+    workspaces: ['libs/*', 'apps/*'],
     dependencies: { 'root-dep': '^1.0.0' },
   },
   'tsconfig.json': {

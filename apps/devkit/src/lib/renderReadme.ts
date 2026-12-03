@@ -1,16 +1,23 @@
+import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import type { ReportedWorkspace } from './repoReport'
+import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
+import { getConfigFileNamesByKey } from '@bemoje/monorepo/getConfigFileNamesByKey'
 import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
 import { getInstalledPackageDescription } from './getInstalledPackageDescription'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
+import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { outputFileIfChanged } from './outputFileIfChanged'
 import { renderLibExportLines } from './renderLibExportLines'
 import { spliceReadmeExports } from './spliceReadmeExports'
 import upath from 'upath'
+import { workspacesOf } from './repoReport'
 
 const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
 
@@ -30,7 +37,11 @@ export async function renderReadme(): Promise<string> {
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
   md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
-  md = md.replace('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->', await renderSemanticExtnamePrefixes())
+  const config = await loadRepoConfig(getRepoRootDirpath())
+  md = md.replace('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->', renderSemanticExtnamePrefixes(config))
+  md = md.replace('<!-- CONFIG_FILES_TABLE -->', renderConfigFiles(config))
+  md = md.replace('<!-- WORKSPACES_TABLE -->', renderWorkspaces(workspacesOf(getRepoRootDirpath())))
+  md = md.replace('<!-- APPS_LIST -->', renderApps())
 
   const toc = await renderTOC(md)
   md = md.replace('<!-- TOC_TABLE -->', toc)
@@ -114,10 +125,45 @@ async function renderCoverageSummary(): Promise<string> {
 }
 
 /** The table of the semantic extname prefixes, with what each means as repo.config.ts says it. */
-async function renderSemanticExtnamePrefixes(): Promise<string> {
-  const { semanticExtnamePrefixes } = await loadRepoConfig(getRepoRootDirpath())
+function renderSemanticExtnamePrefixes({ semanticExtnamePrefixes }: RepoConfig): string {
   return arrTableToMarkdown([
     ['Prefix', 'Description'],
     ...Object.entries(semanticExtnamePrefixes).map(([prefix, description]) => [`\`.${prefix}.\``, description]),
   ])
+}
+
+/** The table of the config files by what they configure, of the root and of a workspace, as repo.config.ts says. */
+function renderConfigFiles(config: RepoConfig): string {
+  const names = (list: string[]) => list.map((name) => `\`${name}\``).join(', ')
+  return arrTableToMarkdown([
+    ['Configures', 'In the root', 'In each workspace'],
+    ...Object.entries(getConfigFileNamesByKey(config)).map(([key, { root, workspace }]) => [
+      key,
+      names(root),
+      names(workspace),
+    ]),
+  ])
+}
+
+/** The table of the workspaces by their kind, with the folder of each kind, and those of no kind last. */
+function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
+  const kinds = [...(Object.keys(WorkspaceKind) as WorkspaceKind[]), null]
+  return arrTableToMarkdown([
+    ['Kind', 'Workspaces'],
+    ...kinds
+      .map((kind) => [kind ?? 'no kind', workspaces.filter((workspace) => workspace.kind === kind)] as const)
+      .filter(([, ofKind]) => ofKind.length > 0)
+      .map(([kind, ofKind]) => [kind, ofKind.map(({ path }) => `\`${path}\``).join(', ')]),
+  ])
+}
+
+/** The list of the apps, each with the description of its package.json. */
+function renderApps(): string {
+  return getWorkspaces()
+    .filter((workspace) => getWorkspaceKind(workspace) === 'app')
+    .map(
+      ({ relativePath, packageJson }) =>
+        `- [${upath.basename(relativePath)}](/${relativePath}/README.md) - ${packageJson.description}`
+    )
+    .join('\n')
 }

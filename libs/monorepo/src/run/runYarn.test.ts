@@ -28,13 +28,13 @@ describe(runYarn.name, () => {
 
   describe('started by corepack', () => {
     beforeEach(() => {
-      vi.spyOn(cp, 'spawnSync').mockReturnValue({ status: 3 } as never)
+      vi.spyOn(crossSpawn, 'sync').mockReturnValue({ status: 3 } as never)
       process.env.COREPACK_ROOT = '/corepack'
     })
 
     it("should run the JavaScript file of corepack's yarn with this node, and return its exit code", () => {
       expect(runYarn(['workspace', 'a b', 'run', 'build'], { cwd: '/repo' })).toBe(3)
-      expect(cp.spawnSync).toHaveBeenCalledWith(
+      expect(crossSpawn.sync).toHaveBeenCalledWith(
         process.execPath,
         [upath.join('/corepack', 'dist', 'yarn.js'), 'workspace', 'a b', 'run', 'build'],
         { cwd: '/repo', stdio: 'inherit' }
@@ -42,10 +42,20 @@ describe(runYarn.name, () => {
     })
 
     it('should give 1 for a yarn that was ended by a signal, and throw if yarn cannot be started', () => {
-      vi.mocked(cp.spawnSync).mockReturnValueOnce({ status: null } as never)
+      vi.mocked(crossSpawn.sync).mockReturnValueOnce({ status: null } as never)
       expect(runYarn(['install'])).toBe(1)
-      vi.mocked(cp.spawnSync).mockReturnValueOnce({ error: new Error('ENOENT') } as never)
+      vi.mocked(crossSpawn.sync).mockReturnValueOnce({ error: new Error('ENOENT') } as never)
       expect(() => runYarn(['install'])).toThrow('ENOENT')
+    })
+
+    it('should start node itself, with no shell between: each argument reaches yarn as it is', () => {
+      vi.mocked(crossSpawn.sync).mockRestore()
+      const spawnSync = vi.spyOn(cp, 'spawnSync').mockReturnValue({ status: 0 } as never)
+      expect(runYarn(['run', 'a&b', '50%'])).toBe(0)
+      expect(spawnSync.mock.calls[0].slice(0, 2)).toEqual([
+        process.execPath,
+        [upath.join('/corepack', 'dist', 'yarn.js'), 'run', 'a&b', '50%'],
+      ])
     })
   })
 

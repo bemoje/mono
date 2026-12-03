@@ -1,5 +1,5 @@
-import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from './Workspace'
+import type { WorkspacePackageJson } from './WorkspacePackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import upath from 'upath'
@@ -13,7 +13,8 @@ import upath from 'upath'
 export function readWorkspace(dirpath: string, root: string = getRepoRootDirpath()): Workspace {
   const path = upath.resolve(root, dirpath)
   const packageJsonPath = upath.join(path, 'package.json')
-  const packageJson = fs.readJsonSync(packageJsonPath) as PackageJson
+  // Its devkit settings are checked where they are read (`DevkitSettings`)
+  const packageJson = fs.readJsonSync(packageJsonPath) as WorkspacePackageJson
   if (!packageJson.name) {
     throw new Error(`Workspace package.json missing 'name' field: ${packageJsonPath}`)
   }

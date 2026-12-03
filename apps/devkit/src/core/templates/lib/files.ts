@@ -1,3 +1,4 @@
+import type { DevkitFileTemplates } from '@bemoje/monorepo/defineRepoConfig'
 import { JsonFileTemplateStrategy } from '@bemoje/template/JsonFileTemplateStrategy'
 import { Template } from '@bemoje/template/Template'
 import { TextFileTemplateStrategy } from '@bemoje/template/TextFileTemplateStrategy'
@@ -20,19 +21,11 @@ function getRepoRootPkg() {
   return _repoRootPkg
 }
 
-/** The content of each file template: what a new lib's file holds, with `{{variables}}` for what differs per lib. */
-export type FileTemplateContents = {
-  packageJson: Record<string, unknown>
-  tsup: string[]
-  readmeMd: string[]
-  tsconfigJson: Record<string, unknown>
-  indexTs: string[]
-}
-
-// What devkit.config.json starts out with. A new lib is private: nothing builds or publishes it until "private" is
-// taken out of its package.json, and then it is published under the name it has. It has no scripts: devkit builds and
-// publishes it from the repo root (yarn dk build-lib <dirname>, yarn dk publish <dirname>).
-const BUILT_IN: FileTemplateContents = {
+// What a repo gets that sets none of them in the devkit part of its repo.config.ts. A new lib is private: nothing
+// builds or publishes it until "private" is taken out of its package.json, and then it is published under the name it
+// has. It has no scripts: devkit builds and publishes it from the repo root (yarn dk build-lib <dirname>, yarn dk
+// publish <dirname>).
+const BUILT_IN: DevkitFileTemplates = {
   packageJson: {
     name: '{{libraryName}}',
     version: '0.0.1',
@@ -77,12 +70,12 @@ const BUILT_IN: FileTemplateContents = {
 }
 
 /**
- * The templates of the files of a new lib. With no content they are the built-in ones, which is what the config file
- * (devkit.config.json) starts out with. Given the content of the config file, they are what was changed there.
+ * The templates of the files of a new lib: the built-in ones, with those the repo sets in the devkit part of its
+ * repo.config.ts (`templates.files`) in their place.
  *
  * @throws {Error} If a content leaves out a variable of its template.
  */
-export function createFileTemplates(contents: Partial<FileTemplateContents> = {}) {
+export function createFileTemplates(contents: Partial<DevkitFileTemplates> = {}) {
   const { packageJson, tsup, readmeMd, tsconfigJson, indexTs } = { ...BUILT_IN, ...contents }
   return {
     packageJson: new Template({
@@ -104,5 +97,3 @@ export function createFileTemplates(contents: Partial<FileTemplateContents> = {}
     indexTs: new Template({ strategy: new TextFileTemplateStrategy(), template: indexTs }),
   }
 }
-
-export const files = createFileTemplates()

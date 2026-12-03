@@ -32,6 +32,39 @@ describe(defineRepoConfig.name, () => {
     expect(defineRepoConfig(config)).toBe(config)
   })
 
+  it("should take devkit's settings: the templates it changes, and no other", () => {
+    const tools = {
+      eslint: { files: [], ignoredBy: [], configuredBy: [] },
+      prettier: { files: [], ignoredBy: [], configuredBy: [] },
+      knip: { files: [], ignoredBy: [], configuredBy: [] },
+      typescript: { projects: [], configuredBy: [] },
+      vitest: { configuredBy: [], ...vitest },
+    }
+    const configFiles = { root: {}, workspace: {} }
+    const devkit = {
+      templates: { files: { tsup: ['export default {}', ''] }, commands: { openFileInIDE: 'idea {{filepath}}' } },
+    }
+    expect(defineRepoConfig({ configFiles, ignoreFiles, semanticExtnamePrefixes, tools, devkit }).devkit).toBe(
+      devkit
+    )
+    defineRepoConfig({
+      configFiles,
+      ignoreFiles,
+      semanticExtnamePrefixes,
+      tools,
+      // @ts-expect-error: devkit has no template of that name
+      devkit: { templates: { files: { eslintConfig: [] } } },
+    })
+    defineRepoConfig({
+      configFiles,
+      ignoreFiles,
+      semanticExtnamePrefixes,
+      tools,
+      // @ts-expect-error: a text file is an array of lines
+      devkit: { templates: { files: { readmeMd: '# {{libraryName}}' } } },
+    })
+  })
+
   it('should take only a key of configFiles where a tool names the files that configure it', () => {
     defineRepoConfig({
       configFiles: { root: { eslint: ['eslint.config.ts'] }, workspace: {} },

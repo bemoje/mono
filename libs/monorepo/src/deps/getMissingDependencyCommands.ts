@@ -1,4 +1,5 @@
 import type { Workspace } from '../workspace/Workspace'
+import { getDependencyName } from './getDependencyName'
 import { getWorkspaceKind } from '../workspace/getWorkspaceKind'
 
 /**
@@ -16,7 +17,7 @@ export function getMissingDependencyCommands(
 ): string[] {
   const { name, packageJson } = workspace
   const isListed = (dep: string) => !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
-  const libs = [...new Set(internal.map((dep) => dep.split('/').slice(0, 2).join('/')))]
+  const libs = [...new Set(internal.map((dep) => getDependencyName(dep)))]
   const libCommands =
     getWorkspaceKind(workspace) === 'lib'
       ? libs.flatMap((dep) =>

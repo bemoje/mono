@@ -1,5 +1,6 @@
 {
   "name": "playground",
+  "description": "Scratch/dev workspace for experimentation.",
   "version": "2.0.1",
   "packageManager": "yarn@4.19.0",
   "private": true,

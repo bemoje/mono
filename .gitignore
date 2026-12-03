@@ -14,6 +14,7 @@ temp/
 .npmrc
 .yarn/install-state.gz
 .claude/worktrees/
+.claude/settings.local.json
 tsconfig.tsbuildinfo
 .eslintcache
 .notes/

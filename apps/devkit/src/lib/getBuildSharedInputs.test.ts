@@ -1,30 +1,86 @@
-// The files that the build commands load, which it follows from their source
-// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json
+// The files that the build commands load, which it follows from their source, and the configs the builds read
+// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json **/tsconfig*.json **/tsup.config*.mjs repo.config.ts
 
-import { ROOT_BUILD_CONFIGS } from './getBuildSharedInputs'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
 import { getBuildCommandFiles } from './getBuildSharedInputs'
+import { getBuildRootConfigs } from './getBuildSharedInputs'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
+import { getRepoConfigFiles } from '@bemoje/monorepo/getRepoConfigFiles'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
+import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
+import os from 'node:os'
+import upath from 'upath'
 
 describe(getBuildSharedInputs.name, () => {
   const root = getRepoRootDirpath()
-
-  it('should name the base that every lib builds with (tsup.config.base.mjs) among the root configs', () => {
-    expect(ROOT_BUILD_CONFIGS).toEqual(['tsconfig.json', 'tsconfig.paths.json', 'tsup.config.base.mjs'])
-  })
 
   it('should hold the files of the build commands, the root configs and what decides the installed versions', () => {
     const inputs = getBuildSharedInputs(root)
     expect(inputs).toEqual([
       ...getBuildCommandFiles(root),
-      ...ROOT_BUILD_CONFIGS,
+      ...getBuildRootConfigs(root),
       'package.json',
       'yarn.lock',
       '.yarnrc.yml',
     ])
     expect(inputs).toContain('apps/devkit/src/commands/build_lib.ts')
+  })
+})
+
+describe(getBuildRootConfigs.name, () => {
+  it('should be, in this repo, the root tsconfig files and the base that every lib spreads (tsup.config.base.mjs)', () => {
+    expect(getBuildRootConfigs(getRepoRootDirpath())).toEqual([
+      'tsconfig.json',
+      'tsconfig.paths.json',
+      'tsup.config.base.mjs',
+    ])
+  })
+
+  it('should give only config files that the repo.config.ts of this repo declares', async () => {
+    const root = getRepoRootDirpath()
+    const declared = Object.values(getRepoConfigFiles(root, await loadRepoConfig(root))).flat()
+    expect(declared).toEqual(expect.arrayContaining(getBuildRootConfigs(root)))
+  })
+
+  it('should follow what the tsconfig.json of a lib or an app extends, however deep, and what the tsup config of a lib imports', () => {
+    const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-root-configs-')))
+    try {
+      const files: Record<string, string | object> = {
+        'package.json': { workspaces: ['libs/*', 'apps/*', 'tools'] },
+        'tsconfig.json': { extends: ['./configs/strict', '@tsconfig/node24/tsconfig.json'] },
+        'configs/strict.json': { extends: './base.json' },
+        'configs/base.json': {},
+        'tsconfig.unread.json': {},
+        'tsup.config.base.mjs': 'export default {}\n',
+        'libs/a/package.json': { name: '@fix/a' },
+        'libs/a/tsconfig.json': { extends: '../../tsconfig.json' },
+        'libs/a/tsup.config.mjs': "import base from '../../tsup.config.base.mjs'\nexport default base\n",
+        'apps/b/package.json': { name: 'b' },
+        'apps/b/tsconfig.json': { extends: './tsconfig.own.json' },
+        'apps/b/tsconfig.own.json': { extends: '../../configs/base.json' },
+        // Neither a lib nor an app: not built
+        'tools/package.json': { name: 'tools' },
+        'tools/tsconfig.json': { extends: '../tsconfig.unread.json' },
+      }
+      for (const [file, content] of Object.entries(files)) {
+        const filepath = upath.join(root, file)
+        if (typeof content === 'string') {
+          fs.outputFileSync(filepath, content)
+        } else {
+          fs.outputJsonSync(filepath, content)
+        }
+      }
+      expect(getBuildRootConfigs(root)).toEqual([
+        'configs/base.json',
+        'configs/strict.json',
+        'tsconfig.json',
+        'tsup.config.base.mjs',
+      ])
+    } finally {
+      fs.removeSync(root)
+    }
   })
 })

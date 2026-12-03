@@ -2,6 +2,7 @@ import type { Workspace } from '../workspace/Workspace'
 import { getFileImports } from './getFileImports'
 import { getWorkspaceFiles } from '../workspace/getWorkspaceFiles'
 import { getWorkspaceSourceFiles } from '../workspace/getWorkspaceSourceFiles'
+import { getWorkspaceSrcDirpath } from '../workspace/getWorkspaceSrcDirpath'
 import upath from 'upath'
 
 /**
@@ -31,7 +32,7 @@ export function getWorkspaceSelfImports(workspace: Workspace): WorkspaceSelfImpo
   const sourceFilesByName = new Map(
     getWorkspaceSourceFiles(workspace).map((filepath) => [upath.parse(filepath).name, filepath])
   )
-  const indexFilepath = upath.join(workspace.path, 'src', 'index.ts')
+  const indexFilepath = upath.join(getWorkspaceSrcDirpath(workspace), 'index.ts')
 
   return getWorkspaceFiles(workspace).flatMap((filepath) =>
     getFileImports(filepath)

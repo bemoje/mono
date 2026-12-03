@@ -26,10 +26,47 @@ export type RepoVitestGlobs = {
 }
 
 /**
+ * The templates of the files that devkit writes for a new lib (`dk create-libs-workspace`), with `{{libraryName}}`
+ * where the lib's name goes: a text file as the array of its lines, a JSON file as the value it holds. Each one that
+ * devkit has built in has the path of its file in the lib.
+ */
+export type DevkitFileTemplates = {
+  /** package.json, with `{{libraryName}}` for its name. */
+  readonly packageJson: Record<string, unknown>
+  /** tsup.config.mjs. */
+  readonly tsup: string[]
+  /** README.md, with `{{libraryName}}`, and the markers that build-readme writes the lib's exports between. */
+  readonly readmeMd: string[]
+  /** tsconfig.json. */
+  readonly tsconfigJson: Record<string, unknown>
+  /** src/index.ts, which fix-index-ts rewrites. */
+  readonly indexTs: string[]
+}
+
+/** The commands that devkit runs, each a command line with `{{variables}}` for what differs per run. */
+export type DevkitCommandTemplates = {
+  /** Opens a file in the editor (`dk config`), with `{{filepath}}` for its path. */
+  readonly openFileInIDE: string
+}
+
+/**
+ * devkit's own settings for a repo: what it does there differently from what it has built in. Each template that is
+ * named takes the place of the built-in one, whole; one that is left out is the built-in one. A repo without a
+ * repo.config.ts, or without this part, gets the built-in ones.
+ */
+export type DevkitConfig = {
+  readonly templates?: {
+    readonly files?: Partial<DevkitFileTemplates>
+    readonly commands?: Partial<DevkitCommandTemplates>
+  }
+}
+
+/**
  * The structure of a repo, as the repo.config.ts in its root declares it: every config file, what each semantic
- * extname prefix means, and for each tool the files it works on and what decides its result. The configs of the tools
- * that are TypeScript import it, the tasks of devkit (`dk run`) take their files from it, and `getRepoConfigFiles`
- * gives the config files as one list. What the files of a tool hold stays in them: what the ignore files leave out,
+ * extname prefix means, for each tool the files it works on and what decides its result, and devkit's own settings.
+ * It is the one place of the repo's own config: the configs of the tools that are TypeScript import it, the tasks of
+ * devkit (`dk run`) take their files from it, `getRepoConfigFiles` gives the config files as one list, and `dk repo`
+ * prints it and what follows from it. What the files of a tool hold stays in them: what the ignore files leave out,
  * where the workspaces are (the `workspaces` of the root package.json), what tsc takes in (the tsconfig projects). What
  * a single test reads while it runs is a dependency of that test, and is declared in the test (`parseReadsComments`).
  *
@@ -39,7 +76,8 @@ export type RepoConfig<Key extends string = string> = {
   /**
    * Every config file of the repo, by what it configures, as names written out (no glob): the complete list that
    * nothing has to guess with a glob of its own (`getRepoConfigFiles`). The ignore files are in `ignoreFiles`, and the
-   * root package.json and repo.config.ts, which every repo devkit serves has, are added by `getRepoConfigFiles`.
+   * root package.json and repo.config.ts, which every repo devkit serves has, are added to them by
+   * `getConfigFileNamesByKey`, as `package` and `repo`.
    */
   readonly configFiles: {
     /** The config files of the root, as paths from the root. */
@@ -84,6 +122,8 @@ export type RepoConfig<Key extends string = string> = {
       readonly coverage: RepoVitestGlobs
     }
   }
+  /** devkit's settings, where they differ from its built-in ones (`DevkitConfig`). */
+  readonly devkit?: DevkitConfig
 }
 
 /**

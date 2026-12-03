@@ -11,7 +11,7 @@ import upath from 'upath'
 describe(getRepoConfigFiles.name, () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'get-repo-config-files-')))
   afterAll(() => fs.removeSync(root))
-  fs.outputJsonSync(upath.join(root, 'package.json'), { workspaces: ['libs/*', 'apps/*', '.'] })
+  fs.outputJsonSync(upath.join(root, 'package.json'), { workspaces: ['libs/*', 'apps/*'] })
   for (const file of [
     'libs/a/package.json',
     'libs/a/tsconfig.json',

@@ -1,13 +1,14 @@
 import type { DependencyGraph } from '../deps/DependencyGraph'
-import { NODE_MODULES } from '../internal/NODE_MODULES'
 import type { NodeTie } from './NodeTie'
 import type { Workspace } from '../workspace/Workspace'
 import { createDependencyGraph } from '../deps/createDependencyGraph'
-import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaceKind } from '../workspace/getWorkspaceKind'
 import { getWorkspaceModules } from '../deps/getWorkspaceModules'
+import { getWorkspaceSrcDirpath } from '../workspace/getWorkspaceSrcDirpath'
+import { getWorkspaceSrcDirpaths } from '../workspace/getWorkspaceSrcDirpaths'
 import { getWorkspaces } from '../workspace/getWorkspaces'
+import { splitNodeModulesPath } from '../internal/splitNodeModulesPath'
 import { typecheckWithoutNode } from '../internal/typecheckWithoutNode'
 import upath from 'upath'
 
@@ -46,7 +47,7 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
   const graph = await createDependencyGraph({
     root,
     workspaces,
-    entries: libs.map((ws) => upath.join(ws.path, 'src')).filter((dir) => fs.existsSync(dir)),
+    entries: getWorkspaceSrcDirpaths(libs),
     followPackages: true,
     resolveFor: 'browser',
   })
@@ -59,7 +60,7 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
 
   for (const ws of libs) {
     const own = getWorkspaceModules(ws, graph).filter((module) =>
-      module.path.startsWith(`${ws.relativePath}/src/`)
+      module.path.startsWith(`${getWorkspaceSrcDirpath(ws, 'root')}/`)
     )
     filesOf.set(
       ws.name,
@@ -127,7 +128,8 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
  */
 function builtinsReachedFrom(graph: DependencyGraph): (start: string) => [string, string[]][] {
   const remembered = new Map<string, [string, string[]][]>()
-  const inNodeModules = (path: string) => path.slice(path.lastIndexOf(NODE_MODULES) + NODE_MODULES.length)
+  // Every file of the chain is a file of a package
+  const inNodeModules = (path: string) => splitNodeModulesPath(path)![1]
 
   return (start: string) => {
     if (!remembered.has(start)) {

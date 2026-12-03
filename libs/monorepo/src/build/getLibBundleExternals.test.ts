@@ -8,11 +8,11 @@ describe(getLibBundleExternals.name, () => {
     expect(
       getLibBundleExternals(
         {
-          dependencies: { '@fix/b': 'workspace:^', 'ext-one': '^1.0.0', 'type-fest': '^6.0.0' },
-          devDependencies: { tsup: '^8.0.0' },
+          dependencies: { '@fix/b': 'workspace:^', 'ext-one': '^1.0.0' },
+          devDependencies: { 'tsup': '^8.0.0', 'type-fest': '^6.0.0', '@types/ext-one': '^1.0.0' },
           peerDependencies: { 'eslint': '>=9', 'ext-one': '^1.0.0' },
         },
-        { dependencies: { 'root-dep': '^1.0.0', '@types/root-dep': '^1.0.0' } }
+        { dependencies: { 'root-dep': '^1.0.0' }, devDependencies: { '@types/node': '^24.0.0' } }
       )
     ).toEqual(['root-dep', '@fix/b', 'ext-one', 'eslint'])
   })

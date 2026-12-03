@@ -1,4 +1,4 @@
-import { getWorkspaces } from '../workspace/getWorkspaces'
+import { getWorkspaces } from './getWorkspaces'
 
 /**
  * Gets all workspace package.json contents: those of `getWorkspaces`.

@@ -5,7 +5,7 @@ import { readWorkspace } from './readWorkspace'
 
 /**
  * Reads every workspace matched by the 'workspaces' patterns of the root package.json (`getWorkspaceDirpaths`), sorted
- * by path. The repo root itself is not included.
+ * by path. The repo root is not one of them (a pattern that names it is left out).
  *
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */

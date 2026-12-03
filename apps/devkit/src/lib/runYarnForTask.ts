@@ -1,7 +1,7 @@
 import type { TaskContext } from '@bemoje/tasks/Task'
 import { fitFilesByFolders } from './fitFilesByFolders'
+import { getYarnCommand } from '@bemoje/monorepo/getYarnCommand'
 import { runChild } from '@bemoje/monorepo/runChild'
-import upath from 'upath'
 
 /**
  * How many characters the arguments given to yarn may take. yarn runs a script in its own shell, and that starts the
@@ -13,8 +13,7 @@ const MAX_ARGS_CHARS = 7000
 
 /**
  * Runs yarn for a task, once (`yarn eslint-check:no-cache --quiet <files>`): in the root, each line it prints to the
- * task's log, and ended when the task's stop signal is aborted. When corepack started the yarn that runs this
- * (COREPACK_ROOT is set), the JavaScript file of that yarn is run with this node; otherwise the `yarn` on the PATH.
+ * task's log, and ended when the task's stop signal is aborted. Yarn is started as `getYarnCommand` says.
  *
  * With `files`, they are given after the arguments. A list that does not fit on one command line has folders in place
  * of files (`fitFilesByFolders`), and when not even those fit, it runs `argsForAll` with no list, as for every file.
@@ -44,14 +43,8 @@ export async function runYarnForTask(
     : ''
   log.log(`yarn ${(fitted ? args : argsForAll).join(' ')}${list}`)
 
-  const { COREPACK_ROOT } = process.env
-  const { exitCode } = COREPACK_ROOT
-    ? await runChild(process.execPath, [upath.join(COREPACK_ROOT, 'dist', 'yarn.js'), ...yarnArgs], {
-        cwd: root,
-        signal: stopSignal,
-        onLine: log.line,
-      })
-    : await runChild('yarn', yarnArgs, { cwd: root, signal: stopSignal, onLine: log.line })
+  const yarn = getYarnCommand(yarnArgs)
+  const { exitCode } = await runChild(yarn.command, yarn.args, { cwd: root, signal: stopSignal, onLine: log.line })
   if (stopSignal.aborted) {
     throw new Error(`yarn ${yarnArgs[0]} was stopped`)
   }

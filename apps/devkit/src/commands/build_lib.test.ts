@@ -1,13 +1,20 @@
+// The tsup config that every lib of the repo spreads, which says where the built code goes
+// @reads tsup.config.base.mjs
+
 import type { BuildContext } from '../lib/buildWorkspaces'
+import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { buildLib } from './build_lib'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
+import { createFileTemplates } from '../core/templates/lib/files'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
 import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
@@ -50,6 +57,27 @@ vi.mock('@bemoje/monorepo/removeWorkspaceBuild', async (importOriginal) => {
 vi.mock('@bemoje/monorepo/moveWorkspaceBuild', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@bemoje/monorepo/moveWorkspaceBuild')>()
   return { moveWorkspaceBuild: vi.fn(actual.moveWorkspaceBuild) }
+})
+
+describe('the outDir of the tsup configs', () => {
+  // tsup writes the code where the config says, and the build looks for it where LibBuiltFile says. A config that is
+  // .mjs cannot import that constant, so the two are held together here.
+  const lib = { path: '/repo/libs/a' }
+  const outDir = upath.relative(
+    lib.path,
+    upath.join(getWorkspaceBuildDirpath(lib), upath.dirname(LibBuiltFile.code))
+  )
+  const outDirOf = (config: string) => /^\s*outDir: '([^']*)',$/m.exec(config)?.[1]
+
+  it('should be the folder of LibBuiltFile in the base that every lib of the repo spreads (tsup.config.base.mjs)', () => {
+    expect(outDirOf(fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.mjs'), 'utf8'))).toBe(
+      outDir
+    )
+  })
+
+  it("should be the folder of LibBuiltFile in devkit's built-in template of a lib's tsup config", () => {
+    expect(outDirOf(createFileTemplates().tsup.renderString())).toBe(outDir)
+  })
 })
 
 describe(buildLib.name, () => {

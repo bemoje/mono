@@ -52,9 +52,13 @@ describe(loadRepoGlobs.name, () => {
   })
 
   it('should give each tool its files without what its ignore files leave out, and what decides its result', async () => {
-    const { config, configFiles, eslint, knip, gitIgnored, notTests } = await loadRepoGlobs(root)
+    const { config, configFiles, eslint, knip, ignored, gitIgnored, notTests } = await loadRepoGlobs(root)
     const { tools } = await loadRepoConfig(root)
     expect(config.tools).toEqual(tools)
+    expect(ignored).toEqual({
+      git: readIgnoreFileGlobs(upath.join(root, '.gitignore')),
+      prettier: readIgnoreFileGlobs(upath.join(root, '.prettierignore')),
+    })
     expect(gitIgnored).toEqual(not('.gitignore'))
     expect(notTests).toEqual(tools.vitest.tests.include.map((glob) => `!${glob}`))
     expect(eslint.files).toEqual([
@@ -118,11 +122,12 @@ describe(loadRepoGlobs.name, () => {
   })
 
   describe('the config files of repo.config.ts', () => {
-    it('should name files that are there', async () => {
-      const { configFiles } = await loadRepoGlobs(root)
-      for (const file of Object.values(configFiles).flat()) {
-        expect(fs.existsSync(upath.join(root, file)), file).toBe(true)
-      }
+    // A file that git ignores is one of a single machine (.claude/settings.local.json), which need not have it
+    it('should name files that are there, or that git ignores', async () => {
+      const files = Object.values((await loadRepoGlobs(root)).configFiles).flat()
+      const ignored = new Set(git(['check-ignore', '--no-index', '--stdin', '-z'], files.join('\0')))
+      expect(files.filter((file) => !fs.existsSync(upath.join(root, file)) && !ignored.has(file))).toEqual([])
+      expect(files.filter((file) => ignored.has(file))).toEqual(['.claude/settings.local.json'])
     })
 
     it('should hold every file git holds that is named as a config file (`.config.`)', async () => {

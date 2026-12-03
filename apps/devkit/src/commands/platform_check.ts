@@ -1,11 +1,18 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
+import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
+import { getAppBuildOptions } from '@bemoje/monorepo/getAppBuildOptions'
+import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
+import { getDevkitSettings } from '@bemoje/monorepo/getDevkitSettings'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getLibPlatform } from '@bemoje/monorepo/getLibPlatform'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
+import { getWorkspacePatternProblems } from '@bemoje/monorepo/getWorkspacePatternProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 
 /**
@@ -22,8 +29,12 @@ export async function platformCheckAction(_opts: unknown, { logger }: { logger: 
  * its reasons when it is tied to node). For each lib that declares nothing it warns: that it can be declared neutral
  * today, or what ties it to node. It sets no exit code.
  *
+ * It is also where the config that devkit reads is checked strictly (`getConfigProblems`): the commands that read it
+ * leave out what they cannot take, with a warning, and go on, so that a devkit older than the repo still works (the
+ * backup, `yarn DK`). Here every such problem in the repo is printed, and fails the check.
+ *
  * @param log - Where it prints: its `log`, `warn` and `error`.
- * @throws {CheckFailedError} When a lib declared neutral is tied to node, or a declaration is not valid, after it has
+ * @throws {CheckFailedError} When a lib declared neutral is tied to node, or the config has a problem, after it has
  * printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
 export async function checkPlatforms(log: Logger): Promise<void> {
@@ -31,13 +42,13 @@ export async function checkPlatforms(log: Logger): Promise<void> {
   const workspaces = getWorkspaces(root)
   const tiesOf = await getLibNodeTies({ root, workspaces })
 
-  const invalid: string[] = []
+  const invalid = getConfigProblems(root, workspaces).map((problem) => problem.message)
+  // A lib whose declaration is not valid is in none of the lists: its problem says what is wrong
   const declared = new Map<string, LibPlatform | undefined>()
   for (const ws of workspaces.filter((ws) => tiesOf.has(ws.name))) {
-    try {
-      declared.set(ws.name, getLibPlatform(ws))
-    } catch (error) {
-      invalid.push((error as Error).message)
+    const { platform, problems } = getLibPlatform(ws)
+    if (!problems.length) {
+      declared.set(ws.name, platform)
     }
   }
   const libsWhere = (platform: LibPlatform | undefined, tied?: boolean) =>
@@ -91,7 +102,9 @@ export async function checkPlatforms(log: Logger): Promise<void> {
   }
   const failures: string[] = []
   if (invalid.length) {
-    failures.push(`${invalid.length} package.json declares a platform that is not valid.`)
+    failures.push(
+      `${invalid.length} problem${invalid.length === 1 ? '' : 's'} in the config that devkit reads: the commands leave ${invalid.length === 1 ? 'it' : 'them'} out, with a warning.`
+    )
   }
   if (failing.length) {
     const tied = `${failing.length} lib${failing.length === 1 ? '' : 's'} declared neutral ${failing.length === 1 ? 'is' : 'are'} tied to node: ${failing.join(', ')}.`
@@ -101,6 +114,24 @@ export async function checkPlatforms(log: Logger): Promise<void> {
   if (failures.length) {
     throw new CheckFailedError(failures.join('\n'))
   }
+}
+
+/**
+ * Every problem in the config that devkit reads, which its commands leave out with a warning: the patterns of the root
+ * `workspaces` (`getWorkspacePatternProblems`), the `devkit` field of every workspace (`getDevkitSettings`), and the
+ * externals of every app (`getAppBundleExternals`).
+ */
+export function getConfigProblems(root: string, workspaces: Workspace[]): ConfigProblem[] {
+  return [
+    ...getWorkspacePatternProblems(root),
+    ...workspaces.flatMap((ws) => getDevkitSettings(ws).problems),
+    ...workspaces
+      .filter((ws) => getWorkspaceKind(ws) === 'app')
+      .flatMap((ws) => {
+        const { bundleDependencies, external } = getAppBuildOptions(ws).options
+        return getAppBundleExternals({ workspace: ws, workspaces, bundleDependencies, external }).problems
+      }),
+  ]
 }
 
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */

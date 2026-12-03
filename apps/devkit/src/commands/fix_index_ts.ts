@@ -4,6 +4,7 @@ import { createLibIndexFiles } from '@bemoje/monorepo/createLibIndexFiles'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
 import upath from 'upath'
 
@@ -26,12 +27,13 @@ export async function fixIndexTsAction(
     // differ: JSON.stringify does not lay the file out the way prettier does.
     const pkgPath = upath.joinSafe(workspace.path, 'package.json')
     const pkg = await fs.readJson(pkgPath)
+    const srcDirpath = getWorkspaceSrcDirpath(workspace)
     const changed = [
       JSON.stringify(pkg.exports) === JSON.stringify(exports)
         ? undefined
         : await outputFileIfChanged(pkgPath, `${JSON.stringify({ ...pkg, exports }, null, 2)}\n`, logger),
-      await outputFileIfChanged(upath.joinSafe(workspace.path, 'src/index.ts'), indexTs, logger),
-      await outputFileIfChanged(upath.joinSafe(workspace.path, 'src/index.test.ts'), indexTestTs, logger),
+      await outputFileIfChanged(upath.joinSafe(srcDirpath, 'index.ts'), indexTs, logger),
+      await outputFileIfChanged(upath.joinSafe(srcDirpath, 'index.test.ts'), indexTestTs, logger),
     ]
     changedFiles.push(...changed.filter((fp) => fp !== undefined).map((fp) => upath.relative(repoRoot, fp)))
   }

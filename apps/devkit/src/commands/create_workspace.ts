@@ -4,10 +4,10 @@ import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
 import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import fs from 'fs-extra'
-import { getConfigFile } from '../core/config/config'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
+import { loadDevkitConfig } from '../core/config/config'
 import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
 
@@ -46,8 +46,8 @@ export async function createLibsWorkspaceAction(
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
 
-  // The templates as the config file (devkit.config.json) has them: what is changed there is what gets written
-  const files = createFileTemplates(getConfigFile().load().templates.files)
+  // The built-in templates, with those the repo sets in the devkit part of its repo.config.ts in their place
+  const files = createFileTemplates((await loadDevkitConfig(repoRootPath, ctx.logger.warn)).templates?.files)
 
   // The path of the lib in tsconfig.paths.json, and its files
   const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
@@ -64,11 +64,12 @@ export async function createLibsWorkspaceAction(
     [indexTsPath, files.indexTs.renderString()],
   ]
 
-  // A dry run says what it would write, and writes nothing
+  // A dry run says what it would write into each file, and writes nothing
   for (const [filepath, content] of outputs) {
     if (options.dryRun) {
       if (!options.quiet && !options.silent) {
         ctx.logger.info(`dryRun. Not written: ${filepath}`)
+        ctx.logger.log(content)
       }
     } else {
       fs.outputFileSync(filepath, content)

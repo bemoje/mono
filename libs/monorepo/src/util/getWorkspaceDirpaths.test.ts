@@ -21,12 +21,26 @@ describe(getWorkspaceDirpaths.name, () => {
     expect(getWorkspaceDirpaths(fixture.root)).toEqual(['apps/app', 'libs/a', 'libs/b'])
   })
 
-  it('should leave out the repo root and folders without a package.json', () => {
-    const dirpaths = getWorkspaceDirpaths(fixture.root)
-    expect(dirpaths).not.toContain('')
-    expect(dirpaths).not.toContain('.')
-    expect(dirpaths).not.toContain('libs/not-a-workspace')
+  it('should leave out folders without a package.json', () => {
+    expect(getWorkspaceDirpaths(fixture.root)).not.toContain('libs/not-a-workspace')
   })
+
+  it.each([['.'], ['./'], ['libs/..']])(
+    'should leave out the repo root that a pattern names (%s), without throwing: it is the repo, not a workspace',
+    (pattern) => {
+      const other = createFixtureRepo()
+      try {
+        const packageJsonPath = upath.join(other.root, 'package.json')
+        fs.outputJsonSync(packageJsonPath, {
+          ...fs.readJsonSync(packageJsonPath),
+          workspaces: ['libs/*', pattern],
+        })
+        expect(getWorkspaceDirpaths(other.root)).toEqual(['libs/a', 'libs/b'])
+      } finally {
+        other.cleanup()
+      }
+    }
+  )
 
   it('should be where getWorkspaces reads the workspaces', () => {
     expect(getWorkspaces(fixture.root).map((ws) => ws.relativePath)).toEqual(getWorkspaceDirpaths(fixture.root))
@@ -38,7 +52,7 @@ describe(getWorkspaceDirpaths.name, () => {
       const packageJsonPath = upath.join(other.root, 'package.json')
       fs.outputJsonSync(packageJsonPath, {
         ...fs.readJsonSync(packageJsonPath),
-        workspaces: { packages: ['libs/*', '.'] },
+        workspaces: { packages: ['libs/*'] },
       })
       expect(getWorkspaceDirpaths(other.root)).toEqual(['libs/a', 'libs/b'])
     } finally {

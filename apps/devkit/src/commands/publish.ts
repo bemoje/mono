@@ -1,3 +1,4 @@
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
@@ -71,7 +72,7 @@ export async function publishAction(
       if (workspace.packageJson.private) {
         return { status: 'private' }
       }
-      const distPackageJson = upath.join(getWorkspaceDistDirpath(root, workspace), 'package.json')
+      const distPackageJson = upath.join(getWorkspaceDistDirpath(root, workspace), BuiltPackageFile.packageJson)
       if (!fs.existsSync(distPackageJson)) {
         throw new Error(`${upath.relative(root, distPackageJson)} is not there: build it first`)
       }

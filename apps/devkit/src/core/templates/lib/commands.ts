@@ -1,47 +1,22 @@
+import type { DevkitCommandTemplates } from '@bemoje/monorepo/defineRepoConfig'
 import { StringTemplateStrategy } from '@bemoje/template/StringTemplateStrategy'
 import { Template } from '@bemoje/template/Template'
 import { Type } from '@sinclair/typebox'
 
-/** The content of each command template: the command line, with `{{variables}}` for what differs per run. */
-export type CommandTemplateContents = {
-  addDependency: string
-  addDevDependency: string
-  removeDependency: string
-  openFileInIDE: string
-}
-
-// What devkit.config.json starts out with
-const BUILT_IN: CommandTemplateContents = {
-  addDependency: 'yarn add {{dependency}}',
-  addDevDependency: 'yarn add {{dependency}} -D',
-  removeDependency: 'yarn workspace {{workspace}} remove {{dependency}}',
+// What a repo gets that sets none of them in the devkit part of its repo.config.ts
+const BUILT_IN: DevkitCommandTemplates = {
   openFileInIDE: 'code {{filepath}}',
 }
 
 /**
- * The templates of the commands that devkit runs. With no content they are the built-in ones, which is what the config
- * file (devkit.config.json) starts out with. Given the content of the config file, they are what was changed there.
+ * The templates of the commands that devkit runs: the built-in ones, with those the repo sets in the devkit part of
+ * its repo.config.ts (`templates.commands`) in their place.
  *
  * @throws {Error} If a content leaves out a variable of its template.
  */
-export function createCommandTemplates(contents: Partial<CommandTemplateContents> = {}) {
-  const { addDependency, addDevDependency, removeDependency, openFileInIDE } = { ...BUILT_IN, ...contents }
+export function createCommandTemplates(contents: Partial<DevkitCommandTemplates> = {}) {
+  const { openFileInIDE } = { ...BUILT_IN, ...contents }
   return {
-    addDependency: new Template({
-      strategy: new StringTemplateStrategy(),
-      optionsSchema: Type.Object({ dependency: Type.String() }),
-      template: addDependency,
-    }),
-    addDevDependency: new Template({
-      strategy: new StringTemplateStrategy(),
-      optionsSchema: Type.Object({ dependency: Type.String() }),
-      template: addDevDependency,
-    }),
-    removeDependency: new Template({
-      strategy: new StringTemplateStrategy(),
-      optionsSchema: Type.Object({ workspace: Type.String(), dependency: Type.String() }),
-      template: removeDependency,
-    }),
     openFileInIDE: new Template({
       strategy: new StringTemplateStrategy(),
       optionsSchema: Type.Object({ filepath: Type.String() }),
@@ -49,5 +24,3 @@ export function createCommandTemplates(contents: Partial<CommandTemplateContents
     }),
   }
 }
-
-export const commands = createCommandTemplates()

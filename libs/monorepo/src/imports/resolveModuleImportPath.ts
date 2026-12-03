@@ -1,6 +1,6 @@
 import { createCompilerHost } from 'typescript'
 import fs from 'fs-extra/esm'
-import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { resolveModuleName } from 'typescript'
 import upath from 'upath'
 

@@ -1,4 +1,4 @@
-import { getWorkspaces } from '../workspace/getWorkspaces'
+import { getWorkspaces } from './getWorkspaces'
 
 /**
  * Gets all workspace package names: those of `getWorkspaces`.

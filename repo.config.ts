@@ -14,9 +14,8 @@ export default defineRepoConfig({
       tsup: ['tsup.config.base.mjs'],
       changesets: ['.changeset/config.json'],
       husky: ['.husky/pre-commit'],
-      devkit: ['devkit.config.json', 'devkit.config.schema.json'],
       vscode: ['.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json'],
-      claude: ['.claude/settings.json'],
+      claude: ['.claude/settings.json', '.claude/settings.local.json'],
     },
     workspace: {
       package: ['package.json'],
@@ -72,6 +71,20 @@ export default defineRepoConfig({
       coverage: {
         include: ['{libs,apps}/*/src/**/*.ts'],
         exclude: ['{libs,apps}/*/{src,examples}/**/*{temp,benchmark}*.ts', 'apps/**'],
+      },
+    },
+  },
+  devkit: {
+    templates: {
+      files: {
+        tsup: [
+          "import base from '../../tsup.config.base.mjs'",
+          "import { defineConfig } from 'tsup'",
+          '',
+          "// @type {import('tsup').defineConfig}",
+          'export default defineConfig({ ...base })',
+          '',
+        ],
       },
     },
   },

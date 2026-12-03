@@ -18,9 +18,9 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/getChangesetStatus'
 import type { Logger } from '@bemoje/node/createLogger'
-import { ROOT_BUILD_CONFIGS } from '../lib/getBuildSharedInputs'
 import cp from 'node:child_process'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
+import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { prompt } from '@bemoje/prompt/prompt'
@@ -35,10 +35,10 @@ const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries tha
 // The changesets CLI. `yarn changeset` is devkit's command: -B leaves the scripts of package.json out
 const CLI = ['run', '-B', 'changeset']
 
-/** The status of the repo: what every build reads is what the build commands load, and the root configs. */
+/** The status of the repo: what every build reads is what the build commands load, and the configs they read. */
 function status(root: string): ChangesetStatus {
   return getChangesetStatus(root, {
-    sharedBuildFiles: [...getBuildCommandFiles(root), ...ROOT_BUILD_CONFIGS],
+    sharedBuildFiles: [...getBuildCommandFiles(root), ...getBuildRootConfigs(root)],
   })
 }
 
@@ -171,7 +171,11 @@ function needingChangeset({ rows }: ChangesetStatus) {
 }
 
 /** Prints the table of step 1. False when it holds a DOUBLE BUMP. */
-function printStatus({ rows, unchanged, shared }: ChangesetStatus): boolean {
+function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus): boolean {
+  // What could not be read of the build settings is left out, as the build leaves it out: a warning, not a failure
+  for (const problem of problems) {
+    console.warn(`warning: ${problem.message}`)
+  }
   for (const row of rows) {
     console.log(`${row.name.padEnd(22)} ${row.version.padEnd(7)} ${row.verdict.padEnd(19)} ${detailOf(row)}`)
   }

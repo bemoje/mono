@@ -22,26 +22,45 @@ describe(getAppBundleExternals.name, () => {
     expect(getAppBundleExternals({ workspace: app, workspaces })).toEqual({
       external: ['ext-one', 'ext-two'],
       noExternal: ['@fix/a', 'app'],
+      problems: [],
     })
   })
 
   it('should take the dependencies in too when bundling them, all but the external ones', () => {
     expect(
       getAppBundleExternals({ workspace: app, workspaces, bundleDependencies: true, external: ['ext-two'] })
-    ).toEqual({ external: ['ext-two'], noExternal: ['ext-one', '@fix/a', 'app'] })
+    ).toEqual({ external: ['ext-two'], noExternal: ['ext-one', '@fix/a', 'app'], problems: [] })
   })
 
-  it('should refuse an external that is a workspace of the repo', () => {
-    expect(() => getAppBundleExternals({ workspace: app, workspaces, external: ['@fix/a'] })).toThrow(
-      '"@fix/a" is a workspace of this repo: it is always bundled, so it cannot be external'
-    )
+  const problem = (text: string) => ({
+    file: 'apps/app/package.json',
+    key: 'devkit.build.external',
+    message: `apps/app/package.json (app): devkit.build.external: ${text}`,
   })
 
-  it('should refuse an external that is not a dependency, with or without bundling the dependencies', () => {
+  it('should not throw for an external that is a workspace of the repo: it is left out, with the problem', () => {
+    expect(
+      getAppBundleExternals({
+        workspace: app,
+        workspaces,
+        bundleDependencies: true,
+        external: ['@fix/a', 'ext-two'],
+      })
+    ).toEqual({
+      external: ['ext-two'],
+      noExternal: ['ext-one', '@fix/a', 'app'],
+      problems: [problem('"@fix/a" is a workspace of this repo: it is always bundled, so it cannot be external.')],
+    })
+  })
+
+  it('should not throw for an external that is not a dependency, with or without bundling the dependencies: it is left out, with the problem', () => {
     for (const bundleDependencies of [true, false]) {
-      expect(() =>
+      expect(
         getAppBundleExternals({ workspace: app, workspaces, bundleDependencies, external: ['not-a-dep'] })
-      ).toThrow('External package "not-a-dep" must be listed in the dependencies of apps/app/package.json')
+      ).toEqual({
+        ...getAppBundleExternals({ workspace: app, workspaces, bundleDependencies }),
+        problems: [problem('"not-a-dep" has to be listed in the dependencies of apps/app/package.json.')],
+      })
     }
   })
 
@@ -49,6 +68,7 @@ describe(getAppBundleExternals.name, () => {
     expect(getAppBundleExternals({ workspace: lib, workspaces })).toEqual({
       external: [],
       noExternal: ['@fix/a', 'app'],
+      problems: [],
     })
   })
 })

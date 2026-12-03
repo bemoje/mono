@@ -1,4 +1,6 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
+import type { DevkitSettings } from '@bemoje/monorepo/DevkitSettings'
+import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
@@ -7,6 +9,7 @@ import { checkPlatforms } from './platform_check'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
+import { getWorkspacePatternProblems } from '@bemoje/monorepo/getWorkspacePatternProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
 import { platformCheckAction } from './platform_check'
@@ -15,13 +18,18 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: () => '/repo' }))
 vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn() }))
 vi.mock('@bemoje/monorepo/getLibNodeTies', () => ({ getLibNodeTies: vi.fn() }))
+vi.mock('@bemoje/monorepo/getWorkspacePatternProblems', () => ({ getWorkspacePatternProblems: vi.fn(() => []) }))
 
+// A platform as it could be on disk, also one that is not a platform: the check is what is tested
 const lib = (dirname: string, platform?: string): Workspace => ({
   name: `@fix/${dirname}`,
   path: `/repo/libs/${dirname}`,
   relativePath: `libs/${dirname}`,
   origin: 'libs',
-  packageJson: { name: `@fix/${dirname}`, ...(platform === undefined ? {} : { devkit: { platform } }) },
+  packageJson: {
+    name: `@fix/${dirname}`,
+    ...(platform === undefined ? {} : { devkit: { platform: platform as LibPlatform } }),
+  },
 })
 
 const chain = (file: string, builtin: string, ...through: string[]): NodeTie => ({
@@ -190,7 +198,9 @@ describe(checkPlatforms.name, () => {
   it('should throw when a declaration is not valid, and say how many', async () => {
     const result = check([lib('array', 'browser'), lib('free')], { '@fix/array': [], '@fix/free': [] })
     await expect(result).rejects.toThrow(CheckFailedError)
-    await expect(result).rejects.toThrow('1 package.json declares a platform that is not valid.')
+    await expect(result).rejects.toThrow(
+      '1 problem in the config that devkit reads: the commands leave it out, with a warning.'
+    )
     expect(lines.filter((line) => line.startsWith('ERROR'))).toHaveLength(1)
     expect(process.exitCode).toBeUndefined()
   })
@@ -200,8 +210,41 @@ describe(checkPlatforms.name, () => {
       check([lib('array', 'browser'), lib('map', 'neutral')], { '@fix/array': [], '@fix/map': TIES.slice(0, 1) })
     ).rejects.toMatchObject({
       message:
-        '1 package.json declares a platform that is not valid.\n1 lib declared neutral is tied to node: @fix/map.',
+        '1 problem in the config that devkit reads: the commands leave it out, with a warning.\n1 lib declared neutral is tied to node: @fix/map.',
     })
+  })
+
+  it('should fail on every problem of the config that the commands leave out: an unknown key, a wrong value, an external that is no dependency, a pattern that names the root', async () => {
+    // A devkit field as it could be on disk, with what this version of devkit does not take
+    const withDevkit = (ws: Workspace, devkit: unknown): Workspace => ({
+      ...ws,
+      packageJson: { name: ws.name, devkit: devkit as DevkitSettings },
+    })
+    const app: Workspace = {
+      name: 'app',
+      path: '/repo/apps/app',
+      relativePath: 'apps/app',
+      origin: 'apps',
+      packageJson: { name: 'app', devkit: { build: { bundleDependencies: true, external: ['not-a-dep'] } } },
+    }
+    vi.mocked(getWorkspacePatternProblems).mockReturnValueOnce([
+      { file: 'package.json', key: 'workspaces', message: 'package.json: workspaces: "." names the repo root' },
+    ])
+    const result = check(
+      [
+        withDevkit(lib('array'), { platform: 'neutral', biuld: {} }),
+        withDevkit(lib('map'), { build: { copy: 'a' } }),
+        app,
+      ],
+      { '@fix/array': [], '@fix/map': [] }
+    )
+    await expect(result).rejects.toThrow('4 problems in the config that devkit reads')
+    expect(lines.filter((line) => line.startsWith('ERROR'))).toEqual([
+      'ERROR package.json: workspaces: "." names the repo root',
+      'ERROR libs/array/package.json (@fix/array): devkit.biuld is unknown to this version of devkit, which leaves it out. It knows: build, platform.',
+      'ERROR libs/map/package.json (@fix/map): devkit.build.copy has to be a list of strings.',
+      'ERROR apps/app/package.json (app): devkit.build.external: "not-a-dep" has to be listed in the dependencies of apps/app/package.json.',
+    ])
   })
 
   it('should only warn for libs that declare no platform, and not throw', async () => {

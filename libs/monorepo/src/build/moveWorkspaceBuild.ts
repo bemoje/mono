@@ -1,5 +1,6 @@
 import type { Workspace } from '../workspace/Workspace'
 import fs from 'fs-extra'
+import { getWorkspaceBuildDirpath } from './getWorkspaceBuildDirpath'
 import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
 import upath from 'upath'
 import { setTimeout as wait } from 'node:timers/promises'
@@ -9,8 +10,8 @@ import { setTimeout as wait } from 'node:timers/promises'
 const RETRY_CODES = new Set(['EPERM', 'EBUSY', 'ENOTEMPTY', 'EACCES'])
 
 /**
- * Moves the dist folder of a workspace, where its build was made and checked, to the folder of its finished build in
- * .dist (`getWorkspaceDistDirpath`), in place of what is there. Resolves with that folder.
+ * Moves the dist folder of a workspace, where its build was made and checked (`getWorkspaceBuildDirpath`), to the folder
+ * of its finished build in .dist (`getWorkspaceDistDirpath`), in place of what is there. Resolves with that folder.
  *
  * A move that fails because a file is open elsewhere is tried again, `attempts` times in all, `waitMs` apart.
  *
@@ -21,7 +22,7 @@ export async function moveWorkspaceBuild(
   workspace: Pick<Workspace, 'path' | 'relativePath'>,
   { attempts = 5, waitMs = 500 }: { attempts?: number; waitMs?: number } = {}
 ): Promise<string> {
-  const from = upath.joinSafe(workspace.path, 'dist')
+  const from = getWorkspaceBuildDirpath(workspace)
   const to = getWorkspaceDistDirpath(rootDirpath, workspace)
   const what = `the build from ${upath.relative(rootDirpath, from)} to ${upath.relative(rootDirpath, to)}`
   for (let attempt = 1; ; attempt++) {

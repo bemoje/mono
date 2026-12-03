@@ -1,6 +1,8 @@
 import type { GraphModule } from './DependencyGraph'
 import { NODE_MODULES } from '../internal/NODE_MODULES'
 import fs from 'fs-extra'
+import { getTypesPackageName } from '../build/getTypesPackageName'
+import { splitNodeModulesPath } from '../internal/splitNodeModulesPath'
 import upath from 'upath'
 
 /**
@@ -20,11 +22,13 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
       continue
     }
     const { name, resolved } = dependency
-    const packageDir = upath.join(root, resolved.slice(0, resolved.lastIndexOf(NODE_MODULES)), NODE_MODULES, name)
+    // An external dependency is resolved to a file in node_modules: the package is in the same one
+    const [installedFor] = splitNodeModulesPath(resolved)!
+    const packageDir = upath.join(root, installedFor, NODE_MODULES, name)
     const pkg = readPackageJson(packageDir)
     versions[name] = toCaretRange(pkg?.version)
 
-    const typesName = `@types/${name.replace(/^@/, '').replace('/', '__')}`
+    const typesName = getTypesPackageName(name)
     const typesPkg =
       name.startsWith('@types/') || hasOwnTypes(packageDir, pkg)
         ? undefined

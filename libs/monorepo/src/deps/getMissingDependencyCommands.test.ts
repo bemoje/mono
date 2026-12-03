@@ -47,6 +47,13 @@ describe(getMissingDependencyCommands.name, () => {
     expect(getMissingDependencyCommands(listed, { internal: ['@fix/b'], external: {} })).toEqual([])
   })
 
+  it('should name a workspace without a scope that is imported by a subpath by its package name', () => {
+    const app = workspace('app', 'apps/app')
+    expect(getMissingDependencyCommands(app, { internal: ['plain/sub', 'plain'], external: {} })).toEqual([
+      'yarn workspace app add plain -D',
+    ])
+  })
+
   it('should add a lib of the repo to the devDependencies of an app, which bundles it, unless it lists it', () => {
     const app = workspace('app', 'apps/app', { devDependencies: { '@fix/c': 'workspace:^' } })
     expect(getMissingDependencyCommands(app, { internal: ['@fix/b', '@fix/c'], external: {} })).toEqual([

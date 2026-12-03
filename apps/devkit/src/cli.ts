@@ -21,15 +21,30 @@ const cli = new Command('devkit')
   // config
   .addCommand('config', (cmd) =>
     cmd
-      .setDescription('Edit the config')
+      .setDescription(
+        "Open repo.config.ts, the config of the repo and devkit's settings (its devkit part), with the openFileInIDE command it names."
+      )
 
-      .addOption('-f, --filepath', { description: 'Print the path the repo config file.' })
-      .addOption('-d, --dirpath', { description: 'Print the path the repo config data directory.' })
+      .addOption('-f, --filepath', { description: 'Print the path of repo.config.ts.' })
+      .addOption('-d, --dirpath', {
+        description: 'Print the path of the folder of repo.config.ts, the repo root.',
+      })
 
       .addOptionHook('filepath', async (ctx) => (await import('./commands/config')).configFilepathHook(ctx))
       .addOptionHook('dirpath', async (ctx) => (await import('./commands/config')).configDirpathHook(ctx))
 
-      .setAction(async (opts, ctx) => (await import('./commands/config')).configAction(opts, ctx))
+      .setAction(async (opts, ctx) => await (await import('./commands/config')).configAction(opts, ctx))
+  )
+
+  .addCommand('repo', (cmd) =>
+    cmd
+      .setGroup('Insight Commands')
+      .setDescription(
+        'Print what repo.config.ts declares and what follows from it, as the tasks have it: the config files, the workspaces with their kind, what the ignore files leave out, and the files of each tool.'
+      )
+      .addOption('-f, --files', { description: 'List the files, where only their number is printed without it.' })
+      .addOption('-j, --json', { description: 'Print it as JSON.' })
+      .setAction(async (opts, ctx) => await (await import('./commands/repo')).repoAction(opts, ctx))
   )
 
   // dev

@@ -1,13 +1,16 @@
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import { builtinModules } from 'node:module'
 import { checkWithPublint } from '../lib/checkWithPublint'
+import { clearForBuild } from '../lib/startBuild'
 import colors from 'ansi-colors'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
@@ -18,10 +21,10 @@ import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
-import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
-import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
-import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
+import { getWorkspaceBuildDirpath } from '@bemoje/monorepo/getWorkspaceBuildDirpath'
 import { runChild } from '@bemoje/monorepo/runChild'
+import { skipPrivateBuild } from '../lib/startBuild'
+import { skipUnneededBuild } from '../lib/startBuild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
 import upath from 'upath'
 import { withBuildTsconfig } from '../lib/withBuildTsconfig'
@@ -52,11 +55,10 @@ export async function buildLib(
   context: BuildContext,
   log: WorkspaceLog
 ): Promise<BuildOutcome> {
-  const { rootDirpath, rootPackageJson, workspaces, sharedInputs, force } = context
-  const { name, packageJson: pkg } = workspace
+  const { rootDirpath, rootPackageJson, workspaces, sharedInputs } = context
+  const { packageJson: pkg } = workspace
   const wsDirpath = workspace.path
-  const wsDirname = upath.basename(wsDirpath)
-  const distDir = upath.joinSafe(wsDirpath, 'dist')
+  const distDir = getWorkspaceBuildDirpath(workspace)
   const fail = (message: string): BuildOutcome => {
     log.error(colors.red(message))
     return { status: 'failed' }
@@ -64,13 +66,9 @@ export async function buildLib(
   // Runs a command in a child process, each line it prints with the lib's name in front
   const run = (command: string, args: string[], cwd: string) => runChild(command, args, { cwd, onLine: log.line })
 
-  // A lib that is private is not published, so there is nothing to build it for. A new lib starts out that way
-  // (`yarn dk create-libs-workspace`).
-  if (pkg.private) {
-    log.log(
-      `${name} is private: it is not published, so it is not built. To publish it, take "private" out of its package.json.`
-    )
-    return { status: 'skipped', reason: 'private' }
+  const privateSkip = skipPrivateBuild(workspace, log)
+  if (privateSkip) {
+    return privateSkip
   }
 
   // The libs of the repo depend on each other as packages do: a cycle among them cannot be published
@@ -79,31 +77,16 @@ export async function buildLib(
     return fail(`The libs of the repo depend on each other in a cycle: ${cycle.join(' -> ')}`)
   }
 
-  // Where the build is moved to from distDir when it passed every check
-  const finishedDir = getWorkspaceDistDirpath(rootDirpath, workspace)
   const buildRecord = createBuildRecord(rootDirpath, workspace, getLibBuiltFiles(), sharedInputs)
-  if (!force && buildRecord.isCurrent()) {
-    log.log(
-      `${upath.relative(rootDirpath, finishedDir)} holds a build of the files as they are now. Skipping build. To build anyway: yarn dk build-lib ${wsDirname} --force`
-    )
-    return { status: 'skipped', reason: 'dist is current' }
+  const skip = await skipUnneededBuild('lib', workspace, context, buildRecord, log)
+  if (skip) {
+    return skip
   }
 
-  // npm is asked only in CI, as for an app: elsewhere a build that is not current is made, also offline
-  if (process.env.CI && !force && (await getPublishedVersion(name, pkg.version)) === pkg.version) {
-    log.log(`Package ${name}@${pkg.version} is already published. Skipping build.`)
-    return { status: 'skipped', reason: 'version already on npm' }
+  const cleared = await clearForBuild(rootDirpath, workspace, buildRecord, log)
+  if ('status' in cleared) {
+    return cleared
   }
-
-  const commitBeforeBuild = buildRecord.commitOfInputs()
-  // The build of the version before goes now, not when this one has passed: a build that fails must not leave it in
-  // .dist, where publish would take it for this version and find it on npm already
-  try {
-    await removeWorkspaceBuild(rootDirpath, workspace)
-  } catch (error) {
-    return fail((error as Error).message)
-  }
-  await fs.emptyDir(distDir)
 
   // Besides the packages, node's own modules by their node: name. The declaration build of tsup knows `util` as a
   // module of node but not `node:util`: it looks for that one among the installed packages, and fails on a type that
@@ -128,7 +111,7 @@ export async function buildLib(
           '--sourcemap',
           '--silent',
           '--config',
-          'tsup.config.mjs',
+          WorkspaceBuildFile.tsupConfig,
           '--tsconfig',
           tsconfig,
           ...externalArgs,
@@ -165,10 +148,10 @@ export async function buildLib(
       `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.relativePath}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
     )
   }
-  await fs.outputJson(upath.joinSafe(distDir, 'package.json'), packageJson, { spaces: 2 })
+  await fs.outputJson(upath.joinSafe(distDir, BuiltPackageFile.packageJson), packageJson, { spaces: 2 })
   await fs.outputFile(
-    upath.joinSafe(distDir, 'README.md'),
-    stripReadmeLinks(await fs.readFile(upath.joinSafe(wsDirpath, 'README.md'), 'utf8'))
+    upath.joinSafe(distDir, BuiltPackageFile.readme),
+    stripReadmeLinks(await fs.readFile(upath.joinSafe(wsDirpath, WorkspaceBuildFile.readme), 'utf8'))
   )
   log.log(colors.green('✓ Build files created'))
 
@@ -179,7 +162,15 @@ export async function buildLib(
   }
   // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
   // 22.12 and later load
-  const attwArgs = ['--yes', '@arethetypeswrong/cli', '--pack', 'dist', '--profile', 'esm-only', '--quiet']
+  const attwArgs = [
+    '--yes',
+    '@arethetypeswrong/cli',
+    '--pack',
+    upath.relative(wsDirpath, distDir),
+    '--profile',
+    'esm-only',
+    '--quiet',
+  ]
   if ((await run('npx', attwArgs, wsDirpath)).exitCode) {
     return fail('attw found problems in the types of the packed package')
   }
@@ -219,5 +210,5 @@ export async function buildLib(
   }
 
   log.log(colors.green('✓ Build validation success'))
-  return await finishBuild(rootDirpath, workspace, buildRecord, commitBeforeBuild, log)
+  return await finishBuild(rootDirpath, workspace, buildRecord, cleared.commitBeforeBuild, log)
 }

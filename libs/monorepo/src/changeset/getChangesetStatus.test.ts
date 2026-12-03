@@ -77,12 +77,12 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
   it('should list nothing when nothing changed since the release, and count the published workspaces', () => {
     const repo = createRepo()
     try {
-      expect(repo.status()).toEqual({ rows: [], unchanged: 3 })
+      expect(repo.status()).toEqual({ rows: [], unchanged: 3, problems: [] })
       // Published is a lib or an app that is not private: a change elsewhere counts for nothing
       repo.write('libs/private/src/p.ts', 'export const p = 2\n')
       repo.write('scripts/src/s.ts', 'export const s = 2\n')
       repo.commit()
-      expect(repo.status()).toEqual({ rows: [], unchanged: 3 })
+      expect(repo.status()).toEqual({ rows: [], unchanged: 3, problems: [] })
     } finally {
       repo.cleanup()
     }
@@ -303,15 +303,18 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
     }
   })
 
-  it('should throw for build settings of devkit that it does not know, and name the workspace', () => {
+  it('should not throw for build settings of devkit that it does not know or of the wrong form: it gives them as problems, and goes on without them', () => {
     const repo = createRepo()
     try {
       repo.update('apps/app/package.json', (json) => {
-        json.devkit = { build: { cpy: ['schema.json'] } }
+        json.devkit = { build: { cpy: ['schema.json'], copy: 'schema.json' } }
       })
-      expect(() => repo.status()).toThrow(
-        'apps/app/package.json (app): devkit.build.cpy is not a setting of devkit.'
-      )
+      const { rows, problems } = repo.status()
+      expect(rows.map((r) => r.name)).toContain('app')
+      expect(problems.map((problem) => problem.message)).toEqual([
+        'apps/app/package.json (app): devkit.build.cpy is unknown to this version of devkit, which leaves it out. It knows: bundleDependencies, external, optionalImport, copy.',
+        'apps/app/package.json (app): devkit.build.copy has to be a list of strings.',
+      ])
     } finally {
       repo.cleanup()
     }
@@ -334,6 +337,21 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
       } finally {
         fs.removeSync(fresh)
       }
+    } finally {
+      repo.cleanup()
+    }
+  })
+
+  it('should name no shared change in a repo with no lib or app, whatever else changed a version', () => {
+    const repo = createRepo()
+    try {
+      repo.update('package.json', (json) => {
+        json.workspaces = ['tools/*']
+        json.version = '2.0.0'
+      })
+      repo.commit('a version of the root')
+      repo.write('tools/build.ts', 'export {}\n')
+      expect(repo.status()).toEqual({ rows: [], unchanged: 0, problems: [] })
     } finally {
       repo.cleanup()
     }

@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 5344  | 5344    | 100%       |
-| Functions | 1924  | 1924    | 100%       |
-| Branches  | 3238  | 3238    | 100%       |
+| Lines     | 5393  | 1321    | 24.49%     |
+| Functions | 1938  | 450     | 23.21%     |
+| Branches  | 3262  | 862     | 26.42%     |
 
 ## Table of Contents
 
@@ -22,6 +22,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
   - [Apps](#apps)
   - [Scripts](#scripts)
     - [`devkit` CLI](#devkit-cli)
+  - [Config Files](#config-files)
   - [Workspaces](#workspaces)
     - [Documentation](#documentation)
       - [TSDoc](#tsdoc)
@@ -43,7 +44,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 ## Apps
 
 - [devkit](/apps/devkit/README.md) - Development utilities for the monorepo.
-- [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF format.
+- [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
 - [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
 
@@ -63,12 +64,42 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
   - `yarn prepush`, before each push: the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests. It rewrites nothing.
   - `yarn prepublish`, before a release, is the full gate: it empties `.cache` and `.dist/coverage` first, so everything runs in full: the install with the lockfile as it is, the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 - How a gate runs: each task says which files it reads and writes. A task is skipped when nothing it reads changed since it last passed, by a record of the hashes of those files (`.cache/tasks/record.json`), and works on the changed files where its tool can: Prettier and the two fixers of single files on the changed files, ESLint and the tests on the changed files and every file that imports one, the others on the whole repo. The tasks with no order between them run at the same time; a task that fails stops the run, and the summary names what passed, was skipped, failed, was stopped and was not run. The next run does what failed or was stopped, and what changed since. `yarn dk run --list` lists the tasks, any of which can be run alone (`yarn dk run typecheck`). `--plan` prints what would run and why, and runs nothing; `--force` runs every task in full. Globs after the names narrow the run to those files: `yarn dk run prepush 'libs/string/**'` (a task that works on the whole repo says so in the plan).
-- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: every config file, by what it configures (a workspace's by its name in the workspace); the ignore files; for each tool the files it works on and the config files that decide its result; which files are tests and what the coverage counts; and what each semantic extname prefix means. What a tool's own file already says stays there: what git and Prettier leave out (`.gitignore`, `.prettierignore`), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again.
-- `yarn platform-check` checks the platform of the libs, see [Platform](#platform). It is part of `yarn prepush` and `yarn prepublish`.
+- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: every config file, by what it configures (a workspace's by its name in the workspace); the ignore files; for each tool the files it works on and the config files that decide its result; which files are tests and what the coverage counts; and what each semantic extname prefix means. What a tool's own file already says stays there: what git and Prettier leave out (`.gitignore`, `.prettierignore`), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again. Its `devkit` part holds devkit's own settings, where they differ from its built-in ones: the templates of the files of a new lib, and the command that opens a file in the editor.
+- `yarn dk repo` prints what `repo.config.ts` declares and what follows from it, as the gates have it: every config file, the workspaces with their kind, what the ignore files leave out, and how many files each tool works on and how many decide its result. `--files` lists the files, `--json` prints it all as JSON.
+- `yarn platform-check` checks the platform of the libs, see [Platform](#platform), and that devkit can read all of the config it reads. It is part of `yarn prepush` and `yarn prepublish`.
+- `yarn DK` runs the published `@bemoje/devkit` of an older version, kept as a backup for when the repo's own devkit is broken. So that it can serve, devkit never fails on config it does not understand: a key it does not know, or a value of the wrong form, is left out with a warning, and the command goes on. Being strict is the job of `yarn platform-check`, which fails on every such problem in the repo.
+
+## Config Files
+
+Every config file of the repo, by what it configures, as [`repo.config.ts`](/repo.config.ts) declares it. A file of a workspace is in each workspace that has it.
+
+| Configures   | In the root                                                              | In each workspace |
+| ------------ | ------------------------------------------------------------------------ | ----------------- |
+| package      | `package.json`                                                           | `package.json`    |
+| repo         | `repo.config.ts`                                                         |                   |
+| yarn         | `.yarnrc.yml`, `.env.yarn`                                               |                   |
+| git          | `.gitattributes`, `.gitignore`                                           |                   |
+| typescript   | `tsconfig.json`, `tsconfig.paths.json`, `tsconfig.configs.json`          | `tsconfig.json`   |
+| eslint       | `eslint.config.ts`                                                       |                   |
+| prettier     | `prettier.config.ts`, `.prettierignore`                                  |                   |
+| editorconfig | `.editorconfig`                                                          |                   |
+| vitest       | `vitest.config.ts`                                                       |                   |
+| knip         | `knip.config.ts`                                                         |                   |
+| tsup         | `tsup.config.base.mjs`                                                   | `tsup.config.mjs` |
+| changesets   | `.changeset/config.json`                                                 |                   |
+| husky        | `.husky/pre-commit`                                                      |                   |
+| vscode       | `.vscode/settings.json`, `.vscode/extensions.json`, `.vscode/tasks.json` |                   |
+| claude       | `.claude/settings.json`, `.claude/settings.local.json`                   |                   |
 
 ## Workspaces
 
 Workspaces are discovered from glob patterns defined in [`package.json`](/package.json):
+
+| Kind    | Workspaces                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| lib     | `libs/array`, `libs/cli`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/tscode`, `libs/types` |
+| app     | `apps/devkit`, `apps/linkedin-resume`, `apps/pkg-runner`, `apps/playground`                                                                                                                                                                                                                                                                                                                                                                                                      |
+| no kind | `scripts`                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### Documentation
 

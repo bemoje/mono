@@ -2,6 +2,7 @@ import { NODE_MODULES } from './NODE_MODULES'
 import type { NodeTie } from '../platform/NodeTie'
 import fs from 'fs-extra'
 import { getDependencyName } from '../deps/getDependencyName'
+import { splitNodeModulesPath } from './splitNodeModulesPath'
 import ts from 'typescript'
 import upath from 'upath'
 
@@ -90,11 +91,10 @@ export function typecheckWithoutNode(
             upath.resolve(upath.dirname(file.fileName), reference.fileName).includes(NODE_TYPES)
           )
       )
-      .map(({ fileName }) =>
-        fileName.includes(NODE_MODULES)
-          ? getDependencyName(fileName.slice(fileName.lastIndexOf(NODE_MODULES) + NODE_MODULES.length))
-          : upath.relative(root, fileName)
-      )
+      .map(({ fileName }) => {
+        const installed = splitNodeModulesPath(fileName)
+        return installed ? getDependencyName(installed[1]) : upath.relative(root, fileName)
+      })
     return [...new Set(referrers)].sort()
   }
 

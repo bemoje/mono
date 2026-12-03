@@ -1,3 +1,4 @@
+import { NODE_MODULES } from '../internal/NODE_MODULES'
 import { enhancedResolveOptionsFor } from '../internal/enhancedResolveOptionsFor'
 import { getDependencyName } from './getDependencyName'
 import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
@@ -31,7 +32,7 @@ export async function getImportedPackageNames(
       baseDir: base,
       // A declaration file imports types only, and those count
       tsPreCompilationDeps: true,
-      doNotFollow: { path: ['node_modules'] },
+      doNotFollow: { path: [NODE_MODULES] },
       // A package that node_modules links to a folder outside it (a workspace, as yarn installs it) is in
       // node_modules too: it is not followed
       preserveSymlinks: true,

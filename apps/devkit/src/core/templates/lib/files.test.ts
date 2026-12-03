@@ -1,18 +1,23 @@
-// @reads devkit.config.json tsup.config.base.mjs package.json
+// @reads repo.config.ts tsup.config.base.mjs package.json
 
 import { createFileTemplates } from './files'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { files } from './files'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
+import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { spliceReadmeExports } from '../../../lib/spliceReadmeExports'
 import upath from 'upath'
 
-describe('file templates', () => {
+describe('file templates', async () => {
+  const root = getRepoRootDirpath()
+  const builtIn = createFileTemplates()
+  // What this repo sets in the devkit part of its repo.config.ts
+  const configured = (await loadRepoConfig(root)).devkit?.templates?.files ?? {}
+
   it('should render the package.json of a new lib: private, ready to be published under its name, and without scripts', () => {
-    const packageJson = JSON.parse(files.packageJson.renderString({ libraryName: '@bemoje/new' }))
+    const packageJson = JSON.parse(builtIn.packageJson.renderString({ libraryName: '@bemoje/new' }))
     expect(packageJson.publishConfig).toEqual({ access: 'public' })
     expect(packageJson).toMatchObject({ name: '@bemoje/new', private: true })
     // devkit builds and publishes it from the repo root
@@ -20,19 +25,17 @@ describe('file templates', () => {
   })
 
   it('should render a tsup config that builds ESM only in the built-in template', () => {
-    const rendered = files.tsup.renderString()
+    const rendered = builtIn.tsup.renderString()
     expect(rendered).toContain(`  format: ['esm'],\n`)
     expect(rendered).not.toContain('cjs')
   })
 
   it('should render no dtsResolve in the built-in tsup config: tsup has no such option, build-lib passes --dts-resolve', () => {
-    expect(files.tsup.renderString()).not.toContain('dtsResolve')
+    expect(builtIn.tsup.renderString()).not.toContain('dtsResolve')
   })
 
-  it('should render a tsup config that spreads the base of the repo, which builds ESM only, from the config file of the repo', () => {
-    const root = getRepoRootDirpath()
-    const configured = fs.readJsonSync(upath.join(root, 'devkit.config.json')).templates.files.tsup
-    expect(createFileTemplates({ tsup: configured }).tsup.renderString()).toBe(
+  it('should render a tsup config that spreads the base of the repo, which builds ESM only, from repo.config.ts', () => {
+    expect(createFileTemplates(configured).tsup.renderString()).toBe(
       [
         `import base from '../../tsup.config.base.mjs'`,
         `import { defineConfig } from 'tsup'`,
@@ -47,16 +50,22 @@ describe('file templates', () => {
     expect(base).not.toContain('cjs')
   })
 
-  it('should render the README with the name of the lib', () => {
-    expect(files.readmeMd.renderString({ libraryName: '@bemoje/new' })).toMatch(/^# @bemoje\/new\n/)
+  it('should be given by repo.config.ts only the templates that differ from the built-in ones', () => {
+    const ofRepo = createFileTemplates(configured)
+    const options = { libraryName: '@bemoje/new' }
+    for (const key of Object.keys(configured) as (keyof typeof builtIn)[]) {
+      expect(ofRepo[key].renderString(options), key).not.toBe(builtIn[key].renderString(options))
+    }
   })
 
-  describe('in the built-in templates and in the config file of the repo', () => {
-    const root = getRepoRootDirpath()
-    const configured = fs.readJsonSync(upath.join(root, 'devkit.config.json')).templates.files
+  it('should render the README with the name of the lib', () => {
+    expect(builtIn.readmeMd.renderString({ libraryName: '@bemoje/new' })).toMatch(/^# @bemoje\/new\n/)
+  })
+
+  describe('in the built-in templates and in those of the repo', () => {
     const cases = [
-      ['built-in', files],
-      ['config file', createFileTemplates(configured)],
+      ['built-in', builtIn],
+      ['repo.config.ts', createFileTemplates(configured)],
     ] as const
 
     it.each(cases)(
@@ -74,15 +83,15 @@ describe('file templates', () => {
 
   describe(createFileTemplates.name, () => {
     it('should render the content it is given in place of the built-in content', () => {
-      const configured = createFileTemplates({ readmeMd: ['# {{libraryName}}', '', 'Ours.', ''] })
-      expect(configured.readmeMd.renderString({ libraryName: '@bemoje/new' })).toBe('# @bemoje/new\n\nOurs.\n')
+      const ours = createFileTemplates({ readmeMd: ['# {{libraryName}}', '', 'Ours.', ''] })
+      expect(ours.readmeMd.renderString({ libraryName: '@bemoje/new' })).toBe('# @bemoje/new\n\nOurs.\n')
     })
 
     it('should keep the built-in content of the templates it is given nothing for', () => {
-      const configured = createFileTemplates({ readmeMd: ['# {{libraryName}}', ''] })
-      expect(configured.tsup.renderString()).toBe(files.tsup.renderString())
-      expect(configured.packageJson.renderString({ libraryName: '@bemoje/new' })).toBe(
-        files.packageJson.renderString({ libraryName: '@bemoje/new' })
+      const ours = createFileTemplates({ readmeMd: ['# {{libraryName}}', ''] })
+      expect(ours.tsup.renderString()).toBe(builtIn.tsup.renderString())
+      expect(ours.packageJson.renderString({ libraryName: '@bemoje/new' })).toBe(
+        builtIn.packageJson.renderString({ libraryName: '@bemoje/new' })
       )
     })
 

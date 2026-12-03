@@ -1,3 +1,4 @@
+import { NODE_MODULES } from '../internal/NODE_MODULES'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { globSync } from 'glob'
@@ -17,7 +18,7 @@ export function getEmptyWorkspaceFiles(root: string = getRepoRootDirpath()): str
         dot: true,
         withFileTypes: true,
         stat: true,
-        ignore: ['**/node_modules/**', '**/dist/**'],
+        ignore: [`**/${NODE_MODULES}**`, '**/dist/**'],
       })
     )
     .filter((entry) => entry.isFile() && entry.size === 0)

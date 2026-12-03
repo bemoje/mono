@@ -1,6 +1,7 @@
 import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
+import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import { globSync } from 'glob'
 import upath from 'upath'
 
@@ -50,8 +51,11 @@ const INDEX_TEST_TS = [
  * but it is in the `exports`, which leaves a way to load it by itself.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
-  const filepaths = globSync('src/**/*.ts', { cwd: workspace.path, posix: true })
-    .filter((filepath) => filepath !== 'src/index.ts')
+  // The paths are from the lib's folder, as the exports of its package.json are: 'src/...'
+  const src = upath.relative(workspace.path, getWorkspaceSrcDirpath(workspace))
+  const index = `${src}/index.ts`
+  const filepaths = globSync(`${src}/**/*.ts`, { cwd: workspace.path, posix: true })
+    .filter((filepath) => filepath !== index)
     .filter((filepath) => !LEFT_OUT.test(filepath))
     .sort()
 
@@ -71,14 +75,14 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   // With nothing to export, the index is still a module: an empty file is not one (its test cannot import it), and
   // fix-empty-files would delete it
   const indexLines = exported.length
-    ? exported.map((file) => `export * from '${file.replace(/^src/, '.')}'`)
+    ? exported.map((file) => `export * from '.${file.slice(src.length)}'`)
     : ['export {}']
 
   return {
     indexTs: [...indexLines, ''].join('\n'),
     indexTestTs: INDEX_TEST_TS,
     exports: {
-      '.': './src/index.ts',
+      '.': `./${index}`,
       ...Object.fromEntries([
         ...folders.map((folder) => [`./${upath.basename(folder)}`, `./${folder}/index.ts`]),
         ...files.map((file) => [`./${upath.basename(file)}`, `./${file}.ts`]),
