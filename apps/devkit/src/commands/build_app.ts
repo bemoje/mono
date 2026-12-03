@@ -129,6 +129,7 @@ export async function buildApp(
       target: ['node20', 'esnext'],
       bundle: true,
       splitting: false,
+      env: {},
       minify: false,
       // Off, a function is not wrapped in a call that sets its name: the bundle is smaller, and a function that
       // linkedin-resume hands to the browser (page.evaluate) carries no such call with it.
