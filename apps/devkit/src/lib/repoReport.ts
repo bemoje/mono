@@ -1,12 +1,19 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
+import type { TagDefinition } from '@bemoje/tags/TagDefinition'
+import type { TagIndex } from '@bemoje/tags/TagIndex'
+import type { TagQuery } from '@bemoje/tags/TagQuery'
 import type { ToolGlobs } from './repoGlobs'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
-import { getConfigFileNamesByKey } from '@bemoje/monorepo/getConfigFileNamesByKey'
+import { formatTagDefinition } from '@bemoje/tags/formatTagDefinition'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { indexTags } from '@bemoje/tags/indexTags'
+import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
 import { loadRepoGlobs } from './repoGlobs'
+import { untaggedFiles } from '@bemoje/tags/untaggedFiles'
 
 /** A workspace of the repo, by its path from the root, with its name and its kind (`getWorkspaceKind`). */
 export interface ReportedWorkspace {
@@ -16,8 +23,24 @@ export interface ReportedWorkspace {
   kind: WorkspaceKind | null
 }
 
-/** The globs of a tool as the tasks have them (`RepoGlobs`), and the files they name. */
+/** A tag of the repo, with the files of the repo that have it. */
+export interface ReportedTag {
+  name: string
+  /** What it means, as its `what` says, or as devkit says of a tag it provides. */
+  what: string | null
+  /** Its definition as repo.config.ts writes it, or, for one devkit provides, the globs devkit made. */
+  definition: string
+  /** Whether devkit provides it (`RepoProvidedTag`), and repo.config.ts does not write it. */
+  isProvided: boolean
+  /** The files devkit makes a tag it provides from (.gitignore for `ignored`). */
+  readFrom: string[]
+  files: string[]
+}
+
+/** The globs of a tool as the tasks have it (`RepoGlobs`), the query of its files, and the files they name. */
 export interface ReportedTool {
+  /** The query of its files in repo.config.ts. Empty for tsc, whose files are those of its projects. */
+  query: readonly TagQuery[]
   globs: ToolGlobs
   /** The files it works on. */
   files: string[]
@@ -33,13 +56,13 @@ export interface RepoReport {
   root: string
   /** repo.config.ts as it is. */
   config: RepoConfig
-  /** The config files it declares by what they configure, of the root and of a workspace (`getConfigFileNamesByKey`). */
-  configFileNames: Record<string, { root: string[]; workspace: string[] }>
-  /** Every config file by what it configures, as paths from the root (`RepoGlobs`). */
-  configFiles: Record<string, string[]>
+  /** Every tag, those of repo.config.ts first, with the files of the repo that have it (`listRepoFiles`). */
+  tags: ReportedTag[]
+  /** The files of the repo that git holds and that no tag of repo.config.ts takes (those of devkit explain nothing). */
+  untagged: string[]
+  /** The placeholders of a glob, each with the folders it stands for (`getRepoTags`). */
+  placeholders: Readonly<Record<string, readonly string[]>>
   workspaces: ReportedWorkspace[]
-  /** What each ignore file that a tool honours leaves out, by the file's name, as globs (`RepoGlobs`). */
-  ignored: Record<string, string[]>
   /** The tests that say what they read without importing it, with the globs of that (`RepoGlobs`). */
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
@@ -48,36 +71,94 @@ export interface RepoReport {
   problems: ConfigProblem[]
 }
 
+/** The files of the repo tagged (`listRepoFiles`), made once in a process for a root: what `dk repo` asks. */
+const indexes = new Map<string, TagIndex>()
+
 /**
- * Makes the report of a repo: the globs of `loadRepoGlobs`, and the files they name, found as a run of the tasks finds
- * them (`expandGlobs`).
+ * The files of the repo as git sees them, each tagged with the tags of the repo (`getRepoTags`, `indexTags`), once for
+ * a root: what `dk repo` and its `tags` and `files` ask.
+ *
+ * @throws {Error} When the root has no repo.config.ts, with what it is for.
+ */
+export async function loadRepoIndex(root: string): Promise<TagIndex> {
+  const done = indexes.get(root)
+  if (done) {
+    return done
+  }
+  const index = indexTags((await loadRepoGlobs(root)).tags.tags, listRepoFiles(root))
+  indexes.set(root, index)
+  return index
+}
+
+/**
+ * Makes the report of a repo: its tags and their files (`loadRepoIndex`), the globs of `loadRepoGlobs`, and the files
+ * they name, found as a run of the tasks finds them (`expandGlobs`).
  *
  * @throws {Error} When the root has no repo.config.ts, with what it is for.
  */
 export async function createRepoReport(root: string): Promise<RepoReport> {
   const globs = await loadRepoGlobs(root)
-  const toolOf = async (of: ToolGlobs): Promise<ReportedTool> => ({
+  const index = await loadRepoIndex(root)
+  const { config } = globs
+  const toolOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedTool> => ({
+    query,
     globs: of,
     files: await expandGlobs(of.files, { root }),
     config: await expandGlobs(of.config, { root }),
   })
+  const tags = await getReportedTags(root)
   return {
     root,
-    config: globs.config,
-    configFileNames: getConfigFileNamesByKey(globs.config),
-    configFiles: globs.configFiles,
+    config,
+    tags,
+    // Whether git holds a file is a question of its list: the files it holds, tagged
+    untagged: untaggedFiles(
+      indexTags(index.tags, listRepoFiles(root, { isHeld: true })),
+      Object.keys(RepoProvidedTag)
+    ),
+    placeholders: globs.tags.placeholders,
     workspaces: workspacesOf(root),
-    ignored: globs.ignored,
     testReads: globs.testReads,
     tools: {
-      eslint: await toolOf(globs.eslint),
-      prettier: await toolOf(globs.prettier),
-      knip: await toolOf(globs.knip),
-      typescript: await toolOf(globs.typescript),
-      tests: await toolOf(globs.tests),
+      eslint: await toolOf(globs.eslint, config.tools.eslint.files),
+      prettier: await toolOf(globs.prettier, config.tools.prettier.files),
+      knip: await toolOf(globs.knip, config.tools.knip.files),
+      typescript: await toolOf(globs.typescript, []),
+      tests: await toolOf(globs.tests, config.tools.vitest.tests),
     },
     problems: globs.problems,
   }
+}
+
+/**
+ * Every tag of a repo, those of its repo.config.ts first, then those devkit provides, each with what it means, its
+ * definition as written (or where devkit reads it from) and the files of the repo that have it (`loadRepoIndex`).
+ *
+ * @throws {Error} When the root has no repo.config.ts, with what it is for.
+ */
+export async function getReportedTags(root: string): Promise<ReportedTag[]> {
+  const { config, tags } = await loadRepoGlobs(root)
+  const index = await loadRepoIndex(root)
+  const readFromOf = (name: string) => {
+    const from = tags.readFrom[name] ?? []
+    return from.length > 3 ? [from[0], 'the package.json of each workspace'] : [...from]
+  }
+  return index.tags.names.map((name): ReportedTag => {
+    const isProvided = Object.hasOwn(RepoProvidedTag, name)
+    // One of devkit by the globs it made, one of repo.config.ts as written, with its placeholders
+    const definition = (isProvided ? tags.tags.definitions : config.tags)[name] as TagDefinition
+    const isLong = typeof definition === 'object' && !Array.isArray(definition)
+    return {
+      name,
+      what: isProvided
+        ? RepoProvidedTag[name as RepoProvidedTag]
+        : (isLong && (definition as { what?: string }).what) || null,
+      definition: formatTagDefinition(definition),
+      isProvided,
+      readFrom: isProvided ? readFromOf(name) : [],
+      files: [...(index.byTag.get(name) ?? [])],
+    }
+  })
 }
 
 /** The workspaces of a repo (`getWorkspaces`), each with its kind (`getWorkspaceKind`), in the order of their paths. */

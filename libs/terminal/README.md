@@ -9,7 +9,7 @@ Terminal utilities for interactive prompts, tables and display management.
 <!-- EXPORTS_START -->
 
 - [**TableFormatter**](./src/TableFormatter.ts): Formats a 2D array representing a table.
-- [**clearTerminal**](./src/clearTerminal.ts): Clears the terminal screen using the system's clear command.
+- [**clearTerminal**](./src/clearTerminal.ts): Clears the screen of the terminal and its scrollback, and puts the cursor at the top, with escape sequences that the terminals of every system understand. No process is started for it. Nothing is written when the output is not a terminal (piped to a file or another program).
 - [**confirmPrompt**](./src/confirmPrompt.ts): Prompts the user to confirm in the terminal.
 
 <!-- EXPORTS_END -->

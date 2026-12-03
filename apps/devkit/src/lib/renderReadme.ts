@@ -1,19 +1,19 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
-import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import type { ReportedTag } from './repoReport'
 import type { ReportedWorkspace } from './repoReport'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
-import { getConfigFileNamesByKey } from '@bemoje/monorepo/getConfigFileNamesByKey'
 import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
 import { getInstalledPackageDescription } from './getInstalledPackageDescription'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
+import { loadRepoGlobs } from './repoGlobs'
 import { outputFileIfChanged } from './outputFileIfChanged'
 import { readmeTemplateFilepath } from '../core/constants/paths'
 import { renderLibExportLines } from './renderLibExportLines'
@@ -24,7 +24,7 @@ import { workspacesOf } from './repoReport'
 /**
  * Renders the full README content. Writes the list of exports into the README of each lib on the way.
  *
- * @param warn - Is given each problem of repo.config.ts (`loadRepoConfig`), one line each: what it cannot take is left
+ * @param warn - Is given each problem of repo.config.ts (`loadRepoGlobs`), one line each: what it cannot take is left
  * out of the tables.
  */
 export async function renderReadme(warn: (line: string) => void): Promise<string> {
@@ -40,12 +40,11 @@ export async function renderReadme(warn: (line: string) => void): Promise<string
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
   md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
-  const { config, problems } = await loadRepoConfig(getRepoRootDirpath())
+  const { problems } = await loadRepoGlobs(getRepoRootDirpath())
   for (const { message } of problems) {
     warn(message)
   }
-  md = md.replace('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->', renderSemanticExtnamePrefixes(config))
-  md = md.replace('<!-- CONFIG_FILES_TABLE -->', renderConfigFiles(config))
+  md = md.replace('<!-- TAGS_TABLE -->', renderTags(await getReportedTags(getRepoRootDirpath())))
   md = md.replace('<!-- WORKSPACES_TABLE -->', renderWorkspaces(workspacesOf(getRepoRootDirpath())))
   md = md.replace('<!-- APPS_LIST -->', renderApps())
 
@@ -128,25 +127,28 @@ async function renderCoverageSummary(): Promise<string> {
   ])
 }
 
-/** The table of the semantic extname prefixes, with what each means as repo.config.ts says it. */
-function renderSemanticExtnamePrefixes({ semanticExtnamePrefixes }: RepoConfig): string {
+/**
+ * The table of the tags: those of repo.config.ts, then those devkit provides, each with what it means, its definition
+ * (as written, or the globs devkit made, with the files it made them from) and the number of files of the repo that
+ * have it.
+ */
+function renderTags(tags: ReportedTag[]): string {
   return arrTableToMarkdown([
-    ['Prefix', 'Description'],
-    ...Object.entries(semanticExtnamePrefixes).map(([prefix, description]) => [`\`.${prefix}.\``, description]),
+    ['Tag', 'What it is', 'Definition', 'Files'],
+    ...tags.map((tag) => [
+      `\`${tag.name}\``,
+      `${byDevkit(tag)}${tag.what ?? ''}`,
+      `\`${tag.definition}\``,
+      String(tag.files.length),
+    ]),
   ])
 }
 
-/** The table of the config files by what they configure, of the root and of a workspace, as repo.config.ts says. */
-function renderConfigFiles(config: RepoConfig): string {
-  const names = (list: string[]) => list.map((name) => `\`${name}\``).join(', ')
-  return arrTableToMarkdown([
-    ['Configures', 'In the root', 'In each workspace'],
-    ...Object.entries(getConfigFileNamesByKey(config)).map(([key, { root, workspace }]) => [
-      key,
-      names(root),
-      names(workspace),
-    ]),
-  ])
+/** `(devkit, from .gitignore) `: that devkit provides the tag, and where it makes it from. */
+function byDevkit({ isProvided, readFrom }: ReportedTag): string {
+  return isProvided
+    ? `(devkit${readFrom.length ? `, from ${readFrom.map((file) => `\`${file}\``).join(' and ')}` : ''}) `
+    : ''
 }
 
 /** The table of the workspaces by their kind, with the folder of each kind, and those of no kind last. */

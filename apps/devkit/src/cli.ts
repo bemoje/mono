@@ -45,11 +45,29 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Insight Commands')
       .setDescription(
-        'Print what repo.config.ts declares and what follows from it, as the tasks have it: the config files, the workspaces with their kind, what the ignore files leave out, and the files of each tool.'
+        'Print what repo.config.ts declares and what follows from it, as the tasks have it: every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
       )
       .addOption('-f, --files', { description: 'List the files, where only their number is printed without it.' })
       .addOption('-j, --json', { description: 'Print it as JSON.' })
       .setAction(async (opts, ctx) => await (await import('./commands/repo')).repoAction(opts, ctx))
+      .addCommand('tags', (sub) =>
+        sub
+          .setDescription('Print the tags of each file, a path from the repo root.')
+          .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
+          .setAction(
+            async (files, opts, ctx) => await (await import('./commands/repo')).repoTagsAction(files, opts, ctx)
+          )
+      )
+      .addCommand('files', (sub) =>
+        sub
+          .setDescription(
+            'Print the files of the repo that a query of tags selects: ts !test lib, and source+config for either.'
+          )
+          .addArgument('<query...>', { description: 'Each word a tag or !tag; tags joined by + for any of them.' })
+          .setAction(
+            async (words, opts, ctx) => await (await import('./commands/repo')).repoFilesAction(words, opts, ctx)
+          )
+      )
   )
 
   // dev
@@ -204,10 +222,10 @@ const cli = new Command('devkit')
       })
       .setAction(async (glob, opts, ctx) => {
         const { getRepoRootDirpath } = await import('@bemoje/monorepo/getRepoRootDirpath')
-        const { loadRepoConfig } = await import('@bemoje/monorepo/loadRepoConfig')
-        const { config, problems } = await loadRepoConfig(getRepoRootDirpath())
+        const { loadRepoGlobs } = await import('./lib/repoGlobs')
+        const { tests: testGlobs, problems } = await loadRepoGlobs(getRepoRootDirpath())
         problems.forEach(({ message }) => ctx.logger.warn(message))
-        const { include } = config.tools.vitest.tests
+        const include = testGlobs.files.filter((one) => !one.startsWith('!'))
         const tests = include.length === 1 ? include[0] : `{${include.join(',')}}`
         await (await import('./commands/fix_vitest_imports')).fixVitestImportsAction(glob ?? tests, opts, ctx)
       })

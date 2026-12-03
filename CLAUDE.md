@@ -16,7 +16,7 @@
 ## Package naming convention
 
 - Every workspace has the name it is published under on npm, the same in the repo and in the published package. The libs and devkit are in the `@bemoje/` scope (e.g. `@bemoje/array`, `@bemoje/devkit`); `pkg-runner` and `linkedin-resume` have no scope. Imports between workspaces use these names, resolved through the tsconfig path aliases and the workspace links.
-- The private workspaces keep a name of their own: the root is `mono`, and `playground` and `scripts` are never published.
+- The private workspaces keep a name of their own: the root is `mono`, and `playground` is never published.
 
 ## Complete guide
 

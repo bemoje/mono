@@ -2,11 +2,9 @@ import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
-import fs from 'node:fs'
 import { getWorkspaceSrcDirpaths } from '@bemoje/monorepo/getWorkspaceSrcDirpaths'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { repoGlobsOf } from './repoGlobs'
-import upath from 'upath'
 
 /** A file of code, which the graph can follow the imports of: TypeScript and JavaScript, of any module kind. */
 const CODE = /\.[cm]?[jt]sx?$/
@@ -33,12 +31,10 @@ const CODE = /\.[cm]?[jt]sx?$/
 export async function createImportGraph(
   root: string,
   testReads: Readonly<Record<string, readonly string[]>> = repoGlobsOf(root).testReads,
-  configFiles: readonly string[] = Object.values(repoGlobsOf(root).configFiles).flat(),
+  configFiles: readonly string[] = repoGlobsOf(root).configFiles,
   workspaces: Workspace[] = getWorkspaces(root)
 ): Promise<ImportGraph> {
-  const configsOfCode = [...new Set(configFiles)].filter(
-    (file) => CODE.test(file) && fs.existsSync(upath.join(root, file))
-  )
+  const configsOfCode = (await expandGlobs(configFiles, { root })).filter((file) => CODE.test(file))
   const graph = await createDependencyGraph({
     root,
     workspaces,

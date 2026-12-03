@@ -20,14 +20,13 @@ describe(findRepoConfig.name, () => {
     return root
   }
   const config = {
-    configFiles: { root: { eslint: ['eslint.config.ts'] }, workspace: {} },
-    semanticExtnamePrefixes: { test: 'tests' },
+    tags: { ts: '**/*.ts', eslint: 'eslint.config.ts', test: { files: '**/*.test.ts', what: 'tests' } },
     tools: {
-      eslint: { files: ['**/*.ts'], ignoredBy: [], configuredBy: ['eslint'] },
-      prettier: { files: [], ignoredBy: [], configuredBy: [] },
-      knip: { files: [], ignoredBy: [], configuredBy: [] },
+      eslint: { files: ['ts', '!ignored'], configuredBy: ['eslint'] },
+      prettier: { files: [], configuredBy: [] },
+      knip: { files: [], configuredBy: [] },
       typescript: { projects: [], configuredBy: [] },
-      vitest: { configuredBy: [], tests: { include: [], exclude: [] }, coverage: { include: [], exclude: [] } },
+      vitest: { configuredBy: [], tests: ['test'], coverage: [] },
     },
   }
 

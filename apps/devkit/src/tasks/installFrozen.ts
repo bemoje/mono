@@ -13,7 +13,7 @@ export const installFrozen = defineTask({
   description:
     'Install the packages from yarn.lock as it is (yarn install --immutable), and fail when it is not current.',
   inputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile],
-  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).configFiles.yarn ?? []),
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).globsOf('yarn')),
   // It leaves yarn.lock as it is. yarn.lock is named here because it stands for what is installed: every task that
   // uses the installed packages reads it, and so runs after this one, as it runs after `install`.
   outputFiles: [RepoRootFile.lockfile, RepoRootFile.installState],

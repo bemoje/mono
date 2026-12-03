@@ -24,8 +24,9 @@ describe(getWorkspaceKind.name, () => {
     expect(getWorkspaceKind({ relativePath: 'libs\\a' })).toBe('lib')
   })
 
+  // The repo has no workspace of no kind: the kit still takes one (the fixtures of the tests above), but this repo has none
   it('should find the libs and the apps of this repo, and nothing else', () => {
     const kinds = new Set(getWorkspaces().map((ws) => `${ws.relativePath.split('/')[0]} ${getWorkspaceKind(ws)}`))
-    expect([...kinds].sort()).toEqual(['apps app', 'libs lib', 'scripts undefined'])
+    expect([...kinds].sort()).toEqual(['apps app', 'libs lib'])
   })
 })

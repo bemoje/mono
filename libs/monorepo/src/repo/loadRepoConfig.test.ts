@@ -21,8 +21,8 @@ describe(loadRepoConfig.name, () => {
   }
 
   it('should give the repo.config.ts in the root as findRepoConfig gives it', async () => {
-    const root = repoWith("export default { semanticExtnamePrefixes: { test: 'tests' } }\n")
-    expect(await loadRepoConfig(root)).toEqual(parseRepoConfig({ semanticExtnamePrefixes: { test: 'tests' } }))
+    const root = repoWith("export default { tags: { test: '**/*.test.ts' } }\n")
+    expect(await loadRepoConfig(root)).toEqual(parseRepoConfig({ tags: { test: '**/*.test.ts' } }))
   })
 
   it('should say what is missing when the root has no repo.config.ts', async () => {

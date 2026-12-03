@@ -8,14 +8,13 @@
   },
   "workspaces": [
     "libs/*",
-    "apps/*",
-    "scripts"
+    "apps/*"
   ],
   "scripts": {
     "prepare": "husky",
-    "dk": "node --env-file-if-exists=.env --import tsx --import ./scripts/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
+    "dk": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
     "DK": "yarn dlx -q @bemoje/devkit@5.3.0",
-    "ts": "node --env-file-if-exists=.env --import tsx --import ./scripts/enablePrettyStackTrace.ts",
+    "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
     "ws": "yarn dk ws",
     "wsp": "yarn dk wsp",
     "wss": "yarn dk wss",
@@ -66,6 +65,7 @@
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",
     "@bemoje/monorepo": "workspace:^",
+    "@bemoje/tags": "workspace:^",
     "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
     "@sngn/eslint-plugin-split-and-sort-imports": "^0.4.3",

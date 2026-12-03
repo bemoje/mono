@@ -40,6 +40,7 @@
     "@bemoje/node": "workspace:^",
     "@bemoje/path": "workspace:^",
     "@bemoje/prompt": "workspace:^",
+    "@bemoje/tags": "workspace:^",
     "@bemoje/tasks": "workspace:^",
     "@bemoje/template": "workspace:^",
     "@bemoje/terminal": "workspace:^",
@@ -48,6 +49,7 @@
     "@types/node": "^24.19.4",
     "@types/prompts": "^2.4.9",
     "@types/strip-comments": "^2.0.4",
+    "published-stacktrace": "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz",
     "tsup": "^8.5.1"
   }
 }

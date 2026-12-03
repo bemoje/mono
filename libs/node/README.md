@@ -8,21 +8,22 @@ Node.js utilities for process execution, logging, timing, streams, and system mo
 
 <!-- EXPORTS_START -->
 
+- [**ProgramError**](./src/ProgramError.ts): The error of a program that failed, thrown when it was asked for (`throwOnFailure` of `runProgram` and `runProgramSync`, and always by `runGit`): it ended with an exit code that is not 0, or it was canceled or timed out. The message says the command and how it ended, followed by what the program wrote; `result` holds all of it.
 - [**StringStream**](./src/StringStream.ts): Extension of Node's native Readable class for converting a string into a Readable stream.
 - [**argvHasHelpFlag**](./src/argvHasHelpFlag.ts): Checks if the command line arguments contain a help flag (--help or -h).
 - [**createLogger**](./src/createLogger.ts): Creates a logger instance with colored output and consistent formatting.
-- [**execOutput**](./src/execOutput.ts): Helper function to execute a shell command and return stdout and stderr without throwing on error. If there was an error and nothing was sent to stderr, the error.message takes its place.
-- [**execute**](./src/execute.ts): Execute one or multiple shell commands.
 - [**formatTableForTerminal**](./src/formatTableForTerminal.ts): Formats a 2D array of strings as a terminal table with optional headers and styling.
 - [**getCurrentMemoryUsage**](./src/getCurrentMemoryUsage.ts): Get the current heap memory usage in megabytes.
 - [**initColorSettings**](./src/initColorSettings.ts): Initializes color settings for the terminal and Node.js inspect utility based on terminal support.
 - [**isTerminalColorSupported**](./src/isTerminalColorSupported.ts): Check if colored terminal output is (probably) supported.
 - [**memoryUsage**](./src/memoryUsage.ts): Returns the memory usage of the Node.js process with values converted from bytes to megabytes and rounded to the specified precision.
 - [**prompt**](./src/prompt.ts): Prompt the user for input.
-- [**shellSpawnProgram**](./src/shellSpawnProgram.ts): Spawns a program using child_process.spawn with promise-based interface and optional stdio inheritance control.
-- [**spawnChildProcess**](./src/spawnChildProcess.ts): Spawn a child process.
-- [**spawnNodeProcess**](./src/spawnNodeProcess.ts): Spawn a child node process.
-- [**startPowerShellScript**](./src/startPowerShellScript.ts): Executes a PowerShell script with arguments and returns stdout/stderr.
+- [**runGit**](./src/runGit.ts): Runs git with the given arguments, as `runProgram` does, and resolves with what it wrote to stdout, trimmed. With `stdio: 'inherit'` it writes to the terminal, and resolves with ''.
+- [**runGitSync**](./src/runGitSync.ts): Runs git with the given arguments and waits for it, as `runProgramSync` does, and returns what it wrote to stdout, trimmed. With `stdio: 'inherit'` it writes to the terminal, and returns ''. For output that must not be trimmed (paths separated by NUL), use `runProgramSync('git', args, { throwOnFailure: true }).stdout`.
+- [**runNode**](./src/runNode.ts): Runs a JavaScript file with the node that runs this process, as `runProgram` does: node picks the kind of module by the file (`.mjs`, `.cjs`, or `.js` by the nearest package.json), also a bin file of a package that has no extension.
+- [**runProgram**](./src/runProgram.ts): Starts a program with its arguments, without a shell, and resolves when it has ended (it and the output it holds open), with its exit code and what it wrote. Other work goes on in this process while it runs. Each argument reaches the program as it is, on every system, also a program that is a script of the system's shell. A program that ends with an exit code that is not 0 is a result, not an error, unless `throwOnFailure` is set. Ending it, by `signal`, by `timeoutMs`, or because this process ends, ends every process it started too: it is asked to end where the system can ask, and forced after `graceMs`. With inherited output, only the program itself is ended where it would otherwise lose the terminal.
+- [**runProgramSync**](./src/runProgramSync.ts): Starts a program with its arguments, without a shell, waits for it in this process, and returns its exit code and what it wrote, as `runProgram` does, for a caller that is not async. What it cannot do, since nothing else runs in this process while it waits: tell each line as it comes, be canceled, time out, or run detached. `output` is what it wrote to stdout, then to stderr, not in the order it came. When this process is ended while it waits, only the program itself is ended with it. With inherited output, Ctrl+C is left to the program, as with `runProgram`.
+- [**runTs**](./src/runTs.ts): Runs a TypeScript (or JavaScript) file with the node that runs this process and tsx loaded (`node --import tsx`), as `runProgram` does. tsx is the one installed where it runs (`cwd`) or in a folder above it, as node finds a package.
 - [**streamToString**](./src/streamToString.ts): Drain a Readable into a string.
 - [**timer**](./src/timer.ts): Executes a task and logs the execution time.
 - [**toError**](./src/toError.ts): Converts the given value to an Error object. If the value is already an Error object, it is returned as is. If the value is not an Error object, it is converted to a string and used as the error message.

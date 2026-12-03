@@ -34,16 +34,30 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
   - `yarn prepush`, before each push: the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests. It rewrites nothing.
   - `yarn prepublish`, before a release, is the full gate: it empties `.cache` and `.dist/coverage` first, so everything runs in full: the install with the lockfile as it is, the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 - How a gate runs: each task says which files it reads and writes. A task is skipped when nothing it reads changed since it last passed, by a record of the hashes of those files (`.cache/tasks/record.json`), and works on the changed files where its tool can: Prettier and the two fixers of single files on the changed files, ESLint and the tests on the changed files and every file that imports one, the others on the whole repo. The tasks with no order between them run at the same time; a task that fails stops the run, and the summary names what passed, was skipped, failed, was stopped and was not run. The next run does what failed or was stopped, and what changed since. `yarn dk run --list` lists the tasks, any of which can be run alone (`yarn dk run typecheck`). `--plan` prints what would run and why, and runs nothing; `--force` runs every task in full. Globs after the names narrow the run to those files: `yarn dk run prepush 'libs/string/**'` (a task that works on the whole repo says so in the plan).
-- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: every config file, by what it configures (a workspace's by its name in the workspace), an ignore file among them (`.gitignore`, under `git`); for each tool the files it works on, the ignore files it honours, by name, and the config files that decide its result; which files are tests and what the coverage counts; and what each semantic extname prefix means. What a config file that is code imports decides the result too, and is not named: it is read from the imports, as those of a test are. What a tool's own file already says stays there: what git, Prettier and ESLint leave out (`.gitignore`, the one ignore file of the repo), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again. Its `devkit` part holds devkit's own settings, where they differ from its built-in ones: the templates of the files of a new lib, and the command that opens a file in the editor.
-- `yarn dk repo` prints what `repo.config.ts` declares and what follows from it, as the gates have it: every config file, the workspaces with their kind, what the ignore files leave out, and how many files each tool works on and how many decide its result. `--files` lists the files, `--json` prints it all as JSON.
-- `yarn platform-check` checks the platform of the libs, see [Platform](#platform), and that devkit can read all of the config it reads. It is part of `yarn prepush` and `yarn prepublish`.
+- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: what each file is, by tags (see [Tags](#tags)); for each tool a query of the tags of the files it works on (`['code', '!ignored']`) and the tags of the config files that decide its result; which files are tests and what the coverage counts. What a config file that is code imports decides the result too, and is not named: it is read from the imports, as those of a test are. What a tool's own file already says stays there: what git, Prettier and ESLint leave out (`.gitignore`, the one ignore file of the repo, which is the tag `ignored`), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again. Its `devkit` part holds devkit's own settings, where they differ from its built-in ones: the templates of the files of a new lib, and the command that opens a file in the editor.
+- `yarn dk repo` prints what `repo.config.ts` declares and what follows from it, as the gates have it: every tag with what it means, its definition and how many files have it, the tags devkit provides, the files that git holds and no tag takes, the query and the config of each tool, the workspaces with their kind, and how many files each tool works on and how many decide its result. `--files` lists the files, `--json` prints it all as JSON. `yarn dk repo tags <file...>` prints the tags of files, and `yarn dk repo files <query...>` the files of a query (see [Asking the tags](#asking-the-tags)).
+- `yarn platform-check` checks the platform of the libs, see [Platform](#platform), that devkit can read all of the config it reads, and the files of the repo by their tags: a file that git holds and that is tagged `temp`, a file that git holds and that no tag of `repo.config.ts` takes, and a file that a tag names by its path and that is not there (unless `.gitignore` leaves it out, as the file of one machine) each fail it. It is part of `yarn prepush` and `yarn prepublish`.
 - `yarn DK` runs the published `@bemoje/devkit` of an older version, kept as a backup for when the repo's own devkit is broken. So that it can serve, devkit never fails on config it does not understand: a key it does not know, or a value of the wrong form, is left out with a warning, and the command goes on. Being strict is the job of `yarn platform-check`, which fails on every such problem in the repo.
 
-## Config Files
+## Tags
 
-Every config file of the repo, by what it configures, as [`repo.config.ts`](/repo.config.ts) declares it. A file of a workspace is in each workspace that has it.
+A file is rarely one thing: `libs/cli/src/lib/Command.example.test.ts` is an example and a test, and `libs/array/tsconfig.json` is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
 
-<!-- CONFIG_FILES_TABLE -->
+A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. The tags marked (devkit) below are made by devkit from the files they name, and every file that git holds is to have a tag of `repo.config.ts`.
+
+- An example file is `*.example.*`, anywhere; the folder of examples is `examples/`, directly in a workspace's folder, beside `src/`. Both are the tag `example`.
+- A test is `*.test.ts` or `*.spec.ts`: the tag `test`.
+- A temp file is `*.temp.*`: it can be deleted at any time with no harm, and is never in git.
+
+The tags, with the number of files of the repo that have each, as `build-readme` found them. Those marked (devkit) are not written in `repo.config.ts`: devkit makes their globs from the files named, and they can be named as any other:
+
+<!-- TAGS_TABLE -->
+
+### Asking the tags
+
+- `yarn dk repo tags <file...>` prints the tags of each file (a path from the root; it need not be there).
+- `yarn dk repo files <query...>` prints the files of a query: each word a tag, or `!tag` for the files without it, and tags joined by `+` for the files of any of them: `yarn dk repo files ts !test lib`, `yarn dk repo files source+config`. No word needs quotes.
+- In code, `@bemoje/tags` asks them: `getRepoTags(root, config)` of `@bemoje/monorepo` gives the tags of a repo, `indexTags(tags, files)` tags the files once, and `filesTagged(index, 'ts', '!test', or('source', 'config'))`, `tagsOf(index, file)` and `untaggedFiles(index)` answer from it, and `isTagged(tags, file, 'test')` for any one file. `globsOf(tags, 'code', '!ignored')` gives the globs of a query as the tags write them, for a tool's config that takes globs only; for the files of two tags at once (`all`, `and`) there are none, and a tag that says them with one glob is declared (`libSourceTs`).
 
 ## Workspaces
 
@@ -91,7 +105,7 @@ libs/<package-name>/
 ├── README.md             # Package documentation
 ├── tsconfig.json         # Extends ../../tsconfig.json
 ├── tsup.config.mjs       # Spreads ../../tsup.config.base.mjs, and adds only what the lib builds differently
-├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.ts)
+├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
 └── src/
     ├── index.ts          # Barrel export file (auto-generated)
     ├── **/*.ts           # Implementation files
@@ -120,16 +134,6 @@ The 'vitest' test framework is used for unit tests. To run specific test(s), use
 For full coverage reports, use `yarn test-coverage` which will run tests in all workspaces and generate a coverage report for all workspaces.
 
 The coverage report is written to `.dist/coverage/`, next to the builds; `yarn test-coverage:open` opens it.
-
-## Semantic Extname Prefix System
-
-This monorepo uses semantic extension prefixes to categorize files by their purpose. Files follow the pattern: `<filename>.<prefix>.<extension>`
-
-A prefix names a single file, anywhere in a workspace's source, and a folder has a name of its own: an example file is `*.example.*`, and the folder of examples is `examples/`, in the root of a workspace, beside `src/`.
-
-**Supported Prefixes**:
-
-<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->
 
 ## Style Guide
 

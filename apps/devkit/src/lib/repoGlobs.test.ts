@@ -1,48 +1,24 @@
-// repo.config.ts against the repo as it is: every file it names, and every config file git holds
+// repo.config.ts against the repo as it is
 // @reads **/*
 
-import { SemanticExtnamePrefix } from '@bemoje/monorepo/SemanticExtnamePrefix'
+import { afterAll } from 'vitest'
 import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import fs from 'node:fs'
+import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { hasExtnamePrefix } from '@bemoje/monorepo/hasExtnamePrefix'
 import { it } from 'vitest'
-import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { loadRepoGlobs } from './repoGlobs'
+import os from 'node:os'
 import { readIgnoreFileGlobs } from '@bemoje/monorepo/readIgnoreFileGlobs'
 import { repoGlobsOf } from './repoGlobs'
 import upath from 'upath'
 
-/**
- * The files of the root and its dot folders that git holds and that are no config file, each with why: a config file
- * added there fails the test until it is in the list of repo.config.ts, or here.
- */
-const NOT_CONFIG: Readonly<Record<string, string>> = {
-  'CLAUDE.md': 'what Claude Code is told: prose for a reader, which no tool reads for its settings',
-  'LICENSE': 'the licence',
-  'README.md': 'documentation, written by build-readme',
-  'yarn.lock': 'the state of what is installed, written by yarn: no setting',
-  '.claude/commands/commit.md': 'a prompt of a slash command',
-  '.claude/commands/release.md': 'a prompt of a slash command',
-  '.changeset/README.md': 'documentation of the changesets folder',
-}
-
 /** The globs of the tasks of this repo, made from its repo.config.ts and the files it names. */
-describe(loadRepoGlobs.name, () => {
+describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
   const root = getRepoRootDirpath()
-  const not = (file: string) => readIgnoreFileGlobs(root, file).globs.map((glob) => `!${glob}`)
-  const git = (args: string[], input?: string) =>
-    cp
-      .spawnSync('git', args, { cwd: root, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 })
-      .stdout.split('\0')
-      .filter(Boolean)
-  const filesOfGit = () => {
-    const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
-    const ignored = new Set(git(['check-ignore', '--no-index', '--stdin', '-z'], listed.join('\0')))
-    return listed.filter((file) => !ignored.has(file) && fs.existsSync(upath.join(root, file)))
-  }
+  const not = (globs: string[]) => globs.map((glob) => `!${glob}`)
+  const gitignore = readIgnoreFileGlobs(root, '.gitignore').globs
 
   it('should not give the globs of a root before they are made, and then the same each time', async () => {
     expect(() => repoGlobsOf('C:/nowhere')).toThrow('are made when a run starts (loadRepoGlobs), and were not')
@@ -51,28 +27,21 @@ describe(loadRepoGlobs.name, () => {
     expect(repoGlobsOf(root)).toBe(globs)
   })
 
-  it('should give each tool its files without what its ignore files leave out, and what decides its result', async () => {
-    const { config, configFiles, eslint, knip, ignored, gitIgnored, notTests, problems } =
-      await loadRepoGlobs(root)
-    const { tools } = (await loadRepoConfig(root)).config
+  it('should give each tool the globs of its query, and as what decides its result its config, what the tags it reaches are read from, and what every tool depends on', async () => {
+    const { eslint, knip, gitIgnored, notTests, problems, globsOf } = await loadRepoGlobs(root)
     expect(problems).toEqual([])
-    expect(config.tools).toEqual(tools)
-    expect(ignored).toEqual({ '.gitignore': readIgnoreFileGlobs(root, '.gitignore').globs })
-    expect(gitIgnored).toEqual(not('.gitignore'))
-    expect(notTests).toEqual(tools.vitest.tests.include.map((glob) => `!${glob}`))
-    expect(eslint.files).toEqual([...tools.eslint.files, ...not('.gitignore')])
+    expect(gitIgnored).toEqual(not(gitignore))
+    expect(notTests).toEqual(['!**/*.{test,spec}.ts'])
+    expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,cjs,mjs,jsx}', ...not(gitignore)])
     expect(eslint.config).toEqual([
-      ...new Set([
-        ...configFiles.eslint,
-        ...configFiles.typescript,
-        '.gitignore',
-        'repo.config.ts',
-        'package.json',
-        'yarn.lock',
-      ]),
+      ...globsOf({ or: ['eslint', 'typescript'] }),
+      '.gitignore',
+      'repo.config.ts',
+      'package.json',
+      'yarn.lock',
       ...notTests,
     ])
-    expect(knip.files).toEqual([...tools.knip.files, ...gitIgnored])
+    expect(knip.files).toEqual([...globsOf('code'), ...globsOf('package'), ...not(gitignore)])
   })
 
   it('should take what tsc takes in from each project: its include, or the default, without its exclude', async () => {
@@ -89,57 +58,77 @@ describe(loadRepoGlobs.name, () => {
       'apps/*/tsup.config.mjs',
     ])
     expect(typescript.config).toEqual(
-      expect.arrayContaining(['tsconfig.json', 'tsconfig.configs.json', 'libs/tasks/tsconfig.json', 'yarn.lock'])
+      expect.arrayContaining(['tsconfig.json', 'tsconfig.configs.json', 'repo.config.ts', 'yarn.lock'])
     )
   })
 
-  it('should give the tests, the package.json of every workspace and of every lib, and the coverage report', async () => {
-    const { tests, packageJsons, libPackageJsons, coverageReport, coverageSummary, createdByTasks } =
-      await loadRepoGlobs(root)
-    expect(tests.files).toEqual(['{libs,apps}/*/{src,examples}/**/*.{test,spec}.ts', '!apps/playground'])
-    expect(packageJsons).toEqual(
-      expect.arrayContaining([
-        'package.json',
-        'libs/tasks/package.json',
-        'apps/devkit/package.json',
-        'scripts/package.json',
-      ])
-    )
-    expect(libPackageJsons).toContain('libs/tasks/package.json')
-    expect(libPackageJsons.every((file) => file.startsWith('libs/'))).toBe(true)
-    expect([coverageReport, coverageSummary]).toEqual(['.dist/coverage', '.dist/coverage/coverage-summary.json'])
-    expect(createdByTasks).toEqual([
+  it('should give the tests, the coverage, the package.json of every workspace and of every lib, and the report', async () => {
+    const globs = await loadRepoGlobs(root)
+    const { tests, coverage, packageJsons, libPackageJsons, sourceFiles, libSourceFiles } = globs
+    expect(tests.files).toEqual(['**/*.{test,spec}.ts', '!apps/playground/**', ...not(gitignore)])
+    expect(tests.config).toContain('.gitignore')
+    expect(coverage[1]).toBe('!**/*.temp.*')
+    expect(packageJsons[0]).toBe('package.json')
+    expect(packageJsons[1]).toMatch(/^\{apps\/devkit,.*,libs\/types\}\/package\.json$/)
+    expect(libPackageJsons).toEqual([globs.tags.tags.definitions.libPackage].flat().map(String))
+    expect(libPackageJsons[0]).toMatch(/^\{libs\/array,.*\}\/package\.json$/)
+    expect(sourceFiles[0]).toMatch(/\/src\/\*\*\/\*\.\{ts,tsx,mts,cts\}$/)
+    expect(libSourceFiles[0]).toMatch(/^\{libs\/array,/)
+    expect([globs.coverageReport, globs.coverageSummary]).toEqual([
+      '.dist/coverage',
+      '.dist/coverage/coverage-summary.json',
+    ])
+    expect(globs.createdByTasks).toEqual([
       '.dist/coverage/**',
       '.dist/coverage/coverage-summary.json',
       '.yarn/install-state.gz',
     ])
   })
 
-  describe('the config files of repo.config.ts', () => {
-    // A file that git ignores is one of a single machine (.claude/settings.local.json), which need not have it
-    it('should name files that are there, or that git ignores', async () => {
-      const files = Object.values((await loadRepoGlobs(root)).configFiles).flat()
-      const ignored = new Set(git(['check-ignore', '--no-index', '--stdin', '-z'], files.join('\0')))
-      expect(files.filter((file) => !fs.existsSync(upath.join(root, file)) && !ignored.has(file))).toEqual([])
-      expect(files.filter((file) => ignored.has(file))).toEqual(['.claude/settings.local.json'])
-    })
+  describe('a query that has no globs, or names a tag the repo does not declare', () => {
+    const fixture = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'repo-globs-')))
+    afterAll(() => fs.removeSync(fixture))
+    const files: Record<string, string> = {
+      'package.json': JSON.stringify({ name: 'fixture', workspaces: ['libs/*'] }),
+      'libs/a/package.json': JSON.stringify({ name: '@fix/a' }),
+      'libs/a/src/one.ts': 'export const one = 1\n',
+      'libs/a/src/one.test.ts': '',
+      'other.ts': '',
+      'vitest.config.ts': 'export default { test: { coverage: { reportsDirectory: `.dist/coverage` } } }\n',
+      'repo.config.ts': `export default ${JSON.stringify({
+        tags: { ts: '**/*.ts', test: '**/*.test.ts' },
+        tools: {
+          eslint: { files: ['ts', 'lib'], configuredBy: [] },
+          prettier: { files: [], configuredBy: [] },
+          knip: { files: [], configuredBy: [] },
+          typescript: { projects: [], configuredBy: [] },
+          vitest: { tests: ['test'], coverage: [], configuredBy: [] },
+        },
+      })}\n`,
+    }
+    for (const [file, content] of Object.entries(files)) {
+      fs.outputFileSync(upath.join(fixture, file), content)
+    }
+    cp.spawnSync('git', ['init', '-q'], { cwd: fixture, windowsHide: true })
 
-    it('should hold every file git holds that is named as a config file (`.config.`)', async () => {
-      const listed = new Set(Object.values((await loadRepoGlobs(root)).configFiles).flat())
-      const named = filesOfGit().filter((file) => hasExtnamePrefix(file, SemanticExtnamePrefix.config))
-      expect(named.length).toBeGreaterThan(30)
-      expect(named.filter((file) => !listed.has(file))).toEqual([])
-    }, 60_000)
-
-    // Only what git tracks: a scratch file that someone drops in the root is not a config file that was forgotten
-    it('should hold every file of the root and its dot folders that git tracks, but those that are no config file', async () => {
-      const listed = new Set(Object.values((await loadRepoGlobs(root)).configFiles).flat())
-      const ofRoot = git(['ls-files', '-z', '--cached']).filter(
-        (file) => !file.includes('/') || file.startsWith('.')
+    it('should give the files of the query when the run starts, with one problem that says to declare a tag', async () => {
+      const { eslint, sourceFiles, problems } = await loadRepoGlobs(fixture)
+      expect(eslint.files).toEqual(['libs/a/src/one.test.ts', 'libs/a/src/one.ts'])
+      expect(sourceFiles).toEqual([])
+      expect(problems.map(({ key }) => key)).toEqual([
+        'tags.config',
+        'tags: ts lib',
+        'tags.package',
+        'tags.libPackage',
+        'tags.sourceTs',
+        'tags.libSourceTs',
+      ])
+      expect(problems[1].message).toBe(
+        'repo.config.ts: devkit asks the files of ts lib as globs, and there are none ("ts" and "lib" both have to match, which globs do not say.). It takes the files as they are when the run starts. Declare a tag that says them with globs.'
       )
-      const isChangeset = (file: string) => /^\.changeset\/(?!README\.md$)[^/]+\.md$/.test(file)
-      expect(ofRoot.filter((file) => !listed.has(file) && !NOT_CONFIG[file] && !isChangeset(file))).toEqual([])
-      expect(Object.keys(NOT_CONFIG).filter((file) => listed.has(file) || !ofRoot.includes(file))).toEqual([])
-    }, 60_000)
+      expect(problems[0].message).toBe(
+        'repo.config.ts: devkit asks the files of the tag config, which it does not declare: they are none.'
+      )
+    })
   })
 })

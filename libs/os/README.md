@@ -16,12 +16,12 @@ Operating system detection and platform-specific utilities.
 - [**getTempDataPath**](./src/getTempDataPath.ts): Returns a path to the os tmpdir location.
 - [**getTempFilepath**](./src/getTempFilepath.ts): Returns a path to a temporary file with the given basename and subpath.
 - [**isLinux**](./src/isLinux.ts): Checks if the current platform is Linux. It checks the 'process' object and the 'platform' property to determine if the platform is 'linux'.
-- [**isLinuxProgramInstalled**](./src/isLinuxProgramInstalled.ts): LINUX ONLY: Returns whether a program is installed on the system. Always returns false of OS is not linux.
+- [**isLinuxProgramInstalled**](./src/isLinuxProgramInstalled.ts): LINUX ONLY: Returns whether a program is installed on the system, as `which` finds it. Always returns false of OS is not linux.
 - [**isOSX**](./src/isOSX.ts): Checks if the current platform is OSX. It checks the 'process' object and the 'platform' property to determine if the platform is 'darwin'.
 - [**isVsCodeInstalled**](./src/isVsCodeInstalled.ts): Returns whether Visual Studio Code is installed on the system.
 - [**isWindows**](./src/isWindows.ts): Checks if the current platform is Windows.
 - [**openInDefaultBrowserCommand**](./src/openInDefaultBrowserCommand.ts): Gets the command to open a URL in the default browser for the current operating system.
-- [**winExplorerOpenDirectory**](./src/winExplorerOpenDirectory.ts): Opens a directory in Windows Explorer. Works on Windows only.
+- [**winExplorerOpenDirectory**](./src/winExplorerOpenDirectory.ts): Opens a directory in Windows Explorer, or the directory of a file. Works on Windows only. Resolves once Explorer has taken it; Explorer runs on its own.
 
 <!-- EXPORTS_END -->
 

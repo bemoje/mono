@@ -1,13 +1,37 @@
 import '@vitest/coverage-v8'
+import type * as GetRepoTags from '@bemoje/monorepo/getRepoTags'
+import type * as GlobsOf from '@bemoje/tags/globsOf'
 import { defineConfig } from 'vitest/config'
 import repo from './repo.config.ts'
+import { tsImport } from 'tsx/esm/api'
 import upath from 'upath'
+
+// The libs of the repo are TypeScript, whose files import each other without an extension: vite's loader of a config
+// leaves a package of the repo to node, which cannot load them, so tsx loads them, for this file only. The imports of
+// their types above are what the import graph of `dk run` follows: a change in them runs the tests again.
+const { getRepoTags } = (await tsImport('@bemoje/monorepo/getRepoTags', import.meta.url)) as typeof GetRepoTags
+const { globsOf } = (await tsImport('@bemoje/tags/globsOf', import.meta.url)) as typeof GlobsOf
 
 // This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,
 // where it finds the main checkout and runs its tests.
 function getRepoRoot() {
   return upath.normalizeSafe(import.meta.dirname)
 }
+
+/**
+ * The globs of a query of the tags of repo.config.ts (`tools.vitest`), as vitest takes them. A query that has no globs
+ * (`globsOf`) is an error: vitest cannot run on a list it does not have. Declare a tag that says it with globs.
+ */
+function globsOfQuery(query: typeof repo.tools.vitest.tests): { include: string[]; exclude: string[] } {
+  const globs = globsOf(getRepoTags(getRepoRoot(), repo).tags, ...query)
+  if (!globs.ok) {
+    throw new Error(`vitest.config.ts: the files of tools.vitest in repo.config.ts have no globs: ${globs.reason}`)
+  }
+  return { include: [...globs.include], exclude: [...globs.exclude] }
+}
+
+const tests = globsOfQuery(repo.tools.vitest.tests)
+const coverage = globsOfQuery(repo.tools.vitest.coverage)
 
 export default defineConfig({
   cacheDir: '.cache/vitest',
@@ -23,8 +47,8 @@ export default defineConfig({
     fsModuleCache: true,
     fsModuleCachePath: '.cache/vitest/modules',
     root: getRepoRoot(),
-    include: repo.tools.vitest.tests.include,
-    exclude: repo.tools.vitest.tests.exclude,
+    include: tests.include,
+    exclude: tests.exclude,
     reporters: [],
     coverage: {
       enabled: false,
@@ -33,8 +57,8 @@ export default defineConfig({
       // always starts from nothing.
       cleanOnRerun: false,
       reporter: ['html', 'json', 'json-summary', 'text-summary'],
-      include: repo.tools.vitest.coverage.include,
-      exclude: repo.tools.vitest.coverage.exclude,
+      include: coverage.include,
+      exclude: coverage.exclude,
       // devkit reads where the report is from this line (getCoverageSummaryFilepath)
       reportsDirectory: `.dist/coverage`,
     },

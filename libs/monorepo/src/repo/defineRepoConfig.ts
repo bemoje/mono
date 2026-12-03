@@ -1,29 +1,20 @@
-import type { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
+import type { RepoProvidedTag } from './RepoProvidedTag'
+import type { TagDefinition } from '@bemoje/tags/TagDefinition'
+import type { TagQuery } from '@bemoje/tags/TagQuery'
 
 /**
- * The files a tool works on, and how its result is decided: by the config files of some keys of `configFiles`, and by
- * the ignore files it honours. Globs from the root; a leading `!` excludes. What a config file of code imports decides
- * the result too, and is not named here: it is read from the imports (the import graph of `dk run`).
+ * A tool's files and what decides its result, by tags: a query of the files it works on (`TagQuery`, `'!ignored'` for
+ * what .gitignore leaves out), and the tags whose files are its config, so that a change in one means everything is
+ * worked on again. What a config file of code imports decides the result too, and is not named here: it is read from
+ * the imports (the import graph of `dk run`).
  *
- * @typeParam Key - The keys of `configFiles`: what `configuredBy` may name.
- * @typeParam RootFile - The config files of the root: what `ignoredBy` may name.
+ * @typeParam Name - The names of the tags: those the config declares and those devkit provides (`RepoProvidedTag`).
  */
-export type RepoToolFiles<Key extends string = string, RootFile extends string = string> = {
-  /** The files it works on, before what its ignore files leave out. */
-  readonly files: string[]
-  /**
-   * The ignore files it honours, by name: paths from the root, each a config file of the root (`configFiles.root`).
-   * What their patterns leave out is read from them (`readIgnoreFileGlobs`).
-   */
-  readonly ignoredBy: NoInfer<RootFile>[]
-  /** The keys of `configFiles` whose files decide its result: a change in one means everything is worked on again. */
-  readonly configuredBy: NoInfer<Key>[]
-}
-
-/** Globs from the root, as vitest takes them for its `include` and `exclude`. */
-export type RepoVitestGlobs = {
-  readonly include: string[]
-  readonly exclude: string[]
+export type RepoToolFiles<Name extends string = string> = {
+  /** The files it works on, as a query of tags. */
+  readonly files: readonly TagQuery<Name>[]
+  /** The tags whose files decide its result. */
+  readonly configuredBy: readonly Name[]
 }
 
 /**
@@ -63,62 +54,46 @@ export type DevkitConfig = {
 }
 
 /**
- * The structure of a repo, as the repo.config.ts in its root declares it: every config file, what each semantic
- * extname prefix means, for each tool the files it works on and what decides its result, and devkit's own settings.
- * It is the one place of the repo's own config: the configs of the tools that are TypeScript import it, the tasks of
- * devkit (`dk run`) take their files from it, `getRepoConfigFiles` gives the config files as one list, and `dk repo`
- * prints it and what follows from it. What the files of a tool hold stays in them: what the ignore files leave out,
- * where the workspaces are (the `workspaces` of the root package.json), what tsc takes in (the tsconfig projects). What
- * a single test reads while it runs is a dependency of that test, and is declared in the test (`parseReadsComments`).
- * devkit reads it with `findRepoConfig`, which checks it (`parseRepoConfig`): what it cannot take is left out, with a
- * problem.
+ * The structure of a repo, as the repo.config.ts in its root declares it: what each file is, by tags; for each tool the
+ * files it works on and what decides its result, by tags; and devkit's own settings. It is the one place of the repo's
+ * own config: the configs of the tools that are TypeScript import it, the tasks of devkit (`dk run`) take their globs
+ * from it, and `dk repo` prints it and what follows from it. What the files of a tool hold stays in them: what
+ * .gitignore leaves out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what
+ * tsc takes in (the tsconfig projects). What a single test reads while it runs is a dependency of that test, and is
+ * declared in the test (`parseReadsComments`). devkit reads it with `findRepoConfig`, which checks it
+ * (`parseRepoConfig`): what it cannot take is left out, with a problem.
  *
- * @typeParam Key - The keys of `configFiles`, by what the files configure: what `configuredBy` may name.
- * @typeParam RootFile - The config files of the root: what `ignoredBy` may name.
+ * @typeParam Tag - The names of the tags it declares.
  */
-export type RepoConfig<Key extends string = string, RootFile extends string = string> = {
+export type RepoConfig<Tag extends string = string> = {
   /**
-   * Every config file of the repo, by what it configures, as names written out (no glob): the complete list that
-   * nothing has to guess with a glob of its own (`getRepoConfigFiles`). An ignore file is one of them, under what it
-   * configures (.gitignore under git), and the root package.json and repo.config.ts, which every repo devkit serves
-   * has, are added to them by `getConfigFileNamesByKey`, as `package` and `repo`.
+   * What each file of the repo is, as tags (`TagDefinition` of `@bemoje/tags`): a glob, a list of globs, or files,
+   * any, all, not and what. A file has every tag that takes it. In a glob, `<workspace>` stands for the folders of the
+   * workspaces, and `<lib>` and `<app>` for those of a lib and of an app (`getRepoTags`). The tags that devkit provides
+   * (`RepoProvidedTag`) can be named as these can. Every file that git holds is to have a tag (`platform-check`).
    */
-  readonly configFiles: {
-    /** The config files of the root, as paths from the root. */
-    readonly root: Readonly<Partial<Record<Key, RootFile[]>>>
-    /**
-     * The config files of a workspace, as paths from the folder of a workspace: in the list for each workspace (the
-     * `workspaces` of the root package.json) that has the file.
-     */
-    readonly workspace: Readonly<Partial<Record<Key, string[]>>>
-  }
-  /**
-   * What each semantic extname prefix of a file name (`<name>.<prefix>.<ext>`, `SemanticExtnamePrefix`) means, in a
-   * few words: the README's table of them (`build-readme`). Only prefixes the tools know; one that is left out is not
-   * in the table, and is a prefix all the same.
-   */
-  readonly semanticExtnamePrefixes: Readonly<Partial<Record<SemanticExtnamePrefix, string>>>
+  readonly tags: { readonly [Name in Tag]: TagDefinition<NoInfer<Tag> | RepoProvidedTag> }
   readonly tools: {
-    readonly eslint: RepoToolFiles<Key, RootFile>
-    readonly prettier: RepoToolFiles<Key, RootFile>
-    readonly knip: RepoToolFiles<Key, RootFile>
+    readonly eslint: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
+    readonly prettier: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
+    readonly knip: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
     readonly typescript: {
       /**
        * The tsconfig files that tsc checks, each a program: what it takes in is read from each (its `include`, or
        * TypeScript's own default, without its `exclude`).
        */
-      readonly projects: string[]
-      readonly configuredBy: NoInfer<Key>[]
+      readonly projects: readonly string[]
+      readonly configuredBy: readonly (NoInfer<Tag> | RepoProvidedTag)[]
     }
     readonly vitest: {
-      readonly configuredBy: NoInfer<Key>[]
-      /** The test files, which vitest.config.ts hands to vitest and the test task works on. */
-      readonly tests: RepoVitestGlobs
+      readonly configuredBy: readonly (NoInfer<Tag> | RepoProvidedTag)[]
+      /** The test files, which vitest.config.ts hands to vitest and the test task works on, as a query of tags. */
+      readonly tests: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
       /**
        * What a run with coverage counts, which vitest.config.ts hands to vitest; `missing-coverage-files` fails for a
        * file of them that is not covered in full.
        */
-      readonly coverage: RepoVitestGlobs
+      readonly coverage: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
     }
   }
   /** devkit's settings, where they differ from its built-in ones (`DevkitConfig`). */
@@ -126,13 +101,12 @@ export type RepoConfig<Key extends string = string, RootFile extends string = st
 }
 
 /**
- * Types the default export of a repo.config.ts, and gives it back as it is: a key that a tool's `configuredBy` names
- * has to be a key of `configFiles`, and an ignore file that its `ignoredBy` names a config file of the root. It imports
- * nothing when it runs, so a config file of a tool can import repo.config.ts for nothing, and node can load it by
- * stripping its types (devkit's built bundle does, `findRepoConfig`).
+ * Types the default export of a repo.config.ts, and gives it back as it is: the names of its tags are the keys of
+ * `tags`, and a definition, a query or a `configuredBy` that names a tag that is neither one of them nor one devkit
+ * provides (`RepoProvidedTag`) does not compile. It imports nothing when it runs, so a config file of a tool can import
+ * repo.config.ts for nothing, and node can load it by stripping its types (devkit's built bundle does,
+ * `findRepoConfig`). A query's `or` is written `{ or: [...] }`, which needs no import.
  */
-export function defineRepoConfig<const Key extends string, const RootFile extends string>(
-  config: RepoConfig<Key, RootFile>
-): RepoConfig<Key, RootFile> {
+export function defineRepoConfig<const Tag extends string>(config: RepoConfig<Tag>): RepoConfig<Tag> {
   return config
 }

@@ -1,41 +1,29 @@
-import { SemanticExtnamePrefix } from '@bemoje/monorepo/SemanticExtnamePrefix'
+import { filesTagged } from '@bemoje/tags/filesTagged'
 import fs from 'fs-extra'
-import { getWorkspaceExamplesDirpath } from '@bemoje/monorepo/getWorkspaceExamplesDirpath'
-import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
-import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { glob } from 'glob'
-import { hasExtnamePrefix } from '@bemoje/monorepo/hasExtnamePrefix'
-import { isTestFile } from '@bemoje/monorepo/isTestFile'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { isTagged } from '@bemoje/tags/isTagged'
+import { loadRepoIndex } from './repoReport'
 import strip from 'strip-comments'
+import upath from 'upath'
 
 /**
- * Calculates the total lines of code in the workspaces by category: source, tests, and examples, which are the files
- * of a workspace's examples folder (`getWorkspaceExamplesDirpath`) and the example and benchmark files of its source,
- * by their prefix.
+ * Calculates the total lines of code in the workspaces by category, by the tags of repo.config.ts: of the TypeScript
+ * of a workspace's source and examples (`ts`, any of `source` and `example`), without temp files and the playground
+ * (`temp`, `playground`), the tests (`test`), the examples (`example`, `benchmark`), and the source, the rest. Not by
+ * being private: a new lib is private too until it is published, and its code counts.
+ *
+ * @throws {Error} When the repo has no repo.config.ts, with what it is for.
  */
 export async function getLinesOfCode() {
-  const workspaces = getWorkspaces()
-  const examplesDirpaths = workspaces.map((workspace) => `${getWorkspaceExamplesDirpath(workspace, 'root')}/`)
-  const folders = workspaces.flatMap((workspace) => [
-    getWorkspaceSrcDirpath(workspace, 'root'),
-    getWorkspaceExamplesDirpath(workspace, 'root'),
-  ])
-  const ts = (
-    await glob(
-      folders.map((folder) => `${folder}/**/*.ts`),
-      { posix: true }
-    )
-  ).filter(
-    // A temp file by the prefix the lib knows; the playground by the name of a file or a folder. Not by being private:
-    // a new lib is private too until it is published, and its code counts
-    (p) => !hasExtnamePrefix(p, SemanticExtnamePrefix.temp) && !/[./\\]playground[./\\]/.test(p)
-  )
-  const isExample = (p: string) =>
-    examplesDirpaths.some((dirpath) => p.startsWith(dirpath)) ||
-    hasExtnamePrefix(p, [SemanticExtnamePrefix.example, SemanticExtnamePrefix.benchmark])
-  const source = countLines(ts.filter((p) => !isTestFile(p) && !isExample(p)))
-  const test = countLines(ts.filter((p) => isTestFile(p)))
-  const examples = countLines(ts.filter((p) => isExample(p)))
+  const root = getRepoRootDirpath()
+  const index = await loadRepoIndex(root)
+  const ts = filesTagged(index, 'ts', { or: ['source', 'example'] }, '!temp', '!playground')
+  const has = (file: string, ...names: string[]) => names.some((name) => isTagged(index.tags, file, name))
+  const isExample = (file: string) => has(file, 'example', 'benchmark')
+  const lines = (files: string[]) => countLines(files.map((file) => upath.join(root, file)))
+  const source = lines(ts.filter((file) => !has(file, 'test') && !isExample(file)))
+  const test = lines(ts.filter((file) => has(file, 'test')))
+  const examples = lines(ts.filter((file) => isExample(file)))
   const total = {
     files: source.files + test.files + examples.files,
     lines: source.lines + test.lines + examples.lines,

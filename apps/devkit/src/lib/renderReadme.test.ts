@@ -1,17 +1,17 @@
-// The template, repo.config.ts, the README and the TSDoc of every lib, and the installed packages
-// @reads docs/readmeTemplate.md repo.config.ts libs/*/README.md libs/*/src/**/*.ts yarn.lock **/package.json
+// The template, repo.config.ts, the README and the TSDoc of every lib, the installed packages, and every file of the repo,
+// which the table of the tags counts
+// @reads **/*
 
 import { afterEach } from 'vitest'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getConfigFileNamesByKey } from '@bemoje/monorepo/getConfigFileNamesByKey'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getReportedTags } from './repoReport'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
-import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { outputFileIfChanged } from './outputFileIfChanged'
 import { renderReadme } from './renderReadme'
 import upath from 'upath'
@@ -20,7 +20,7 @@ import { vi } from 'vitest'
 vi.mock('./outputFileIfChanged', () => ({ outputFileIfChanged: vi.fn() }))
 vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => ({ checkLibsTsDoc: vi.fn(() => ({ exports: [] })) }))
 
-describe(renderReadme.name, () => {
+describe(renderReadme.name, { timeout: 60_000 }, () => {
   afterEach(() => vi.restoreAllMocks())
 
   it('should fail before it reads or writes the README of a lib when the coverage summary is missing', async () => {
@@ -39,24 +39,20 @@ describe(renderReadme.name, () => {
     expect(await renderWithCoverage()).toContain('| Lines     | 10    | 5       | 50%        |')
   })
 
-  it('should fill the table of the semantic extname prefixes from the descriptions of repo.config.ts', async () => {
-    const { semanticExtnamePrefixes } = (await loadRepoConfig(getRepoRootDirpath())).config
+  it('should fill the table of the tags: each with what it is, its definition and its number of files', async () => {
+    const tags = await getReportedTags(getRepoRootDirpath())
     const readme = await renderWithCoverage()
-    expect(readme).not.toContain('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->')
-    expect(readme).toMatch(/\| Prefix +\| Description +\|/)
-    const rows = readme.split('\n').filter((line) => line.startsWith('| `.'))
-    expect(
-      rows.map((row) =>
-        row
-          .split('|')
-          .map((cell) => cell.trim())
-          .slice(1, 3)
-      )
-    ).toEqual(
-      Object.entries(semanticExtnamePrefixes).map(([prefix, description]) => [`\`.${prefix}.\``, description])
+    expect(readme).not.toContain('<!-- TAGS_TABLE -->')
+    expect(rowsOf(readme, 'Tag')).toEqual(
+      tags.map((tag) => [
+        `\`${tag.name}\``,
+        `${tag.isProvided ? `(devkit${tag.readFrom.length ? `, from ${tag.readFrom.map((file) => `\`${file}\``).join(' and ')}` : ''}) ` : ''}${tag.what ?? ''}`,
+        `\`${tag.definition}\``,
+        String(tag.files.length),
+      ])
     )
+    expect(tags.find((tag) => tag.name === 'test')?.files.length).toBeGreaterThan(100)
   })
-
   it('should list the apps, each with the description of its package.json', async () => {
     const readme = await renderWithCoverage()
     const apps = getWorkspaces().filter((workspace) => getWorkspaceKind(workspace) === 'app')
@@ -70,19 +66,6 @@ describe(renderReadme.name, () => {
     }
   })
 
-  it('should fill the table of the config files by what they configure from repo.config.ts', async () => {
-    const { config } = await loadRepoConfig(getRepoRootDirpath())
-    const readme = await renderWithCoverage()
-    expect(readme).not.toContain('<!-- CONFIG_FILES_TABLE -->')
-    expect(rowsOf(readme, 'Configures')).toEqual(
-      Object.entries(getConfigFileNamesByKey(config)).map(([key, { root, workspace }]) => [
-        key,
-        root.map((name) => `\`${name}\``).join(', '),
-        workspace.map((name) => `\`${name}\``).join(', '),
-      ])
-    )
-  })
-
   it('should fill the table of the workspaces by their kind', async () => {
     const readme = await renderWithCoverage()
     const workspaces = getWorkspaces()
@@ -92,10 +75,11 @@ describe(renderReadme.name, () => {
         .map(({ relativePath }) => `\`${relativePath}\``)
         .join(', ')
     expect(readme).not.toContain('<!-- WORKSPACES_TABLE -->')
+    // This repo has no workspace of no kind: its row is left out
+    expect(named(undefined)).toBe('')
     expect(rowsOf(readme, 'Kind')).toEqual([
       ['lib', named('lib')],
       ['app', named('app')],
-      ['no kind', named(undefined)],
     ])
   })
 })

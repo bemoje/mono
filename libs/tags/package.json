@@ -1,0 +1,63 @@
+{
+  "name": "@bemoje/tags",
+  "version": "0.0.1",
+  "description": "Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.",
+  "keywords": [
+    "tags",
+    "glob",
+    "minimatch",
+    "query",
+    "set",
+    "files",
+    "typescript"
+  ],
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "private": true,
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "devkit": {
+    "platform": "neutral"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "minimatch": "^11.0.10"
+  },
+  "devDependencies": {
+    "tsup": "^8.5.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./TagDefinition": "./src/TagDefinition.ts",
+    "./TagGlobs": "./src/TagGlobs.ts",
+    "./TagIndex": "./src/TagIndex.ts",
+    "./TagProblem": "./src/TagProblem.ts",
+    "./TagQuery": "./src/TagQuery.ts",
+    "./Tags": "./src/Tags.ts",
+    "./and": "./src/and.ts",
+    "./areDisjoint": "./src/areDisjoint.ts",
+    "./areTagsDisjoint": "./src/areTagsDisjoint.ts",
+    "./countFilesByTag": "./src/countFilesByTag.ts",
+    "./defineTags": "./src/defineTags.ts",
+    "./differenceOf": "./src/differenceOf.ts",
+    "./filesByTag": "./src/filesByTag.ts",
+    "./filesTagged": "./src/filesTagged.ts",
+    "./formatTagDefinition": "./src/formatTagDefinition.ts",
+    "./formatTagQuery": "./src/formatTagQuery.ts",
+    "./globsOf": "./src/globsOf.ts",
+    "./indexTags": "./src/indexTags.ts",
+    "./intersectionOf": "./src/intersectionOf.ts",
+    "./isSubsetOf": "./src/isSubsetOf.ts",
+    "./isTagSubset": "./src/isTagSubset.ts",
+    "./isTagged": "./src/isTagged.ts",
+    "./or": "./src/or.ts",
+    "./parseTagQuery": "./src/parseTagQuery.ts",
+    "./tagProblems": "./src/tagProblems.ts",
+    "./tagsOf": "./src/tagsOf.ts",
+    "./tagsReachedBy": "./src/tagsReachedBy.ts",
+    "./unionOf": "./src/unionOf.ts",
+    "./untaggedFiles": "./src/untaggedFiles.ts"
+  }
+}

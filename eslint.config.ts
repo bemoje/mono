@@ -1,16 +1,19 @@
 import type { ESLint } from 'eslint'
+import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { bemojePlugin } from '@bemoje/eslint/bemojePlugin'
 import { createHash } from 'node:crypto'
 import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
-import { fileURLToPath } from 'node:url'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
+import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import fs from 'node:fs'
+import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { globalIgnores } from 'eslint/config'
 import globals from 'globals'
-import { includeIgnoreFile } from 'eslint/config'
+import { globsOf } from '@bemoje/tags/globsOf'
 import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import pluginJs from '@eslint/js'
 import repo from './repo.config.ts'
@@ -18,40 +21,58 @@ import splitAndSortImports from '@sngn/eslint-plugin-split-and-sort-imports'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
 
-// The globs are from the repo root. In ESLint a glob names a folder at any depth only with `**/` in front: `*.ts` is
-// the TypeScript files of the root folder alone. So `**/` is written only where any depth is meant.
+// The globs are those of the tags of repo.config.ts, from the repo root. In ESLint a glob names a folder at any depth
+// only with `**/` in front: `*.ts` is the TypeScript files of the root folder alone.
 
-/** Every TypeScript file, at any depth. */
-const TS_FILES = ['**/*.ts']
-
-/** Every JavaScript file, at any depth. */
-const JS_FILES = ['**/*.{js,mjs}']
-
-/** The source of the apps, the libs and the scripts: what the strict rules are for. */
-const SOURCE_FILES = ['{apps,libs}/*/src/**/*.ts', 'scripts/**/*.ts']
-
-/** The playground: tried out by hand, and not part of the import graph of `dk run`. */
-const PLAYGROUND_FILES = ['apps/playground/src/**/*.ts']
+const tags = getRepoTags(import.meta.dirname, repo).tags
 
 /**
- * The files that the rules for source files are not for: the tests (the `tests` of repo.config.ts), the playground,
- * and the scripts and configs in the root folder and in the folder of a workspace (this file, vitest.config.ts, a
- * tsup.config.mjs).
+ * The globs of a query of the tags that a block of ESLint takes as its `files` or `ignores`: those it takes, when it
+ * leaves out none. A query that has no such globs is an error of this file: declare a tag that says the files.
  */
-const RELAXED_FILES = [
-  ...repo.tools.vitest.tests.include,
-  ...PLAYGROUND_FILES,
-  '*.{js,mjs,ts}',
-  '{apps,libs}/*/*.{js,mjs}',
-]
+function filesOf(...query: TagQuery<(typeof tags.names)[number]>[]): string[] {
+  const globs = globsOf(tags, ...query)
+  if (!globs.ok || globs.exclude.length) {
+    const reason = globs.ok ? `it leaves out ${globs.exclude.join(' ')}` : globs.reason
+    throw new Error(`eslint.config.ts: the files of ${formatTagQuery(query)} are no list of globs: ${reason}`)
+  }
+  return [...globs.include]
+}
+
+/** Every TypeScript file (the tag `ts`). */
+const TS_FILES = filesOf('ts')
+
+/** Every JavaScript file (the tag `js`). */
+const JS_FILES = filesOf('js')
+
+/** The source of the apps and the libs (the tag `sourceTs`): what the strict rules are for. */
+const SOURCE_FILES = filesOf('sourceTs')
+
+/** The playground (the tag `playground`): tried out by hand, and not part of the import graph of `dk run`. */
+const PLAYGROUND_FILES = filesOf('playground')
+
+/**
+ * The files that the rules for source files are not for: the tests, the playground, and the config files (this file,
+ * vitest.config.ts, a tsup.config.mjs).
+ */
+const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
+
+/**
+ * The relaxed files that are code, as ESLint's `files` takes them: an array in it is globs that all have to match. A
+ * glob of `files` makes ESLint lint what it matches when it is given a folder, so a block's `files` names code only (the
+ * tags of RELAXED_FILES take a package.json and a tsconfig.json too).
+ */
+const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => [...TS_FILES, ...JS_FILES].map((code) => [glob, code]))
+
+/** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
+const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
+if (!eslintFiles.ok) {
+  throw new Error(`eslint.config.ts: tools.eslint.files of repo.config.ts has no globs: ${eslintFiles.reason}`)
+}
 
 export default defineConfig([
-  // What the ignore files that repo.config.ts names for ESLint leave out (.gitignore: node_modules, dist, temp files,
-  // worktrees etc.), each a block named after its file
-  ...repo.tools.eslint.ignoredBy.map((file) =>
-    includeIgnoreFile(fileURLToPath(new URL(file, import.meta.url)), `mono/${file.replace(/^\./, '')}`)
-  ),
-
+  // What the query of ESLint's files leaves out (.gitignore: node_modules, dist, temp files, worktrees etc.)
+  globalIgnores([...eslintFiles.exclude], 'mono/ignored'),
   pluginJs.configs.recommended,
   tseslint.configs.recommended,
   // Turns off the rules that Prettier's formatting would fight with. Last of the presets, so it wins over them.
@@ -230,7 +251,7 @@ export default defineConfig([
   {
     // What the presets and the blocks for every file turn on, and the relaxed files do without.
     name: 'mono/relaxed',
-    files: RELAXED_FILES,
+    files: RELAXED_CODE_FILES,
     rules: {
       '@typescript-eslint/no-explicit-any': 'off',
       '@typescript-eslint/no-unused-vars': 'off',

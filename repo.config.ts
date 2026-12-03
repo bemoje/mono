@@ -1,71 +1,96 @@
 import { defineRepoConfig } from '@bemoje/monorepo/defineRepoConfig'
 
 export default defineRepoConfig({
-  configFiles: {
-    root: {
-      yarn: ['.yarnrc.yml', '.env.yarn'],
-      git: ['.gitattributes', '.gitignore'],
-      typescript: ['tsconfig.json', 'tsconfig.paths.json', 'tsconfig.configs.json'],
-      eslint: ['eslint.config.ts'],
-      prettier: ['prettier.config.ts'],
-      editorconfig: ['.editorconfig'],
-      vitest: ['vitest.config.ts'],
-      knip: ['knip.config.ts'],
-      tsup: ['tsup.config.base.mjs'],
-      changesets: ['.changeset/config.json'],
-      husky: ['.husky/pre-commit'],
-      vscode: ['.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json'],
-      claude: ['.claude/settings.json', '.claude/settings.local.json'],
+  tags: {
+    // what a file is
+    ts: '**/*.{ts,tsx,mts,cts}',
+    js: '**/*.{js,cjs,mjs,jsx}',
+    code: { any: ['ts', 'js'] },
+    declaration: { files: '**/*.d.{ts,mts,cts}', what: 'declarations' },
+    test: { files: '**/*.{test,spec}.ts', what: 'vitest test suite (`.test.` or `.spec.`)' },
+    example: {
+      files: ['**/*.example.*', '<workspace>/examples/**'],
+      what: 'working, tested example usage: an example file anywhere, and the examples folder of a workspace',
     },
-    workspace: {
-      package: ['package.json'],
-      typescript: ['tsconfig.json'],
-      tsup: ['tsup.config.mjs'],
+    benchmark: { files: '**/*.benchmark.*', what: 'benchmark files' },
+    temp: { files: '**/*.temp.*', what: 'can be deleted at any time with no harm; never in git' },
+    internal: { files: ['**/internal/**', '**/*.internal.*'], what: 'internal to a lib: not in its index' },
+    source: '<workspace>/src/**',
+    sourceTs: {
+      files: '<workspace>/src/**/*.{ts,tsx,mts,cts}',
+      what: 'the TypeScript of the src folder of a workspace',
     },
-  },
-  semanticExtnamePrefixes: {
-    d: 'declarations',
-    test: 'vitest test suite',
-    spec: 'vitest test suite, the same as `.test.`',
-    example: 'a file of working, tested example usage. Included in git, but ignored by most repo tools',
-    benchmark: 'benchmark files, included in git, but ignored by most repo tools.',
-    config:
-      'configuration of a tool or of the repo; not every config file is named this way (tsconfig.json, package.json)',
-    temp: 'files that can be deleted at any time with no harm; ignored by git',
+    libSourceTs: {
+      files: '<lib>/src/**/*.{ts,tsx,mts,cts}',
+      what: 'the TypeScript of the src folder of a lib',
+    },
+    libPackage: '<lib>/package.json',
+    shipped: {
+      all: ['source'],
+      not: ['test', 'example', 'benchmark', 'temp', 'config'],
+      what: 'what the build of a workspace publishes',
+    },
+    playground: { files: 'apps/playground/**', what: 'tried out by hand' },
+    formatted:
+      '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
+    docs: { files: ['**/*.md', 'LICENSE'], what: 'for a reader' },
+    changeset: {
+      files: ['.changeset/*.md', '!.changeset/README.md'],
+      what: 'a change to release (`yarn changeset`)',
+    },
+    prompt: { files: '.claude/commands/*.md', what: 'the prompt of a slash command of Claude Code' },
+    schema: { files: '**/*.schema.json', what: 'a JSON schema' },
+    lockfile: { files: 'yarn.lock', what: 'the versions installed, written by yarn' },
+
+    // whose config a file is
+    package: ['package.json', '<workspace>/package.json'],
+    repo: 'repo.config.ts',
+    yarn: ['.yarnrc.yml', '.env.yarn'],
+    git: ['.gitattributes', '.gitignore'],
+    typescript: ['tsconfig.json', 'tsconfig.paths.json', 'tsconfig.configs.json', '<workspace>/tsconfig.json'],
+    eslint: 'eslint.config.ts',
+    prettier: 'prettier.config.ts',
+    editorconfig: '.editorconfig',
+    vitest: 'vitest.config.ts',
+    knip: 'knip.config.ts',
+    tsup: ['tsup.config.base.mjs', '<workspace>/tsup.config.mjs'],
+    changesets: '.changeset/config.json',
+    husky: '.husky/pre-commit',
+    vscode: ['.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json'],
+    claude: ['.claude/settings.json', '.claude/settings.local.json'],
+    npm: '<workspace>/.npmignore',
+    config: {
+      files: '**/*.config.*',
+      any: [
+        'package',
+        'repo',
+        'yarn',
+        'git',
+        'typescript',
+        'eslint',
+        'prettier',
+        'editorconfig',
+        'vitest',
+        'knip',
+        'tsup',
+        'changesets',
+        'husky',
+        'vscode',
+        'claude',
+        'npm',
+      ],
+      what: 'configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool',
+    },
   },
   tools: {
-    eslint: {
-      files: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}'],
-      ignoredBy: ['.gitignore'],
-      // It lints with types
-      configuredBy: ['eslint', 'typescript'],
-    },
-    prettier: {
-      files: [
-        '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
-      ],
-      ignoredBy: ['.gitignore'],
-      configuredBy: ['prettier', 'editorconfig'],
-    },
-    knip: {
-      files: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}', '**/package.json'],
-      ignoredBy: ['.gitignore'],
-      configuredBy: ['knip', 'typescript', 'vitest'],
-    },
-    typescript: {
-      projects: ['tsconfig.json', 'tsconfig.configs.json'],
-      configuredBy: ['typescript'],
-    },
+    eslint: { files: ['code', '!ignored'], configuredBy: ['eslint', 'typescript'] },
+    prettier: { files: ['formatted', '!ignored'], configuredBy: ['prettier', 'editorconfig'] },
+    knip: { files: [{ or: ['code', 'package'] }, '!ignored'], configuredBy: ['knip', 'typescript', 'vitest'] },
+    typescript: { projects: ['tsconfig.json', 'tsconfig.configs.json'], configuredBy: ['typescript'] },
     vitest: {
+      tests: ['test', '!playground', '!ignored'],
+      coverage: ['libSourceTs', '!temp', '!benchmark'],
       configuredBy: ['vitest', 'typescript'],
-      tests: {
-        include: ['{libs,apps}/*/{src,examples}/**/*.{test,spec}.ts'],
-        exclude: ['apps/playground'],
-      },
-      coverage: {
-        include: ['{libs,apps}/*/src/**/*.ts'],
-        exclude: ['{libs,apps}/*/{src,examples}/**/*{temp,benchmark}*.ts', 'apps/**'],
-      },
     },
   },
   devkit: {

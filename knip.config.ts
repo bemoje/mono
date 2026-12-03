@@ -1,4 +1,10 @@
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { KnipConfig } from 'knip'
+import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
+import { isTagged } from '@bemoje/tags/isTagged'
+import repo from './repo.config.ts'
+
+const { tags, placeholders } = getRepoTags(import.meta.dirname, repo)
 
 export default {
   include: ['nsTypes', 'nsExports'],
@@ -7,7 +13,10 @@ export default {
   // exported so that a caller can name it. Functions and constants get no such pass.
   ignoreExportsUsedInFile: { interface: true, type: true },
 
-  ignoreWorkspaces: ['apps/playground'],
+  // The workspaces of the playground (the tag playground of repo.config.ts), tried out by hand
+  ignoreWorkspaces: placeholders.workspace.filter((dir) =>
+    isTagged(tags, `${dir}/${BuiltPackageFile.packageJson}`, 'playground')
+  ),
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
@@ -17,6 +26,8 @@ export default {
     },
 
     'apps/devkit': {
+      // enablePrettyStackTrace.ts, no part of devkit's build, is an entry too: knip finds it by itself in the `dk` and
+      // `ts` scripts of the root package.json, which load it (`--import`).
       entry: ['src/*.ts'],
       // Imported by @bemoje/monorepo, which the app bundles. Its build settings keep them out of the bundle ("devkit":
       // { "build": { "external": [...] } } in its package.json), so the published package has to list them.
@@ -28,12 +39,6 @@ export default {
     // The examples of a lib are run by hand.
     'libs/*': {
       entry: ['examples/*.ts'],
-    },
-
-    // The files that are run or loaded from outside this folder: SMS.ts by hand, enablePrettyStackTrace.ts by the `dk`
-    // and `ts` scripts of the root package.json.
-    'scripts': {
-      entry: ['*.ts'],
     },
   },
 

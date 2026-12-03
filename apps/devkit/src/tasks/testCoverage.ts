@@ -9,8 +9,13 @@ export const testCoverage = defineTask({
   description: 'Run all the tests with coverage (yarn test-coverage), and write the report to .dist/coverage.',
   // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)
   inputFiles: ({ root }) => {
-    const { tests, coverage } = repoGlobsOf(root).config.tools.vitest
-    return [...tests.include, ...coverage.include, ...tests.exclude.map((glob: string) => `!${glob}`)]
+    const { tests, coverage } = repoGlobsOf(root)
+    const isTaken = (glob: string) => !glob.startsWith('!')
+    return [
+      ...tests.files.filter(isTaken),
+      ...coverage.filter(isTaken),
+      ...tests.files.filter((glob) => !isTaken(glob)),
+    ]
   },
   // It runs every test, so what any test reads while it runs too
   configFiles: withTaskCode(import.meta.url, (root) => {

@@ -170,6 +170,7 @@ __metadata:
     "@bemoje/node": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/prompt": "workspace:^"
+    "@bemoje/tags": "workspace:^"
     "@bemoje/tasks": "workspace:^"
     "@bemoje/template": "workspace:^"
     "@bemoje/terminal": "workspace:^"
@@ -185,6 +186,7 @@ __metadata:
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
     prompts: "npm:^2.4.2"
+    published-stacktrace: "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz"
     string-argv: "npm:^0.4.0"
     strip-comments: "npm:^2.0.1"
     tsup: "npm:^8.5.1"
@@ -276,6 +278,7 @@ __metadata:
     "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
+    "@bemoje/tags": "workspace:^"
     "@bemoje/tscode": "workspace:^"
     "@bemoje/types": "workspace:^"
     "@eslint/config-helpers": "npm:^0.7.0"
@@ -294,7 +297,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
+"@bemoje/node@npm:^3.0.0, @bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
   version: 0.0.0-use.local
   resolution: "@bemoje/node@workspace:libs/node"
   dependencies:
@@ -427,6 +430,15 @@ __metadata:
     "@bemoje/string": "workspace:^"
     date-fns: "npm:^4.4.0"
     es-toolkit: "npm:^1.53.2"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
+"@bemoje/tags@workspace:^, @bemoje/tags@workspace:libs/tags":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/tags@workspace:libs/tags"
+  dependencies:
+    minimatch: "npm:^11.0.10"
     tsup: "npm:^8.5.1"
   languageName: unknown
   linkType: soft
@@ -3577,18 +3589,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"es-toolkit@npm:^1.45.1":
-  version: 1.45.1
-  resolution: "es-toolkit@npm:1.45.1"
-  dependenciesMeta:
-    "@trivago/prettier-plugin-sort-imports@4.3.0":
-      unplugged: true
-    prettier-plugin-sort-re-exports@0.0.1:
-      unplugged: true
-  checksum: 10c0/b19180c778af8fe2fb450e8e05a5793166c91e0aa66b87d9fcfcc5618bd33e6ceec9c103e074458d32b2044972dc4fc63631b3b615834fde261917e9561f6f59
-  languageName: node
-  linkType: hard
-
 "es-toolkit@npm:^1.53.2":
   version: 1.53.2
   resolution: "es-toolkit@npm:1.53.2"
@@ -5656,6 +5656,7 @@ __metadata:
   dependencies:
     "@bemoje/eslint": "workspace:^"
     "@bemoje/monorepo": "workspace:^"
+    "@bemoje/tags": "workspace:^"
     "@changesets/cli": "npm:^3.1.0"
     "@eslint/js": "npm:^10.0.1"
     "@sngn/eslint-plugin-split-and-sort-imports": "npm:^0.4.3"
@@ -6439,15 +6440,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"published-stacktrace@npm:@bemoje/stacktrace@^2.0.2":
-  version: 2.0.2
-  resolution: "@bemoje/stacktrace@npm:2.0.2"
+"published-stacktrace@https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz":
+  version: 3.0.0
+  resolution: "published-stacktrace@https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz"
   dependencies:
+    "@bemoje/node": "npm:^3.0.0"
     ansi-colors: "npm:^4.1.3"
-    es-toolkit: "npm:^1.45.1"
     stacktrace-parser: "npm:^0.1.11"
-    upath: "npm:^2.0.1"
-  checksum: 10c0/b944f6bf392f6e5b29595fa4f9e28d24eb76ed41418c78b76ccee51410986796b58010cd65d65bb09bfaf4e7354f913a1abdbf17f12498e416883d85c7f00432
+    upath: "npm:^3.0.8"
+  checksum: 10c0/fcfc20d67ccd758e56150217189b4c65f5cc1f39bfde78ae41af3637b59a4d6a436ff5b8f03cff29b90ec665174f67336aac97a1f8b7617dba9f99dd241b8d23
   languageName: node
   linkType: hard
 
@@ -6882,15 +6883,6 @@ __metadata:
   checksum: 10c0/7e3c8b2e88a1841c9671094bbaeebd94448111dd90a81a1f606f3f67708a6ec57763b3b47f06da09fc6054193e0e6709e77325415dc8422b04497a8070fa02d4
   languageName: node
   linkType: hard
-
-"scripts@workspace:scripts":
-  version: 0.0.0-use.local
-  resolution: "scripts@workspace:scripts"
-  dependencies:
-    "@types/node": "npm:^24.19.4"
-    published-stacktrace: "npm:@bemoje/stacktrace@^2.0.2"
-  languageName: unknown
-  linkType: soft
 
 "semver@npm:2 || 3 || 4 || 5":
   version: 5.7.2
@@ -7633,13 +7625,6 @@ __metadata:
   version: 2.0.1
   resolution: "universalify@npm:2.0.1"
   checksum: 10c0/73e8ee3809041ca8b818efb141801a1004e3fc0002727f1531f4de613ea281b494a40909596dae4a042a4fb6cd385af5d4db2e137b1362e0e91384b828effd3a
-  languageName: node
-  linkType: hard
-
-"upath@npm:^2.0.1":
-  version: 2.0.1
-  resolution: "upath@npm:2.0.1"
-  checksum: 10c0/79e8e1296b00e24a093b077cfd7a238712d09290c850ce59a7a01458ec78c8d26dcc2ab50b1b9d6a84dabf6511fb4969afeb8a5c9a001aa7272b9cc74c34670f
   languageName: node
   linkType: hard
 

@@ -1,6 +1,7 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import { beforeEach } from 'vitest'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fixMissingDependencies } from './fix_missing_dependencies'
@@ -13,11 +14,19 @@ import { vi } from 'vitest'
 vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
 vi.mock('@bemoje/monorepo/getImportsRecursively', () => ({ getImportsRecursively: vi.fn() }))
 vi.mock('@bemoje/monorepo/runChild', () => ({ runChild: vi.fn() }))
+// The playground is a tag of repo.config.ts
+vi.mock('@bemoje/monorepo/findRepoConfig', () => ({
+  findRepoConfig: vi.fn(async () => ({ config: {}, problems: [] })),
+}))
+vi.mock('@bemoje/monorepo/getRepoTags', () => ({
+  getRepoTags: vi.fn(() => ({ tags: defineTags({ playground: 'apps/playground/**' }) })),
+}))
 
 // A repo with one lib that imports a lib and a package it does not depend on, and one app that lacks nothing
 const packageJsons: Record<string, { name: string; dependencies?: Record<string, string> }> = {
   'libs/a': { name: '@fix/a', dependencies: {} },
   'apps/app': { name: 'app', dependencies: { '@fix/a': 'workspace:^' } },
+  'apps/playground': { name: 'playground', dependencies: {} },
 }
 const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => ({
   name: packageJson.name,

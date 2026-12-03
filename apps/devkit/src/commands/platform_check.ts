@@ -11,6 +11,7 @@ import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getDevkitSettings } from '@bemoje/monorepo/getDevkitSettings'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getLibPlatform } from '@bemoje/monorepo/getLibPlatform'
+import { getRepoFileProblems } from '@bemoje/monorepo/getRepoFileProblems'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
@@ -33,11 +34,13 @@ export async function platformCheckAction(_opts: unknown, { logger }: { logger: 
  *
  * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
  * leave out what they cannot take, with a warning, and go on, so that a devkit older than the repo still works (the
- * backup, `yarn DK`). Here every such problem in the repo is printed, and fails the check.
+ * backup, `yarn DK`). Here every such problem in the repo is printed, and fails the check. So do the files of the repo
+ * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file a tag
+ * names that is not there.
  *
  * @param log - Where it prints: its `log`, `warn` and `error`.
- * @throws {CheckFailedError} When a lib declared neutral is tied to node, or the config has a problem, after it has
- * printed each of them. A lib that declares nothing is not there yet, and never fails the check.
+ * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, or a file of the
+ * repo has one by its tags, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
 export async function checkPlatforms(log: Logger): Promise<void> {
   const root = getRepoRootDirpath()
@@ -45,6 +48,7 @@ export async function checkPlatforms(log: Logger): Promise<void> {
   const tiesOf = await getLibNodeTies({ root, workspaces })
 
   const invalid = (await getConfigProblems(root, workspaces)).map((problem) => problem.message)
+  const ofFiles = (await getFileProblems(root)).map((problem) => problem.message)
   // A lib whose declaration is not valid is in none of the lists: its problem says what is wrong
   const declared = new Map<string, LibPlatform | undefined>()
   for (const ws of workspaces.filter((ws) => tiesOf.has(ws.name))) {
@@ -108,6 +112,14 @@ export async function checkPlatforms(log: Logger): Promise<void> {
       `${invalid.length} problem${invalid.length === 1 ? '' : 's'} in the config that devkit reads: the commands leave ${invalid.length === 1 ? 'it' : 'them'} out, with a warning.`
     )
   }
+  for (const message of ofFiles) {
+    log.error(message)
+  }
+  if (ofFiles.length) {
+    failures.push(
+      `${ofFiles.length} file${ofFiles.length === 1 ? '' : 's'} of the repo that the tags of repo.config.ts do not explain, or that git is not to hold.`
+    )
+  }
   if (failing.length) {
     const tied = `${failing.length} lib${failing.length === 1 ? '' : 's'} declared neutral ${failing.length === 1 ? 'is' : 'are'} tied to node: ${failing.join(', ')}.`
     log.error(tied)
@@ -143,6 +155,19 @@ export async function getConfigProblems(root: string, workspaces: Workspace[]): 
         return getAppBundleExternals({ workspace: ws, workspaces, bundleDependencies, external }).problems
       }),
   ]
+}
+
+/**
+ * What is wrong with the files of the repo by its tags (`getRepoFileProblems`). None for a repo without a
+ * repo.config.ts, which is a problem of its config already.
+ */
+async function getFileProblems(root: string) {
+  try {
+    const { config, tags } = await loadRepoGlobs(root)
+    return getRepoFileProblems(root, config, tags.tags)
+  } catch {
+    return []
+  }
 }
 
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */

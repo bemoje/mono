@@ -3,21 +3,18 @@ import type { DevkitCommandTemplates } from './defineRepoConfig'
 import type { DevkitConfig } from './defineRepoConfig'
 import type { DevkitFileTemplates } from './defineRepoConfig'
 import type { RepoConfig } from './defineRepoConfig'
+import { RepoProvidedTag } from './RepoProvidedTag'
 import { RepoRootFile } from './RepoRootFile'
 import type { RepoToolFiles } from './defineRepoConfig'
-import type { RepoVitestGlobs } from './defineRepoConfig'
-import { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
+import type { TagDefinition } from '@bemoje/tags/TagDefinition'
+import type { TagQuery } from '@bemoje/tags/TagQuery'
+import { defineTags } from '@bemoje/tags/defineTags'
+import { tagProblems } from '@bemoje/tags/tagProblems'
 
 // The keys that the check knows are those of the types: one that the type has and the list not, or the other way
 // round, does not compile
 const keysOf = <T>(keys: Record<keyof T, true>) => Object.keys(keys)
-const CONFIG_KEYS = keysOf<RepoConfig>({
-  configFiles: true,
-  semanticExtnamePrefixes: true,
-  tools: true,
-  devkit: true,
-})
-const CONFIG_FILES_KEYS = keysOf<RepoConfig['configFiles']>({ root: true, workspace: true })
+const CONFIG_KEYS = keysOf<RepoConfig>({ tags: true, tools: true, devkit: true })
 const TOOLS_KEYS = keysOf<RepoConfig['tools']>({
   eslint: true,
   prettier: true,
@@ -25,10 +22,9 @@ const TOOLS_KEYS = keysOf<RepoConfig['tools']>({
   typescript: true,
   vitest: true,
 })
-const TOOL_FILES_KEYS = keysOf<RepoToolFiles>({ files: true, ignoredBy: true, configuredBy: true })
+const TOOL_FILES_KEYS = keysOf<RepoToolFiles>({ files: true, configuredBy: true })
 const TYPESCRIPT_KEYS = keysOf<RepoConfig['tools']['typescript']>({ projects: true, configuredBy: true })
 const VITEST_KEYS = keysOf<RepoConfig['tools']['vitest']>({ configuredBy: true, tests: true, coverage: true })
-const VITEST_GLOBS_KEYS = keysOf<RepoVitestGlobs>({ include: true, exclude: true })
 const DEVKIT_KEYS = keysOf<DevkitConfig>({ templates: true })
 const TEMPLATES_KEYS = keysOf<NonNullable<DevkitConfig['templates']>>({ files: true, commands: true })
 // A template of a JSON file is the value it holds; one of a text file, its lines
@@ -40,7 +36,16 @@ const FILE_TEMPLATE_KINDS: Record<keyof DevkitFileTemplates, 'json' | 'lines'> =
   indexTs: 'lines',
 }
 const COMMAND_TEMPLATES_KEYS = keysOf<DevkitCommandTemplates>({ openFileInIDE: true })
-const PREFIXES: string[] = Object.values(SemanticExtnamePrefix)
+const PROVIDED = Object.keys(RepoProvidedTag)
+// Keys of an older repo.config.ts, each with what took its place
+const REPLACED: Record<string, string> = {
+  configFiles:
+    'configFiles is replaced by tags: a tag for the config files of each tool (yarn, git, typescript, ...), and a tag config that is any of them.',
+  semanticExtnamePrefixes:
+    'semanticExtnamePrefixes is replaced by tags: a tag for each kind of file (test, example, temp, ...), with what it means in its what.',
+  ignoredBy:
+    "ignoredBy is replaced by '!ignored' in files: the tag ignored, which devkit provides, is what .gitignore leaves out.",
+}
 
 /** A key of an object that is not there: the empty value of its kind, where a key that has to be there is a problem. */
 type Presence = 'required' | 'optional'
@@ -48,10 +53,14 @@ type Presence = 'required' | 'optional'
 /**
  * Checks the default export of a repo.config.ts (`RepoConfig`), as it is loaded, and gives what devkit can take of it.
  * It never throws. A key that this version of devkit does not know is left out, and a value of the wrong form, or a
- * key that has to be there and is not, is taken as empty (no files, no globs, no settings): each is a problem that
- * names the file and the key (`ConfigProblem`), and the command goes on with the rest. A key that a tool's
- * `configuredBy` names and is no key of `configFiles`, and an ignore file that its `ignoredBy` names and is no config
- * file of the root, are left out in the same way: `defineRepoConfig` makes both an error of the type already.
+ * key that has to be there and is not, is taken as empty (no tags, no files, no settings): each is a problem that names
+ * the file and the key (`ConfigProblem`), and the command goes on with the rest. A key of an older repo.config.ts
+ * (`configFiles`, `semanticExtnamePrefixes`, a tool's `ignoredBy`) is one problem that says what took its place.
+ *
+ * Of the tags: a tag with the name of one that devkit provides (`RepoProvidedTag`) is left out; what is wrong with a
+ * definition (its form, a name of no tag, a cycle, a tag that says nothing, `tagProblems`) is a problem, and the tag
+ * has no path, or goes on without what is wrong. A name in a query or a `configuredBy` of a tool that is no tag is left
+ * out: `defineRepoConfig` makes it an error of the type already.
  *
  * @param value - The default export; undefined when the file has none.
  * @param file - The file, as a path from the root: what a problem names.
@@ -91,7 +100,9 @@ export function parseRepoConfig(
         if (!isKnown) {
           problem(
             `${key}.${name}`,
-            `${key}.${name} is unknown to this version of devkit, which leaves it out. It knows: ${known.join(', ')}.`
+            Object.hasOwn(REPLACED, name)
+              ? `${key}.${REPLACED[name]} devkit leaves it out.`
+              : `${key}.${name} is unknown to this version of devkit, which leaves it out. It knows: ${known.join(', ')}.`
           )
         }
         return isKnown
@@ -106,67 +117,78 @@ export function parseRepoConfig(
     }
     return at
   }
-  // The names of a list that are among those allowed, each other one a problem
-  const namesAt = (at: unknown, key: string, allowed: readonly string[], what: string): string[] =>
-    stringsAt(at, key).filter((name) => {
-      if (!allowed.includes(name)) {
-        problem(key, `${key} names ${JSON.stringify(name)}, which is no ${what}, so it is left out.`)
-      }
-      return allowed.includes(name)
-    })
 
   const top = objectAt(value, 'default export', 'required', CONFIG_KEYS)
 
-  const configFilesAt = objectAt(top.configFiles, 'configFiles', 'required', CONFIG_FILES_KEYS)
-  const configFilesOf = (where: 'root' | 'workspace') =>
-    Object.fromEntries(
-      Object.entries(objectAt(configFilesAt[where], `configFiles.${where}`, 'required')).flatMap(([key, names]) =>
-        names === undefined ? [] : [[key, stringsAt(names, `configFiles.${where}.${key}`)]]
-      )
-    ) as Record<string, string[]>
-  const configFiles = { root: configFilesOf('root'), workspace: configFilesOf('workspace') }
-  // The root package.json and repo.config.ts are config files of every repo (`getConfigFileNamesByKey`)
-  const keys = [
-    ...new Set(['package', 'repo', ...Object.keys(configFiles.root), ...Object.keys(configFiles.workspace)]),
-  ]
-  const rootFiles = Object.values(configFiles.root).flat()
-  const configuredByAt = (at: unknown, key: string) => namesAt(at, key, keys, 'key of configFiles')
-
-  const prefixesAt = objectAt(top.semanticExtnamePrefixes, 'semanticExtnamePrefixes', 'required', PREFIXES)
-  const semanticExtnamePrefixes = Object.fromEntries(
-    Object.entries(prefixesAt).filter(([prefix, meaning]) => {
-      if (typeof meaning !== 'string') {
+  const tagsAt = objectAt(top.tags, 'tags', 'required')
+  const tags = Object.fromEntries(
+    Object.entries(tagsAt).filter(([name]) => {
+      if (PROVIDED.includes(name)) {
         problem(
-          `semanticExtnamePrefixes.${prefix}`,
-          `semanticExtnamePrefixes.${prefix} has to be a string. devkit leaves it out.`
+          `tags.${name}`,
+          `tags.${name}: devkit provides a tag of that name (${RepoProvidedTag[name as RepoProvidedTag]}), so this one is left out.`
         )
       }
-      return typeof meaning === 'string'
+      return !PROVIDED.includes(name)
     })
-  ) as RepoConfig['semanticExtnamePrefixes']
+  ) as Record<string, TagDefinition>
+  const names = new Set([...Object.keys(tags), ...PROVIDED])
+  // The definitions as @bemoje/tags reads them, those devkit provides by any glob: only their names count here
+  const provided = Object.fromEntries(PROVIDED.map((name) => [name, '**']))
+  for (const { tag, message } of tagProblems(defineTags({ ...tags, ...provided }))) {
+    problem(`tags.${tag}`, `tags.${tag}: ${message}`)
+  }
+
+  // A query of tags, without what names no tag or is of no form a query has, each a problem
+  const queryAt = (at: unknown, key: string): TagQuery[] => {
+    if (!Array.isArray(at)) {
+      problem(
+        key,
+        `${key} has to be a list of tags to query (a name, '!name', { or: [...] }, { and: [...] }). devkit takes it as empty.`
+      )
+      return []
+    }
+    return at.flatMap((arg): TagQuery[] => {
+      if (typeof arg === 'string') {
+        const name = arg.startsWith('!') ? arg.slice(1) : arg
+        if (!names.has(name)) {
+          problem(key, `${key} names ${JSON.stringify(name)}, which is no tag, so it is left out.`)
+          return []
+        }
+        return [arg]
+      }
+      const group = arg && typeof arg === 'object' && !Array.isArray(arg) ? Object.keys(arg) : []
+      if (group.length === 1 && (group[0] === 'or' || group[0] === 'and')) {
+        const of = group[0] as 'or' | 'and'
+        return [{ [of]: queryAt((arg as Record<string, unknown>)[of], `${key}.${of}`) } as unknown as TagQuery]
+      }
+      problem(
+        key,
+        `${key} holds ${JSON.stringify(arg)}, which is no name, '!name', { or: [...] } or { and: [...] }, so it is left out.`
+      )
+      return []
+    })
+  }
+  // The names of a list that are tags, each other one a problem
+  const configuredByAt = (at: unknown, key: string): string[] =>
+    stringsAt(at, key).filter((name) => {
+      if (!names.has(name)) {
+        problem(key, `${key} names ${JSON.stringify(name)}, which is no tag, so it is left out.`)
+      }
+      return names.has(name)
+    })
 
   const toolsAt = objectAt(top.tools, 'tools', 'required', TOOLS_KEYS)
   const toolFilesOf = (name: 'eslint' | 'prettier' | 'knip'): RepoToolFiles => {
     const key = `tools.${name}`
     const at = objectAt(toolsAt[name], key, 'required', TOOL_FILES_KEYS)
     return {
-      files: stringsAt(at.files, `${key}.files`),
-      ignoredBy: namesAt(
-        at.ignoredBy,
-        `${key}.ignoredBy`,
-        rootFiles,
-        'config file of the root (configFiles.root)'
-      ),
+      files: queryAt(at.files, `${key}.files`),
       configuredBy: configuredByAt(at.configuredBy, `${key}.configuredBy`),
     }
   }
   const typescriptAt = objectAt(toolsAt.typescript, 'tools.typescript', 'required', TYPESCRIPT_KEYS)
   const vitestAt = objectAt(toolsAt.vitest, 'tools.vitest', 'required', VITEST_KEYS)
-  const vitestGlobsOf = (name: 'tests' | 'coverage'): RepoVitestGlobs => {
-    const key = `tools.vitest.${name}`
-    const at = objectAt(vitestAt[name], key, 'required', VITEST_GLOBS_KEYS)
-    return { include: stringsAt(at.include, `${key}.include`), exclude: stringsAt(at.exclude, `${key}.exclude`) }
-  }
   const tools: RepoConfig['tools'] = {
     eslint: toolFilesOf('eslint'),
     prettier: toolFilesOf('prettier'),
@@ -177,11 +199,10 @@ export function parseRepoConfig(
     },
     vitest: {
       configuredBy: configuredByAt(vitestAt.configuredBy, 'tools.vitest.configuredBy'),
-      tests: vitestGlobsOf('tests'),
-      coverage: vitestGlobsOf('coverage'),
+      tests: queryAt(vitestAt.tests, 'tools.vitest.tests'),
+      coverage: queryAt(vitestAt.coverage, 'tools.vitest.coverage'),
     },
   }
-
   // devkit's settings, where the repo has them: each one it cannot take is the built-in one
   const devkitOf = (): DevkitConfig => {
     const devkitAt = objectAt(top.devkit, 'devkit', 'optional', DEVKIT_KEYS)
@@ -233,8 +254,7 @@ export function parseRepoConfig(
     }
   }
   const config: RepoConfig = {
-    configFiles,
-    semanticExtnamePrefixes,
+    tags,
     tools,
     ...(top.devkit !== undefined && { devkit: devkitOf() }),
   }

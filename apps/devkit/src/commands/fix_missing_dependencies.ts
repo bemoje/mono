@@ -1,12 +1,16 @@
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { Logger } from '@bemoje/node/createLogger'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
+import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
+import { isTagged } from '@bemoje/tags/isTagged'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
@@ -14,7 +18,8 @@ import { toError } from '@bemoje/node/toError'
 /**
  * Checks for missing dependencies in the workspace and suggests commands to add them.
  * It follows the imports of the entry point of each workspace in 'libs' (index.ts) and 'apps' (main.ts): the ones
- * given, or else every one but apps/playground.
+ * given, or else every one but the playground (a workspace whose package.json has the tag `playground` of repo.config.ts:
+ * tried out by hand). The config is read as every command reads it: its problems are left to the commands that check it.
  * If it finds any missing dependencies that are not listed in package.json, it prompts the user to run the suggested commands to add them.
  * Each command runs as a child process, one after the other, without waiting in this process; the lines it prints go
  * to the logger (what it writes to stderr to its `error`).
@@ -38,8 +43,10 @@ export async function fixMissingDependencies(
   // Analyzed once for the whole repo, instead of once per workspace. Its workspaces are the ones looked at.
   const graph = await createDependencyGraph()
 
+  const isPlayground = await playgroundOf(graph.root)
+
   for (const ws of graph.workspaces) {
-    if (!getWorkspaceKind(ws) || ws.relativePath === 'apps/playground') {
+    if (!getWorkspaceKind(ws) || isPlayground(ws)) {
       continue
     }
     if (asked.size && !asked.has(ws.relativePath)) {
@@ -95,4 +102,17 @@ export async function fixMissingDependencies(
       throw new Error(`Could not fix the missing dependencies. These commands failed: ${failed.join(', ')}`)
     }
   }
+}
+
+/**
+ * Whether a workspace is the playground, tried out by hand: its package.json has the tag `playground` of the repo's
+ * repo.config.ts. None is, in a repo without one.
+ */
+async function playgroundOf(root: string): Promise<(ws: { relativePath: string }) => boolean> {
+  const found = await findRepoConfig(root)
+  if (!found) {
+    return () => false
+  }
+  const { tags } = getRepoTags(root, found.config)
+  return (ws) => isTagged(tags, `${ws.relativePath}/${BuiltPackageFile.packageJson}`, 'playground')
 }

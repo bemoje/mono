@@ -1,5 +1,5 @@
 // The files that the build commands load, which it follows from their source, and the configs the builds read
-// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json **/tsconfig*.json **/tsup.config*.mjs repo.config.ts
+// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json **/tsconfig*.json **/tsup.config*.mjs repo.config.ts .gitignore
 
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -7,8 +7,9 @@ import fs from 'fs-extra'
 import { getBuildCommandFiles } from './getBuildSharedInputs'
 import { getBuildRootConfigs } from './getBuildSharedInputs'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
-import { getRepoConfigFiles } from '@bemoje/monorepo/getRepoConfigFiles'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
+import { isTagged } from '@bemoje/tags/isTagged'
 import { it } from 'vitest'
 import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import os from 'node:os'
@@ -39,10 +40,12 @@ describe(getBuildRootConfigs.name, () => {
     ])
   })
 
-  it('should give only config files that the repo.config.ts of this repo declares', async () => {
+  it('should give only config files that the repo.config.ts of this repo declares: the tag config', async () => {
     const root = getRepoRootDirpath()
-    const declared = Object.values(getRepoConfigFiles(root, (await loadRepoConfig(root)).config)).flat()
-    expect(declared).toEqual(expect.arrayContaining(getBuildRootConfigs(root)))
+    const { tags } = getRepoTags(root, (await loadRepoConfig(root)).config)
+    const files = getBuildRootConfigs(root)
+    expect(files.length).toBeGreaterThan(0)
+    expect(files.filter((file) => !isTagged(tags, file, 'config'))).toEqual([])
   })
 
   it('should follow what the tsconfig.json of a lib or an app extends, however deep, and what the tsup config of a lib imports', () => {
