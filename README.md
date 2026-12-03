@@ -183,6 +183,7 @@ A prefix names a single file, anywhere in a workspace's source, and a folder has
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `.d.`         | declarations                                                                                                  |
 | `.test.`      | vitest test suite                                                                                             |
+| `.spec.`      | vitest test suite, the same as `.test.`                                                                       |
 | `.example.`   | a file of working, tested example usage. Included in git, but ignored by most repo tools                      |
 | `.benchmark.` | benchmark files, included in git, but ignored by most repo tools.                                             |
 | `.config.`    | configuration of a tool or of the repo; not every config file is named this way (tsconfig.json, package.json) |
