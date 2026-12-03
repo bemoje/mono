@@ -1,45 +1,54 @@
 import type { Options } from 'execa'
 import type { ResultPromise } from 'execa'
+import type { RunOptions } from './types/RunOptions'
 import type { RunTarget } from './types/RunTarget'
+import decideWhoGetsCtrlC from './internal/decideWhoGetsCtrlC'
 import endChildTreeOnWindowsWhereExecaDoesNot from './internal/endChildTreeOnWindowsWhereExecaDoesNot'
 import endWholeTreeByDefault from './internal/endWholeTreeByDefault'
 import { execa } from 'execa'
+import findProgramOfCallOrThrow from './internal/findProgramOfCallOrThrow'
 import ignoreStdinUnlessInputIsGiven from './internal/ignoreStdinUnlessInputIsGiven'
-import leaveCtrlCToChildThatOwnsTheTerminal from './internal/leaveCtrlCToChildThatOwnsTheTerminal'
+import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndingOnCtrlC'
 import resolveRunTargetToExecaCall from './internal/resolveRunTargetToExecaCall'
+import throwWhenCommandLineIsTooLongForWindows from './internal/throwWhenCommandLineIsTooLongForWindows'
+
+/** The options as execa takes them, with `stdin: 'ignore'` where the caller did not say what the child reads. */
+type ExecaOptionsOfRun<OptionsType extends RunOptions> =
+  Extract<keyof OptionsType, 'stdin' | 'stdio' | 'input' | 'inputFile'> extends never
+    ? OptionsType & { stdin: 'ignore' }
+    : OptionsType
 
 /**
- * Starts a target with execa: the options, the subprocess, the result and the error are execa's. Where it differs from
- * execa, only for an option the caller did not set:
+ * Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where
+ * it differs from execa, for an option the caller did not set:
  *
  * - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given.
- * - A node child (`node`, `ts`, a `bin` that is a node script) gets `nodeOptions: []`, not this process's.
- * - Ending the child ends every process it started (`killDescendants`), except for a child whose stdin is the
- *   terminal: it gets Ctrl+C itself, and this process waits for it. On Windows this is done hidden, also when this
- *   process exits and for what the child left running after it exited.
+ * - A node child gets `nodeOptions: []`, not this process's.
+ * - Ending the child ends every process it started (`killDescendants`), on Windows hidden, also when this process ends
+ *   and for what the child left running after it exited. Elsewhere only the child for a `ctrlC` of `'child'` or
+ *   `'both'`: execa's `killDescendants` needs a process group of its own.
  *
  * @example
  * ```ts
  * const { stdout } = await run('git', ['status', '--short'])
- * await run({ bin: 'prettier' }, ['--check', '.'], { stdout: 'inherit' })
- * for await (const line of run({ script: 'dev' })) console.log(line)
+ * await run({ bash: 'ls "$1" | wc -l' }, ['my dir'])
+ * await run({ file: 'build.ts' }, [], { stdout: 'inherit' })
  * ```
- * @throws {Error} If the bin's package or tsx is not installed where it runs. A `TypeError` for a `shell` target with
- * `args`.
+ * @throws {Error} Before the start, if what the target needs is not there (`program not found on the PATH`), its
+ * command line is too long for Windows, or `ctrlC` cannot be kept. A `TypeError` for `args` of a `cmd` target.
  */
-export function run<OptionsType extends Options = {}>(
+export function run<OptionsType extends RunOptions = {}>(
   target: RunTarget,
   args: readonly string[] = [],
   options: OptionsType = {} as OptionsType
-): ResultPromise<OptionsType> {
-  const call = resolveRunTargetToExecaCall(
-    target,
-    args,
-    endWholeTreeByDefault(ignoreStdinUnlessInputIsGiven(options))
-  )
-  const stopLeavingCtrlCToChild = leaveCtrlCToChildThatOwnsTheTerminal(call.options)
-  const subprocess = execa(call.file, call.fileArguments, call.options)
-  void subprocess.then(stopLeavingCtrlCToChild, stopLeavingCtrlCToChild)
-  endChildTreeOnWindowsWhereExecaDoesNot(subprocess, options)
-  return subprocess as unknown as ResultPromise<OptionsType>
+): ResultPromise<ExecaOptionsOfRun<OptionsType>> {
+  const { ctrlC: askedCtrlC, ...callerOptions } = options
+  const call = resolveRunTargetToExecaCall(target, args, ignoreStdinUnlessInputIsGiven(callerOptions as Options))
+  throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
+  const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, false)
+  const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
+  const subprocess = execa(call.file, call.fileArguments, endWholeTreeByDefault(call.options, ctrlC))
+  void subprocess.then(stopKeepingThisProcess, stopKeepingThisProcess)
+  endChildTreeOnWindowsWhereExecaDoesNot(subprocess, call.options)
+  return subprocess as unknown as ResultPromise<ExecaOptionsOfRun<OptionsType>>
 }

@@ -403,7 +403,10 @@ __metadata:
   resolution: "@bemoje/run@workspace:libs/run"
   dependencies:
     execa: "npm:^10.2.1"
+    npm-run-path: "npm:^6.0.0"
+    signal-exit: "npm:^4.1.0"
     tsup: "npm:^8.5.1"
+    which-command: "npm:^0.1.0"
   languageName: unknown
   linkType: soft
 

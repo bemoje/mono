@@ -1,22 +1,26 @@
 /**
- * What `run` and `runSync` start.
+ * What `run` and `runSync` start. `args` reach it as they are: nothing is escaped by the caller.
  *
- * - a string: a program, by its name on the PATH or a path, as execa takes it.
- * - `node`: a JavaScript file, by execa's `node` option.
- * - `ts`: a TypeScript file, by node with tsx loaded: the tsx installed where it runs or in a folder above.
- * - `bin`: the bin of an installed package (`of`, by default the package named as the bin). A node script is run by
- *   node, a native executable is started itself. Unlike execa's `preferLocal`, which starts the .cmd shim through
- *   cmd.exe on Windows with its command line of 8,191 characters at most, no shim and no shell is between.
- * - `dlx`: a package that is not installed, fetched for the run by the package manager of the repo (`bin`: which of
- *   its bins, by default the one named as the package).
- * - `script`: a script of the package.json where it runs, by the package manager of the repo.
- * - `shell`: a command line, run by the shell of the system, or by the one the `shell` option names. It takes no `args`.
+ * - a string: a program, by its name on the PATH or a path.
+ * - `file`: a script or an executable, by its extension: `.js .mjs .cjs` by node, `.ts .mts .cts` by node with tsx,
+ *   `.sh .bash` by bash, `.ps1` by PowerShell 7 (`-File`); anything else is started itself.
+ * - `bin`: the bin of an installed package (`of`: its package, by default the one named as the bin). A node script is
+ *   run by node: no .cmd shim and no cmd.exe, whose command line holds 8,191 characters at most.
+ * - `dlx`: a package that is not installed, by the package manager of the repo (`bin`: which of its bins).
+ * - `script`: a script of the package.json, by the package manager of the repo.
+ * - `bash`, `sh`: code, strict (`-e`, and `-o pipefail` for bash); `args` are `"$@"`. On Windows the bash of Git.
+ * - `pwsh`: PowerShell 7 code, strict (errors and failing programs stop it), output in UTF-8; `args` are `$args`.
+ * - `cmd`: cmd.exe code, Windows only; it has no strict mode, and takes no `args`.
+ * - `node`: JavaScript code; `args` are `process.argv.slice(1)`.
  */
 export type RunTarget =
   | string
-  | { node: string }
-  | { ts: string }
+  | { file: string }
   | { bin: string; of?: string }
   | { dlx: string; bin?: string }
   | { script: string }
-  | { shell: string }
+  | { bash: string }
+  | { sh: string }
+  | { pwsh: string }
+  | { cmd: string }
+  | { node: string }

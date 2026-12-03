@@ -1,0 +1,27 @@
+import type { Options } from 'execa'
+import type { SyncOptions } from 'execa'
+import findProgramAsExecaWouldStartIt from './findProgramAsExecaWouldStartIt'
+
+/**
+ * The full path of the program that execa starts for a call; under a `shell`, which finds it itself, the file as it
+ * is. A program that is not there is an error before the start, the same on every system: on Windows execa would
+ * start cmd.exe for it, which fails with exit code 1, as a program that ran could.
+ *
+ * @throws {Error} If the program is not found.
+ */
+export default function findProgramOfCallOrThrow(call: { file: string; options: Options | SyncOptions }): string {
+  const { file, options } = call
+  if (options.shell) {
+    return file
+  }
+  if (options.node) {
+    return String(options.nodePath ?? process.execPath)
+  }
+  const program = findProgramAsExecaWouldStartIt(file, options)
+  if (!program) {
+    throw new Error(
+      /[\\/]/.test(file) ? `The program ${file} is not found.` : `The program ${file} is not found on the PATH.`
+    )
+  }
+  return program
+}

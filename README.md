@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 5982  | 5982    | 100%       |
-| Functions | 2144  | 2144    | 100%       |
-| Branches  | 3820  | 3820    | 100%       |
+| Lines     | 259   | 259     | 100%       |
+| Functions | 68    | 68      | 100%       |
+| Branches  | 260   | 260     | 100%       |
 
 ## Table of Contents
 
@@ -83,51 +83,51 @@ The tags, with the number of files of the repo that have each, as `build-readme`
 
 | Tag | What it is | Definition | Files |
 | --- | --- | --- | --- |
-| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1836 |
-| `js` |  | `**/*.{js,mjs,cjs,jsx}` | 35 |
-| `code` |  | `any: ts js` | 1871 |
+| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1891 |
+| `js` |  | `**/*.{js,mjs,cjs,jsx}` | 36 |
+| `code` |  | `any: ts js` | 1927 |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` | 0 |
-| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 639 |
+| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 660 |
 | `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` | 8 |
 | `benchmark` | benchmark files | `**/*.benchmark.*` | 0 |
 | `temp` | can be deleted at any time with no harm; never in git | `**/*.temp.*` | 0 |
-| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 680 |
+| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 730 |
 | `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/node/src/{runProgram,runProgramSync}.ts libs/node/src/tests/{runProgram,runProgramSync}.test.ts libs/node/src/internal/**` | 21 |
-| `source` |  | `<workspace>/src/**` | 1836 |
-| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1827 |
-| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1550 |
-| `libPackage` |  | `<lib>/package.json` | 32 |
-| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1193 |
+| `source` |  | `<workspace>/src/**` | 1891 |
+| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1882 |
+| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1606 |
+| `libPackage` |  | `<lib>/package.json` | 33 |
+| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1227 |
 | `playground` | tried out by hand | `apps/playground/**` | 121 |
-| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2069 |
-| `docs` | for a reader | `**/*.md LICENSE` | 113 |
-| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 33 |
+| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2129 |
+| `docs` | for a reader | `**/*.md LICENSE` | 115 |
+| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 34 |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` | 2 |
 | `schema` | a JSON schema | `**/*.schema.json` | 1 |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` | 1 |
-| `package` |  | `package.json <workspace>/package.json` | 37 |
+| `package` |  | `package.json <workspace>/package.json` | 38 |
 | `repo` |  | `repo.config.ts` | 1 |
 | `yarn` |  | `.yarnrc.yml .env.yarn` | 2 |
 | `git` |  | `.gitattributes .gitignore` | 2 |
-| `typescript` |  | `tsconfig.json tsconfig.paths.json tsconfig.configs.json <workspace>/tsconfig.json` | 39 |
+| `typescript` |  | `tsconfig.json tsconfig.paths.json tsconfig.configs.json <workspace>/tsconfig.json` | 40 |
 | `eslint` |  | `eslint.config.ts` | 1 |
 | `prettier` |  | `prettier.config.ts` | 1 |
 | `editorconfig` |  | `.editorconfig` | 1 |
 | `vitest` |  | `vitest.config.ts` | 1 |
 | `knip` |  | `knip.config.ts` | 1 |
-| `tsup` |  | `tsup.config.base.mjs <workspace>/tsup.config.mjs` | 33 |
+| `tsup` |  | `tsup.config.base.mjs <workspace>/tsup.config.mjs` | 34 |
 | `changesets` |  | `.changeset/config.json` | 1 |
 | `husky` |  | `.husky/pre-commit` | 1 |
 | `vscode` |  | `.vscode/settings.json .vscode/extensions.json .vscode/tasks.json` | 3 |
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` | 1 |
-| `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude` | 125 |
+| `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude` | 128 |
 | `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` | 118 |
-| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2015 |
-| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 63 |
-| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1711 |
-| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 304 |
-| `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 272 |
-| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1743 |
+| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2074 |
+| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 64 |
+| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1771 |
+| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 303 |
+| `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/run,libs/tags,libs/tasks}/**` | 332 |
+| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1742 |
 
 ### Asking the tags
 
@@ -141,7 +141,7 @@ Workspaces are discovered from glob patterns defined in [`package.json`](/packag
 
 | Kind | Workspaces |
 | --- | --- |
-| lib | `libs/array`, `libs/cli`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tags`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/types` |
+| lib | `libs/array`, `libs/cli`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/run`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tags`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/types` |
 | app | `apps/devkit`, `apps/linkedin-resume`, `apps/pkg-runner`, `apps/playground` |
 
 ### Documentation
@@ -340,6 +340,7 @@ describe(ClassToTest.name, () => {
 - [**libs/prompt**](/libs/prompt/README.md): Interactive terminal prompt utilities for Node.js with a fluent builder API.
 - [**libs/queue**](/libs/queue/README.md): Async task queue with dependency resolution, priority scheduling, and concurrency control.
 - [**libs/regex**](/libs/regex/README.md): Regular expression execution with the details of every match: index, groups, line and column.
+- [**libs/run**](/libs/run/README.md): Execa with targets: a program, a file by its extension, the bin of a package, a script, or bash, sh, PowerShell, cmd or node code, with args never escaped by hand, hidden, its whole tree ended when it is stopped, and Ctrl+C given to whom it is asked.
 - [**libs/stacktrace**](/libs/stacktrace/README.md): Beautiful, color-formatted stack trace output for Node.js errors with syntax-highlighted file paths and structured error properties.
 - [**libs/string**](/libs/string/README.md): String manipulation utilities for casing, wrapping, line processing, and character analysis.
 - [**libs/table**](/libs/table/README.md): Utilities for tables of data: rows of objects, 2D arrays and CSV headers.

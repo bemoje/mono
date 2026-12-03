@@ -1,3 +1,5 @@
 export { run } from './run'
 export { runSync } from './runSync'
+export type { RunOptions } from './types/RunOptions'
+export type { RunSyncOptions } from './types/RunSyncOptions'
 export type { RunTarget } from './types/RunTarget'

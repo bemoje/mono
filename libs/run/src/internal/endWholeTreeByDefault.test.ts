@@ -9,22 +9,21 @@ import { vi } from 'vitest'
 describe(endWholeTreeByDefault.name, () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('should end the tree by execa elsewhere, except for a child that owns the terminal, unless the caller says', () => {
+  it('should end the tree by execa elsewhere when Ctrl+C is the parent only, unless the caller says', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(false)
-    expect(endWholeTreeByDefault({})).toEqual({ killDescendants: true })
-    expect(endWholeTreeByDefault({ stdin: 'inherit' })).toEqual({ stdin: 'inherit', killDescendants: false })
-    expect(endWholeTreeByDefault({ stdio: 'inherit' }).killDescendants).toBe(false)
-    expect(endWholeTreeByDefault({ stdio: ['inherit', 'pipe', 'pipe'] }).killDescendants).toBe(false)
-    expect(endWholeTreeByDefault({ stdio: ['ignore', 'inherit', 'inherit'] }).killDescendants).toBe(true)
-    expect(endWholeTreeByDefault({ killDescendants: false }).killDescendants).toBe(false)
+    expect(endWholeTreeByDefault({}, 'parent')).toEqual({ killDescendants: true })
+    expect(endWholeTreeByDefault({}, 'both')).toEqual({ killDescendants: false })
+    expect(endWholeTreeByDefault({}, 'child')).toEqual({ killDescendants: false })
+    expect(endWholeTreeByDefault({ killDescendants: false }, 'parent')).toEqual({ killDescendants: false })
   })
 
-  it('should leave killDescendants as given on Windows, and turn off execa cleanup', () => {
+  it('should turn off execa killDescendants and cleanup on Windows, where they are not hidden, unless the caller turned it off', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
-    expect(endWholeTreeByDefault({})).toEqual({ cleanup: false })
-    expect(endWholeTreeByDefault({ cleanup: true, killDescendants: true })).toEqual({
+    expect(endWholeTreeByDefault({}, 'parent')).toEqual({ killDescendants: false, cleanup: false })
+    expect(endWholeTreeByDefault({ killDescendants: true, cleanup: true }, 'both')).toEqual({
+      killDescendants: false,
       cleanup: false,
-      killDescendants: true,
     })
+    expect(endWholeTreeByDefault({ killDescendants: false }, 'parent')).toEqual({ killDescendants: false })
   })
 })

@@ -1,36 +1,46 @@
+import type { Options } from 'execa'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { createRequire } from 'node:module'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import findBashOfGitForWindows from './findBashOfGitForWindows'
+import findProgramAsExecaWouldStartIt from './findProgramAsExecaWouldStartIt'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
+import platform from './platform'
 import resolveRunTargetToExecaCall from './resolveRunTargetToExecaCall'
 import { vi } from 'vitest'
 
-// A folder of fixture repos, one for each package manager, and installed packages with bins of each kind
+// A folder of fixture repos, one for each package manager, installed packages with bins of each kind, and files
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'resolve-run-target-')))
-const write = (file: string, content: string) => {
+const write = (file: string, content = '') => {
   fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true })
   fs.writeFileSync(path.join(base, file), content)
+  return path.join(base, file)
 }
 write('yarn/package.json', '{ "packageManager": "yarn@4.19.0" }')
 write('pnpm/package.json', '{ "packageManager": "pnpm@9.0.0" }')
 write('npm/package-lock.json', '{}')
 write('bins/node_modules/js-bin/package.json', '{ "bin": "cli.js" }')
-write('bins/node_modules/js-bin/cli.js', '')
+write('bins/node_modules/js-bin/cli.js')
 write('bins/node_modules/shebang-bin/package.json', '{ "bin": { "sb": "bin/cli" } }')
 write('bins/node_modules/shebang-bin/bin/cli', '#!/usr/bin/env node\n')
 write('bins/node_modules/native-bin/package.json', '{ "bin": "native.cmd" }')
 write('bins/node_modules/native-bin/native.cmd', '@echo off\r\n')
+const tsx = pathToFileURL(createRequire(path.join(process.cwd(), 'package.json')).resolve('tsx')).href
+const isWindows = process.platform === 'win32'
 
 describe(resolveRunTargetToExecaCall.name, () => {
   beforeEach(() => vi.stubEnv('COREPACK_ROOT', undefined))
-  afterEach(() => vi.unstubAllEnvs())
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.restoreAllMocks()
+  })
   afterAll(() => fs.rmSync(base, { recursive: true, force: true }))
 
   it('should give a program as execa takes it, with the options as they are', () => {
@@ -42,30 +52,41 @@ describe(resolveRunTargetToExecaCall.name, () => {
     })
   })
 
-  it('should run a node file by execa node option, without the nodeOptions of this process unless given', () => {
-    expect(resolveRunTargetToExecaCall({ node: 'a.js' }, ['x'], {})).toEqual({
-      file: 'a.js',
+  it('should run a file by its extension, from cwd', () => {
+    const file = (name: string, options: Options = { cwd: base }) => {
+      write(name)
+      return resolveRunTargetToExecaCall({ file: name }, ['x'], options) as {
+        file: string
+        fileArguments: string[]
+        options: Options
+      }
+    }
+    expect(file('a.mjs')).toEqual({
+      file: path.join(base, 'a.mjs'),
       fileArguments: ['x'],
-      options: { node: true, nodeOptions: [] },
+      options: { cwd: base, node: true, nodeOptions: [] },
     })
-    expect(resolveRunTargetToExecaCall({ node: 'a.js' }, [], { nodeOptions: ['--no-warnings'] }).options).toEqual({
-      node: true,
-      nodeOptions: ['--no-warnings'],
-    })
-  })
-
-  it('should run a TypeScript file with the tsx installed from cwd up loaded, before the nodeOptions given', () => {
-    const tsx = pathToFileURL(createRequire(path.join(process.cwd(), 'package.json')).resolve('tsx')).href
-    expect(resolveRunTargetToExecaCall({ ts: 'a.ts' }, ['x'], { nodeOptions: ['--no-warnings'] })).toEqual({
-      file: 'a.ts',
-      fileArguments: ['x'],
-      options: { node: true, nodeOptions: ['--import', tsx, '--no-warnings'] },
-    })
-    // A cwd that is a file URL
-    const byUrl = resolveRunTargetToExecaCall({ ts: 'a.ts' }, [], { cwd: pathToFileURL(process.cwd()) })
-    expect(byUrl.options.nodeOptions).toEqual(['--import', tsx])
-    expect(() => resolveRunTargetToExecaCall({ ts: 'a.ts' }, [], { cwd: base })).toThrow(
+    expect(file('a.CJS', { cwd: base, nodeOptions: ['--no-warnings'] }).options.nodeOptions).toEqual([
+      '--no-warnings',
+    ])
+    expect(file('a.js').options.node).toBe(true)
+    // A cwd that is a file URL counts as its path
+    expect(file('b.js', { cwd: pathToFileURL(base) }).file).toBe(path.join(base, 'b.js'))
+    // TypeScript: tsx is found from cwd up, here from the repo
+    const ts = (name: string) =>
+      resolveRunTargetToExecaCall({ file: write(name) }, [], { nodeOptions: ['--no-warnings'] }).options
+        .nodeOptions
+    expect(ts('b.ts')).toEqual(['--import', tsx, '--no-warnings'])
+    expect(ts('b.cts')).toEqual(['--import', tsx, '--no-warnings'])
+    expect(() => file('c.ts')).toThrow(
       `A TypeScript file is run with tsx, which is not installed in ${base} or a folder above it.`
+    )
+    expect(file('a.sh').fileArguments.at(-1)).toBe('bash')
+    expect(file('a.bash').options).toHaveProperty('env')
+    expect(file('a.ps1').fileArguments.slice(-3)).toEqual(['-File', path.join(base, 'a.ps1'), 'x'])
+    expect(file('a.cmd')).toEqual({ file: path.join(base, 'a.cmd'), fileArguments: ['x'], options: { cwd: base } })
+    expect(() => resolveRunTargetToExecaCall({ file: 'missing.js' }, [], { cwd: base })).toThrow(
+      `The file ${path.join(base, 'missing.js')} is not found.`
     )
   })
 
@@ -77,7 +98,10 @@ describe(resolveRunTargetToExecaCall.name, () => {
       fileArguments: ['x'],
       options: { cwd, node: true, nodeOptions: [] },
     })
-    expect(resolveRunTargetToExecaCall({ bin: 'sb', of: 'shebang-bin' }, [], { cwd }).options.node).toBe(true)
+    expect(resolveRunTargetToExecaCall({ bin: 'sb', of: 'shebang-bin' }, [], { cwd }).options).toHaveProperty(
+      'node',
+      true
+    )
     expect(resolveRunTargetToExecaCall({ bin: 'native-bin' }, ['x'], { cwd })).toEqual({
       file: path.join(bin('native-bin'), 'native.cmd'),
       fileArguments: ['x'],
@@ -117,16 +141,105 @@ describe(resolveRunTargetToExecaCall.name, () => {
     ])
   })
 
-  it('should run a command line by the shell of the system, or the one named, and take no args', () => {
-    expect(resolveRunTargetToExecaCall({ shell: 'echo hi' }, [], {})).toEqual({
-      file: 'echo hi',
-      fileArguments: [],
-      options: { shell: true },
+  it('should run JavaScript code by node, with what follows -- as its arguments', () => {
+    expect(resolveRunTargetToExecaCall({ node: 'code' }, ['--x'], {})).toEqual({
+      file: '-e',
+      fileArguments: ['code', '--', '--x'],
+      options: { node: true, nodeOptions: [] },
     })
-    expect(resolveRunTargetToExecaCall({ shell: 'echo hi' }, [], { shell: false }).options.shell).toBe(true)
-    expect(resolveRunTargetToExecaCall({ shell: 'echo hi' }, [], { shell: 'bash' }).options.shell).toBe('bash')
-    const url = pathToFileURL('/bin/bash')
-    expect(resolveRunTargetToExecaCall({ shell: 'echo hi' }, [], { shell: url }).options.shell).toBe(url)
-    expect(() => resolveRunTargetToExecaCall({ shell: 'echo' }, ['hi'], {})).toThrow(TypeError)
+  })
+
+  it('should run bash and sh code strict, with args as its positional parameters', () => {
+    vi.spyOn(platform, 'isWindows').mockReturnValue(false)
+    expect(resolveRunTargetToExecaCall({ bash: 'echo "$1"' }, ['a b'], {})).toEqual({
+      file: 'bash',
+      fileArguments: ['-e', '-o', 'pipefail', '-c', 'echo "$1"', 'bash', 'a b'],
+      options: {},
+    })
+    expect(resolveRunTargetToExecaCall({ sh: 'echo' }, [], {}).fileArguments).toEqual(['-e', '-c', 'echo', 'sh'])
+    expect(resolveRunTargetToExecaCall({ file: write('d.sh') }, ['x'], {})).toEqual({
+      file: 'bash',
+      fileArguments: [path.join(base, 'd.sh'), 'x'],
+      options: {},
+    })
+  })
+
+  it.runIf(isWindows)(
+    'should run bash and sh code on Windows by the bash of Git, with args by the environment',
+    () => {
+      expect(resolveRunTargetToExecaCall({ bash: 'echo "$1"' }, ['a b', "'"], { env: { KEPT: '1' } })).toEqual({
+        file: findBashOfGitForWindows('bash', {}),
+        fileArguments: [
+          '-e',
+          '-o',
+          'pipefail',
+          '-c',
+          'set -- "$BEMOJE_RUN_ARG_1" "$BEMOJE_RUN_ARG_2"; unset BEMOJE_RUN_ARG_1 BEMOJE_RUN_ARG_2\necho "$1"',
+          'bash',
+        ],
+        options: { env: { KEPT: '1', BEMOJE_RUN_ARG_1: 'a b', BEMOJE_RUN_ARG_2: "'" } },
+      })
+      const file = write('e.sh')
+      expect(resolveRunTargetToExecaCall({ file }, [], {}).fileArguments).toEqual([
+        '-c',
+        'set -- "$BEMOJE_RUN_ARG_1"; unset BEMOJE_RUN_ARG_1\nexec "$BASH" "$@"',
+        'bash',
+      ])
+    }
+  )
+
+  it('should run PowerShell 7 code encoded, without profile and CLIXML, non-interactive unless it reads the terminal', () => {
+    const pwsh = findProgramAsExecaWouldStartIt('pwsh', {})
+    if (!pwsh) {
+      expect(() => resolveRunTargetToExecaCall({ pwsh: '1' }, [], {})).toThrow(
+        'PowerShell 7 (pwsh) is not on the PATH'
+      )
+      return
+    }
+    const { file, fileArguments } = resolveRunTargetToExecaCall({ pwsh: '1' }, [], {})
+    expect([file, ...fileArguments.slice(0, -1)]).toEqual([
+      pwsh,
+      '-NoProfile',
+      '-NonInteractive',
+      '-OutputFormat',
+      'Text',
+      '-EncodedCommand',
+    ])
+    expect(resolveRunTargetToExecaCall({ pwsh: '1' }, [], { stdin: 'inherit' }).fileArguments).not.toContain(
+      '-NonInteractive'
+    )
+    expect(() => resolveRunTargetToExecaCall({ pwsh: '1' }, [], { env: { PATH: '' }, extendEnv: false })).toThrow(
+      'PowerShell 7 (pwsh) is not on the PATH: install it, https://aka.ms/install-powershell.'
+    )
+  })
+
+  it('should run cmd code on Windows only, by an outer cmd.exe that sets UTF-8 in a console of the child own', () => {
+    vi.stubEnv('ComSpec', 'C:\\Windows\\system32\\cmd.exe')
+    vi.spyOn(platform, 'isWindows').mockReturnValue(true)
+    expect(resolveRunTargetToExecaCall({ cmd: 'echo %OS%' }, [], {})).toEqual({
+      file: 'C:\\Windows\\system32\\cmd.exe',
+      fileArguments: [
+        '/d',
+        '/v:on',
+        '/s',
+        '/c',
+        '"chcp 65001>nul & "C:\\Windows\\system32\\cmd.exe" /d /v:off /s /c "!BEMOJE_RUN_CMD!""',
+      ],
+      options: { windowsVerbatimArguments: true, env: { BEMOJE_RUN_CMD: 'echo %OS%' } },
+    })
+    // Not in the console of this process: chcp would change the terminal's
+    expect(resolveRunTargetToExecaCall({ cmd: 'echo' }, [], { stdout: 'inherit' }).fileArguments.at(-1)).toBe(
+      '""C:\\Windows\\system32\\cmd.exe" /d /v:off /s /c "!BEMOJE_RUN_CMD!""'
+    )
+    vi.stubEnv('ComSpec', undefined)
+    expect(resolveRunTargetToExecaCall({ cmd: 'echo' }, [], {}).file).toBe('cmd.exe')
+    expect(() => resolveRunTargetToExecaCall({ cmd: 'echo' }, ['x'], {})).toThrow(
+      new TypeError('A cmd target takes no args: put them in its code, or run a .cmd file as a `file` target.')
+    )
+    expect(() => resolveRunTargetToExecaCall({ cmd: `echo ${'x'.repeat(8200)}` }, [], {})).toThrow(
+      'The cmd code is 8205 characters long: cmd.exe runs a command line of 8191 at most.'
+    )
+    vi.mocked(platform.isWindows).mockReturnValue(false)
+    expect(() => resolveRunTargetToExecaCall({ cmd: 'echo' }, [], {})).toThrow('cmd code runs on Windows only.')
   })
 })

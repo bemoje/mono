@@ -1,7 +1,7 @@
 {
   "name": "@bemoje/run",
   "version": "0.0.1",
-  "description": "The one launcher of child processes: a program, a node or TypeScript file, the bin of a package, a script or a command line, hidden, its whole tree ended when it is stopped.",
+  "description": "Execa with targets: a program, a file by its extension, the bin of a package, a script, or bash, sh, PowerShell, cmd or node code, with args never escaped by hand, hidden, its whole tree ended when it is stopped, and Ctrl+C given to whom it is asked.",
   "keywords": [
     "process",
     "child-process",
@@ -24,7 +24,10 @@
     "platform": "node"
   },
   "dependencies": {
-    "execa": "^10.2.1"
+    "execa": "^10.2.1",
+    "npm-run-path": "^6.0.0",
+    "signal-exit": "^4.1.0",
+    "which-command": "^0.1.0"
   },
   "devDependencies": {
     "tsup": "^8.5.1"
@@ -33,6 +36,8 @@
     ".": "./src/index.ts",
     "./run": "./src/run.ts",
     "./runSync": "./src/runSync.ts",
+    "./RunOptions": "./src/types/RunOptions.ts",
+    "./RunSyncOptions": "./src/types/RunSyncOptions.ts",
     "./RunTarget": "./src/types/RunTarget.ts"
   }
 }

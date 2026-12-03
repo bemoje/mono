@@ -5,8 +5,8 @@ import endWhatExitedChildLeftRunningOnWindows from './endWhatExitedChildLeftRunn
 import platform from './platform'
 
 /**
- * On Windows, ends every process the child started where execa ends only the child, hidden, until the run has
- * settled:
+ * On Windows, unless the caller set `killDescendants: false`, ends every process the child started where execa ends
+ * only the child, hidden, until the run has settled:
  *
  * - When execa ended the child (`cancelSignal`, `timeout`, `maxBuffer`, `kill()`), and when `cancelSignal` or
  *   `timeout` comes after the child exited: what it left running, which also holds its output open so that the run
@@ -20,7 +20,7 @@ export default function endChildTreeOnWindowsWhereExecaDoesNot(
   subprocess: PromiseLike<unknown> & { nodeChildProcess: ChildProcess },
   options: Options
 ): void {
-  if (!platform.isWindows()) {
+  if (!platform.isWindows() || options.killDescendants === false) {
     return
   }
   const child = subprocess.nodeChildProcess

@@ -3,6 +3,7 @@ import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import endChildTreeWhenThisProcessExits from '../internal/endChildTreeWhenThisProcessExits'
 import { expect } from 'vitest'
+import findProgramAsExecaWouldStartIt from '../internal/findProgramAsExecaWouldStartIt'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
@@ -17,16 +18,22 @@ vi.mock('../internal/endChildTreeWhenThisProcessExits', async (importOriginal) =
 })
 
 const isWindows = process.platform === 'win32'
+const hasPwsh = findProgramAsExecaWouldStartIt('pwsh', {}) !== undefined
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'run-')))
 const write = (file: string, content: string, mode?: number) => {
   fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true })
   fs.writeFileSync(path.join(base, file), content, { mode })
   return path.join(base, file)
 }
+const runTs = JSON.stringify(new URL('../run.ts', import.meta.url).href)
 // Each fixture writes what it got: its arguments, and the node flags it runs with
 const report = 'console.log(JSON.stringify({ args: process.argv.slice(2), execArgv: process.execArgv }))'
 const reported = (stdout: string) =>
   JSON.parse(stdout.trim().split('\n').at(-1)!) as { args: string[]; execArgv: string[] }
+// What no command line quoting may change
+const HOSTILE = ['a b', '"', "'", '$HOME', '%PATH%', '`', '\\', 'a\\"b', '&|<>^', '*', 'æøå', '', '‘q’', 'end\\']
+const HOSTILE_WITH_LINE_BREAK = [...HOSTILE, 'line\nbreak']
+const splitByNul = (stdout: string) => stdout.split('\0').slice(0, -1)
 
 const isAlive = (pid: number) => {
   try {
@@ -67,19 +74,27 @@ describe(run.name, () => {
       expect(reported(stdout).args).toEqual(['a b', '%x%'])
     })
 
-    it('should run a node file without the node flags of this process, unless given', async () => {
-      const file = write('report.cjs', report)
-      expect(reported((await run({ node: file }, ['x'])).stdout)).toEqual({ args: ['x'], execArgv: [] })
-      const flagged = await run({ node: file }, [], { nodeOptions: ['--no-warnings'] })
+    it('should run a file by its extension', { timeout: 30_000 }, async () => {
+      const js = write('report.cjs', report)
+      expect(reported((await run({ file: js }, ['x'])).stdout)).toEqual({ args: ['x'], execArgv: [] })
+      const flagged = await run({ file: js }, [], { nodeOptions: ['--no-warnings'] })
       expect(reported(flagged.stdout).execArgv).toEqual(['--no-warnings'])
+      const ts = write(
+        'typed.ts',
+        'const typed: string[] = process.argv.slice(2)\nconsole.log(JSON.stringify({ args: typed }))\n'
+      )
+      expect(reported((await run({ file: ts }, ['a b'])).stdout).args).toEqual(['a b'])
+      const sh = write('args.sh', 'printf "%s|" "$0" "$@"\n')
+      expect((await run({ file: sh }, ['a b', "'"])).stdout).toBe(`${sh}|a b|'|`)
+      if (isWindows) {
+        const cmd = write('echo.cmd', '@echo off\r\necho %1\r\n')
+        expect((await run({ file: cmd }, ['a & b'])).stdout).toBe('"a & b"')
+      }
     })
 
-    it('should run a TypeScript file with tsx', { timeout: 30_000 }, async () => {
-      const file = write(
-        'typed.ts',
-        `const typed: string[] = process.argv.slice(2)\nconsole.log(JSON.stringify({ args: typed }))\n`
-      )
-      expect(reported((await run({ ts: file }, ['a b'])).stdout).args).toEqual(['a b'])
+    it.runIf(hasPwsh)('should run a .ps1 file as it is', { timeout: 30_000 }, async () => {
+      const ps1 = write('args.ps1', '$args -join "|"\n$ErrorActionPreference\n')
+      expect((await run({ file: ps1 }, ['a b', "'"])).stdout.split(/\r?\n/)).toEqual(["a b|'", 'Continue'])
     })
 
     it('should run the bin of an installed package: a node script by node, a native one itself', async () => {
@@ -124,9 +139,99 @@ describe(run.name, () => {
         expect(reported(dlx.stdout).args).toEqual(['a b'])
       }
     )
+  })
 
-    it('should run a command line by the shell', async () => {
-      expect((await run({ shell: 'echo hello' })).stdout.trim()).toBe('hello')
+  describe('code, with args that reach it as they are', () => {
+    it('should run JavaScript code by node', async () => {
+      const { stdout } = await run(
+        { node: 'console.log(JSON.stringify(process.argv.slice(1)))' },
+        HOSTILE_WITH_LINE_BREAK
+      )
+      expect(JSON.parse(stdout)).toEqual(HOSTILE_WITH_LINE_BREAK)
+    })
+
+    it('should run bash and sh code, on Windows by the bash of Git, strict', { timeout: 30_000 }, async () => {
+      const printArgs = `for a in "$@"; do printf '%s\\0' "$a"; done`
+      expect(splitByNul((await run({ bash: printArgs }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
+        HOSTILE_WITH_LINE_BREAK
+      )
+      expect(splitByNul((await run({ sh: printArgs }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
+        HOSTILE_WITH_LINE_BREAK
+      )
+      // The code itself, with each value in it as a literal of bash
+      const literals = HOSTILE.map((value) => `'${value.replaceAll("'", "'\\''")}'`).join(' ')
+      expect(splitByNul((await run({ bash: `printf '%s\\0' ${literals}` })).stdout)).toEqual(HOSTILE)
+      expect((await run({ bash: 'echo "æøå €"' })).stdout).toBe('æøå €')
+      // A failing line in the middle fails the run, also in a pipe for bash
+      const failsInMiddle = await run({ bash: 'echo one\nfalse | cat\necho two' }, [], { reject: false })
+      expect([failsInMiddle.exitCode, failsInMiddle.stdout]).toEqual([1, 'one'])
+      const shFailsInMiddle = await run({ sh: 'echo one\nfalse\necho two' }, [], { reject: false })
+      expect([shFailsInMiddle.exitCode, shFailsInMiddle.stdout]).toEqual([1, 'one'])
+      // Strict mode is the code's to turn off
+      expect((await run({ bash: 'set +e\nfalse\necho two' })).stdout).toBe('two')
+    })
+
+    it.runIf(hasPwsh)(
+      'should run PowerShell 7 code strict, with output in UTF-8 and stderr as text',
+      { timeout: 30_000 },
+      async () => {
+        const printArgs = 'foreach ($a in $args) { [Console]::Out.Write($a + [char]0) }'
+        const hostile = [...HOSTILE_WITH_LINE_BREAK, '‚‛x', "''", '$(whoami)', '@(1)']
+        expect(splitByNul((await run({ pwsh: printArgs }, hostile)).stdout)).toEqual(hostile)
+        const native = isWindows ? 'cmd /c "echo æøå €"' : "sh -c 'echo æøå €'"
+        expect((await run({ pwsh: `Write-Output 'æøå €'\n${native}` })).stdout.split(/\r?\n/)).toEqual([
+          'æøå €',
+          'æøå €',
+        ])
+        const cmdletFails = await run(
+          { pwsh: 'Write-Output one\nGet-Item ./no-such-file\nWrite-Output two' },
+          [],
+          {
+            reject: false,
+          }
+        )
+        expect([cmdletFails.exitCode, cmdletFails.stdout]).toEqual([1, 'one'])
+        expect(cmdletFails.stderr).toContain('no-such-file')
+        expect(cmdletFails.stderr).not.toContain('CLIXML')
+        const programFails = await run(
+          { pwsh: `Write-Output one\n${isWindows ? 'cmd /c exit 3' : "sh -c 'exit 3'"}\nWrite-Output two` },
+          [],
+          { reject: false }
+        )
+        expect([programFails.exitCode, programFails.stdout]).toEqual([1, 'one'])
+        expect(programFails.stderr).not.toContain('CLIXML')
+        expect(
+          (await run({ pwsh: 'Write-Progress -Activity a -Status b; exit 4' }, [], { reject: false })).stderr
+        ).toBe('')
+      }
+    )
+
+    it.runIf(isWindows)('should run cmd code, with output in UTF-8', async () => {
+      expect((await run({ cmd: 'echo æøå € & echo "a & b" %OS% 100%' })).stdout).toBe(
+        'æøå € \r\n"a & b" Windows_NT 100%'
+      )
+      expect((await run({ cmd: 'exit /b 3' }, [], { reject: false })).exitCode).toBe(3)
+    })
+  })
+
+  describe('failing before the start, never as a run that failed', () => {
+    it('should throw for a program that is not there, also with reject: false', () => {
+      expect(() => run('no-such-program-of-run', [], { reject: false })).toThrow(
+        'The program no-such-program-of-run is not found on the PATH.'
+      )
+    })
+
+    it.runIf(isWindows)('should throw for a command line that is too long for Windows or cmd.exe', () => {
+      expect(() => run(process.execPath, ['-e', '', 'x'.repeat(40_000)])).toThrow(
+        'characters long: Windows starts a process with one of 32767 at most.'
+      )
+      const cmd = write('long.cmd', '@echo off\r\n')
+      expect(() => run({ file: cmd }, ['x'.repeat(9000)])).toThrow(
+        'characters long: cmd.exe runs one of 8191 at most.'
+      )
+      expect(() => run({ cmd: `echo ${'x'.repeat(9000)}` })).toThrow(
+        'cmd.exe runs a command line of 8191 at most.'
+      )
     })
   })
 
@@ -138,12 +243,60 @@ describe(run.name, () => {
       expect((await run(process.execPath, ['-e', reads], { input: 'typed' })).stdout).toBe('end typed')
     })
 
-    it('should leave Ctrl+C to a child that reads the terminal until it has ended', async () => {
+    it('should keep this process from ending on Ctrl+C while a child that reads the terminal runs', async () => {
       const listeners = process.listenerCount('SIGINT')
+      const keep = vi.spyOn(process, 'on')
       const subprocess = run(process.execPath, ['-e', ''], { stdin: 'inherit' })
-      expect(process.listenerCount('SIGINT')).toBe(listeners + 1)
+      expect(keep).toHaveBeenCalledWith('SIGINT', expect.any(Function))
       await subprocess
       expect(process.listenerCount('SIGINT')).toBe(listeners)
+    })
+
+    it('should throw for a ctrlC that cannot be kept', () => {
+      expect(() => run(process.execPath, ['-e', ''], { ctrlC: 'parent', stdin: 'inherit' })).toThrow(
+        "ctrlC: 'parent' cannot be kept"
+      )
+    })
+  })
+
+  describe.runIf(isWindows)('Ctrl+C of the terminal, as a real one reaches a console on Windows', () => {
+    // A process in a hidden console of its own starts a child, then sends Ctrl+C to its console, and writes what came
+    const harness = write(
+      'ctrl-c/harness.mts',
+      [
+        `import { run } from ${runTs}`,
+        `import cp from 'node:child_process'`,
+        `import fs from 'node:fs'`,
+        `const [log, ctrlC, stream] = process.argv.slice(2)`,
+        `const child = 'const fs = require("fs"); fs.appendFileSync(process.argv[1], "child " + process.pid + "\\\\n"); process.on("SIGINT", () => { fs.appendFileSync(process.argv[1], "child got Ctrl+C\\\\n"); process.exit(0) }); setTimeout(() => {}, 30000)'`,
+        `run({ node: child }, [log], { reject: false, ...(stream === 'none' ? {} : { [stream]: 'inherit' }), ...(ctrlC === 'default' ? {} : { ctrlC }) })`,
+        `while (!fs.existsSync(log)) await new Promise((resolve) => setTimeout(resolve, 50))`,
+        `const send = "Add-Type -Namespace W -Name K -MemberDefinition '[DllImport(\\"kernel32.dll\\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g); [DllImport(\\"kernel32.dll\\")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'; [void][W.K]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true); [void][W.K]::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300"`,
+        `cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', send], { stdio: 'inherit', windowsHide: true })`,
+        `await new Promise((resolve) => setTimeout(resolve, 1500))`,
+        `fs.appendFileSync(log, 'parent survived\\n')`,
+        `process.exit(0)`,
+      ].join('\n')
+    )
+    const ctrlCReaches = async (ctrlC: string, stream: string) => {
+      const log = path.join(base, 'ctrl-c', `${ctrlC}-${stream}.log`)
+      await run({ file: harness }, [log, ctrlC, stream], { reject: false, timeout: 40_000 })
+      const lines = fs.readFileSync(log, 'utf8').trim().split('\n')
+      const childPid = Number(lines[0].split(' ')[1])
+      return { child: lines.includes('child got Ctrl+C'), parent: !lines.includes('parent survived'), childPid }
+    }
+
+    it('should give it to the child only, to both, or to this process only', { timeout: 90_000 }, async () => {
+      const [child, both, parent] = await Promise.all([
+        ctrlCReaches('child', 'stdin'),
+        ctrlCReaches('default', 'stdout'),
+        ctrlCReaches('parent', 'none'),
+      ])
+      expect([child.child, child.parent]).toEqual([true, false])
+      expect([both.child, both.parent]).toEqual([true, true])
+      expect([parent.child, parent.parent]).toEqual([false, true])
+      // This process ended on it, and its exit ended the child
+      expect(await waitUntilGone([parent.childPid])).toEqual([])
     })
   })
 
@@ -159,6 +312,35 @@ describe(run.name, () => {
       expect((await subprocess).isCanceled).toBe(true)
       expect(await waitUntilGone(pids)).toEqual([])
     })
+
+    it(
+      'should end them hidden on Windows also when the caller sets killDescendants: true, and not with false',
+      { timeout: 30_000 },
+      async () => {
+        // A detached grandchild: not in the job that ends what node started when the child ends
+        const code = `${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`
+        const withTrue = run(process.execPath, ['-e', code], {
+          killDescendants: true,
+          timeout: 1000,
+          reject: false,
+        })
+        const pids = await firstLineOf(withTrue.stdout)
+        await withTrue
+        expect(await waitUntilGone(pids)).toEqual([])
+        if (isWindows) {
+          const withFalse = run(process.execPath, ['-e', code], {
+            killDescendants: false,
+            timeout: 1000,
+            reject: false,
+          })
+          const [childPid, grandchildPid] = await firstLineOf(withFalse.stdout)
+          await new Promise((resolve) => withFalse.nodeChildProcess.once('exit', resolve))
+          expect([isAlive(childPid), isAlive(grandchildPid)]).toEqual([false, true])
+          process.kill(grandchildPid)
+          await withFalse
+        }
+      }
+    )
 
     it(
       'should end what the child left running when it is canceled or times out after it exited',
@@ -179,23 +361,29 @@ describe(run.name, () => {
       }
     )
 
-    it('should end them when this process exits', { timeout: 40_000 }, async () => {
-      const parent = write(
-        'parent.mts',
-        [
-          `import { run } from ${JSON.stringify(new URL('../run.ts', import.meta.url).href)}`,
-          `const subprocess = run(process.execPath, ['-e', ${JSON.stringify(`${startsGrandchild()}\nsetTimeout(() => {}, 60000)`)}])`,
-          'subprocess.stdout.once("data", (data) => {',
-          '  console.log(String(data).trim())',
-          '  process.exit(0)',
-          '})',
-        ].join('\n')
-      )
-      const { stdout } = await run({ ts: parent }, [], { timeout: 30_000 })
-      const pids = stdout.trim().split(' ').map(Number)
-      expect(pids).toHaveLength(2)
-      expect(await waitUntilGone(pids)).toEqual([])
-    })
+    it(
+      'should end them when this process exits, and leave a detached child running',
+      { timeout: 40_000 },
+      async () => {
+        const parent = write(
+          'parent.mts',
+          [
+            `import { run } from ${runTs}`,
+            `const detached = run(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true })`,
+            `const subprocess = run(process.execPath, ['-e', ${JSON.stringify(`${startsGrandchild()}\nsetTimeout(() => {}, 60000)`)}])`,
+            'subprocess.stdout.once("data", (data) => {',
+            '  console.log(String(data).trim(), detached.pid)',
+            '  process.exit(0)',
+            '})',
+          ].join('\n')
+        )
+        const { stdout } = await run({ file: parent }, [], { timeout: 30_000 })
+        const [childPid, grandchildPid, detachedPid] = stdout.trim().split(' ').map(Number)
+        expect(await waitUntilGone([childPid, grandchildPid])).toEqual([])
+        expect(isAlive(detachedPid)).toBe(true)
+        process.kill(detachedPid)
+      }
+    )
 
     it('should leave a child alone when this process exits that is detached or whose cleanup is off', async () => {
       vi.mocked(endChildTreeWhenThisProcessExits).mockClear()

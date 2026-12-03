@@ -1,3 +1,4 @@
+import type { Writable } from 'node:stream'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
@@ -11,17 +12,19 @@ describe('run and runSync type inference', () => {
   it('should infer the result as execa does, from the options', () => {
     typeOnly(async () => {
       expectTypeOf((await run('git', ['status'])).stdout).toEqualTypeOf<string>()
-      expectTypeOf((await run('git', [], { lines: true })).stdout).toEqualTypeOf<string[]>()
-      expectTypeOf((await run({ node: 'a.js' }, [], { encoding: 'buffer' })).stdout).toEqualTypeOf<Uint8Array>()
+      expectTypeOf((await run('git', [], { lines: true, ctrlC: 'both' })).stdout).toEqualTypeOf<string[]>()
+      expectTypeOf((await run({ node: 'code' }, [], { encoding: 'buffer' })).stdout).toEqualTypeOf<Uint8Array>()
       expectTypeOf(runSync('git').stdout).toEqualTypeOf<string>()
-      expectTypeOf(runSync('git', [], { lines: true }).stdout).toEqualTypeOf<string[]>()
+      expectTypeOf(runSync('git', [], { lines: true, ctrlC: 'child' }).stdout).toEqualTypeOf<string[]>()
     })
   })
 
-  it('should give execa subprocess, with its methods typed by the options', () => {
+  it('should give execa subprocess, with no stdin unless the caller says what the child reads', () => {
     typeOnly(() => {
+      expectTypeOf(run('git').stdin).toEqualTypeOf<null>()
+      expectTypeOf(run('git', [], { stdin: 'pipe' }).stdin).toEqualTypeOf<Writable>()
       expectTypeOf(run('git').kill).toBeFunction()
-      expectTypeOf(run({ node: 'a.js' }, [], { ipc: true }).sendMessage).toBeFunction()
+      expectTypeOf(run({ node: 'code' }, [], { ipc: true }).sendMessage).toBeFunction()
     })
   })
 })

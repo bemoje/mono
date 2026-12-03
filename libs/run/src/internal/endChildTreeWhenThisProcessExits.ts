@@ -1,8 +1,10 @@
 import type { ChildProcess } from 'node:child_process'
 import cp from 'node:child_process'
 import getFullPathOfWindowsTaskkill from './getFullPathOfWindowsTaskkill'
+import { onExit } from 'signal-exit'
 
 const childrenWhoseTreeEndsOnExit = new Set<ChildProcess>()
+let stopListening: () => void
 
 /**
  * Ends every tree that runs, and waits for it: a process that this one starts on Windows is in a job of node's that
@@ -23,19 +25,19 @@ const endEveryChildTreeThatStillRuns = () => {
 }
 
 /**
- * Ends the tree of the child when this process ends, until the returned function is called: on Windows, where execa's
- * own cleanup starts its taskkill without waiting for it, and not hidden. One listener serves every child, so that
- * many at once do not warn.
+ * Ends the tree of the child when this process ends, also on Ctrl+C (by signal-exit, as execa's own cleanup), until
+ * the returned function is called: on Windows, where execa's cleanup starts its taskkill without waiting for it, and
+ * not hidden. One listener serves every child, so that many at once do not warn.
  */
 export default function endChildTreeWhenThisProcessExits(child: ChildProcess): () => void {
   if (childrenWhoseTreeEndsOnExit.size === 0) {
-    process.on('exit', endEveryChildTreeThatStillRuns)
+    stopListening = onExit(endEveryChildTreeThatStillRuns)
   }
   childrenWhoseTreeEndsOnExit.add(child)
   return () => {
     childrenWhoseTreeEndsOnExit.delete(child)
     if (childrenWhoseTreeEndsOnExit.size === 0) {
-      process.off('exit', endEveryChildTreeThatStillRuns)
+      stopListening()
     }
   }
 }
