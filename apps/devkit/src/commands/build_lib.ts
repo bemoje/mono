@@ -1,11 +1,13 @@
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
+import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import { builtinModules } from 'node:module'
+import { checkWithPublint } from '../lib/checkWithPublint'
 import colors from 'ansi-colors'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
@@ -22,6 +24,7 @@ import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
 import upath from 'upath'
+import { withBuildTsconfig } from '../lib/withBuildTsconfig'
 
 /**
  * `build-lib <workspaces...>`: builds the selected libs, up to `--concurrency` at a time (`buildWorkspacesAction`).
@@ -102,12 +105,6 @@ export async function buildLib(
   }
   await fs.emptyDir(distDir)
 
-  // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
-  // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
-  // of the repo is found where yarn installs it, and stays out.
-  // It is a .temp. file in the lib's folder, which git ignores: there the types of node are found as from any tsconfig.
-  const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
-  fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { baseUrl: null, paths: {} } })
   // Besides the packages, node's own modules by their node: name. The declaration build of tsup knows `util` as a
   // module of node but not `node:util`: it looks for that one among the installed packages, and fails on a type that
   // a lib imports from it.
@@ -116,26 +113,29 @@ export async function buildLib(
     ...getLibBundleExternals(pkg, rootPackageJson).flatMap((dep) => [dep, `${dep}/*`]),
     ...nodeModules,
   ].map((dep) => `--external=${dep}`)
-  let tsup
-  try {
-    tsup = await run(
-      process.execPath,
-      [
-        findPackageBin('tsup', 'tsup', wsDirpath),
-        '--dts-resolve',
-        '--sourcemap',
-        '--silent',
-        '--config',
-        'tsup.config.mjs',
-        '--tsconfig',
-        tsconfig,
-        ...externalArgs,
-      ],
-      wsDirpath
-    )
-  } finally {
-    fs.removeSync(tsconfig)
-  }
+  // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
+  // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
+  // of the repo is found where yarn installs it, and stays out.
+  const tsup = await withBuildTsconfig(
+    wsDirpath,
+    { baseUrl: null, paths: {} },
+    async (tsconfig) =>
+      await run(
+        process.execPath,
+        [
+          findPackageBin('tsup', 'tsup', wsDirpath),
+          '--dts-resolve',
+          '--sourcemap',
+          '--silent',
+          '--config',
+          'tsup.config.mjs',
+          '--tsconfig',
+          tsconfig,
+          ...externalArgs,
+        ],
+        wsDirpath
+      )
+  )
   if (tsup.exitCode) {
     return fail(`tsup failed with exit code ${tsup.exitCode}`)
   }
@@ -143,13 +143,14 @@ export async function buildLib(
   // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
   // not a function or class whose name is set by a call, and esbuild's keepNames writes such a call after each of
   // them. tsup turns it on by itself when the tsconfig has emitDecoratorMetadata.
-  if ((await fs.readFile(upath.joinSafe(distDir, 'lib/index.js'), 'utf8')).includes('__name(')) {
+  const codeFilepath = upath.joinSafe(distDir, LibBuiltFile.code)
+  if ((await fs.readFile(codeFilepath, 'utf8')).includes('__name(')) {
     return fail(
       'The built file sets the name of each function and class with a call (`__name(...)`) that a bundler cannot remove, so nothing of the lib can be tree-shaken. tsup writes those calls when `emitDecoratorMetadata` is on in the tsconfig, or `keepNames` in the tsup config: turn it off.'
     )
   }
 
-  const codeFiles = getLibBuiltFiles().filter((file) => file.startsWith('lib/') && !file.endsWith('.map'))
+  const codeFiles = [LibBuiltFile.code, LibBuiltFile.types]
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,
     rootPackageJson,
@@ -172,8 +173,9 @@ export async function buildLib(
   log.log(colors.green('✓ Build files created'))
 
   // The package is checked as npm packs it
-  if ((await run('npx', ['--yes', 'publint', '--level', 'warning', '--pack', 'npm'], distDir)).exitCode) {
-    return fail('publint found problems in the packed package')
+  const publintProblem = await checkWithPublint(distDir, log)
+  if (publintProblem) {
+    return fail(publintProblem)
   }
   // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
   // 22.12 and later load
@@ -188,7 +190,7 @@ export async function buildLib(
   // something this repo can run. For require() it is tsx/esm, without the hooks of tsx for CommonJS: those would
   // compile the file to CommonJS themselves, and node's own require() of an ES module would not be what is checked.
   // That it is, the module namespace that require() returns tells.
-  const file = './dist/lib/index.js'
+  const file = `./${upath.relative(wsDirpath, codeFilepath)}`
   for (const [how, args] of [
     ['import', ['--import', 'tsx', '--import', file, '-e', "console.log('OK')"]],
     [

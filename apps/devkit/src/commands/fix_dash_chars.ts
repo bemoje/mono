@@ -12,8 +12,8 @@ const SKIPPED_FOLDERS = new Set(['dist', '.dist', '.yarn', 'node_modules'])
  * checkouts in .claude/worktrees), and so is what is built or installed: dist, .dist (the finished builds and the
  * coverage report), .yarn and node_modules. A file that is not UTF-8 text (an image) is not changed.
  *
- * @param cwd - The folder whose files are fixed, in a git repo. Defaults to the current working directory, the repo
- * root.
+ * @param cwd - The folder whose files are fixed, in a git repo. Defaults to the current working directory: the repo
+ * root, which devkit enters before it runs a command (`enterRepoRoot`), wherever in the repo it is started.
  * @throws {Error} If git cannot list the files.
  */
 export async function fixDashCharsAction(
@@ -39,7 +39,8 @@ export async function fixDashCharsAction(
  * is not changed.
  *
  * @param files - From `cwd`.
- * @param cwd - Defaults to the current working directory, the repo root.
+ * @param cwd - Defaults to the current working directory: the repo root, which devkit enters before it runs a
+ * command.
  * @returns The files it changed, in the order given.
  */
 export async function replaceDashChars(

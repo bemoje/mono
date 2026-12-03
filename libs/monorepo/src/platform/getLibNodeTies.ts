@@ -1,9 +1,11 @@
 import type { DependencyGraph } from '../deps/DependencyGraph'
+import { NODE_MODULES } from '../internal/NODE_MODULES'
 import type { NodeTie } from './NodeTie'
 import type { Workspace } from '../workspace/Workspace'
 import { createDependencyGraph } from '../deps/createDependencyGraph'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getWorkspaceKind } from '../workspace/getWorkspaceKind'
 import { getWorkspaceModules } from '../deps/getWorkspaceModules'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { typecheckWithoutNode } from '../internal/typecheckWithoutNode'
@@ -18,8 +20,6 @@ export interface GetLibNodeTiesOptions {
   /** The workspaces of the repo. Defaults to `getWorkspaces(root)`. Only those in the libs folder are analyzed. */
   workspaces?: Workspace[]
 }
-
-const NODE_MODULES = 'node_modules/'
 
 /**
  * Tells, for every lib of the repo, what ties it to node (see `NodeTie`). A lib that has no tie can be declared
@@ -42,7 +42,7 @@ const NODE_MODULES = 'node_modules/'
 export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promise<Map<string, NodeTie[]>> {
   const root = upath.resolve(options.root ?? getRepoRootDirpath())
   const workspaces = options.workspaces ?? getWorkspaces(root)
-  const libs = workspaces.filter((ws) => ws.origin === 'libs')
+  const libs = workspaces.filter((ws) => getWorkspaceKind(ws) === 'lib')
   const graph = await createDependencyGraph({
     root,
     workspaces,

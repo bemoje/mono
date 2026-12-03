@@ -1,6 +1,7 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
+import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import type { WorkspaceLog } from './workspaceLog'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
 import colors from 'ansi-colors'
@@ -9,6 +10,7 @@ import { formatRunSummary } from './formatRunSummary'
 import fs from 'fs-extra'
 import { getBuildSharedInputs } from './getBuildSharedInputs'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
@@ -44,25 +46,24 @@ export interface BuildWorkspacesOptions {
   concurrency?: string
 }
 
-const KINDS = {
-  lib: { origin: 'libs', command: 'build-lib', plural: 'libs' },
-  app: { origin: 'apps', command: 'build-app', plural: 'apps' },
-} as const
+// The command that builds each kind of workspace, and the word for more than one
+const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
+  lib: { command: 'build-lib', plural: 'libs' },
+  app: { command: 'build-app', plural: 'apps' },
+}
 
 /**
  * Checks that every selected workspace is of the kind that the command builds, before anything is built.
  *
  * @throws {Error} If one is not: the message says which command builds it.
  */
-export function checkBuildSelection(kind: 'lib' | 'app', selected: Workspace[]): void {
-  const kindOf = (ws: Workspace) =>
-    Object.values(KINDS).find(({ origin }) => upath.dirname(ws.relativePath) === origin)
+export function checkBuildSelection(kind: WorkspaceKind, selected: Workspace[]): void {
   const problems = selected
-    .filter((ws) => kindOf(ws) !== KINDS[kind])
+    .filter((ws) => getWorkspaceKind(ws) !== kind)
     .map((ws) => {
-      const other = kindOf(ws)
+      const other = getWorkspaceKind(ws)
       return other
-        ? `${ws.relativePath} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${other.command} ${upath.basename(ws.path)}`
+        ? `${ws.relativePath} is not ${kind === 'app' ? 'an app' : 'a lib'}: build it with yarn dk ${KINDS[other].command} ${upath.basename(ws.path)}`
         : `${ws.relativePath} is neither a lib nor an app: it is not built`
     })
   if (problems.length) {
@@ -106,7 +107,7 @@ export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): s
  * process exits with 1 when a build failed, or when the selection is not right, and then nothing is built.
  */
 export async function buildWorkspacesAction(
-  kind: 'lib' | 'app',
+  kind: WorkspaceKind,
   selectors: string[],
   opts: BuildWorkspacesOptions,
   build: BuildWorkspace,

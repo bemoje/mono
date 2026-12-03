@@ -5,6 +5,7 @@ import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
+import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
@@ -37,7 +38,7 @@ export async function fixMissingDependencies(
   const graph = await createDependencyGraph()
 
   for (const ws of graph.workspaces) {
-    if (!['libs', 'apps'].includes(ws.origin) || ws.relativePath === 'apps/playground') {
+    if (!getWorkspaceKind(ws) || ws.relativePath === 'apps/playground') {
       continue
     }
     if (asked.size && !asked.has(ws.relativePath)) {

@@ -11,7 +11,10 @@ export interface Workspace {
   path: string
   /** Path of the workspace directory relative to the repo root, e.g. 'libs/string'. */
   relativePath: string
-  /** Name of the directory that contains the workspace, e.g. 'libs' or 'apps'. */
+  /**
+   * Name of the directory that contains the workspace, e.g. 'libs' or 'apps': of a workspace in the repo root
+   * (`scripts`), the name of the root's own folder. Whether it is a lib or an app, `getWorkspaceKind` tells.
+   */
   origin: string
   /** The parsed package.json of the workspace. */
   packageJson: PackageJson

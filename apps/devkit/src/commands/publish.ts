@@ -8,6 +8,7 @@ import fs from 'fs-extra'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
+import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
@@ -15,6 +16,7 @@ import { runChild } from '@bemoje/monorepo/runChild'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
+import util from 'node:util'
 
 /** What publishing would do with one workspace, as found before anything is published. */
 type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'publish'; spec: string }
@@ -54,7 +56,7 @@ export async function publishAction(
   } catch (error) {
     return fail((error as Error).message)
   }
-  const notPublished = selected.filter((ws) => !['libs', 'apps'].includes(upath.dirname(ws.relativePath)))
+  const notPublished = selected.filter((ws) => !getWorkspaceKind(ws))
   if (notPublished.length) {
     return fail(
       notPublished.map((ws) => `${ws.relativePath} is neither a lib nor an app: it is not published`).join('\n')
@@ -211,14 +213,10 @@ async function getPendingVersionBumps(root: string): Promise<string[] | undefine
   }
 }
 
-/** The value of a key in a .env file, without its quotes. Undefined when the file or the key is not there. */
+/**
+ * The value of a key in a .env file, as node reads the file (`util.parseEnv`): without its quotes, and of the last line
+ * for the key. Undefined when the file or the key is not there, or the value is empty.
+ */
 function readEnvFileValue(filepath: string, key: string): string | undefined {
-  if (!fs.existsSync(filepath)) {
-    return undefined
-  }
-  const line = fs
-    .readFileSync(filepath, 'utf8')
-    .split(/\r?\n/)
-    .findLast((l) => l.startsWith(`${key}=`))
-  return line?.slice(key.length + 1).replaceAll(/["']/g, '') || undefined
+  return fs.existsSync(filepath) ? util.parseEnv(fs.readFileSync(filepath, 'utf8'))[key] || undefined : undefined
 }

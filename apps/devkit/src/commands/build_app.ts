@@ -5,6 +5,7 @@ import type { Logger } from '@bemoje/node/createLogger'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
+import { checkWithPublint } from '../lib/checkWithPublint'
 import colors from 'ansi-colors'
 import { createAppPublishedPackageJson } from '@bemoje/monorepo/createAppPublishedPackageJson'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
@@ -17,9 +18,11 @@ import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportP
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getPublishedVersion } from '@bemoje/monorepo/getPublishedVersion'
 import { getWorkspaceDistDirpath } from '@bemoje/monorepo/getWorkspaceDistDirpath'
+import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
 import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
+import { withBuildTsconfig } from '../lib/withBuildTsconfig'
 
 /**
  * `build-app <workspaces...>`: builds the selected apps, up to `--concurrency` at a time (`buildWorkspacesAction`).
@@ -120,14 +123,12 @@ export async function buildApp(
 
   // Not the app's own tsconfig.json: with emitDecoratorMetadata on, tsup sends every file through swc to write that
   // metadata, and with it keeps the name of every function by wrapping it in a call. No app reads decorator metadata,
-  // so it is off here: tsup then bundles with esbuild alone. A .temp. file in the app's folder, which git ignores.
-  const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
-  fs.outputJsonSync(tsconfig, { extends: './tsconfig.json', compilerOptions: { emitDecoratorMetadata: false } })
-  try {
+  // so it is off here: tsup then bundles with esbuild alone.
+  await withBuildTsconfig(wsDirpath, { emitDecoratorMetadata: false }, async (tsconfig) => {
     await tsup.build({
       // No tsup.config file is looked for: everything is said here
       config: false,
-      entry: { [wsDirname]: upath.joinSafe(wsDirpath, 'src', 'main.ts') },
+      entry: { [wsDirname]: upath.joinSafe(repoRootDirpath, getWorkspaceEntryPoint(workspace)) },
       outDir: distDir,
       format: ['cjs'],
       outExtension: () => ({ js: '.cjs' }),
@@ -157,9 +158,7 @@ export async function buildApp(
         options.logOverride = { 'empty-import-meta': 'silent' }
       },
     })
-  } finally {
-    fs.removeSync(tsconfig)
-  }
+  })
 
   // The file that the bin of the package points to. It turns source maps on and then loads the bundle, in that order:
   // node reads the map of a file only if source maps are on when it loads the file, so the bundle cannot do it for
@@ -198,15 +197,9 @@ export async function buildApp(
     return { status: 'failed' }
   }
 
-  if (
-    (
-      await runChild('npx', ['--yes', 'publint', '--level', 'warning', '--pack', 'npm'], {
-        cwd: distDir,
-        onLine: log.line,
-      })
-    ).exitCode
-  ) {
-    return fail('publint found problems in the packed package')
+  const publintProblem = await checkWithPublint(distDir, log)
+  if (publintProblem) {
+    return fail(publintProblem)
   }
 
   // Both the bundle and the file that the bin points to have to start: each is run with --help

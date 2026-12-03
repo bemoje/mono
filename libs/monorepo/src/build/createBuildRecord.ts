@@ -1,5 +1,6 @@
 import type { Workspace } from '../workspace/Workspace'
 import cp from 'node:child_process'
+import { findWorkspace } from '../workspace/findWorkspace'
 import fs from 'fs-extra'
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
 import { getWorkspaceDistDirpath } from './getWorkspaceDistDirpath'
@@ -58,7 +59,7 @@ export function createBuildRecord(
 
   const inputs = () => {
     const workspaces = getWorkspaces(rootDirpath)
-    const own = workspaces.find((ws) => ws.path === upath.resolve(workspace.path))
+    const own = findWorkspace(upath.resolve(workspace.path), workspaces)
     if (!own) {
       throw new Error(`${workspace.path} is not a workspace of ${rootDirpath}`)
     }

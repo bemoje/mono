@@ -1,4 +1,5 @@
 import type { Workspace } from '../workspace/Workspace'
+import { findImportedWorkspace } from '../workspace/findImportedWorkspace'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
@@ -74,7 +75,7 @@ function resolveFile(base: string): string | undefined {
 }
 
 function resolveWorkspaceExport(specifier: string, workspaces: Workspace[]): string | undefined {
-  const workspace = workspaces.find((ws) => specifier === ws.name || specifier.startsWith(`${ws.name}/`))
+  const workspace = findImportedWorkspace(specifier, workspaces)
   if (!workspace) {
     return undefined
   }

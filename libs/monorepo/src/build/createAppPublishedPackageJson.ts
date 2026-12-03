@@ -1,5 +1,7 @@
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '../workspace/Workspace'
+import { WorkspaceKind } from '../workspace/WorkspaceKind'
+import { findImportedWorkspace } from '../workspace/findImportedWorkspace'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 
 /**
@@ -24,13 +26,13 @@ export function createAppPublishedPackageJson(options: {
   const { workspace, rootPackageJson: root, workspaces, external, copy = [] } = options
   const pkg = workspace.packageJson as PackageJson
   const dirname = workspace.relativePath.split('/').at(-1)!
-  const isWorkspace = (name: string) => workspaces.some((ws) => ws.name === name)
+  const isWorkspace = (name: string) => !!findImportedWorkspace(name, workspaces)
   const withoutWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
     const kept = Object.entries(packages ?? {}).filter(([name]) => !isWorkspace(name))
     return kept.length ? Object.fromEntries(kept) : undefined
   }
   return {
-    ...getPackageJsonPublishedFields(pkg, 'apps'),
+    ...getPackageJsonPublishedFields(pkg, WorkspaceKind.app),
     bin: { [dirname]: `./${dirname}.mjs` },
     main: `./${dirname}.cjs`,
     module: `./${dirname}.mjs`,

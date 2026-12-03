@@ -1,4 +1,5 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
 import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
@@ -32,7 +33,7 @@ export async function createLibsWorkspaceAction(
 
   // lib dirpaths
   const repoRootPath = getRepoRootDirpath()
-  const rootPath = upath.join(repoRootPath, 'libs', workspaceName)
+  const rootPath = upath.join(repoRootPath, WorkspaceKind.lib, workspaceName)
   const srcPath = upath.join(rootPath, 'src')
 
   // lib filepaths
@@ -51,7 +52,9 @@ export async function createLibsWorkspaceAction(
   // The path of the lib in tsconfig.paths.json, and its files
   const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
   const tsconfigBasePathsJson = fs.readJsonSync(tsconfigBasePathsJsonPath)
-  tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [`./libs/${workspaceName}/src/index.ts`]
+  tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [
+    `./${upath.relative(repoRootPath, indexTsPath)}`,
+  ]
   const outputs: [string, string][] = [
     [tsconfigBasePathsJsonPath, `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`],
     [tsupConfigMjsPath, files.tsup.renderString()],

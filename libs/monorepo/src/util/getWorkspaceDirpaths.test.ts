@@ -1,64 +1,56 @@
+import { afterAll } from 'vitest'
+import { beforeAll } from 'vitest'
+import { createFixtureRepo } from '../internal/createFixtureRepo'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { globSync } from 'glob'
+import { getWorkspaceDirpaths } from './getWorkspaceDirpaths'
+import { getWorkspaces } from '../workspace/getWorkspaces'
 import { it } from 'vitest'
-import path from 'upath'
-import { vi } from 'vitest'
+import upath from 'upath'
 
-vi.mock('upath', () => ({
-  default: {
-    joinSafe: vi.fn((...args: string[]) => args.join('/')),
-    normalizeSafe: vi.fn((p: string) => p),
-  },
-}))
-vi.mock('fs-extra', () => ({ default: { existsSync: vi.fn(), readJsonSync: vi.fn() } }))
-vi.mock('glob', () => ({ globSync: vi.fn() }))
-const mockFs = vi.mocked(fs)
-const mockPath = vi.mocked(path)
-const mockGlobSync = vi.mocked(globSync)
+describe(getWorkspaceDirpaths.name, () => {
+  let fixture: ReturnType<typeof createFixtureRepo>
 
-describe('getWorkspaceDirpaths', () => {
-  it('should return workspace directory paths from glob patterns', async () => {
-    // Mock getRepoRootDirpath (called internally)
-    mockFs.existsSync.mockReturnValue(true)
-    mockFs.readJsonSync
-      .mockReturnValueOnce({ workspaces: ['libs/*', 'apps/*'] }) // getRepoRootDirpath reads root pkg
-      .mockReturnValueOnce({ workspaces: ['libs/*', 'apps/*'] }) // getWorkspaceDirpaths reads root pkg
+  beforeAll(() => {
+    fixture = createFixtureRepo()
+  })
+  afterAll(() => fixture.cleanup())
 
-    mockGlobSync.mockReturnValueOnce(['libs/array'] as any).mockReturnValueOnce(['apps/devkit'] as any)
-
-    const { getWorkspaceDirpaths } = await import('./getWorkspaceDirpaths')
-    const result = getWorkspaceDirpaths()
-
-    expect(result).toEqual(['libs/array', 'apps/devkit'])
+  it('should give the folders that the workspaces patterns match, from the repo root, sorted', () => {
+    expect(getWorkspaceDirpaths(fixture.root)).toEqual(['apps/app', 'libs/a', 'libs/b'])
   })
 
-  it('should throw when no workspaces found in package.json', async () => {
-    vi.resetModules()
-
-    mockFs.existsSync.mockReturnValue(true)
-    mockFs.readJsonSync
-      .mockReturnValueOnce({ workspaces: ['libs/*'] }) // getRepoRootDirpath reads root pkg
-      .mockReturnValueOnce({ name: 'mono' }) // getWorkspaceDirpaths reads root pkg - no workspaces
-
-    const { getWorkspaceDirpaths } = await import('./getWorkspaceDirpaths')
-
-    expect(() => getWorkspaceDirpaths()).toThrow('No workspaces found in package.json')
+  it('should leave out the repo root and folders without a package.json', () => {
+    const dirpaths = getWorkspaceDirpaths(fixture.root)
+    expect(dirpaths).not.toContain('')
+    expect(dirpaths).not.toContain('.')
+    expect(dirpaths).not.toContain('libs/not-a-workspace')
   })
 
-  it('should match the patterns from the repo root, also in the object form of workspaces', async () => {
-    vi.resetModules()
-    mockGlobSync.mockReset()
+  it('should be where getWorkspaces reads the workspaces', () => {
+    expect(getWorkspaces(fixture.root).map((ws) => ws.relativePath)).toEqual(getWorkspaceDirpaths(fixture.root))
+  })
 
-    mockFs.existsSync.mockReturnValue(true)
-    mockFs.readJsonSync.mockReset().mockReturnValue({ workspaces: { packages: ['packages/*', '.'] } })
-    mockGlobSync.mockReturnValueOnce(['packages/x'] as any)
+  it('should read the patterns of the object form of workspaces', () => {
+    const other = createFixtureRepo()
+    try {
+      const packageJsonPath = upath.join(other.root, 'package.json')
+      fs.outputJsonSync(packageJsonPath, {
+        ...fs.readJsonSync(packageJsonPath),
+        workspaces: { packages: ['libs/*', '.'] },
+      })
+      expect(getWorkspaceDirpaths(other.root)).toEqual(['libs/a', 'libs/b'])
+    } finally {
+      other.cleanup()
+    }
+  })
 
-    const { getWorkspaceDirpaths } = await import('./getWorkspaceDirpaths')
+  it('should throw if the root package.json has no workspaces', () => {
+    expect(() => getWorkspaceDirpaths(upath.join(fixture.root, 'libs/a'))).toThrow("missing 'workspaces' field")
+  })
 
-    expect(getWorkspaceDirpaths()).toEqual(['packages/x'])
-    expect(mockGlobSync).toHaveBeenCalledTimes(1)
-    expect(mockGlobSync).toHaveBeenCalledWith('packages/*', { cwd: process.cwd() })
+  it('should default to the repo that contains the current working directory', () => {
+    expect(getWorkspaceDirpaths()).toContain('libs/monorepo')
   })
 })

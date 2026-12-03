@@ -60,6 +60,48 @@ describe(publishAction.name, () => {
     expect(runChild).not.toHaveBeenCalled()
   })
 
+  describe('NPM_TOKEN from the .env file in the repo root, when the environment has none', () => {
+    const envFile = upath.join(root, '.env')
+    // The token that npm is run with: what the .env file holds here is no real token
+    const tokenOfPublish = async (env: string | undefined) => {
+      vi.clearAllMocks()
+      process.exitCode = undefined
+      vi.stubEnv('NPM_TOKEN', '')
+      if (env !== undefined) {
+        fs.outputFileSync(envFile, env)
+      }
+      fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), { name: '@fix/a', version: '2.0.0' })
+      try {
+        await publishAction(['a'], { dryRun: true }, { logger })
+      } finally {
+        vi.unstubAllEnvs()
+        fs.removeSync(envFile)
+      }
+      const npm = vi.mocked(runChild).mock.calls.find(([command]) => command === 'npm')
+      return npm?.[2]?.env?.NPM_TOKEN
+    }
+
+    it('should take the value of its line, without the quotes around it', async () => {
+      expect(await tokenOfPublish('OTHER=1\nNPM_TOKEN=fake-plain\n')).toBe('fake-plain')
+      expect(await tokenOfPublish('NPM_TOKEN="fake-double"\n')).toBe('fake-double')
+      expect(await tokenOfPublish("NPM_TOKEN='fake-single'\r\n")).toBe('fake-single')
+    })
+
+    it('should take the last of two lines for it', async () => {
+      expect(await tokenOfPublish('NPM_TOKEN=fake-first\nNPM_TOKEN=fake-last\n')).toBe('fake-last')
+    })
+
+    it('should publish nothing, and say so, when the file or the key is not there, or the value is empty', async () => {
+      for (const env of [undefined, 'OTHER=1\n', 'NPM_TOKEN=\n']) {
+        expect(await tokenOfPublish(env)).toBeUndefined()
+        expect(vi.mocked(logger.error).mock.calls.flat().join('\n')).toContain(
+          `NPM_TOKEN is not set and was not found in ${envFile}`
+        )
+        expect(process.exitCode).toBe(1)
+      }
+    })
+  })
+
   it("should not take a build that is left in the workspace's own dist folder, and say to build first", async () => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     fs.outputJsonSync(upath.join(root, 'libs/a/dist/package.json'), { name: '@fix/a', version: '2.0.0' })

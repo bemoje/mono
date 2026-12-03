@@ -1,3 +1,4 @@
+import { enhancedResolveOptionsFor } from '../internal/enhancedResolveOptionsFor'
 import { getDependencyName } from './getDependencyName'
 import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
 import upath from 'upath'
@@ -34,12 +35,7 @@ export async function getImportedPackageNames(
       // A package that node_modules links to a folder outside it (a workspace, as yarn installs it) is in
       // node_modules too: it is not followed
       preserveSymlinks: true,
-      enhancedResolveOptions: {
-        extensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'],
-        conditionNames: ['import', 'require', 'node', 'default', 'types'],
-        mainFields: ['module', 'main', 'types', 'typings'],
-        exportsFields: ['exports'],
-      },
+      enhancedResolveOptions: enhancedResolveOptionsFor('node'),
     }
   )
   if (typeof output === 'string') {

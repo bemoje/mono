@@ -23,6 +23,10 @@ describe('file templates', () => {
     expect(rendered).not.toContain('cjs')
   })
 
+  it('should render no dtsResolve in the built-in tsup config: tsup has no such option, build-lib passes --dts-resolve', () => {
+    expect(files.tsup.renderString()).not.toContain('dtsResolve')
+  })
+
   it('should render a tsup config that spreads the base of the repo, which builds ESM only, from the config file of the repo', () => {
     const root = getRepoRootDirpath()
     const configured = fs.readJsonSync(upath.join(root, 'devkit.config.json')).templates.files.tsup

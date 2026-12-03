@@ -1,6 +1,7 @@
+import { LibBuiltFile } from './LibBuiltFile'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from '../workspace/Workspace'
-import { getLibBuiltFiles } from './getLibBuiltFiles'
+import { WorkspaceKind } from '../workspace/WorkspaceKind'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
 import { getTypesPackageName } from './getTypesPackageName'
@@ -38,7 +39,7 @@ export function createLibPublishedPackageJson(options: {
   imported: string[]
 }): LibPublishedPackageJson {
   const { workspace, rootPackageJson: root, workspaces, imported } = options
-  const pkg = getPackageJsonPublishedFields(workspace.packageJson, 'libs') as PackageJson
+  const pkg = getPackageJsonPublishedFields(workspace.packageJson, WorkspaceKind.lib) as PackageJson
   const devDependencies = workspace.packageJson.devDependencies
   const peerDependencies = pkg.peerDependencies ?? {}
 
@@ -70,7 +71,7 @@ export function createLibPublishedPackageJson(options: {
 
   // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it reaches
   // under the `require` condition, which `default` matches and `import` does not
-  const exportDef = { types: './lib/index.d.ts', default: './lib/index.js' }
+  const exportDef = { types: `./${LibBuiltFile.types}`, default: `./${LibBuiltFile.code}` }
   const node = root.engines?.node
 
   return {
@@ -87,11 +88,9 @@ export function createLibPublishedPackageJson(options: {
       ...(pkg.peerDependenciesMeta ? { peerDependenciesMeta: pkg.peerDependenciesMeta } : {}),
       keywords: pkg.keywords,
       ...(node ? { engines: { node } } : {}),
-      main: './lib/index.js',
-      types: './lib/index.d.ts',
-      files: getLibBuiltFiles()
-        .filter((file) => file.startsWith('lib/'))
-        .map((file) => `./${file}`),
+      main: exportDef.default,
+      types: exportDef.types,
+      files: Object.values(LibBuiltFile).map((file) => `./${file}`),
       exports: Object.fromEntries(['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => [subpath, exportDef])),
       repository: { ...(root.repository as object), directory: workspace.relativePath },
       author: root.author,

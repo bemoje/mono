@@ -35,6 +35,12 @@ describe(findWorkspace.name, () => {
     expect(findWorkspace('b/', workspaces)?.name).toBe('@fix/b')
   })
 
+  it('should find a workspace by its absolute path', () => {
+    expect(findWorkspace('/repo/libs/b', workspaces)?.name).toBe('@fix/b')
+    expect(findWorkspace('/repo/apps/app/', workspaces)?.name).toBe('app')
+    expect(findWorkspace('/elsewhere/libs/b', workspaces)).toBeUndefined()
+  })
+
   it('should prefer a package name over a directory name', () => {
     const ambiguous = [workspace('other', 'libs/app'), workspace('app', 'apps/main')]
     expect(findWorkspace('app', ambiguous)?.relativePath).toBe('apps/main')

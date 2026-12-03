@@ -1,4 +1,5 @@
 import type { Workspace } from '../workspace/Workspace'
+import { getWorkspaceKind } from '../workspace/getWorkspaceKind'
 
 /**
  * The yarn commands that add to a workspace's package.json what its files import and it does not list: a package with
@@ -10,13 +11,14 @@ import type { Workspace } from '../workspace/Workspace'
  * the specifier they are imported by, and the other packages with the version that is installed.
  */
 export function getMissingDependencyCommands(
-  { name, origin, packageJson }: Workspace,
+  workspace: Workspace,
   { internal, external }: { internal: string[]; external: Record<string, string> }
 ): string[] {
+  const { name, packageJson } = workspace
   const isListed = (dep: string) => !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
   const libs = [...new Set(internal.map((dep) => dep.split('/').slice(0, 2).join('/')))]
   const libCommands =
-    origin === 'libs'
+    getWorkspaceKind(workspace) === 'lib'
       ? libs.flatMap((dep) =>
           packageJson.dependencies?.[dep]
             ? []

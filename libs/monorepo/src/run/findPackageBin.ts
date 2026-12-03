@@ -16,6 +16,9 @@ export function findPackageBin(
   binName: string = packageName.split('/').at(-1)!,
   fromDirpath: string = process.cwd()
 ): string {
+  // Node's own lookup of node_modules/<name>/package.json, by hand: `require.resolve('<name>/package.json')` throws for
+  // a package whose `exports` does not name its package.json, as those of knip and dependency-cruiser do, and
+  // `module.findPackageJSON` is not stable yet in Node 24. libs/eslint does the same in findWorkspacePackage.
   for (let dirpath = upath.resolve(fromDirpath); ; dirpath = upath.dirname(dirpath)) {
     const packageDirpath = upath.join(dirpath, 'node_modules', packageName)
     const packageJsonPath = upath.join(packageDirpath, 'package.json')

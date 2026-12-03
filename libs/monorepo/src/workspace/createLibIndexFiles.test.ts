@@ -58,6 +58,23 @@ describe(createLibIndexFiles.name, () => {
     })
   })
 
+  it('should leave out each file with a prefix of what is not published or internal, and each such folder', () => {
+    const names = ['test', 'examples', 'benchmark', 'temp', 'wip', 'internal', 'old', 'example']
+    const left = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-left-')))
+    try {
+      fs.outputFileSync(upath.join(left, 'src/kept.ts'), 'export const kept = 1\n')
+      for (const name of names) {
+        fs.outputFileSync(upath.join(left, `src/file.${name}.ts`), 'export const x = 1\n')
+        fs.outputFileSync(upath.join(left, `src/${name}/file.ts`), 'export const x = 1\n')
+      }
+      const { indexTs, exports } = createLibIndexFiles({ ...workspace, path: left })
+      expect(indexTs).toBe("export * from './kept'\n")
+      expect(exports).toEqual({ '.': './src/index.ts', './kept': './src/kept.ts' })
+    } finally {
+      fs.removeSync(left)
+    }
+  })
+
   it('should give a lib that exports nothing an index that is a module, and not an empty file', () => {
     const none = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-none-')))
     try {

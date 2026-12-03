@@ -1,4 +1,5 @@
 import type { Workspace } from './Workspace'
+import { normalizeWorkspacePath } from '../internal/normalizeWorkspacePath'
 import path from 'node:path'
 import upath from 'upath'
 
@@ -21,7 +22,7 @@ export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): 
   const selected = new Set<Workspace>()
   for (const selector of patterns) {
     // 'libs/string/', './libs/string' and 'libs\string' are paths like any other
-    const pattern = upath.normalize(selector).replace(/\/+$/, '')
+    const pattern = normalizeWorkspacePath(selector)
     const matches = workspaces.filter((ws) =>
       [ws.name, ws.relativePath, upath.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
     )

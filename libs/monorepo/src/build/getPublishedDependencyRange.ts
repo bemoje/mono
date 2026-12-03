@@ -1,4 +1,5 @@
 import type { Workspace } from '../workspace/Workspace'
+import { findImportedWorkspace } from '../workspace/findImportedWorkspace'
 
 /**
  * The range of a dependency as the published package.json has it. A `workspace:` range stands for the version that
@@ -11,7 +12,7 @@ export function getPublishedDependencyRange(name: string, range: string, workspa
   if (!range.startsWith('workspace:')) {
     return range
   }
-  const version = workspaces.find((workspace) => workspace.name === name)?.packageJson.version
+  const version = findImportedWorkspace(name, workspaces)?.packageJson.version
   if (!version) {
     throw new Error(`${name} has the range ${range}, but no workspace with a version has that name`)
   }

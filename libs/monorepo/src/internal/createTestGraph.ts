@@ -1,6 +1,7 @@
 import type { DependencyGraph } from '../deps/DependencyGraph'
 import type { GraphDependency } from '../deps/DependencyGraph'
 import type { Workspace } from '../workspace/Workspace'
+import { findWorkspaceContaining } from '../workspace/findWorkspaceContaining'
 
 /**
  * Creates a workspace as plain data for tests, without touching the file system.
@@ -23,7 +24,7 @@ export function createTestWorkspace(name: string, relativePath: string, packageJ
  * `unresolved`, and anything else is the name of an `external` package.
  */
 export function createTestGraph(workspaces: Workspace[], modules: Record<string, string[]>): DependencyGraph {
-  const findWorkspace = (path: string) => workspaces.find((ws) => path.startsWith(`${ws.relativePath}/`))
+  const findWorkspace = (path: string) => findWorkspaceContaining(path, workspaces)
 
   const toDependency = (from: string, to: string): GraphDependency => {
     const base = { specifier: to, resolved: to, typeOnly: false, circular: false }

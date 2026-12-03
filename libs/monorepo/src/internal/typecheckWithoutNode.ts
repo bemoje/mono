@@ -1,11 +1,11 @@
+import { NODE_MODULES } from './NODE_MODULES'
 import type { NodeTie } from '../platform/NodeTie'
 import fs from 'fs-extra'
 import { getDependencyName } from '../deps/getDependencyName'
 import ts from 'typescript'
 import upath from 'upath'
 
-const NODE_TYPES = '/node_modules/@types/node/'
-const NODE_MODULES = 'node_modules/'
+const NODE_TYPES = `/${NODE_MODULES}@types/node/`
 
 // The compiler options of the repo are changed to these: no node's types, the globals of a browser's worker
 const WITHOUT_NODE: ts.CompilerOptions = {

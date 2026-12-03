@@ -1,4 +1,5 @@
 import type { Workspace } from '../workspace/Workspace'
+import { findImportedWorkspace } from '../workspace/findImportedWorkspace'
 
 /** What `getAppBundleImportProblems` returns. Both lists are empty when the bundle can be published. */
 export interface AppBundleImportProblems {
@@ -24,7 +25,7 @@ export function getAppBundleImportProblems(options: {
   optionalImports?: string[]
 }): AppBundleImportProblems {
   const { imported, workspaces, packageJson, optionalImports = [] } = options
-  const isWorkspace = (name: string) => workspaces.some((ws) => ws.name === name)
+  const isWorkspace = (name: string) => !!findImportedWorkspace(name, workspaces)
   return {
     notBundled: imported.filter(isWorkspace),
     unlisted: imported.filter(

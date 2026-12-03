@@ -2,21 +2,26 @@ import type { PackageJson } from '@bemoje/types/PackageJson'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
-import path from 'upath'
+import upath from 'upath'
 import { workspacePatternsOf } from '../internal/workspacePatternsOf'
 
 /**
- * Get all workspace directory paths by reading the workspace patterns from the root package.json.
- * The paths are relative to the repo root.
+ * Where the workspaces of the repo are: the folders that the 'workspaces' patterns of the root package.json match and
+ * that have a package.json, as paths from the repo root, sorted. The repo root itself is not included. `getWorkspaces`
+ * reads each of them.
+ *
+ * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
+ * @throws {Error} If the root package.json has no 'workspaces' field.
  */
-export function getWorkspaceDirpaths(): string[] {
-  const rootDirpath = getRepoRootDirpath()
-  const pkg = fs.readJsonSync(path.joinSafe(rootDirpath, 'package.json')) as PackageJson
-  if (!pkg.workspaces) {
-    throw new Error(`No workspaces found in package.json at ${rootDirpath}`)
+export function getWorkspaceDirpaths(root: string = getRepoRootDirpath()): string[] {
+  const packageJsonPath = upath.join(root, 'package.json')
+  const packageJson = fs.readJsonSync(packageJsonPath) as PackageJson
+  if (!packageJson.workspaces) {
+    throw new Error(`Root package.json missing 'workspaces' field: ${packageJsonPath}`)
   }
-  return workspacePatternsOf(pkg)
-    .filter((ws) => ws !== '.')
-    .flatMap((workspace: string) => globSync(workspace, { cwd: rootDirpath }))
-    .map(path.normalizeSafe)
+  return workspacePatternsOf(packageJson)
+    .filter((pattern) => pattern !== '.')
+    .flatMap((pattern) => globSync(pattern, { cwd: root, posix: true }))
+    .filter((dirpath) => fs.existsSync(upath.join(root, dirpath, 'package.json')))
+    .sort()
 }

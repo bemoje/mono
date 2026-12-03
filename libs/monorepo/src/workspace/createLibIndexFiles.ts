@@ -1,3 +1,4 @@
+import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import type { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { globSync } from 'glob'
@@ -15,6 +16,12 @@ export interface LibIndexFiles {
   /** The `exports` of the lib's package.json: the index, and each file of the lib by its own name. */
   exports: Record<string, string>
 }
+
+// What the index leaves out: a file with one of these names as its semantic extname prefix, and a folder with one of
+// them as its name. The names are those of what no build publishes, and more, so they differ from those prefixes: what
+// is internal to the lib (an internal/ folder, a types.internal.ts file), old code, and example, the singular of
+// examples. The folders are left out with the same names.
+const LEFT_OUT = new RegExp(`[./](${[...NOT_PUBLISHED_PREFIXES, 'internal', 'old', 'example'].join('|')})[./]`)
 
 const INDEX_TEST_TS = [
   `import * as EXPORTS from './index'`,
@@ -45,7 +52,7 @@ const INDEX_TEST_TS = [
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const filepaths = globSync('src/**/*.ts', { cwd: workspace.path, posix: true })
     .filter((filepath) => filepath !== 'src/index.ts')
-    .filter((filepath) => !/[./](test|wip|old|examples?|benchmark|temp|internal)[./]/.test(filepath))
+    .filter((filepath) => !LEFT_OUT.test(filepath))
     .sort()
 
   // A folder with an index.ts of its own is exported as a whole, through that index

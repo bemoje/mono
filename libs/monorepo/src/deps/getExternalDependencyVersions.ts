@@ -1,8 +1,7 @@
 import type { GraphModule } from './DependencyGraph'
+import { NODE_MODULES } from '../internal/NODE_MODULES'
 import fs from 'fs-extra'
 import upath from 'upath'
-
-const NODE_MODULES = 'node_modules/'
 
 /**
  * Maps every package the given modules import to a caret range of its installed version, ready to be put in the

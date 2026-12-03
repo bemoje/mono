@@ -63,7 +63,6 @@ const BUILT_IN: FileTemplateContents = {
     `  target: 'esnext',`,
     `  format: ['esm'],`,
     `  dts: 'src/index.ts',`,
-    `  dtsResolve: true,`,
     `  outDir: 'dist/lib',`,
     `  removeNodeProtocol: false,`,
     `})`,

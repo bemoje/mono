@@ -2,8 +2,11 @@ import type { DependencyGraph } from './DependencyGraph'
 import type { GraphDependency } from './DependencyGraph'
 import type { GraphModule } from './DependencyGraph'
 import type { IDependency } from 'dependency-cruiser'
+import { NODE_MODULES } from '../internal/NODE_MODULES'
 import { SemanticExtnamePrefix } from '../util/SemanticExtnamePrefix'
 import type { Workspace } from '../workspace/Workspace'
+import { enhancedResolveOptionsFor } from '../internal/enhancedResolveOptionsFor'
+import { findWorkspaceContaining } from '../workspace/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getDependencyName } from './getDependencyName'
 import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
@@ -38,20 +41,6 @@ export interface CreateDependencyGraphOptions {
    * fields browser, module and main, and the aliases of the browser field.
    */
   resolveFor?: 'node' | 'browser'
-}
-
-const NODE_MODULES = 'node_modules/'
-
-const RESOLVE_FOR = {
-  node: {
-    conditionNames: ['import', 'require', 'node', 'default', 'types'],
-    mainFields: ['module', 'main', 'types', 'typings'],
-  },
-  browser: {
-    conditionNames: ['browser', 'import', 'default'],
-    mainFields: ['browser', 'module', 'main'],
-    aliasFields: ['browser'],
-  },
 }
 
 /**
@@ -100,11 +89,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
         ],
       },
       ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),
-      enhancedResolveOptions: {
-        extensions: ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs', '.json'],
-        ...RESOLVE_FOR[options.resolveFor ?? 'node'],
-        exportsFields: ['exports'],
-      },
+      enhancedResolveOptions: enhancedResolveOptionsFor(options.resolveFor ?? 'node'),
     },
     undefined,
     hasTsConfig ? { tsConfig: extractTSConfig(tsConfigPath) } : undefined
@@ -113,10 +98,8 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     throw new TypeError('Expected dependency-cruiser to return its result as an object.')
   }
 
-  // Longest path first, so that a workspace nested in another one wins.
-  const workspacesByPathLength = workspaces.toSorted((a, b) => b.relativePath.length - a.relativePath.length)
-  const findWorkspace = (filepath: string) =>
-    workspacesByPathLength.find((ws) => filepath.startsWith(`${ws.relativePath}/`))
+  // The innermost workspace, when one is nested in another
+  const findWorkspace = (filepath: string) => findWorkspaceContaining(filepath, workspaces)
 
   for (const { source, coreModule, couldNotResolve, dependencies } of output.modules) {
     // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph, and
