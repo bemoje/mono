@@ -525,6 +525,19 @@ describe(planRun.name, () => {
       expect(namesOf(await planRun({ root, tasks: [reader, writer] }))).toEqual(['reader', 'writer'])
     })
 
+    it('should not put it before a reader that leaves out the folder it writes in', async () => {
+      // As a linter of every .js file that leaves out what a build writes: it cannot read the report that is written
+      const reader = defineTask({ name: 'reader', run, inputFiles: ['**/*.js', '!gen/**', '!out'] })
+      const report = defineTask({ name: 'report', run, outputFiles: ['gen/report/**'] })
+      const build = defineTask({ name: 'build', run, outputFiles: ['out/main.js'] })
+      const plan = await planRun({ root, tasks: [reader, report, build] })
+      expect(namesOf(plan)).toEqual(['reader', 'report', 'build'])
+      expect(plannedOf(plan, 'reader').runsAfter).toEqual([])
+      // A glob that leaves out only some of the files of the folder leaves the order: the others could be read
+      const some = defineTask({ name: 'some', run, inputFiles: ['**/*.js', '!gen/report/*.min.js', '!other/**'] })
+      expect(namesOf(await planRun({ root, tasks: [some, report] }))).toEqual(['report', 'some'])
+    })
+
     it('should order nothing for an output glob at the root, or one outside it', async () => {
       const reader = defineTask({ name: 'reader', run, inputFiles: ['**/*.txt'] })
       const writer = defineTask({ name: 'writer', run, outputFiles: ['**/*.txt', '../gen/**', '!x'] })

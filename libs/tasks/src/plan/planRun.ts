@@ -398,16 +398,29 @@ function writtenInFolderNotThere(
 
 /**
  * Whether one of the globs (from the root) could match a file in a folder, by minimatch's partial matching: the folder
- * could be the start of a path the glob matches. Any glob could match a file in the root (`''`).
+ * could be the start of a path the glob matches. Any glob could match a file in the root (`''`). None could in a
+ * folder that the globs leave out as a whole: one that a `!` glob for everything in a folder (`!out/**`, `!out`) names,
+ * or one below it. A `!` glob that leaves out only some files of a folder leaves the others to be matched.
  */
 function couldMatchIn(globs: readonly string[], root: string): (folder: string) => boolean {
-  const options = { dot: true, nocase: isCaseInsensitive(root), partial: true }
-  const matchers = globs
-    .map(normalizeGlob)
-    .filter((glob) => !glob.startsWith('!') && !upath.isAbsolute(glob) && !glob.startsWith('..'))
+  const nocase = isCaseInsensitive(root)
+  const fromRoot = (glob: string) => !upath.isAbsolute(glob) && !glob.startsWith('..')
+  const normalized = globs.map(normalizeGlob)
+  const matchers = normalized
+    .filter((glob) => !glob.startsWith('!') && fromRoot(glob))
     .flatMap(withFolder)
-    .map((glob) => new Minimatch(glob, options))
-  return (folder) => matchers.some((matcher) => folder === '' || matcher.match(folder, true))
+    .map((glob) => new Minimatch(glob, { dot: true, nocase, partial: true }))
+  // Each glob that leaves out everything in a folder, as the folder itself and as what is below it
+  const leftOut = normalized
+    .filter((glob) => glob.startsWith('!'))
+    .map((glob) => glob.slice(1))
+    .filter(fromRoot)
+    .flatMap(withFolder)
+    .flatMap((glob) => (glob.endsWith('/**') ? [glob.slice(0, -'/**'.length), glob] : []))
+    .map((glob) => new Minimatch(glob, { dot: true, nocase }))
+  return (folder) =>
+    folder === '' ||
+    (!leftOut.some((matcher) => matcher.match(folder)) && matchers.some((matcher) => matcher.match(folder, true)))
 }
 
 /** A glob without wildcards names a file or a folder: it names what is in the folder too. */
