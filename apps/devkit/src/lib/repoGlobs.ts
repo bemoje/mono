@@ -39,7 +39,7 @@ export const REPO_GLOBS = {
    * The files ESLint lints: the extensions of its own defaults (js, cjs, mjs) and of typescript-eslint (ts, tsx, mts,
    * cts), without what eslint.config.ts ignores (.gitignore and .prettierignore).
    */
-  eslintFiles: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}', ...GIT_IGNORED, '!apps/playground/**'],
+  eslintFiles: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}', ...GIT_IGNORED],
 
   /**
    * What decides how ESLint lints: its config, the ignore files it reads, the tsconfig files (it lints with types), the
@@ -64,7 +64,6 @@ export const REPO_GLOBS = {
   prettierFiles: [
     '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
     ...GIT_IGNORED,
-    '!apps/playground/**',
   ],
 
   /** What decides how Prettier formats: its config, .editorconfig, the ignore files, and its version. */

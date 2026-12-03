@@ -1,6 +1,3 @@
 # Prettier also skips everything in .gitignore. List here only what is tracked in git but should not be formatted.
 
 # Scraped data
-apps/playground/src/scrape-dr.dk.*
-
-apps/playground/

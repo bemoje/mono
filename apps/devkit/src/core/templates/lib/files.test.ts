@@ -31,7 +31,7 @@ describe('file templates', () => {
         `import base from '../../tsup.config.base.mjs'`,
         `import { defineConfig } from 'tsup'`,
         '',
-        '// What this lib builds differently from the base goes after it',
+        `// @type {import('tsup').defineConfig}`,
         'export default defineConfig({ ...base })',
         '',
       ].join('\n')
