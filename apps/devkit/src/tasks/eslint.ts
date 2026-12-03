@@ -20,6 +20,7 @@ export const eslint = defineTask({
   name: 'eslint',
   description:
     'Lint with ESLint, errors only (yarn eslint-check --quiet), the changed files and what imports them; with --fix, fix what it can (yarn eslint-fix).',
+  // TODO: this is no good way to define CLI args/opts
   inputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).eslint.config),
   fixable: {
