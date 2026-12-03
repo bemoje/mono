@@ -7,8 +7,10 @@ import type { RepoTags } from './types/RepoTags'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { Tags } from '@bemoje/tags/Tags'
 import { WorkspaceKind } from './WorkspaceKind'
+import { braceOfFolders as braceOf } from './internal/expandTagGlob'
 import { defineTags } from '@bemoje/tags/defineTags'
-import { escape } from 'minimatch'
+import { escapeOfPath as escapeOf } from './internal/expandTagGlob'
+import { expandTagGlob } from './internal/expandTagGlob'
 import { getWorkspaces } from './getWorkspaces'
 import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
 
@@ -42,28 +44,18 @@ export function getRepoTags<Tag extends string>(
   }
 
   // A glob with each placeholder made one glob of its folders; undefined when one is not known or has no folder
-  const expand = (glob: string, tag: string): string | undefined => {
-    let isEmpty = false
-    const expanded = glob.replaceAll(/<([^<>]*)>/g, (written, name: string) => {
-      const dirs = placeholders[name]
-      if (!Object.hasOwn(placeholders, name)) {
-        problems.push({
-          file,
-          key: `tags.${tag}`,
-          message: `${file}: tags.${tag}: ${written} is no placeholder, so the glob ${glob} is left out. Known: ${Object.keys(
-            placeholders
-          )
-            .map((one) => `<${one}>`)
-            .join(', ')}.`,
-        })
-        isEmpty = true
-        return written
-      }
-      isEmpty ||= dirs.length === 0
-      return braceOf(dirs)
-    })
-    return isEmpty ? undefined : expanded
-  }
+  const expand = (glob: string, tag: string): string | undefined =>
+    expandTagGlob(glob, placeholders, (written) =>
+      problems.push({
+        file,
+        key: `tags.${tag}`,
+        message: `${file}: tags.${tag}: ${written} is no placeholder, so the glob ${glob} is left out. Known: ${Object.keys(
+          placeholders
+        )
+          .map((one) => `<${one}>`)
+          .join(', ')}.`,
+      })
+    )
   const expandAll = (globs: string | readonly string[], tag: string) =>
     [globs]
       .flat()
@@ -116,20 +108,4 @@ export function getRepoTags<Tag extends string>(
     Tag | RepoProvidedTag
   >
   return { tags, readFrom: readFrom as RepoTags<Tag | RepoProvidedTag>['readFrom'], placeholders, problems }
-}
-
-/**
- * Folders as one part of a glob, each escaped (minimatch's `escape`, braces too) so that a character a glob reads as a
- * pattern (`[`, `(`, `{`) stands for itself: a brace of more than one, and one as it is, which minimatch does not take
- * as a brace. A `,` in a folder's name is not escaped by minimatch and would split it in a brace, so it is escaped
- * there, where a brace reads `\,` as the character.
- */
-function braceOf(dirs: readonly string[]): string {
-  const escaped = dirs.map(escapeOf)
-  return escaped.length === 1 ? escaped[0] : `{${escaped.map((dir) => dir.replaceAll(',', '\\,')).join(',')}}`
-}
-
-/** A path as a glob that matches it alone. */
-function escapeOf(path: string): string {
-  return escape(path, { magicalBraces: true })
 }

@@ -25,6 +25,8 @@ describe(getRepoFileProblems.name, () => {
     fs.outputFileSync(upath.join(root, file), content)
   }
   runProgramSync('git', ['init', '-q'], { cwd: root })
+  // Not the ignore file of the machine, which may name a file of the fixture
+  runProgramSync('git', ['config', 'core.excludesFile', ''], { cwd: root })
   runProgramSync('git', ['add', 'package.json', 'libs', '.gitignore', 'held.temp.ts', 'LICENSE'], { cwd: root })
   const tags = {
     ts: '**/*.ts',
@@ -35,10 +37,19 @@ describe(getRepoFileProblems.name, () => {
       any: ['json'],
     },
     code: { any: ['ts'] },
+    // Globs of a place: the first two take a file (one git does not hold yet), the other two none
+    place: ['libs/a/src/*.ts', 'untracked.*', 'libs/gone/**', '!libs/a/none/*'],
   } as const
+  const noFile = (tag: string, glob: string) => {
+    return {
+      file: 'repo.config.ts',
+      key: `tags.${tag}`,
+      message: `repo.config.ts: tags.${tag}: ${glob} is a glob of a place, and takes no file there that git holds or does not ignore.`,
+    }
+  }
 
-  it('should name a held temp file, a held file of no tag, and a file a tag names that is not there', () => {
-    expect(getRepoFileProblems(root, { tags }, getRepoTags(root, { tags }).tags)).toEqual([
+  it('should name a held temp file, a held file of no tag, and what a tag names that is not there', () => {
+    expect(getRepoFileProblems(root, { tags }, getRepoTags(root, { tags }))).toEqual([
       {
         file: 'held.temp.ts',
         key: 'temp',
@@ -57,15 +68,24 @@ describe(getRepoFileProblems.name, () => {
         message:
           'repo.config.ts: tags.config names missing.json, which is not there, and .gitignore does not leave it out.',
       },
+      noFile('config', '<workspace>/nowhere.json'),
+      noFile('place', 'libs/gone/**'),
+      noFile('place', '!libs/a/none/*'),
     ])
+  })
+
+  it('should not check a glob of a name (`**/`), which is of no place, or of a placeholder with no folder', () => {
+    const ofName = { ts: '**/*.ts', json: ['**/*.json', '.gitignore'], none: ['**/*.none', '<app>/src/**'] }
+    const problems = getRepoFileProblems(root, { tags: ofName }, getRepoTags(root, { tags: ofName }))
+    expect(problems.filter(({ key }) => key === 'tags.none')).toEqual([])
   })
 
   it('should check no temp file where the repo has no tag of that name', () => {
     const { temp: _, ...withoutTemp } = tags
-    const { tags: ofTags } = getRepoTags(root, { tags: withoutTemp })
+    const ofTags = getRepoTags(root, { tags: withoutTemp })
     expect(getRepoFileProblems(root, { tags: withoutTemp }, ofTags).map(({ file }) => file)).toEqual([
       'LICENSE',
-      'repo.config.ts',
+      ...Array.from({ length: 4 }, () => 'repo.config.ts'),
     ])
   })
 })

@@ -1,9 +1,11 @@
 import type { ConfigProblem } from './types/ConfigProblem'
+import { Minimatch } from 'minimatch'
 import type { RepoConfig } from './types/RepoConfig'
 import { RepoProvidedTag } from './RepoProvidedTag'
 import { RepoRootFile } from './RepoRootFile'
-import type { Tags } from '@bemoje/tags/Tags'
+import type { RepoTags } from './types/RepoTags'
 import { braceExpand } from 'minimatch'
+import { expandTagGlob } from './internal/expandTagGlob'
 import fs from 'node:fs'
 import { hasMagic } from 'glob'
 import { indexTags } from '@bemoje/tags/indexTags'
@@ -22,18 +24,22 @@ const TEMP = 'temp'
  * - a file that git holds and that no tag of repo.config.ts takes (those devkit provides explain nothing): every file
  *   of the repo is to be explained by a tag;
  * - a file that a tag names by its path (no wildcard, no placeholder) and that is not there, unless .gitignore leaves
- *   it out, as the file of one machine (`.claude/settings.local.json`).
+ *   it out, as the file of one machine (`.claude/settings.local.json`);
+ * - a glob of a place (with a wildcard or a placeholder, and no `**` folder in front, which is of a name anywhere)
+ *   that takes no file git holds or does not ignore: the place was moved or is gone.
  *
  * The files git holds are tagged here (`listRepoFiles`, `indexTags`).
  *
  * @param root - The repo root.
- * @param tags - The tags of the repo (`getRepoTags`).
+ * @param repoTags - The tags of the repo (`getRepoTags`).
  */
 export function getRepoFileProblems(
   root: string,
   config: Pick<RepoConfig, 'tags'>,
-  tags: Tags<string>
+  repoTags: Pick<RepoTags, 'tags' | 'placeholders'>
 ): ConfigProblem[] {
+  const { tags, placeholders } = repoTags
+  const files = listRepoFiles(root)
   const index = indexTags(tags, listRepoFiles(root, { isHeld: true }))
   const problems: ConfigProblem[] = []
   for (const file of index.byTag.get(TEMP) ?? []) {
@@ -52,10 +58,10 @@ export function getRepoFileProblems(
   }
   for (const [tag, definition] of Object.entries(config.tags)) {
     const isLong = typeof definition === 'object' && !Array.isArray(definition)
-    const files = isLong ? (definition as { files?: unknown }).files : definition
-    const named = [files ?? []]
-      .flat()
-      .filter((glob): glob is string => typeof glob === 'string' && !glob.startsWith('!') && !glob.includes('<'))
+    const written = isLong ? (definition as { files?: unknown }).files : definition
+    const globs = [written ?? []].flat().filter((glob): glob is string => typeof glob === 'string')
+    const named = globs
+      .filter((glob) => !glob.startsWith('!') && !glob.includes('<'))
       .flatMap((glob) => braceExpand(glob))
       .filter((path) => !hasMagic(path))
     for (const path of named) {
@@ -65,6 +71,21 @@ export function getRepoFileProblems(
           key: `tags.${tag}`,
           message: `${RepoRootFile.repoConfig}: tags.${tag} names ${path}, which is not there, and .gitignore does not leave it out.`,
         })
+      }
+    }
+    for (const glob of globs) {
+      const place = glob.replace(/^!/, '')
+      const expanded = expandTagGlob(place, placeholders)
+      const isOfPlace = !place.startsWith('**/') && (place.includes('<') || hasMagic(place))
+      if (isOfPlace && expanded !== undefined) {
+        const matcher = new Minimatch(expanded, { dot: true })
+        if (!files.some((file) => matcher.match(file))) {
+          problems.push({
+            file: RepoRootFile.repoConfig,
+            key: `tags.${tag}`,
+            message: `${RepoRootFile.repoConfig}: tags.${tag}: ${glob} is a glob of a place, and takes no file there that git holds or does not ignore.`,
+          })
+        }
       }
     }
   }

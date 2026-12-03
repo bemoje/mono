@@ -31,8 +31,8 @@ export async function platformCheckAction(_opts: unknown, { logger }: { logger: 
  * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
  * leave out what they cannot take, with a warning, and go on, so that a devkit older than the repo still works (the
  * backup, `yarn DK`). Here every such problem in the repo is printed, and fails the check. So do the files of the repo
- * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file a tag
- * names that is not there.
+ * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file or a
+ * place a tag names where nothing is.
  *
  * @param log - Where it prints: its `log`, `warn` and `error`.
  * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, or a file of the
@@ -160,7 +160,7 @@ export async function getConfigProblems(root: string, workspaces: Workspace[]): 
 async function getFileProblems(root: string) {
   try {
     const { config, tags } = await loadRepoGlobs(root)
-    return getRepoFileProblems(root, config, tags.tags)
+    return getRepoFileProblems(root, config, tags)
   } catch {
     return []
   }

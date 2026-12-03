@@ -285,6 +285,7 @@ __metadata:
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
     minimatch: "npm:^11.0.10"
+    mnemonist: "npm:^0.40.8"
     tsup: "npm:^8.5.1"
     type-fest: "npm:^6.0.3"
     typescript: "npm:^6.0.3"

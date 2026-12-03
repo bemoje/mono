@@ -23,6 +23,7 @@
     "fs-extra": "^11.4.1",
     "glob": "^15.0.0",
     "minimatch": "^11.0.10",
+    "mnemonist": "^0.40.8",
     "typescript": "^6.0.3",
     "upath": "^3.0.8"
   },
