@@ -4,6 +4,7 @@ import fs from 'node:fs'
 import { moduleExportName } from './moduleExportName'
 import { parse } from '@typescript-eslint/typescript-estree'
 import path from 'node:path'
+import ts from 'typescript'
 
 /** A file on the way of an exported name, and the name it exports it by. */
 export interface ExportLink {
@@ -11,17 +12,21 @@ export interface ExportLink {
   name: string
 }
 
-// The extensions a relative module path may leave out, in the order they are tried
-const EXTENSIONS = ['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']
-
 /**
  * Every name that `entry` exports, each with the way it takes from `entry` to the file that declares it: `entry`
  * first, then each file that a re-export (`export * from './x'`, `export { a as b } from './x'`) leads to. Only
- * relative module paths are followed. `read` gives a file's content; a file that it cannot read, or that cannot be
- * parsed, exports nothing.
+ * relative module paths are followed, to the file that TypeScript resolves them to as a bundler does (`./x.js` is
+ * x.ts when that is there), and never into a declaration file. `read` gives a file's content; a file that it cannot
+ * read, or that cannot be parsed, exports nothing. `exists` tells whether a file is there, for each path the
+ * resolution looks at.
  */
-export function exportChains(entry: string, read: (file: string) => string): Map<string, ExportLink[]> {
+export function exportChains(
+  entry: string,
+  read: (file: string) => string,
+  exists: (file: string) => boolean = fileExists
+): Map<string, ExportLink[]> {
   const tables = new Map<string, Map<string, ExportLink[]>>()
+  const resolve = (from: string, modulePath: string) => resolveRelative(from, modulePath, read, exists)
 
   const tableOf = (file: string) => {
     const known = tables.get(file)
@@ -48,7 +53,7 @@ export function exportChains(entry: string, read: (file: string) => string): Map
           if (statement.exported) {
             own(moduleExportName(statement.exported))
           } else {
-            const target = resolveRelative(file, statement.source.value)
+            const target = resolve(file, statement.source.value)
             if (target) {
               stars.push(target)
             }
@@ -61,7 +66,7 @@ export function exportChains(entry: string, read: (file: string) => string): Map
               own(name)
             }
           }
-          const target = statement.source && resolveRelative(file, statement.source.value)
+          const target = statement.source && resolve(file, statement.source.value)
           for (const specifier of statement.specifiers) {
             const chain = target ? (tableOf(target).get(moduleExportName(specifier.local)) ?? []) : []
             reexported(moduleExportName(specifier.exported), chain)
@@ -106,15 +111,37 @@ function declaredNames(declaration: TSESTree.NamedExportDeclarations): string[] 
   return id?.type === AST_NODE_TYPES.Identifier ? [id.name] : []
 }
 
-// The file of a relative module path, as a bundler finds it: as written, with an extension, or as a folder's index
-function resolveRelative(from: string, modulePath: string): string | undefined {
+// How TypeScript resolves a module path for a bundler, JavaScript files included: './x.js' is x.ts where that is there
+const COMPILER_OPTIONS: ts.CompilerOptions = {
+  module: ts.ModuleKind.ESNext,
+  moduleResolution: ts.ModuleResolutionKind.Bundler,
+  allowJs: true,
+}
+
+// The file of a relative module path, as TypeScript finds it. A declaration file declares and is not followed.
+function resolveRelative(
+  from: string,
+  modulePath: string,
+  read: (file: string) => string,
+  exists: (file: string) => boolean
+): string | undefined {
   if (!modulePath.startsWith('.')) {
     return undefined
   }
-  const base = path.resolve(path.dirname(from), modulePath)
-  return [
-    base,
-    ...EXTENSIONS.map((extension) => base + extension),
-    ...EXTENSIONS.map((extension) => path.join(base, `index${extension}`)),
-  ].find((file) => fs.statSync(file, { throwIfNoEntry: false })?.isFile())
+  // TypeScript reads a file (a folder's package.json) only after `fileExists` has found it
+  const resolved = ts.resolveModuleName(modulePath, from, COMPILER_OPTIONS, {
+    fileExists: exists,
+    readFile: read,
+  }).resolvedModule
+  return resolved && !DECLARATION_EXTENSIONS.has(resolved.extension)
+    ? path.resolve(resolved.resolvedFileName)
+    : undefined
+}
+
+// What TypeScript names the extension of a declaration file it resolves to
+const DECLARATION_EXTENSIONS = new Set<string>([ts.Extension.Dts, ts.Extension.Dmts, ts.Extension.Dcts])
+
+// Whether a file is there: what TypeScript's module resolution asks of the file system
+function fileExists(file: string): boolean {
+  return fs.statSync(file, { throwIfNoEntry: false })?.isFile() ?? false
 }

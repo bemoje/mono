@@ -27,9 +27,14 @@ export const buildReadme = defineTask({
     '!**/*.temp.*',
     '!**/*.wip.*',
   ],
-  // vitest.config.js says where the summary is; prettier formats the READMEs; yarn.lock gives the packages whose
+  // vitest.config.ts says where the summary is; prettier formats the READMEs; yarn.lock gives the packages whose
   // descriptions it shows
-  configFiles: withTaskCode(import.meta.url, ['vitest.config.js', '.prettierrc', '.editorconfig', 'yarn.lock']),
+  configFiles: withTaskCode(import.meta.url, [
+    'vitest.config.ts',
+    'prettier.config.ts',
+    '.editorconfig',
+    'yarn.lock',
+  ]),
   outputFiles: READMES,
   run: async ({ log }) => {
     const { buildReadme: build } = await import('../commands/build_readme')

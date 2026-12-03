@@ -1,4 +1,3 @@
-// vitest.config.ts
 import '@vitest/coverage-v8'
 import { defineConfig } from 'vitest/config'
 import upath from 'upath'
@@ -9,7 +8,6 @@ function getRepoRoot() {
   return upath.normalizeSafe(import.meta.dirname)
 }
 
-// @type {import('vitest/config').UserConfig}
 export default defineConfig({
   cacheDir: '.cache/vitest',
   // The path aliases of the tsconfig files (`@bemoje/string` to libs/string/src): vite reads them itself

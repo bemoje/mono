@@ -17,9 +17,9 @@ vi.mock('../lib/cliExec', () => ({ cliExec: vi.fn() }))
 
 describe(createLibsWorkspaceAction.name, () => {
   // A repo with one lib in the scope @fix, whose tsconfig.paths.json is laid out the way prettier lays it out, and
-  // the prettier config of this repo
+  // the prettier config of this repo: a module, as the repo's own package.json says, or node warns when it loads it
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-workspace-')))
-  fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'root', workspaces: ['libs/*'] })
+  fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'root', type: 'module', workspaces: ['libs/*'] })
   fs.outputFileSync(
     upath.join(root, 'tsconfig.paths.json'),
     [
@@ -34,7 +34,10 @@ describe(createLibsWorkspaceAction.name, () => {
     ].join('\n')
   )
   fs.outputJsonSync(upath.join(root, 'libs/a/package.json'), { name: '@fix/a' })
-  fs.copySync(upath.join(import.meta.dirname, '../../../../.prettierrc'), upath.join(root, '.prettierrc'))
+  fs.copySync(
+    upath.join(import.meta.dirname, '../../../../prettier.config.ts'),
+    upath.join(root, 'prettier.config.ts')
+  )
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)
   const logger = { info: vi.fn(), log: vi.fn(), debug: vi.fn() } as unknown as Logger
   afterAll(() => fs.removeSync(root))

@@ -1,0 +1,17 @@
+{
+  // The configs that are JavaScript, typed by JSDoc, checked by `yarn typecheck` beside the program of tsconfig.json.
+  // A tsconfig of their own, so that allowJs and checkJs reach nothing else: every lib's tsconfig extends
+  // tsconfig.json, and tsup builds a lib's declaration file from it. A JavaScript config that is added to the repo is
+  // added here, and to the input files of the typecheck task (apps/devkit/src/tasks/typecheck.ts).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "tsBuildInfoFile": ".cache/tsc/tsconfig.configs.tsbuildinfo"
+  },
+  "include": [
+    "tsup.config.base.mjs",
+    "libs/*/tsup.config.mjs",
+    "apps/*/tsup.config.mjs"
+  ]
+}

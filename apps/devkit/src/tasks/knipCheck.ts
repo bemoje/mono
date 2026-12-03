@@ -15,10 +15,10 @@ export const knipCheck = defineTask({
   ],
   // Beside its own config, knip reads the configs of the tools it has plugins for; those are among the input files
   configFiles: withTaskCode(import.meta.url, [
-    'knip.jsonc',
+    'knip.config.ts',
     'tsconfig.json',
     'tsconfig.paths.json',
-    'vitest.config.js',
+    'vitest.config.ts',
     '.gitignore',
     'yarn.lock',
   ]),

@@ -16,7 +16,6 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 - [**eslintPluginBemoje**](./src/lib/eslintPluginBemoje.ts): ESLint plugin for Bemoje projects.
 - [**noBlankLineBetweenCommentAndDeclaration**](./src/rules/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
 - [**noIndexImports**](./src/rules/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filterObject } from '@bemoje/object'` becomes `import { filterObject } from '@bemoje/object/filterObject'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
-- [**ruleForEslint**](./src/lib/ruleForEslint.ts): A rule written with typescript-eslint, as the type ESLint's config asks for. The one cast of this package: the two rule types differ only in the node types their listeners name (a listener of typescript-eslint takes its own node types, and in 8.57 its catch-all listener takes `never`), never in what runs.
 - [**splitImports**](./src/rules/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
 
 <!-- EXPORTS_END -->

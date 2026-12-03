@@ -25,9 +25,13 @@ const NO_TESTS = '!**/*.test.ts'
  */
 export const TEST_READS: Readonly<Record<string, readonly string[]>> = {
   // devkit
-  'apps/devkit/src/commands/create_workspace.test.ts': ['.prettierrc'],
-  'apps/devkit/src/commands/missing_coverage_files.test.ts': ['vitest.config.js'],
-  'apps/devkit/src/core/config/config.test.ts': ['devkit.config.json', 'package.json'],
+  'apps/devkit/src/commands/create_workspace.test.ts': ['prettier.config.ts'],
+  'apps/devkit/src/commands/missing_coverage_files.test.ts': ['vitest.config.ts'],
+  'apps/devkit/src/core/config/config.test.ts': [
+    'devkit.config.json',
+    'devkit.config.schema.json',
+    'package.json',
+  ],
   'apps/devkit/src/core/constants/paths.test.ts': ['package.json'],
   'apps/devkit/src/core/templates/lib/files.test.ts': [
     'devkit.config.json',
@@ -46,7 +50,7 @@ export const TEST_READS: Readonly<Record<string, readonly string[]>> = {
     NO_TESTS,
     ...WORKSPACES,
   ],
-  'apps/devkit/src/lib/getCoverageSummaryFilepath.test.ts': ['vitest.config.js'],
+  'apps/devkit/src/lib/getCoverageSummaryFilepath.test.ts': ['vitest.config.ts'],
   // The package.json of an installed package, which yarn.lock stands for
   'apps/devkit/src/lib/getInstalledPackageDescription.test.ts': ['yarn.lock'],
   // The template, the README of each lib and the TSDoc of every lib, and the installed packages

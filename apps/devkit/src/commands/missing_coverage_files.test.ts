@@ -34,7 +34,7 @@ describe(missingCoverageFilesAction.name, () => {
   })
 
   it('should name each file with missing coverage from the repo root, whatever the case of the drive letter', async () => {
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'reportsDirectory: `.dist/coverage`,\n')
+    fs.outputFileSync(upath.join(root, 'vitest.config.ts'), 'reportsDirectory: `.dist/coverage`,\n')
     // The summary names the files with a drive letter of the other case, and backslashes
     const swapCase = (path: string) =>
       path.replace(/^[a-z]/i, (letter) =>
@@ -51,9 +51,9 @@ describe(missingCoverageFilesAction.name, () => {
     expect(process.exitCode).toBe(1)
   })
 
-  it("should read the folder of the report from the repo's own vitest.config.js", async () => {
-    const repoVitestConfig = upath.join(import.meta.dirname, '../../../../vitest.config.js')
-    fs.copyFileSync(repoVitestConfig, upath.join(root, 'vitest.config.js'))
+  it("should read the folder of the report from the repo's own vitest.config.ts", async () => {
+    const repoVitestConfig = upath.join(import.meta.dirname, '../../../../vitest.config.ts')
+    fs.copyFileSync(repoVitestConfig, upath.join(root, 'vitest.config.ts'))
     fs.outputJsonSync(upath.join(root, '.dist/coverage/coverage-summary.json'), {
       total: entry(50),
       [upath.join(root, 'libs/a/src/half.ts')]: entry(50),
@@ -69,11 +69,11 @@ describe(missingCoverageFilesAction.name, () => {
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     process.exitCode = undefined
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'no directory here\n')
+    fs.outputFileSync(upath.join(root, 'vitest.config.ts'), 'no directory here\n')
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     process.exitCode = undefined
-    fs.removeSync(upath.join(root, 'vitest.config.js'))
+    fs.removeSync(upath.join(root, 'vitest.config.ts'))
     await missingCoverageFilesAction({}, { logger })
     expect(process.exitCode).toBe(1)
     expect(exit).not.toHaveBeenCalled()
@@ -89,7 +89,7 @@ describe(checkCoverage.name, () => {
   beforeEach(() => {
     vi.mocked(getRepoRootDirpath).mockReturnValue(root)
     fs.emptyDirSync(root)
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'reportsDirectory: `.dist/coverage`,\n')
+    fs.outputFileSync(upath.join(root, 'vitest.config.ts'), 'reportsDirectory: `.dist/coverage`,\n')
     fs.outputJsonSync(summary, {
       total: entry(50),
       [upath.join(root, 'libs/a/src/half.ts')]: entry(50),
@@ -124,11 +124,11 @@ describe(checkCoverage.name, () => {
   })
 
   it('should throw with check when the config is missing, or names no folder, and print the reason', async () => {
-    fs.removeSync(upath.join(root, 'vitest.config.js'))
+    fs.removeSync(upath.join(root, 'vitest.config.ts'))
     await expect(checkCoverage({ check: true }, logger)).rejects.toThrow(CheckFailedError)
     await expect(checkCoverage({ check: true }, logger)).rejects.toThrow(/Vitest config file not found at /)
     expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Vitest config file not found at '))
-    fs.outputFileSync(upath.join(root, 'vitest.config.js'), 'no directory here\n')
+    fs.outputFileSync(upath.join(root, 'vitest.config.ts'), 'no directory here\n')
     await expect(checkCoverage({ check: true }, logger)).rejects.toThrow(/Could not find reportsDirectory/)
     expect(process.exitCode).toBeUndefined()
   })
@@ -146,7 +146,7 @@ describe(checkCoverage.name, () => {
   it('should throw on a missing config or summary also without check, as it always did', async () => {
     fs.removeSync(upath.join(root, '.dist'))
     await expect(checkCoverage({}, logger)).rejects.toThrow(CheckFailedError)
-    fs.removeSync(upath.join(root, 'vitest.config.js'))
+    fs.removeSync(upath.join(root, 'vitest.config.ts'))
     await expect(checkCoverage({}, logger)).rejects.toThrow(CheckFailedError)
   })
 

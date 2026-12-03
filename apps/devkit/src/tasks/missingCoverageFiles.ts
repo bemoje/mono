@@ -9,8 +9,8 @@ export const missingCoverageFiles = defineTask({
   description: 'Check that the last coverage run covered every file in full (devkit missing-coverage-files).',
   dependsOn: [testCoverage],
   inputFiles: ['.dist/coverage/coverage-summary.json'],
-  // Where the summary is: the `reportsDirectory` of vitest.config.js
-  configFiles: withTaskCode(import.meta.url, ['vitest.config.js']),
+  // Where the summary is: the `reportsDirectory` of vitest.config.ts
+  configFiles: withTaskCode(import.meta.url, ['vitest.config.ts']),
   isSafeToKill: true,
   run: async ({ log }) => {
     const { checkCoverage } = await import('../commands/missing_coverage_files')

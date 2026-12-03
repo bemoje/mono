@@ -28,7 +28,7 @@ export async function missingCoverageFilesAction(opts: { check?: boolean }, { lo
  *
  * @param opts - With `check`, it throws when there is such a file.
  * @param log - Where it prints: its `log` and `error`.
- * @throws {CheckFailedError} When the config (vitest.config.js) or the coverage summary is missing, with or without
+ * @throws {CheckFailedError} When the config (vitest.config.ts) or the coverage summary is missing, with or without
  * `check`, or, with `check`, when a file is not covered in full. It has printed the reason by then.
  */
 export async function checkCoverage(opts: { check?: boolean }, log: Logger): Promise<void> {

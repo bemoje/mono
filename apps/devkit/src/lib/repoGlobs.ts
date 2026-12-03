@@ -28,7 +28,7 @@ const GIT_IGNORED = [
 /**
  * The globs that the task definitions of devkit share, all from the repo root. The tools find their files by
  * themselves; these say which files those are, so that a gate is skipped only when nothing a tool reads changed. They
- * are copies of what the tools read (.gitignore, .prettierignore, vitest.config.js): when one of those changes, change
+ * are copies of what the tools read (.gitignore, .prettierignore, vitest.config.ts): when one of those changes, change
  * these too. The test of the tasks folder compares the ignore globs with what git ignores.
  */
 export const REPO_GLOBS = {
@@ -37,7 +37,7 @@ export const REPO_GLOBS = {
 
   /**
    * The files ESLint lints: the extensions of its own defaults (js, cjs, mjs) and of typescript-eslint (ts, tsx, mts,
-   * cts), without what eslint.config.mjs ignores (.gitignore and .prettierignore).
+   * cts), without what eslint.config.ts ignores (.gitignore and .prettierignore).
    */
   eslintFiles: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}', ...GIT_IGNORED, '!apps/playground/**'],
 
@@ -46,7 +46,7 @@ export const REPO_GLOBS = {
    * rules of the repo's own plugin (loaded from source), and the versions of eslint and its plugins.
    */
   eslintConfig: [
-    'eslint.config.mjs',
+    'eslint.config.ts',
     '.gitignore',
     '.prettierignore',
     'tsconfig.json',
@@ -63,18 +63,24 @@ export const REPO_GLOBS = {
    */
   prettierFiles: [
     '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
-    '.prettierrc',
     ...GIT_IGNORED,
     '!apps/playground/**',
   ],
 
   /** What decides how Prettier formats: its config, .editorconfig, the ignore files, and its version. */
-  prettierConfig: ['.prettierrc', '.editorconfig', '.prettierignore', '.gitignore', 'package.json', 'yarn.lock'],
+  prettierConfig: [
+    'prettier.config.ts',
+    '.editorconfig',
+    '.prettierignore',
+    '.gitignore',
+    'package.json',
+    'yarn.lock',
+  ],
 
   /** The package.json of the root and of every workspace. */
   packageJsons: ['package.json', '{libs,apps}/*/package.json', 'scripts/package.json'],
 
-  /** The test files, as vitest.config.js has them (`include`, `exclude`). */
+  /** The test files, as vitest.config.ts has them (`include`, `exclude`). */
   testFiles: ['{libs,apps}/*/{src,examples}/**/*.test.ts', '!apps/playground/**'],
 
   /**
@@ -82,7 +88,7 @@ export const REPO_GLOBS = {
    * files (the path aliases), the flags of the scripts and the versions installed. What a single test reads while it
    * runs is declared for that test (`TEST_READS`), so that a change there runs that test and not every one.
    */
-  testConfig: ['vitest.config.js', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'yarn.lock'],
+  testConfig: ['vitest.config.ts', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'yarn.lock'],
 
   /**
    * Files that a task writes and that are not in the repo before it runs: the coverage report, and the state of an

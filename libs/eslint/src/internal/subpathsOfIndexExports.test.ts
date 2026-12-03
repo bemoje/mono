@@ -43,4 +43,15 @@ describe(subpathsOfIndexExports.name, () => {
     fs.rmSync(path.join(dir, 'a.ts'))
     expect([...subpathsOfIndexExports(dir)]).toEqual([['b', 'b']])
   })
+
+  it('sees a file that appears where a re-export looked for one and found nothing', () => {
+    write('package.json', JSON.stringify({ exports: { '.': './index.ts', './c': './c.ts' } }))
+    touch('package.json')
+    write('index.ts', `export * from './c'\n`)
+    touch('index.ts')
+    expect([...subpathsOfIndexExports(dir)]).toEqual([])
+
+    write('c.ts', `export const c = 1\n`)
+    expect([...subpathsOfIndexExports(dir)]).toEqual([['c', 'c']])
+  })
 })

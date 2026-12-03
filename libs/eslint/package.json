@@ -43,7 +43,6 @@
     "./bemojePlugin": "./src/lib/bemojePlugin.ts",
     "./createRule": "./src/lib/createRule.ts",
     "./eslintPluginBemoje": "./src/lib/eslintPluginBemoje.ts",
-    "./ruleForEslint": "./src/lib/ruleForEslint.ts",
     "./noBlankLineBetweenCommentAndDeclaration": "./src/rules/noBlankLineBetweenCommentAndDeclaration.ts",
     "./noIndexImports": "./src/rules/noIndexImports.ts",
     "./splitImports": "./src/rules/splitImports.ts"

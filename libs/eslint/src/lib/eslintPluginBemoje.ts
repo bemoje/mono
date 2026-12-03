@@ -1,12 +1,18 @@
-import type { PluginForEslint } from './ruleForEslint'
+import type { ESLint } from 'eslint'
+import type { Linter } from 'eslint'
 import { bemojePlugin } from './bemojePlugin'
 
-/** What `eslintPluginBemoje()` returns: the plugin, and a config that registers it and turns every rule on. */
-export interface EslintPluginBemoje extends PluginForEslint {
+/**
+ * What `eslintPluginBemoje()` returns: ESLint's plugin type, with the meta and the rules that this one always has, and
+ * a config that registers it and turns every rule on.
+ */
+export interface EslintPluginBemoje extends ESLint.Plugin {
+  meta: NonNullable<ESLint.Plugin['meta']>
+  rules: NonNullable<ESLint.Plugin['rules']>
   configs: {
-    recommended: {
+    recommended: Linter.Config & {
       plugins: { 'eslint-plugin-bemoje': EslintPluginBemoje }
-      rules: Record<string, 'error'>
+      rules: Linter.RulesRecord
     }
   }
 }
