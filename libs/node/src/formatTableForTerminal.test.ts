@@ -10,18 +10,20 @@ import { vi } from 'vitest'
 
 // Mock cli-table. It is called with `new`, which vitest allows only for a mock whose implementation is a function or a
 // class, not an arrow function: the function returns the object that `new Table()` then gives.
-vi.mock('cli-table', () => ({
-  default: vi.fn(function () {
-    return {
-      push: vi.fn(),
-      toString: vi
-        .fn()
-        .mockReturnValue(
-          '│ Header 1 │ Header 2 │\n├──────────┼──────────┤\n│ Row 1    │ Data 1   │\n│ Row 2    │ Data 2   │'
-        ),
-    }
-  }),
-}))
+vi.mock('cli-table', () => {
+  return {
+    default: vi.fn(function () {
+      return {
+        push: vi.fn(),
+        toString: vi
+          .fn()
+          .mockReturnValue(
+            '│ Header 1 │ Header 2 │\n├──────────┼──────────┤\n│ Row 1    │ Data 1   │\n│ Row 2    │ Data 2   │'
+          ),
+      }
+    }),
+  }
+})
 
 const MockTable = vi.mocked(Table)
 

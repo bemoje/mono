@@ -10,21 +10,27 @@ import os from 'node:os'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
-vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn(() => WORKSPACES) }))
+vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
+  return { createDependencyGraph: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/getWorkspaces', () => {
+  return { getWorkspaces: vi.fn(() => WORKSPACES) }
+})
 
 const WORKSPACES = [
   { name: '@x/a', path: 'C:/repo/libs/a', relativePath: 'libs/a', origin: 'libs', packageJson: {} },
 ]
 
 describe(createImportGraph.name, () => {
-  const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => ({
-    specifier: resolved,
-    resolved,
-    kind,
-    typeOnly,
-    circular: false,
-  })
+  const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => {
+    return {
+      specifier: resolved,
+      resolved,
+      kind,
+      typeOnly,
+      circular: false,
+    }
+  }
 
   it('should map each file to the files of the repo it imports, types too, with the tests, from the root', async () => {
     const graph: DependencyGraph = {

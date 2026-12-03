@@ -53,24 +53,28 @@ export function parseImportStatement(
           .split(',')
           .map((s) => s.trim())
           .filter((s) => !!s)
-          .map((code) => ({
-            code: code.trim(),
-            type: code.trim().startsWith('* as ') ? ('namespace' as const) : ('default' as const),
-            name: code.replace('* as ', '').trim(),
-            isType: keywords.hasTypeKeyword || /\btype /.test(code),
-          }))
+          .map((code) => {
+            return {
+              code: code.trim(),
+              type: code.trim().startsWith('* as ') ? ('namespace' as const) : ('default' as const),
+              name: code.replace('* as ', '').trim(),
+              isType: keywords.hasTypeKeyword || /\btype /.test(code),
+            }
+          })
       )
 
       children.push(
         ...(specifiers.match(/{([^}]+)}/)?.[1] || '')
           .split(',')
           .filter((s) => !!s.trim())
-          .map((code) => ({
-            code: code.trim(),
-            type: 'named' as const,
-            name: code.replace(/ as \w+\b/, '').trim(),
-            isType: keywords.hasTypeKeyword || /\btype /.test(code),
-          }))
+          .map((code) => {
+            return {
+              code: code.trim(),
+              type: 'named' as const,
+              name: code.replace(/ as \w+\b/, '').trim(),
+              isType: keywords.hasTypeKeyword || /\btype /.test(code),
+            }
+          })
           .map((o) => {
             if (o.isType && !o.name.startsWith('type ')) {
               o.name = `type ${o.name}`

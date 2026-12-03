@@ -115,7 +115,11 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
   for (const [lib, imported] of importsOf) {
     for (const [other, files] of imported) {
       if (tied.has(other)) {
-        ties.get(lib)!.push(...files.map((file) => ({ kind: 'lib' as const, file, lib: other })))
+        ties.get(lib)!.push(
+          ...files.map((file) => {
+            return { kind: 'lib' as const, file, lib: other }
+          })
+        )
       }
     }
   }

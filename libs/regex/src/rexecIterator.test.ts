@@ -12,13 +12,15 @@ describe(rexecIterator.name, () => {
   it('should give where each match starts and ends, as index and as line and column, and its text', () => {
     const results = [...rexecIterator(/b+/, 'a\nxbb\n\nb')]
     expect(
-      results.map(({ index, lastIndex, location, lastLocation, match }) => ({
-        index,
-        lastIndex,
-        location,
-        lastLocation,
-        match,
-      }))
+      results.map(({ index, lastIndex, location, lastLocation, match }) => {
+        return {
+          index,
+          lastIndex,
+          location,
+          lastLocation,
+          match,
+        }
+      })
     ).toEqual([
       {
         index: 3,

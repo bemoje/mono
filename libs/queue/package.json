@@ -28,7 +28,6 @@
   "description": "Async task queue with dependency resolution, priority scheduling, and concurrency control.",
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./AsyncDependencyQueue": "./src/lib/AsyncDependencyQueue.ts",
     "./findCycle": "./src/lib/findCycle.ts",
     "./hasCircularDependencies": "./src/lib/hasCircularDependencies.ts",

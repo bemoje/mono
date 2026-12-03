@@ -12,8 +12,12 @@ import { runGitSync } from '@bemoje/node/runGitSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-vi.mock('@bemoje/node/runGitSync', () => ({ runGitSync: vi.fn(() => '') }))
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn() }
+})
+vi.mock('@bemoje/node/runGitSync', () => {
+  return { runGitSync: vi.fn(() => '') }
+})
 
 describe(fixIndexTsAction.name, () => {
   // A repo with one lib, in a folder whose name has a space

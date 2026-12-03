@@ -7,13 +7,15 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-const workspace = (name: string, relativePath: string): Workspace => ({
-  name,
-  path: `/nowhere/${relativePath}`,
-  relativePath,
-  origin: relativePath.split('/')[0],
-  packageJson: { name, private: true },
-})
+const workspace = (name: string, relativePath: string): Workspace => {
+  return {
+    name,
+    path: `/nowhere/${relativePath}`,
+    relativePath,
+    origin: relativePath.split('/')[0],
+    packageJson: { name, private: true },
+  }
+}
 // Nothing of it is read before the build of a private workspace is skipped
 const context = { force: true } as BuildContext
 

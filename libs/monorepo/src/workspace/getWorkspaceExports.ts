@@ -73,13 +73,15 @@ export function getWorkspaceExports(
         return { name: exported.name, target, declaration: target.declarations?.[0] }
       })
       .filter(({ declaration }) => declaration)
-      .map(({ name, target, declaration }) => ({
-        workspace,
-        name,
-        kind: KINDS.find(([flag]) => target.flags & flag)?.[1] ?? 'type',
-        isTypeOnly: !(target.flags & ts.SymbolFlags.Value),
-        filepath: upath.normalize(declaration!.getSourceFile().fileName),
-      }))
+      .map(({ name, target, declaration }) => {
+        return {
+          workspace,
+          name,
+          kind: KINDS.find(([flag]) => target.flags & flag)?.[1] ?? 'type',
+          isTypeOnly: !(target.flags & ts.SymbolFlags.Value),
+          filepath: upath.normalize(declaration!.getSourceFile().fileName),
+        }
+      })
       .sort((a, b) => (a.name < b.name ? -1 : 1))
   })
 }

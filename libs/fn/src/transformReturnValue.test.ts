@@ -90,11 +90,15 @@ describe(transformReturnValue.name, () => {
     })
 
     it('should handle object transformations', () => {
-      const getUser = () => ({ name: 'John', age: 30 })
-      const addEmail = transformReturnValue(getUser, (user) => ({
-        ...user,
-        email: `${user.name.toLowerCase()}@example.com`,
-      }))
+      const getUser = () => {
+        return { name: 'John', age: 30 }
+      }
+      const addEmail = transformReturnValue(getUser, (user) => {
+        return {
+          ...user,
+          email: `${user.name.toLowerCase()}@example.com`,
+        }
+      })
 
       expect(addEmail()).toEqual({ name: 'John', age: 30, email: 'john@example.com' })
     })
@@ -124,17 +128,23 @@ describe(transformReturnValue.name, () => {
     })
 
     it('should handle nested transformations', () => {
-      const getData = () => ({ items: [1, 2, 3], metadata: { count: 3 } })
+      const getData = () => {
+        return { items: [1, 2, 3], metadata: { count: 3 } }
+      }
 
-      const processItems = transformReturnValue(getData, (data) => ({
-        ...data,
-        items: data.items.map((x) => x * 10),
-      }))
+      const processItems = transformReturnValue(getData, (data) => {
+        return {
+          ...data,
+          items: data.items.map((x) => x * 10),
+        }
+      })
 
-      const addSummary = transformReturnValue(processItems, (data) => ({
-        ...data,
-        summary: `${data.metadata.count} items processed`,
-      }))
+      const addSummary = transformReturnValue(processItems, (data) => {
+        return {
+          ...data,
+          summary: `${data.metadata.count} items processed`,
+        }
+      })
 
       expect(addSummary()).toEqual({ items: [10, 20, 30], metadata: { count: 3 }, summary: '3 items processed' })
     })

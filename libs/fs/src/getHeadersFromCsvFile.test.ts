@@ -6,7 +6,9 @@ import { it } from 'vitest'
 import { readFileFirstLine } from './readFileFirstLine'
 import { vi } from 'vitest'
 
-vi.mock('./readFileFirstLine', () => ({ readFileFirstLine: vi.fn() }))
+vi.mock('./readFileFirstLine', () => {
+  return { readFileFirstLine: vi.fn() }
+})
 
 describe(getHeadersFromCsvFile.name, () => {
   beforeEach(() => {

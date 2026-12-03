@@ -14,8 +14,12 @@ import upath from 'upath'
 import { vi } from 'vitest'
 
 // No program is started: npm is not asked
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
-vi.mock('@bemoje/node/runProgramSync', () => ({ runProgramSync: vi.fn() }))
+vi.mock('@bemoje/node/runProgram', () => {
+  return { runProgram: vi.fn() }
+})
+vi.mock('@bemoje/node/runProgramSync', () => {
+  return { runProgramSync: vi.fn() }
+})
 
 describe(getInstalledPackageDescription.name, () => {
   it('should read the description from the installed package, without asking npm', () => {

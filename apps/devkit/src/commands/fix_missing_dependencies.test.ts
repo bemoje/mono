@@ -12,16 +12,30 @@ import { it } from 'vitest'
 import { runProgram } from '@bemoje/node/runProgram'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
-vi.mock('@bemoje/monorepo/getImportsRecursively', () => ({ getImportsRecursively: vi.fn() }))
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
+vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
+  return { createDependencyGraph: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/getImportsRecursively', () => {
+  return { getImportsRecursively: vi.fn() }
+})
+vi.mock('@bemoje/node/runProgram', () => {
+  return { runProgram: vi.fn() }
+})
 // The playground is a tag of repo.config.ts
-vi.mock('@bemoje/monorepo/findRepoConfig', () => ({
-  findRepoConfig: vi.fn(async () => ({ config: {}, problems: [] })),
-}))
-vi.mock('@bemoje/monorepo/getRepoTags', () => ({
-  getRepoTags: vi.fn(() => ({ tags: defineTags({ playground: 'apps/playground/**' }) })),
-}))
+vi.mock('@bemoje/monorepo/findRepoConfig', () => {
+  return {
+    findRepoConfig: vi.fn(async () => {
+      return { config: {}, problems: [] }
+    }),
+  }
+})
+vi.mock('@bemoje/monorepo/getRepoTags', () => {
+  return {
+    getRepoTags: vi.fn(() => {
+      return { tags: defineTags({ playground: 'apps/playground/**' }) }
+    }),
+  }
+})
 
 // A repo with one lib that imports a lib and a package it does not depend on, and one app that lacks nothing
 const packageJsons: Record<string, { name: string; dependencies?: Record<string, string> }> = {
@@ -29,26 +43,30 @@ const packageJsons: Record<string, { name: string; dependencies?: Record<string,
   'apps/app': { name: 'app', dependencies: { '@fix/a': 'workspace:^' } },
   'apps/playground': { name: 'playground', dependencies: {} },
 }
-const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => ({
-  name: packageJson.name,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: relativePath.split('/')[0],
-  packageJson,
-}))
+const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => {
+  return {
+    name: packageJson.name,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: relativePath.split('/')[0],
+    packageJson,
+  }
+})
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
 const executed = () =>
   vi.mocked(runProgram).mock.calls.map(([program, args]) => [program, ...(args ?? [])].join(' '))
-const exits = (exitCode: number) => ({
-  exitCode,
-  stdout: '',
-  stderr: '',
-  output: '',
-  canceled: false,
-  timedOut: false,
-  endedBySignal: undefined,
-})
+const exits = (exitCode: number) => {
+  return {
+    exitCode,
+    stdout: '',
+    stderr: '',
+    output: '',
+    canceled: false,
+    timedOut: false,
+    endedBySignal: undefined,
+  }
+}
 
 describe(fixMissingDependencies.name, () => {
   // yarn on the PATH, as it is typed, also where corepack started this
@@ -63,11 +81,13 @@ describe(fixMissingDependencies.name, () => {
     vi.restoreAllMocks()
     vi.clearAllMocks()
     vi.mocked(createDependencyGraph).mockResolvedValue({ root: '/repo', workspaces, modules: new Map() } as never)
-    vi.mocked(getImportsRecursively).mockImplementation((async ([entry]: string[]) => ({
-      local: entry.includes('libs/a')
-        ? { internal: ['@fix/b/sub'], external: { 'ext-one': '^1.0.0' } }
-        : { internal: ['@fix/a'], external: {} },
-    })) as never)
+    vi.mocked(getImportsRecursively).mockImplementation((async ([entry]: string[]) => {
+      return {
+        local: entry.includes('libs/a')
+          ? { internal: ['@fix/b/sub'], external: { 'ext-one': '^1.0.0' } }
+          : { internal: ['@fix/a'], external: {} },
+      }
+    }) as never)
     vi.mocked(runProgram).mockResolvedValue(exits(0))
     vi.spyOn(fs, 'existsSync').mockReturnValue(true)
     vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => (dir === 'libs' ? ['a'] : ['app'])) as never)

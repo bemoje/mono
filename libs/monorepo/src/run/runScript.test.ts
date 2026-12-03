@@ -6,7 +6,13 @@ import { runProgram } from '@bemoje/node/runProgram'
 import { runScript } from './runScript'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn(async () => ({ exitCode: 0 })) }))
+vi.mock('@bemoje/node/runProgram', () => {
+  return {
+    runProgram: vi.fn(async () => {
+      return { exitCode: 0 }
+    }),
+  }
+})
 
 describe(runScript.name, () => {
   it('should run a script by the package manager of the repo it runs in, with the options of the run', async () => {

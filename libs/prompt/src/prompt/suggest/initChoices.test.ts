@@ -8,7 +8,9 @@ import { initChoices } from './initChoices'
 import { it } from 'vitest'
 
 describe(initChoices.name, () => {
-  const createPrompt = (): PromptObject => ({ type: 'autocomplete', name: 'value' })
+  const createPrompt = (): PromptObject => {
+    return { type: 'autocomplete', name: 'value' }
+  }
 
   it('should give every choice its index, the words of its title and the title itself', () => {
     const choices: Choice[] = [{ title: 'apple pie' }, { title: 'cherry', description: 'A fruit' }]

@@ -26,7 +26,14 @@ describe(defineLazyProperty.name, () => {
 
       // Lazy property with descriptor options
       const cache: any = {}
-      defineLazyProperty(cache, 'data', () => ({ fetched: 'from-api' }), { enumerable: true })
+      defineLazyProperty(
+        cache,
+        'data',
+        () => {
+          return { fetched: 'from-api' }
+        },
+        { enumerable: true }
+      )
       assert.deepStrictEqual(cache.data, { fetched: 'from-api' })
       assert.strictEqual(Object.propertyIsEnumerable.call(cache, 'data'), true)
     }).not.toThrow()

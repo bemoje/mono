@@ -229,7 +229,9 @@ function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
 function counted(report: RepoReport) {
   return {
     ...report,
-    tags: report.tags.map((tag) => ({ ...tag, files: tag.files.length })),
+    tags: report.tags.map((tag) => {
+      return { ...tag, files: tag.files.length }
+    }),
     tools: Object.fromEntries(
       Object.entries(report.tools).map(([name, tool]) => [
         name,

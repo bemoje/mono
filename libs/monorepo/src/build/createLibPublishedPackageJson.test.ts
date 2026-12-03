@@ -5,13 +5,15 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-const workspace = (relativePath: string, packageJson: PackageJson): Workspace => ({
-  name: packageJson.name!,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: 'libs',
-  packageJson,
-})
+const workspace = (relativePath: string, packageJson: PackageJson): Workspace => {
+  return {
+    name: packageJson.name!,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: 'libs',
+    packageJson,
+  }
+}
 
 const root: PackageJson = {
   name: 'root',

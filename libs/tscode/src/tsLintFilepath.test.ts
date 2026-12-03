@@ -8,7 +8,9 @@ import { tsLintFilepath } from './tsLintFilepath'
 import { vi } from 'vitest'
 
 // No real run of ESLint in the tests
-vi.mock('@bemoje/node/runProgramSync', () => ({ runProgramSync: vi.fn() }))
+vi.mock('@bemoje/node/runProgramSync', () => {
+  return { runProgramSync: vi.fn() }
+})
 const mockRun = vi.mocked(runProgramSync)
 
 describe(tsLintFilepath.name, () => {

@@ -29,7 +29,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./NumberFormatter": "./src/NumberFormatter.ts",
     "./bytesToKilobytes": "./src/bytesToKilobytes.ts",
     "./bytesToMegabytes": "./src/bytesToMegabytes.ts",

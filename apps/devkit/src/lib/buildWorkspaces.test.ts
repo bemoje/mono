@@ -8,13 +8,15 @@ import { parseConcurrency } from './buildWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { summarizeBuilds } from './buildWorkspaces'
 
-const workspace = (name: string, relativePath: string): Workspace => ({
-  name,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: relativePath.includes('/') ? relativePath.split('/')[0] : 'repo',
-  packageJson: { name },
-})
+const workspace = (name: string, relativePath: string): Workspace => {
+  return {
+    name,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: relativePath.includes('/') ? relativePath.split('/')[0] : 'repo',
+    packageJson: { name },
+  }
+}
 const array = workspace('@fix/array', 'libs/array')
 const string = workspace('@fix/string', 'libs/string')
 const cli = workspace('@fix/cli', 'libs/cli')

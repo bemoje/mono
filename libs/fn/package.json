@@ -33,7 +33,6 @@
   "description": "Higher-order function utilities for argument binding, context manipulation, spying, and method wrapping.",
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./bindArg": "./src/bindArg.ts",
     "./bindArgs": "./src/bindArgs.ts",
     "./dethisify": "./src/dethisify.ts",

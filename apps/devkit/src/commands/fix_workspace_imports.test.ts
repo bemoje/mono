@@ -10,12 +10,16 @@ import os from 'node:os'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn() }))
-vi.mock('@bemoje/monorepo/getWorkspaceSelfImports', async (importOriginal) => ({
-  getWorkspaceSelfImports: vi.fn(
-    (await importOriginal<typeof import('@bemoje/monorepo/getWorkspaceSelfImports')>()).getWorkspaceSelfImports
-  ),
-}))
+vi.mock('@bemoje/monorepo/getWorkspaces', () => {
+  return { getWorkspaces: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/getWorkspaceSelfImports', async (importOriginal) => {
+  return {
+    getWorkspaceSelfImports: vi.fn(
+      (await importOriginal<typeof import('@bemoje/monorepo/getWorkspaceSelfImports')>()).getWorkspaceSelfImports
+    ),
+  }
+})
 
 describe(fixWorkspaceImportsAction.name, () => {
   it('should replace the name as it is, not as a pattern, and say how many imports it fixed', async () => {

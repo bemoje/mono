@@ -17,8 +17,12 @@ import { spliceReadmeExports } from '../lib/spliceReadmeExports'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-vi.mock('@bemoje/monorepo/runInstall', () => ({ runInstall: vi.fn() }))
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/runInstall', () => {
+  return { runInstall: vi.fn() }
+})
 
 describe(createLibsWorkspaceAction.name, () => {
   // A repo with one lib in the scope @fix, whose tsconfig.paths.json is laid out the way prettier lays it out, and

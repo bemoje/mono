@@ -9,9 +9,19 @@ import { runAction } from './run'
 import { runTasks } from '@bemoje/tasks/runTasks'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/tasks/runTasks', () => ({ runTasks: vi.fn() }))
-vi.mock('../lib/createImportGraph', () => ({ createImportGraph: vi.fn(async () => new Map()) }))
-vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn(async () => ({ problems: [] })) }))
+vi.mock('@bemoje/tasks/runTasks', () => {
+  return { runTasks: vi.fn() }
+})
+vi.mock('../lib/createImportGraph', () => {
+  return { createImportGraph: vi.fn(async () => new Map()) }
+})
+vi.mock('../lib/repoGlobs', () => {
+  return {
+    loadRepoGlobs: vi.fn(async () => {
+      return { problems: [] }
+    }),
+  }
+})
 
 describe(runAction.name, () => {
   const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn() } as unknown as Logger

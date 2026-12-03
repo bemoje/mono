@@ -13,7 +13,9 @@ import { runScriptForTask } from './runForTask'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
+vi.mock('@bemoje/node/runProgram', () => {
+  return { runProgram: vi.fn() }
+})
 const mockRunProgram = vi.mocked(runProgram)
 
 // A repo whose package manager is pnpm, so that what is run is what that package manager is given
@@ -34,7 +36,9 @@ const log: TaskLog = {
   error: (message) => lines.push(`error: ${message}`),
   line: (line) => lines.push(`line: ${line}`),
 }
-const context = (stopSignal = new AbortController().signal) => ({ root, log, stopSignal })
+const context = (stopSignal = new AbortController().signal) => {
+  return { root, log, stopSignal }
+}
 const ok: ProgramResult = {
   exitCode: 0,
   stdout: '',

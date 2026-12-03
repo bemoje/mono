@@ -4,13 +4,15 @@ import { expect } from 'vitest'
 import { getWorkspaceEntryPoint } from './getWorkspaceEntryPoint'
 import { it } from 'vitest'
 
-const workspace = (relativePath: string): Workspace => ({
-  name: relativePath,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: relativePath.split('/')[0],
-  packageJson: {},
-})
+const workspace = (relativePath: string): Workspace => {
+  return {
+    name: relativePath,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: relativePath.split('/')[0],
+    packageJson: {},
+  }
+}
 
 describe(getWorkspaceEntryPoint.name, () => {
   it('should be src/main.ts of an app and src/index.ts of a lib', () => {

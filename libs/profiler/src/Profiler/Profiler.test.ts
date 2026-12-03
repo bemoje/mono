@@ -289,19 +289,27 @@ describe(Profiler.name, () => {
         FunctionProfiler.instances = [
           {
             id: { name: 'A' },
-            getResult: () => ({ calls: 1, totalTimeUs: 3 }),
+            getResult: () => {
+              return { calls: 1, totalTimeUs: 3 }
+            },
           },
           {
             id: { name: 'B' },
-            getResult: () => ({ calls: 2, totalTimeUs: 1 }),
+            getResult: () => {
+              return { calls: 2, totalTimeUs: 1 }
+            },
           },
           {
             id: { name: 'C' },
-            getResult: () => ({ calls: 2, totalTimeUs: 2 }),
+            getResult: () => {
+              return { calls: 2, totalTimeUs: 2 }
+            },
           },
           {
             id: { name: 'D' },
-            getResult: () => ({ calls: 3, totalTimeUs: 3 }),
+            getResult: () => {
+              return { calls: 3, totalTimeUs: 3 }
+            },
           },
         ].reverse() as FunctionProfiler<object>[]
 
@@ -321,19 +329,27 @@ describe(Profiler.name, () => {
         FunctionProfiler.instances = [
           {
             id: { name: 'A' },
-            getResult: () => ({ calls: 3, totalTimeUs: 1 }),
+            getResult: () => {
+              return { calls: 3, totalTimeUs: 1 }
+            },
           },
           {
             id: { name: 'B' },
-            getResult: () => ({ calls: 1, totalTimeUs: 2 }),
+            getResult: () => {
+              return { calls: 1, totalTimeUs: 2 }
+            },
           },
           {
             id: { name: 'C' },
-            getResult: () => ({ calls: 2, totalTimeUs: 2 }),
+            getResult: () => {
+              return { calls: 2, totalTimeUs: 2 }
+            },
           },
           {
             id: { name: 'D' },
-            getResult: () => ({ calls: 3, totalTimeUs: 3 }),
+            getResult: () => {
+              return { calls: 3, totalTimeUs: 3 }
+            },
           },
         ].reverse() as FunctionProfiler<object>[]
 
@@ -353,11 +369,15 @@ describe(Profiler.name, () => {
         FunctionProfiler.instances = [
           {
             id: { name: 'A' },
-            getResult: () => ({ calls: 0, totalTimeUs: undefined }),
+            getResult: () => {
+              return { calls: 0, totalTimeUs: undefined }
+            },
           },
           {
             id: { name: 'B' },
-            getResult: () => ({ calls: 0, totalTimeUs: 0 }),
+            getResult: () => {
+              return { calls: 0, totalTimeUs: 0 }
+            },
           },
         ].reverse() as FunctionProfiler<object>[]
 

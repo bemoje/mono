@@ -5,13 +5,15 @@ import { getMissingDependencyCommands } from './getMissingDependencyCommands'
 import { getPackageManager } from '../run/getPackageManager'
 import { it } from 'vitest'
 
-const workspace = (name: string, relativePath: string, packageJson: object = {}): Workspace => ({
-  name,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: relativePath.split('/')[0],
-  packageJson: { name, ...packageJson } as Workspace['packageJson'],
-})
+const workspace = (name: string, relativePath: string, packageJson: object = {}): Workspace => {
+  return {
+    name,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: relativePath.split('/')[0],
+    packageJson: { name, ...packageJson } as Workspace['packageJson'],
+  }
+}
 
 // The package manager of this repo, yarn: those of pnpm and npm are told apart by getPackageManager's tests
 const yarn = getPackageManager()

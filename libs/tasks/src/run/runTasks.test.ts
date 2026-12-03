@@ -25,12 +25,14 @@ const stateOf = (report: RunReport, name: string): TaskRunReport => {
   return found
 }
 const statesOf = (report: RunReport) => Object.fromEntries(report.tasks.map(({ name, state }) => [name, state]))
-const seenOf = ({ files, changedFiles, removedFiles, isEverything }: TaskContext): Seen => ({
-  files,
-  changedFiles,
-  removedFiles,
-  isEverything,
-})
+const seenOf = ({ files, changedFiles, removedFiles, isEverything }: TaskContext): Seen => {
+  return {
+    files,
+    changedFiles,
+    removedFiles,
+    isEverything,
+  }
+}
 const fails = (message: string) => () => {
   throw new Error(message)
 }

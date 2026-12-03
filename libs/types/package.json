@@ -28,7 +28,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./AllKeys": "./src/AllKeys.ts",
     "./Any": "./src/Any.ts",
     "./AnyAsyncFunction": "./src/AnyAsyncFunction.ts",

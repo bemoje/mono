@@ -70,12 +70,14 @@ export function typecheckWithoutNode(
     filesOf.get(lib)!.flatMap((file) => {
       const sourceFile = program.getSourceFile(upath.join(root, file))!
       return [...program.getSyntacticDiagnostics(sourceFile), ...program.getSemanticDiagnostics(sourceFile)].map(
-        (diagnostic) => ({
-          kind: 'typecheck' as const,
-          file,
-          line: sourceFile.getLineAndCharacterOfPosition(diagnostic.start!).line + 1,
-          message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
-        })
+        (diagnostic) => {
+          return {
+            kind: 'typecheck' as const,
+            file,
+            line: sourceFile.getLineAndCharacterOfPosition(diagnostic.start!).line + 1,
+            message: ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'),
+          }
+        }
       )
     })
 

@@ -35,7 +35,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./deleteOlderThan": "./src/deleteOlderThan.ts",
     "./getFileAge": "./src/getFileAge.ts",
     "./getFirstFileInDir": "./src/getFirstFileInDir.ts",

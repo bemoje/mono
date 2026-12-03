@@ -15,12 +15,14 @@ const filesOf = (
   config: Record<string, string> = {},
   output: Record<string, string> = {},
   imported?: Record<string, string>
-): TaskFilesNow => ({
-  inputFileHashes: input,
-  configFileHashes: config,
-  outputFileHashes: output,
-  ...(imported ? { importedFileHashes: imported } : {}),
-})
+): TaskFilesNow => {
+  return {
+    inputFileHashes: input,
+    configFileHashes: config,
+    outputFileHashes: output,
+    ...(imported ? { importedFileHashes: imported } : {}),
+  }
+}
 
 const run = (
   scope: 'everything' | 'changed',
@@ -28,7 +30,9 @@ const run = (
   removedFiles: string[] = [],
   isEverything = false,
   changedFiles: string[] = files
-): TaskDecision => ({ kind: 'run', reason: 'r', scope, files, isEverything, changedFiles, removedFiles })
+): TaskDecision => {
+  return { kind: 'run', reason: 'r', scope, files, isEverything, changedFiles, removedFiles }
+}
 
 const taskOf = (granularity: Granularity = 'file') =>
   defineTask({ name: 't', run() {}, inputFiles: ['**'], granularity })

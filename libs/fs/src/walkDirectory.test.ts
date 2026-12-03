@@ -9,14 +9,18 @@ import { walkDirectory } from './walkDirectory'
 import walkdir from 'walkdir'
 
 // Mock walkdir
-vi.mock('walkdir', () => ({ default: { sync: vi.fn() } }))
+vi.mock('walkdir', () => {
+  return { default: { sync: vi.fn() } }
+})
 // Mock upath
-vi.mock('upath', () => ({
-  default: {
-    normalizeSafe: vi.fn((p: string) => p.replace(/\\/g, '/')),
-    basename: vi.fn((p: string) => p.split('/').pop() || ''),
-  },
-}))
+vi.mock('upath', () => {
+  return {
+    default: {
+      normalizeSafe: vi.fn((p: string) => p.replace(/\\/g, '/')),
+      basename: vi.fn((p: string) => p.split('/').pop() || ''),
+    },
+  }
+})
 
 const mockSync = walkdir.sync as any
 

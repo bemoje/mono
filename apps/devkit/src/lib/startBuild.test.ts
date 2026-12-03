@@ -10,7 +10,9 @@ import { it } from 'vitest'
 import { skipUnneededBuild } from './startBuild'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: vi.fn() }))
+vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
+  return { getPublishedVersion: vi.fn() }
+})
 
 describe(skipUnneededBuild.name, () => {
   const workspace = {

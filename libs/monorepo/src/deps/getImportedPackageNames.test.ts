@@ -133,10 +133,14 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
   })
 
   it('should throw if dependency-cruiser returns its result as text', async () => {
-    vi.doMock('dependency-cruiser', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('dependency-cruiser')>()),
-      cruise: async () => ({ output: 'text', exitCode: 0 }),
-    }))
+    vi.doMock('dependency-cruiser', async (importOriginal) => {
+      return {
+        ...(await importOriginal<typeof import('dependency-cruiser')>()),
+        cruise: async () => {
+          return { output: 'text', exitCode: 0 }
+        },
+      }
+    })
     try {
       await expect(getImportedPackageNames(['dist/lib/index.js'], dir)).rejects.toThrow(
         'Expected dependency-cruiser to return its result as an object.'

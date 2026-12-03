@@ -4,13 +4,15 @@ import { expect } from 'vitest'
 import { findWorkspace } from './findWorkspace'
 import { it } from 'vitest'
 
-const workspace = (name: string, relativePath: string): Workspace => ({
-  name,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: relativePath.split('/')[0],
-  packageJson: { name },
-})
+const workspace = (name: string, relativePath: string): Workspace => {
+  return {
+    name,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: relativePath.split('/')[0],
+    packageJson: { name },
+  }
+}
 
 describe(findWorkspace.name, () => {
   const workspaces = [workspace('@fix/a', 'libs/a'), workspace('@fix/b', 'libs/b'), workspace('app', 'apps/app')]

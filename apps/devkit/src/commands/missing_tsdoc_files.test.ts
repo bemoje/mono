@@ -10,15 +10,19 @@ import { it } from 'vitest'
 import { missingTsdocFilesAction } from './missing_tsdoc_files'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => ({ checkLibsTsDoc: vi.fn() }))
-
-const exported = (name: string, summary?: string): LibExportTsDoc => ({
-  lib: 'a',
-  name,
-  filepath: `libs/a/src/${name}.ts`,
-  hasOwnFile: true,
-  summary,
+vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => {
+  return { checkLibsTsDoc: vi.fn() }
 })
+
+const exported = (name: string, summary?: string): LibExportTsDoc => {
+  return {
+    lib: 'a',
+    name,
+    filepath: `libs/a/src/${name}.ts`,
+    hasOwnFile: true,
+    summary,
+  }
+}
 
 const found = (notDocumented: string[], notInDedicatedFile: string[]) =>
   vi.mocked(checkLibsTsDoc).mockReturnValue({

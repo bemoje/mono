@@ -39,7 +39,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./Inspector": "./src/Inspector.ts",
     "./OptionsConfigurator": "./src/OptionsConfigurator.ts",
     "./ParentRelationTypes": "./src/ParentRelationTypes.ts",

@@ -37,7 +37,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/configs/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
     "./enforceNoIndexImports": "./src/configs/enforceNoIndexImports.ts",
     "./enforceSplitImports": "./src/configs/enforceSplitImports.ts",

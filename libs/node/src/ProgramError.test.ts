@@ -4,16 +4,18 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 
-const result = (overrides: Partial<ProgramResult> = {}): ProgramResult => ({
-  exitCode: 1,
-  stdout: '',
-  stderr: '',
-  output: '',
-  canceled: false,
-  timedOut: false,
-  endedBySignal: undefined,
-  ...overrides,
-})
+const result = (overrides: Partial<ProgramResult> = {}): ProgramResult => {
+  return {
+    exitCode: 1,
+    stdout: '',
+    stderr: '',
+    output: '',
+    canceled: false,
+    timedOut: false,
+    endedBySignal: undefined,
+    ...overrides,
+  }
+}
 
 describe(ProgramError.name, () => {
   it('should say the command, how it ended and what it wrote, and keep the result', () => {

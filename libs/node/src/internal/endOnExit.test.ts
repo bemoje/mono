@@ -7,7 +7,9 @@ import getTaskkillFile from './getTaskkillFile'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-const fakeChild = (pid: number, exitCode: number | null = null) => ({ pid, exitCode, signalCode: null })
+const fakeChild = (pid: number, exitCode: number | null = null) => {
+  return { pid, exitCode, signalCode: null }
+}
 
 describe(endOnExit.name, () => {
   afterEach(() => vi.restoreAllMocks())

@@ -9,7 +9,9 @@ import { wsAction } from './commands/ws'
 import { wsForeachAction } from './commands/ws'
 
 // yarn is not started here: what is tested is which runner a raw command names
-vi.mock('./commands/ws', () => ({ wsAction: vi.fn(), wsForeachAction: vi.fn() }))
+vi.mock('./commands/ws', () => {
+  return { wsAction: vi.fn(), wsForeachAction: vi.fn() }
+})
 
 describe(findRawCommand.name, () => {
   it('should give the raw command of a name, when there are words for it', () => {

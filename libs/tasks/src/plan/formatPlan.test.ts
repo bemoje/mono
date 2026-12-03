@@ -9,41 +9,49 @@ import { formatPlan } from './formatPlan'
 import { it } from 'vitest'
 
 const run = () => {}
-const plan = (tasks: PlannedTask[], more: Partial<Plan> = {}): Plan => ({
-  root: '/repo',
-  selection: [],
-  isForced: false,
-  hasImportGraph: true,
-  foldersToEmpty: [],
-  refusals: [],
-  notes: [],
-  tasks,
-  ...more,
-})
+const plan = (tasks: PlannedTask[], more: Partial<Plan> = {}): Plan => {
+  return {
+    root: '/repo',
+    selection: [],
+    isForced: false,
+    hasImportGraph: true,
+    foldersToEmpty: [],
+    refusals: [],
+    notes: [],
+    tasks,
+    ...more,
+  }
+}
 const planned = (
   name: string,
   decision: TaskDecision,
   options: { granularity?: 'file' | 'related' | 'whole'; teardownOf?: string[]; hasInputFiles?: boolean } = {}
-): PlannedTask => ({
-  task: defineTask({
-    name,
-    run,
-    ...(options.hasInputFiles === false
-      ? {}
-      : { inputFiles: ['**'], granularity: options.granularity ?? 'whole' }),
-  }),
-  isNamed: true,
-  teardownOf: options.teardownOf ?? [],
-  runsAfter: [],
-  decision,
-})
-const skip = (reason: string): TaskDecision => ({ kind: 'skip', reason, removedFiles: [] })
+): PlannedTask => {
+  return {
+    task: defineTask({
+      name,
+      run,
+      ...(options.hasInputFiles === false
+        ? {}
+        : { inputFiles: ['**'], granularity: options.granularity ?? 'whole' }),
+    }),
+    isNamed: true,
+    teardownOf: options.teardownOf ?? [],
+    runsAfter: [],
+    decision,
+  }
+}
+const skip = (reason: string): TaskDecision => {
+  return { kind: 'skip', reason, removedFiles: [] }
+}
 const runOn = (
   reason: string,
   scope: 'everything' | 'changed',
   files: string[],
   isEverything = scope === 'everything'
-): TaskDecision => ({ kind: 'run', reason, scope, files, isEverything, changedFiles: files, removedFiles: [] })
+): TaskDecision => {
+  return { kind: 'run', reason, scope, files, isEverything, changedFiles: files, removedFiles: [] }
+}
 
 describe(formatPlan.name, () => {
   it('examples', () => {
@@ -82,10 +90,12 @@ describe(formatPlan.name, () => {
   })
 
   it('should count the groups', () => {
-    const group = (name: string) => ({
-      ...planned(name, { kind: 'group', reason: 'a group' }),
-      task: defineTask({ name }),
-    })
+    const group = (name: string) => {
+      return {
+        ...planned(name, { kind: 'group', reason: 'a group' }),
+        task: defineTask({ name }),
+      }
+    }
     expect(formatPlan(plan([group('a'), group('b')]))[0]).toBe('plan: 0 to run, 0 skipped, 2 groups')
   })
 

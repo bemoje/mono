@@ -75,7 +75,9 @@ describe('formatAsStringTable', () => {
     spy.mockImplementation((value: string) => startCase(value))
 
     type ExtendedInput = Input & { description: string }
-    const extendedData: ExtendedInput[] = data.map((obj) => ({ ...obj, description: obj.season }))
+    const extendedData: ExtendedInput[] = data.map((obj) => {
+      return { ...obj, description: obj.season }
+    })
 
     const stringData = formatAsStringTable<ExtendedInput, Output>({
       data: extendedData,

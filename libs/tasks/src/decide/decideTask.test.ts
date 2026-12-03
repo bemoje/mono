@@ -27,18 +27,22 @@ const filesOf = (
   config: Record<string, string> = { config: 'c' },
   output: Record<string, string> = {},
   imported?: Record<string, string>
-): TaskFilesNow => ({
-  inputFileHashes: input,
-  configFileHashes: config,
-  outputFileHashes: output,
-  ...(imported ? { importedFileHashes: imported } : {}),
-})
-const entryOf = (files: TaskFilesNow): TaskRecordEntry => ({
-  passedAtMs: 1,
-  inputFileHashes: { ...files.inputFileHashes, ...files.importedFileHashes },
-  configFileHashes: files.configFileHashes,
-  outputFileHashes: files.outputFileHashes,
-})
+): TaskFilesNow => {
+  return {
+    inputFileHashes: input,
+    configFileHashes: config,
+    outputFileHashes: output,
+    ...(imported ? { importedFileHashes: imported } : {}),
+  }
+}
+const entryOf = (files: TaskFilesNow): TaskRecordEntry => {
+  return {
+    passedAtMs: 1,
+    inputFileHashes: { ...files.inputFileHashes, ...files.importedFileHashes },
+    configFileHashes: files.configFileHashes,
+    outputFileHashes: files.outputFileHashes,
+  }
+}
 
 /** The files of the last pass: a, b and c, a config and an output. */
 const PASSED = filesOf({ 'src/a': 'a', 'src/b': 'b', 'src/c': 'c' }, { config: 'c' }, { 'out/x': 'x' })

@@ -14,8 +14,16 @@ import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-vi.mock('@bemoje/monorepo/runRepoProgram', () => ({ runRepoProgram: vi.fn(async () => ({ exitCode: 0 })) }))
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+  return {
+    runRepoProgram: vi.fn(async () => {
+      return { exitCode: 0 }
+    }),
+  }
+})
 
 describe('config', () => {
   const dirs: string[] = []

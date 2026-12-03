@@ -23,11 +23,13 @@ describe(getWorkspaceProblems.name, () => {
 
   it('should name each pattern that names the repo root, which getWorkspaceDirpaths leaves out', () => {
     expect(withPatterns(['libs/*', '.', 'libs/..'])).toEqual(
-      ['.', 'libs/..'].map((pattern) => ({
-        file: 'package.json',
-        key: 'workspaces',
-        message: `package.json: workspaces: "${pattern}" names the repo root, which is the repo and not one of its workspaces, so it is left out. yarn makes the root a workspace by itself: the pattern changes nothing for yarn, and can be taken out.`,
-      }))
+      ['.', 'libs/..'].map((pattern) => {
+        return {
+          file: 'package.json',
+          key: 'workspaces',
+          message: `package.json: workspaces: "${pattern}" names the repo root, which is the repo and not one of its workspaces, so it is left out. yarn makes the root a workspace by itself: the pattern changes nothing for yarn, and can be taken out.`,
+        }
+      })
     )
   })
 

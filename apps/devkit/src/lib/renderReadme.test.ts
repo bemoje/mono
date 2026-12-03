@@ -17,8 +17,16 @@ import { renderReadme } from './renderReadme'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('./outputFileIfChanged', () => ({ outputFileIfChanged: vi.fn() }))
-vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => ({ checkLibsTsDoc: vi.fn(() => ({ exports: [] })) }))
+vi.mock('./outputFileIfChanged', () => {
+  return { outputFileIfChanged: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => {
+  return {
+    checkLibsTsDoc: vi.fn(() => {
+      return { exports: [] }
+    }),
+  }
+})
 
 describe(renderReadme.name, { timeout: 60_000 }, () => {
   afterEach(() => vi.restoreAllMocks())

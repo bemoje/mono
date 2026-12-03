@@ -114,12 +114,14 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
   const globs = await loadRepoGlobs(root)
   const index = await loadRepoIndex(root)
   const { config } = globs
-  const toolOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedTool> => ({
-    query,
-    globs: of,
-    files: await expandGlobs(of.files, { root }),
-    config: await expandGlobs(of.config, { root }),
-  })
+  const toolOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedTool> => {
+    return {
+      query,
+      globs: of,
+      files: await expandGlobs(of.files, { root }),
+      config: await expandGlobs(of.config, { root }),
+    }
+  }
   const tags = await getReportedTags(root)
   return {
     root,
@@ -152,11 +154,13 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
  * @param programs - The programs of repo.config.ts, as devkit takes them (`parseRepoConfig`).
  */
 export function getReportedPrograms(programs: RepoPrograms = {}): ReportedProgram[] {
-  return Object.entries(getRepoPrograms(programs)).map(([name, program]) => ({
-    name: name as RepoProgramName,
-    program,
-    isDeclared: programs[name as RepoProgramName] !== undefined,
-  }))
+  return Object.entries(getRepoPrograms(programs)).map(([name, program]) => {
+    return {
+      name: name as RepoProgramName,
+      program,
+      isDeclared: programs[name as RepoProgramName] !== undefined,
+    }
+  })
 }
 
 /**
@@ -192,9 +196,11 @@ export async function getReportedTags(root: string): Promise<ReportedTag[]> {
 
 /** The workspaces of a repo (`getWorkspaces`), each with its kind (`getWorkspaceKind`), in the order of their paths. */
 export function workspacesOf(root: string): ReportedWorkspace[] {
-  return getWorkspaces(root).map((workspace) => ({
-    path: workspace.relativePath,
-    name: workspace.name,
-    kind: getWorkspaceKind(workspace) ?? null,
-  }))
+  return getWorkspaces(root).map((workspace) => {
+    return {
+      path: workspace.relativePath,
+      name: workspace.name,
+      kind: getWorkspaceKind(workspace) ?? null,
+    }
+  })
 }

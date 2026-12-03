@@ -15,10 +15,18 @@ import { vi } from 'vitest'
 
 // Each launcher, asked what it was given: the programs themselves are not started
 const ran = { exitCode: 0 }
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn(async () => ran) }))
-vi.mock('@bemoje/node/runTs', () => ({ runTs: vi.fn(async () => ran) }))
-vi.mock('./runBin', () => ({ runBin: vi.fn(async () => ran) }))
-vi.mock('./runPackage', () => ({ runPackage: vi.fn(async () => ran) }))
+vi.mock('@bemoje/node/runProgram', () => {
+  return { runProgram: vi.fn(async () => ran) }
+})
+vi.mock('@bemoje/node/runTs', () => {
+  return { runTs: vi.fn(async () => ran) }
+})
+vi.mock('./runBin', () => {
+  return { runBin: vi.fn(async () => ran) }
+})
+vi.mock('./runPackage', () => {
+  return { runPackage: vi.fn(async () => ran) }
+})
 
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-repo-program-')))
 const tools = {

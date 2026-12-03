@@ -8,8 +8,12 @@ import { it } from 'vitest'
 import { runProgram } from '@bemoje/node/runProgram'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
-vi.mock('./getOS', () => ({ getOS: vi.fn() }))
+vi.mock('@bemoje/node/runProgram', () => {
+  return { runProgram: vi.fn() }
+})
+vi.mock('./getOS', () => {
+  return { getOS: vi.fn() }
+})
 
 const mockRun = vi.mocked(runProgram)
 const mockGetOS = vi.mocked(getOS)

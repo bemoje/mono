@@ -27,7 +27,9 @@ export function readIgnoreFileGlobs(root: string, file: string): { globs: string
   const lines = fs
     .readFileSync(filepath, 'utf8')
     .split(/\r?\n/)
-    .map((line, index) => ({ pattern: line.trim(), key: `line ${index + 1}` }))
+    .map((line, index) => {
+      return { pattern: line.trim(), key: `line ${index + 1}` }
+    })
     .filter(({ pattern }) => pattern && !pattern.startsWith('#'))
   const globs: string[] = []
   const problems: ConfigProblem[] = []

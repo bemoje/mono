@@ -2,19 +2,23 @@ import { createFixtureRepo } from './createFixtureRepo'
 
 const LIBS = ['clean', 'leaf', 'builtin', 'user', 'pkg', 'globals', 'onglobals', 'nodetypes', 'unnamed']
 
-const lib = (name: string, files: Record<string, string>) => ({
-  [`libs/${name}/package.json`]: { name: `@fix/${name}` },
-  [`libs/${name}/src/index.ts`]: `export * from './${name}'\n`,
-  ...Object.fromEntries(Object.entries(files).map(([file, code]) => [`libs/${name}/src/${file}`, code])),
-})
+const lib = (name: string, files: Record<string, string>) => {
+  return {
+    [`libs/${name}/package.json`]: { name: `@fix/${name}` },
+    [`libs/${name}/src/index.ts`]: `export * from './${name}'\n`,
+    ...Object.fromEntries(Object.entries(files).map(([file, code]) => [`libs/${name}/src/${file}`, code])),
+  }
+}
 
 // A package whose code for node requires 'fs' and whose code for a browser does not
-const twoWayPackage = (name: string, packageJson: object) => ({
-  [`node_modules/${name}/package.json`]: { name, ...packageJson },
-  [`node_modules/${name}/node.js`]: "exports.value = require('fs')\n",
-  [`node_modules/${name}/browser.js`]: 'exports.value = 1\n',
-  [`node_modules/${name}/index.d.ts`]: 'export declare const value: unknown\n',
-})
+const twoWayPackage = (name: string, packageJson: object) => {
+  return {
+    [`node_modules/${name}/package.json`]: { name, ...packageJson },
+    [`node_modules/${name}/node.js`]: "exports.value = require('fs')\n",
+    [`node_modules/${name}/browser.js`]: 'exports.value = 1\n',
+    [`node_modules/${name}/index.d.ts`]: 'export declare const value: unknown\n',
+  }
+}
 
 /**
  * The files of a small monorepo for tests of what ties a lib to node, by path relative to its root.

@@ -294,7 +294,14 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
   })
 
   it('gives back what a task returned', async () => {
-    const tasks: TaskDefinitions<'a'> = { a: { dependencies: [], run: async () => ({ made: 3 }) } }
+    const tasks: TaskDefinitions<'a'> = {
+      a: {
+        dependencies: [],
+        run: async () => {
+          return { made: 3 }
+        },
+      },
+    }
     const report = await new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks }).run()
     expect(report.taskReports.get('a')).toMatchObject({ state: 'passed', result: { made: 3 } })
   })
@@ -338,26 +345,28 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
   // The README's example: a server for end-to-end tests, stopped however they end
   describe('a server for end-to-end tests', () => {
     type Step = 'install' | 'build' | 'startServer' | 'endToEndTests' | 'stopServer'
-    const steps = (testsPass: boolean): TaskDefinitions<Step> => ({
-      install: { dependencies: [], run: vi.fn() },
-      build: { dependencies: ['install'], run: vi.fn() },
-      startServer: { dependencies: ['build'], run: vi.fn() },
-      endToEndTests: {
-        dependencies: ['startServer'],
-        run: async () => {
-          if (!testsPass) {
-            throw new Error('2 tests failed')
-          }
-          return 'all passed'
+    const steps = (testsPass: boolean): TaskDefinitions<Step> => {
+      return {
+        install: { dependencies: [], run: vi.fn() },
+        build: { dependencies: ['install'], run: vi.fn() },
+        startServer: { dependencies: ['build'], run: vi.fn() },
+        endToEndTests: {
+          dependencies: ['startServer'],
+          run: async () => {
+            if (!testsPass) {
+              throw new Error('2 tests failed')
+            }
+            return 'all passed'
+          },
         },
-      },
-      stopServer: {
-        dependencies: [],
-        runsAfterEndOf: ['endToEndTests'],
-        runsEvenAfterFailure: true,
-        run: vi.fn(),
-      },
-    })
+        stopServer: {
+          dependencies: [],
+          runsAfterEndOf: ['endToEndTests'],
+          runsEvenAfterFailure: true,
+          run: vi.fn(),
+        },
+      }
+    }
     const states = (report: { taskReports: ReadonlyMap<Step, { state: string }> }) =>
       Object.fromEntries([...report.taskReports].map(([name, taskReport]) => [name, taskReport.state]))
 
@@ -430,7 +439,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
 
   it('skips a task its decision says no to, and runs what depends on it', async () => {
     const tasks: TaskDefinitions<'a' | 'b'> = {
-      a: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: vi.fn() },
+      a: {
+        dependencies: [],
+        decideAtTurn: () => {
+          return { skipReason: 'same key' }
+        },
+        run: vi.fn(),
+      },
       b: { dependencies: ['a'], run: vi.fn() },
     }
     const report = await new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks }).run()
@@ -444,7 +459,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const told: string[][] = []
     const holder: { queue?: AsyncDependencyQueue<'a' | 'b' | 'c'> } = {}
     const tasks: TaskDefinitions<'a' | 'b' | 'c'> = {
-      a: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: async () => order.push('a') },
+      a: {
+        dependencies: [],
+        decideAtTurn: () => {
+          return { skipReason: 'same key' }
+        },
+        run: async () => order.push('a'),
+      },
       b: { dependencies: ['a'], run: async () => order.push('b') },
       c: {
         dependencies: ['b'],
@@ -722,10 +743,18 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const tasks: TaskDefinitions<'a' | 'b'> = {
       a: {
         dependencies: [],
-        decideAtTurn: () => ({ shouldRun: true, runReason: 'its key changed' }),
+        decideAtTurn: () => {
+          return { shouldRun: true, runReason: 'its key changed' }
+        },
         run: vi.fn(),
       },
-      b: { dependencies: ['a'], decideAtTurn: async () => ({ shouldRun: true }), run: vi.fn() },
+      b: {
+        dependencies: ['a'],
+        decideAtTurn: async () => {
+          return { shouldRun: true }
+        },
+        run: vi.fn(),
+      },
     }
     const report = await new AsyncDependencyQueue({
       concurrency: 1,
@@ -745,8 +774,20 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
   it('invalidate() before the run makes a task run whatever its decision says, and after the run does nothing', async () => {
     const told: string[][] = []
     const tasks: TaskDefinitions<'a' | 'b'> = {
-      a: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: vi.fn() },
-      b: { dependencies: [], decideAtTurn: () => ({ skipReason: 'same key' }), run: vi.fn() },
+      a: {
+        dependencies: [],
+        decideAtTurn: () => {
+          return { skipReason: 'same key' }
+        },
+        run: vi.fn(),
+      },
+      b: {
+        dependencies: [],
+        decideAtTurn: () => {
+          return { skipReason: 'same key' }
+        },
+        run: vi.fn(),
+      },
     }
     const queue = new AsyncDependencyQueue({
       concurrency: 1,

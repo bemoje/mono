@@ -7,13 +7,17 @@ import { it } from 'vitest'
 import { prompt } from './prompt'
 import { vi } from 'vitest'
 
-const { mockCreateInterface } = vi.hoisted(() => ({ mockCreateInterface: vi.fn() }))
+const { mockCreateInterface } = vi.hoisted(() => {
+  return { mockCreateInterface: vi.fn() }
+})
 
 // Mock readline
-vi.mock('readline', async () => ({
-  default: { createInterface: mockCreateInterface },
-  createInterface: mockCreateInterface,
-}))
+vi.mock('readline', async () => {
+  return {
+    default: { createInterface: mockCreateInterface },
+    createInterface: mockCreateInterface,
+  }
+})
 
 describe(prompt.name, () => {
   let mockRl: any

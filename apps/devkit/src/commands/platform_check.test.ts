@@ -16,31 +16,49 @@ import { loadRepoGlobs } from '../lib/repoGlobs'
 import { platformCheckAction } from './platform_check'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: () => '/repo' }))
-vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn() }))
-vi.mock('@bemoje/monorepo/getLibNodeTies', () => ({ getLibNodeTies: vi.fn() }))
-vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => ({ getWorkspaceProblems: vi.fn(() => []) }))
-vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn(async () => ({ problems: [] })) }))
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: () => '/repo' }
+})
+vi.mock('@bemoje/monorepo/getWorkspaces', () => {
+  return { getWorkspaces: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/getLibNodeTies', () => {
+  return { getLibNodeTies: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => {
+  return { getWorkspaceProblems: vi.fn(() => []) }
+})
+vi.mock('../lib/repoGlobs', () => {
+  return {
+    loadRepoGlobs: vi.fn(async () => {
+      return { problems: [] }
+    }),
+  }
+})
 
 // A platform as it could be on disk, also one that is not a platform: the check is what is tested
-const lib = (dirname: string, platform?: string): Workspace => ({
-  name: `@fix/${dirname}`,
-  path: `/repo/libs/${dirname}`,
-  relativePath: `libs/${dirname}`,
-  origin: 'libs',
-  packageJson: {
+const lib = (dirname: string, platform?: string): Workspace => {
+  return {
     name: `@fix/${dirname}`,
-    ...(platform === undefined ? {} : { devkit: { platform: platform as LibPlatform } }),
-  },
-})
+    path: `/repo/libs/${dirname}`,
+    relativePath: `libs/${dirname}`,
+    origin: 'libs',
+    packageJson: {
+      name: `@fix/${dirname}`,
+      ...(platform === undefined ? {} : { devkit: { platform: platform as LibPlatform } }),
+    },
+  }
+}
 
-const chain = (file: string, builtin: string, ...through: string[]): NodeTie => ({
-  kind: 'package',
-  file,
-  package: through[0].split('/')[0],
-  builtin,
-  chain: [file, ...through, builtin],
-})
+const chain = (file: string, builtin: string, ...through: string[]): NodeTie => {
+  return {
+    kind: 'package',
+    file,
+    package: through[0].split('/')[0],
+    builtin,
+    chain: [file, ...through, builtin],
+  }
+}
 
 // Every kind of tie, as the analysis gives them
 const TIES: NodeTie[] = [
@@ -218,10 +236,12 @@ describe(checkPlatforms.name, () => {
 
   it('should fail on every problem of the config that the commands leave out: an unknown key, a wrong value, an external that is no dependency, a pattern that names the root', async () => {
     // A devkit field as it could be on disk, with what this version of devkit does not take
-    const withDevkit = (ws: Workspace, devkit: unknown): Workspace => ({
-      ...ws,
-      packageJson: { name: ws.name, devkit: devkit as DevkitSettings },
-    })
+    const withDevkit = (ws: Workspace, devkit: unknown): Workspace => {
+      return {
+        ...ws,
+        packageJson: { name: ws.name, devkit: devkit as DevkitSettings },
+      }
+    }
     const app: Workspace = {
       name: 'app',
       path: '/repo/apps/app',

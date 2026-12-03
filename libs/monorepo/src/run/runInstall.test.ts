@@ -6,7 +6,13 @@ import { runInstall } from './runInstall'
 import { runProgram } from '@bemoje/node/runProgram'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn(async () => ({ exitCode: 0 })) }))
+vi.mock('@bemoje/node/runProgram', () => {
+  return {
+    runProgram: vi.fn(async () => {
+      return { exitCode: 0 }
+    }),
+  }
+})
 
 describe(runInstall.name, () => {
   it('should install by the package manager of the repo, from the lock file as it is when frozen', async () => {

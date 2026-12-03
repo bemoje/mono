@@ -8,7 +8,9 @@ import { updateFileLines } from './updateFileLines'
 import { vi } from 'vitest'
 
 // Mock fs-extra
-vi.mock('fs-extra', () => ({ default: { ensureFile: vi.fn(), readFile: vi.fn(), outputFile: vi.fn() } }))
+vi.mock('fs-extra', () => {
+  return { default: { ensureFile: vi.fn(), readFile: vi.fn(), outputFile: vi.fn() } }
+})
 
 const mockFs = fs as any
 

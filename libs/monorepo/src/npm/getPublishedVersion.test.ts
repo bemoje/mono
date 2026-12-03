@@ -6,7 +6,9 @@ import { it } from 'vitest'
 import { runRepoProgram } from '../run/runRepoProgram'
 import { vi } from 'vitest'
 
-vi.mock('../run/runRepoProgram', () => ({ runRepoProgram: vi.fn() }))
+vi.mock('../run/runRepoProgram', () => {
+  return { runRepoProgram: vi.fn() }
+})
 
 const npmSays = (stdout: string, exitCode = 0, stderr = '') =>
   vi.mocked(runRepoProgram).mockResolvedValueOnce({

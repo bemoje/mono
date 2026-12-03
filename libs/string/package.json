@@ -30,7 +30,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./countFloatDecimals": "./src/lib/countFloatDecimals.ts",
     "./endsWithIncompleteUtfPairSurrogate": "./src/lib/endsWithIncompleteUtfPairSurrogate.ts",
     "./strCountCharOccurances": "./src/lib/strCountCharOccurances.ts",

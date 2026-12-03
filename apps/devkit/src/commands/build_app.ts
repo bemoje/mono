@@ -124,7 +124,9 @@ export async function buildApp(
       outDir: distDir,
       format: ['cjs'],
       // The entry's name is the bin: the bundle is named as AppBuiltFile.bundle says
-      outExtension: () => ({ js: upath.extname(AppBuiltFile.bundle(wsDirname)) }),
+      outExtension: () => {
+        return { js: upath.extname(AppBuiltFile.bundle(wsDirname)) }
+      },
       tsconfig,
       platform: 'node',
       target: ['node20', 'esnext'],

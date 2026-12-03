@@ -167,10 +167,12 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   ]
   // A test decides the result of no tool
   const notTests = not(globsOf('test').filter((glob) => !glob.startsWith('!')))
-  const toolGlobs = ({ files, configuredBy }: RepoToolFiles): ToolGlobs => ({
-    files: globsOf(...files),
-    config: [...decidedBy(configuredBy, files), ...notTests],
-  })
+  const toolGlobs = ({ files, configuredBy }: RepoToolFiles): ToolGlobs => {
+    return {
+      files: globsOf(...files),
+      config: [...decidedBy(configuredBy, files), ...notTests],
+    }
+  }
   const gitIgnored = not(globsOf('ignored'))
   const testFiles = globsOf(...tools.vitest.tests)
   const coverageSummary = upath.relative(root, getCoverageSummaryFilepath(root))

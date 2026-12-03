@@ -84,16 +84,18 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
     foldersToEmpty: string[],
     tasks: Plan['tasks'] = [],
     notes: PlanNote[] = []
-  ): Plan => ({
-    root,
-    selection,
-    isForced,
-    hasImportGraph: importGraph !== undefined,
-    foldersToEmpty,
-    refusals,
-    notes,
-    tasks,
-  })
+  ): Plan => {
+    return {
+      root,
+      selection,
+      isForced,
+      hasImportGraph: importGraph !== undefined,
+      foldersToEmpty,
+      refusals,
+      notes,
+      tasks,
+    }
+  }
 
   const reached = reach(options.tasks)
   const nameRefusals = nameRefusalsOf(reached)
@@ -259,7 +261,9 @@ function declaredEdgesOf(reached: readonly Task[]): {
 } {
   const names = reached.map(({ name }) => name)
   const edges: PlanEdge[] = reached.flatMap((task) =>
-    task.dependsOn.map((dependency) => ({ before: dependency.name, after: task.name, kind: 'dependsOn' as const }))
+    task.dependsOn.map((dependency) => {
+      return { before: dependency.name, after: task.name, kind: 'dependsOn' as const }
+    })
   )
   const dependenciesOf = new Map(reached.map((task) => [task.name, task.dependsOn.map(({ name }) => name)]))
   const dependsOnClosure = closureOf(names, (name) => dependenciesOf.get(name)!)
@@ -271,12 +275,14 @@ function declaredEdgesOf(reached: readonly Task[]): {
       teardowns.push({ owner: task.name, teardown: teardown.name })
       const before = names.filter((name) => name === task.name || dependsOnClosure.get(name)!.has(task.name))
       edges.push(
-        ...before.map((one) => ({
-          before: one,
-          after: teardown.name,
-          kind: 'teardown' as const,
-          teardownOf: task.name,
-        }))
+        ...before.map((one) => {
+          return {
+            before: one,
+            after: teardown.name,
+            kind: 'teardown' as const,
+            teardownOf: task.name,
+          }
+        })
       )
     }
   }
@@ -301,7 +307,9 @@ function teardownEdgesOf(
     const before = reachable([owner], (name) => (name === teardown ? [] : comesAfter(name, owner)))
     return names
       .filter((name) => name !== teardown && before.has(name))
-      .map((name) => ({ before: name, after: teardown, kind: 'teardown' as const, teardownOf: owner }))
+      .map((name) => {
+        return { before: name, after: teardown, kind: 'teardown' as const, teardownOf: owner }
+      })
   })
 }
 

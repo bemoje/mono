@@ -30,7 +30,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./TagDefinition": "./src/TagDefinition.ts",
     "./TagGlobs": "./src/TagGlobs.ts",
     "./TagIndex": "./src/TagIndex.ts",

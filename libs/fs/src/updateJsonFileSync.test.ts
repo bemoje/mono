@@ -21,10 +21,18 @@ describe(updateJsonFileSync.name, () => {
     const testFile = file('examples.json')
 
     // Create JSON file
-    expect(updateJsonFileSync(testFile, () => ({ name: 'test', value: 42 }))).toEqual({ name: 'test', value: 42 })
+    expect(
+      updateJsonFileSync(testFile, () => {
+        return { name: 'test', value: 42 }
+      })
+    ).toEqual({ name: 'test', value: 42 })
 
     // Update existing JSON
-    expect(updateJsonFileSync(testFile, (data: object) => ({ ...data, updated: true }))).toEqual({
+    expect(
+      updateJsonFileSync(testFile, (data: object) => {
+        return { ...data, updated: true }
+      })
+    ).toEqual({
       name: 'test',
       value: 42,
       updated: true,
@@ -37,10 +45,16 @@ describe(updateJsonFileSync.name, () => {
   it('should give the default value to the update, and create the file and its directories, when there is no file', () => {
     const testFile = file('nested/dir/default.json')
 
-    const result = updateJsonFileSync(testFile, (data) => ({ ...data, count: data.count + 1 }), {
-      default: true,
-      count: 0,
-    })
+    const result = updateJsonFileSync(
+      testFile,
+      (data) => {
+        return { ...data, count: data.count + 1 }
+      },
+      {
+        default: true,
+        count: 0,
+      }
+    )
 
     expect(result).toEqual({ default: true, count: 1 })
     expect(fs.readJsonSync(testFile)).toEqual({ default: true, count: 1 })
@@ -58,7 +72,13 @@ describe(updateJsonFileSync.name, () => {
     const testFile = file('malformed.json')
     fs.outputFileSync(testFile, '{ not json')
 
-    const result = updateJsonFileSync(testFile, (data) => ({ ...data, fixed: true }), { recovered: true })
+    const result = updateJsonFileSync(
+      testFile,
+      (data) => {
+        return { ...data, fixed: true }
+      },
+      { recovered: true }
+    )
 
     expect(result).toEqual({ recovered: true, fixed: true })
     expect(fs.readJsonSync(testFile)).toEqual({ recovered: true, fixed: true })
@@ -67,7 +87,9 @@ describe(updateJsonFileSync.name, () => {
   it('should write the file indented by two spaces, with a newline at the end', () => {
     const testFile = file('format.json')
 
-    updateJsonFileSync(testFile, () => ({ a: 1, list: [1, 2] }))
+    updateJsonFileSync(testFile, () => {
+      return { a: 1, list: [1, 2] }
+    })
 
     expect(fs.readFileSync(testFile, 'utf8')).toBe('{\n  "a": 1,\n  "list": [\n    1,\n    2\n  ]\n}\n')
   })
@@ -77,7 +99,9 @@ describe(updateJsonFileSync.name, () => {
     const asWritten = '{"a":1,   "list":[1,2]}'
     fs.outputFileSync(testFile, asWritten)
 
-    const result = updateJsonFileSync(testFile, (data: object) => ({ ...data }))
+    const result = updateJsonFileSync(testFile, (data: object) => {
+      return { ...data }
+    })
 
     expect(result).toEqual({ a: 1, list: [1, 2] })
     expect(fs.readFileSync(testFile, 'utf8')).toBe(asWritten)

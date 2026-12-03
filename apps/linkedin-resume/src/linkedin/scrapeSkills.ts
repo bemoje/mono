@@ -45,10 +45,12 @@ export async function scrapeSkills(browser: Browser, options: CliOptions, logger
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const getVisibleSpans = (globalThis as any).__getVisibleSpans as (el: Element) => string[]
 
-      return topLevelItems.map((li) => ({
-        spans: getVisibleSpans(li),
-        logoUrl: li.querySelector('img')?.src ?? '',
-      }))
+      return topLevelItems.map((li) => {
+        return {
+          spans: getVisibleSpans(li),
+          logoUrl: li.querySelector('img')?.src ?? '',
+        }
+      })
     })
 
     // Each skill entry typically has spans:

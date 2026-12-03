@@ -9,7 +9,9 @@ import readline from 'readline'
 import { vi } from 'vitest'
 
 // Mock readline module
-vi.mock('readline', () => ({ default: { createInterface: vi.fn() } }))
+vi.mock('readline', () => {
+  return { default: { createInterface: vi.fn() } }
+})
 
 const mockedReadline = vi.mocked(readline)
 

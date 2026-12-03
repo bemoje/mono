@@ -35,5 +35,7 @@ export function getTopImports(
   return [...counts]
     .sort((a, b) => b[1] - a[1])
     .slice(0, n)
-    .map(([code, count]) => ({ count, code }))
+    .map(([code, count]) => {
+      return { count, code }
+    })
 }

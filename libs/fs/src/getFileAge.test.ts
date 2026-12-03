@@ -6,12 +6,14 @@ import { vi } from 'vitest'
 
 const mockStat = vi.fn()
 
-vi.mock('fs-extra', () => ({
-  default: {
+vi.mock('fs-extra', () => {
+  return {
+    default: {
+      stat: (...args: any[]) => mockStat(...args),
+    },
     stat: (...args: any[]) => mockStat(...args),
-  },
-  stat: (...args: any[]) => mockStat(...args),
-}))
+  }
+})
 
 describe(getFileAge.name, () => {
   it('should return the age of a file in milliseconds using ctimeMs', async () => {

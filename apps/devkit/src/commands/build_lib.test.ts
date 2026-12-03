@@ -27,31 +27,45 @@ import { vi } from 'vitest'
 // Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and the
 // built file loads by import and by require()
 const checks = { tsup: 0, package: 0, require: 0 }
-vi.mock('@bemoje/monorepo/runRepoProgram', () => ({
-  runRepoProgram: vi.fn(async (name: string, _args: string[], { cwd }: { cwd: string }) => {
-    if (name === 'tsup') {
-      for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
-        fs.outputFileSync(upath.join(cwd, 'dist', file), '')
+vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+  return {
+    runRepoProgram: vi.fn(async (name: string, _args: string[], { cwd }: { cwd: string }) => {
+      if (name === 'tsup') {
+        for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
+          fs.outputFileSync(upath.join(cwd, 'dist', file), '')
+        }
+        return { exitCode: checks.tsup, stdout: '' }
       }
-      return { exitCode: checks.tsup, stdout: '' }
-    }
-    // publint and attw
-    return { exitCode: checks.package, stdout: '' }
-  }),
-}))
-vi.mock('@bemoje/node/runProgram', () => ({
-  runProgram: vi.fn(async (_program: string, args: string[]) =>
-    checks.require && args.some((arg) => arg.includes('require('))
-      ? { exitCode: 1, stdout: '' }
-      : { exitCode: 0, stdout: 'OK\n' }
-  ),
-}))
-vi.mock('@bemoje/monorepo/getImportedPackageNames', () => ({ getImportedPackageNames: async () => [] }))
-vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: async () => undefined }))
-vi.mock('@bemoje/monorepo/createLibPublishedPackageJson', () => ({
-  createLibPublishedPackageJson: () => ({ packageJson: { name: '@fix/a', version: '2.0.0' }, unlisted: [] }),
-}))
-vi.mock('@bemoje/monorepo/createBuildRecord', () => ({ createBuildRecord: vi.fn() }))
+      // publint and attw
+      return { exitCode: checks.package, stdout: '' }
+    }),
+  }
+})
+vi.mock('@bemoje/node/runProgram', () => {
+  return {
+    runProgram: vi.fn(async (_program: string, args: string[]) =>
+      checks.require && args.some((arg) => arg.includes('require('))
+        ? { exitCode: 1, stdout: '' }
+        : { exitCode: 0, stdout: 'OK\n' }
+    ),
+  }
+})
+vi.mock('@bemoje/monorepo/getImportedPackageNames', () => {
+  return { getImportedPackageNames: async () => [] }
+})
+vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
+  return { getPublishedVersion: async () => undefined }
+})
+vi.mock('@bemoje/monorepo/createLibPublishedPackageJson', () => {
+  return {
+    createLibPublishedPackageJson: () => {
+      return { packageJson: { name: '@fix/a', version: '2.0.0' }, unlisted: [] }
+    },
+  }
+})
+vi.mock('@bemoje/monorepo/createBuildRecord', () => {
+  return { createBuildRecord: vi.fn() }
+})
 vi.mock('@bemoje/monorepo/removeWorkspaceBuild', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@bemoje/monorepo/removeWorkspaceBuild')>()
   return { removeWorkspaceBuild: vi.fn(actual.removeWorkspaceBuild) }
@@ -107,14 +121,16 @@ describe(buildLib.name, () => {
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: '@fix/a', version: '1.0.0' })
     Object.assign(checks, { tsup: 0, package: 0, require: 0 })
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
-    vi.mocked(createBuildRecord).mockImplementation(() => ({
-      commitOfInputs: () => 'commit',
-      inputs: () => [],
-      isCurrent: () => record.current,
-      save: () => {
-        record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'lib/index.js'))
-      },
-    }))
+    vi.mocked(createBuildRecord).mockImplementation(() => {
+      return {
+        commitOfInputs: () => 'commit',
+        inputs: () => [],
+        isCurrent: () => record.current,
+        save: () => {
+          record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'lib/index.js'))
+        },
+      }
+    })
   })
   afterEach(() => {
     vi.clearAllMocks()

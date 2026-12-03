@@ -8,9 +8,11 @@ import { updateFileSync } from './updateFileSync'
 import { vi } from 'vitest'
 
 // Mock fs-extra
-vi.mock('fs-extra', () => ({
-  default: { ensureFileSync: vi.fn(), readFileSync: vi.fn(), outputFileSync: vi.fn() },
-}))
+vi.mock('fs-extra', () => {
+  return {
+    default: { ensureFileSync: vi.fn(), readFileSync: vi.fn(), outputFileSync: vi.fn() },
+  }
+})
 
 const mockFs = fs as any
 

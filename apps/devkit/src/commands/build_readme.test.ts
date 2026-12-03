@@ -12,13 +12,21 @@ import { renderReadme } from '../lib/renderReadme'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/runRepoProgram', () => ({ runRepoProgram: vi.fn() }))
-vi.mock('../lib/outputFileIfChanged', () => ({ outputFileIfChanged: vi.fn() }))
-vi.mock('../lib/renderReadme', () => ({ renderReadme: vi.fn() }))
+vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+  return { runRepoProgram: vi.fn() }
+})
+vi.mock('../lib/outputFileIfChanged', () => {
+  return { outputFileIfChanged: vi.fn() }
+})
+vi.mock('../lib/renderReadme', () => {
+  return { renderReadme: vi.fn() }
+})
 // The READMEs of a repo whose workspaces are not only in libs and apps
-vi.mock('../lib/getReadmeFiles', () => ({
-  getReadmeFiles: vi.fn(() => ['README.md', 'libs/a/README.md', 'tools/README.md']),
-}))
+vi.mock('../lib/getReadmeFiles', () => {
+  return {
+    getReadmeFiles: vi.fn(() => ['README.md', 'libs/a/README.md', 'tools/README.md']),
+  }
+})
 
 const prettierExits = (exitCode: number) =>
   vi.mocked(runRepoProgram).mockResolvedValue({

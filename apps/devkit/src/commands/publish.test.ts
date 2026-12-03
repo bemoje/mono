@@ -13,16 +13,22 @@ import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: vi.fn() }))
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn() }
+})
+vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
+  return { getPublishedVersion: vi.fn() }
+})
 // `changeset status` finds no changesets, and npm publishes
-vi.mock('@bemoje/monorepo/runRepoProgram', () => ({
-  runRepoProgram: vi.fn(async (name: string) =>
-    name === 'changeset'
-      ? { exitCode: 1, output: 'no changesets were found' }
-      : { exitCode: 0, output: '', stdout: '', stderr: '' }
-  ),
-}))
+vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+  return {
+    runRepoProgram: vi.fn(async (name: string) =>
+      name === 'changeset'
+        ? { exitCode: 1, output: 'no changesets were found' }
+        : { exitCode: 0, output: '', stdout: '', stderr: '' }
+    ),
+  }
+})
 
 const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'publish-')))
 fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })

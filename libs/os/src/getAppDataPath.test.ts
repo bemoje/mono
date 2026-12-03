@@ -7,9 +7,11 @@ import { it } from 'vitest'
 import os from 'os'
 import { vi } from 'vitest'
 
-vi.mock('./getOS', () => ({
-  getOS: vi.fn(() => 'windows'),
-}))
+vi.mock('./getOS', () => {
+  return {
+    getOS: vi.fn(() => 'windows'),
+  }
+})
 const getOSMock = vi.mocked(getOS)
 
 describe(getAppDataPath.name, () => {

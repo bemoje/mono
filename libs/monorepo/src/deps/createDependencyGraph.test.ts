@@ -26,12 +26,14 @@ describe(createDependencyGraph.name, () => {
   afterAll(() => fixture.cleanup())
 
   const dependenciesOf = (path: string) =>
-    graph.modules.get(path)!.dependencies.map(({ specifier, resolved, kind, name }) => ({
-      specifier,
-      resolved,
-      kind,
-      name,
-    }))
+    graph.modules.get(path)!.dependencies.map(({ specifier, resolved, kind, name }) => {
+      return {
+        specifier,
+        resolved,
+        kind,
+        name,
+      }
+    })
 
   it('should hold the repo root and its workspaces', () => {
     expect(graph.root).toBe(fixture.root)
@@ -176,9 +178,9 @@ describe(createDependencyGraph.name, () => {
       fs.removeSync(upath.join(other.root, 'tsconfig.json'))
       const withoutPaths = await createDependencyGraph({ root: other.root })
       expect(
-        withoutPaths.modules
-          .get('libs/a/src/two.ts')
-          ?.dependencies.map(({ specifier, kind }) => ({ specifier, kind }))
+        withoutPaths.modules.get('libs/a/src/two.ts')?.dependencies.map(({ specifier, kind }) => {
+          return { specifier, kind }
+        })
       ).toEqual(
         expect.arrayContaining([
           // Only the paths of the tsconfig resolve it to the other workspace.
@@ -247,10 +249,14 @@ describe(createDependencyGraph.name, () => {
   })
 
   it('should throw if dependency-cruiser returns its result as text', async () => {
-    vi.doMock('dependency-cruiser', async (importOriginal) => ({
-      ...(await importOriginal<typeof import('dependency-cruiser')>()),
-      cruise: async () => ({ output: 'text', exitCode: 0 }),
-    }))
+    vi.doMock('dependency-cruiser', async (importOriginal) => {
+      return {
+        ...(await importOriginal<typeof import('dependency-cruiser')>()),
+        cruise: async () => {
+          return { output: 'text', exitCode: 0 }
+        },
+      }
+    })
     try {
       await expect(createDependencyGraph({ root: fixture.root })).rejects.toThrow(
         'Expected dependency-cruiser to return its result as an object.'

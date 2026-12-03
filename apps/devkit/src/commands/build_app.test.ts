@@ -18,24 +18,46 @@ import { vi } from 'vitest'
 // Every check passes unless a test says otherwise: tsup writes the bundle and its map, publint finds nothing, and both
 // the bundle and the bin file start
 const checks = { publint: 0 }
-vi.mock('tsup', () => ({
-  build: vi.fn(async ({ outDir, entry }: { outDir: string; entry: Record<string, string> }) => {
-    for (const name of Object.keys(entry)) {
-      fs.outputFileSync(upath.join(outDir, `${name}.cjs`), '')
-      fs.outputFileSync(upath.join(outDir, `${name}.cjs.map`), '')
-    }
-  }),
-}))
-vi.mock('@bemoje/monorepo/runRepoProgram', () => ({
-  runRepoProgram: vi.fn(async () => ({ exitCode: checks.publint, stdout: '' })),
-}))
-vi.mock('@bemoje/node/runNode', () => ({ runNode: vi.fn(async () => ({ exitCode: 0, stdout: 'Usage: app\n' })) }))
-vi.mock('@bemoje/monorepo/getImportedPackageNames', () => ({ getImportedPackageNames: async () => [] }))
-vi.mock('@bemoje/monorepo/getPublishedVersion', () => ({ getPublishedVersion: async () => undefined }))
-vi.mock('@bemoje/monorepo/createAppPublishedPackageJson', () => ({
-  createAppPublishedPackageJson: () => ({ name: 'app', version: '2.0.0' }),
-}))
-vi.mock('@bemoje/monorepo/createBuildRecord', () => ({ createBuildRecord: vi.fn() }))
+vi.mock('tsup', () => {
+  return {
+    build: vi.fn(async ({ outDir, entry }: { outDir: string; entry: Record<string, string> }) => {
+      for (const name of Object.keys(entry)) {
+        fs.outputFileSync(upath.join(outDir, `${name}.cjs`), '')
+        fs.outputFileSync(upath.join(outDir, `${name}.cjs.map`), '')
+      }
+    }),
+  }
+})
+vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+  return {
+    runRepoProgram: vi.fn(async () => {
+      return { exitCode: checks.publint, stdout: '' }
+    }),
+  }
+})
+vi.mock('@bemoje/node/runNode', () => {
+  return {
+    runNode: vi.fn(async () => {
+      return { exitCode: 0, stdout: 'Usage: app\n' }
+    }),
+  }
+})
+vi.mock('@bemoje/monorepo/getImportedPackageNames', () => {
+  return { getImportedPackageNames: async () => [] }
+})
+vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
+  return { getPublishedVersion: async () => undefined }
+})
+vi.mock('@bemoje/monorepo/createAppPublishedPackageJson', () => {
+  return {
+    createAppPublishedPackageJson: () => {
+      return { name: 'app', version: '2.0.0' }
+    },
+  }
+})
+vi.mock('@bemoje/monorepo/createBuildRecord', () => {
+  return { createBuildRecord: vi.fn() }
+})
 vi.mock('@bemoje/monorepo/removeWorkspaceBuild', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@bemoje/monorepo/removeWorkspaceBuild')>()
   return { removeWorkspaceBuild: vi.fn(actual.removeWorkspaceBuild) }
@@ -70,14 +92,16 @@ describe(buildApp.name, () => {
     fs.outputJsonSync(upath.join(finished(), 'package.json'), { name: 'app', version: '1.0.0' })
     checks.publint = 0
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
-    vi.mocked(createBuildRecord).mockImplementation(() => ({
-      commitOfInputs: () => 'commit',
-      inputs: () => [],
-      isCurrent: () => record.current,
-      save: () => {
-        record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'app.cjs'))
-      },
-    }))
+    vi.mocked(createBuildRecord).mockImplementation(() => {
+      return {
+        commitOfInputs: () => 'commit',
+        inputs: () => [],
+        isCurrent: () => record.current,
+        save: () => {
+          record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'app.cjs'))
+        },
+      }
+    })
   })
   afterEach(() => {
     vi.clearAllMocks()

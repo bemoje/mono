@@ -17,20 +17,24 @@ const plan: Plan = {
   notes: [],
   tasks: [],
 }
-const task = (name: string, state: TaskRunReport['state'], reason?: string): TaskRunReport => ({
-  name,
-  state,
-  ...(reason === undefined ? {} : { reason }),
-  rerunCount: 0,
-})
-const report = (tasks: TaskRunReport[], more: Partial<RunReport> = {}): RunReport => ({
-  plan,
-  isPassed: false,
-  tasks,
-  leftRunning: [],
-  notes: [],
-  ...more,
-})
+const task = (name: string, state: TaskRunReport['state'], reason?: string): TaskRunReport => {
+  return {
+    name,
+    state,
+    ...(reason === undefined ? {} : { reason }),
+    rerunCount: 0,
+  }
+}
+const report = (tasks: TaskRunReport[], more: Partial<RunReport> = {}): RunReport => {
+  return {
+    plan,
+    isPassed: false,
+    tasks,
+    leftRunning: [],
+    notes: [],
+    ...more,
+  }
+}
 
 describe(formatRunReport.name, () => {
   it('examples', () => {

@@ -29,7 +29,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./cwd": "./src/lib/cwd.ts",
     "./dirnameDeep": "./src/lib/dirnameDeep.ts",
     "./hasBasename": "./src/lib/hasBasename.ts",

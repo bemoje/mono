@@ -16,15 +16,21 @@ import os from 'node:os'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn() }))
-
-const metric = (pct: number) => ({ pct, total: 10, covered: pct / 10, skipped: 0 })
-const entry = (pct: number) => ({
-  lines: metric(pct),
-  statements: metric(pct),
-  functions: metric(100),
-  branches: metric(100),
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn() }
 })
+
+const metric = (pct: number) => {
+  return { pct, total: 10, covered: pct / 10, skipped: 0 }
+}
+const entry = (pct: number) => {
+  return {
+    lines: metric(pct),
+    statements: metric(pct),
+    functions: metric(100),
+    branches: metric(100),
+  }
+}
 
 describe(missingCoverageFilesAction.name, () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'missing-coverage-')))

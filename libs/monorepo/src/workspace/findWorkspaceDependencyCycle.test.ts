@@ -4,13 +4,15 @@ import { expect } from 'vitest'
 import { findWorkspaceDependencyCycle } from './findWorkspaceDependencyCycle'
 import { it } from 'vitest'
 
-const workspace = (name: string, packageJson: object = {}): Workspace => ({
-  name,
-  path: `/repo/libs/${name}`,
-  relativePath: `libs/${name}`,
-  origin: 'libs',
-  packageJson: { name, ...packageJson } as Workspace['packageJson'],
-})
+const workspace = (name: string, packageJson: object = {}): Workspace => {
+  return {
+    name,
+    path: `/repo/libs/${name}`,
+    relativePath: `libs/${name}`,
+    origin: 'libs',
+    packageJson: { name, ...packageJson } as Workspace['packageJson'],
+  }
+}
 
 describe(findWorkspaceDependencyCycle.name, () => {
   it('should name the cycle that a workspace is in, or leads to', () => {

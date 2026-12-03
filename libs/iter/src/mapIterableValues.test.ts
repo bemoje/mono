@@ -116,7 +116,11 @@ describe(mapIterableValues.name, () => {
       ['item1', { count: 5, name: 'first' }],
       ['item2', { count: 10, name: 'second' }],
     ]
-    const result = [...mapIterableValues(entries, (value, key) => ({ ...value, count: value.count * 2, key }))]
+    const result = [
+      ...mapIterableValues(entries, (value, key) => {
+        return { ...value, count: value.count * 2, key }
+      }),
+    ]
     expect(result).toEqual([
       ['item1', { count: 10, name: 'first', key: 'item1' }],
       ['item2', { count: 20, name: 'second', key: 'item2' }],

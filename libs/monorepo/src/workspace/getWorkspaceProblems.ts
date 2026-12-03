@@ -22,11 +22,13 @@ export function getWorkspaceProblems(root: string = getRepoRootDirpath()): Confi
   const patterns = workspacePatternsOf(fs.readJsonSync(upath.join(root, file)) as { workspaces?: unknown })
   const rootPatterns = patterns
     .filter((pattern) => globSync(pattern, { cwd: root, posix: true }).some((dirpath) => isRepoRootPath(dirpath)))
-    .map((pattern) => ({
-      file,
-      key: 'workspaces',
-      message: `${file}: workspaces: "${pattern}" names the repo root, which is the repo and not one of its workspaces, so it is left out. yarn makes the root a workspace by itself: the pattern changes nothing for yarn, and can be taken out.`,
-    }))
+    .map((pattern) => {
+      return {
+        file,
+        key: 'workspaces',
+        message: `${file}: workspaces: "${pattern}" names the repo root, which is the repo and not one of its workspaces, so it is left out. yarn makes the root a workspace by itself: the pattern changes nothing for yarn, and can be taken out.`,
+      }
+    })
   const nameless = (patterns.length ? getWorkspaceDirpaths(root) : [])
     .filter((dirpath) => !readWorkspace(dirpath, root))
     .map((dirpath) => {

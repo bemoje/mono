@@ -15,16 +15,24 @@ import { repoFilesAction } from './repo'
 import { repoTagsAction } from './repo'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: vi.fn(() => 'C:/repo') }))
-vi.mock('../lib/repoReport', () => ({ createRepoReport: vi.fn(), loadRepoIndex: vi.fn() }))
-vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn() }))
-
-const tool = (files: string[], config: string[]) => ({
-  query: ['ts'],
-  globs: { files: ['**/*'], config: ['x.json'] },
-  files,
-  config,
+vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
+  return { getRepoRootDirpath: vi.fn(() => 'C:/repo') }
 })
+vi.mock('../lib/repoReport', () => {
+  return { createRepoReport: vi.fn(), loadRepoIndex: vi.fn() }
+})
+vi.mock('../lib/repoGlobs', () => {
+  return { loadRepoGlobs: vi.fn() }
+})
+
+const tool = (files: string[], config: string[]) => {
+  return {
+    query: ['ts'],
+    globs: { files: ['**/*'], config: ['x.json'] },
+    files,
+    config,
+  }
+}
 
 const tag = (
   name: string,
@@ -32,14 +40,16 @@ const tag = (
   definition: string,
   what: string | null = null,
   isProvided = false
-) => ({
-  name,
-  what,
-  definition,
-  isProvided,
-  readFrom: isProvided ? ['.gitignore'] : [],
-  files,
-})
+) => {
+  return {
+    name,
+    what,
+    definition,
+    isProvided,
+    readFrom: isProvided ? ['.gitignore'] : [],
+    files,
+  }
+}
 
 const REPORT = {
   root: 'C:/repo',

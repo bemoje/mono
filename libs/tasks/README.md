@@ -30,20 +30,20 @@ A small task runner. Each task says which files it reads and writes. The runner 
 
 `defineTask(options)` checks the options and gives a frozen `Task`. Other tasks refer to it by value.
 
-| Option           | Meaning                                                                                                                                                 | Default   |
-| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| `name`           | Unique in a run, without whitespace: the key of its record entry, and what the plan and the log show.                                                   | required  |
-| `description`    | One line, for the plan and help.                                                                                                                        | none      |
-| `run(context)`   | The work. It fails by throwing. A task without `run` is a group: it passes when what it depends on passed.                                              | none      |
-| `dependsOn`      | Tasks that must have passed (or been skipped) before it starts.                                                                                         | none      |
-| `teardown`       | Tasks that always run after it (see [Teardown](#teardown)).                                                                                             | none      |
-| `inputFiles`     | The files it works on: globs from the root, or a function of `{ root }` that gives them. A leading `!` excludes. A task that declares none always runs. | none      |
-| `configFiles`    | The files that decide how it works (a tool's config, the lock file). A change in one means everything is worked on again.                               | none      |
-| `outputFiles`    | The files it writes. A task that edits in place lists them in `inputFiles` too.                                                                         | none      |
-| `granularity`    | How its result depends on its input files: `'file'`, `'related'` or `'whole'` (see [Changed files](#changed-files)).                                    | `'whole'` |
-| `isSafeToKill`   | When the run stops, it is not waited for beyond a short grace period.                                                                                   | false     |
-| `timeoutMs`      | Past it the task has failed. Also the most a stopping run waits for it.                                                                                 | none      |
-| `emptyBeforeRun` | Folders, inside the root, removed before the run is planned when the task is named for the run.                                                         | none      |
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `name` | Unique in a run, without whitespace: the key of its record entry, and what the plan and the log show. | required |
+| `description` | One line, for the plan and help. | none |
+| `run(context)` | The work. It fails by throwing. A task without `run` is a group: it passes when what it depends on passed. | none |
+| `dependsOn` | Tasks that must have passed (or been skipped) before it starts. | none |
+| `teardown` | Tasks that always run after it (see [Teardown](#teardown)). | none |
+| `inputFiles` | The files it works on: globs from the root, or a function of `{ root }` that gives them. A leading `!` excludes. A task that declares none always runs. | none |
+| `configFiles` | The files that decide how it works (a tool's config, the lock file). A change in one means everything is worked on again. | none |
+| `outputFiles` | The files it writes. A task that edits in place lists them in `inputFiles` too. | none |
+| `granularity` | How its result depends on its input files: `'file'`, `'related'` or `'whole'` (see [Changed files](#changed-files)). | `'whole'` |
+| `isSafeToKill` | When the run stops, it is not waited for beyond a short grace period. | false |
+| `timeoutMs` | Past it the task has failed. Also the most a stopping run waits for it. | none |
+| `emptyBeforeRun` | Folders, inside the root, removed before the run is planned when the task is named for the run. | none |
 
 Globs are always from the root of the run. A path outside the root is absolute. A glob without wildcards that names a folder means everything in it (`src` is `src/**`). Where the file system finds a path whatever its case (Windows, macOS), so do the globs, the selection and the import graph, and each file is kept once, in the case it has on disk. The run has an `ignore` list of its own, by default `node_modules` and `.git`; the record file is never among a task's files. A glob of `inputFiles` or `configFiles` that matches no file is noted in the plan: it may be a file that a task of the run is about to write, or a typo.
 

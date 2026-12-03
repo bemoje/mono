@@ -22,11 +22,13 @@ describe(assertProgramFound.name, () => {
   afterEach(() => vi.restoreAllMocks())
 
   // The variables of this process are read too: these replace those that matter, in every case
-  const env = (variables: Record<string, string | undefined>) => ({
-    PATH: undefined,
-    Path: undefined,
-    ...variables,
-  })
+  const env = (variables: Record<string, string | undefined>) => {
+    return {
+      PATH: undefined,
+      Path: undefined,
+      ...variables,
+    }
+  }
 
   describe('where a program is looked up by its extensions (Windows)', () => {
     beforeEach(() => vi.spyOn(platform, 'isWindows').mockReturnValue(true))

@@ -4,13 +4,15 @@ import { expect } from 'vitest'
 import { getAppBundleExternals } from './getAppBundleExternals'
 import { it } from 'vitest'
 
-const workspace = (name: string, relativePath: string, packageJson: object = {}): Workspace => ({
-  name,
-  path: `/repo/${relativePath}`,
-  relativePath,
-  origin: relativePath.split('/')[0],
-  packageJson: { name, ...packageJson },
-})
+const workspace = (name: string, relativePath: string, packageJson: object = {}): Workspace => {
+  return {
+    name,
+    path: `/repo/${relativePath}`,
+    relativePath,
+    origin: relativePath.split('/')[0],
+    packageJson: { name, ...packageJson },
+  }
+}
 const lib = workspace('@fix/a', 'libs/a')
 const app = workspace('app', 'apps/app', {
   dependencies: { 'ext-one': '^1.0.0', 'ext-two': '^2.0.0', '@fix/a': 'workspace:^' },
@@ -32,11 +34,13 @@ describe(getAppBundleExternals.name, () => {
     ).toEqual({ external: ['ext-two'], noExternal: ['ext-one', '@fix/a', 'app'], problems: [] })
   })
 
-  const problem = (text: string) => ({
-    file: 'apps/app/package.json',
-    key: 'devkit.build.external',
-    message: `apps/app/package.json (app): devkit.build.external: ${text}`,
-  })
+  const problem = (text: string) => {
+    return {
+      file: 'apps/app/package.json',
+      key: 'devkit.build.external',
+      message: `apps/app/package.json (app): devkit.build.external: ${text}`,
+    }
+  }
 
   it('should not throw for an external that is a workspace of the repo: it is left out, with the problem', () => {
     expect(

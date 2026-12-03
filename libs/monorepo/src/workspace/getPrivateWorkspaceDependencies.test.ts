@@ -5,13 +5,15 @@ import { getPrivateWorkspaceDependencies } from './getPrivateWorkspaceDependenci
 import { it } from 'vitest'
 
 describe(getPrivateWorkspaceDependencies.name, () => {
-  const workspace = (name: string, isPrivate?: boolean): Workspace => ({
-    name,
-    path: `/repo/libs/${name}`,
-    relativePath: `libs/${name}`,
-    origin: 'libs',
-    packageJson: { name, ...(isPrivate !== undefined && { private: isPrivate }) },
-  })
+  const workspace = (name: string, isPrivate?: boolean): Workspace => {
+    return {
+      name,
+      path: `/repo/libs/${name}`,
+      relativePath: `libs/${name}`,
+      origin: 'libs',
+      packageJson: { name, ...(isPrivate !== undefined && { private: isPrivate }) },
+    }
+  }
   const workspaces = [
     workspace('held', true),
     workspace('open'),

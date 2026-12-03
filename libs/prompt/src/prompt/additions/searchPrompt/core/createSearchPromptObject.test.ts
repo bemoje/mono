@@ -54,7 +54,9 @@ describe(createSearchPromptObject.name, () => {
         name: 'search',
         limit: 30,
         clearFirst: true,
-        choices: DATA.map((value) => ({ title: value, value })),
+        choices: DATA.map((value) => {
+          return { title: value, value }
+        }),
       })
       expect(prompt.initial).toBeUndefined()
     })

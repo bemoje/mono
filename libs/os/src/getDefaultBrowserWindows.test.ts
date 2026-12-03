@@ -7,7 +7,9 @@ import { it } from 'vitest'
 import { runProgramSync } from '@bemoje/node/runProgramSync'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgramSync', () => ({ runProgramSync: vi.fn() }))
+vi.mock('@bemoje/node/runProgramSync', () => {
+  return { runProgramSync: vi.fn() }
+})
 
 const mockRun = vi.mocked(runProgramSync)
 const regOutput = (stdout: string) => mockRun.mockReturnValue({ stdout } as never)

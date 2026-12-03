@@ -18,5 +18,7 @@ export interface FileImport {
  */
 export function getFileImports(filepath: string): FileImport[] {
   const code = fs.readFileSync(filepath, 'utf8')
-  return tsExtractImports(code).map(({ match }) => ({ filepath, statement: parseImportStatement(match) }))
+  return tsExtractImports(code).map(({ match }) => {
+    return { filepath, statement: parseImportStatement(match) }
+  })
 }

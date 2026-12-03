@@ -5,11 +5,13 @@ import { getDevkitSettings } from './getDevkitSettings'
 import { it } from 'vitest'
 
 const app = (devkit: unknown) => createTestWorkspace('@fix/app', 'apps/app', { devkit })
-const problem = (key: string, text: string) => ({
-  file: 'apps/app/package.json',
-  key,
-  message: `apps/app/package.json (@fix/app): ${text}`,
-})
+const problem = (key: string, text: string) => {
+  return {
+    file: 'apps/app/package.json',
+    key,
+    message: `apps/app/package.json (@fix/app): ${text}`,
+  }
+}
 
 describe(getDevkitSettings.name, () => {
   it('should read the settings of devkit, with no problem', () => {

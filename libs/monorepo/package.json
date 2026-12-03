@@ -46,7 +46,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./AppBuiltFile": "./src/build/AppBuiltFile.ts",
     "./BuiltPackageFile": "./src/build/BuiltPackageFile.ts",
     "./LibBuiltFile": "./src/build/LibBuiltFile.ts",

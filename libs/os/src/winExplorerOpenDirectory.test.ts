@@ -9,9 +9,15 @@ import { runProgram } from '@bemoje/node/runProgram'
 import { vi } from 'vitest'
 import { winExplorerOpenDirectory } from './winExplorerOpenDirectory'
 
-vi.mock('fs-extra', () => ({ default: { exists: vi.fn(), stat: vi.fn() } }))
-vi.mock('@bemoje/node/runProgram', () => ({ runProgram: vi.fn() }))
-vi.mock('./isWindows', () => ({ isWindows: vi.fn() }))
+vi.mock('fs-extra', () => {
+  return { default: { exists: vi.fn(), stat: vi.fn() } }
+})
+vi.mock('@bemoje/node/runProgram', () => {
+  return { runProgram: vi.fn() }
+})
+vi.mock('./isWindows', () => {
+  return { isWindows: vi.fn() }
+})
 
 const mockFs = vi.mocked(fs)
 const mockRun = vi.mocked(runProgram)

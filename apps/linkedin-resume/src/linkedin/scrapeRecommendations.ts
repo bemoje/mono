@@ -41,10 +41,12 @@ export async function scrapeRecommendations(browser: Browser, options: CliOption
           .filter((span) => !span.className.includes('visually-hidden') && span.hasAttribute('aria-hidden'))
           .map((span) => span.textContent!.trim())
 
-      return topLevelItems.map((li) => ({
-        spans: getVisibleSpans(li),
-        logoUrl: li.querySelector('img')?.src ?? '',
-      }))
+      return topLevelItems.map((li) => {
+        return {
+          spans: getVisibleSpans(li),
+          logoUrl: li.querySelector('img')?.src ?? '',
+        }
+      })
     })
 
     // Each recommendation entry spans:

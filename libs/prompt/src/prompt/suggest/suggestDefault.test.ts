@@ -14,7 +14,9 @@ describe(suggestDefault.name, () => {
   // Returns the titles of what a prompt with the choices above suggests for the input, without their colors.
   const suggest = async (input: string) => {
     const prompt: PromptObject = { type: 'autocomplete', name: 'value' }
-    const choices: IChoice<string>[] = TITLES.map((title) => ({ title, value: title }))
+    const choices: IChoice<string>[] = TITLES.map((title) => {
+      return { title, value: title }
+    })
     const suggestions = await suggestDefault.call(prompt, input, choices)
     return { suggestions, titles: suggestions.map((choice) => colors.unstyle(choice.title)) }
   }
@@ -37,7 +39,9 @@ describe(suggestDefault.name, () => {
 
   it('should return no more than 100 choices when nothing is typed', async () => {
     const prompt: PromptObject = { type: 'autocomplete', name: 'value' }
-    const choices: IChoice<string>[] = Array.from({ length: 150 }, (_, i) => ({ title: `choice ${i}` }))
+    const choices: IChoice<string>[] = Array.from({ length: 150 }, (_, i) => {
+      return { title: `choice ${i}` }
+    })
     expect(await suggestDefault.call(prompt, '', choices)).toHaveLength(100)
   })
 

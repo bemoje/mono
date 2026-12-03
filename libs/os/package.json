@@ -34,7 +34,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./defaultOpenInEditorCommand": "./src/defaultOpenInEditorCommand.ts",
     "./getAppDataPath": "./src/getAppDataPath.ts",
     "./getDefaultBrowserWindows": "./src/getDefaultBrowserWindows.ts",

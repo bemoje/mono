@@ -11,7 +11,7 @@ const graph = await createDependencyGraph({
   root: repoDirpath,
   entries: [filepath],
 })
-// console.log('repoDirpath:', repoDirpath)
+// console.log('repoDirpath:', repoDirpath)d
 
 const ws = getWorkspaceExports(graph.workspaces)
 // console.log('wsExports:', ws.length)

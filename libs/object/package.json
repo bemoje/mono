@@ -29,7 +29,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./*": "./src/*.ts",
     "./arrAssign": "./src/arrAssign.ts",
     "./className": "./src/className.ts",
     "./constructorOf": "./src/constructorOf.ts",

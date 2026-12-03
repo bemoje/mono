@@ -40,10 +40,7 @@ npm install @bemoje/node
 
 ### Run Programs
 
-A program and its arguments, never a command string: no shell is in between, so each argument reaches the program as
-it is, on every system, also a program that is a script of the system's shell (`yarn`, `npm`, `code`). Ending a
-program, by an abort signal, a timeout, or because this process ends, ends every process it started too. Every process
-is started hidden.
+A program and its arguments, never a command string: no shell is in between, so each argument reaches the program as it is, on every system, also a program that is a script of the system's shell (`yarn`, `npm`, `code`). Ending a program, by an abort signal, a timeout, or because this process ends, ends every process it started too. Every process is started hidden.
 
 ```ts
 import { runGit, runGitSync, runNode, runProgram, runProgramSync, runTs } from '@bemoje/node'

@@ -35,12 +35,12 @@ It counts what the workspace's build reads and that differs from the commit that
 
 So it also lists workspaces that this commit does not touch, when an earlier commit changed them without a changeset. It does not list a workspace for a changed test, CHANGELOG.md, devDependency or script, or for a change in a lib it depends on, and those need no changeset.
 
-| Verdict              | What to do                                                                                    |
-| -------------------- | --------------------------------------------------------------------------------------------- |
-| `NEEDS A CHANGESET`  | Write one, step 3.                                                                            |
-| `ok: changeset`      | A changeset names it. Nothing, with the one exception in step 3.                              |
-| `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice.     |
-| `DOUBLE BUMP`        | Stop. Commit nothing, show the user those lines and the two ways out that the command prints. |
+| Verdict | What to do |
+| --- | --- |
+| `NEEDS A CHANGESET` | Write one, step 3. |
+| `ok: changeset` | A changeset names it. Nothing, with the one exception in step 3. |
+| `ok: bumped by hand` | Its version was changed in package.json. Nothing: a changeset on top would bump it twice. |
+| `DOUBLE BUMP` | Stop. Commit nothing, show the user those lines and the two ways out that the command prints. |
 
 The table decides. Do not write a changeset for a workspace it does not list, with one exception.
 
