@@ -109,12 +109,20 @@ describe('GATE_TASKS', () => {
       [
         'prepush',
         'install',
-        'eslint-check',
-        'prettier-check',
+        'fix-empty-files',
+        'fix-dash-chars',
+        'fix-index-ts',
+        'fix-workspace-imports',
+        'fix-missing-dependencies',
+        'eslint-fix',
+        'prettier-fix',
+        'missing-tsdoc-files',
         'typecheck',
         'knip-check',
         'platform-check',
-        'test',
+        'test-coverage',
+        'build-readme',
+        'missing-coverage-files',
       ].sort()
     )
     expect(reachOf(byName('prepublish'))).toEqual(
@@ -155,7 +163,7 @@ describe('GATE_TASKS', () => {
     expect(globs).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
-  it('should chain the fixers, each after the one before, the install first', () => {
+  it('should order the fixers, each after the one before, the install first', () => {
     const chain = [
       'install',
       'fix-empty-files',
@@ -167,7 +175,8 @@ describe('GATE_TASKS', () => {
       'prettier-fix',
     ]
     for (let index = 1; index < chain.length; index++) {
-      expect(byName(chain[index]).dependsOn.map(({ name }) => name)).toEqual([chain[index - 1]])
+      const task = byName(chain[index])
+      expect([...task.dependsOn, ...task.after].map(({ name }) => name)).toContain(chain[index - 1])
     }
   })
 

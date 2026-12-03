@@ -10,6 +10,7 @@ export type TaskOptions = {
   readonly run?: (context: TaskContext) => void | Promise<void>
   readonly dependsOn?: readonly Task[]
   readonly teardown?: readonly Task[]
+  readonly after?: readonly Task[]
   readonly inputFiles?: FileGlobs
   readonly configFiles?: FileGlobs
   readonly outputFiles?: FileGlobs

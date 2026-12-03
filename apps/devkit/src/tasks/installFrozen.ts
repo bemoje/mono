@@ -17,6 +17,8 @@ export const installFrozen = defineTask({
   // It leaves yarn.lock as it is. yarn.lock is named here because it stands for what is installed: every task that
   // uses the installed packages reads it, and so runs after this one, as it runs after `install`.
   outputFiles: [RepoRootFile.lockfile, RepoRootFile.installState],
-  timeoutMs: 10 * 60_000,
+  timeoutMs: 3 * 60_000,
+  granularity: 'whole',
+
   run: (context) => runInstallForTask(context, { frozen: true }),
 })

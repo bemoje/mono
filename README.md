@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 5949  | 5949    | 100%       |
-| Functions | 2132  | 2132    | 100%       |
-| Branches  | 3790  | 3790    | 100%       |
+| Lines     | 5953  | 5953    | 100%       |
+| Functions | 2133  | 2133    | 100%       |
+| Branches  | 3793  | 3793    | 100%       |
 
 ## Table of Contents
 
@@ -61,7 +61,7 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
 - `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`. `yarn prettier-check` and `yarn prettier-fix` work on the whole repo; `yarn prettier-check:files <files>` and `yarn prettier-fix:files <files>` on the files given. `yarn eslint-check:no-cache` and `yarn eslint-fix:no-cache` lint without ESLint's cache, which skips a file whose own content did not change, also when what it imports did.
 - Three gates, each for its moment, none run by a git hook. Each is a list of tasks, run by `yarn dk run <gate>`:
   - `yarn precommit`, before each commit: the install, the fixers, each after the one before (`fix-empty-files`, `fix-dash-chars`, `fix-index-ts`, `fix-workspace-imports`, `fix-missing-dependencies`, `eslint-fix`, `prettier-fix`, which rewrite files), the typecheck and the tests.
-  - `yarn prepush`, before each push: the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests. It rewrites nothing.
+  - `yarn prepush`, before each push: the install, the fixers, the checks (TSDoc, typecheck, knip, the platform check), all the tests with coverage, and the READMEs. It rewrites files, so commit after it.
   - `yarn prepublish`, before a release, is the full gate: it empties `.cache` and `.dist/coverage` first, so everything runs in full: the install with the lockfile as it is, the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 - How a gate runs: each task says which files it reads and writes. A task is skipped when nothing it reads changed since it last passed, by a record of the hashes of those files (`.cache/tasks/record.json`), and works on the changed files where its tool can: Prettier and the two fixers of single files on the changed files, ESLint and the tests on the changed files and every file that imports one, the others on the whole repo. The tasks with no order between them run at the same time; a task that fails stops the run, and the summary names what passed, was skipped, failed, was stopped and was not run. The next run does what failed or was stopped, and what changed since. `yarn dk run --list` lists the tasks, any of which can be run alone (`yarn dk run typecheck`). `--plan` prints what would run and why, and runs nothing; `--force` runs every task in full. Globs after the names narrow the run to those files: `yarn dk run prepush 'libs/string/**'` (a task that works on the whole repo says so in the plan).
 - What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: what each file is, by tags (see [Tags](#tags)); for each tool a query of the tags of the files it works on (`['code', '!ignored']`) and the tags of the config files that decide its result; which files are tests and what the coverage counts. What a config file that is code imports decides the result too, and is not named: it is read from the imports, as those of a test are. What a tool's own file already says stays there: what git, Prettier and ESLint leave out (`.gitignore`, the one ignore file of the repo, which is the tag `ignored`), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again. Its `programs` part says how each program that devkit starts is started, where it differs from the built-in way: a program on the PATH, the bin of an installed package, a package fetched for the run, or a TypeScript file, each with arguments of its own (the editor that `dk config` opens is one). Its `devkit` part holds devkit's own settings, where they differ from its built-in ones: the templates of the files of a new lib.
@@ -83,52 +83,52 @@ The tags, with the number of files of the repo that have each, as `build-readme`
 
 | Tag | What it is | Definition | Files |
 | --- | --- | --- | --- |
-| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1843 |
-| `js` |  | `**/*.{js,mjs,cjs,jsx}` | 36 |
-| `code` |  | `any: ts js` | 1879 |
+| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1837 |
+| `js` |  | `**/*.{js,mjs,cjs,jsx}` | 35 |
+| `code` |  | `any: ts js` | 1872 |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` | 0 |
-| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 642 |
+| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 639 |
 | `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` | 8 |
 | `benchmark` | benchmark files | `**/*.benchmark.*` | 0 |
 | `temp` | can be deleted at any time with no harm; never in git | `**/*.temp.*` | 0 |
-| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 682 |
+| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 679 |
 | `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/node/src/{runProgram,runProgramSync}.ts libs/node/src/tests/{runProgram,runProgramSync}.test.ts libs/node/src/internal/**` | 21 |
-| `source` |  | `<workspace>/src/**` | 1843 |
-| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1834 |
-| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1555 |
-| `libPackage` |  | `<lib>/package.json` | 33 |
-| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1197 |
+| `source` |  | `<workspace>/src/**` | 1837 |
+| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1828 |
+| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1549 |
+| `libPackage` |  | `<lib>/package.json` | 32 |
+| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1194 |
 | `playground` | tried out by hand | `apps/playground/**` | 121 |
-| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2081 |
-| `docs` | for a reader | `**/*.md LICENSE` | 115 |
+| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2070 |
+| `docs` | for a reader | `**/*.md LICENSE` | 113 |
 | `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 33 |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` | 2 |
 | `schema` | a JSON schema | `**/*.schema.json` | 1 |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` | 1 |
-| `package` |  | `package.json <workspace>/package.json` | 38 |
+| `package` |  | `package.json <workspace>/package.json` | 37 |
 | `repo` |  | `repo.config.ts` | 1 |
 | `yarn` |  | `.yarnrc.yml .env.yarn` | 2 |
 | `git` |  | `.gitattributes .gitignore` | 2 |
-| `typescript` |  | `tsconfig.json tsconfig.paths.json tsconfig.configs.json <workspace>/tsconfig.json` | 40 |
+| `typescript` |  | `tsconfig.json tsconfig.paths.json tsconfig.configs.json <workspace>/tsconfig.json` | 39 |
 | `eslint` |  | `eslint.config.ts` | 1 |
 | `prettier` |  | `prettier.config.ts` | 1 |
 | `editorconfig` |  | `.editorconfig` | 1 |
 | `vitest` |  | `vitest.config.ts` | 1 |
 | `knip` |  | `knip.config.ts` | 1 |
-| `tsup` |  | `tsup.config.base.mjs <workspace>/tsup.config.mjs` | 34 |
+| `tsup` |  | `tsup.config.base.mjs <workspace>/tsup.config.mjs` | 33 |
 | `changesets` |  | `.changeset/config.json` | 1 |
 | `husky` |  | `.husky/pre-commit` | 1 |
 | `vscode` |  | `.vscode/settings.json .vscode/extensions.json .vscode/tasks.json` | 3 |
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` | 1 |
 | `npm` |  | `<workspace>/.npmignore` | 1 |
-| `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude npm` | 129 |
-| `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/.eslintcache **/.eslintcache/** **/.dist/** **/dist/** **/.cache/** .yarn/sdks .yarn/sdks/** **/*.temp.* **/*.temp.*/** **/*.temp/** **/temp/** **/.env **/.env/** **/.env.!(yarn) **/.env.!(yarn)/** **/.npmrc **/.npmrc/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/** .claude/settings.local.json .claude/settings.local.json/** **/tsconfig.tsbuildinfo **/tsconfig.tsbuildinfo/** **/.notes/** apps/playground/src/** **/.next/**` | 117 |
-| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 2028 |
+| `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude npm` | 126 |
+| `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` | 118 |
+| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2017 |
 | `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 63 |
-| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1721 |
+| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1710 |
 | `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 307 |
 | `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 271 |
-| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1757 |
+| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1746 |
 
 ### Asking the tags
 
@@ -142,7 +142,7 @@ Workspaces are discovered from glob patterns defined in [`package.json`](/packag
 
 | Kind | Workspaces |
 | --- | --- |
-| lib | `libs/array`, `libs/cli`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tags`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/tscode`, `libs/types` |
+| lib | `libs/array`, `libs/cli`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tags`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/types` |
 | app | `apps/devkit`, `apps/linkedin-resume`, `apps/pkg-runner`, `apps/playground` |
 
 ### Documentation
@@ -349,4 +349,3 @@ describe(ClassToTest.name, () => {
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
-- [**libs/tscode**](/libs/tscode/README.md): TypeScript code processing utilities and AST helpers for imports, formatting, and linting.

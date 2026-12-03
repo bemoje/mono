@@ -1,5 +1,6 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { Command } from '@bemoje/cli/Command'
+import { GATE_TASKS } from './lib/gateTasks'
 import type { RawCommandName } from './rawCommands'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -110,7 +111,11 @@ const cli = new Command('devkit')
     cmd
       .setGroup('Task Commands')
       .setDescription(
-        'Run tasks: a gate (precommit, prepush, prepublish) or single tasks, and every task they depend on. A task is skipped when nothing it reads changed since it last passed (the record in .cache/tasks), and works on the changed files where it can.'
+        [
+          'Run tasks, eg. precommit, prepush, prepublish, ... or single tasks.',
+          'devkit run',
+          ...Object.values(GATE_TASKS).map((o) => `  ${o.name}`),
+        ].join('\n')
       )
       .addArgument('[names...]', {
         description:

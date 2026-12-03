@@ -340,6 +340,13 @@ describe(runTasks.name, () => {
       expect(stateOf(report, 'other')).toMatchObject({ state: 'not run', reason: 'the run stopped: bad failed' })
     })
 
+    it('should not hold back a task that runs after it: only the stop of the run does', async () => {
+      const bad = defineTask({ name: 'bad', run: fails('no') })
+      const later = defineTask({ name: 'later', after: [bad], run() {} })
+      const report = await run({ tasks: [later, bad] })
+      expect(stateOf(report, 'later')).toMatchObject({ state: 'not run', reason: 'the run stopped: bad failed' })
+    })
+
     it('should say what was thrown when it is not an error', async () => {
       const thrown: unknown = 'just a string'
       const bad = defineTask({
@@ -597,6 +604,14 @@ describe(runTasks.name, () => {
       expect(Object.keys(readTaskRecord(recordFile()).passed)).toContain('shared')
     })
 
+    it('should run even when a task it runs after failed', async () => {
+      const generate = defineTask({ name: 'generate', run: fails('no') })
+      const stop = defineTask({ name: 'stop', after: [generate], run() {} })
+      const server = defineTask({ name: 'server', run() {}, teardown: [stop] })
+      const report = await run({ tasks: [server, generate], concurrency: 1 })
+      expect(statesOf(report)).toMatchObject({ generate: 'failed', stop: 'passed' })
+    })
+
     it('should run even when a task it reads from failed', async () => {
       write('gen/x.txt')
       const generate = defineTask({ name: 'generate', outputFiles: ['gen/**'], run: fails('no') })
@@ -690,6 +705,30 @@ describe(runTasks.name, () => {
       })
       const report = await run({ tasks: [writer] })
       expect(readerRuns).toBe(1)
+      expect(report.notes).toEqual([
+        { kind: 'readBeforeWritten', reader: 'reader', writer: 'writer', file: 'gen/x.txt' },
+      ])
+    })
+
+    it('should let an order of after stand the same way, and run it after the task it names', async () => {
+      const order: string[] = []
+      const reader = defineTask({
+        name: 'reader',
+        inputFiles: ['gen/**'],
+        run: async () => sleep(10).then(() => void order.push('reader')),
+      })
+      const writer = defineTask({
+        name: 'writer',
+        after: [reader],
+        outputFiles: ['gen/**'],
+        run() {
+          order.push('writer')
+          write('gen/x.txt')
+        },
+      })
+      const report = await run({ tasks: [writer, reader] })
+      expect(order).toEqual(['reader', 'writer'])
+      expect(statesOf(report)).toEqual({ reader: 'passed', writer: 'passed' })
       expect(report.notes).toEqual([
         { kind: 'readBeforeWritten', reader: 'reader', writer: 'writer', file: 'gen/x.txt' },
       ])

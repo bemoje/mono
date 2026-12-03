@@ -37,6 +37,7 @@ A small task runner. Each task says which files it reads and writes. The runner 
 | `run(context)` | The work. It fails by throwing. A task without `run` is a group: it passes when what it depends on passed. | none |
 | `dependsOn` | Tasks that must have passed (or been skipped) before it starts. | none |
 | `teardown` | Tasks that always run after it (see [Teardown](#teardown)). | none |
+| `after` | Tasks it starts after, however they ended, when they are in the run. It does not bring them into the run. | none |
 | `inputFiles` | The files it works on: globs from the root, or a function of `{ root }` that gives them. A leading `!` excludes. A task that declares none always runs. | none |
 | `configFiles` | The files that decide how it works (a tool's config, the lock file). A change in one means everything is worked on again. | none |
 | `outputFiles` | The files it writes. A task that edits in place lists them in `inputFiles` too. | none |
@@ -93,7 +94,7 @@ A run can be narrowed to globs from the root (`libs/string/**`). A file is selec
 
 - A task starts after what it depends on has passed.
 - A task that writes a file another reads goes first. This is found when the run is planned, from the files on disk. Where the folder that an output glob writes in is not there yet, or is empty, the writer also goes first when a glob of the reader could match a file in it.
-- Where `dependsOn` or `teardown` already orders two tasks, in either direction, nothing is added. A reader declared before a writer sees the change at its next run, and the report notes it. This is how fixers are chained: `eslint-fix`, then `prettier-fix`, which depends on it.
+- Where `dependsOn`, `teardown` or `after` already orders two tasks, in either direction, nothing is added. A reader declared before a writer sees the change at its next run, and the report notes it. This is how fixers are chained: `eslint-fix`, then `prettier-fix`, which depends on it.
 - A run is refused when two tasks have one name, when there is a cycle (its links are named), or when two tasks each write what the other reads and nothing declares their order.
 - When a task passed and wrote a file that a task which has passed, was skipped or is running reads, and nothing declared puts that reader first, the reader runs again on what changed. A task that would run again a second time ends the run, and so does one that would run again after a teardown of what it needs has started: declare the order with `dependsOn`.
 - What a task's run may have written, also without declaring it, is hashed again before the next task's turn.

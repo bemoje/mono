@@ -9,6 +9,7 @@ const OPTION_NAMES: ReadonlySet<string> = new Set<keyof TaskOptions>([
   'run',
   'dependsOn',
   'teardown',
+  'after',
   'inputFiles',
   'configFiles',
   'outputFiles',
@@ -39,7 +40,7 @@ const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolea
   ],
 }
 
-/** The tasks that this function made: what `dependsOn` and `teardown` may name. */
+/** The tasks that this function made: what `dependsOn`, `teardown` and `after` may name. */
 const definedTasks = new WeakSet<Task>()
 
 /**
@@ -72,10 +73,15 @@ export function defineTask(options: TaskOptions): Task {
   const { description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
   const dependsOn = tasksOf(options.dependsOn, 'dependsOn', refuse)
   const teardown = tasksOf(options.teardown, 'teardown', refuse)
-  const both = dependsOn.find((task) => teardown.includes(task))
-  if (both) {
-    refuse(`${both.name} is both in \`dependsOn\` and in \`teardown\``)
+  const after = tasksOf(options.after, 'after', refuse)
+  const refuseBoth = (others: readonly Task[], key: string) => {
+    const both = dependsOn.find((task) => others.includes(task))
+    if (both) {
+      refuse(`${both.name} is both in \`dependsOn\` and in \`${key}\``)
+    }
   }
+  refuseBoth(teardown, 'teardown')
+  refuseBoth(after, 'after')
   const files = filesOf(options, refuse)
 
   const task: Task = Object.freeze({
@@ -84,6 +90,7 @@ export function defineTask(options: TaskOptions): Task {
     ...(run === undefined ? {} : { run }),
     dependsOn,
     teardown,
+    after,
     ...files,
     granularity: granularity ?? 'whole',
     isSafeToKill: isSafeToKill ?? false,

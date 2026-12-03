@@ -40,9 +40,10 @@ type TasksOfRun = {
  * that depends on that task; and a task that writes a file another reads (its input or config files, and for a
  * `'related'` task what its input files import) before that one, found with the files on disk, both ways. Where the
  * folder that an output glob of the writer writes in is not there yet (or is empty), the writer also comes first when a
- * glob of the reader could match a file in it. Where what the tasks declare (`dependsOn`, `teardown`, directly or
- * through others) orders two tasks, in either direction, nothing is added. Where nothing orders tasks, the order they
- * are named and reached in stands.
+ * glob of the reader could match a file in it. A task comes after one of its `after` that is in the run, which `after`
+ * does not bring in. Where what the tasks declare (`dependsOn`, `teardown`, `after`, directly or through others) orders
+ * two tasks, in either direction, nothing is added. Where nothing orders tasks, the order they are named and reached in
+ * stands.
  *
  * Refused: two tasks of one name; two tasks that each write what the other reads, with no declared order; a cycle; a
  * folder of `emptyBeforeRun` that is not inside the root; and a glob of the selection that matches no file.
@@ -116,9 +117,9 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   // after the task that names it, through any edge
   const declared = declaredEdgesOf(reached)
   const written = writerEdgesOf(names, declared.edges, run)
-  const dependsOnEdges = declared.edges.filter(({ kind }) => kind === 'dependsOn')
-  const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...dependsOnEdges, ...written.edges])
-  const edges = [...dependsOnEdges, ...teardownEdges, ...written.edges]
+  const orderEdges = declared.edges.filter(({ kind }) => kind !== 'teardown')
+  const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...orderEdges, ...written.edges])
+  const edges = [...orderEdges, ...teardownEdges, ...written.edges]
   const { teardownOf } = declared
   refusals.push(...written.refusals)
   const waitsOn = (name: string) => edges.filter(({ after }) => after === name).map(({ before }) => before)
@@ -229,9 +230,9 @@ function nameRefusalsOf(tasks: readonly Task[]): string[] {
 type TeardownPair = { readonly owner: string; readonly teardown: string }
 
 /**
- * The order the tasks declare: each after what it depends on, and a teardown after the task that names it and after
- * every task of the run that depends on that one, directly or through others. Also, for each task, the tasks that name
- * it as their teardown, and each such pair.
+ * The order the tasks declare: each after what it depends on and what of its `after` is in the run, and a teardown
+ * after the task that names it and after every task of the run that depends on that one, directly or through others.
+ * Also, for each task, the tasks that name it as their teardown, and each such pair.
  */
 function declaredEdgesOf(reached: readonly Task[]): {
   edges: PlanEdge[]
@@ -239,11 +240,16 @@ function declaredEdgesOf(reached: readonly Task[]): {
   teardowns: TeardownPair[]
 } {
   const names = reached.map(({ name }) => name)
-  const edges: PlanEdge[] = reached.flatMap((task) =>
-    task.dependsOn.map((dependency) => {
+  const edges: PlanEdge[] = reached.flatMap((task) => [
+    ...task.dependsOn.map((dependency) => {
       return { before: dependency.name, after: task.name, kind: 'dependsOn' as const }
-    })
-  )
+    }),
+    ...task.after
+      .filter((other) => reached.includes(other))
+      .map((other) => {
+        return { before: other.name, after: task.name, kind: 'after' as const }
+      }),
+  ])
   const dependenciesOf = new Map(reached.map((task) => [task.name, task.dependsOn.map(({ name }) => name)]))
   const dependsOnClosure = closureOf(names, (name) => dependenciesOf.get(name)!)
   const teardownOf = new Map<string, string[]>(names.map((name) => [name, []]))
@@ -326,7 +332,7 @@ function writerEdgesOf(
     } else if (names.indexOf(writer) < names.indexOf(reader)) {
       refusals.push(
         `${writer} and ${reader} each write what the other reads (${reader} reads ${file}, ${writer} reads ${back}): ` +
-          'declare their order with dependsOn'
+          'declare their order with dependsOn or after'
       )
     }
   }
@@ -460,6 +466,9 @@ function cycleRefusalOf(cycle: readonly string[], edges: readonly PlanEdge[]): s
 function linkText(edge: PlanEdge): string {
   if (edge.kind === 'dependsOn') {
     return `${edge.after} depends on ${edge.before}`
+  }
+  if (edge.kind === 'after') {
+    return `${edge.after} runs after ${edge.before}`
   }
   if (edge.kind === 'teardown') {
     return edge.teardownOf === edge.before

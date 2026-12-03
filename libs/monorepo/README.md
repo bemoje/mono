@@ -129,21 +129,6 @@ if (ws) {
 }
 ```
 
-### Import statements
-
-Import statements are parsed with `@bemoje/tscode`.
-
-```ts
-import { getAllImports, getFileImports } from '@bemoje/monorepo'
-
-for (const { statement } of getFileImports('libs/string/src/lib/strRepeat.ts')) {
-  console.log(statement.modulePath.path, statement.getNames())
-}
-
-// The import statements of every source file in the repo
-const imports = getAllImports()
-```
-
 ### Dependencies
 
 Which files import what is analyzed by [dependency-cruiser](https://github.com/sverweij/dependency-cruiser). `createDependencyGraph` runs it with the repo's tsconfig paths and returns the result as plain data. Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that read from it.

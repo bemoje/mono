@@ -11,7 +11,9 @@ export const install = defineTask({
   inputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile],
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).globsOf('yarn')),
   // The install state changes with what is installed: when it is gone (node_modules was removed), it runs again
+
   outputFiles: [RepoRootFile.lockfile, RepoRootFile.installState],
-  timeoutMs: 10 * 60_000,
+  timeoutMs: 5 * 60_000,
+  granularity: 'whole',
   run: (context) => runInstallForTask(context),
 })

@@ -262,7 +262,78 @@ describe(planRun.name, () => {
         const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
         const b = defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], outputFiles: ['src/a.ts'] })
         expect((await planRun({ root, tasks: [a, b] })).refusals).toEqual([
-          'a and b each write what the other reads (b reads src/b.ts, a reads src/a.ts): declare their order with dependsOn',
+          'a and b each write what the other reads (b reads src/b.ts, a reads src/a.ts): declare their order with dependsOn or after',
+        ])
+      })
+    })
+
+    describe('after', () => {
+      const a = () => defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
+
+      it('should put the task after one in the run, and bring none into the run', async () => {
+        const first = defineTask({ name: 'first', run })
+        const second = defineTask({ name: 'second', run, after: [first] })
+        const both = await planRun({ root, tasks: [second, first] })
+        expect(namesOf(both)).toEqual(['first', 'second'])
+        expect(plannedOf(both, 'second').runsAfter).toEqual([{ before: 'first', after: 'second', kind: 'after' }])
+        expect(namesOf(await planRun({ root, tasks: [second] }))).toEqual(['second'])
+      })
+
+      it('should order two tasks that each write what the other reads, directly and through dependsOn', async () => {
+        const first = a()
+        const direct = defineTask({
+          name: 'b',
+          run,
+          after: [first],
+          inputFiles: ['src/b.ts'],
+          outputFiles: ['src/a.ts'],
+        })
+        const plan = await planRun({ root, tasks: [direct, first] })
+        expect(plan.refusals).toEqual([])
+        expect(namesOf(plan)).toEqual(['a', 'b'])
+        expect(plannedOf(plan, 'b').runsAfter).toEqual([{ before: 'a', after: 'b', kind: 'after' }])
+
+        const middle = defineTask({ name: 'middle', run, dependsOn: [first] })
+        const chained = defineTask({
+          name: 'b',
+          run,
+          after: [middle],
+          inputFiles: ['src/b.ts'],
+          outputFiles: ['src/a.ts'],
+        })
+        const throughChain = await planRun({ root, tasks: [chained, middle] })
+        expect(throughChain.refusals).toEqual([])
+        expect(namesOf(throughChain)).toEqual(['a', 'middle', 'b'])
+      })
+
+      it('should still refuse them when the task named in after is not in the run', async () => {
+        const first = a()
+        const other = defineTask({ name: 'other', run })
+        const b = defineTask({
+          name: 'b',
+          run,
+          after: [other],
+          inputFiles: ['src/b.ts'],
+          outputFiles: ['src/a.ts'],
+        })
+        expect((await planRun({ root, tasks: [first, b] })).refusals).toHaveLength(1)
+      })
+
+      it('should put a teardown after a task that comes after its task through after', async () => {
+        const stop = defineTask({ name: 'stop', run })
+        const server = defineTask({ name: 'server', run, teardown: [stop] })
+        const client = defineTask({ name: 'client', run, after: [server] })
+        const plan = await planRun({ root, tasks: [client, server] })
+        expect(namesOf(plan)).toEqual(['server', 'client', 'stop'])
+        expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => before)).toEqual(['server', 'client'])
+      })
+
+      it('should refuse a cycle through after, naming the link', async () => {
+        const stop = defineTask({ name: 'stop', run })
+        const server = defineTask({ name: 'server', run, teardown: [stop] })
+        const test = defineTask({ name: 'test', run, dependsOn: [server], after: [stop] })
+        expect((await planRun({ root, tasks: [test] })).refusals).toEqual([
+          'a cycle: test -> stop -> test (stop is a teardown of server, which test depends on; test runs after stop)',
         ])
       })
     })

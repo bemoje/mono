@@ -8,6 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
+  "devkit": {
+    "platform": "node"
+  },
   "description": "Performance profiling utilities for measuring execution time of functions, class methods, and modules.",
   "keywords": [
     "profiler",

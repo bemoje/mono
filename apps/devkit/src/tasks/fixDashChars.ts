@@ -1,6 +1,8 @@
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixEmptyFiles } from './fixEmptyFiles'
+import { install } from './install'
+import { installFrozen } from './installFrozen'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -12,7 +14,7 @@ const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, 
 export const fixDashChars = defineTask({
   name: 'fix-dash-chars',
   description: 'Replace each em dash with a hyphen in the files of the repo.',
-  dependsOn: [fixEmptyFiles],
+  after: [install, installFrozen, fixEmptyFiles],
   inputFiles: ({ root }) => repoFilesOf(root),
   configFiles: withTaskCode(import.meta.url, []),
   outputFiles: ({ root }) => repoFilesOf(root),

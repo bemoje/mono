@@ -24,10 +24,6 @@ For `@bemoje/terminal`:
 
 - `clearTerminal` works on every system: it writes the escape sequences that clear a terminal, where it started `cls`, which only Windows has. It writes nothing when the output is not a terminal.
 
-For `@bemoje/tscode`:
-
-- `tsLintFilepath` lints a file whose path has a space in it, and an empty path no longer lints everything.
-
 For `pkg-runner`:
 
 - A script that fails gives its own exit code, where every failure gave 1, and an argument with a space reaches the script as one argument.

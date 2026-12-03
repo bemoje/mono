@@ -148,9 +148,10 @@ export default class TaskRun {
   /** How the queue holds a task: what it waits for, how it is stopped, decided and run. */
   private definitionOf({ task, runsAfter, teardownOf }: PlannedTask): StoredTaskDefinition<string> {
     const isTeardown = teardownOf.length > 0
-    // A teardown runs however what it comes after ended; what it reads from a writer, too
+    // A teardown runs however what it comes after ended; what it reads from a writer, too. Any task, however what its
+    // `after` names ended
     const isEnded = ({ kind }: { kind: string }) =>
-      kind === 'teardown' || (isTeardown && kind === 'writesWhatItReads')
+      kind === 'teardown' || kind === 'after' || (isTeardown && kind === 'writesWhatItReads')
     return {
       dependencies: runsAfter.filter((edge) => !isEnded(edge)).map(({ before }) => before),
       runsAfterEndOf: runsAfter.filter(isEnded).map(({ before }) => before),

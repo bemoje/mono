@@ -14,7 +14,6 @@
       "@bemoje/is": ["./libs/is/src/index.ts"],
       "@bemoje/object": ["./libs/object/src/index.ts"],
       "@bemoje/table": ["./libs/table/src/index.ts"],
-      "@bemoje/tscode": ["./libs/tscode/src/index.ts"],
       "@bemoje/types": ["./libs/types/src/index.ts"],
       "@bemoje/fs": ["./libs/fs/src/index.ts"],
       "@bemoje/regex": ["./libs/regex/src/index.ts"],

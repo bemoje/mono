@@ -35,6 +35,7 @@ describe(defineTask.name, () => {
         run: task.run,
         dependsOn: [],
         teardown: [],
+        after: [],
         granularity: 'whole',
         isSafeToKill: false,
         emptyBeforeRun: [],
@@ -44,6 +45,7 @@ describe(defineTask.name, () => {
     it('should keep every option given', () => {
       const other = defineTask({ name: 'other', run() {} })
       const stop = defineTask({ name: 'stop', run() {} })
+      const first = defineTask({ name: 'first', run() {} })
       const globs = () => ['x']
       const run = () => {}
       const task = defineTask({
@@ -52,6 +54,7 @@ describe(defineTask.name, () => {
         run,
         dependsOn: [other],
         teardown: [stop],
+        after: [first],
         inputFiles: ['src/**'],
         configFiles: globs,
         outputFiles: ['dist/**'],
@@ -66,6 +69,7 @@ describe(defineTask.name, () => {
         run,
         dependsOn: [other],
         teardown: [stop],
+        after: [first],
         inputFiles: ['src/**'],
         configFiles: globs,
         outputFiles: ['dist/**'],
@@ -83,6 +87,7 @@ describe(defineTask.name, () => {
       expect(Object.isFrozen(task)).toBe(true)
       expect(Object.isFrozen(task.dependsOn)).toBe(true)
       expect(Object.isFrozen(task.teardown)).toBe(true)
+      expect(Object.isFrozen(task.after)).toBe(true)
       expect(Object.isFrozen(task.inputFiles)).toBe(true)
       expect(Object.isFrozen(task.emptyBeforeRun)).toBe(true)
       expect(Object.isFrozen(inputFiles)).toBe(false)
@@ -125,19 +130,29 @@ describe(defineTask.name, () => {
       )
     })
 
-    it.each([['dependsOn'], ['teardown']])('should refuse a %s that is not a list of tasks', (option) => {
-      expect(() => defineTask({ name: 'a', run, [option]: 'b' } as never)).toThrow(
-        `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
-      )
-      expect(() => defineTask({ name: 'a', run, [option]: [{ name: 'b' }] } as never)).toThrow(
-        `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
-      )
-    })
+    it.each([['dependsOn'], ['teardown'], ['after']])(
+      'should refuse a %s that is not a list of tasks',
+      (option) => {
+        expect(() => defineTask({ name: 'a', run, [option]: 'b' } as never)).toThrow(
+          `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
+        )
+        expect(() => defineTask({ name: 'a', run, [option]: [{ name: 'b' }] } as never)).toThrow(
+          `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
+        )
+      }
+    )
 
     it('should refuse a task that is both a dependency and a teardown', () => {
       const b = defineTask({ name: 'b', run })
       expect(() => defineTask({ name: 'a', run, dependsOn: [b], teardown: [b] })).toThrow(
         'defineTask(a): b is both in `dependsOn` and in `teardown`'
+      )
+    })
+
+    it('should refuse a task that is both a dependency and in after', () => {
+      const b = defineTask({ name: 'b', run })
+      expect(() => defineTask({ name: 'a', run, dependsOn: [b], after: [b] })).toThrow(
+        'defineTask(a): b is both in `dependsOn` and in `after`'
       )
     })
 

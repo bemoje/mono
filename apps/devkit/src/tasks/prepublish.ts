@@ -21,9 +21,9 @@ export const prepublish = defineTask({
     'The full gate before a release: everything from nothing, all tests with coverage, and the READMEs.',
   dependsOn: [
     installFrozen,
-    missingTsdocFiles,
     eslintCheck,
     prettierCheck,
+    missingTsdocFiles,
     typecheck,
     platformCheck,
     knipCheck,

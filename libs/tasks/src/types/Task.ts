@@ -4,7 +4,7 @@ import type { TaskContext } from './TaskContext'
 
 /**
  * A task, as `defineTask` makes it: frozen, with its defaults filled in. Other tasks refer to it by value
- * (`dependsOn`, `teardown`).
+ * (`dependsOn`, `teardown`, `after`).
  */
 export type Task = {
   /** Unique in a run: the key of its record entry, and what the plan and the log show. */
@@ -17,6 +17,8 @@ export type Task = {
   readonly dependsOn: readonly Task[]
   /** Tasks that always run after it, and after everything in the run that depends on it, however that ended. */
   readonly teardown: readonly Task[]
+  /** Tasks it starts after, however they ended, when they are in the run: it does not bring them into it. */
+  readonly after: readonly Task[]
   /** The files it works on. A task that declares none is never skipped. */
   readonly inputFiles?: FileGlobs
   /** The files that decide how it works: a change in one means everything is worked on again. */
