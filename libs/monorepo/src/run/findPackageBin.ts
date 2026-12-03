@@ -1,3 +1,4 @@
+import { BuiltPackageFile } from '../build/BuiltPackageFile'
 import { NODE_MODULES } from '../internal/NODE_MODULES'
 import fs from 'fs-extra'
 import upath from 'upath'
@@ -22,7 +23,7 @@ export function findPackageBin(
   // `module.findPackageJSON` is not stable yet in Node 24. libs/eslint does the same in findWorkspacePackage.
   for (let dirpath = upath.resolve(fromDirpath); ; dirpath = upath.dirname(dirpath)) {
     const packageDirpath = upath.join(dirpath, NODE_MODULES, packageName)
-    const packageJsonPath = upath.join(packageDirpath, 'package.json')
+    const packageJsonPath = upath.join(packageDirpath, BuiltPackageFile.packageJson)
     if (fs.existsSync(packageJsonPath)) {
       const { bin } = fs.readJsonSync(packageJsonPath) as { bin?: string | Record<string, string> }
       // A bin that is a string is named after the package, without its scope

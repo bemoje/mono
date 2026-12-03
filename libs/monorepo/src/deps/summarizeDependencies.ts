@@ -9,6 +9,8 @@ export interface DependencySummary {
   builtin: string[]
   /** Package names of dependencies in node_modules. */
   external: string[]
+  /** Of `external`, those that every import of the modules takes only types of (`import type`). */
+  typeOnly: string[]
   /** Package names of other workspaces of the repo. */
   internal: string[]
 }
@@ -21,6 +23,9 @@ export function summarizeDependencies(modules: GraphModule[]): DependencySummary
   return {
     builtin: namesOf(dependencies, 'builtin'),
     external: namesOf(dependencies, 'external'),
+    typeOnly: namesOf(dependencies, 'external').filter((name) =>
+      dependencies.every((dep) => dep.kind !== 'external' || dep.name !== name || dep.typeOnly)
+    ),
     internal: namesOf(dependencies, 'workspace'),
   }
 }

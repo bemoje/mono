@@ -22,6 +22,7 @@ describe(createRepoReport.name, () => {
     expect(report.configFiles).toBe(globs.configFiles)
     expect(report.ignored).toBe(globs.ignored)
     expect(report.testReads).toBe(globs.testReads)
+    expect(report.problems).toBe(globs.problems)
     expect(report.configFileNames).toEqual(getConfigFileNamesByKey(globs.config))
     expect(report.workspaces).toEqual(workspacesOf(root))
   })

@@ -51,9 +51,7 @@ export async function skipUnneededBuild(
     return { status: 'skipped', reason: 'dist is current' }
   }
   if (process.env.CI && !force && (await getPublishedVersion(name, pkg.version)) === pkg.version) {
-    const message = `Package ${name}@${pkg.version} is already published. Skipping build.`
-    // build-app has always printed this in green, build-lib not: kept as it was
-    log.log(kind === 'app' ? colors.green(message) : message)
+    log.log(colors.green(`Package ${name}@${pkg.version} is already published. Skipping build.`))
     return { status: 'skipped', reason: 'version already on npm' }
   }
   return undefined

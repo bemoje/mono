@@ -14,13 +14,17 @@ export interface RepoOptions {
 
 /**
  * `dk repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
- * `dk run` have it (`createRepoReport`): the config files by what they configure, the ignore files, the semantic
- * extname prefixes, the tests and the coverage, devkit's settings; every config file, the workspaces with their kind,
- * what the ignore files leave out; and the files of each tool and those that decide its result. The lists of files are
- * counted, and listed with `files`. With `json`, the report as JSON. A repo without a repo.config.ts is told so, with
- * exit code 1.
+ * `dk run` have it (`createRepoReport`): the config files by what they configure, the ignore files by the tools that
+ * honour them, the semantic extname prefixes, the tests and the coverage, devkit's settings; every config file, the
+ * workspaces with their kind, what the ignore files leave out; and the files of each tool and those that decide its
+ * result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON. Each problem of the
+ * config it read is a warning first, and the report is printed all the same. A repo without a repo.config.ts is told
+ * so, with exit code 1.
  */
-export async function repoAction(opts: RepoOptions, { logger }: { logger: Pick<Logger, 'error'> }): Promise<void> {
+export async function repoAction(
+  opts: RepoOptions,
+  { logger }: { logger: Pick<Logger, 'error' | 'warn'> }
+): Promise<void> {
   let report
   try {
     report = await createRepoReport(getRepoRootDirpath())
@@ -28,6 +32,9 @@ export async function repoAction(opts: RepoOptions, { logger }: { logger: Pick<L
     logger.error(colors.red((error as Error).message))
     process.exitCode = 1
     return
+  }
+  for (const { message } of report.problems) {
+    logger.warn(message)
   }
   const isListed = !!opts.files
   const lines = opts.json
@@ -41,6 +48,10 @@ export async function repoAction(opts: RepoOptions, { logger }: { logger: Pick<L
 /** What repo.config.ts declares. */
 function declared({ root, config, configFileNames }: RepoReport): string[] {
   const { vitest } = config.tools
+  const toolsOf = (['eslint', 'prettier', 'knip'] as const).map(
+    (name) => [name, config.tools[name].ignoredBy] as const
+  )
+  const ignoreFiles = [...new Set(toolsOf.flatMap(([, files]) => files))]
   const globsOf = ({ include, exclude }: { include: string[]; exclude: string[] }) =>
     [...include, ...exclude.map((glob) => `!${glob}`)].join(' ')
   const settings = Object.entries(config.devkit?.templates ?? {}).flatMap(([kind, templates]) =>
@@ -63,8 +74,18 @@ function declared({ root, config, configFileNames }: RepoReport): string[] {
         [...names.root, ...(names.workspace.length ? ['|', ...names.workspace] : [])].join(' '),
       ])
     ),
-    'Ignore files',
-    ...columns(Object.entries(config.ignoreFiles)),
+    'Ignore files, by the tools that honour them',
+    ...(ignoreFiles.length
+      ? columns(
+          ignoreFiles.map((file) => [
+            file,
+            toolsOf
+              .filter(([, files]) => files.includes(file))
+              .map(([name]) => name)
+              .join(' '),
+          ])
+        )
+      : ['  none']),
     'Semantic extname prefixes',
     ...columns(
       Object.entries(config.semanticExtnamePrefixes).map(([prefix, meaning]) => [`.${prefix}.`, meaning])
@@ -91,8 +112,8 @@ function derived({ configFiles, workspaces, ignored, testReads }: RepoReport, is
     ),
     `Workspaces: ${workspaces.length}`,
     ...columns(workspaces.map(({ path, name, kind }) => [path, kind ?? 'no kind', name])),
-    ...Object.entries(ignored).flatMap(([key, globs]) => [
-      `Left out by ${key}: ${count(globs.length, 'glob')}`,
+    ...Object.entries(ignored).flatMap(([file, globs]) => [
+      `Left out by ${file}: ${count(globs.length, 'glob')}`,
       ...globs.map((glob) => `  ${glob}`),
     ]),
     `Tests that say what they read without importing it: ${Object.keys(testReads).length}`,

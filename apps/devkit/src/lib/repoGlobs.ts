@@ -1,12 +1,20 @@
-import type { IgnoreFileKey } from '@bemoje/monorepo/defineRepoConfig'
+import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { RepoToolFiles } from '@bemoje/monorepo/defineRepoConfig'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
+import { getReadmeFiles } from './getReadmeFiles'
 import { getRepoConfigFiles } from '@bemoje/monorepo/getRepoConfigFiles'
+import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
+import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { readIgnoreFileGlobs } from '@bemoje/monorepo/readIgnoreFileGlobs'
 import { readTestReads } from './testReads'
+import { testFileOf } from './testFileOf'
 import ts from 'typescript'
 import upath from 'upath'
 
@@ -28,9 +36,15 @@ export interface RepoGlobs {
   config: RepoConfig
   /** Every config file of the repo by what it configures, as paths from the root (`getRepoConfigFiles`). */
   configFiles: Record<string, string[]>
-  /** What each ignore file of repo.config.ts leaves out, as globs (its patterns, `readIgnoreFileGlobs`). */
-  ignored: Record<IgnoreFileKey, string[]>
-  /** What git ignores, as globs that exclude (`ignored.git`). */
+  /**
+   * What each ignore file that a tool of repo.config.ts honours leaves out (`ignoredBy`), by the file's name, as globs
+   * (its patterns, `readIgnoreFileGlobs`).
+   */
+  ignored: Record<string, string[]>
+  /**
+   * What git ignores, as globs that exclude: the patterns of the .gitignore of the root, the file that git reads by that
+   * name (`RepoRootFile`), whether a tool honours it or not.
+   */
   gitIgnored: string[]
   eslint: ToolGlobs
   prettier: ToolGlobs
@@ -50,6 +64,14 @@ export interface RepoGlobs {
   packageJsons: string[]
   /** The package.json of every lib. */
   libPackageJsons: string[]
+  /** The source files of every lib and app: the TypeScript files of its src folder (`getWorkspaceSrcDirpath`). */
+  sourceFiles: string[]
+  /** The source files of every lib. */
+  libSourceFiles: string[]
+  /** The index of every lib and its test, which fix-index-ts writes (`WorkspaceEntryFile`). */
+  libIndexFiles: string[]
+  /** The READMEs of the repo: the root's and every workspace's (`getReadmeFiles`). */
+  readmes: string[]
   /** The folder of the coverage report, as the `reportsDirectory` of the vitest config names it. */
   coverageReport: string
   /** Its summary, which the check of the coverage and the READMEs read. */
@@ -59,10 +81,16 @@ export interface RepoGlobs {
    * install. A glob of a task that names only such files may name no file of a fresh checkout.
    */
   createdByTasks: string[]
+  /**
+   * What devkit could not take of what it read (`ConfigProblem`), and left out: of repo.config.ts (`loadRepoConfig`),
+   * of the ignore files (`readIgnoreFileGlobs`) and of the `@reads` lines of the tests (`readTestReads`). The command
+   * prints them and goes on; `platform-check` fails on them.
+   */
+  problems: ConfigProblem[]
 }
 
-/** The lock file of the package manager: the versions installed decide the result of every tool. */
-const LOCKFILE = 'yarn.lock'
+/** The source files of a src folder, from it: TypeScript, of any module kind. */
+const SOURCE_FILES = '**/*.{ts,tsx,mts,cts}'
 
 /** The globs of each root, made once in a process, which is one run. */
 const loaded = new Map<string, RepoGlobs>()
@@ -70,50 +98,56 @@ const loaded = new Map<string, RepoGlobs>()
 /**
  * Makes the globs of the tasks of a root from what the repo says, once for a root: what `repoGlobsOf` gives after.
  *
- * @throws {Error} When the root has no repo.config.ts, with what it is for.
+ * @throws {Error} When the root has no repo.config.ts, with what it is for. Never for what the config says, which is
+ * left out with a problem (`problems`).
  */
 export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   const done = loaded.get(root)
   if (done) {
     return done
   }
-  const config = await loadRepoConfig(root)
-  const { tools, ignoreFiles } = config
+  const { config, problems } = await loadRepoConfig(root)
+  const { tools } = config
   const configFiles = getRepoConfigFiles(root, config)
-  const ignored = Object.fromEntries(
-    Object.entries(ignoreFiles).map(([key, file]) => [key, readIgnoreFileGlobs(upath.join(root, file))])
-  ) as Record<IgnoreFileKey, string[]>
-  const ignoredBy = (keys: readonly IgnoreFileKey[]) => not([...new Set(keys.flatMap((key) => ignored[key]))])
+  // Each ignore file read once, also when more tools honour it: those the tools name, and what git ignores
+  const honouredFiles = [...new Set([tools.eslint, tools.prettier, tools.knip].flatMap((tool) => tool.ignoredBy))]
+  const ignoredByFile = Object.fromEntries(
+    [...new Set([...honouredFiles, RepoRootFile.gitignore])].map((file) => {
+      const read = readIgnoreFileGlobs(root, file)
+      problems.push(...read.problems)
+      return [file, read.globs]
+    })
+  )
+  const ignored = Object.fromEntries(honouredFiles.map((file) => [file, ignoredByFile[file]]))
+  const ignoredBy = (files: readonly string[]) => not([...new Set(files.flatMap((file) => ignoredByFile[file]))])
   // The config files of some keys, and what every tool depends on: the config of the repo and the versions installed
   const decidedBy = (keys: readonly string[], more: readonly string[] = []) => [
     ...new Set([
       ...keys.flatMap((key) => configFiles[key] ?? []),
       ...more,
       ...configFiles.repo,
-      'package.json',
-      LOCKFILE,
+      RepoRootFile.packageJson,
+      RepoRootFile.lockfile,
     ]),
   ]
   // A test decides the result of no tool
   const notTests = not(tools.vitest.tests.include)
-  const toolGlobs = ({
-    files,
-    ignoredBy: ignoreKeys,
-    configuredBy,
-    dependsOn = [],
-  }: RepoToolFiles): ToolGlobs => ({
-    files: [...files, ...ignoredBy(ignoreKeys)],
-    config: [
-      ...decidedBy(configuredBy, [...ignoreKeys.map((key) => ignoreFiles[key]), ...dependsOn]),
-      ...notTests,
-    ],
+  const toolGlobs = ({ files, ignoredBy: honoured, configuredBy }: RepoToolFiles): ToolGlobs => ({
+    files: [...files, ...ignoredBy(honoured)],
+    config: [...decidedBy(configuredBy, honoured), ...notTests],
   })
-  const gitIgnored = ignoredBy(['git'])
+  const gitIgnored = ignoredBy([RepoRootFile.gitignore])
   const testFiles = [...tools.vitest.tests.include, ...not(tools.vitest.tests.exclude)]
   const coverageSummary = upath.relative(root, getCoverageSummaryFilepath(root))
   const coverageReport = upath.dirname(coverageSummary)
   const packageJsons = configFiles.package
-  const libDirpaths = getLibWorkspaces(root).map((workspace) => `${workspace.relativePath}/`)
+  const libs = getLibWorkspaces(root)
+  const libDirpaths = libs.map((workspace) => `${workspace.relativePath}/`)
+  const srcOf = (workspace: Workspace) => getWorkspaceSrcDirpath(workspace, 'root')
+  const sourcesOf = (workspaces: Workspace[]) =>
+    workspaces.map((workspace) => `${srcOf(workspace)}/${SOURCE_FILES}`)
+  const testReads = await readTestReads(root, testFiles, notTests, gitIgnored)
+  problems.push(...testReads.problems)
   const globs: RepoGlobs = {
     config,
     configFiles,
@@ -130,13 +164,22 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
       files: testFiles,
       config: decidedBy(tools.vitest.configuredBy),
     },
-    testReads: await readTestReads(root, testFiles, notTests, gitIgnored),
+    testReads: testReads.testReads,
     notTests,
     packageJsons,
     libPackageJsons: packageJsons.filter((file) => libDirpaths.some((dirpath) => file.startsWith(dirpath))),
+    sourceFiles: sourcesOf(getWorkspaces(root).filter((workspace) => getWorkspaceKind(workspace))),
+    libSourceFiles: sourcesOf(libs),
+    libIndexFiles: libs.flatMap((workspace) =>
+      [WorkspaceEntryFile.lib, testFileOf(WorkspaceEntryFile.lib)].map((file) =>
+        upath.join(srcOf(workspace), file)
+      )
+    ),
+    readmes: getReadmeFiles(root),
     coverageReport,
     coverageSummary,
-    createdByTasks: [`${coverageReport}/**`, coverageSummary, '.yarn/install-state.gz'],
+    createdByTasks: [`${coverageReport}/**`, coverageSummary, RepoRootFile.installState],
+    problems,
   }
   loaded.set(root, globs)
   return globs

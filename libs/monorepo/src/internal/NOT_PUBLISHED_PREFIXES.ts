@@ -1,7 +1,7 @@
-import { SemanticExtnamePrefix } from '../util/SemanticExtnamePrefix'
+import { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
 
 /**
- * The semantic extname prefixes of the files in a lib's src that no build publishes: tests, examples, benchmarks,
+ * The semantic extname prefixes of the files in a lib's src that no build publishes: tests, example files, benchmarks,
  * configs and temp files. Every prefix but `d`: a declaration file in src is part of the types that are built.
  */
 export const NOT_PUBLISHED_PREFIXES = Object.values(SemanticExtnamePrefix).filter(

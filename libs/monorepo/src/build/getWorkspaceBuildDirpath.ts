@@ -1,4 +1,5 @@
 import type { Workspace } from '../workspace/Workspace'
+import { WorkspaceFolder } from '../workspace/WorkspaceFolder'
 import upath from 'upath'
 
 /**
@@ -6,5 +7,5 @@ import upath from 'upath'
  * that passed is moved from there to .dist (`getWorkspaceDistDirpath`, `moveWorkspaceBuild`); one that failed stays.
  */
 export function getWorkspaceBuildDirpath(workspace: Pick<Workspace, 'path'>): string {
-  return upath.joinSafe(workspace.path, 'dist')
+  return upath.joinSafe(workspace.path, WorkspaceFolder.build)
 }

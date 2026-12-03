@@ -17,7 +17,7 @@ const FILES: Record<string, string> = {
   'src/sub/inner.ts': 'export const inner = 1\n',
   'src/subway.ts': 'export const subway = 1\n',
   'src/a.test.ts': 'test\n',
-  'src/b.examples.ts': 'export const example = 1\n',
+  'src/b.example.ts': 'export const example = 1\n',
   'src/internal/helper.ts': 'export default 1\n',
 }
 
@@ -59,7 +59,7 @@ describe(createLibIndexFiles.name, () => {
   })
 
   it('should leave out each file with a prefix of what is not published or internal, and each such folder', () => {
-    const names = ['test', 'examples', 'benchmark', 'temp', 'internal', 'old', 'example']
+    const names = ['test', 'example', 'benchmark', 'temp', 'internal']
     const left = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-left-')))
     try {
       fs.outputFileSync(upath.join(left, 'src/kept.ts'), 'export const kept = 1\n')
@@ -67,9 +67,20 @@ describe(createLibIndexFiles.name, () => {
         fs.outputFileSync(upath.join(left, `src/file.${name}.ts`), 'export const x = 1\n')
         fs.outputFileSync(upath.join(left, `src/${name}/file.ts`), 'export const x = 1\n')
       }
+      // A name that is neither a prefix nor internal is kept: old code is deleted, not kept in a folder, and examples/
+      // is a folder of the workspace, beside src
+      fs.outputFileSync(upath.join(left, 'src/old/inOld.ts'), 'export const inOld = 1\n')
+      fs.outputFileSync(upath.join(left, 'src/examples/inExamples.ts'), 'export const inExamples = 1\n')
       const { indexTs, exports } = createLibIndexFiles({ ...workspace, path: left })
-      expect(indexTs).toBe("export * from './kept'\n")
-      expect(exports).toEqual({ '.': './src/index.ts', './kept': './src/kept.ts' })
+      expect(indexTs).toBe(
+        "export * from './examples/inExamples'\nexport * from './kept'\nexport * from './old/inOld'\n"
+      )
+      expect(exports).toEqual({
+        '.': './src/index.ts',
+        './inExamples': './src/examples/inExamples.ts',
+        './kept': './src/kept.ts',
+        './inOld': './src/old/inOld.ts',
+      })
     } finally {
       fs.removeSync(left)
     }

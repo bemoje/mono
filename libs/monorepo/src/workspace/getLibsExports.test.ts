@@ -4,9 +4,10 @@
 import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { getLibDirnames } from './getLibDirnames'
+import { getLibWorkspaces } from './getLibWorkspaces'
 import { getLibsExports } from './getLibsExports'
 import { it } from 'vitest'
+import upath from 'upath'
 
 describe('getLibsExports', () => {
   // The first call has TypeScript read every lib, which takes seconds when every test file runs at once
@@ -15,7 +16,11 @@ describe('getLibsExports', () => {
   }, 60_000)
 
   it('should have every lib, by its directory name', () => {
-    expect([...getLibsExports().keys()].sort()).toEqual(getLibDirnames().sort())
+    expect([...getLibsExports().keys()].sort()).toEqual(
+      getLibWorkspaces()
+        .map((workspace) => upath.basename(workspace.path))
+        .sort()
+    )
   })
 
   it('should name the exports that are there when the code runs, sorted', () => {

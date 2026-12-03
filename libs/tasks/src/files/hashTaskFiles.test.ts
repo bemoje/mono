@@ -71,6 +71,24 @@ describe(hashTaskFiles.name, () => {
       expect((await hashTaskFiles(test, { root })).importedFileHashes).toEqual({})
     })
 
+    it('should hash every file its config files import, for a task of any granularity, but its own files', async () => {
+      write('eslint.config.ts', 'config')
+      const graph = new Map([...importGraph, ['eslint.config.ts', ['lib/z.ts', 'src/b.ts']]])
+      const lint = defineTask({
+        name: 'lint',
+        run() {},
+        inputFiles: ['src/b.ts'],
+        configFiles: ['eslint.config.ts'],
+        granularity: 'file',
+      })
+      expect((await hashTaskFiles(lint, { root, importGraph: graph })).importedFileHashes).toEqual({
+        'lib/x.ts': await hashOf('lib/x.ts'),
+        'lib/y.ts': await hashOf('lib/y.ts'),
+        'lib/z.ts': await hashOf('lib/z.ts'),
+        'src/a.ts': await hashOf('src/a.ts'),
+      })
+    })
+
     it('should give an error other than a missing file as it is', async () => {
       fs.mkdirSync(upath.join(root, 'lib/dir.ts'))
       const test = defineTask({ name: 'test', run() {}, inputFiles: ['src/a.ts'], granularity: 'related' })

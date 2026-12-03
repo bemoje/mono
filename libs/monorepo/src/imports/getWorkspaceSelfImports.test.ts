@@ -19,7 +19,7 @@ describe(getWorkspaceSelfImports.name, () => {
 
   it('should find imports of the own package name and suggest a relative import', () => {
     const filepath = upath.join(fixture.root, 'libs/a/src/nested/self.ts')
-    expect(getWorkspaceSelfImports(readWorkspace('libs/a', fixture.root))).toEqual([
+    expect(getWorkspaceSelfImports(readWorkspace('libs/a', fixture.root)!)).toEqual([
       // There is a source file named after the imported name.
       {
         filepath,
@@ -45,7 +45,7 @@ describe(getWorkspaceSelfImports.name, () => {
       const filepath = upath.join(other.root, 'libs/a/src/multi.ts')
       const statement = 'import {\n  one,\n  type B,\n} from "@fix/a";'
       fs.outputFileSync(filepath, `${statement}\n\nexport const multi = one\n`)
-      expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root))).toContainEqual({
+      expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root)!)).toContainEqual({
         filepath,
         statement,
         fixedStatement: 'import {\n  one,\n  type B,\n} from "./one";',
@@ -62,7 +62,7 @@ describe(getWorkspaceSelfImports.name, () => {
     try {
       const filepath = upath.join(other.root, 'libs/a/src/beside.ts')
       fs.outputFileSync(filepath, "import { one } from '@fix/a'\n\nexport const beside = one\n")
-      expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root))).toContainEqual({
+      expect(getWorkspaceSelfImports(readWorkspace('libs/a', other.root)!)).toContainEqual({
         filepath,
         statement: "import { one } from '@fix/a'",
         fixedStatement: "import { one } from './one'",
@@ -75,7 +75,7 @@ describe(getWorkspaceSelfImports.name, () => {
   })
 
   it('should not report imports of other workspaces', () => {
-    expect(getWorkspaceSelfImports(readWorkspace('apps/app', fixture.root))).toEqual([])
-    expect(getWorkspaceSelfImports(readWorkspace('libs/b', fixture.root))).toEqual([])
+    expect(getWorkspaceSelfImports(readWorkspace('apps/app', fixture.root)!)).toEqual([])
+    expect(getWorkspaceSelfImports(readWorkspace('libs/b', fixture.root)!)).toEqual([])
   })
 })

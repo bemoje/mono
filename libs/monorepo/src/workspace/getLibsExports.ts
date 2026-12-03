@@ -1,6 +1,6 @@
 import type { WorkspaceExport } from './getWorkspaceExports'
 import { getLibWorkspaces } from './getLibWorkspaces'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { getWorkspaceExports } from './getWorkspaceExports'
 import { memoize } from 'es-toolkit'
 import upath from 'upath'

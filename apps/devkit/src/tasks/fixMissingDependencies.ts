@@ -1,3 +1,4 @@
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixWorkspaceImports } from './fixWorkspaceImports'
 import { repoGlobsOf } from '../lib/repoGlobs'
@@ -14,15 +15,15 @@ export const fixMissingDependencies = defineTask({
   description: 'Add the packages that the code of a lib or app imports to its package.json (yarn add).',
   dependsOn: [fixWorkspaceImports],
   inputFiles: ({ root }) => [
-    '{libs,apps}/*/src/**/*.{ts,tsx,mts,cts}',
+    ...repoGlobsOf(root).sourceFiles,
     ...repoGlobsOf(root).packageJsons,
-    'yarn.lock',
+    RepoRootFile.lockfile,
     ...repoGlobsOf(root).notTests,
     ...repoGlobsOf(root).gitIgnored,
   ],
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   // What `yarn add` writes
-  outputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, 'yarn.lock', '.yarn/install-state.gz'],
+  outputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile, RepoRootFile.installState],
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal }) => {
     const { fixMissingDependencies: fix } = await import('../commands/fix_missing_dependencies')

@@ -1,4 +1,4 @@
-import type { IgnoreFileKey } from '@bemoje/monorepo/defineRepoConfig'
+import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
 import type { ToolGlobs } from './repoGlobs'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
@@ -38,12 +38,14 @@ export interface RepoReport {
   /** Every config file by what it configures, as paths from the root (`RepoGlobs`). */
   configFiles: Record<string, string[]>
   workspaces: ReportedWorkspace[]
-  /** What each ignore file leaves out, as globs (`RepoGlobs`). */
-  ignored: Record<IgnoreFileKey, string[]>
+  /** What each ignore file that a tool honours leaves out, by the file's name, as globs (`RepoGlobs`). */
+  ignored: Record<string, string[]>
   /** The tests that say what they read without importing it, with the globs of that (`RepoGlobs`). */
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
   tools: Record<'eslint' | 'prettier' | 'knip' | 'typescript' | 'tests', ReportedTool>
+  /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
+  problems: ConfigProblem[]
 }
 
 /**
@@ -74,6 +76,7 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
       typescript: await toolOf(globs.typescript),
       tests: await toolOf(globs.tests),
     },
+    problems: globs.problems,
   }
 }
 

@@ -25,9 +25,9 @@ describe(getFileImports.name, () => {
   })
 
   it('should tell type imports apart', () => {
-    const [first, second] = getFileImports(upath.join(fixture.root, 'libs/a/src/two.ts'))
+    const [first, , third] = getFileImports(upath.join(fixture.root, 'libs/a/src/two.ts'))
     expect(first.statement.keywords.hasTypeKeyword).toBe(true)
-    expect(second.statement.keywords.hasTypeKeyword).toBe(false)
+    expect(third.statement.keywords.hasTypeKeyword).toBe(false)
   })
 
   it('should return an empty array for a file without imports', () => {

@@ -1,3 +1,4 @@
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
 import type { ReportedWorkspace } from './repoReport'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
@@ -14,18 +15,20 @@ import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { outputFileIfChanged } from './outputFileIfChanged'
+import { readmeTemplateFilepath } from '../core/constants/paths'
 import { renderLibExportLines } from './renderLibExportLines'
 import { spliceReadmeExports } from './spliceReadmeExports'
 import upath from 'upath'
 import { workspacesOf } from './repoReport'
 
-const README_TEMPLATE_PATH = 'docs/readmeTemplate.md'
-
 /**
  * Renders the full README content. Writes the list of exports into the README of each lib on the way.
+ *
+ * @param warn - Is given each problem of repo.config.ts (`loadRepoConfig`), one line each: what it cannot take is left
+ * out of the tables.
  */
-export async function renderReadme(): Promise<string> {
-  let md = await fs.readFile(README_TEMPLATE_PATH, 'utf8')
+export async function renderReadme(warn: (line: string) => void): Promise<string> {
+  let md = await fs.readFile(readmeTemplateFilepath, 'utf8')
   const rootPackageJson = await getRootPackageJson()
 
   // First the part that can fail: a missing coverage summary stops the run before the README of a lib is rewritten,
@@ -37,7 +40,10 @@ export async function renderReadme(): Promise<string> {
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
   md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
-  const config = await loadRepoConfig(getRepoRootDirpath())
+  const { config, problems } = await loadRepoConfig(getRepoRootDirpath())
+  for (const { message } of problems) {
+    warn(message)
+  }
   md = md.replace('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->', renderSemanticExtnamePrefixes(config))
   md = md.replace('<!-- CONFIG_FILES_TABLE -->', renderConfigFiles(config))
   md = md.replace('<!-- WORKSPACES_TABLE -->', renderWorkspaces(workspacesOf(getRepoRootDirpath())))
@@ -88,14 +94,12 @@ async function renderLibsExportedModules(): Promise<string> {
   const lines: string[] = []
   for (const workspace of getLibWorkspaces()) {
     const lib = upath.basename(workspace.path)
+    const readmePath = upath.join(workspace.relativePath, BuiltPackageFile.readme)
     const libExports = exports.filter((exported) => exported.lib === lib)
     if (!libExports.length) {
       continue
     }
-    lines.push(
-      `- [**${workspace.relativePath}**](/${workspace.relativePath}/README.md): ${workspace.packageJson.description}`
-    )
-    const readmePath = `${workspace.relativePath}/README.md`
+    lines.push(`- [**${workspace.relativePath}**](/${readmePath}): ${workspace.packageJson.description}`)
     await outputFileIfChanged(
       readmePath,
       spliceReadmeExports(
@@ -163,7 +167,7 @@ function renderApps(): string {
     .filter((workspace) => getWorkspaceKind(workspace) === 'app')
     .map(
       ({ relativePath, packageJson }) =>
-        `- [${upath.basename(relativePath)}](/${relativePath}/README.md) - ${packageJson.description}`
+        `- [${upath.basename(relativePath)}](/${upath.join(relativePath, BuiltPackageFile.readme)}) - ${packageJson.description}`
     )
     .join('\n')
 }

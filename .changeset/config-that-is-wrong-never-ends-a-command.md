@@ -11,7 +11,7 @@ For `@bemoje/monorepo`:
 - **Changed, and no longer throwing:** `getLibPlatform` returns `{ platform, problems }`, `getAppBuildOptions` returns `{ options, problems }`, `getAppBundleExternals` has `problems` in what it returns, and `ChangesetStatus` has `problems`.
 - **`Workspace.packageJson` is a `WorkspacePackageJson`:** the `PackageJson` of `@bemoje/types` with the typed `devkit` field, so a wrong platform or an unknown build setting does not compile.
 - **Removed:** `findWorkspacePackageName` (it is `findWorkspace(name)?.name`) and `getAllWorkspacePaths` (it is `getWorkspaceDirpaths`).
-- `getWorkspaceDirpaths` leaves out the repo root where a pattern of `workspaces` names it, under any spelling, and the new `getWorkspacePatternProblems` names that pattern. The root is the repo, not one of its workspaces.
+- `getWorkspaceDirpaths` leaves out the repo root where a pattern of `workspaces` names it, under any spelling, and the new `getWorkspaceProblems` names that pattern. The root is the repo, not one of its workspaces.
 - New `getWorkspaceSrcDirpath(workspace, from?)` and `getWorkspaceSrcDirpaths`: the src folder of a workspace, which everything that needs it asks. New `getWorkspaceBuildDirpath`: the folder a workspace is built in.
 - New, beside `LibBuiltFile`: `AppBuiltFile` (the bundle, its source map and the bin of a built app), `BuiltPackageFile` (package.json and README.md of every build) and `WorkspaceBuildFile` (the files of a workspace that a build reads).
 - New `getYarnCommand`: how yarn is started, which `runYarn` uses. `runYarn` always starts it through cross-spawn.

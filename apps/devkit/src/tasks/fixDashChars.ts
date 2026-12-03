@@ -1,3 +1,4 @@
+import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixEmptyFiles } from './fixEmptyFiles'
 import { repoGlobsOf } from '../lib/repoGlobs'
@@ -5,7 +6,7 @@ import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /** The files of the repo that git does not ignore, but not what is built or installed: as `fix-dash-chars` has them. */
-const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, '!.yarn/**']
+const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, `!${RepoFolder.yarn}/**`]
 
 /** Replaces each em dash with a hyphen in the files of the repo, each changed file on its own. */
 export const fixDashChars = defineTask({

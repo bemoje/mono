@@ -1,4 +1,6 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
+import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { cliExec } from '../lib/cliExec'
 import { createFileTemplates } from '../core/templates/lib/files'
@@ -7,6 +9,8 @@ import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
+import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
+import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { loadDevkitConfig } from '../core/config/config'
 import { runChild } from '@bemoje/monorepo/runChild'
 import upath from 'upath'
@@ -31,17 +35,16 @@ export async function createLibsWorkspaceAction(
 ) {
   ctx.logger.info(`Creating workspace: ${workspaceName}`)
 
-  // lib dirpaths
+  // The folder of the new lib, among the libs, and its files, by the names the build and the lib's index have
   const repoRootPath = getRepoRootDirpath()
-  const rootPath = upath.join(repoRootPath, WorkspaceKind.lib, workspaceName)
-  const srcPath = upath.join(rootPath, 'src')
-
-  // lib filepaths
-  const tsupConfigMjsPath = upath.join(rootPath, 'tsup.config.mjs')
-  const packageJsonPath = upath.join(rootPath, 'package.json')
-  const readmeMdPath = upath.join(rootPath, 'README.md')
-  const tsconfigJsonPath = upath.join(rootPath, 'tsconfig.json')
-  const indexTsPath = upath.join(srcPath, 'index.ts')
+  const relativePath = upath.join(WorkspaceKind.lib, workspaceName)
+  const lib = { path: upath.join(repoRootPath, relativePath), relativePath }
+  const rootPath = lib.path
+  const tsupConfigMjsPath = upath.join(rootPath, WorkspaceBuildFile.tsupConfig)
+  const packageJsonPath = getWorkspacePackageJsonPath(lib)
+  const readmeMdPath = upath.join(rootPath, WorkspaceBuildFile.readme)
+  const tsconfigJsonPath = upath.join(rootPath, WorkspaceBuildFile.tsconfig)
+  const indexTsPath = upath.join(getWorkspaceSrcDirpath(lib), WorkspaceEntryFile.lib)
 
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`

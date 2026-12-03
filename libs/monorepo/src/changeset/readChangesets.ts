@@ -1,3 +1,5 @@
+import { BuiltPackageFile } from '../build/BuiltPackageFile'
+import { RepoFolder } from '../repo/RepoFolder'
 import cp from 'node:child_process'
 import fs from 'fs-extra'
 import upath from 'upath'
@@ -18,10 +20,10 @@ export interface ChangesetNaming {
  * @param root - The repo root.
  */
 export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
-  const dir = upath.join(root, '.changeset')
+  const dir = upath.join(root, RepoFolder.changesets)
   const changesets = new Map<string, ChangesetNaming[]>()
   const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(
-    (file) => file.endsWith('.md') && file !== 'README.md'
+    (file) => file.endsWith('.md') && file !== BuiltPackageFile.readme
   )
   if (!files.length) {
     return changesets
@@ -32,7 +34,7 @@ export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
   let commit = ''
   const log = cp.execFileSync(
     'git',
-    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', '.changeset'],
+    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', RepoFolder.changesets],
     {
       cwd: root,
       encoding: 'utf8',
@@ -50,7 +52,7 @@ export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
 
   for (const file of files) {
     const header = fs.readFileSync(upath.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-    const added = addedBy.get(`.changeset/${file}`) ?? ''
+    const added = addedBy.get(`${RepoFolder.changesets}/${file}`) ?? ''
     for (const [, name, bump] of header.matchAll(/^['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/gm)) {
       changesets.set(name, [
         ...(changesets.get(name) ?? []),

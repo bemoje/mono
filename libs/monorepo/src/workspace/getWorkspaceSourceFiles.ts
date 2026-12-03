@@ -1,6 +1,6 @@
 import type { Workspace } from './Workspace'
 import { getWorkspaceFiles } from './getWorkspaceFiles'
-import { isSourceFile } from '../util/isSourceFile'
+import { isSourceFile } from '../extname/isSourceFile'
 
 /**
  * Lists the absolute paths of the source files of a workspace: the TypeScript files in its 'src' directory that

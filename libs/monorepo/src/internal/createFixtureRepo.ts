@@ -43,13 +43,14 @@ const FILES: Record<string, string | object> = {
   ].join('\n'),
   'libs/a/src/two.ts': [
     "import type { B } from '@fix/b'",
+    "import type { Shape } from 'only-types'",
     "import { sub } from '@scope/pkg/sub'",
     '',
-    'export const two: B = String(sub)',
+    'export const two: B & Shape = String(sub)',
     '',
   ].join('\n'),
   'libs/a/src/one.test.ts': "import { one } from './one'\nimport tester from 'ext-two'\n\ntester(one)\n",
-  'libs/a/src/thing.examples.ts': "import { rootDep } from 'root-dep'\n\nrootDep()\n",
+  'libs/a/src/thing.example.ts': "import { rootDep } from 'root-dep'\n\nrootDep()\n",
   'libs/a/src/nested/self.ts': [
     "import { one } from '@fix/a'",
     "import { other as renamed } from '@fix/a'",
@@ -95,6 +96,8 @@ const FILES: Record<string, string | object> = {
   'node_modules/@scope/pkg/index.js': 'exports.main = 1\n',
   'node_modules/@scope/pkg/sub.js': 'exports.sub = 1\n',
   'node_modules/@scope/pkg/sub.d.ts': 'export declare const sub: number\n',
+  'node_modules/only-types/package.json': { name: 'only-types', version: '4.0.0', types: 'index.d.ts' },
+  'node_modules/only-types/index.d.ts': 'export type Shape = string\n',
   'node_modules/root-dep/package.json': { name: 'root-dep', version: '1.0.0', main: 'index.js' },
   'node_modules/root-dep/index.js': 'exports.rootDep = () => {}\n',
 }

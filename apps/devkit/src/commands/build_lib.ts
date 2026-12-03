@@ -4,6 +4,7 @@ import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
 import type { Logger } from '@bemoje/node/createLogger'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import type { WorkspaceLog } from '../lib/workspaceLog'
@@ -198,7 +199,7 @@ export async function buildLib(
     const { exitCode, stdout } = await runChild(process.execPath, [...args], {
       cwd: wsDirpath,
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
-      env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, 'tsconfig.json') },
+      env: { ...process.env, TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })

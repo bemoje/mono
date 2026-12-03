@@ -11,10 +11,10 @@ import { vi } from 'vitest'
 
 vi.mock('@bemoje/tasks/runTasks', () => ({ runTasks: vi.fn() }))
 vi.mock('../lib/createImportGraph', () => ({ createImportGraph: vi.fn(async () => new Map()) }))
-vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn() }))
+vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn(async () => ({ problems: [] })) }))
 
 describe(runAction.name, () => {
-  const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
+  const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn() } as unknown as Logger
   afterEach(() => {
     vi.restoreAllMocks()
     process.exitCode = undefined
@@ -59,6 +59,18 @@ describe(runAction.name, () => {
     const options = await runOnce()
     expect(options.tasks.map(({ name }) => name)).toEqual(['typecheck'])
     expect(options.concurrency).toBe(4)
+    expect(process.exitCode).toBe(0)
+  })
+
+  it('should warn of each problem of the config it read, in one line each, and run all the same', async () => {
+    vi.mocked(runTasks).mockClear()
+    vi.mocked(logger.warn).mockClear()
+    vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
+      problems: [{ file: 'repo.config.ts', key: 'x', message: 'repo.config.ts: x is unknown' }],
+    } as never)
+    await runOnce()
+    expect(vi.mocked(logger.warn).mock.calls).toEqual([['repo.config.ts: x is unknown']])
+    expect(runTasks).toHaveBeenCalledTimes(1)
     expect(process.exitCode).toBe(0)
   })
 

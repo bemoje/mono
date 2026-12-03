@@ -27,7 +27,7 @@ describe(readTaskRecord.name, () => {
   })
 
   it('should read the entries of a record', () => {
-    fs.writeJsonSync(file, { version: 2, passed: { a: entry, b: { ...entry, passedAtMs: 2 } } })
+    fs.writeJsonSync(file, { version: 3, passed: { a: entry, b: { ...entry, passedAtMs: 2 } } })
     expect(readTaskRecord(file)).toEqual({ passed: { a: entry, b: { ...entry, passedAtMs: 2 } } })
   })
 
@@ -36,13 +36,13 @@ describe(readTaskRecord.name, () => {
   })
 
   it('should give an empty record for a file that is not JSON', () => {
-    fs.writeFileSync(file, '{ "version": 2, ')
+    fs.writeFileSync(file, '{ "version": 3, ')
     expect(readTaskRecord(file)).toEqual({ passed: {} })
   })
 
   it.each([
     [{ version: 1, passed: { a: entry } }],
-    [{ version: 3, passed: { a: entry } }],
+    [{ version: 4, passed: { a: entry } }],
     [{ passed: { a: entry } }],
     [null],
     [[]],
@@ -52,7 +52,7 @@ describe(readTaskRecord.name, () => {
   })
 
   it.each([[null], [[entry]], ['a']])('should give an empty record when the entries are %j', (passed) => {
-    fs.writeJsonSync(file, { version: 2, passed })
+    fs.writeJsonSync(file, { version: 3, passed })
     expect(readTaskRecord(file)).toEqual({ passed: {} })
   })
 
@@ -66,18 +66,18 @@ describe(readTaskRecord.name, () => {
     [{ ...entry, inputFileHashes: { 'src/a.ts': 1 } }],
     [{ ...entry, outputFileHashes: null }],
   ])('should drop an entry whose shape does not fit: %j', (wrong) => {
-    fs.writeJsonSync(file, { version: 2, passed: { a: entry, b: wrong } })
+    fs.writeJsonSync(file, { version: 3, passed: { a: entry, b: wrong } })
     expect(readTaskRecord(file)).toEqual({ passed: { a: entry } })
   })
 
   it('should keep only the fields of an entry that it knows', () => {
-    fs.writeJsonSync(file, { version: 2, passed: { a: { ...entry, other: 1 } } })
+    fs.writeJsonSync(file, { version: 3, passed: { a: { ...entry, other: 1 } } })
     expect(readTaskRecord(file)).toEqual({ passed: { a: entry } })
   })
 
   it('should keep names and paths that are also names of an object', () => {
     const odd = { ...entry, inputFileHashes: { constructor: 'x' } }
-    fs.writeFileSync(file, JSON.stringify({ version: 2, passed: { ['__proto__']: odd, toString: entry } }))
+    fs.writeFileSync(file, JSON.stringify({ version: 3, passed: { ['__proto__']: odd, toString: entry } }))
     const { passed } = readTaskRecord(file)
     expect(Object.keys(passed)).toEqual(['__proto__', 'toString'])
     expect(Object.getOwnPropertyDescriptor(passed, '__proto__')?.value).toEqual(odd)

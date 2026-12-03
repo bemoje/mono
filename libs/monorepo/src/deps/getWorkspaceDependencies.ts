@@ -3,7 +3,7 @@ import type { DependencySummary } from './summarizeDependencies'
 import type { Workspace } from '../workspace/Workspace'
 import { getReachableModules } from './getReachableModules'
 import { getWorkspaceModules } from './getWorkspaceModules'
-import { isTestFile } from '../util/isTestFile'
+import { isTestFile } from '../extname/isTestFile'
 import { summarizeDependencies } from './summarizeDependencies'
 
 /**

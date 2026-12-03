@@ -22,9 +22,11 @@ const REPORT = {
   root: 'C:/repo',
   config: {
     configFiles: { root: { eslint: ['eslint.config.ts'] }, workspace: { package: ['package.json'] } },
-    ignoreFiles: { git: '.gitignore', prettier: '.prettierignore' },
     semanticExtnamePrefixes: { d: 'declarations', test: 'vitest test suite' },
     tools: {
+      eslint: { ignoredBy: ['.gitignore', '.eslintignore'] },
+      prettier: { ignoredBy: ['.gitignore'] },
+      knip: { ignoredBy: [] },
       vitest: {
         tests: { include: ['src/**/*.test.ts'], exclude: ['apps/playground'] },
         coverage: { include: ['src/**/*.ts'], exclude: [] },
@@ -46,7 +48,7 @@ const REPORT = {
     { path: 'libs/a', name: '@x/a', kind: 'lib' },
     { path: 'scripts', name: 'scripts', kind: null },
   ],
-  ignored: { git: ['**/dist/**'], prettier: [] },
+  ignored: { '.gitignore': ['**/dist/**'], '.eslintignore': [] },
   testReads: { 'src/a.test.ts': ['**/*'] },
   tools: {
     eslint: tool(['src/a.ts', 'src/a.test.ts'], ['eslint.config.ts']),
@@ -55,13 +57,15 @@ const REPORT = {
     typescript: tool(['src/a.ts'], ['tsconfig.json']),
     tests: tool(['src/a.test.ts'], []),
   },
+  problems: [],
 } as unknown as RepoReport
 
 describe(repoAction.name, () => {
-  const logger = { error: vi.fn() } as unknown as Logger
+  const logger = { error: vi.fn(), warn: vi.fn() } as unknown as Logger
   let printed: string[]
   beforeEach(() => {
     printed = []
+    vi.mocked(logger.warn).mockClear()
     vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line))
     vi.mocked(createRepoReport).mockResolvedValue(REPORT)
   })
@@ -80,9 +84,9 @@ describe(repoAction.name, () => {
       '  package   package.json | package.json',
       '  repo      repo.config.ts',
       '  eslint    eslint.config.ts',
-      'Ignore files',
-      '  git        .gitignore',
-      '  prettier   .prettierignore',
+      'Ignore files, by the tools that honour them',
+      '  .gitignore      eslint prettier',
+      '  .eslintignore   eslint',
       'Semantic extname prefixes',
       '  .d.      declarations',
       '  .test.   vitest test suite',
@@ -99,9 +103,9 @@ describe(repoAction.name, () => {
       'Workspaces: 2',
       '  libs/a    lib       @x/a',
       '  scripts   no kind   scripts',
-      'Left out by git: 1 glob',
+      'Left out by .gitignore: 1 glob',
       '  **/dist/**',
-      'Left out by prettier: 0 globs',
+      'Left out by .eslintignore: 0 globs',
       'Tests that say what they read without importing it: 1',
       '',
       'Files of each tool (--files lists them)',
@@ -112,6 +116,18 @@ describe(repoAction.name, () => {
       '  typescript       1            1',
       '  tests            1            0',
     ])
+    expect(logger.warn).not.toHaveBeenCalled()
+  })
+
+  it('should warn of each problem of the config it read, in one line each, and print the report all the same', async () => {
+    const problems = [
+      { file: 'repo.config.ts', key: 'ignoreFiles', message: 'repo.config.ts: ignoreFiles is unknown' },
+    ]
+    vi.mocked(createRepoReport).mockResolvedValue({ ...REPORT, problems })
+    await repoAction({}, { logger })
+    expect(vi.mocked(logger.warn).mock.calls).toEqual([['repo.config.ts: ignoreFiles is unknown']])
+    expect(printed[0]).toBe('repo.config.ts of C:/repo')
+    expect(process.exitCode).toBeUndefined()
   })
 
   it('should say so when devkit has only its built-in settings', async () => {

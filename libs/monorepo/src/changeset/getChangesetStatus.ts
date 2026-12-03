@@ -1,7 +1,9 @@
+import { BuiltPackageFile } from '../build/BuiltPackageFile'
 import type { ChangesetNaming } from './readChangesets'
 import type { ConfigProblem } from '../workspace/ConfigProblem'
 import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import type { PackageJson } from '@bemoje/types/PackageJson'
+import { RepoRootFile } from '../repo/RepoRootFile'
 import type { Workspace } from '../workspace/Workspace'
 import { WorkspaceBuildFile } from '../build/WorkspaceBuildFile'
 import type { WorkspacePackageJson } from '../workspace/WorkspacePackageJson'
@@ -11,9 +13,10 @@ import { getAppBuildOptions } from '../build/getAppBuildOptions'
 import { getPackageJsonPublishedFields } from '../build/getPackageJsonPublishedFields'
 import { getWorkspaceDependencyClosure } from '../workspace/getWorkspaceDependencyClosure'
 import { getWorkspaceKind } from '../workspace/getWorkspaceKind'
+import { getWorkspacePackageJsonPath } from '../workspace/getWorkspacePackageJsonPath'
 import { getWorkspaceSrcDirpath } from '../workspace/getWorkspaceSrcDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
-import { hasExtnamePrefix } from '../util/hasExtnamePrefix'
+import { hasExtnamePrefix } from '../extname/hasExtnamePrefix'
 import { readChangesets } from './readChangesets'
 import upath from 'upath'
 
@@ -81,7 +84,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
  * Unreleased is what its build reads and that differs from the commit that last changed its version: the files of its
- * src folder that are published (not tests, examples, benchmarks and temp files), its README.md, tsconfig.json and
+ * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
  * tsup.config.mjs (`WorkspaceBuildFile`), the files its build settings publish as they are (`devkit.build.copy`), the
  * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
  * build settings (`devkit.build`, `getAppBuildOptions`). And of an app, of every lib it carries in its bundle, the src
@@ -121,7 +124,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
   const lines = (text: string) => text.split('\n').filter(Boolean)
   const packageJsonAt = (commit: string, dir: string): WorkspacePackageJson | undefined => {
     try {
-      return JSON.parse(git('show', `${commit}:${dir === '.' ? '' : `${dir}/`}package.json`))
+      return JSON.parse(git('show', `${commit}:${upath.join(dir, BuiltPackageFile.packageJson)}`))
     } catch {
       return undefined
     }
@@ -146,7 +149,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
   const findUnreleased = (workspace: Workspace): UnreleasedChanges => {
     const dir = workspace.relativePath
     const pkg = workspace.packageJson
-    const versionCommit = lastVersionCommit(`${dir}/package.json`)
+    const versionCommit = lastVersionCommit(getWorkspacePackageJsonPath(workspace, 'root'))
     const bundledLibs =
       getWorkspaceKind(workspace) === 'app' ? getWorkspaceDependencyClosure(workspace, workspaces) : []
     // Each with the slash that ends it, so that a path in it starts with it
@@ -155,7 +158,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     const buildOptions = getAppBuildOptions(workspace)
     problems.push(...buildOptions.problems)
     const buildFiles = [...BUILD_FILES, ...buildOptions.options.copy].map((file) => `${dir}/${file}`)
-    const bundledPackageJsons = bundledLibs.map((lib) => `${lib.relativePath}/package.json`)
+    const bundledPackageJsons = bundledLibs.map((lib) => getWorkspacePackageJsonPath(lib, 'root'))
 
     const changed = [
       ...lines(
@@ -181,7 +184,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       // A carried lib's dependencies become the app's own when it is published. A lib that was not there at the
       // release is new as a whole, and its src files already count.
       const before =
-        versionCommit && changed.includes(`${lib.relativePath}/package.json`)
+        versionCommit && changed.includes(getWorkspacePackageJsonPath(lib, 'root'))
           ? packageJsonAt(versionCommit, lib.relativePath)
           : undefined
       const dependencies =
@@ -246,7 +249,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
 
   // What every build reads: since the last release of any lib or app
   const commit = workspaces.length
-    ? lastVersionCommit(...workspaces.map((ws) => `${ws.relativePath}/package.json`))
+    ? lastVersionCommit(...workspaces.map((ws) => getWorkspacePackageJsonPath(ws, 'root')))
     : ''
   let shared: ChangesetStatus['shared']
   if (commit) {
@@ -254,10 +257,10 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       ? lines(git('diff', '--name-only', commit, '--', ...options.sharedBuildFiles))
       : []
     const before = packageJsonAt(commit, '.')
-    const now = fs.readJsonSync(upath.join(root, 'package.json')) as PackageJson
+    const now = fs.readJsonSync(upath.join(root, RepoRootFile.packageJson)) as PackageJson
     const fields = SHARED_ROOT_FIELDS.filter((field) => comparable(before?.[field]) !== comparable(now[field]))
     if (fields.length) {
-      changed.push(`package.json (${fields.join(', ')})`)
+      changed.push(`${RepoRootFile.packageJson} (${fields.join(', ')})`)
     }
     shared = changed.length ? { commit, changed } : undefined
   }

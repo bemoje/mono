@@ -16,6 +16,7 @@ const ROOT = upath.resolve('/model')
 const FILES = ['d0/a.ts', 'd0/b.ts', 'd0/c.ts', 'd1/a.ts', 'd1/b.ts', 'lib/x.ts', 'lib/y.ts', 'lib/z.ts']
 const SELECTIONS = [[], [], ['d0/**'], ['d1/**'], ['d0/a.ts'], ['d0/**', 'lib/**'], ['lib/**']]
 const isInput = (file: string) => file.startsWith('d')
+const CONFIG = 'cfg.ts'
 
 /**
  * Runs a task against a model of files for a number of steps. Each step changes some files (their text, what they
@@ -42,11 +43,17 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
   for (const [file, model] of files) {
     model.imports = importsOf(file)
   }
+  // The config file is code: it imports files of the model too, inputs among them, and decides with all it reaches
   let config = 'c1'
-  const hashOf = (file: string) => `${files.get(file)!.text}|${files.get(file)!.imports.join(',')}`
+  let configImports = importsOf(CONFIG)
+  const hashOf = (file: string) =>
+    file === CONFIG
+      ? `${config}|${configImports.join(',')}`
+      : `${files.get(file)!.text}|${files.get(file)!.imports.join(',')}`
+  const isThere = (file: string) => file === CONFIG || files.has(file)
   const graph = () =>
     new Map(
-      [...files].map(([file, { imports }]) => [
+      [...files, [CONFIG, { text: config, imports: configImports }] as const].map(([file, { imports }]) => [
         file,
         keepsImportsOfGoneFiles ? imports : imports.filter((one) => files.has(one)),
       ])
@@ -65,17 +72,18 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
   /** What a passed run must have seen of an input file for it to be skipped now. */
   const stateOf = (input: string, inputs: readonly string[]) => {
     const states = (of: Iterable<string>) =>
-      [...of].sort().map((file) => `${file}=${files.has(file) ? hashOf(file) : '-'}`)
+      [...of].sort().map((file) => `${file}=${isThere(file) ? hashOf(file) : '-'}`)
+    const configState = states(closureOf(CONFIG, graph())).join(';')
     if (granularity === 'file') {
-      return `${config}#${hashOf(input)}`
+      return `${configState}#${hashOf(input)}`
     }
     if (granularity === 'related') {
-      return `${config}#${states(closureOf(input, graph())).join(';')}`
+      return `${configState}#${states(closureOf(input, graph())).join(';')}`
     }
-    return `${config}#${states(inputs).join(';')}`
+    return `${configState}#${states(inputs).join(';')}`
   }
 
-  const task = defineTask({ name: 't', inputFiles: ['d*/*.ts'], configFiles: ['cfg'], granularity, run() {} })
+  const task = defineTask({ name: 't', inputFiles: ['d*/*.ts'], configFiles: [CONFIG], granularity, run() {} })
   let entry: TaskRecordEntry | undefined
   const handled = new Map<string, Set<string>>()
   const log: string[] = []
@@ -98,6 +106,9 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
       } else if (roll < 0.8) {
         config = `c${Math.floor(random() * 3)}`
         log.push(`config ${config}`)
+      } else if (roll < 0.85) {
+        configImports = importsOf(CONFIG)
+        log.push(`imports of ${CONFIG}`)
       }
     }
     const selection = pick(SELECTIONS)
@@ -105,13 +116,16 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
     const fails = random() < 0.15
     const importGraph = graph()
     const inputs = [...files.keys()].filter(isInput).sort()
-    const reached = new Set(inputs.flatMap((input) => [...closureOf(input, importGraph)]))
-    const imported =
-      granularity === 'related' ? [...reached].filter((file) => !isInput(file) && files.has(file)) : []
+    // What the inputs reach, for a related task, and what the config file reaches, for any task
+    const reached = new Set([
+      ...(granularity === 'related' ? inputs.flatMap((input) => [...closureOf(input, importGraph)]) : []),
+      ...closureOf(CONFIG, importGraph),
+    ])
+    const imported = [...reached].filter((file) => !isInput(file) && file !== CONFIG && files.has(file))
     const hashes = (of: readonly string[]) => Object.fromEntries(of.map((file) => [file, hashOf(file)]))
     const filesNow = {
       inputFileHashes: hashes(inputs),
-      configFileHashes: { cfg: config },
+      configFileHashes: { [CONFIG]: hashOf(CONFIG) },
       outputFileHashes: {},
       importedFileHashes: hashes(imported),
     }
@@ -148,7 +162,7 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
 
 describe('decideTask with entryAfterPass, against a model of files that change', () => {
   it.each<Granularity>(['file', 'related', 'whole'])(
-    '%s: a task is only up to date in a state of its files and config that a passed run handled',
+    '%s: a task is only up to date in a state of its files and config, with all the config imports, that a passed run handled',
     { timeout: 60_000 },
     (granularity) => {
       for (let seed = 1; seed <= 1000; seed++) {

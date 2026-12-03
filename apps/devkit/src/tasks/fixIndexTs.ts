@@ -12,13 +12,9 @@ export const fixIndexTs = defineTask({
   name: 'fix-index-ts',
   description: 'Write the index.ts, index.test.ts and package.json exports of every lib from its files.',
   dependsOn: [fixDashChars],
-  inputFiles: ({ root }) => ['libs/*/src/**/*.ts', ...repoGlobsOf(root).libPackageJsons],
+  inputFiles: ({ root }) => [...repoGlobsOf(root).libSourceFiles, ...repoGlobsOf(root).libPackageJsons],
   configFiles: withTaskCode(import.meta.url, []),
-  outputFiles: ({ root }) => [
-    'libs/*/src/index.ts',
-    'libs/*/src/index.test.ts',
-    ...repoGlobsOf(root).libPackageJsons,
-  ],
+  outputFiles: ({ root }) => [...repoGlobsOf(root).libIndexFiles, ...repoGlobsOf(root).libPackageJsons],
   run: async ({ log }) => {
     const { fixIndexTsAction } = await import('../commands/fix_index_ts')
     await fixIndexTsAction([], {}, { logger: taskLogger(log) })

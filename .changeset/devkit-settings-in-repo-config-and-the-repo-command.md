@@ -14,5 +14,4 @@ For `@bemoje/devkit`:
 For `@bemoje/monorepo`:
 
 - `RepoConfig` has an optional `devkit` part (`DevkitConfig`, `DevkitFileTemplates`, `DevkitCommandTemplates`).
-- New `findRepoConfig(root)`: the repo.config.ts of a root, or undefined where there is none. New `getRepoConfigFilepath(root)`, and `getConfigFileNamesByKey(config)`: the names of the config files by what they configure, those of the root and those of a workspace.
-- `getConfigFileNames` gives the same names in another order.
+- New `findRepoConfig(root)`: the repo.config.ts of a root where there is one, with the problems found in it. New `getRepoConfigFilepath(root)`, and `getConfigFileNamesByKey(config)`: the names of the config files by what they configure, those of the root and those of a workspace.

@@ -26,7 +26,7 @@ describe(getRepoConfigFiles.name, () => {
     configFiles: {
       root: {
         typescript: ['tsconfig.json'],
-        git: ['.gitattributes'],
+        git: ['.gitattributes', '.gitignore'],
         eslint: ['eslint.config.ts'],
         none: undefined,
       },
@@ -37,10 +37,9 @@ describe(getRepoConfigFiles.name, () => {
         nothing: undefined,
       },
     },
-    ignoreFiles: { git: '.gitignore', prettier: '.prettierignore' },
   } as unknown as RepoConfig
 
-  it('should give every config file by what it configures: of the root, of each workspace that has it, the ignore files, the root package.json and repo.config.ts', () => {
+  it('should give every config file by what it configures: of the root, of each workspace that has it, the root package.json and repo.config.ts', () => {
     expect(getRepoConfigFiles(root, config)).toEqual({
       package: ['package.json', 'apps/c/package.json', 'libs/a/package.json', 'libs/b/package.json'],
       repo: ['repo.config.ts'],
@@ -50,7 +49,6 @@ describe(getRepoConfigFiles.name, () => {
       none: [],
       tsup: ['libs/a/tsup.config.mjs'],
       nothing: [],
-      prettier: ['.prettierignore'],
     })
   })
 })

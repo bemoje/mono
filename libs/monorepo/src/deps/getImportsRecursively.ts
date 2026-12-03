@@ -4,7 +4,7 @@ import { createDependencyGraph } from './createDependencyGraph'
 import fs from 'fs-extra'
 import { getExternalDependencyVersions } from './getExternalDependencyVersions'
 import { getReachableModules } from './getReachableModules'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { summarizeDependencies } from './summarizeDependencies'
 import upath from 'upath'
 
@@ -14,6 +14,8 @@ import upath from 'upath'
 export interface ImportedDependencies {
   /** Packages in node_modules, mapped to a caret range of the installed version. */
   external: Record<string, string>
+  /** Of `external`, the packages that the files import only for their types (`import type`). */
+  typeOnly: string[]
   /** Node built-in modules, without the 'node:' prefix. */
   builtin: string[]
   /** Package names of other workspaces of the repo. */
@@ -74,9 +76,10 @@ export async function getImportsRecursively(
   }
 
   const describe = (modules: GraphModule[]): ImportedDependencies => {
-    const { builtin, internal } = summarizeDependencies(modules)
+    const { builtin, internal, typeOnly } = summarizeDependencies(modules)
     return {
       external: getExternalDependencyVersions(modules, root),
+      typeOnly,
       builtin,
       internal: internal.filter((name) => name !== workspaceName),
     }

@@ -1,3 +1,4 @@
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import fs from 'node:fs'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
@@ -36,7 +37,7 @@ export async function wsForeachAction(scriptName: string, argv: string[], parall
     return
   }
   const root = getRepoRootDirpath()
-  const rootName = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).name
+  const rootName = JSON.parse(fs.readFileSync(path.join(root, RepoRootFile.packageJson), 'utf8')).name
   let yarnArgs: string[]
   try {
     yarnArgs = getWorkspacesForeachArgs(selectors, args, { workspaces: getWorkspaces(root), rootName, parallel })

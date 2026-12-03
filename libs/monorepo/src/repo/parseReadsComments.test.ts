@@ -13,25 +13,45 @@ describe(parseReadsComments.name, () => {
       "import { it } from 'vitest'",
       '// not an @read line',
     ].join('\r\n')
-    expect(parseReadsComments(code)).toEqual([
-      'docs/readmeTemplate.md',
-      'libs/*/README.md',
-      '**/package.json',
-      '!**/*.test.ts',
-    ])
+    expect(parseReadsComments(code, 'a.test.ts')).toEqual({
+      globs: ['docs/readmeTemplate.md', 'libs/*/README.md', '**/package.json', '!**/*.test.ts'],
+      problems: [],
+    })
   })
 
   it('should give nothing for a file without such a line', () => {
-    expect(parseReadsComments("import { it } from 'vitest'\n// @readsomething\n")).toEqual([])
-    expect(parseReadsComments('')).toEqual([])
+    expect(parseReadsComments("import { it } from 'vitest'\n// @readsomething\n", 'a.test.ts')).toEqual({
+      globs: [],
+      problems: [],
+    })
+    expect(parseReadsComments('', 'a.test.ts')).toEqual({ globs: [], problems: [] })
   })
 
-  it('should refuse an @reads line with no glob, and one after the first line of code', () => {
-    expect(() => parseReadsComments('// @reads\n')).toThrow(
-      'line 1: an @reads line names the globs of the files the test reads'
-    )
-    expect(() => parseReadsComments("import { it } from 'vitest'\n\n// @reads package.json\n")).toThrow(
-      'line 3: an @reads line comes before the first line of code, not after it'
-    )
+  it('should leave out an @reads line with no glob, with a problem, and go on', () => {
+    expect(parseReadsComments('// @reads\n// @reads package.json\n', 'libs/a/src/a.test.ts')).toEqual({
+      globs: ['package.json'],
+      problems: [
+        {
+          file: 'libs/a/src/a.test.ts',
+          key: 'line 1',
+          message:
+            'libs/a/src/a.test.ts: line 1: an @reads line names the globs of the files the test reads, and this one names none. It is left out.',
+        },
+      ],
+    })
+  })
+
+  it('should take the globs of an @reads line after the first line of code, with a problem, so that the test is run again all the same', () => {
+    expect(parseReadsComments("import { it } from 'vitest'\n\n// @reads package.json\n", 'a.test.ts')).toEqual({
+      globs: ['package.json'],
+      problems: [
+        {
+          file: 'a.test.ts',
+          key: 'line 3',
+          message:
+            'a.test.ts: line 3: an @reads line comes before the first line of code, where it is seen, not after it. Its globs are taken all the same.',
+        },
+      ],
+    })
   })
 })

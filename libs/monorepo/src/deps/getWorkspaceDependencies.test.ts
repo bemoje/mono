@@ -22,6 +22,7 @@ describe(getWorkspaceDependencies.name, () => {
     expect(getWorkspaceDependencies(a, graph)).toEqual({
       builtin: ['fs'],
       external: ['ext-a'],
+      typeOnly: [],
       internal: ['@fix/b'],
     })
   })
@@ -35,6 +36,7 @@ describe(getWorkspaceDependencies.name, () => {
     expect(getWorkspaceDependencies(a, graph, { recursive: true })).toEqual({
       builtin: ['fs', 'path'],
       external: ['ext-a', 'ext-b', 'ext-c'],
+      typeOnly: [],
       // Not '@fix/a' itself, although '@fix/b' imports it back.
       internal: ['@fix/b', '@fix/c'],
     })
@@ -42,6 +44,11 @@ describe(getWorkspaceDependencies.name, () => {
 
   it('should return empty lists for a workspace without modules in the graph', () => {
     const unknown = createTestWorkspace('@fix/d', 'libs/d')
-    expect(getWorkspaceDependencies(unknown, graph)).toEqual({ builtin: [], external: [], internal: [] })
+    expect(getWorkspaceDependencies(unknown, graph)).toEqual({
+      builtin: [],
+      external: [],
+      typeOnly: [],
+      internal: [],
+    })
   })
 })

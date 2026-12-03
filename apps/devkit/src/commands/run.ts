@@ -31,7 +31,8 @@ const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
  * stopped, nothing new starts), the second ends the process with 130.
  *
  * The tasks take their globs from what the repo says when the run starts (`loadRepoGlobs`): its repo.config.ts, its
- * ignore files and its tsconfig files. A repo without a repo.config.ts is told so, as a refused command line.
+ * ignore files and its tsconfig files. What it cannot take of them is a warning each, and the run goes on. A repo
+ * without a repo.config.ts is told so, as a refused command line.
  *
  * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing.
  */
@@ -43,16 +44,20 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
     return
   }
 
-  let tasks, selection, concurrency
+  let tasks, selection, concurrency, problems
   try {
     ;({ tasks, selection } = await sortRunArguments(names, GATE_TASKS, root))
     concurrency = parseConcurrency(opts.concurrency ?? '4')
     // The globs of the tasks: from repo.config.ts, the ignore files and the tsconfig files of the repo
-    await loadRepoGlobs(root)
+    ;({ problems } = await loadRepoGlobs(root))
   } catch (error) {
     logger.error(colors.red((error as Error).message))
     process.exitCode = 1
     return
+  }
+  // What it could not take of the config is left out: a warning each, and the run goes on (`platform-check` fails)
+  for (const { message } of problems) {
+    logger.warn(message)
   }
   const isForced = !!opts.force
 

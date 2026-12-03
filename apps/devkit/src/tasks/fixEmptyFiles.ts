@@ -1,3 +1,5 @@
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
+import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { getWorkspaceDirpaths } from '@bemoje/monorepo/getWorkspaceDirpaths'
 import { install } from './install'
@@ -7,7 +9,7 @@ import { withTaskCode } from '../lib/withTaskCode'
 /** The files of the workspaces, as `getEmptyWorkspaceFiles` looks at them: not node_modules, not dist. */
 const workspaceFilesOf = (root: string) => [
   ...getWorkspaceDirpaths(root).map((dirpath) => `${dirpath}/**`),
-  '!**/dist/**',
+  `!**/${WorkspaceFolder.build}/**`,
 ]
 
 /**
@@ -20,7 +22,7 @@ export const fixEmptyFiles = defineTask({
   dependsOn: [install],
   inputFiles: ({ root }) => workspaceFilesOf(root),
   // The workspaces of the root package.json
-  configFiles: withTaskCode(import.meta.url, ['package.json']),
+  configFiles: withTaskCode(import.meta.url, [RepoRootFile.packageJson]),
   outputFiles: ({ root }) => workspaceFilesOf(root),
   granularity: 'file',
   run: async ({ files, root, log }) => {

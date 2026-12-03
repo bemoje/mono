@@ -11,7 +11,7 @@ export const missingTsdocFiles = defineTask({
   name: 'missing-tsdoc-files',
   description: 'Check that every export of the libs has TSDoc and a file of its own (devkit missing-tsdoc-files).',
   inputFiles: ({ root }) => [
-    'libs/*/src/**/*.{ts,tsx,mts,cts}',
+    ...repoGlobsOf(root).libSourceFiles,
     ...repoGlobsOf(root).libPackageJsons,
     ...repoGlobsOf(root).gitIgnored,
   ],

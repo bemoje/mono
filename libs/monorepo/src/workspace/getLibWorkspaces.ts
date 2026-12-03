@@ -1,5 +1,5 @@
 import type { Workspace } from './Workspace'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { getWorkspaceKind } from './getWorkspaceKind'
 import { getWorkspaces } from './getWorkspaces'
 

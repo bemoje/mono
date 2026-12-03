@@ -1,5 +1,6 @@
 import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
 import type { Workspace } from './Workspace'
+import { WorkspaceEntryFile } from './WorkspaceEntryFile'
 import fs from 'fs-extra'
 import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import { globSync } from 'glob'
@@ -19,10 +20,9 @@ export interface LibIndexFiles {
 }
 
 // What the index leaves out: a file with one of these names as its semantic extname prefix, and a folder with one of
-// them as its name. The names are those of what no build publishes, and more, so they differ from those prefixes: what
-// is internal to the lib (an internal/ folder, a types.internal.ts file), old code, and example, the singular of
-// examples. The folders are left out with the same names.
-const LEFT_OUT = new RegExp(`[./](${[...NOT_PUBLISHED_PREFIXES, 'internal', 'old', 'example'].join('|')})[./]`)
+// them as its name: those of what no build publishes, and what is internal to the lib (an internal/ folder, a
+// types.internal.ts file).
+const LEFT_OUT = new RegExp(`[./](${[...NOT_PUBLISHED_PREFIXES, 'internal'].join('|')})[./]`)
 
 const INDEX_TEST_TS = [
   `import * as EXPORTS from './index'`,
@@ -45,15 +45,15 @@ const INDEX_TEST_TS = [
  * Computes the barrel file of a lib (src/index.ts), its test, and the `exports` of its package.json, from the files
  * in its src folder. Nothing is written.
  *
- * Left out are tests and the other files with a semantic extname prefix (`.test.`, `.examples.`, `.temp.` etc.), and
- * the files in a folder named `internal`, `test`, `old` or `examples`. A folder with an index.ts of its own is
+ * Left out are tests and the other files with a semantic extname prefix (`.test.`, `.example.`, `.temp.` etc.), and
+ * the files in a folder named as one of those prefixes or `internal`. A folder with an index.ts of its own is
  * exported as that folder. A file that exports nothing is not in the index (`export *` from it would only run it),
  * but it is in the `exports`, which leaves a way to load it by itself.
  */
 export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   // The paths are from the lib's folder, as the exports of its package.json are: 'src/...'
   const src = upath.relative(workspace.path, getWorkspaceSrcDirpath(workspace))
-  const index = `${src}/index.ts`
+  const index = `${src}/${WorkspaceEntryFile.lib}`
   const filepaths = globSync(`${src}/**/*.ts`, { cwd: workspace.path, posix: true })
     .filter((filepath) => filepath !== index)
     .filter((filepath) => !LEFT_OUT.test(filepath))
@@ -61,7 +61,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
 
   // A folder with an index.ts of its own is exported as a whole, through that index
   const folders = filepaths
-    .filter((filepath) => filepath.endsWith('/index.ts'))
+    .filter((filepath) => filepath.endsWith(`/${WorkspaceEntryFile.lib}`))
     .map((filepath) => upath.dirname(filepath))
   // The files by their path without the extension, sorted as such
   const files = filepaths
@@ -84,7 +84,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     exports: {
       '.': `./${index}`,
       ...Object.fromEntries([
-        ...folders.map((folder) => [`./${upath.basename(folder)}`, `./${folder}/index.ts`]),
+        ...folders.map((folder) => [`./${upath.basename(folder)}`, `./${folder}/${WorkspaceEntryFile.lib}`]),
         ...files.map((file) => [`./${upath.basename(file)}`, `./${file}.ts`]),
       ]),
     },

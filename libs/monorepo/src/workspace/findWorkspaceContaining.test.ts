@@ -2,7 +2,7 @@ import { createTestWorkspace } from '../internal/createTestGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findWorkspaceContaining } from './findWorkspaceContaining'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { it } from 'vitest'
 import upath from 'upath'
 

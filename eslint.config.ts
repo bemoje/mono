@@ -5,7 +5,10 @@ import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { fileURLToPath } from 'node:url'
+import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import fs from 'node:fs'
+import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
+import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import globals from 'globals'
 import { includeIgnoreFile } from 'eslint/config'
 import { isTestFile } from '@bemoje/monorepo/isTestFile'
@@ -43,13 +46,11 @@ const RELAXED_FILES = [
 ]
 
 export default defineConfig([
-  // What the ignore files that repo.config.ts names for ESLint leave out: what git ignores (node_modules, dist, temp
-  // files, worktrees etc.) and what Prettier does
-  ...repo.tools.eslint.ignoredBy
-    .map((key) => repo.ignoreFiles[key])
-    .map((file) =>
-      includeIgnoreFile(fileURLToPath(new URL(file, import.meta.url)), `mono/${file.replace(/^\./, '')}`)
-    ),
+  // What the ignore files that repo.config.ts names for ESLint leave out (.gitignore: node_modules, dist, temp files,
+  // worktrees etc.), each a block named after its file
+  ...repo.tools.eslint.ignoredBy.map((file) =>
+    includeIgnoreFile(fileURLToPath(new URL(file, import.meta.url)), `mono/${file.replace(/^\./, '')}`)
+  ),
 
   pluginJs.configs.recommended,
   tseslint.configs.recommended,
@@ -78,7 +79,7 @@ export default defineConfig([
       'split-and-sort-imports': splitAndSortImports,
       'unused-imports': unusedImports,
       'unicorn': eslintPluginUnicorn,
-      'bemoje': pluginVersionedBySource(bemojePlugin, new URL('libs/eslint/src', import.meta.url)),
+      'bemoje': pluginVersionedBySource(bemojePlugin, '@bemoje/eslint'),
     },
   },
 
@@ -243,11 +244,17 @@ export default defineConfig([
 /**
  * The plugin, with a hash of its source as its version. ESLint's cache (--cache) keeps the result of a file for as
  * long as the file and the config stay the same, and of a plugin it compares only the name and the version. The
- * plugin of this repo is loaded from its source in libs/eslint and not from npm, so a change to a rule applies here
+ * plugin of this repo is loaded from the source of its workspace and not from npm, so a change to a rule applies here
  * at once, with no publish and no new version in between: the hash makes every cached result count no more.
+ *
+ * @param name - The package name of the plugin's workspace, as it is imported.
  */
-function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, srcDir: URL): T {
-  const dir = fileURLToPath(srcDir)
+function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, name: string): T {
+  const workspace = findWorkspace(name, getWorkspaces(import.meta.dirname))
+  if (!workspace) {
+    throw new Error(`The plugin ${name} is loaded from its source, and no workspace of the repo has that name.`)
+  }
+  const dir = getWorkspaceSrcDirpath(workspace)
   const hash = createHash('sha1')
   for (const file of fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
     if (file.endsWith('.ts') && !isTestFile(file)) {

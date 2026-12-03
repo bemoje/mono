@@ -26,15 +26,23 @@ describe(getMissingDependencyCommands.name, () => {
           'listed': '^1.0.0',
           'dev': '^2.0.0',
           '@types/x': '^3.0.0',
-          'type-fest': '^6.0.0',
+          'shapes': '^6.0.0',
         },
+        typeOnly: ['shapes'],
       })
     ).toEqual([
       'yarn workspace @fix/a add @fix/b@workspace:^',
       'yarn workspace @fix/a add ext-one@^1.0.0',
       'yarn workspace @fix/a add @types/x@^3.0.0 -D',
-      'yarn workspace @fix/a add type-fest@^6.0.0 -D',
+      'yarn workspace @fix/a add shapes@^6.0.0 -D',
     ])
+  })
+
+  it('should decide a devDependency by how the package is imported, and not by its name', () => {
+    const lib = workspace('@fix/a', 'libs/a')
+    expect(
+      getMissingDependencyCommands(lib, { internal: [], external: { 'type-fest': '^6.0.0' }, typeOnly: [] })
+    ).toEqual(['yarn workspace @fix/a add type-fest@^6.0.0'])
   })
 
   it('should move a lib of the repo that a lib lists as a devDependency to its dependencies', () => {

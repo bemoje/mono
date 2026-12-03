@@ -3,6 +3,7 @@ import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { Logger } from '@bemoje/node/createLogger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import { getAppBuildOptions } from '@bemoje/monorepo/getAppBuildOptions'
@@ -12,8 +13,9 @@ import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getLibPlatform } from '@bemoje/monorepo/getLibPlatform'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
-import { getWorkspacePatternProblems } from '@bemoje/monorepo/getWorkspacePatternProblems'
+import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
+import { loadRepoGlobs } from '../lib/repoGlobs'
 
 /**
  * The command `platform-check`: `checkPlatforms`, and exit code 1 when it fails. Nothing more is printed for a failure
@@ -29,7 +31,7 @@ export async function platformCheckAction(_opts: unknown, { logger }: { logger: 
  * its reasons when it is tied to node). For each lib that declares nothing it warns: that it can be declared neutral
  * today, or what ties it to node. It sets no exit code.
  *
- * It is also where the config that devkit reads is checked strictly (`getConfigProblems`): the commands that read it
+ * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
  * leave out what they cannot take, with a warning, and go on, so that a devkit older than the repo still works (the
  * backup, `yarn DK`). Here every such problem in the repo is printed, and fails the check.
  *
@@ -42,7 +44,7 @@ export async function checkPlatforms(log: Logger): Promise<void> {
   const workspaces = getWorkspaces(root)
   const tiesOf = await getLibNodeTies({ root, workspaces })
 
-  const invalid = getConfigProblems(root, workspaces).map((problem) => problem.message)
+  const invalid = (await getConfigProblems(root, workspaces)).map((problem) => problem.message)
   // A lib whose declaration is not valid is in none of the lists: its problem says what is wrong
   const declared = new Map<string, LibPlatform | undefined>()
   for (const ws of workspaces.filter((ws) => tiesOf.has(ws.name))) {
@@ -117,13 +119,22 @@ export async function checkPlatforms(log: Logger): Promise<void> {
 }
 
 /**
- * Every problem in the config that devkit reads, which its commands leave out with a warning: the patterns of the root
- * `workspaces` (`getWorkspacePatternProblems`), the `devkit` field of every workspace (`getDevkitSettings`), and the
- * externals of every app (`getAppBundleExternals`).
+ * Every problem in the config that devkit reads, which its commands leave out with a warning: what the tasks read when
+ * a run starts (`loadRepoGlobs`: repo.config.ts, the ignore files, the `@reads` lines of the tests), and a repo without
+ * a repo.config.ts, where no run can start; the workspaces as the root package.json lists them
+ * (`getWorkspaceProblems`), the `devkit` field of every workspace (`getDevkitSettings`), and the externals of every
+ * app (`getAppBundleExternals`).
  */
-export function getConfigProblems(root: string, workspaces: Workspace[]): ConfigProblem[] {
+export async function getConfigProblems(root: string, workspaces: Workspace[]): Promise<ConfigProblem[]> {
+  let ofRun: ConfigProblem[]
+  try {
+    ofRun = (await loadRepoGlobs(root)).problems
+  } catch (error) {
+    ofRun = [{ file: RepoRootFile.repoConfig, key: 'default', message: (error as Error).message }]
+  }
   return [
-    ...getWorkspacePatternProblems(root),
+    ...ofRun,
+    ...getWorkspaceProblems(root),
     ...workspaces.flatMap((ws) => getDevkitSettings(ws).problems),
     ...workspaces
       .filter((ws) => getWorkspaceKind(ws) === 'app')

@@ -116,11 +116,11 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
     }
   })
 
-  it('should not count a file that no build publishes: tests, examples, benchmarks', () => {
+  it('should not count a file that no build publishes: tests, example files, benchmarks', () => {
     const repo = createRepo()
     try {
       repo.write('libs/a/src/a.test.ts', 'test\n')
-      repo.write('libs/a/src/a.examples.ts', 'example\n')
+      repo.write('libs/a/src/a.example.ts', 'example\n')
       repo.write('libs/a/src/a.benchmark.ts', 'benchmark\n')
       repo.write('libs/a/CHANGELOG.md', '# a\n')
       repo.commit()

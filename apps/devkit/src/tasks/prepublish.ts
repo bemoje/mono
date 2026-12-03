@@ -1,3 +1,4 @@
+import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { buildReadme } from './buildReadme'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { eslintCheck } from './eslintCheck'
@@ -29,5 +30,5 @@ export const prepublish = defineTask({
     buildReadme,
     missingCoverageFiles,
   ],
-  emptyBeforeRun: ['.cache', '.dist/coverage'],
+  emptyBeforeRun: [RepoFolder.cache, `${RepoFolder.dist}/coverage`],
 })

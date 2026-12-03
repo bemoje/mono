@@ -11,6 +11,11 @@ import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
+vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn(() => WORKSPACES) }))
+
+const WORKSPACES = [
+  { name: '@x/a', path: 'C:/repo/libs/a', relativePath: 'libs/a', origin: 'libs', packageJson: {} },
+]
 
 describe(createImportGraph.name, () => {
   const dependency = (kind: GraphDependency['kind'], resolved: string, typeOnly = false): GraphDependency => ({
@@ -49,8 +54,14 @@ describe(createImportGraph.name, () => {
       ]),
     }
     vi.mocked(createDependencyGraph).mockResolvedValue(graph)
-    const importGraph = await createImportGraph('C:/repo', {})
-    expect(createDependencyGraph).toHaveBeenCalledWith({ root: 'C:/repo', includeTests: true })
+    const importGraph = await createImportGraph('C:/repo', {}, [])
+    expect(createDependencyGraph).toHaveBeenCalledWith({
+      root: 'C:/repo',
+      workspaces: WORKSPACES,
+      entries: [],
+      includeTests: true,
+      includeConfigs: true,
+    })
     expect([...importGraph]).toEqual([
       ['libs/a/src/a.test.ts', ['libs/a/src/a.ts']],
       ['libs/a/src/a.ts', ['libs/b/src/index.ts', 'libs/a/src/T.ts']],
@@ -74,10 +85,14 @@ describe(createImportGraph.name, () => {
           ],
         ]),
       })
-      const importGraph = await createImportGraph(root, {
-        'libs/a/src/a.test.ts': ['libs/*/package.json', 'libs/a/src/*.ts', 'libs/a/src/a.test.ts'],
-        'libs/b/src/b.test.ts': ['notes.md', '!libs/**'],
-      })
+      const importGraph = await createImportGraph(
+        root,
+        {
+          'libs/a/src/a.test.ts': ['libs/*/package.json', 'libs/a/src/*.ts', 'libs/a/src/a.test.ts'],
+          'libs/b/src/b.test.ts': ['notes.md', '!libs/**'],
+        },
+        []
+      )
       expect(importGraph.get('libs/a/src/a.test.ts')).toEqual([
         'libs/a/src/a.ts',
         'libs/a/package.json',
@@ -85,6 +100,26 @@ describe(createImportGraph.name, () => {
       ])
       // A test that the graph does not have yet gets its edges too
       expect(importGraph.get('libs/b/src/b.test.ts')).toEqual(['notes.md'])
+    } finally {
+      fs.removeSync(root)
+    }
+  })
+
+  it('should start from the src folder of every workspace and from the config files of code that are there', async () => {
+    const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-import-graph-')))
+    try {
+      for (const file of ['libs/a/src/a.ts', 'eslint.config.ts', 'tsup.config.base.mjs', 'package.json']) {
+        fs.outputFileSync(upath.join(root, file), '')
+      }
+      vi.mocked(createDependencyGraph).mockClear()
+      vi.mocked(createDependencyGraph).mockResolvedValue({ root, workspaces: [], modules: new Map() })
+      const workspace = { ...WORKSPACES[0], path: `${root}/libs/a` }
+      const configFiles = ['eslint.config.ts', 'tsup.config.base.mjs', 'package.json', 'gone.config.ts']
+      await createImportGraph(root, {}, configFiles, [workspace])
+      expect(vi.mocked(createDependencyGraph).mock.calls[0][0]).toMatchObject({
+        entries: [`${root}/libs/a/src`, 'eslint.config.ts', 'tsup.config.base.mjs'],
+        includeConfigs: true,
+      })
     } finally {
       fs.removeSync(root)
     }

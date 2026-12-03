@@ -3,14 +3,17 @@ import type { GraphDependency } from './DependencyGraph'
 import type { GraphModule } from './DependencyGraph'
 import type { IDependency } from 'dependency-cruiser'
 import { NODE_MODULES } from '../internal/NODE_MODULES'
-import { SemanticExtnamePrefix } from '../util/SemanticExtnamePrefix'
-import { TestExtnamePrefixes } from '../util/TestExtnamePrefixes'
+import { RepoFolder } from '../repo/RepoFolder'
+import { RepoRootFile } from '../repo/RepoRootFile'
+import { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
+import { TestExtnamePrefixes } from '../extname/TestExtnamePrefixes'
 import type { Workspace } from '../workspace/Workspace'
+import { WorkspaceFolder } from '../workspace/WorkspaceFolder'
 import { enhancedResolveOptionsFor } from '../internal/enhancedResolveOptionsFor'
 import { findWorkspaceContaining } from '../workspace/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getDependencyName } from './getDependencyName'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { getWorkspaceSrcDirpaths } from '../workspace/getWorkspaceSrcDirpaths'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import { loadDependencyCruiser } from '../internal/loadDependencyCruiser'
@@ -31,6 +34,12 @@ export interface CreateDependencyGraphOptions {
   entries?: string[]
   /** Whether to include test files (*.test.* and *.spec.*, `TestExtnamePrefixes`). Defaults to false. */
   includeTests?: boolean
+  /**
+   * Whether to include the files named as config (*.config.*, `SemanticExtnamePrefix.config`), which a config of code
+   * is (eslint.config.ts), with what they import: give them in `entries` too, as they are in no src folder. Defaults
+   * to false.
+   */
+  includeConfigs?: boolean
   /** The workspaces of the repo. Defaults to `getWorkspaces(root)`. */
   workspaces?: Workspace[]
   /**
@@ -50,8 +59,9 @@ export interface CreateDependencyGraphOptions {
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
  *
  * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
- * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (examples, benchmarks,
- * declarations etc.) are left out, and so are test files unless `includeTests` is set. Packages in node_modules
+ * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (example files, benchmarks,
+ * declarations etc.) are left out, and so are test files unless `includeTests` is set and config files unless
+ * `includeConfigs` is. Packages in node_modules
  * are not followed, unless `followPackages` is set.
  *
  * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
@@ -70,9 +80,11 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter(
-    (prefix) => !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix))
+    (prefix) =>
+      !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix)) &&
+      !(options.includeConfigs && prefix === SemanticExtnamePrefix.config)
   )
-  const tsConfigPath = upath.join(root, 'tsconfig.json')
+  const tsConfigPath = upath.join(root, RepoRootFile.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
   const { cruise } = await loadDependencyCruiser()
@@ -88,7 +100,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
       exclude: {
         path: [
           `^(?!.*${NODE_MODULES}).*[.](${excludedPrefixes.join('|')})[.][^/]+$`,
-          `^(?!.*${NODE_MODULES}).*(^|/)(dist|coverage)/`,
+          `^(?!.*${NODE_MODULES}).*(^|/)(${WorkspaceFolder.build}|${RepoFolder.dist})/`,
         ],
       },
       ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),

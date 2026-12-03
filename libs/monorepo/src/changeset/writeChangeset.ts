@@ -1,3 +1,4 @@
+import { RepoFolder } from '../repo/RepoFolder'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -17,7 +18,7 @@ export function writeChangeset(
   now: Date = new Date()
 ): string {
   const time = now.toISOString().slice(0, 19).replaceAll(/[-:T]/g, '')
-  const file = `.changeset/${prefix}-${time}.md`
+  const file = `${RepoFolder.changesets}/${prefix}-${time}.md`
   fs.outputFileSync(
     upath.join(root, file),
     `---\n${names.map((name) => `'${name}': ${bump}`).join('\n')}\n---\n\n${summary}\n`

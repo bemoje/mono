@@ -10,6 +10,7 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
+import { parseRepoConfig } from '@bemoje/monorepo/parseRepoConfig'
 import { spliceReadmeExports } from '../lib/spliceReadmeExports'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -108,7 +109,7 @@ describe(createLibsWorkspaceAction.name, () => {
     fs.copySync(upath.join(root, 'libs/a'), upath.join(other, 'libs/a'))
     fs.outputFileSync(
       upath.join(other, 'repo.config.ts'),
-      "export default { tools: {}, devkit: { templates: { files: { tsup: ['export default {}', ''] } } } }\n"
+      `export default ${JSON.stringify({ ...parseRepoConfig({}).config, devkit: { templates: { files: { tsup: ['export default {}', ''] } } } })}\n`
     )
     fs.outputJsonSync(upath.join(other, 'devkit.config.json'), { templates: {} })
     vi.mocked(getRepoRootDirpath).mockReturnValue(other)

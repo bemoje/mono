@@ -1,7 +1,7 @@
 import type { Workspace } from '../workspace/Workspace'
 import { findImportedWorkspace } from '../workspace/findImportedWorkspace'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { getWorkspaces } from '../workspace/getWorkspaces'
 import upath from 'upath'
 

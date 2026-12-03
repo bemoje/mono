@@ -31,7 +31,7 @@ describe(getAllImports.name, () => {
 
   it('should skip test files and example files', () => {
     const files = getAllImports(getWorkspaces(fixture.root)).map((imp) => imp.filepath)
-    expect(files.some((filepath) => filepath.includes('.test.') || filepath.includes('.examples.'))).toBe(false)
+    expect(files.some((filepath) => filepath.includes('.test.') || filepath.includes('.example.'))).toBe(false)
   })
 
   it('should return an empty array when there are no workspaces', () => {

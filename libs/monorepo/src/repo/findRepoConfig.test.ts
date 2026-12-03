@@ -5,6 +5,7 @@ import { findRepoConfig } from './findRepoConfig'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
+import { parseRepoConfig } from './parseRepoConfig'
 import upath from 'upath'
 
 describe(findRepoConfig.name, () => {
@@ -18,20 +19,58 @@ describe(findRepoConfig.name, () => {
     }
     return root
   }
+  const config = {
+    configFiles: { root: { eslint: ['eslint.config.ts'] }, workspace: {} },
+    semanticExtnamePrefixes: { test: 'tests' },
+    tools: {
+      eslint: { files: ['**/*.ts'], ignoredBy: [], configuredBy: ['eslint'] },
+      prettier: { files: [], ignoredBy: [], configuredBy: [] },
+      knip: { files: [], ignoredBy: [], configuredBy: [] },
+      typescript: { projects: [], configuredBy: [] },
+      vitest: { configuredBy: [], tests: { include: [], exclude: [] }, coverage: { include: [], exclude: [] } },
+    },
+  }
 
-  it('should give the default export of the repo.config.ts in the root', async () => {
-    const root = repoWith("export default { tools: { eslint: { files: ['**/*.ts'] } } }\n")
-    expect(await findRepoConfig(root)).toEqual({ tools: { eslint: { files: ['**/*.ts'] } } })
+  it('should give the default export of the repo.config.ts in the root, checked, with its types stripped', async () => {
+    const root = repoWith(
+      `type Config = typeof config\nconst config = ${JSON.stringify(config)}\nexport default config as Config\n`
+    )
+    expect(await findRepoConfig(root)).toEqual({ config, problems: [] })
   })
 
   it('should give undefined when the root has no repo.config.ts', async () => {
     expect(await findRepoConfig(repoWith())).toBeUndefined()
   })
 
-  it('should say so when the file does not export a config', async () => {
-    const root = repoWith('export const nothing = 1\n')
-    await expect(findRepoConfig(root)).rejects.toThrow(
-      `${upath.join(root, 'repo.config.ts')} has no default export with the files of its tools`
-    )
+  it('should give what it can take of a config that is not right, with the problems of the rest', async () => {
+    const root = repoWith(`export default ${JSON.stringify({ ...config, ignoreFiles: { git: '.gitignore' } })}\n`)
+    const found = await findRepoConfig(root)
+    expect(found?.config).toEqual(config)
+    expect(found?.problems.map(({ key }) => key)).toEqual(['default export.ignoreFiles'])
+  })
+
+  it('should take nothing of a file without a default export, with one problem', async () => {
+    expect(await findRepoConfig(repoWith('export const nothing = 1\n'))).toEqual(parseRepoConfig(undefined))
+  })
+
+  it('should say why a file that throws what is no error cannot be loaded', async () => {
+    const found = await findRepoConfig(repoWith("throw 'not ready'\n"))
+    expect(found?.problems.map(({ message }) => message)).toEqual([
+      'repo.config.ts: it cannot be loaded, so devkit takes none of it: not ready',
+    ])
+  })
+
+  it('should take nothing of a file that cannot be loaded, with one problem that says why, and not throw', async () => {
+    const found = await findRepoConfig(repoWith("import x from './not-there.ts'\nexport default x\n"))
+    expect(found?.config).toEqual(parseRepoConfig({}).config)
+    expect(found?.problems).toEqual([
+      {
+        file: 'repo.config.ts',
+        key: 'default',
+        message: expect.stringMatching(
+          /^repo\.config\.ts: it cannot be loaded, so devkit takes none of it: .*not-there/
+        ),
+      },
+    ])
   })
 })

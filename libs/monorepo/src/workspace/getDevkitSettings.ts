@@ -3,6 +3,7 @@ import type { ConfigProblem } from './ConfigProblem'
 import type { DevkitSettings } from './DevkitSettings'
 import type { LibPlatform } from '../platform/LibPlatform'
 import type { Workspace } from './Workspace'
+import { getWorkspacePackageJsonPath } from './getWorkspacePackageJsonPath'
 
 // The keys and the platforms that the check accepts are those of the types: one that the type has and the list not, or
 // the other way round, does not compile
@@ -23,7 +24,7 @@ const PLATFORMS = Object.keys({ node: true, neutral: true } satisfies Record<Lib
  * `getAppBuildOptions` read their part of it.
  */
 export function getDevkitSettings(workspace: Workspace): { settings: DevkitSettings; problems: ConfigProblem[] } {
-  const file = `${workspace.relativePath}/package.json`
+  const file = getWorkspacePackageJsonPath(workspace, 'root')
   const problems: ConfigProblem[] = []
   const problem = (key: string, text: string) =>
     problems.push({ file, key, message: `${file} (${workspace.name}): ${text}` })

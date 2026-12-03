@@ -41,7 +41,7 @@ describe(getBuildRootConfigs.name, () => {
 
   it('should give only config files that the repo.config.ts of this repo declares', async () => {
     const root = getRepoRootDirpath()
-    const declared = Object.values(getRepoConfigFiles(root, await loadRepoConfig(root))).flat()
+    const declared = Object.values(getRepoConfigFiles(root, (await loadRepoConfig(root)).config)).flat()
     expect(declared).toEqual(expect.arrayContaining(getBuildRootConfigs(root)))
   })
 

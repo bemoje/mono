@@ -1,10 +1,17 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
+import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
 import cp from 'child_process'
 import fs from 'fs-extra'
 import upath from 'upath'
 
 // What is built or installed, also when a .gitignore leaves it out
-const SKIPPED_FOLDERS = new Set(['dist', '.dist', '.yarn', 'node_modules'])
+const SKIPPED_FOLDERS = new Set<string>([
+  WorkspaceFolder.build,
+  RepoFolder.dist,
+  RepoFolder.yarn,
+  RepoFolder.nodeModules,
+])
 
 /**
  * Replaces each em dash with a hyphen in the files of the repo: the files git tracks, and the new ones it does not

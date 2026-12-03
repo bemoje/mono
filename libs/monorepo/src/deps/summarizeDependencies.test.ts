@@ -20,6 +20,7 @@ describe(summarizeDependencies.name, () => {
     expect(summarizeDependencies(modules)).toEqual({
       builtin: ['fs', 'path'],
       external: ['alpha', 'zeta'],
+      typeOnly: [],
       internal: ['@fix/b'],
     })
   })
@@ -29,6 +30,6 @@ describe(summarizeDependencies.name, () => {
   })
 
   it('should return empty lists for no modules', () => {
-    expect(summarizeDependencies([])).toEqual({ builtin: [], external: [], internal: [] })
+    expect(summarizeDependencies([])).toEqual({ builtin: [], external: [], typeOnly: [], internal: [] })
   })
 })

@@ -1,11 +1,16 @@
 import type { DevkitFileTemplates } from '@bemoje/monorepo/defineRepoConfig'
 import { JsonFileTemplateStrategy } from '@bemoje/template/JsonFileTemplateStrategy'
+import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { Template } from '@bemoje/template/Template'
 import { TextFileTemplateStrategy } from '@bemoje/template/TextFileTemplateStrategy'
 import { Type } from '@sinclair/typebox'
+import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
+import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
+import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
 import fs from 'fs-extra'
 import { getRootPackageJsonPath } from '@bemoje/monorepo/getRootPackageJsonPath'
-import { tsconfigBaseJsonBasename } from '../../constants/paths'
+import upath from 'upath'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _repoRootPkg: any
@@ -25,6 +30,9 @@ function getRepoRootPkg() {
 // builds or publishes it until "private" is taken out of its package.json, and then it is published under the name it
 // has. It has no scripts: devkit builds and publishes it from the repo root (yarn dk build-lib <dirname>, yarn dk
 // publish <dirname>).
+// The index of a lib, in its folder
+const INDEX = `${WorkspaceFolder.src}/${WorkspaceEntryFile.lib}`
+
 const BUILT_IN: DevkitFileTemplates = {
   packageJson: {
     name: '{{libraryName}}',
@@ -34,36 +42,36 @@ const BUILT_IN: DevkitFileTemplates = {
     packageManager: getRepoRootPkg().packageManager,
     type: 'module',
     private: true,
-    module: 'src/index.ts',
+    module: INDEX,
     sideEffects: false,
     publishConfig: { access: 'public' },
     dependencies: {},
     devDependencies: { tsup: '^8.5.1' },
-    exports: { '.': './src/index.ts' },
+    exports: { '.': `./${INDEX}` },
   },
   tsup: [
     `import { defineConfig } from 'tsup'`,
     ``,
     `// @type {import('tsup').defineConfig}`,
     `export default defineConfig({`,
-    `  entry: ['src/index.ts'],`,
+    `  entry: ['${INDEX}'],`,
     `  splitting: false,`,
     `  bundle: true,`,
     `  skipNodeModulesBundle: true,`,
     `  platform: 'node',`,
     `  treeshake: 'recommended',`,
-    `  tsconfig: 'tsconfig.json',`,
+    `  tsconfig: '${WorkspaceBuildFile.tsconfig}',`,
     `  target: 'esnext',`,
     `  format: ['esm'],`,
-    `  dts: 'src/index.ts',`,
-    `  outDir: 'dist/lib',`,
+    `  dts: '${INDEX}',`,
+    `  outDir: '${WorkspaceFolder.build}/${upath.dirname(LibBuiltFile.code)}',`,
     `  removeNodeProtocol: false,`,
     `})`,
     ``,
   ],
   // build-readme writes the list of the lib's exports between the two markers
   readmeMd: ['# {{libraryName}}', '', '## Exports', '', '<!-- EXPORTS_START -->', '<!-- EXPORTS_END -->', ''],
-  tsconfigJson: { extends: `../../${tsconfigBaseJsonBasename}` },
+  tsconfigJson: { extends: `../../${RepoRootFile.tsconfig}` },
   // What fix-index-ts writes for a lib that exports nothing: a module, and not an empty file, which fix-empty-files
   // would delete
   indexTs: ['export {}', ''],

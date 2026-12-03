@@ -1,4 +1,5 @@
 import { BuiltPackageFile } from './BuiltPackageFile'
+import { RepoRootFile } from '../repo/RepoRootFile'
 
 /**
  * The files of a workspace's folder that the build of devkit reads by their name, besides src and package.json: the
@@ -10,6 +11,6 @@ import { BuiltPackageFile } from './BuiltPackageFile'
 export type WorkspaceBuildFile = (typeof WorkspaceBuildFile)[keyof typeof WorkspaceBuildFile]
 export const WorkspaceBuildFile = {
   readme: BuiltPackageFile.readme,
-  tsconfig: 'tsconfig.json',
+  tsconfig: RepoRootFile.tsconfig,
   tsupConfig: 'tsup.config.mjs',
 } as const

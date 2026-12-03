@@ -1,12 +1,14 @@
 import { NODE_MODULES } from './NODE_MODULES'
 import type { NodeTie } from '../platform/NodeTie'
+import { RepoRootFile } from '../repo/RepoRootFile'
 import fs from 'fs-extra'
 import { getDependencyName } from '../deps/getDependencyName'
+import { getTypesPackageName } from '../build/getTypesPackageName'
 import { splitNodeModulesPath } from './splitNodeModulesPath'
 import ts from 'typescript'
 import upath from 'upath'
 
-const NODE_TYPES = `/${NODE_MODULES}@types/node/`
+const NODE_TYPES = `/${NODE_MODULES}${getTypesPackageName('node')}/`
 
 // The compiler options of the repo are changed to these: no node's types, the globals of a browser's worker
 const WITHOUT_NODE: ts.CompilerOptions = {
@@ -40,7 +42,7 @@ export function typecheckWithoutNode(
   filesOf: Map<string, string[]>,
   importsOf: Map<string, Set<string>>
 ): Map<string, NodeTie[]> {
-  const tsConfigPath = upath.join(root, 'tsconfig.json')
+  const tsConfigPath = upath.join(root, RepoRootFile.tsconfig)
   const { config, error } = fs.existsSync(tsConfigPath)
     ? ts.readConfigFile(tsConfigPath, ts.sys.readFile)
     : { config: {}, error: undefined }

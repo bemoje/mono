@@ -4,6 +4,7 @@ import type { TaskDecision } from './TaskDecision'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import type { TaskRecordEntry } from '../record/TaskRecord'
 import closureFingerprints from '../internal/closureFingerprints'
+import configFileKeys from '../internal/configFileKeys'
 import hashOf from '../internal/hashOf'
 import { isSelected } from '../files/isSelected'
 
@@ -31,7 +32,9 @@ export type DecideTaskInput = {
  * 1. No `run`: a group, nothing to do. A teardown runs, everything: it is never skipped.
  * 2. No `inputFiles` declared: it runs, everything.
  * 3. The run is forced, or 4. it has no record entry: everything.
- * 5. A config file is changed, new or gone against the entry: everything.
+ * 5. A config file is changed, new or gone against the entry: everything. Given an import graph, a config file that the
+ *    graph has (one of code) is compared by the fingerprint of its closure: a change in a file it imports, directly or
+ *    through others, is a change of the config.
  * 6. A recorded output file that is not also an input is changed or gone: everything.
  * 7. Otherwise the changed input files (new, or another hash than recorded) and the removed ones (recorded, gone): none,
  *    it is skipped. `'whole'`: everything. `'file'`: the changed files only; with only removed files it has nothing to
@@ -50,7 +53,8 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
     return { kind: 'group', reason: 'a group: it passes when what it depends on passed' }
   }
   const inputs = Object.keys(files.inputFileHashes).sort()
-  const readNow = { ...files.importedFileHashes, ...files.inputFileHashes }
+  // What it reads: an input file may import a config file too, and a config file an input file
+  const readNow = { ...files.importedFileHashes, ...files.configFileHashes, ...files.inputFileHashes }
   const isRelated = task.granularity === 'related' && importGraph !== undefined
   const isWhole = task.granularity === 'whole' || (task.granularity === 'related' && !isRelated)
   // A whole task cannot be narrowed: it counts every change
@@ -76,7 +80,7 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
   if (!entry) {
     return everything('no pass recorded')
   }
-  const configOrOutputChange = configOrOutputChangeOf(entry, files, readNow)
+  const configOrOutputChange = configOrOutputChangeOf(entry, files, readNow, importGraph)
   if (configOrOutputChange !== undefined) {
     return everything(configOrOutputChange)
   }
@@ -126,14 +130,18 @@ function changesOf(
 function configOrOutputChangeOf(
   entry: TaskRecordEntry,
   files: TaskFilesNow,
-  readNow: Record<string, string>
+  readNow: Record<string, string>,
+  importGraph: ImportGraph | undefined
 ): string | undefined {
-  const configFiles = [
-    ...new Set([...Object.keys(entry.configFileHashes), ...Object.keys(files.configFileHashes)]),
-  ]
+  const configNow = configFileKeys(
+    Object.keys(files.configFileHashes),
+    (file) => hashOf(readNow, file),
+    importGraph
+  )
+  const configFiles = [...new Set([...Object.keys(entry.configFileHashes), ...Object.keys(configNow)])]
   for (const file of configFiles.sort()) {
     const was = hashOf(entry.configFileHashes, file)
-    const now = hashOf(files.configFileHashes, file)
+    const now = hashOf(configNow, file)
     if (was !== now) {
       return `config file ${file} ${was === undefined ? 'is new' : now === undefined ? 'is gone' : 'changed'}`
     }

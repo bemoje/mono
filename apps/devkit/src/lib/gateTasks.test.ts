@@ -4,15 +4,20 @@
 import { GATE_TASKS } from './gateTasks'
 import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
 import type { Task } from '@bemoje/tasks/Task'
+import type { TaskFilesNow } from '@bemoje/tasks/TaskFileHashes'
+import type { TaskRecordEntry } from '@bemoje/tasks/TaskRecord'
 import { beforeAll } from 'vitest'
 import cp from 'node:child_process'
 import { createImportGraph } from './createImportGraph'
+import { decideTask } from '@bemoje/tasks/decideTask'
 import { describe } from 'vitest'
+import { entryAfterPass } from '@bemoje/tasks/entryAfterPass'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { globSync } from 'glob'
+import { hashTaskFiles } from '@bemoje/tasks/hashTaskFiles'
 import { it } from 'vitest'
 import { loadRepoGlobs } from './repoGlobs'
 import { planRun } from '@bemoje/tasks/planRun'
@@ -181,6 +186,45 @@ describe('GATE_TASKS', () => {
       },
       60_000
     )
+
+    // eslint.config.ts imports the plugin of the repo from its source, and a function of @bemoje/monorepo: a change in
+    // either changes what ESLint does, and no glob of the task names them
+    it('should run the ESLint task again when a file that eslint.config.ts imports changes, through others too', async () => {
+      const task = byName('eslint-check')
+      const files = await hashTaskFiles(task, { root, importGraph })
+      const reached = { ...files.importedFileHashes, ...files.inputFileHashes }
+      const imported = ['libs/monorepo/src/extname/isTestFile.ts', 'libs/eslint/src/rules/noIndexImports.ts']
+      expect(importGraph.get('eslint.config.ts')).toEqual(
+        expect.arrayContaining(['libs/eslint/src/lib/bemojePlugin.ts', 'libs/monorepo/src/extname/isTestFile.ts'])
+      )
+      for (const file of imported) {
+        expect(reached[file], file).toBeDefined()
+      }
+      const decide = (now: TaskFilesNow, entry?: TaskRecordEntry) =>
+        decideTask({ task, entry, files: now, selection: [], root, isForced: !entry, importGraph })
+      const entry = entryAfterPass({
+        task,
+        decision: decide(files),
+        previousEntry: undefined,
+        filesAtTurn: files,
+        outputFileHashesAfterRun: files.outputFileHashes,
+        passedAtMs: 1,
+        importGraph,
+      })
+      expect(decide(files, entry)).toMatchObject({ kind: 'skip', reason: 'nothing it reads changed' })
+      // A change of the file, as its hash: the file on disk is left as it is
+      const changed = (file: string): TaskFilesNow => {
+        const key = Object.hasOwn(files.inputFileHashes, file) ? 'inputFileHashes' : 'importedFileHashes'
+        return { ...files, [key]: { ...files[key], [file]: 'changed' } }
+      }
+      for (const file of imported) {
+        expect(decide(changed(file), entry), file).toMatchObject({
+          kind: 'run',
+          reason: 'config file eslint.config.ts changed',
+          scope: 'everything',
+        })
+      }
+    }, 60_000)
   })
 
   it('should leave out of the files of the repo what git ignores, as fix-dash-chars does', async () => {

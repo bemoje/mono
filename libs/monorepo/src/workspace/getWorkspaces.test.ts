@@ -24,6 +24,15 @@ describe(getWorkspaces.name, () => {
     expect(workspaces.map((ws) => ws.name)).toEqual(['app', '@fix/a', '@fix/b'])
   })
 
+  it('should leave out a folder whose package.json has no name, and not throw', () => {
+    fs.outputJsonSync(upath.join(fixture.root, 'libs/nameless/package.json'), {})
+    try {
+      expect(getWorkspaces(fixture.root).map((ws) => ws.relativePath)).toEqual(['apps/app', 'libs/a', 'libs/b'])
+    } finally {
+      fs.removeSync(upath.join(fixture.root, 'libs/nameless'))
+    }
+  })
+
   it('should describe a workspace as plain data', () => {
     const a = getWorkspaces(fixture.root).find((ws) => ws.name === '@fix/a')
     expect(a).toEqual({

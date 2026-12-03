@@ -28,18 +28,26 @@ describe(readTestReads.name, () => {
 
     it('should give each test, a spec as a test, its globs: without the tests unless it reads the whole repo, and without what git ignores', async () => {
       expect(await readTestReads(root, tests, notTests, ['!**/dist/**'])).toEqual({
-        'src/reads.spec.ts': ['a.json', ...notTests, '!**/dist/**'],
-        'src/reads.test.ts': ['a.json', 'b/*', ...notTests, '!**/dist/**'],
-        'src/whole.test.ts': ['**/*', '!**/dist/**'],
+        testReads: {
+          'src/reads.spec.ts': ['a.json', ...notTests, '!**/dist/**'],
+          'src/reads.test.ts': ['a.json', 'b/*', ...notTests, '!**/dist/**'],
+          'src/whole.test.ts': ['**/*', '!**/dist/**'],
+        },
+        problems: [],
       })
     })
 
-    it('should name the test whose @reads line cannot be read', async () => {
+    it('should give the problem of an @reads line that cannot be read, naming the test, and go on', async () => {
       fs.outputFileSync(upath.join(root, 'src/broken.test.ts'), '// @reads\n')
-      await expect(readTestReads(root, tests, notTests, [])).rejects.toThrow(
-        'src/broken.test.ts: line 1: an @reads line names the globs of the files the test reads'
-      )
-      fs.removeSync(upath.join(root, 'src/broken.test.ts'))
+      try {
+        const { testReads, problems } = await readTestReads(root, tests, notTests, [])
+        expect(Object.keys(testReads)).toEqual(['src/reads.spec.ts', 'src/reads.test.ts', 'src/whole.test.ts'])
+        expect(problems.map(({ message }) => message)).toEqual([
+          'src/broken.test.ts: line 1: an @reads line names the globs of the files the test reads, and this one names none. It is left out.',
+        ])
+      } finally {
+        fs.removeSync(upath.join(root, 'src/broken.test.ts'))
+      }
     })
   })
 
@@ -47,6 +55,10 @@ describe(readTestReads.name, () => {
   describe('on this repo', () => {
     const root = getRepoRootDirpath()
     beforeAll(() => loadRepoGlobs(root))
+
+    it('should find no problem in the @reads lines of this repo', () => {
+      expect(repoGlobsOf(root).problems).toEqual([])
+    })
 
     it('should find the tests that read the repo', () => {
       expect(Object.keys(repoGlobsOf(root).testReads).length).toBeGreaterThan(20)

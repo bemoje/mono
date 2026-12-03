@@ -1,3 +1,4 @@
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { Command } from '@bemoje/cli/Command'
 import type { RawCommandName } from './rawCommands'
 import fs from 'node:fs'
@@ -6,7 +7,11 @@ import { rawUsage } from './rawCommands'
 
 const pkg = JSON.parse(
   fs.readFileSync(
-    path.join(path.dirname(process.argv[1]), ...(process.argv[1].endsWith('ts') ? ['..'] : []), 'package.json'),
+    path.join(
+      path.dirname(process.argv[1]),
+      ...(process.argv[1].endsWith('ts') ? ['..'] : []),
+      BuiltPackageFile.packageJson
+    ),
     'utf8'
   )
 )
@@ -200,7 +205,9 @@ const cli = new Command('devkit')
       .setAction(async (glob, opts, ctx) => {
         const { getRepoRootDirpath } = await import('@bemoje/monorepo/getRepoRootDirpath')
         const { loadRepoConfig } = await import('@bemoje/monorepo/loadRepoConfig')
-        const { include } = (await loadRepoConfig(getRepoRootDirpath())).tools.vitest.tests
+        const { config, problems } = await loadRepoConfig(getRepoRootDirpath())
+        problems.forEach(({ message }) => ctx.logger.warn(message))
+        const { include } = config.tools.vitest.tests
         const tests = include.length === 1 ? include[0] : `{${include.join(',')}}`
         await (await import('./commands/fix_vitest_imports')).fixVitestImportsAction(glob ?? tests, opts, ctx)
       })

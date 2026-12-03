@@ -172,6 +172,71 @@ describe(decideTask.name, () => {
       })
     })
 
+    describe('a config file of code, which the import graph has', () => {
+      // The config imports lib/x, which imports lib/y
+      const graph: ImportGraph = new Map([
+        ['config', ['lib/x']],
+        ['lib/x', ['lib/y']],
+      ])
+      const withLib = (y: string) =>
+        filesOf(PASSED.inputFileHashes, { config: 'c' }, PASSED.outputFileHashes, {
+          'lib/x': 'x',
+          'lib/y': y,
+        })
+      const passed = (files: TaskFilesNow): TaskRecordEntry => {
+        const task = taskOf('file')
+        const at = { task, entry: undefined, files, selection: [], root, isForced: true, importGraph: graph }
+        return entryAfterPass({
+          task,
+          decision: decideTask(at),
+          previousEntry: undefined,
+          filesAtTurn: files,
+          outputFileHashesAfterRun: files.outputFileHashes,
+          passedAtMs: 1,
+          importGraph: graph,
+        })!
+      }
+
+      it('should skip when nothing it imports changed, and run everything when a file it reaches changed', () => {
+        const entry = passed(withLib('y'))
+        expect(decide({ granularity: 'file', entry, now: withLib('y'), importGraph: graph }).kind).toBe('skip')
+        expect(decide({ granularity: 'file', entry, now: withLib('Y'), importGraph: graph })).toMatchObject({
+          kind: 'run',
+          reason: 'config file config changed',
+          scope: 'everything',
+        })
+      })
+
+      it("should skip a 'related' task whose input file imports the config file when nothing changed", () => {
+        const task = taskOf('related')
+        const importing: ImportGraph = new Map([...graph, ['src/a', ['config']]])
+        const files = withLib('y')
+        const at = { task, entry: undefined, files, selection: [], root, isForced: true, importGraph: importing }
+        const entry = entryAfterPass({
+          task,
+          decision: decideTask(at),
+          previousEntry: undefined,
+          filesAtTurn: files,
+          outputFileHashesAfterRun: files.outputFileHashes,
+          passedAtMs: 1,
+          importGraph: importing,
+        })
+        expect(decideTask({ ...at, isForced: false, entry })).toMatchObject({ kind: 'skip' })
+      })
+
+      it('should run everything when it imports a file no longer, or one that is gone', () => {
+        const entry = passed(withLib('y'))
+        const fewer: ImportGraph = new Map([['config', ['lib/x']]])
+        expect(decide({ granularity: 'file', entry, now: withLib('y'), importGraph: fewer }).reason).toBe(
+          'config file config changed'
+        )
+        const gone = filesOf(PASSED.inputFileHashes, { config: 'c' }, PASSED.outputFileHashes, { 'lib/x': 'x' })
+        expect(decide({ granularity: 'file', entry, now: gone, importGraph: graph }).reason).toBe(
+          'config file config changed'
+        )
+      })
+    })
+
     it('should name the first file, sorted', () => {
       const entry = entryOf({ ...PASSED, configFileHashes: { b: '1', c: '1' } })
       expect(decide({ entry, now: { ...PASSED, configFileHashes: { a: '1', b: '2' } } }).reason).toBe(

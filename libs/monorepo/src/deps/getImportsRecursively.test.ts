@@ -28,13 +28,21 @@ describe(getImportsRecursively.name, () => {
       ],
       // Only what the files of '@fix/a' import.
       local: {
-        external: { '@scope/pkg': '^3.0.0', 'ext-one': '^1.2.3' },
+        external: { '@scope/pkg': '^3.0.0', 'ext-one': '^1.2.3', 'only-types': '^4.0.0' },
+        typeOnly: ['only-types'],
         builtin: ['fs'],
         internal: ['@fix/b'],
       },
       // Also what the files of '@fix/b' import.
       recursive: {
-        external: { '@scope/pkg': '^3.0.0', '@types/ext-two': '^2.1.0', 'ext-one': '^1.2.3', 'ext-two': '^2.0.0' },
+        external: {
+          '@scope/pkg': '^3.0.0',
+          '@types/ext-two': '^2.1.0',
+          'ext-one': '^1.2.3',
+          'ext-two': '^2.0.0',
+          'only-types': '^4.0.0',
+        },
+        typeOnly: ['only-types'],
         builtin: ['fs', 'path'],
         internal: ['@fix/b'],
       },
@@ -67,18 +75,18 @@ describe(getImportsRecursively.name, () => {
   })
 
   it('should throw if an entry point is a file that the dependency graph leaves out', async () => {
-    await expect(getImportsRecursively(['libs/a/src/thing.examples.ts'], { root: fixture.root })).rejects.toThrow(
-      'Entry point is not in the dependency graph: libs/a/src/thing.examples.ts'
+    await expect(getImportsRecursively(['libs/a/src/thing.example.ts'], { root: fixture.root })).rejects.toThrow(
+      'Entry point is not in the dependency graph: libs/a/src/thing.example.ts'
     )
   })
 
   it('should default to the repo that contains the current working directory', async () => {
     // A file of this repo that imports nothing.
-    const result = await getImportsRecursively(['libs/monorepo/src/util/SemanticExtnamePrefix.ts'])
+    const result = await getImportsRecursively(['libs/monorepo/src/extname/SemanticExtnamePrefix.ts'])
     expect(result).toEqual({
-      filepaths: ['libs/monorepo/src/util/SemanticExtnamePrefix.ts'],
-      local: { external: {}, builtin: [], internal: [] },
-      recursive: { external: {}, builtin: [], internal: [] },
+      filepaths: ['libs/monorepo/src/extname/SemanticExtnamePrefix.ts'],
+      local: { external: {}, typeOnly: [], builtin: [], internal: [] },
+      recursive: { external: {}, typeOnly: [], builtin: [], internal: [] },
     })
   })
 

@@ -9,16 +9,18 @@ import { checkPlatforms } from './platform_check'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
-import { getWorkspacePatternProblems } from '@bemoje/monorepo/getWorkspacePatternProblems'
+import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
+import { loadRepoGlobs } from '../lib/repoGlobs'
 import { platformCheckAction } from './platform_check'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => ({ getRepoRootDirpath: () => '/repo' }))
 vi.mock('@bemoje/monorepo/getWorkspaces', () => ({ getWorkspaces: vi.fn() }))
 vi.mock('@bemoje/monorepo/getLibNodeTies', () => ({ getLibNodeTies: vi.fn() }))
-vi.mock('@bemoje/monorepo/getWorkspacePatternProblems', () => ({ getWorkspacePatternProblems: vi.fn(() => []) }))
+vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => ({ getWorkspaceProblems: vi.fn(() => []) }))
+vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn(async () => ({ problems: [] })) }))
 
 // A platform as it could be on disk, also one that is not a platform: the check is what is tested
 const lib = (dirname: string, platform?: string): Workspace => ({
@@ -227,7 +229,7 @@ describe(checkPlatforms.name, () => {
       origin: 'apps',
       packageJson: { name: 'app', devkit: { build: { bundleDependencies: true, external: ['not-a-dep'] } } },
     }
-    vi.mocked(getWorkspacePatternProblems).mockReturnValueOnce([
+    vi.mocked(getWorkspaceProblems).mockReturnValueOnce([
       { file: 'package.json', key: 'workspaces', message: 'package.json: workspaces: "." names the repo root' },
     ])
     const result = check(
@@ -245,6 +247,30 @@ describe(checkPlatforms.name, () => {
       'ERROR libs/map/package.json (@fix/map): devkit.build.copy has to be a list of strings.',
       'ERROR apps/app/package.json (app): devkit.build.external: "not-a-dep" has to be listed in the dependencies of apps/app/package.json.',
     ])
+  })
+
+  it('should fail on each problem of repo.config.ts and of what the tasks read, and on a repo.config.ts that is not there', async () => {
+    vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
+      problems: [
+        { file: 'repo.config.ts', key: 'ignoreFiles', message: 'repo.config.ts: ignoreFiles is unknown' },
+        { file: 'a.test.ts', key: 'line 1', message: 'a.test.ts: line 1: an @reads line names no glob' },
+      ],
+    } as never)
+    await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
+      '2 problems in the config that devkit reads'
+    )
+    expect(lines.filter((line) => line.startsWith('ERROR')).slice(0, 2)).toEqual([
+      'ERROR repo.config.ts: ignoreFiles is unknown',
+      'ERROR a.test.ts: line 1: an @reads line names no glob',
+    ])
+    lines.length = 0
+    vi.mocked(loadRepoGlobs).mockRejectedValueOnce(new Error('There is no repo.config.ts in the root of the repo'))
+    await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
+      '1 problem in the config that devkit reads'
+    )
+    expect(lines.filter((line) => line.startsWith('ERROR'))[0]).toBe(
+      'ERROR There is no repo.config.ts in the root of the repo'
+    )
   })
 
   it('should only warn for libs that declare no platform, and not throw', async () => {

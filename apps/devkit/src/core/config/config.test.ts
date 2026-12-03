@@ -5,6 +5,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { loadDevkitConfig } from './config'
 import os from 'node:os'
+import { parseRepoConfig } from '@bemoje/monorepo/parseRepoConfig'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -21,9 +22,12 @@ describe(loadDevkitConfig.name, () => {
   }
   const devkit = { templates: { commands: { openFileInIDE: 'idea {{filepath}}' } } }
 
+  // The other parts of a repo.config.ts, without a problem
+  const rest = parseRepoConfig({}).config
+
   it('should give the devkit part of the repo.config.ts of the root', async () => {
     const root = repoWith({
-      'repo.config.ts': `export default { tools: {}, devkit: ${JSON.stringify(devkit)} }\n`,
+      'repo.config.ts': `export default ${JSON.stringify({ ...rest, devkit })}\n`,
     })
     const warn = vi.fn()
     expect(await loadDevkitConfig(root, warn)).toEqual(devkit)
@@ -31,8 +35,23 @@ describe(loadDevkitConfig.name, () => {
   })
 
   it('should give no settings, so that every one is the built-in one, for a repo.config.ts without a devkit part', async () => {
-    const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
+    const root = repoWith({ 'repo.config.ts': `export default ${JSON.stringify(rest)}\n` })
     expect(await loadDevkitConfig(root, vi.fn())).toEqual({})
+  })
+
+  it('should warn of each problem of repo.config.ts, and give what it can take, the built-in one for the rest', async () => {
+    const broken = { ...rest, devkit: { templates: { commands: { openFileInIDE: 1 } }, theme: 'dark' } }
+    const root = repoWith({ 'repo.config.ts': `export default ${JSON.stringify(broken)}\n` })
+    const warn = vi.fn()
+    expect(await loadDevkitConfig(root, warn)).toEqual({ templates: { commands: {} } })
+    expect(warn.mock.calls).toEqual([
+      [
+        'repo.config.ts: devkit.theme is unknown to this version of devkit, which leaves it out. It knows: templates.',
+      ],
+      [
+        'repo.config.ts: devkit.templates.commands.openFileInIDE has to be a string. devkit takes the built-in one.',
+      ],
+    ])
   })
 
   it('should give no settings in a repo without a repo.config.ts', async () => {

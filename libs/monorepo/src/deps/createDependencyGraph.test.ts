@@ -9,7 +9,8 @@ import { createPlatformFixtureRepo } from '../internal/createPlatformFixtureRepo
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
+import { getWorkspaceSrcDirpaths } from '../workspace/getWorkspaceSrcDirpaths'
 import { it } from 'vitest'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -113,7 +114,33 @@ describe(createDependencyGraph.name, () => {
     expect(
       withTests.modules.get('libs/a/src/one.test.ts')?.dependencies.map((dep) => dep.name ?? dep.resolved)
     ).toEqual(expect.arrayContaining(['libs/a/src/one.ts', 'ext-two']))
-    expect(withTests.modules.has('libs/a/src/thing.examples.ts')).toBe(false)
+    expect(withTests.modules.has('libs/a/src/thing.example.ts')).toBe(false)
+  })
+
+  it('should include a config file of code only when asked to, with its imports: of a workspace by its subpath, and of a file by its extension', async () => {
+    const write = (file: string, code: string) => fs.outputFileSync(upath.join(fixture.root, file), code)
+    write(
+      'lint.config.ts',
+      "import { one } from '@fix/a'\nimport repo from './repo.config.ts'\nexport default [one, repo]\n"
+    )
+    write('repo.config.ts', 'export default {}\n')
+    try {
+      const entries = [...getWorkspaceSrcDirpaths(graph.workspaces), 'lint.config.ts']
+      const without = await createDependencyGraph({ root: fixture.root, entries })
+      expect(without.modules.has('lint.config.ts')).toBe(false)
+      const withConfigs = await createDependencyGraph({ root: fixture.root, entries, includeConfigs: true })
+      expect(withConfigs.modules.get('lint.config.ts')?.dependencies).toHaveLength(2)
+      expect(withConfigs.modules.get('lint.config.ts')?.dependencies).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ specifier: '@fix/a', resolved: 'libs/a/src/index.ts', kind: 'workspace' }),
+          expect.objectContaining({ specifier: './repo.config.ts', resolved: 'repo.config.ts', kind: 'local' }),
+        ])
+      )
+      expect(withConfigs.modules.has('repo.config.ts')).toBe(true)
+    } finally {
+      fs.removeSync(upath.join(fixture.root, 'lint.config.ts'))
+      fs.removeSync(upath.join(fixture.root, 'repo.config.ts'))
+    }
   })
 
   it('should start from the given entries and follow their imports into other workspaces', async () => {

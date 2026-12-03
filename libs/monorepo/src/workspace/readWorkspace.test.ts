@@ -17,7 +17,7 @@ describe(readWorkspace.name, () => {
   afterAll(() => fixture.cleanup())
 
   it('should resolve a relative directory against the repo root', () => {
-    const ws = readWorkspace('libs/b', fixture.root)
+    const ws = readWorkspace('libs/b', fixture.root)!
     expect(ws.name).toBe('@fix/b')
     expect(ws.path).toBe(upath.join(fixture.root, 'libs/b'))
     expect(ws.relativePath).toBe('libs/b')
@@ -26,15 +26,15 @@ describe(readWorkspace.name, () => {
   })
 
   it('should accept an absolute directory', () => {
-    const ws = readWorkspace(upath.join(fixture.root, 'apps/app'), fixture.root)
+    const ws = readWorkspace(upath.join(fixture.root, 'apps/app'), fixture.root)!
     expect(ws.name).toBe('app')
     expect(ws.relativePath).toBe('apps/app')
     expect(ws.origin).toBe('apps')
   })
 
-  it('should throw if the package.json has no name', () => {
+  it('should give no workspace, and not throw, for a folder whose package.json has no name', () => {
     fs.outputJsonSync(upath.join(fixture.root, 'libs/nameless/package.json'), {})
-    expect(() => readWorkspace('libs/nameless', fixture.root)).toThrow("missing 'name' field")
+    expect(readWorkspace('libs/nameless', fixture.root)).toBeUndefined()
     fs.removeSync(upath.join(fixture.root, 'libs/nameless'))
   })
 })

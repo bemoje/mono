@@ -17,7 +17,7 @@ describe(getWorkspaceSourceFiles.name, () => {
   afterAll(() => fixture.cleanup())
 
   it('should leave out test files and example files', () => {
-    const files = getWorkspaceSourceFiles(readWorkspace('libs/a', fixture.root))
+    const files = getWorkspaceSourceFiles(readWorkspace('libs/a', fixture.root)!)
     expect(files.map((filepath) => upath.relative(fixture.root, filepath))).toEqual([
       'libs/a/src/index.ts',
       'libs/a/src/nested/self.ts',

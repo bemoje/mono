@@ -11,7 +11,7 @@ export const platformCheck = defineTask({
   name: 'platform-check',
   description: 'Check that the libs declared platform-neutral reach nothing of node (devkit platform-check).',
   inputFiles: ({ root }) => [
-    'libs/*/src/**/*.{ts,tsx,mts,cts}',
+    ...repoGlobsOf(root).libSourceFiles,
     ...repoGlobsOf(root).libPackageJsons,
     ...repoGlobsOf(root).gitIgnored,
   ],

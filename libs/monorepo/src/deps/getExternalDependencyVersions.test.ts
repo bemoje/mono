@@ -22,8 +22,8 @@ describe(getExternalDependencyVersions.name, () => {
   it('should map the imported packages to a caret range of the installed version, sorted by name', () => {
     const modules = [graph.modules.get('libs/a/src/one.ts')!, graph.modules.get('libs/a/src/two.ts')!]
     const versions = getExternalDependencyVersions(modules, fixture.root)
-    expect(versions).toEqual({ '@scope/pkg': '^3.0.0', 'ext-one': '^1.2.3' })
-    expect(Object.keys(versions)).toEqual(['@scope/pkg', 'ext-one'])
+    expect(versions).toEqual({ '@scope/pkg': '^3.0.0', 'ext-one': '^1.2.3', 'only-types': '^4.0.0' })
+    expect(Object.keys(versions)).toEqual(['@scope/pkg', 'ext-one', 'only-types'])
   })
 
   it('should include the @types package of a package that has no types of its own', () => {

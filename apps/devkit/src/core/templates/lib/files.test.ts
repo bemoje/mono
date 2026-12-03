@@ -14,7 +14,7 @@ describe('file templates', async () => {
   const root = getRepoRootDirpath()
   const builtIn = createFileTemplates()
   // What this repo sets in the devkit part of its repo.config.ts
-  const configured = (await loadRepoConfig(root)).devkit?.templates?.files ?? {}
+  const configured = (await loadRepoConfig(root)).config.devkit?.templates?.files ?? {}
 
   it('should render the package.json of a new lib: private, ready to be published under its name, and without scripts', () => {
     const packageJson = JSON.parse(builtIn.packageJson.renderString({ libraryName: '@bemoje/new' }))

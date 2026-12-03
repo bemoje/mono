@@ -12,6 +12,6 @@ This is a **private** workspace (not published to npm). It is excluded from test
 
 ## Conventions
 
-- Files use semantic prefixes (`.temp.ts`, `.examples.ts`) to indicate their nature
+- Files use semantic prefixes (`.temp.ts`, `.example.ts`) to indicate their nature
 - No production code should live here - move stable code to the appropriate `libs/` package
 - The workspace is excluded from CI checks and coverage reports

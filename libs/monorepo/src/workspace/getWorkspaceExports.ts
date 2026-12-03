@@ -1,6 +1,8 @@
+import { RepoRootFile } from '../repo/RepoRootFile'
 import type { Workspace } from './Workspace'
+import { WorkspaceEntryFile } from './WorkspaceEntryFile'
 import fs from 'fs-extra'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { getWorkspaceSrcDirpath } from './getWorkspaceSrcDirpath'
 import ts from 'typescript'
 import upath from 'upath'
@@ -46,10 +48,10 @@ export function getWorkspaceExports(
   workspaces: Workspace[],
   root: string = getRepoRootDirpath()
 ): WorkspaceExport[] {
-  const entryOf = (workspace: Workspace) => upath.join(getWorkspaceSrcDirpath(workspace), 'index.ts')
+  const entryOf = (workspace: Workspace) => upath.join(getWorkspaceSrcDirpath(workspace), WorkspaceEntryFile.lib)
   const withEntry = workspaces.filter((workspace) => fs.existsSync(entryOf(workspace)))
 
-  const tsConfigPath = upath.join(upath.resolve(root), 'tsconfig.json')
+  const tsConfigPath = upath.join(upath.resolve(root), RepoRootFile.tsconfig)
   const options = fs.existsSync(tsConfigPath)
     ? ts.getParsedCommandLineOfConfigFile(
         tsConfigPath,

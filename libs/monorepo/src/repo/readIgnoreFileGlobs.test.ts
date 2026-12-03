@@ -20,7 +20,9 @@ describe(readIgnoreFileGlobs.name, () => {
   const globsOf = (text: string) => {
     const root = tempDir()
     fs.outputFileSync(upath.join(root, '.gitignore'), text)
-    return readIgnoreFileGlobs(upath.join(root, '.gitignore'))
+    const { globs, problems } = readIgnoreFileGlobs(root, '.gitignore')
+    expect(problems).toEqual([])
+    return globs
   }
 
   it('should name a folder and what is in it, at any depth only where the file means any depth', () => {
@@ -52,15 +54,30 @@ describe(readIgnoreFileGlobs.name, () => {
     ])
   })
 
-  it('should refuse a pattern that takes back what it cannot be folded into', () => {
-    expect(() => globsOf('dist/\n!dist/keep.txt\n')).toThrow(
-      '!dist/keep.txt takes back what no pattern before it names as <start>*'
-    )
-    expect(() => globsOf('!.env.yarn\n')).toThrow('!.env.yarn takes back')
+  it('should leave out a pattern that takes back what it cannot be folded into, each with a problem, and go on', () => {
+    const root = tempDir()
+    fs.outputFileSync(upath.join(root, '.gitignore'), '!.env.yarn\ndist/\n!dist/keep.txt\n*.log\n')
+    expect(readIgnoreFileGlobs(root, '.gitignore')).toEqual({
+      globs: ['**/dist/**', '**/*.log', '**/*.log/**'],
+      problems: [
+        {
+          file: '.gitignore',
+          key: 'line 1',
+          message:
+            '.gitignore: line 1: !.env.yarn takes back what no pattern before it names as <start>*, which a list of globs to leave out cannot say. It is left out.',
+        },
+        {
+          file: '.gitignore',
+          key: 'line 3',
+          message:
+            '.gitignore: line 3: !dist/keep.txt takes back what no pattern before it names as <start>*, which a list of globs to leave out cannot say. It is left out.',
+        },
+      ],
+    })
   })
 
   it('should give nothing for a file that is not there', () => {
-    expect(readIgnoreFileGlobs(upath.join(tempDir(), '.gitignore'))).toEqual([])
+    expect(readIgnoreFileGlobs(tempDir(), '.gitignore')).toEqual({ globs: [], problems: [] })
   })
 
   it('should leave out what git ignores, and nothing else', () => {
@@ -129,7 +146,7 @@ describe(readIgnoreFileGlobs.name, () => {
         .stdout.split('\n')
         .filter(Boolean)
     )
-    const globs = readIgnoreFileGlobs(upath.join(root, '.gitignore'))
+    const { globs } = readIgnoreFileGlobs(root, '.gitignore')
     const ignoredByGlobs = files.filter((file) => globs.some((glob) => minimatch(file, glob, { dot: true })))
     expect(ignoredByGlobs.sort()).toEqual([...ignoredByGit].sort())
     expect(ignoredByGit.has('.env.yarn')).toBe(false)

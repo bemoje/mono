@@ -1,7 +1,9 @@
+import { BuiltPackageFile } from '../build/BuiltPackageFile'
 import type { GraphModule } from './DependencyGraph'
 import { NODE_MODULES } from '../internal/NODE_MODULES'
 import fs from 'fs-extra'
 import { getTypesPackageName } from '../build/getTypesPackageName'
+import { isTypesPackageName } from '../build/isTypesPackageName'
 import { splitNodeModulesPath } from '../internal/splitNodeModulesPath'
 import upath from 'upath'
 
@@ -30,7 +32,7 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
 
     const typesName = getTypesPackageName(name)
     const typesPkg =
-      name.startsWith('@types/') || hasOwnTypes(packageDir, pkg)
+      isTypesPackageName(name) || hasOwnTypes(packageDir, pkg)
         ? undefined
         : readPackageJson(upath.join(root, NODE_MODULES, typesName))
     if (typesPkg) {
@@ -49,7 +51,7 @@ interface InstalledPackageJson {
 }
 
 function readPackageJson(dirpath: string): InstalledPackageJson | undefined {
-  return fs.readJsonSync(upath.join(dirpath, 'package.json'), { throws: false }) ?? undefined
+  return fs.readJsonSync(upath.join(dirpath, BuiltPackageFile.packageJson), { throws: false }) ?? undefined
 }
 
 function hasOwnTypes(packageDir: string, pkg: InstalledPackageJson | undefined): boolean {

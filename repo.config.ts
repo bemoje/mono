@@ -4,7 +4,7 @@ export default defineRepoConfig({
   configFiles: {
     root: {
       yarn: ['.yarnrc.yml', '.env.yarn'],
-      git: ['.gitattributes'],
+      git: ['.gitattributes', '.gitignore'],
       typescript: ['tsconfig.json', 'tsconfig.paths.json', 'tsconfig.configs.json'],
       eslint: ['eslint.config.ts'],
       prettier: ['prettier.config.ts'],
@@ -23,15 +23,10 @@ export default defineRepoConfig({
       tsup: ['tsup.config.mjs'],
     },
   },
-  ignoreFiles: {
-    git: '.gitignore',
-    prettier: '.prettierignore',
-  },
   semanticExtnamePrefixes: {
     d: 'declarations',
     test: 'vitest test suite',
-    spec: 'vitest test suite, the same as `.test.`',
-    examples: 'contains working and tested example usage code. Included in git, but ignored by most repo tools',
+    example: 'a file of working, tested example usage. Included in git, but ignored by most repo tools',
     benchmark: 'benchmark files, included in git, but ignored by most repo tools.',
     config:
       'configuration of a tool or of the repo; not every config file is named this way (tsconfig.json, package.json)',
@@ -40,22 +35,20 @@ export default defineRepoConfig({
   tools: {
     eslint: {
       files: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}'],
-      ignoredBy: ['git', 'prettier'],
+      ignoredBy: ['.gitignore'],
       // It lints with types
       configuredBy: ['eslint', 'typescript'],
-      // The rules of the repo's own plugin are loaded from their source
-      dependsOn: ['libs/eslint/src/**/*.ts'],
     },
     prettier: {
       files: [
         '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
       ],
-      ignoredBy: ['git', 'prettier'],
+      ignoredBy: ['.gitignore'],
       configuredBy: ['prettier', 'editorconfig'],
     },
     knip: {
       files: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}', '**/package.json'],
-      ignoredBy: ['git'],
+      ignoredBy: ['.gitignore'],
       configuredBy: ['knip', 'typescript', 'vitest'],
     },
     typescript: {

@@ -1,4 +1,5 @@
 import type { Workspace } from './Workspace'
+import { WorkspaceFolder } from './WorkspaceFolder'
 import upath from 'upath'
 
 /**
@@ -9,5 +10,5 @@ export function getWorkspaceSrcDirpath(
   workspace: Pick<Workspace, 'path' | 'relativePath'>,
   from: 'absolute' | 'root' = 'absolute'
 ): string {
-  return upath.join(from === 'root' ? workspace.relativePath : workspace.path, 'src')
+  return upath.join(from === 'root' ? workspace.relativePath : workspace.path, WorkspaceFolder.src)
 }

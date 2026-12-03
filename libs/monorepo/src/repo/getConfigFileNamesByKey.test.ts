@@ -10,7 +10,7 @@ describe(getConfigFileNamesByKey.name, () => {
       configFiles: {
         root: {
           typescript: ['tsconfig.json', 'tsconfig.paths.json'],
-          git: ['.gitattributes'],
+          git: ['.gitattributes', '.gitignore'],
           package: ['package.json'],
           none: undefined,
         },
@@ -21,7 +21,6 @@ describe(getConfigFileNamesByKey.name, () => {
           x: undefined,
         },
       },
-      ignoreFiles: { git: '.gitignore', prettier: '.prettierignore' },
     } as unknown as RepoConfig
     expect(getConfigFileNamesByKey(config)).toEqual({
       package: { root: ['package.json'], workspace: ['package.json'] },
@@ -29,7 +28,6 @@ describe(getConfigFileNamesByKey.name, () => {
       typescript: { root: ['tsconfig.json', 'tsconfig.paths.json'], workspace: ['tsconfig.json'] },
       git: { root: ['.gitattributes', '.gitignore'], workspace: [] },
       none: { root: [], workspace: [] },
-      prettier: { root: ['.prettierignore'], workspace: [] },
       tsup: { root: [], workspace: ['tsup.config.mjs'] },
       x: { root: [], workspace: [] },
     })

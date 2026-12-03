@@ -1,11 +1,14 @@
 import type { Logger } from '@bemoje/node/createLogger'
+import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import cp from 'child_process'
 import { createLibIndexFiles } from '@bemoje/monorepo/createLibIndexFiles'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
 import { getWorkspaceSrcDirpath } from '@bemoje/monorepo/getWorkspaceSrcDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
+import { testFileOf } from '../lib/testFileOf'
 import upath from 'upath'
 
 export async function fixIndexTsAction(
@@ -25,15 +28,19 @@ export async function fixIndexTsAction(
     // Every file of the lib also gets an entry in the `exports` of its package.json, under its own name, so that it
     // can be imported by itself ('@bemoje/object/entriesOf'). The package.json is written only when the entries
     // differ: JSON.stringify does not lay the file out the way prettier does.
-    const pkgPath = upath.joinSafe(workspace.path, 'package.json')
+    const pkgPath = getWorkspacePackageJsonPath(workspace)
     const pkg = await fs.readJson(pkgPath)
     const srcDirpath = getWorkspaceSrcDirpath(workspace)
     const changed = [
       JSON.stringify(pkg.exports) === JSON.stringify(exports)
         ? undefined
         : await outputFileIfChanged(pkgPath, `${JSON.stringify({ ...pkg, exports }, null, 2)}\n`, logger),
-      await outputFileIfChanged(upath.joinSafe(srcDirpath, 'index.ts'), indexTs, logger),
-      await outputFileIfChanged(upath.joinSafe(srcDirpath, 'index.test.ts'), indexTestTs, logger),
+      await outputFileIfChanged(upath.joinSafe(srcDirpath, WorkspaceEntryFile.lib), indexTs, logger),
+      await outputFileIfChanged(
+        upath.joinSafe(srcDirpath, testFileOf(WorkspaceEntryFile.lib)),
+        indexTestTs,
+        logger
+      ),
     ]
     changedFiles.push(...changed.filter((fp) => fp !== undefined).map((fp) => upath.relative(repoRoot, fp)))
   }

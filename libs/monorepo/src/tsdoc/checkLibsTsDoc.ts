@@ -1,7 +1,7 @@
 import fs from 'fs-extra'
 import { getLibsExports } from '../workspace/getLibsExports'
 import { getNamedExportTsDocSummary } from './getNamedExportTsDocSummary'
-import { getRepoRootDirpath } from '../util/getRepoRootDirpath'
+import { getRepoRootDirpath } from '../repo/getRepoRootDirpath'
 import { getWorkspaceSourceFiles } from '../workspace/getWorkspaceSourceFiles'
 import upath from 'upath'
 

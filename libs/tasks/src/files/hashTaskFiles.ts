@@ -22,9 +22,9 @@ export type HashCache = {
 const CONCURRENCY = 32
 
 /**
- * Finds the files of a task as its globs name them now, and hashes each. For a `'related'` task given an import graph,
- * also the files that its input files import, directly or through others (`importedFileHashes`); one of those that is
- * not on disk is left out.
+ * Finds the files of a task as its globs name them now, and hashes each. Given an import graph, also the files that its
+ * config files import, directly or through others, and for a `'related'` task those that its input files import
+ * (`importedFileHashes`); one of those that is not on disk is left out, and so is one of its input or config files.
  *
  * @param options.ignore - The ignore list of the run. Default: `defaultIgnore`.
  * @param options.hashCache - Hashes by absolute path, shared by the calls that may take a file to be unchanged in
@@ -67,17 +67,16 @@ export async function hashTaskFiles(
   }
 
   const inputFiles = await filesOf('inputFiles')
+  const configFiles = await filesOf('configFiles')
   const { importGraph } = options
-  const inputSet = new Set(inputFiles)
-  const importedFiles =
-    task.granularity === 'related' && importGraph
-      ? [...reachable(inputFiles, (file) => importGraph.get(file) ?? [])]
-          .filter((file) => !inputSet.has(file))
-          .sort()
-      : []
+  const own = new Set([...inputFiles, ...configFiles])
+  const starts = [...configFiles, ...(task.granularity === 'related' ? inputFiles : [])]
+  const importedFiles = importGraph
+    ? [...reachable(starts, (file) => importGraph.get(file) ?? [])].filter((file) => !own.has(file)).sort()
+    : []
   return {
     inputFileHashes: await hashesOf(inputFiles),
-    configFileHashes: await hashesOf(await filesOf('configFiles')),
+    configFileHashes: await hashesOf(configFiles),
     outputFileHashes: await hashesOf(await filesOf('outputFiles')),
     importedFileHashes: await hashesOf(importedFiles),
   }

@@ -28,7 +28,7 @@ describe(renderReadme.name, () => {
     vi.spyOn(fs, 'existsSync').mockImplementation(
       (path) => !String(path).endsWith('coverage-summary.json') && existsSync(path)
     )
-    await expect(renderReadme()).rejects.toThrow(
+    await expect(renderReadme(vi.fn())).rejects.toThrow(
       'Coverage summary not found. Please run "yarn test-coverage" first.'
     )
     expect(checkLibsTsDoc).not.toHaveBeenCalled()
@@ -40,7 +40,7 @@ describe(renderReadme.name, () => {
   })
 
   it('should fill the table of the semantic extname prefixes from the descriptions of repo.config.ts', async () => {
-    const { semanticExtnamePrefixes } = await loadRepoConfig(getRepoRootDirpath())
+    const { semanticExtnamePrefixes } = (await loadRepoConfig(getRepoRootDirpath())).config
     const readme = await renderWithCoverage()
     expect(readme).not.toContain('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->')
     expect(readme).toMatch(/\| Prefix +\| Description +\|/)
@@ -71,7 +71,7 @@ describe(renderReadme.name, () => {
   })
 
   it('should fill the table of the config files by what they configure from repo.config.ts', async () => {
-    const config = await loadRepoConfig(getRepoRootDirpath())
+    const { config } = await loadRepoConfig(getRepoRootDirpath())
     const readme = await renderWithCoverage()
     expect(readme).not.toContain('<!-- CONFIG_FILES_TABLE -->')
     expect(rowsOf(readme, 'Configures')).toEqual(
@@ -111,7 +111,11 @@ async function renderWithCoverage(): Promise<string> {
       ? { total: { lines: metric, functions: metric, branches: metric } }
       : readJson(path, options)
   )
-  return await renderReadme()
+  // repo.config.ts of this repo has no problem to warn of
+  const warn = vi.fn()
+  const readme = await renderReadme(warn)
+  expect(warn).not.toHaveBeenCalled()
+  return readme
 }
 
 /** The cells of the rows of the markdown table whose first header is `header`, without its header and divider. */

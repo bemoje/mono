@@ -15,6 +15,10 @@ vi.mock('@bemoje/monorepo/findPackageBin', () => ({ findPackageBin: () => '/pret
 vi.mock('@bemoje/monorepo/runChild', () => ({ runChild: vi.fn() }))
 vi.mock('../lib/outputFileIfChanged', () => ({ outputFileIfChanged: vi.fn() }))
 vi.mock('../lib/renderReadme', () => ({ renderReadme: vi.fn() }))
+// The READMEs of a repo whose workspaces are not only in libs and apps
+vi.mock('../lib/getReadmeFiles', () => ({
+  getReadmeFiles: vi.fn(() => ['README.md', 'libs/a/README.md', 'tools/README.md']),
+}))
 
 const prettierExits = (exitCode: number) =>
   vi.mocked(runChild).mockResolvedValue({ exitCode, stdout: '', stderr: '', output: '' })
@@ -39,8 +43,8 @@ describe(buildReadme.name, () => {
         '--ignore-unknown',
         '--list-different',
         'README.md',
-        'libs/*/README.md',
-        'apps/*/README.md',
+        'libs/a/README.md',
+        'tools/README.md',
       ],
       { onLine: expect.any(Function) }
     )

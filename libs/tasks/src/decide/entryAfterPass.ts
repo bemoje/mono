@@ -5,6 +5,7 @@ import type { TaskDecision } from './TaskDecision'
 import type { TaskFilesNow } from '../files/TaskFileHashes'
 import type { TaskRecordEntry } from '../record/TaskRecord'
 import closureFingerprints from '../internal/closureFingerprints'
+import configFileKeys from '../internal/configFileKeys'
 import hashOf from '../internal/hashOf'
 
 /** What {@link entryAfterPass} takes. */
@@ -19,7 +20,10 @@ export type EntryAfterPassInput = {
   /** The hashes of its output files after the run, as its globs name them then. */
   readonly outputFileHashesAfterRun: FileHashes
   readonly passedAtMs: number
-  /** The import graph its decision was made with. Used for a `'related'` task only. */
+  /**
+   * The import graph its decision was made with: for the closure of its config files, and of its input files for a
+   * `'related'` task.
+   */
   readonly importGraph?: ImportGraph
 }
 
@@ -29,7 +33,8 @@ export type EntryAfterPassInput = {
  * - What is kept of each input file it worked on is what `decideTask` compares: its hash, or for a `'related'` task
  *   with an import graph the fingerprint of its closure (the file and every file it reaches through the graph, each
  *   with its hash). Both are of the files as seen at its turn, except for a file its own output files name: there the
- *   hash after the run counts, so that its own rewrite does not run it again. The same goes for a config file. An input
+ *   hash after the run counts, so that its own rewrite does not run it again. The same goes for a config file, which is
+ *   kept as `decideTask` compares it too: with an import graph that has it, the fingerprint of its closure. An input
  *   file of its own output that is gone after the run leaves.
  * - A run on some files (`scope: 'changed'`) merges: the input files it worked on get what they are now, removed files
  *   leave, the rest stays as it was.
@@ -64,7 +69,11 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
 
   // What is kept of each input file it worked on: its hash, or the fingerprint of its closure
   const graph = input.task.granularity === 'related' ? input.importGraph : undefined
-  const readHashes = { ...filesAtTurn.importedFileHashes, ...filesAtTurn.inputFileHashes }
+  const readHashes = {
+    ...filesAtTurn.importedFileHashes,
+    ...filesAtTurn.configFileHashes,
+    ...filesAtTurn.inputFileHashes,
+  }
   const workedOn = kept(filesAtTurn.inputFileHashes, decision.files).map(([file]) => file)
   const keys = graph
     ? Object.entries(closureFingerprints(workedOn, (file) => hashKept(readHashes, file), graph))
@@ -79,7 +88,11 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
   return {
     passedAtMs: input.passedAtMs,
     configFileHashes: sorted(
-      Object.fromEntries(kept(filesAtTurn.configFileHashes, Object.keys(filesAtTurn.configFileHashes)))
+      configFileKeys(
+        Object.keys(filesAtTurn.configFileHashes),
+        (file) => hashKept(readHashes, file),
+        input.importGraph
+      )
     ),
     inputFileHashes: sorted(inputFileHashes),
     outputFileHashes: sorted(outputFileHashesAfterRun),

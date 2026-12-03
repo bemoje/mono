@@ -6,6 +6,7 @@ import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
 import { getWorkspaceKind } from '@bemoje/monorepo/getWorkspaceKind'
+import { getWorkspacePackageJsonPath } from '@bemoje/monorepo/getWorkspacePackageJsonPath'
 import { runChild } from '@bemoje/monorepo/runChild'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
@@ -56,7 +57,7 @@ export async function fixMissingDependencies(
 
     // The package.json that those commands change is staged after them
     if (opts.addToStaged && addCommands.length) {
-      commands.push(`git add ${ws.relativePath}/package.json`)
+      commands.push(`git add ${getWorkspacePackageJsonPath(ws, 'root')}`)
     }
   }
 

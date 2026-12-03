@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 5393  | 1321    | 24.49%     |
-| Functions | 1938  | 450     | 23.21%     |
-| Branches  | 3262  | 862     | 26.42%     |
+| Lines     | 5456  | 5456    | 100%       |
+| Functions | 1945  | 1945    | 100%       |
+| Branches  | 3294  | 3294    | 100%       |
 
 ## Table of Contents
 
@@ -64,7 +64,7 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
   - `yarn prepush`, before each push: the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests. It rewrites nothing.
   - `yarn prepublish`, before a release, is the full gate: it empties `.cache` and `.dist/coverage` first, so everything runs in full: the install with the lockfile as it is, the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 - How a gate runs: each task says which files it reads and writes. A task is skipped when nothing it reads changed since it last passed, by a record of the hashes of those files (`.cache/tasks/record.json`), and works on the changed files where its tool can: Prettier and the two fixers of single files on the changed files, ESLint and the tests on the changed files and every file that imports one, the others on the whole repo. The tasks with no order between them run at the same time; a task that fails stops the run, and the summary names what passed, was skipped, failed, was stopped and was not run. The next run does what failed or was stopped, and what changed since. `yarn dk run --list` lists the tasks, any of which can be run alone (`yarn dk run typecheck`). `--plan` prints what would run and why, and runs nothing; `--force` runs every task in full. Globs after the names narrow the run to those files: `yarn dk run prepush 'libs/string/**'` (a task that works on the whole repo says so in the plan).
-- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: every config file, by what it configures (a workspace's by its name in the workspace); the ignore files; for each tool the files it works on and the config files that decide its result; which files are tests and what the coverage counts; and what each semantic extname prefix means. What a tool's own file already says stays there: what git and Prettier leave out (`.gitignore`, `.prettierignore`), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again. Its `devkit` part holds devkit's own settings, where they differ from its built-in ones: the templates of the files of a new lib, and the command that opens a file in the editor.
+- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: every config file, by what it configures (a workspace's by its name in the workspace), an ignore file among them (`.gitignore`, under `git`); for each tool the files it works on, the ignore files it honours, by name, and the config files that decide its result; which files are tests and what the coverage counts; and what each semantic extname prefix means. What a config file that is code imports decides the result too, and is not named: it is read from the imports, as those of a test are. What a tool's own file already says stays there: what git, Prettier and ESLint leave out (`.gitignore`, the one ignore file of the repo), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again. Its `devkit` part holds devkit's own settings, where they differ from its built-in ones: the templates of the files of a new lib, and the command that opens a file in the editor.
 - `yarn dk repo` prints what `repo.config.ts` declares and what follows from it, as the gates have it: every config file, the workspaces with their kind, what the ignore files leave out, and how many files each tool works on and how many decide its result. `--files` lists the files, `--json` prints it all as JSON.
 - `yarn platform-check` checks the platform of the libs, see [Platform](#platform), and that devkit can read all of the config it reads. It is part of `yarn prepush` and `yarn prepublish`.
 - `yarn DK` runs the published `@bemoje/devkit` of an older version, kept as a backup for when the repo's own devkit is broken. So that it can serve, devkit never fails on config it does not understand: a key it does not know, or a value of the wrong form, is left out with a warning, and the command goes on. Being strict is the job of `yarn platform-check`, which fails on every such problem in the repo.
@@ -81,7 +81,7 @@ Every config file of the repo, by what it configures, as [`repo.config.ts`](/rep
 | git          | `.gitattributes`, `.gitignore`                                           |                   |
 | typescript   | `tsconfig.json`, `tsconfig.paths.json`, `tsconfig.configs.json`          | `tsconfig.json`   |
 | eslint       | `eslint.config.ts`                                                       |                   |
-| prettier     | `prettier.config.ts`, `.prettierignore`                                  |                   |
+| prettier     | `prettier.config.ts`                                                     |                   |
 | editorconfig | `.editorconfig`                                                          |                   |
 | vitest       | `vitest.config.ts`                                                       |                   |
 | knip         | `knip.config.ts`                                                         |                   |
@@ -141,6 +141,7 @@ libs/<package-name>/
 ├── README.md             # Package documentation
 ├── tsconfig.json         # Extends ../../tsconfig.json
 ├── tsup.config.mjs       # Spreads ../../tsup.config.base.mjs, and adds only what the lib builds differently
+├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.ts)
 └── src/
     ├── index.ts          # Barrel export file (auto-generated)
     ├── **/*.ts           # Implementation files
@@ -174,14 +175,15 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn t
 
 This monorepo uses semantic extension prefixes to categorize files by their purpose. Files follow the pattern: `<filename>.<prefix>.<extension>`
 
+A prefix names a single file, anywhere in a workspace's source, and a folder has a name of its own: an example file is `*.example.*`, and the folder of examples is `examples/`, in the root of a workspace, beside `src/`.
+
 **Supported Prefixes**:
 
 | Prefix        | Description                                                                                                   |
 | ------------- | ------------------------------------------------------------------------------------------------------------- |
 | `.d.`         | declarations                                                                                                  |
 | `.test.`      | vitest test suite                                                                                             |
-| `.spec.`      | vitest test suite, the same as `.test.`                                                                       |
-| `.examples.`  | contains working and tested example usage code. Included in git, but ignored by most repo tools               |
+| `.example.`   | a file of working, tested example usage. Included in git, but ignored by most repo tools                      |
 | `.benchmark.` | benchmark files, included in git, but ignored by most repo tools.                                             |
 | `.config.`    | configuration of a tool or of the repo; not every config file is named this way (tsconfig.json, package.json) |
 | `.temp.`      | files that can be deleted at any time with no harm; ignored by git                                            |

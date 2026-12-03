@@ -1,3 +1,4 @@
+import { RepoRootFile } from './RepoRootFile'
 import upath from 'upath'
 
 /**
@@ -6,5 +7,5 @@ import upath from 'upath'
  * @param root - The repo root.
  */
 export function getRepoConfigFilepath(root: string): string {
-  return upath.join(root, 'repo.config.ts')
+  return upath.join(root, RepoRootFile.repoConfig)
 }

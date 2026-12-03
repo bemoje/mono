@@ -7,7 +7,7 @@ import upath from 'upath'
 /**
  * Lists the absolute paths of all TypeScript files in the 'src' directory of a workspace (`getWorkspaceSrcDirpath`),
  * sorted. This includes test files and other files with a semantic extname prefix. Filter with `isSourceFile` or
- * `isTestFile`, or use `getWorkspaceSourceFiles` or `getWorkspaceTestFiles`.
+ * `isTestFile`, or use `getWorkspaceSourceFiles`.
  */
 export function getWorkspaceFiles(workspace: Workspace): string[] {
   const srcDirpath = getWorkspaceSrcDirpath(workspace)

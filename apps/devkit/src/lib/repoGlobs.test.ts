@@ -32,7 +32,7 @@ const NOT_CONFIG: Readonly<Record<string, string>> = {
 /** The globs of the tasks of this repo, made from its repo.config.ts and the files it names. */
 describe(loadRepoGlobs.name, () => {
   const root = getRepoRootDirpath()
-  const not = (file: string) => readIgnoreFileGlobs(upath.join(root, file)).map((glob) => `!${glob}`)
+  const not = (file: string) => readIgnoreFileGlobs(root, file).globs.map((glob) => `!${glob}`)
   const git = (args: string[], input?: string) =>
     cp
       .spawnSync('git', args, { cwd: root, encoding: 'utf8', input, maxBuffer: 256 * 1024 * 1024 })
@@ -52,26 +52,20 @@ describe(loadRepoGlobs.name, () => {
   })
 
   it('should give each tool its files without what its ignore files leave out, and what decides its result', async () => {
-    const { config, configFiles, eslint, knip, ignored, gitIgnored, notTests } = await loadRepoGlobs(root)
-    const { tools } = await loadRepoConfig(root)
+    const { config, configFiles, eslint, knip, ignored, gitIgnored, notTests, problems } =
+      await loadRepoGlobs(root)
+    const { tools } = (await loadRepoConfig(root)).config
+    expect(problems).toEqual([])
     expect(config.tools).toEqual(tools)
-    expect(ignored).toEqual({
-      git: readIgnoreFileGlobs(upath.join(root, '.gitignore')),
-      prettier: readIgnoreFileGlobs(upath.join(root, '.prettierignore')),
-    })
+    expect(ignored).toEqual({ '.gitignore': readIgnoreFileGlobs(root, '.gitignore').globs })
     expect(gitIgnored).toEqual(not('.gitignore'))
     expect(notTests).toEqual(tools.vitest.tests.include.map((glob) => `!${glob}`))
-    expect(eslint.files).toEqual([
-      ...tools.eslint.files,
-      ...new Set([...not('.gitignore'), ...not('.prettierignore')]),
-    ])
+    expect(eslint.files).toEqual([...tools.eslint.files, ...not('.gitignore')])
     expect(eslint.config).toEqual([
       ...new Set([
         ...configFiles.eslint,
         ...configFiles.typescript,
         '.gitignore',
-        '.prettierignore',
-        'libs/eslint/src/**/*.ts',
         'repo.config.ts',
         'package.json',
         'yarn.lock',

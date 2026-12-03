@@ -72,7 +72,7 @@ describe(getLocalImportClosure.name, () => {
 
   it('should default to the repo of the current working directory', () => {
     expect(getLocalImportClosure(['libs/monorepo/src/imports/getLocalImportClosure.ts'])).toContain(
-      'libs/monorepo/src/util/getRepoRootDirpath.ts'
+      'libs/monorepo/src/repo/getRepoRootDirpath.ts'
     )
   })
 })

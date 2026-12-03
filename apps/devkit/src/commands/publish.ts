@@ -1,5 +1,6 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { Logger } from '@bemoje/node/createLogger'
+import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
 import colors from 'ansi-colors'
@@ -142,7 +143,7 @@ export async function publishAction(
   }
   if (pending.length) {
     fail(
-      `Not publishing: version bumps are pending in .changeset.\n${pending.join('\n')}\nRun \`yarn changeset version\` first, then build and publish.`
+      `Not publishing: version bumps are pending in ${RepoFolder.changesets}.\n${pending.join('\n')}\nRun \`yarn changeset version\` first, then build and publish.`
     )
     return summarize([], 'version bumps are pending')
   }
@@ -191,7 +192,7 @@ export async function publishAction(
  * changeset at all: nothing is pending then.
  */
 async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
-  const statusFile = upath.join(root, '.cache', `changeset-status.${process.pid}.json`)
+  const statusFile = upath.join(root, RepoFolder.cache, `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
   // `yarn run -B changeset` is the changesets CLI: -B leaves out the `changeset` script of the root package.json
   const { exitCode, output } = await runChild(

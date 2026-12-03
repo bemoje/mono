@@ -5,6 +5,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { loadRepoConfig } from './loadRepoConfig'
 import os from 'node:os'
+import { parseRepoConfig } from './parseRepoConfig'
 import upath from 'upath'
 
 describe(loadRepoConfig.name, () => {
@@ -19,11 +20,9 @@ describe(loadRepoConfig.name, () => {
     return root
   }
 
-  it('should give the default export of the repo.config.ts in the root', async () => {
-    const root = repoWith(
-      "type Git = { ignoreFiles: string[] }\nconst git: Git = { ignoreFiles: ['.gitignore'] }\nexport default { tools: { git } }\n"
-    )
-    expect(await loadRepoConfig(root)).toEqual({ tools: { git: { ignoreFiles: ['.gitignore'] } } })
+  it('should give the repo.config.ts in the root as findRepoConfig gives it', async () => {
+    const root = repoWith("export default { semanticExtnamePrefixes: { test: 'tests' } }\n")
+    expect(await loadRepoConfig(root)).toEqual(parseRepoConfig({ semanticExtnamePrefixes: { test: 'tests' } }))
   })
 
   it('should say what is missing when the root has no repo.config.ts', async () => {
@@ -33,10 +32,8 @@ describe(loadRepoConfig.name, () => {
     )
   })
 
-  it('should say so when the file does not export a config', async () => {
+  it('should not throw for a file that does not export a config, and give its problem', async () => {
     const root = repoWith('export const nothing = 1\n')
-    await expect(loadRepoConfig(root)).rejects.toThrow(
-      `${upath.join(root, 'repo.config.ts')} has no default export with the files of its tools`
-    )
+    expect(await loadRepoConfig(root)).toEqual(parseRepoConfig(undefined))
   })
 })

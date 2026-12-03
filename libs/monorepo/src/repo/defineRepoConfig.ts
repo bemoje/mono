@@ -1,23 +1,24 @@
-import type { SemanticExtnamePrefix } from '../util/SemanticExtnamePrefix'
+import type { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
 
 /**
- * The files a tool works on, and how its result is decided: by the config files of some keys of `configFiles`, by the
- * ignore files it honours, and by files that are not config but that its result depends on. Globs from the root; a
- * leading `!` excludes.
+ * The files a tool works on, and how its result is decided: by the config files of some keys of `configFiles`, and by
+ * the ignore files it honours. Globs from the root; a leading `!` excludes. What a config file of code imports decides
+ * the result too, and is not named here: it is read from the imports (the import graph of `dk run`).
+ *
+ * @typeParam Key - The keys of `configFiles`: what `configuredBy` may name.
+ * @typeParam RootFile - The config files of the root: what `ignoredBy` may name.
  */
-export type RepoToolFiles<Key extends string = string> = {
+export type RepoToolFiles<Key extends string = string, RootFile extends string = string> = {
   /** The files it works on, before what its ignore files leave out. */
   readonly files: string[]
-  /** The ignore files it honours, by their key in `ignoreFiles`. */
-  readonly ignoredBy: IgnoreFileKey[]
+  /**
+   * The ignore files it honours, by name: paths from the root, each a config file of the root (`configFiles.root`).
+   * What their patterns leave out is read from them (`readIgnoreFileGlobs`).
+   */
+  readonly ignoredBy: NoInfer<RootFile>[]
   /** The keys of `configFiles` whose files decide its result: a change in one means everything is worked on again. */
   readonly configuredBy: NoInfer<Key>[]
-  /** Files that are no config but decide its result too, such as the source of a plugin that is loaded from the repo. */
-  readonly dependsOn?: string[]
 }
-
-/** The ignore files a repo relies on, by the tool that reads each. */
-export type IgnoreFileKey = 'git' | 'prettier'
 
 /** Globs from the root, as vitest takes them for its `include` and `exclude`. */
 export type RepoVitestGlobs = {
@@ -69,19 +70,22 @@ export type DevkitConfig = {
  * prints it and what follows from it. What the files of a tool hold stays in them: what the ignore files leave out,
  * where the workspaces are (the `workspaces` of the root package.json), what tsc takes in (the tsconfig projects). What
  * a single test reads while it runs is a dependency of that test, and is declared in the test (`parseReadsComments`).
+ * devkit reads it with `findRepoConfig`, which checks it (`parseRepoConfig`): what it cannot take is left out, with a
+ * problem.
  *
  * @typeParam Key - The keys of `configFiles`, by what the files configure: what `configuredBy` may name.
+ * @typeParam RootFile - The config files of the root: what `ignoredBy` may name.
  */
-export type RepoConfig<Key extends string = string> = {
+export type RepoConfig<Key extends string = string, RootFile extends string = string> = {
   /**
    * Every config file of the repo, by what it configures, as names written out (no glob): the complete list that
-   * nothing has to guess with a glob of its own (`getRepoConfigFiles`). The ignore files are in `ignoreFiles`, and the
-   * root package.json and repo.config.ts, which every repo devkit serves has, are added to them by
-   * `getConfigFileNamesByKey`, as `package` and `repo`.
+   * nothing has to guess with a glob of its own (`getRepoConfigFiles`). An ignore file is one of them, under what it
+   * configures (.gitignore under git), and the root package.json and repo.config.ts, which every repo devkit serves
+   * has, are added to them by `getConfigFileNamesByKey`, as `package` and `repo`.
    */
   readonly configFiles: {
     /** The config files of the root, as paths from the root. */
-    readonly root: Readonly<Partial<Record<Key, string[]>>>
+    readonly root: Readonly<Partial<Record<Key, RootFile[]>>>
     /**
      * The config files of a workspace, as paths from the folder of a workspace: in the list for each workspace (the
      * `workspaces` of the root package.json) that has the file.
@@ -89,20 +93,15 @@ export type RepoConfig<Key extends string = string> = {
     readonly workspace: Readonly<Partial<Record<Key, string[]>>>
   }
   /**
-   * The ignore files the repo relies on, as paths from the root. They are written by hand and are the one place that
-   * says what each tool leaves out; what needs their patterns reads them (`readIgnoreFileGlobs`), and eslint.config.ts
-   * hands them to ESLint. They are config files of the key they are named by.
-   */
-  readonly ignoreFiles: Readonly<Record<IgnoreFileKey, string>>
-  /**
    * What each semantic extname prefix of a file name (`<name>.<prefix>.<ext>`, `SemanticExtnamePrefix`) means, in a
-   * few words: the README's table of them (`build-readme`). One for each prefix the tools know, and no other.
+   * few words: the README's table of them (`build-readme`). Only prefixes the tools know; one that is left out is not
+   * in the table, and is a prefix all the same.
    */
-  readonly semanticExtnamePrefixes: Readonly<Record<SemanticExtnamePrefix, string>>
+  readonly semanticExtnamePrefixes: Readonly<Partial<Record<SemanticExtnamePrefix, string>>>
   readonly tools: {
-    readonly eslint: RepoToolFiles<Key>
-    readonly prettier: RepoToolFiles<Key>
-    readonly knip: RepoToolFiles<Key>
+    readonly eslint: RepoToolFiles<Key, RootFile>
+    readonly prettier: RepoToolFiles<Key, RootFile>
+    readonly knip: RepoToolFiles<Key, RootFile>
     readonly typescript: {
       /**
        * The tsconfig files that tsc checks, each a program: what it takes in is read from each (its `include`, or
@@ -128,10 +127,12 @@ export type RepoConfig<Key extends string = string> = {
 
 /**
  * Types the default export of a repo.config.ts, and gives it back as it is: a key that a tool's `configuredBy` names
- * has to be a key of `configFiles`. It imports nothing when it runs, so a config file of a tool can import
- * repo.config.ts for nothing, and node can load it by stripping its types (devkit's built bundle does,
- * `loadRepoConfig`).
+ * has to be a key of `configFiles`, and an ignore file that its `ignoredBy` names a config file of the root. It imports
+ * nothing when it runs, so a config file of a tool can import repo.config.ts for nothing, and node can load it by
+ * stripping its types (devkit's built bundle does, `findRepoConfig`).
  */
-export function defineRepoConfig<const Key extends string>(config: RepoConfig<Key>): RepoConfig<Key> {
+export function defineRepoConfig<const Key extends string, const RootFile extends string>(
+  config: RepoConfig<Key, RootFile>
+): RepoConfig<Key, RootFile> {
   return config
 }

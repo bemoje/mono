@@ -1,7 +1,8 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import type { PackageJson } from '@bemoje/types/PackageJson'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
+import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import type { WorkspaceLog } from './workspaceLog'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/runWorkspaceTasks'
 import colors from 'ansi-colors'
@@ -46,10 +47,10 @@ export interface BuildWorkspacesOptions {
   concurrency?: string
 }
 
-// The command that builds each kind of workspace, and the word for more than one
+// The command that builds each kind of workspace, and the word for more than one: the name of its folder
 const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
-  lib: { command: 'build-lib', plural: 'libs' },
-  app: { command: 'build-app', plural: 'apps' },
+  lib: { command: 'build-lib', plural: WorkspaceKind.lib },
+  app: { command: 'build-app', plural: WorkspaceKind.app },
 }
 
 /**
@@ -129,7 +130,7 @@ export async function buildWorkspacesAction(
 
   const context: BuildContext = {
     rootDirpath,
-    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, 'package.json')),
+    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, RepoRootFile.packageJson)),
     workspaces,
     sharedInputs: getBuildSharedInputs(rootDirpath),
     force: !!opts.force,

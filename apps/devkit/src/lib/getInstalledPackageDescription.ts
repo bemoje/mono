@@ -1,3 +1,5 @@
+import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
+import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -8,9 +10,9 @@ import upath from 'upath'
  * @throws {Error} If the package is not installed there.
  */
 export function getInstalledPackageDescription(name: string, root: string): string {
-  const filepath = upath.join(root, 'node_modules', name, 'package.json')
+  const filepath = upath.join(root, RepoFolder.nodeModules, name, BuiltPackageFile.packageJson)
   if (!fs.existsSync(filepath)) {
-    throw new Error(`${name} is not installed in ${upath.join(root, 'node_modules')}`)
+    throw new Error(`${name} is not installed in ${upath.join(root, RepoFolder.nodeModules)}`)
   }
   return String(fs.readJsonSync(filepath).description ?? '')
     .split('\n')[0]

@@ -1,3 +1,4 @@
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
@@ -68,5 +69,11 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
  * @param root - The repo root.
  */
 export function getBuildSharedInputs(root: string): string[] {
-  return [...getBuildCommandFiles(root), ...getBuildRootConfigs(root), 'package.json', 'yarn.lock', '.yarnrc.yml']
+  return [
+    ...getBuildCommandFiles(root),
+    ...getBuildRootConfigs(root),
+    RepoRootFile.packageJson,
+    RepoRootFile.lockfile,
+    RepoRootFile.yarnrc,
+  ]
 }

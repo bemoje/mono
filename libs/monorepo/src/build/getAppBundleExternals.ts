@@ -1,5 +1,6 @@
 import type { ConfigProblem } from '../workspace/ConfigProblem'
 import type { Workspace } from '../workspace/Workspace'
+import { getWorkspacePackageJsonPath } from '../workspace/getWorkspacePackageJsonPath'
 
 /** What `getAppBundleExternals` returns. */
 export interface AppBundleExternals {
@@ -34,7 +35,7 @@ export function getAppBundleExternals(options: {
   const workspaceNames = workspaces.map((ws) => ws.name)
   const isWorkspace = (name: string) => workspaceNames.includes(name)
 
-  const file = `${workspace.relativePath}/package.json`
+  const file = getWorkspacePackageJsonPath(workspace, 'root')
   const problems: ConfigProblem[] = []
   const valid = wanted.filter((name) => {
     const why = isWorkspace(name)
