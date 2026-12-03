@@ -9,19 +9,23 @@ import upath from 'upath'
 const codeFiles = new Map<string, readonly string[]>()
 
 /**
- * The config files of a task, its own code among them: a change in the code of a task means that everything it works
- * on is worked on again.
+ * Makes the `configFiles` of a task: the globs you pass, plus the task's own code.
  *
- * Run from source (the module of the task is a .ts file), its code is the file of the task and every file of the repo
- * that it imports, however deep, types apart (`getLocalImportClosure`): the helpers, the devkit command it calls and
- * the libs that command uses. Run as the built bundle, there is no such file: its code is the bundle, the .cjs and
- * .mjs files beside the file that node was started with (absolute paths when it is outside the repo).
+ * Why: the runner skips a task when none of its files changed, and the code of a task is not one of its files. So
+ * after an edit to that code the task would still be skipped. With its code among its config files, an edit to it
+ * runs the task again on everything.
  *
- * The code is found once for a module and a root, the first time it is asked for.
+ * "Its own code" is the file that `moduleUrl` names and every repo file which that file imports, directly or through
+ * other files (an import of types only does not count). The built devkit has no source files: there the .cjs and
+ * .mjs files of the bundle are its code.
  *
- * @param moduleUrl - `import.meta.url` of the task's module. The bundle has none.
- * @param globs - The other config files of the task, from the root, or a function of the root that gives them (one
- * that reads the globs the run made when it started, `repoGlobsOf`).
+ * @example
+ * // .yarnrc.yml, plus this file and every file it imports
+ * configFiles: withTaskCode(import.meta.url, ['.yarnrc.yml'])
+ *
+ * @param moduleUrl - `import.meta.url`: it tells which file the task is in.
+ * @param globs - The task's other config files: globs from the repo root, or a function of the root that returns
+ * them.
  */
 export function withTaskCode(
   moduleUrl: string | undefined,
