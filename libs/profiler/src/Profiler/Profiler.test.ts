@@ -411,16 +411,22 @@ describe(Profiler.name, () => {
       vitest.spyOn(console, 'log').mockImplementation((s: string = '') => {
         logged.push(s)
       })
+      // Colors are on for this test, whatever the environment says (FORCE_COLOR=0 turns them off)
+      const wasEnabled = colors.enabled
+      colors.enabled = true
+      try {
+        Profiler.printResults({ noColor: false })
+        const withColor = logged.join('\n')
+        logged = []
 
-      Profiler.printResults({ noColor: false })
-      const withColor = logged.join('\n')
-      logged = []
+        Profiler.printResults({ noColor: true })
+        const withoutColor = logged.join('\n')
 
-      Profiler.printResults({ noColor: true })
-      const withoutColor = logged.join('\n')
-
-      expect(withoutColor).not.toBe(withColor)
-      expect(withoutColor).toBe(colors.stripColor(withColor))
+        expect(withoutColor).not.toBe(withColor)
+        expect(withoutColor).toBe(colors.stripColor(withColor))
+      } finally {
+        colors.enabled = wasEnabled
+      }
     })
   })
 
