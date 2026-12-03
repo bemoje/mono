@@ -14,7 +14,9 @@ export function topologicalOrder<Name>(
 ): Name[] {
   const index = new Set(names)
   /** A name with how many of the names it waits on are not placed yet. */
-  const entries = names.map((name) => ({ name, remainingDependencyCount: 0 }))
+  const entries = names.map((name) => {
+    return { name, remainingDependencyCount: 0 }
+  })
   const dependents = new Map<Name, typeof entries>()
   for (const entry of entries) {
     const before = [...new Set(waitsOn(entry.name))].filter((one) => index.has(one))
@@ -26,7 +28,9 @@ export function topologicalOrder<Name>(
   let freed = 0
   const free = entries
     .filter((entry) => entry.remainingDependencyCount === 0)
-    .map(({ name }) => ({ name, since: freed++ }))
+    .map(({ name }) => {
+      return { name, since: freed++ }
+    })
   const takeNext = () => free.sort((a, b) => priority(b.name) - priority(a.name) || a.since - b.since).shift()
   const sorted: Name[] = []
   const placed = new Set<Name>()

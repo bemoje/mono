@@ -24,9 +24,10 @@ export default {
   bracketSpacing: true,
   tabWidth: 2,
   useTabs: false,
-  proseWrap: 'always',
+  proseWrap: 'never',
   overrides: [
     { files: ['*.jsonc', '*.json'], options: { trailingComma: 'none', printWidth: 80 } },
-    { files: ['*.md'], options: { proseWrap: 'preserve' } },
+    { files: ['*.md'], options: { proseWrap: 'never' } },
   ],
+  plugins: ['prettier-plugin-powershell'],
 } satisfies StrictConfig

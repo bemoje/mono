@@ -36,6 +36,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./ConfigFile": "./src/core/ConfigFile.ts",
     "./ConfigDataStrategy": "./src/interfaces/ConfigDataStrategy.ts",
     "./ConfigValidationStrategy": "./src/interfaces/ConfigValidationStrategy.ts",

@@ -94,19 +94,21 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   const packageJson = getWorkspacePackageJsonPath(workspace, 'root')
   const problems = [...Map.groupBy(entries, ([entry]) => entry)]
     .filter(([, same]) => same.length > 1)
-    .map(([entry, same]) => ({
-      file: packageJson,
-      key: `exports["${entry}"]`,
-      message: `${packageJson}: exports: "${entry}" is the name of ${same.length} files (${same
-        .map(([, file]) => file)
-        .join(', ')}), and stands for the last of them only. Give each file of a lib a name of its own.`,
-    }))
+    .map(([entry, same]) => {
+      return {
+        file: packageJson,
+        key: `exports["${entry}"]`,
+        message: `${packageJson}: exports: "${entry}" is the name of ${same.length} files (${same
+          .map(([, file]) => file)
+          .join(', ')}), and stands for the last of them only. Give each file of a lib a name of its own.`,
+      }
+    })
 
   return {
     indexTs: [...indexLines, ''].join('\n'),
     indexTestTs: INDEX_TEST_TS,
     exports: {
-      '.': `./${index}`,
+      '.': `./src/index.ts`,
       ...Object.fromEntries(entries.map(([entry, file]) => [entry, `./${file}`])),
     },
     problems,

@@ -25,6 +25,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./rexec": "./src/rexec.ts",
     "./rexecIterator": "./src/rexecIterator.ts"
   }

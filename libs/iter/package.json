@@ -30,6 +30,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./filterArray": "./src/filterArray.ts",
     "./filterIterable": "./src/filterIterable.ts",
     "./filterIterableEntries": "./src/filterIterableEntries.ts",

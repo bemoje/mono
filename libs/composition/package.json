@@ -39,19 +39,22 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./IView": "./src/IView.ts",
+    "./*": "./src/*.ts",
+    "./Inspector": "./src/Inspector.ts",
     "./OptionsConfigurator": "./src/OptionsConfigurator.ts",
+    "./ParentRelationTypes": "./src/ParentRelationTypes.ts",
+    "./Parenting": "./src/Parenting.ts",
     "./View": "./src/View.ts",
     "./inheritProxifiedPrototype": "./src/inheritProxifiedPrototype.ts",
     "./inheritProxifiedPrototypeProperty": "./src/inheritProxifiedPrototypeProperty.ts",
-    "./Inspector": "./src/inspector/Inspector.ts",
-    "./InspectorTypes": "./src/inspector/InspectorTypes.ts",
-    "./ignoreValuesDefaults": "./src/inspector/defaults/ignoreValuesDefaults.ts",
-    "./ignoreValuesFilterDefaults": "./src/inspector/defaults/ignoreValuesFilterDefaults.ts",
-    "./inspectDefaults": "./src/inspector/defaults/inspectDefaults.ts",
-    "./inspectorDefaults": "./src/inspector/defaults/inspectorDefaults.ts",
-    "./ParentRelationTypes": "./src/parenting/ParentRelationTypes.ts",
-    "./Parenting": "./src/parenting/Parenting.ts",
-    "./types": "./src/parenting/types.ts"
+    "./ClassInspectorMixin": "./src/types/ClassInspectorMixin.ts",
+    "./IView": "./src/types/IView.ts",
+    "./IgnoreValueFilter": "./src/types/IgnoreValueFilter.ts",
+    "./IgnoreValuesOptions": "./src/types/IgnoreValuesOptions.ts",
+    "./InspectFilter": "./src/types/InspectFilter.ts",
+    "./InspectorOptions": "./src/types/InspectorOptions.ts",
+    "./InspectorTarget": "./src/types/InspectorTarget.ts",
+    "./ParentingTarget": "./src/types/ParentingTarget.ts",
+    "./ParentingTargetConstructor": "./src/types/ParentingTargetConstructor.ts"
   }
 }

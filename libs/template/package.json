@@ -31,6 +31,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./Template": "./src/Template/Template.ts",
     "./TemplateStrategy": "./src/interfaces/TemplateStrategy.ts",
     "./JsonFileTemplateStrategy": "./src/strategies/JsonFileTemplateStrategy.ts",

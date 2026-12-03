@@ -82,6 +82,7 @@
     "knip": "^6.49.0",
     "npm-run-all2": "^9.1.0",
     "prettier": "^3.10.1",
+    "prettier-plugin-powershell": "^2.2.1",
     "tsup": "^8.5.1",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",

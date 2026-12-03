@@ -31,6 +31,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./Timer": "./src/Timer.ts",
     "./dateString": "./src/dateString.ts",
     "./daysToMs": "./src/daysToMs.ts",

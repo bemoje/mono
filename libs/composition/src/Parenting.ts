@@ -1,9 +1,9 @@
 import { DefaultMap } from 'mnemonist'
 import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import { ParentRelationTypes } from './ParentRelationTypes'
-import type { ParentingTarget } from './types'
-import type { ParentingTargetConstructor } from './types'
-import { View } from '../View'
+import type { ParentingTarget } from './types/ParentingTarget'
+import type { ParentingTargetConstructor } from './types/ParentingTargetConstructor'
+import { View } from './View'
 import { defineLazyProperty } from '@bemoje/object/defineLazyProperty'
 import { hasProperty } from '@bemoje/object/hasProperty'
 

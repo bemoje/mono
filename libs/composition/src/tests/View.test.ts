@@ -1,4 +1,4 @@
-import { View } from './View'
+import { View } from '../View'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

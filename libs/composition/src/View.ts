@@ -1,4 +1,4 @@
-import type { IView } from './IView'
+import type { IView } from './types/IView'
 
 const TARGET_SYMBOL = Symbol('target')
 

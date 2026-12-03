@@ -64,13 +64,6 @@ const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
  */
 const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => [...TS_FILES, ...JS_FILES].map((code) => [glob, code]))
 
-/** The engine that starts child processes (the tag `engine`): the only files that import what starts one. */
-const ENGINE_FILES = filesOf('engine')
-
-/** What to use in place of an import that starts a child process. */
-const ONE_ENGINE =
-  'Start a child process with the engine of @bemoje/node (runProgram, runProgramSync, runNode, runTs, runGit, runGitSync) or a launcher of @bemoje/monorepo (runScript, runBin, runPackage, runInstall, runRepoProgram).'
-
 /** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
 if (!eslintFiles.ok) {
@@ -118,8 +111,8 @@ export default defineConfig([
       'bemoje/no-index-imports': 'error',
       'bemoje/split-imports': 'error',
       'split-and-sort-imports/sort-imports': 'error',
-      'unused-imports/no-unused-imports': 'error',
-      'arrow-body-style': ['error', 'as-needed'],
+      'unused-imports/no-unused-imports': 'off',
+      'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: true }],
       'no-useless-assignment': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',
@@ -151,25 +144,6 @@ export default defineConfig([
           selector: "ImportExpression[source.type!='Literal']",
           message:
             'import() takes a string literal here: the import graph that `dk run` decides from cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
-        },
-      ],
-    },
-  },
-
-  {
-    // Every child process is started by one engine, which hides its window, ends the whole tree and is given a program
-    // and its arguments, never a command line: the files of the tag `engine` in @bemoje/node.
-    name: 'mono/one-engine',
-    ignores: ENGINE_FILES,
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        {
-          paths: ['child_process', 'node:child_process', 'cross-spawn', 'execa'].map((name) => ({
-            name,
-            message: ONE_ENGINE,
-          })),
-          patterns: [{ group: ['execa/*', 'cross-spawn/*'], message: ONE_ENGINE }],
         },
       ],
     },

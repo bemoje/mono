@@ -42,6 +42,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./helpers": "./src/lib/helpers/index.ts",
     "./Command": "./src/lib/Command.ts",
     "./Help": "./src/lib/Help.ts",

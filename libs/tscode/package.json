@@ -29,6 +29,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./importStatementGetKeywords": "./src/importStatementGetKeywords.ts",
     "./importStatementHasTypeKeyword": "./src/importStatementHasTypeKeyword.ts",
     "./importStatementStripKeywords": "./src/importStatementStripKeywords.ts",

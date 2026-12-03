@@ -1,5 +1,5 @@
 import type { Class } from 'type-fest'
-import type { IView } from './IView'
+import type { IView } from './types/IView'
 import { inheritProxifiedPrototypeProperty } from './inheritProxifiedPrototypeProperty'
 
 /**

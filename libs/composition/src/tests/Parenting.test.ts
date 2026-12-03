@@ -1,4 +1,4 @@
-import { Parenting } from './Parenting'
+import { Parenting } from '../Parenting'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

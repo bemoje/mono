@@ -30,6 +30,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./formatAsStringTable": "./src/formatAsStringTable.ts",
     "./iterateTableArrayAsObjects": "./src/iterateTableArrayAsObjects.ts",
     "./objectsToTable": "./src/objectsToTable.ts",

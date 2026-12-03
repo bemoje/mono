@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { inheritProxifiedPrototype } from './inheritProxifiedPrototype'
+import { inheritProxifiedPrototype } from '../inheritProxifiedPrototype'
 import { it } from 'vitest'
 
 describe(inheritProxifiedPrototype.name, () => {

@@ -1,9 +1,9 @@
-import type { ClassInspectorMixin } from './InspectorTypes'
-import type { IgnoreValuesOptions } from './InspectorTypes'
+import type { ClassInspectorMixin } from './types/ClassInspectorMixin'
+import type { IgnoreValuesOptions } from './types/IgnoreValuesOptions'
 import type { InspectOptions } from 'util'
-import type { InspectorOptions } from './InspectorTypes'
-import { View } from '../View'
-import { cloneDeep } from 'es-toolkit/object/cloneDeep'
+import type { InspectorOptions } from './types/InspectorOptions'
+import type { InspectorTarget } from './types/InspectorTarget'
+import { View } from './View'
 import colors from 'ansi-colors'
 import { defineLazyProperty } from '@bemoje/object/defineLazyProperty'
 import { defineMethod } from '@bemoje/object/defineMethod'
@@ -11,22 +11,9 @@ import { defineValue } from '@bemoje/object/defineValue'
 import { getClassChain } from '@bemoje/object/getClassChain'
 import { hasOwnProperty } from '@bemoje/object/hasOwnProperty'
 import { hasProperty } from '@bemoje/object/hasProperty'
-import { ignoreValuesFilterDefaults } from './defaults/ignoreValuesFilterDefaults'
 import { inspect } from 'util'
-import { inspectorDefaults } from './defaults/inspectorDefaults'
 import { isObjectType } from '@bemoje/is/isObjectType'
 import { mapValues } from 'es-toolkit/object/mapValues'
-import { omit } from 'es-toolkit/object/omit'
-
-/**
- * Interface that target objects must implement to be inspectable.
- * Provides standard inspection methods for debugging and serialization.
- */
-export interface InspectorTarget {
-  [inspect.custom](depth: number, options: InspectOptions): string
-  get inspector(): Inspector
-  toJSON(): Partial<this>
-}
 
 /**
  * Inspector provides customizable object inspection and serialization using the Composition pattern.
@@ -213,8 +200,41 @@ export class Inspector extends View<InspectorTarget> {
    * Returns a deep clone of the default Inspector options.
    */
   protected getDefaults(): Required<InspectorOptions> {
-    const filters = inspectorDefaults.filters.slice()
-    const rest = cloneDeep(omit(inspectorDefaults, ['filters']))
-    return { ...rest, filters }
+    return {
+      inspect: {
+        ...inspect.defaultOptions,
+        customInspect: true,
+        maxStringLength: 500,
+        maxArrayLength: 200,
+        breakLength: 100,
+        colors: true,
+        depth: 100,
+        compact: false,
+        numericSeparator: true,
+      },
+      ignoreValues: {
+        noEmptyArray: true,
+        noEmptyObject: true,
+        noNull: true,
+        noUndefined: true,
+        noFalse: false,
+      },
+      keys: [],
+      autoAddBooleanKeys: false,
+      ignoreKeys: [],
+      filters: [],
+    }
   }
+}
+
+/**
+ * Default filter functions for ignoring values during object inspection.
+ */
+export const ignoreValuesFilterDefaults: Record<keyof IgnoreValuesOptions, (value: unknown) => boolean> = {
+  noFalse: (value: unknown) => value !== false,
+  noNull: (value: unknown) => value !== null,
+  noUndefined: (value: unknown) => value !== undefined,
+  noEmptyArray: (value: unknown) => !Array.isArray(value) || !!value.length,
+  noEmptyObject: (value: unknown) =>
+    !value || typeof value !== 'object' || Array.isArray(value) || !!Object.keys(value!).length,
 }

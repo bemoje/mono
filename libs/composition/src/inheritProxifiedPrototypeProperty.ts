@@ -1,5 +1,5 @@
 import type { Class } from 'type-fest'
-import type { IView } from './IView'
+import type { IView } from './types/IView'
 
 /**
  * Inherits a single prototype property from a target class to a viewer class with proxification.

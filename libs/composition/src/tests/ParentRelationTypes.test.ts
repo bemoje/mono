@@ -1,4 +1,4 @@
-import { ParentRelationTypes } from './ParentRelationTypes'
+import { ParentRelationTypes } from '../ParentRelationTypes'
 import assert from 'assert'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'

@@ -31,6 +31,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./IsArrayWhereEach": "./src/IsArrayWhereEach.ts",
     "./IsFileExt": "./src/IsFileExt.ts",
     "./IsLength": "./src/IsLength.ts",

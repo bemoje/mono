@@ -1,4 +1,4 @@
-import { OptionsConfigurator } from './OptionsConfigurator'
+import { OptionsConfigurator } from '../OptionsConfigurator'
 import { Type } from '@sinclair/typebox'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -242,7 +242,9 @@ describe(OptionsConfigurator.name, () => {
     it('should create a function that accepts plain options', () => {
       const props = { name: Type.String(), count: Type.Optional(Type.Integer({ default: 5 })) }
       const configurator = OptionsConfigurator(props)
-      const fn = configurator.createFunction((options) => ({ name: options.name, count: options.count }))
+      const fn = configurator.createFunction((options) => {
+        return { name: options.name, count: options.count }
+      })
       const result = fn({ name: 'test' })
       expect(result).toEqual({ name: 'test', count: 5 })
     })

@@ -35,6 +35,7 @@
   "description": "Interactive terminal prompt utilities for Node.js with a fluent builder API.",
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./IChoice": "./src/prompt/additions/searchPrompt/core/IChoice.ts",
     "./ISearchPromptChoiceMetaData": "./src/prompt/additions/searchPrompt/core/ISearchPromptChoiceMetaData.ts",
     "./ISearchPromptFilteringOptions": "./src/prompt/additions/searchPrompt/core/ISearchPromptFilteringOptions.ts",

@@ -38,6 +38,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./ProgramError": "./src/ProgramError.ts",
     "./StringStream": "./src/StringStream.ts",
     "./argvHasHelpFlag": "./src/argvHasHelpFlag.ts",

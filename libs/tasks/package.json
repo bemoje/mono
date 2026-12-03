@@ -35,6 +35,7 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./*": "./src/*.ts",
     "./TaskDecision": "./src/decide/TaskDecision.ts",
     "./decideTask": "./src/decide/decideTask.ts",
     "./entryAfterPass": "./src/decide/entryAfterPass.ts",

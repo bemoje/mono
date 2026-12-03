@@ -1,8 +1,8 @@
-import type { IView } from './IView'
+import type { IView } from '../types/IView'
 import assert from 'assert'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { inheritProxifiedPrototypeProperty } from './inheritProxifiedPrototypeProperty'
+import { inheritProxifiedPrototypeProperty } from '../inheritProxifiedPrototypeProperty'
 import { it } from 'vitest'
 
 // Mock target classes for testing
