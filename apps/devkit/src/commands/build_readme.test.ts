@@ -30,14 +30,14 @@ vi.mock('../lib/getReadmeFiles', () => {
 
 const prettierExits = (exitCode: number) =>
   vi.mocked(runRepoProgram).mockResolvedValue({
+    failed: exitCode !== 0,
     exitCode,
     stdout: '',
     stderr: '',
-    output: '',
-    canceled: false,
+    isCanceled: false,
     timedOut: false,
-    endedBySignal: undefined,
-  })
+    signal: undefined,
+  } as never)
 
 describe(buildReadme.name, () => {
   const logger = { error: vi.fn() } as unknown as Logger
@@ -54,7 +54,7 @@ describe(buildReadme.name, () => {
     expect(runRepoProgram).toHaveBeenCalledWith(
       'prettier',
       ['--write', '--ignore-unknown', '--list-different', 'README.md', 'libs/a/README.md', 'tools/README.md'],
-      { cwd: getRepoRootDirpath(), onLine: expect.any(Function) }
+      { cwd: getRepoRootDirpath(), reject: false, onLine: expect.any(Function) }
     )
     expect(logger.error).not.toHaveBeenCalled()
     expect(process.exitCode).toBeUndefined()

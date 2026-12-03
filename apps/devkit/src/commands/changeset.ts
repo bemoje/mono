@@ -18,12 +18,13 @@
 import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
 import type { Logger } from '@bemoje/node/Logger'
+import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { prompt } from '@bemoje/prompt/prompt'
-import { runGit } from '@bemoje/node/runGit'
+import { run } from '@bemoje/run/run'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
@@ -38,7 +39,7 @@ const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries tha
  * the root package.json, which is devkit's command), on the terminal of this process, and gives its exit code.
  */
 async function changesetCli(root: string, args: string[] = []): Promise<number> {
-  return (await runRepoProgram('changeset', args, { cwd: root, stdio: 'inherit' })).exitCode
+  return exitCodeOfRun(await runRepoProgram('changeset', args, { cwd: root, stdio: 'inherit', reject: false }))
 }
 
 /** The status of the repo: what every build reads is what the build commands load, and the configs they read. */
@@ -101,7 +102,7 @@ export async function changesetAddAction(
   if (bundleOnly.length) {
     logger.log(`Only carries a changed lib, a patch:\n${indented(bundleOnly)}`)
   }
-  const git = (...args: string[]) => runGit(args, { cwd: root })
+  const git = async (...args: string[]) => (await run('git', args, { cwd: root })).stdout
   if (!changed.length && !bundleOnly.length) {
     logger.log('No workspace needs a changeset. Nothing written.')
     if (!(await git('status', '--porcelain'))) {
@@ -138,7 +139,7 @@ export async function changesetAddAction(
     return
   }
   try {
-    await runGit(['commit', '-m', message], { cwd: root, stdio: 'inherit' })
+    await run('git', ['commit', '-m', message], { cwd: root, stdio: 'inherit' })
   } catch {
     fail(logger, 'The commit failed. What was written is still there, staged.')
   }
@@ -160,12 +161,13 @@ export async function changesetVersionAction(_opts: unknown, { logger }: Ctx) {
     return
   }
   const code =
-    (await changesetCli(root, ['version'])) || (await runInstall({ cwd: root, stdio: 'inherit' })).exitCode
+    (await changesetCli(root, ['version'])) ||
+    exitCodeOfRun(await runInstall({ cwd: root, stdio: 'inherit', reject: false }))
   if (code) {
     process.exitCode = code
     return
   }
-  await runGit(['status', '--short'], { cwd: root, stdio: 'inherit' })
+  await run('git', ['status', '--short'], { cwd: root, stdio: 'inherit' })
   logger.log('\nLook the changes over and commit them. Nothing is published yet.')
 }
 

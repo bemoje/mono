@@ -8,7 +8,7 @@ import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
-import { runGitSync } from '@bemoje/node/runGitSync'
+import { runSync } from '@bemoje/run/runSync'
 import { testFileOf } from '../lib/testFileOf'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import upath from 'upath'
@@ -82,10 +82,10 @@ export async function fixIndexTsAction(
   // Staged as paths of their own, each one an argument: nothing is staged when nothing changed. A removed file is
   // staged by `git rm --cached`, which also takes one that git never had (`git add` of it fails).
   if (isFix && opts.addToStaged && changedFiles.length) {
-    runGitSync(['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
+    runSync('git', ['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
   }
   if (isFix && opts.addToStaged && removedFiles.length) {
-    runGitSync(['rm', '--cached', '--quiet', '--ignore-unmatch', '--', ...removedFiles], {
+    runSync('git', ['rm', '--cached', '--quiet', '--ignore-unmatch', '--', ...removedFiles], {
       cwd: repoRoot,
       stdio: 'inherit',
     })

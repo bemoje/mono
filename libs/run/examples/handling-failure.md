@@ -14,7 +14,7 @@ await run({ script: 'test' }) // not reached when the build fails
 ## Catch it and look
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ bin: 'tsc', of: 'typescript' }, ['--noEmit'])
@@ -49,7 +49,7 @@ if (result.exitCode !== 0 && result.exitCode !== 1) {
 One `catch` for a timeout, a cancel, a kill and a plain bad exit.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ script: 'test' }, [], { timeout: 60_000 })
@@ -67,7 +67,7 @@ try {
 `shortMessage` has no output in it; `message` has everything.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ script: 'deploy' })

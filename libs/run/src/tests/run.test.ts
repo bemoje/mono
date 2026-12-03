@@ -1,3 +1,4 @@
+import { ExecaError } from '../ExecaError'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
@@ -237,6 +238,61 @@ describe(run.name, () => {
     })
   })
 
+  describe('a cancelSignal aborted before the start', () => {
+    const writesMarker = 'require("fs").writeFileSync(process.argv[1], "started")'
+
+    it('should not start the child, and reject as execa does for a cancel', async () => {
+      const marker = path.join(base, 'aborted-marker.txt')
+      const reason = new Error('stop it')
+      const subprocess = run({ node: writesMarker }, [marker], {
+        cancelSignal: AbortSignal.abort(reason),
+        all: true,
+      })
+      expect(subprocess.pid).toBeUndefined()
+      const error = (await subprocess.catch((error: unknown) => error)) as ExecaError
+      expect(error).toBeInstanceOf(ExecaError)
+      expect(error).toMatchObject({ failed: true, isCanceled: true, isTerminated: false })
+      expect(error.exitCode).toBeUndefined()
+      expect(error.cause).toBe(reason)
+      expect(error.shortMessage).toBe(`Command was canceled: ${error.escapedCommand}\nstop it`)
+      expect([error.message, error.originalMessage, error.stdout, error.all]).toEqual([
+        error.shortMessage,
+        'stop it',
+        '',
+        '',
+      ])
+      expect('code' in error).toBe(false)
+      expect(error.stack).toContain('Command was canceled')
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(fs.existsSync(marker)).toBe(false)
+    })
+
+    it('should resolve with that error as execa does with reject: false, with its output as the options shape it', async () => {
+      const result = await run('git', ['--version'], {
+        cancelSignal: AbortSignal.abort(),
+        reject: false,
+        lines: true,
+      })
+      expect(result).toBeInstanceOf(ExecaError)
+      expect([result.isCanceled, result.stdout, result.originalMessage]).toEqual([
+        true,
+        [],
+        'This operation was aborted',
+      ])
+      expect(result.escapedCommand).toContain('--version')
+      const coded = Object.assign(new Error('x'), { code: 'E_STOP' })
+      const withCode = await run('git', [], { cancelSignal: AbortSignal.abort(coded), reject: false })
+      const withText = await run('git', [], { cancelSignal: AbortSignal.abort('enough'), reject: false })
+      expect([withCode.code, withText.originalMessage]).toEqual(['E_STOP', 'enough'])
+    })
+
+    it('should still throw before the start for what is wrong with the call', () => {
+      expect(() => run('no-such-program-of-run', [], { cancelSignal: AbortSignal.abort() })).toThrow(
+        'is not found on the PATH.'
+      )
+    })
+  })
+
   describe('failing before the start, never as a run that failed', () => {
     it('should throw for a program that is not there, also with reject: false', () => {
       expect(() => run('no-such-program-of-run', [], { reject: false })).toThrow(
@@ -279,6 +335,82 @@ describe(run.name, () => {
       expect(() => run(process.execPath, ['-e', ''], { ctrlC: 'parent', stdin: 'inherit' })).toThrow(
         "ctrlC: 'parent' cannot be kept"
       )
+    })
+  })
+
+  describe('onLine', () => {
+    const writes = 'console.log("a\\r\\nb"); console.error("c"); process.stdout.write("d")'
+    const told = () => {
+      const lines: string[] = []
+      return { lines, onLine: (line: string, stream: string) => lines.push(`${stream}: ${line}`) }
+    }
+
+    it('should be told each line without its line break, and leave the result as without it', async () => {
+      const { lines, onLine } = told()
+      const result = await run({ node: writes }, [], { onLine, all: true })
+      expect(lines.filter((line) => line.startsWith('stdout'))).toEqual(['stdout: a', 'stdout: b', 'stdout: d'])
+      expect(lines.filter((line) => line.startsWith('stderr'))).toEqual(['stderr: c'])
+      const without = await run({ node: writes }, [], { all: true })
+      expect([result.stdout, result.stderr]).toEqual([without.stdout, without.stderr])
+      expect(result.all.split(/\r?\n/).sort()).toEqual(without.all.split(/\r?\n/).sort())
+    })
+
+    it('should be told each line as it comes', { timeout: 30_000 }, async () => {
+      const controller = new AbortController()
+      const result = await run({ node: 'console.log("up"); setTimeout(() => {}, 60000)' }, [], {
+        cancelSignal: controller.signal,
+        onLine: () => controller.abort(),
+        reject: false,
+      })
+      expect([result.isCanceled, result.stdout]).toEqual([true, 'up'])
+    })
+
+    it('should be told the lines before the transforms and values of stdout, stderr or stdio given', async () => {
+      const upper = function* (line: unknown) {
+        yield String(line).toUpperCase()
+      }
+      const first = told()
+      const transformed = await run({ node: writes }, [], { onLine: first.onLine, stdout: [upper], lines: true })
+      expect(transformed.stdout).toEqual(['A', 'B', 'D'])
+      expect(first.lines).toContain('stdout: a')
+      const second = told()
+      const { stdout } = await run({ node: writes }, [], {
+        onLine: second.onLine,
+        stdio: ['ignore', 'pipe', 'pipe'],
+      })
+      expect(stdout).toBe('a\r\nb\nd')
+      expect(second.lines).toContain('stderr: c')
+      const third = told()
+      await run({ node: writes }, [], { onLine: third.onLine, stdio: 'pipe' })
+      expect(third.lines).toHaveLength(4)
+    })
+
+    it('should not be told a stream that is not piped, and throw when neither is', async () => {
+      const { lines, onLine } = told()
+      const result = await run({ node: writes }, [], { onLine, stderr: 'ignore' })
+      expect([lines, result.stderr]).toEqual([['stdout: a', 'stdout: b', 'stdout: d'], undefined])
+      expect(() => run({ node: writes }, [], { onLine, stdio: 'ignore' })).toThrow(
+        'onLine is never told a line: neither stdout nor stderr is piped.'
+      )
+      expect(() => run({ node: writes }, [], { onLine, stdout: 'ignore', stderr: ['inherit'] })).toThrow(
+        'neither stdout nor stderr is piped'
+      )
+    })
+
+    it('should throw for an encoding in which execa gives a transform bytes, not lines', () => {
+      expect(() => run({ node: writes }, [], { onLine: () => {}, encoding: 'buffer' })).toThrow(
+        "onLine cannot be told lines with encoding: 'buffer': execa gives bytes, not lines."
+      )
+    })
+
+    it('should not reach execa as an option', async () => {
+      const options: object[] = []
+      await run({ node: '' }, [], {
+        onLine: () => {},
+        verbose: (_line, { options: given }) => void options.push(given),
+      })
+      expect(options.length).toBeGreaterThan(0)
+      expect(options.filter((given) => 'onLine' in given)).toEqual([])
     })
   })
 

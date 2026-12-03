@@ -2,7 +2,7 @@ import { BuiltPackageFile } from './BuiltPackageFile'
 import type { ChangesetNaming } from './types/ChangesetNaming'
 import { RepoFolder } from './RepoFolder'
 import fs from 'fs-extra'
-import { runGitSync } from '@bemoje/node/runGitSync'
+import { runSync } from '@bemoje/run/runSync'
 import upath from 'upath'
 
 /**
@@ -23,11 +23,10 @@ export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
   // The commit that last added each file, from one `git log`, newest first: a line with the commit, then its files
   const addedBy = new Map<string, string>()
   let commit = ''
-  const log = runGitSync(
+  const { stdout: log } = runSync(
+    'git',
     ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', RepoFolder.changesets],
-    {
-      cwd: root,
-    }
+    { cwd: root }
   )
   for (const line of log.split(/\r?\n/).filter(Boolean)) {
     if (line.startsWith('commit ')) {

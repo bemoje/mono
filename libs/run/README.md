@@ -121,6 +121,9 @@ const shown = await run({ script: 'test' }, [], { stdout: ['inherit', 'pipe'] })
 // Line by line while it runs
 for await (const line of run({ script: 'dev' })) console.log(line)
 
+// Each line told as it comes, and captured too
+await run({ script: 'build' }, [], { onLine: (line, stream) => console.log(stream, line) })
+
 // As an array of lines
 const { stdout: files } = await run('git', ['ls-files'], { lines: true })
 
@@ -133,6 +136,8 @@ await run({ script: 'build' }, [], { stdout: { file: 'build.log' } })
 // Each command printed as it starts and ends
 await run('git', ['fetch'], { verbose: 'short' })
 ```
+
+`onLine` is told the lines of a stream that is piped, before the transforms you give: not of one that is `'inherit'` or `'ignore'`. Neither stream piped, or an encoding of bytes (`'buffer'`, `'hex'`, ...), throws.
 
 ## Input
 
@@ -151,10 +156,10 @@ await run('git', ['ls-files']).pipe(run('git', ['hash-object', '--stdin'], { std
 
 ## When it fails
 
-A child that exits with another code than 0, is stopped, or times out throws execa's `ExecaError`. Nothing fails silently.
+A child that exits with another code than 0, is stopped, or times out throws execa's `ExecaError` (`ExecaSyncError` for `runSync`), both exported here. Nothing fails silently.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ bin: 'tsc' }, ['--noEmit'])
@@ -170,6 +175,8 @@ try {
 const { exitCode, failed } = await run('git', ['diff', '--quiet'], { reject: false })
 ```
 
+`RunResult<Options>` and `RunSyncResult<Options>` are the types of the result for the options given.
+
 ## Stopping it
 
 Stopping the child ends every process it started, on every target.
@@ -179,7 +186,7 @@ await run({ script: 'test' }, [], { timeout: 60_000 }) // error.timedOut
 
 const controller = new AbortController()
 const tests = run({ script: 'test' }, [], { cancelSignal: controller.signal })
-controller.abort() // error.isCanceled
+controller.abort() // error.isCanceled; a signal aborted before the start starts nothing
 
 const server = run({ script: 'dev' })
 server.kill() // error.isTerminated
@@ -250,7 +257,9 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 
 <!-- EXPORTS_START -->
 
-- [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or `gracefulCancel` asks for one. - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`: execa's `killDescendants` needs a process group of its own.
+- [**ExecaError**](./src/ExecaError.ts): execa's error of a run that failed: what `run` rejects with, or resolves with for `reject: false`.
+- [**ExecaSyncError**](./src/ExecaSyncError.ts): execa's error of a synchronous run that failed: what `runSync` throws, or returns for `reject: false`.
+- [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or `gracefulCancel` asks for one. - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`: execa's `killDescendants` needs a process group of its own. - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
 - [**runSync**](./src/runSync.ts): Starts a target with `execaSync`, as `run` does with execa, where execa's synchronous methods have the option. The child is not ended with its tree, and off Windows it is always in the process group of this process: Ctrl+C reaches it (`'both'` by default, `'parent'` is an error).
 
 <!-- EXPORTS_END -->

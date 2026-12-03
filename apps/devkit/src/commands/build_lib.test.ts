@@ -18,7 +18,7 @@ import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -33,19 +33,19 @@ vi.mock('@bemoje/monorepo/runRepoProgram', () => {
         for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
           fs.outputFileSync(upath.join(cwd, 'dist', file), '')
         }
-        return { exitCode: checks.tsup, stdout: '' }
+        return { failed: checks.tsup !== 0, exitCode: checks.tsup, stdout: '' }
       }
       // publint and attw
-      return { exitCode: checks.package, stdout: '' }
+      return { failed: checks.package !== 0, exitCode: checks.package, stdout: '' }
     }),
   }
 })
-vi.mock('@bemoje/node/runProgram', () => {
+vi.mock('@bemoje/run/run', () => {
   return {
-    runProgram: vi.fn(async (_program: string, args: string[]) =>
+    run: vi.fn(async (_program: string, args: string[]) =>
       checks.require && args.some((arg) => arg.includes('require('))
-        ? { exitCode: 1, stdout: '' }
-        : { exitCode: 0, stdout: 'OK\n' }
+        ? { failed: true, exitCode: 1, stdout: '' }
+        : { failed: false, exitCode: 0, stdout: 'OK' }
     ),
   }
 })
@@ -138,7 +138,7 @@ describe(buildLib.name, () => {
     expect(fs.readJsonSync(upath.join(finished(), 'package.json')).version).toBe('2.0.0')
     expect(fs.existsSync(built())).toBe(false)
     // The checks ran on the files in the lib's own folder
-    for (const [, , options] of [...vi.mocked(runRepoProgram).mock.calls, ...vi.mocked(runProgram).mock.calls]) {
+    for (const [, , options] of [...vi.mocked(runRepoProgram).mock.calls, ...vi.mocked(run).mock.calls]) {
       expect([workspace.absolute(workspace.path), built()]).toContain(options?.cwd)
     }
     expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getLibBuiltFiles(), [])
@@ -153,7 +153,7 @@ describe(buildLib.name, () => {
   it('should load the built ESM file by import, and by require() from CommonJS without the CommonJS hooks of tsx', async () => {
     await buildLib(workspace, context, log)
     const loads = vi
-      .mocked(runProgram)
+      .mocked(run)
       .mock.calls.filter(([program]) => program === process.execPath)
       .map(([, args]) => args)
     expect(loads).toEqual([

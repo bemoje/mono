@@ -5,6 +5,7 @@ import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
 import colors from 'ansi-colors'
 import { createWorkspaceLog } from '../lib/workspaceLog'
+import { describeFailedRun } from '../lib/describeFailedRun'
 import { formatRunSummary } from '../lib/formatRunSummary'
 import fs from 'fs-extra'
 import { getPrivateWorkspaceDependencies } from '@bemoje/monorepo/getPrivateWorkspaceDependencies'
@@ -105,7 +106,7 @@ export async function publishAction(
     return report.state === 'done' ? report.result : undefined
   }
   const toPublish = selected.filter((ws) => planOf(ws)?.status === 'publish')
-  const summarize = (published: WorkspaceTaskReport<number>[], notStartedReason?: string) => {
+  const summarize = (published: WorkspaceTaskReport<boolean>[], notStartedReason?: string) => {
     const names = (keep: (ws: Workspace) => boolean) => selected.filter(keep).map((ws) => ws.name)
     const publishReport = (ws: Workspace) => published.find((r) => r.workspace === ws)
     logger.log('')
@@ -172,21 +173,22 @@ export async function publishAction(
         const log = createWorkspaceLog(workspace.name)
         const spec = (planOf(workspace) as { spec: string }).spec
         log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
-        const { exitCode } = await runRepoProgram(
+        const result = await runRepoProgram(
           'npm',
           ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
           {
             cwd: workspace.absolute(workspace.distDir),
             env: { NPM_TOKEN: token },
+            reject: false,
             onLine: log.line,
           }
         )
-        if (exitCode) {
-          log.error(colors.red(`npm publish failed with exit code ${exitCode}`))
+        if (result.failed) {
+          log.error(colors.red(`npm publish ${describeFailedRun(result)}`))
         }
-        return exitCode
+        return result.failed
       },
-      { concurrency, dependenciesFirst: true, stopAfterFailure: true, workspaces, isFailure: (code) => code !== 0 }
+      { concurrency, dependenciesFirst: true, stopAfterFailure: true, workspaces, isFailure: (failed) => failed }
     )
     summarize(published)
   } finally {
@@ -203,13 +205,13 @@ async function getPendingVersionBumps(root: string): Promise<string[] | undefine
   const statusFile = upath.join(root, RepoFolder.cache, `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
   // The changesets CLI, as the repo declares it: the bin of @changesets/cli, not the `changeset` script of the root
-  const { exitCode, output } = await runRepoProgram(
+  const { failed, all } = await runRepoProgram(
     'changeset',
     ['status', `--output=${upath.relative(root, statusFile)}`],
-    { cwd: root }
+    { cwd: root, reject: false, all: true }
   )
-  if (exitCode) {
-    return output.includes('no changesets were found') ? [] : undefined
+  if (failed) {
+    return all.includes('no changesets were found') ? [] : undefined
   }
   try {
     const { releases } = fs.readJsonSync(statusFile) as {

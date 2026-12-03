@@ -39,7 +39,7 @@ import { runCommandLine } from '../../../../tools/tasks/commandLine'
  * found from `outputFiles` and `inputFiles`, the one found only while running, and none where the order is declared;
  * and what a group's input hash covers. Real task files (fixtures/), in this process.
  */
-import { runProgramSync } from '@bemoje/node/runProgramSync'
+import { runSync } from '@bemoje/run/runSync'
 import { takeWholeRepositoryFingerprint } from '../../../../tools/tasks/takeWholeRepositoryFingerprint'
 import { vi } from 'vitest'
 import { withStateChange } from '../../../../tools/tasks/runRecord'
@@ -503,14 +503,9 @@ describe('a state that cannot be checked', () => {
 
 describe('the whole repository', () => {
   const git = (...gitArguments: string[]) => {
-    const result = runProgramSync(
-      'git',
-      ['-c', 'user.name=Harbour Master', '-c', 'user.email=harbour@example.com', ...gitArguments],
-      { cwd: dir }
-    )
-    if (result.exitCode !== 0) {
-      throw new Error(`git ${gitArguments.join(' ')}: ${result.stderr}`)
-    }
+    runSync('git', ['-c', 'user.name=Harbour Master', '-c', 'user.email=harbour@example.com', ...gitArguments], {
+      cwd: dir,
+    })
   }
   const makeRepository = () => {
     git('init', '--quiet')
@@ -625,7 +620,7 @@ describe('the whole repository', () => {
   it('has a fingerprint that sees inside a repository of its own within it, which git lists as one entry', () => {
     makeRepository()
     writeFile('charts/depths.txt', '4 m\n')
-    runProgramSync('git', ['init', '--quiet'], { cwd: path.join(dir, 'charts') })
+    runSync('git', ['init', '--quiet'], { cwd: path.join(dir, 'charts') })
     const fingerprint = () => {
       const taken = takeWholeRepositoryFingerprint(dir)
       if (!('fingerprint' in taken)) {

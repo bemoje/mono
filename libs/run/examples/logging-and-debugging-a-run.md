@@ -47,7 +47,7 @@ console.log(command)
 `escapedCommand` is quoted for reading and pasting.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run('git', ['commit', '-m', 'a message with spaces'])
@@ -92,7 +92,7 @@ await timed('test')
 ## Everything about a failure
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ script: 'deploy' })
@@ -130,7 +130,7 @@ await step('git', ['push', '--tags'])
 The command of a `{ pwsh }` target is encoded, so the first line of the error is not readable. What PowerShell said is in `stderr`.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ pwsh: 'Get-Item ./missing' })

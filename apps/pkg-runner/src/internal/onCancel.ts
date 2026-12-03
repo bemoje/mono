@@ -1,18 +1,25 @@
 import type { AutocompleteMultiselectPrompt } from '../lib/AutocompleteMultiselectPrompt'
-import { runNode } from '@bemoje/node/runNode'
-import { runTs } from '@bemoje/node/runTs'
+import { run } from '@bemoje/run/run'
 
 export async function onCancel(prompt: AutocompleteMultiselectPrompt<string>) {
   if (prompt.userInput?.trim()) {
     const filepath = process.argv[1]
-    const run = filepath.endsWith('.ts') ? runTs : runNode
-    const exitCode = await run(filepath, process.argv.slice(2), {
+    const args = process.argv.slice(2)
+    const options = {
       stdio: 'inherit',
+      reject: false,
       env: { INITIAL_VALUES: prompt.selectedValues.join(',') },
-    }).then(
-      (result) => result.exitCode,
-      () => 1
-    )
+    } as const
+    let exitCode: number
+    try {
+      // A bin without an extension is a node script too
+      const restarted = filepath.endsWith('.ts')
+        ? run({ file: filepath }, args, options)
+        : run(process.execPath, [filepath, ...args], options)
+      exitCode = (await restarted).exitCode ?? 1
+    } catch {
+      exitCode = 1
+    }
 
     process.exitCode = process.exitCode || exitCode
     process.exit(process.exitCode)

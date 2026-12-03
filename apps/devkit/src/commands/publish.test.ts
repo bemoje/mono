@@ -24,8 +24,8 @@ vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return {
     runRepoProgram: vi.fn(async (name: string) =>
       name === 'changeset'
-        ? { exitCode: 1, output: 'no changesets were found' }
-        : { exitCode: 0, output: '', stdout: '', stderr: '' }
+        ? { failed: true, exitCode: 1, all: 'no changesets were found' }
+        : { failed: false, exitCode: 0, all: '', stdout: '', stderr: '' }
     ),
   }
 })

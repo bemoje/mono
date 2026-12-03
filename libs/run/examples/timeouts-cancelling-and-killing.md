@@ -91,7 +91,7 @@ server.kill()
 The reason is in the error that the awaiter gets.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 const child = run({ script: 'import' })
 setTimeout(() => child.kill(new Error('The disk is full')), 5000)

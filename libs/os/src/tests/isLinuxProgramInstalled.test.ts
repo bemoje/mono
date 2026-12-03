@@ -5,17 +5,17 @@ import { expect } from 'vitest'
 import { getOS } from '../getOS'
 import { isLinuxProgramInstalled } from '../isLinuxProgramInstalled'
 import { it } from 'vitest'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgram', () => {
-  return { runProgram: vi.fn() }
+vi.mock('@bemoje/run/run', () => {
+  return { run: vi.fn() }
 })
 vi.mock('../getOS', () => {
   return { getOS: vi.fn() }
 })
 
-const mockRun = vi.mocked(runProgram)
+const mockRun = vi.mocked(run)
 const mockGetOS = vi.mocked(getOS)
 
 describe(isLinuxProgramInstalled.name, () => {
@@ -23,30 +23,32 @@ describe(isLinuxProgramInstalled.name, () => {
 
   it('examples', async () => {
     mockGetOS.mockReturnValue('linux')
-    mockRun.mockResolvedValue({ exitCode: 0 } as never)
+    mockRun.mockResolvedValue({ failed: false } as never)
     assert.strictEqual(await isLinuxProgramInstalled('git'), true, 'program installed')
   })
 
   it('should say a program is installed when which finds it, on Linux', async () => {
     mockGetOS.mockReturnValue('linux')
-    mockRun.mockResolvedValue({ exitCode: 0 } as never)
+    mockRun.mockResolvedValue({ failed: false } as never)
     expect(await isLinuxProgramInstalled('git')).toBe(true)
-    expect(mockRun).toHaveBeenCalledWith('which', ['git'], { stdio: 'ignore' })
+    expect(mockRun).toHaveBeenCalledWith('which', ['git'], { stdio: 'ignore', reject: false })
   })
 
   it('should say it is not when which does not find it, or cannot be run', async () => {
     mockGetOS.mockReturnValue('linux')
-    mockRun.mockResolvedValueOnce({ exitCode: 1 } as never)
+    mockRun.mockResolvedValueOnce({ failed: true } as never)
     expect(await isLinuxProgramInstalled('nonexistent')).toBe(false)
-    mockRun.mockRejectedValueOnce(new Error('ENOENT'))
+    mockRun.mockImplementationOnce(() => {
+      throw new Error('The program which is not found on the PATH.')
+    })
     expect(await isLinuxProgramInstalled('git')).toBe(false)
   })
 
   it('should give the name to which as it is, not to a shell that runs what it holds', async () => {
     mockGetOS.mockReturnValue('linux')
-    mockRun.mockResolvedValue({ exitCode: 1 } as never)
+    mockRun.mockResolvedValue({ failed: true } as never)
     await isLinuxProgramInstalled('git; touch hacked')
-    expect(mockRun).toHaveBeenCalledWith('which', ['git; touch hacked'], { stdio: 'ignore' })
+    expect(mockRun).toHaveBeenCalledWith('which', ['git; touch hacked'], { stdio: 'ignore', reject: false })
   })
 
   it('should say no on any other system, without asking', async () => {

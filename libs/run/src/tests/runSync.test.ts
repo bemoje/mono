@@ -38,4 +38,11 @@ describe(runSync.name, () => {
       'runSync cannot start a child in a process group of its own'
     )
   })
+
+  it('should throw for onLine, which a run that is waited for cannot keep', () => {
+    const options = { onLine: () => {} } as object
+    expect(() => runSync(process.execPath, ['-e', ''], options)).toThrow(
+      new TypeError('runSync has no onLine: no line can be told before the child has ended. Use run.')
+    )
+  })
 })

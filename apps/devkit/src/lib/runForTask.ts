@@ -1,9 +1,10 @@
-import type { ProgramResult } from '@bemoje/node/ProgramResult'
+import type { RunResult } from '@bemoje/run/RunResult'
 import type { TaskContext } from '@bemoje/tasks/TaskContext'
+import { describeFailedRun } from './describeFailedRun'
 import { fitFilesByFolders } from './fitFilesByFolders'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
+import { run } from '@bemoje/run/run'
 import { runInstall } from '@bemoje/monorepo/runInstall'
-import { runScript } from '@bemoje/monorepo/runScript'
 
 /**
  * How many characters the arguments given to a script may take. The package manager runs a script in a shell, and on
@@ -16,7 +17,7 @@ const MAX_ARGS_CHARS = 7000
 type Context = Pick<TaskContext, 'root' | 'log' | 'stopSignal'>
 
 /**
- * Runs a script of the root package.json for a task, once, by the package manager of the repo (`runScript`), e.g.
+ * Runs a script of the root package.json for a task, once, by the package manager of the repo (`run`), e.g.
  * `eslint-check:no-cache --quiet <files>`: in the root, each line it prints to the task's log, and ended when the
  * task's stop signal is aborted.
  *
@@ -50,7 +51,12 @@ export async function runScriptForTask(
   const typed = `${getPackageManager(root).name} ${(fitted ? args : argsForAll).join(' ')}`
   log.log(`${typed}${list}`)
 
-  const result = await runScript(name, rest, { cwd: root, signal: stopSignal, onLine: log.line })
+  const result = await run({ script: name }, rest, {
+    cwd: root,
+    cancelSignal: stopSignal,
+    reject: false,
+    onLine: log.line,
+  })
   throwOnFailure(result, typed)
 }
 
@@ -66,16 +72,13 @@ export async function runInstallForTask(context: Context, { frozen = false } = {
   const typed = getPackageManager(root).install({ frozen }).typed
   log.log(typed)
 
-  const result = await runInstall({ frozen, cwd: root, signal: stopSignal, onLine: log.line })
+  const result = await runInstall({ frozen, cwd: root, cancelSignal: stopSignal, reject: false, onLine: log.line })
   throwOnFailure(result, typed)
 }
 
-/** Throws when a run was stopped, or failed: named as it is typed. */
-function throwOnFailure({ canceled, exitCode }: ProgramResult, typed: string): void {
-  if (canceled) {
-    throw new Error(`${typed} was stopped`)
-  }
-  if (exitCode !== 0) {
-    throw new Error(`${typed} failed with exit code ${exitCode}`)
+/** Throws when a run failed, or was stopped: named as it is typed. Its lines are in the log already. */
+function throwOnFailure(result: RunResult, typed: string): void {
+  if (result.failed) {
+    throw new Error(`${typed} ${describeFailedRun(result)}`)
   }
 }

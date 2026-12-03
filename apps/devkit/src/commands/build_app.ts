@@ -20,7 +20,7 @@ import { getAppBuiltFiles } from '@bemoje/monorepo/getAppBuiltFiles'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getAppBundleImportProblems } from '@bemoje/monorepo/getAppBundleImportProblems'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
-import { runNode } from '@bemoje/node/runNode'
+import { run } from '@bemoje/run/run'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
 import upath from 'upath'
@@ -204,11 +204,12 @@ export async function buildApp(
   // Both the bundle and the file that the bin points to have to start: each is run with --help
   for (const file of [AppBuiltFile.bundle(wsDirname), AppBuiltFile.bin(wsDirname)]) {
     const filepath = upath.joinSafe(buildDir, file)
-    const { exitCode, stdout } = await runNode(workspace.absolute(filepath), ['--help'], {
+    const { failed, stdout } = await run({ file: workspace.absolute(filepath) }, ['--help'], {
       cwd: repoRootDirpath,
+      reject: false,
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })
-    if (exitCode || !stdout.trim().includes(wsDirname)) {
+    if (failed || !stdout.trim().includes(wsDirname)) {
       return fail(`The build did not produce a file that runs: ${filepath}\n${stdout.trim()}`)
     }
   }

@@ -1,6 +1,6 @@
 /**
- * A program with its arguments, as the engine starts it (`runProgram` of `@bemoje/node`), and the same as a person
- * types it, to print: `yarn run test` where the program is node with the JavaScript file of corepack's yarn.
+ * A program with its arguments, as `run` of `@bemoje/run` starts it, and the same as a person types it, to print:
+ * `yarn install` where the program is node with the JavaScript file of corepack's yarn.
  */
 export type ProgramCall = {
   /** The program: a name looked for on the PATH, or a path. */

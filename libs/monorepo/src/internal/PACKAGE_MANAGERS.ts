@@ -7,7 +7,7 @@ import upath from 'upath'
  * How a package manager itself is started with its arguments. Where corepack started this process (COREPACK_ROOT is set:
  * a script run by the yarn or pnpm of corepack), this node with the JavaScript file of corepack's package manager of
  * that name, the one the repo's `packageManager` field pins; otherwise the program of its name on the PATH (on Windows
- * a .cmd file, which the engine starts with each argument as it is). npm is not one corepack provides by default.
+ * a .cmd file, which `run` starts with each argument as it is). npm is not one corepack provides by default.
  */
 function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
   const { COREPACK_ROOT } = process.env
@@ -23,9 +23,6 @@ const yarn: PackageManager = {
   name: 'yarn',
   lockfile: 'yarn.lock',
   workspaceRange: 'workspace:^',
-  script: (name, args = []) => callOf('yarn', ['run', name, ...args]),
-  // -q: what it prints while it fetches the package is left out
-  package: (spec, args = [], bin = binNameOf(spec)) => callOf('yarn', ['dlx', '-q', '-p', spec, bin, ...args]),
   install: ({ frozen } = {}) => callOf('yarn', ['install', ...(frozen ? ['--immutable'] : [])]),
   clearCache: () => callOf('yarn', ['cache', 'clean']),
   inWorkspace: (workspace, args) => callOf('yarn', ['workspace', workspace, ...args]),
@@ -49,9 +46,6 @@ const pnpm: PackageManager = {
   name: 'pnpm',
   lockfile: 'pnpm-lock.yaml',
   workspaceRange: 'workspace:^',
-  // pnpm hands every word after the name of the script to the script
-  script: (name, args = []) => callOf('pnpm', ['run', name, ...args]),
-  package: (spec, args = [], bin = binNameOf(spec)) => callOf('pnpm', [`--package=${spec}`, 'dlx', bin, ...args]),
   install: ({ frozen } = {}) => callOf('pnpm', ['install', ...(frozen ? ['--frozen-lockfile'] : [])]),
   clearCache: () => callOf('pnpm', ['store', 'prune']),
   inWorkspace: (workspace, args) => callOf('pnpm', ['--filter', workspace, ...args]),
@@ -73,10 +67,6 @@ const npm: PackageManager = {
   lockfile: 'package-lock.json',
   // npm has no protocol for a workspace: any version is the one of the workspace, which it links
   workspaceRange: '*',
-  // Without `--`, npm takes a flag meant for the script as its own
-  script: (name, args = []) => callOf('npm', ['run', name, ...(args.length ? ['--', ...args] : [])]),
-  package: (spec, args = [], bin = binNameOf(spec)) =>
-    callOf('npm', ['exec', '--yes', `--package=${spec}`, '--', bin, ...args]),
   install: ({ frozen } = {}) => callOf('npm', [frozen ? 'ci' : 'install']),
   clearCache: () => callOf('npm', ['cache', 'clean', '--force']),
   inWorkspace: (workspace, args) => callOf('npm', ['--workspace', workspace, ...args]),
@@ -86,11 +76,6 @@ const npm: PackageManager = {
   add: (workspace, specs, { dev: isDev } = {}) =>
     callOf('npm', ['install', ...specs, '--workspace', workspace, ...dev(isDev, '--save-dev')]),
   remove: (workspace, names) => callOf('npm', ['uninstall', ...names, '--workspace', workspace]),
-}
-
-/** The bin of a package that is named as the package, without its scope and its version: `@scope/cli@1` is `cli`. */
-function binNameOf(spec: string): string {
-  return spec.replace(/^(@[^/]+\/)?([^@]+).*$/, '$2')
 }
 
 /** Each package manager that devkit can start, by its name (`PackageManager`). */

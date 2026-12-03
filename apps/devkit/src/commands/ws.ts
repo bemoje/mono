@@ -1,7 +1,8 @@
+import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
 
@@ -22,7 +23,7 @@ export async function wsAction(argv: string[]) {
     toWorkspaceName(name, getWorkspaces(root)),
     args
   )
-  process.exitCode = (await runProgram(program, callArgs, { cwd: root, stdio: 'inherit' })).exitCode
+  process.exitCode = exitCodeOfRun(await run(program, callArgs, { cwd: root, stdio: 'inherit', reject: false }))
 }
 
 /**
@@ -51,5 +52,5 @@ export async function wsForeachAction(scriptName: string, argv: string[], parall
     return
   }
   const { program, args: callArgs } = getPackageManager(root).inWorkspaces(names, args, { parallel })
-  process.exitCode = (await runProgram(program, callArgs, { cwd: root, stdio: 'inherit' })).exitCode
+  process.exitCode = exitCodeOfRun(await run(program, callArgs, { cwd: root, stdio: 'inherit', reject: false }))
 }

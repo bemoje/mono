@@ -20,7 +20,7 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
 vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return {
     runRepoProgram: vi.fn(async () => {
-      return { exitCode: 0 }
+      return { failed: false, exitCode: 0 }
     }),
   }
 })
@@ -50,6 +50,7 @@ describe('config', () => {
       expect(runRepoProgram).toHaveBeenCalledExactlyOnceWith('editor', [upath.join(root, 'repo.config.ts')], {
         cwd: root,
         stdio: 'inherit',
+        reject: false,
       })
       expect(logger.log).toHaveBeenCalledWith('Opened config file in IDE')
       expect(process.exitCode).toBeUndefined()
@@ -57,7 +58,7 @@ describe('config', () => {
 
     it('should say so, and exit with the exit code of the editor, when it fails', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
-      vi.mocked(runRepoProgram).mockResolvedValueOnce({ exitCode: 2 } as never)
+      vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: true, exitCode: 2 } as never)
       await configAction({}, { logger })
       expect(logger.error).toHaveBeenCalledWith(
         `The editor could not open ${upath.join(root, 'repo.config.ts')}: it failed with exit code 2.`

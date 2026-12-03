@@ -15,13 +15,14 @@ import { clearForBuild } from '../lib/startBuild'
 import colors from 'ansi-colors'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
 import { createLibPublishedPackageJson } from '@bemoje/monorepo/createLibPublishedPackageJson'
+import { describeFailedRun } from '../lib/describeFailedRun'
 import { findWorkspaceDependencyCycle } from '@bemoje/monorepo/findWorkspaceDependencyCycle'
 import { finishBuild } from '../lib/finishBuild'
 import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
@@ -114,11 +115,11 @@ export async function buildLib(
           tsconfig,
           ...externalArgs,
         ],
-        { cwd: workspace.absolute(wsDir), onLine: log.line }
+        { cwd: workspace.absolute(wsDir), reject: false, onLine: log.line }
       )
   )
-  if (tsup.exitCode) {
-    return fail(`tsup failed with exit code ${tsup.exitCode}`)
+  if (tsup.failed) {
+    return fail(`tsup ${describeFailedRun(tsup)}`)
   }
 
   // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
@@ -165,7 +166,12 @@ export async function buildLib(
   // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
   // 22.12 and later load
   const attwArgs = ['--pack', upath.relative(wsDir, buildDir), '--profile', 'esm-only', '--quiet']
-  if ((await runRepoProgram('attw', attwArgs, { cwd: workspace.absolute(wsDir), onLine: log.line })).exitCode) {
+  const attw = await runRepoProgram('attw', attwArgs, {
+    cwd: workspace.absolute(wsDir),
+    reject: false,
+    onLine: log.line,
+  })
+  if (attw.failed) {
     return fail('attw found problems in the types of the packed package')
   }
 
@@ -189,14 +195,15 @@ export async function buildLib(
       ],
     ],
   ] as const) {
-    const { exitCode, stdout } = await runProgram(process.execPath, args, {
+    const { failed, stdout } = await run(process.execPath, args, {
       cwd: workspace.absolute(wsDir),
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
       env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
+      reject: false,
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
     })
-    if (exitCode || stdout.trim() !== 'OK') {
+    if (failed || stdout.trim() !== 'OK') {
       return fail(
         `The build did not produce a module that loads by ${how}: ${upath.joinSafe(wsDir, workspaceRelativeCode)}\n${stdout.trim()}`
       )

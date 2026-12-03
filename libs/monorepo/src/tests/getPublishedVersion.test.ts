@@ -11,15 +11,7 @@ vi.mock('../runRepoProgram', () => {
 })
 
 const npmSays = (stdout: string, exitCode = 0, stderr = '') =>
-  vi.mocked(runRepoProgram).mockResolvedValueOnce({
-    exitCode,
-    stdout,
-    stderr,
-    output: `${stdout}${stderr}`,
-    canceled: false,
-    timedOut: false,
-    endedBySignal: undefined,
-  })
+  vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: exitCode !== 0, exitCode, stdout, stderr } as never)
 
 describe(getPublishedVersion.name, () => {
   afterEach(() => vi.mocked(runRepoProgram).mockReset())
@@ -27,9 +19,10 @@ describe(getPublishedVersion.name, () => {
   it('should ask npm for the latest version of a package', async () => {
     npmSays('1.2.3\n')
     expect(await getPublishedVersion('@fix/a')).toBe('1.2.3')
-    expect(vi.mocked(runRepoProgram).mock.calls[0].slice(0, 2)).toEqual([
+    expect(vi.mocked(runRepoProgram).mock.calls[0]).toEqual([
       'npm',
       ['view', '@fix/a', 'version', '--workspaces=false'],
+      { reject: false },
     ])
   })
 
@@ -56,6 +49,11 @@ describe(getPublishedVersion.name, () => {
     await expect(getPublishedVersion('@fix/a')).rejects.toThrow(
       'Could not ask npm which version of @fix/a is published.\nnpm error code ENOTFOUND'
     )
+  })
+
+  it('should throw when npm was ended before it answered', async () => {
+    vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: true, stdout: '', stderr: 'ended' } as never)
+    await expect(getPublishedVersion('@fix/a')).rejects.toThrow('Could not ask npm')
   })
 
   it('should throw when npm cannot be started', async () => {

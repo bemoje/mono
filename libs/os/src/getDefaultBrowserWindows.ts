@@ -1,21 +1,17 @@
-import { runProgramSync } from '@bemoje/node/runProgramSync'
+import { runSync } from '@bemoje/run/runSync'
 
 /**
  * Gets the default browser identifier on Windows by querying the registry.
  *
- * @throws {ProgramError} When reg fails.
+ * @throws {ExecaSyncError} When reg fails.
  */
 export function getDefaultBrowserWindows() {
-  const { stdout } = runProgramSync(
-    'reg',
-    [
-      'QUERY',
-      'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice',
-      '/v',
-      'ProgId',
-    ],
-    { throwOnFailure: true }
-  )
+  const { stdout } = runSync('reg', [
+    'QUERY',
+    'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice',
+    '/v',
+    'ProgId',
+  ])
   const match = /ProgId\s*REG_SZ\s*(?<id>\S+)/.exec(stdout)
   if (!match || !match.groups) {
     throw new Error(`Cannot find Windows browser in stdout: ${stdout}`)

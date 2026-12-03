@@ -14,7 +14,6 @@
   ],
   "packageManager": "yarn@4.19.0",
   "type": "module",
-  "private": true,
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
@@ -34,10 +33,14 @@
   },
   "exports": {
     ".": "./src/index.ts",
+    "./ExecaError": "./src/ExecaError.ts",
+    "./ExecaSyncError": "./src/ExecaSyncError.ts",
     "./run": "./src/run.ts",
     "./runSync": "./src/runSync.ts",
     "./RunOptions": "./src/types/RunOptions.ts",
+    "./RunResult": "./src/types/RunResult.ts",
     "./RunSyncOptions": "./src/types/RunSyncOptions.ts",
+    "./RunSyncResult": "./src/types/RunSyncResult.ts",
     "./RunTarget": "./src/types/RunTarget.ts"
   }
 }

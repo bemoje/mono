@@ -107,7 +107,7 @@ await run('git', ['fetch', '--tags', '--prune'], { timeout: 30_000 })
 ## Push, and say why it failed
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run('git', ['push', 'origin', 'HEAD'])

@@ -7,7 +7,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { runGitSync } from '@bemoje/node/runGitSync'
+import { runSync } from '@bemoje/run/runSync'
 import upath from 'upath'
 
 describe(createBuildRecord.name, () => {
@@ -17,7 +17,7 @@ describe(createBuildRecord.name, () => {
   // Where a build is made and checked, and where it is moved when it passed
   let builtDirpath: string
   let finishedDirpath: string
-  const git = (...args: string[]) => runGitSync(args, { cwd: root })
+  const git = (...args: string[]) => runSync('git', args, { cwd: root })
   const commitAll = () => {
     git('add', '--all')
     git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'commit')

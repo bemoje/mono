@@ -37,6 +37,7 @@
     "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
     "@bemoje/os": "workspace:^",
+    "@bemoje/run": "workspace:^",
     "@bemoje/stacktrace": "workspace:^",
     "@bemoje/types": "workspace:^",
     "@types/fs-extra": "^11.0.4",

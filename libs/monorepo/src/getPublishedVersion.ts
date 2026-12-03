@@ -16,11 +16,11 @@ export async function getPublishedVersion(packageName: string, version?: string)
   // registry either way.
   let result
   try {
-    result = await runRepoProgram('npm', ['view', spec, 'version', '--workspaces=false'])
+    result = await runRepoProgram('npm', ['view', spec, 'version', '--workspaces=false'], { reject: false })
   } catch (error) {
     throw fail(String(error), error)
   }
-  if (result.exitCode) {
+  if (result.failed) {
     if (result.stderr.includes('E404')) {
       return undefined
     }

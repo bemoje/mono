@@ -8,15 +8,15 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import { runGitSync } from '@bemoje/node/runGitSync'
+import { runSync } from '@bemoje/run/runSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
   return { getRepoRootDirpath: vi.fn() }
 })
-vi.mock('@bemoje/node/runGitSync', () => {
-  return { runGitSync: vi.fn(() => '') }
+vi.mock('@bemoje/run/runSync', () => {
+  return { runSync: vi.fn() }
 })
 
 describe(fixIndexTsAction.name, () => {
@@ -32,7 +32,7 @@ describe(fixIndexTsAction.name, () => {
   afterAll(() => fs.removeSync(root))
 
   it('should write the index, its test and the exports, remove the old test, and stage each file by itself', async () => {
-    vi.mocked(runGitSync).mockClear()
+    vi.mocked(runSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
     expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
       "export { one } from './one'\n"
@@ -45,12 +45,14 @@ describe(fixIndexTsAction.name, () => {
       '.': './src/index.ts',
       './one': './src/one.ts',
     })
-    expect(vi.mocked(runGitSync).mock.calls).toEqual([
+    expect(vi.mocked(runSync).mock.calls).toEqual([
       [
+        'git',
         ['add', '--', 'libs/a b/package.json', 'libs/a b/src/index.ts', 'libs/a b/src/tests/index.test.ts'],
         { cwd: root, stdio: 'inherit' },
       ],
       [
+        'git',
         ['rm', '--cached', '--quiet', '--ignore-unmatch', '--', 'libs/a b/src/index.test.ts'],
         { cwd: root, stdio: 'inherit' },
       ],
@@ -58,9 +60,9 @@ describe(fixIndexTsAction.name, () => {
   })
 
   it('should stage nothing when nothing changed', async () => {
-    vi.mocked(runGitSync).mockClear()
+    vi.mocked(runSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
-    expect(runGitSync).not.toHaveBeenCalled()
+    expect(runSync).not.toHaveBeenCalled()
   })
 
   it('should settle with fix-empty-files for a lib that exports nothing: neither undoes what the other wrote', async () => {
@@ -119,7 +121,7 @@ describe(fixIndexTsAction.name, () => {
     fs.outputJsonSync(upath.join(root, 'libs/same/package.json'), { name: '@fix/same' })
     fs.outputFileSync(upath.join(root, 'libs/same/src/empty.ts'), 'const empty = 1\n')
     const log = vi.fn()
-    vi.mocked(runGitSync).mockClear()
+    vi.mocked(runSync).mockClear()
 
     await expect(
       fixIndexTsAction(
@@ -146,7 +148,7 @@ describe(fixIndexTsAction.name, () => {
     expect(fs.existsSync(upath.join(root, 'libs/a b/src/index.test.ts'))).toBe(true)
     expect(fs.existsSync(upath.join(root, 'libs/same/src/index.ts'))).toBe(false)
     expect(log).not.toHaveBeenCalled()
-    expect(runGitSync).not.toHaveBeenCalled()
+    expect(runSync).not.toHaveBeenCalled()
 
     fs.removeSync(upath.join(root, 'libs/same'))
     await fixIndexTsAction([], {}, { logger })

@@ -133,7 +133,7 @@ process.on('message', (message) => {
 The messages sent before a failure are on the error.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ file: 'build.mjs' }, [], { ipc: true })

@@ -1,3 +1,7 @@
+import type { RunOptions } from '../types/RunOptions'
+import type { RunResult } from '../types/RunResult'
+import type { RunSyncOptions } from '../types/RunSyncOptions'
+import type { RunSyncResult } from '../types/RunSyncResult'
 import type { Writable } from 'node:stream'
 import { describe } from 'vitest'
 import { expectTypeOf } from 'vitest'
@@ -17,6 +21,39 @@ describe('run and runSync type inference', () => {
       expectTypeOf(runSync('git').stdout).toEqualTypeOf<string>()
       expectTypeOf(runSync('git', [], { lines: true, ctrlC: 'child' }).stdout).toEqualTypeOf<string[]>()
     })
+  })
+
+  it('should name the result of the options as RunResult and RunSyncResult, also for options of a generic', () => {
+    typeOnly(async () => {
+      const runX = async <O extends RunOptions = {}>(o?: O): Promise<RunResult<O>> => await run('x', [], o)
+      const runSyncX = <O extends RunSyncOptions = {}>(o?: O): RunSyncResult<O> => runSync('x', [], o)
+      expectTypeOf((await runX()).stdout).toEqualTypeOf<string>()
+      expectTypeOf((await runX({ lines: true })).stdout).toEqualTypeOf<string[]>()
+      expectTypeOf(runSyncX({ encoding: 'buffer' }).stdout).toEqualTypeOf<Uint8Array>()
+      expectTypeOf<RunResult>().toHaveProperty('isCanceled')
+      expectTypeOf<RunSyncResult>().toHaveProperty('exitCode')
+    })
+  })
+
+  it('should type a callback in the options by them', () => {
+    typeOnly(() =>
+      runSync('git', [], {
+        verbose: (line) => {
+          expectTypeOf(line).toEqualTypeOf<string>()
+        },
+      })
+    )
+  })
+
+  it('should tell onLine the line and its stream', () => {
+    typeOnly(() =>
+      run('git', [], {
+        onLine: (line, stream) => {
+          expectTypeOf(line).toEqualTypeOf<string>()
+          expectTypeOf(stream).toEqualTypeOf<'stdout' | 'stderr'>()
+        },
+      })
+    )
   })
 
   it('should give execa subprocess, with no stdin unless the caller says what the child reads', () => {

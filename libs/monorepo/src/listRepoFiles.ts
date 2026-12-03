@@ -1,5 +1,5 @@
 import fs from 'node:fs'
-import { runProgramSync } from '@bemoje/node/runProgramSync'
+import { runSync } from '@bemoje/run/runSync'
 import upath from 'upath'
 
 /**
@@ -18,6 +18,10 @@ export function listRepoFiles(root: string, options: { isHeld?: boolean } = {}):
   }
   const which = options.isHeld ? ['--cached'] : ['--cached', '--others', '--exclude-standard']
   // Outside a git repository git fails, and writes nothing to stdout
-  const { stdout } = runProgramSync('git', ['ls-files', '-z', ...which], { cwd: root })
+  const { stdout } = runSync('git', ['ls-files', '-z', ...which], {
+    cwd: root,
+    reject: false,
+    stripFinalNewline: false,
+  })
   return [...new Set(stdout.split('\0'))].filter((file) => file && fs.existsSync(upath.join(root, file))).sort()
 }

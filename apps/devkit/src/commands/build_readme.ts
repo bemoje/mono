@@ -2,6 +2,7 @@ import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
+import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getReadmeFiles } from '../lib/getReadmeFiles'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
@@ -40,10 +41,14 @@ export async function buildReadme(log: Logger): Promise<void> {
  */
 async function formatReadmes(log: Logger): Promise<number> {
   const root = getRepoRootDirpath()
-  const { exitCode } = await runRepoProgram(
+  const result = await runRepoProgram(
     'prettier',
     ['--write', '--ignore-unknown', '--list-different', ...getReadmeFiles(root)],
-    { cwd: root, onLine: (line, stream) => (stream === 'stdout' ? log.log(line) : log.error(line)) }
+    {
+      cwd: root,
+      reject: false,
+      onLine: (line, stream) => (stream === 'stdout' ? log.log(line) : log.error(line)),
+    }
   )
-  return exitCode
+  return exitCodeOfRun(result)
 }

@@ -1,5 +1,5 @@
 import { getOS } from './getOS'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 
 /**
  * LINUX ONLY: Returns whether a program is installed on the system, as `which` finds it.
@@ -7,10 +7,12 @@ import { runProgram } from '@bemoje/node/runProgram'
  * @param name - The name of the program to check for.
  */
 export async function isLinuxProgramInstalled(name: string): Promise<boolean> {
-  return getOS() === 'linux'
-    ? await runProgram('which', [name], { stdio: 'ignore' }).then(
-        (result) => result.exitCode === 0,
-        () => false
-      )
-    : false
+  if (getOS() !== 'linux') {
+    return false
+  }
+  try {
+    return !(await run('which', [name], { stdio: 'ignore', reject: false })).failed
+  } catch {
+    return false
+  }
 }

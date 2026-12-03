@@ -4,14 +4,14 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getDefaultBrowserWindows } from '../getDefaultBrowserWindows'
 import { it } from 'vitest'
-import { runProgramSync } from '@bemoje/node/runProgramSync'
+import { runSync } from '@bemoje/run/runSync'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/node/runProgramSync', () => {
-  return { runProgramSync: vi.fn() }
+vi.mock('@bemoje/run/runSync', () => {
+  return { runSync: vi.fn() }
 })
 
-const mockRun = vi.mocked(runProgramSync)
+const mockRun = vi.mocked(runSync)
 const regOutput = (stdout: string) => mockRun.mockReturnValue({ stdout } as never)
 
 describe(getDefaultBrowserWindows.name, () => {
@@ -27,16 +27,12 @@ describe(getDefaultBrowserWindows.name, () => {
   it('should ask the registry with reg, each argument as it is, failing when reg fails', () => {
     regOutput('ProgId    REG_SZ    ChromeHTML')
     getDefaultBrowserWindows()
-    expect(mockRun).toHaveBeenCalledWith(
-      'reg',
-      [
-        'QUERY',
-        'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice',
-        '/v',
-        'ProgId',
-      ],
-      { throwOnFailure: true }
-    )
+    expect(mockRun).toHaveBeenCalledWith('reg', [
+      'QUERY',
+      'HKEY_CURRENT_USER\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\http\\UserChoice',
+      '/v',
+      'ProgId',
+    ])
   })
 
   it.each([

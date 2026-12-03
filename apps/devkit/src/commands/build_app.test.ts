@@ -31,14 +31,14 @@ vi.mock('tsup', () => {
 vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return {
     runRepoProgram: vi.fn(async () => {
-      return { exitCode: checks.publint, stdout: '' }
+      return { failed: checks.publint !== 0, exitCode: checks.publint, stdout: '' }
     }),
   }
 })
-vi.mock('@bemoje/node/runNode', () => {
+vi.mock('@bemoje/run/run', () => {
   return {
-    runNode: vi.fn(async () => {
-      return { exitCode: 0, stdout: 'Usage: app\n' }
+    run: vi.fn(async () => {
+      return { failed: false, exitCode: 0, stdout: 'Usage: app' }
     }),
   }
 })

@@ -96,7 +96,7 @@ export async function createLibsWorkspaceAction(
     return
   }
   const stdio = options.debug ? 'inherit' : options.silent ? 'ignore' : options.quiet ? 'pipe' : 'inherit'
-  await runInstall({ cwd: repoRootPath, stdio, throwOnFailure: true })
+  await runInstall({ cwd: repoRootPath, stdio })
 }
 
 /**
@@ -106,13 +106,13 @@ export async function createLibsWorkspaceAction(
  * @throws {Error} If prettier fails.
  */
 async function formatWithPrettier(filepaths: string[], repoRootPath: string) {
-  const { exitCode, output } = await runRepoProgram(
+  const { failed, all } = await runRepoProgram(
     'prettier',
     ['--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
-    { cwd: repoRootPath }
+    { cwd: repoRootPath, reject: false, all: true }
   )
-  if (exitCode) {
-    throw new Error(`prettier could not format the files of the new lib:\n${output}`)
+  if (failed) {
+    throw new Error(`prettier could not format the files of the new lib:\n${all}`)
   }
 }
 

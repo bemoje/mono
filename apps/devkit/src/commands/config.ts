@@ -1,4 +1,6 @@
 import type { Logger } from '@bemoje/node/Logger'
+import { describeFailedRun } from '../lib/describeFailedRun'
+import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import fs from 'node:fs'
 import { getRepoConfigFilepath } from '@bemoje/monorepo/getRepoConfigFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -26,10 +28,10 @@ export async function configAction(
     return
   }
   await loadDevkitConfig(root, logger.warn)
-  const { exitCode } = await runRepoProgram('editor', [filepath], { cwd: root, stdio: 'inherit' })
-  if (exitCode) {
-    logger.error(`The editor could not open ${filepath}: it failed with exit code ${exitCode}.`)
-    process.exitCode = exitCode
+  const result = await runRepoProgram('editor', [filepath], { cwd: root, stdio: 'inherit', reject: false })
+  if (result.failed) {
+    logger.error(`The editor could not open ${filepath}: it ${describeFailedRun(result)}.`)
+    process.exitCode = exitCodeOfRun(result)
     return
   }
   logger.log('Opened config file in IDE')

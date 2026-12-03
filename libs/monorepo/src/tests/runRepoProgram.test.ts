@@ -5,27 +5,16 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
-import { runBin } from '../runBin'
-import { runPackage } from '../runPackage'
-import { runProgram } from '@bemoje/node/runProgram'
+import { pathToFileURL } from 'node:url'
+import { run } from '@bemoje/run/run'
 import { runRepoProgram } from '../runRepoProgram'
-import { runTs } from '@bemoje/node/runTs'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-// Each launcher, asked what it was given: the programs themselves are not started
+// `run`, asked what it was given: the programs themselves are not started
 const ran = { exitCode: 0 }
-vi.mock('@bemoje/node/runProgram', () => {
-  return { runProgram: vi.fn(async () => ran) }
-})
-vi.mock('@bemoje/node/runTs', () => {
-  return { runTs: vi.fn(async () => ran) }
-})
-vi.mock('../runBin', () => {
-  return { runBin: vi.fn(async () => ran) }
-})
-vi.mock('../runPackage', () => {
-  return { runPackage: vi.fn(async () => ran) }
+vi.mock('@bemoje/run/run', () => {
+  return { run: vi.fn(async () => ran) }
 })
 
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-repo-program-')))
@@ -62,32 +51,34 @@ describe(runRepoProgram.name, () => {
   it('should start each program as the repo declares it, the declared arguments first', async () => {
     const cwd = upath.join(declared, 'libs', 'a')
     expect(await runRepoProgram('editor', ['file.ts'], { cwd })).toBe(ran)
-    expect(runProgram).toHaveBeenLastCalledWith('idea', ['--wait', 'file.ts'], { cwd })
+    expect(run).toHaveBeenLastCalledWith('idea', ['--wait', 'file.ts'], { cwd })
     await runRepoProgram('npm', ['view', 'x'], { cwd })
-    expect(runBin).toHaveBeenLastCalledWith('npm-cli', ['view', 'x'], { cwd, bin: 'npm' })
-    await runRepoProgram('prettier', ['--check', '.'], { cwd, onLine: undefined })
-    expect(runPackage).toHaveBeenLastCalledWith('prettier@3', ['--log-level', 'warn', '--check', '.'], {
-      cwd,
-      onLine: undefined,
-      bin: 'prettier',
+    expect(run).toHaveBeenLastCalledWith({ bin: 'npm', of: 'npm-cli' }, ['view', 'x'], { cwd })
+    await runRepoProgram('prettier', ['--check', '.'], { cwd, reject: false })
+    expect(run).toHaveBeenLastCalledWith(
+      { dlx: 'prettier@3', bin: 'prettier' },
+      ['--log-level', 'warn', '--check', '.'],
+      { cwd, reject: false }
+    )
+    await runRepoProgram('tsup', [], { cwd: pathToFileURL(cwd) })
+    expect(run).toHaveBeenLastCalledWith({ file: upath.join(declared, 'scripts/tsup.ts') }, [], {
+      cwd: pathToFileURL(cwd),
     })
-    await runRepoProgram('tsup', [], { cwd })
-    expect(runTs).toHaveBeenLastCalledWith(upath.join(declared, 'scripts/tsup.ts'), [], { cwd })
   })
 
   it('should start the built-in way each program the repo does not declare, or that it cannot take', async () => {
     await runRepoProgram('publint', ['--strict'], { cwd: declared })
-    expect(runPackage).toHaveBeenLastCalledWith('publint', ['--strict'], { cwd: declared, bin: 'publint' })
+    expect(run).toHaveBeenLastCalledWith({ dlx: 'publint', bin: 'publint' }, ['--strict'], { cwd: declared })
     await runRepoProgram('changeset', ['status'], { cwd: plain })
-    expect(runBin).toHaveBeenLastCalledWith('@changesets/cli', ['status'], { cwd: plain, bin: 'changeset' })
+    expect(run).toHaveBeenLastCalledWith({ bin: 'changeset', of: '@changesets/cli' }, ['status'], { cwd: plain })
     await runRepoProgram('editor', ['file.ts'], { cwd: plain })
-    expect(runProgram).toHaveBeenLastCalledWith('code', ['file.ts'], { cwd: plain })
+    expect(run).toHaveBeenLastCalledWith('code', ['file.ts'], { cwd: plain })
   })
 
   it('should start every program the built-in way outside a repo, and run where this process runs by default', async () => {
     await runRepoProgram('npm', ['view', 'x'], { cwd: outside })
-    expect(runProgram).toHaveBeenLastCalledWith('npm', ['view', 'x'], { cwd: outside })
+    expect(run).toHaveBeenLastCalledWith('npm', ['view', 'x'], { cwd: outside })
     await runRepoProgram('tsup')
-    expect(runBin).toHaveBeenLastCalledWith('tsup', [], { bin: 'tsup' })
+    expect(run).toHaveBeenLastCalledWith({ bin: 'tsup', of: 'tsup' }, [], {})
   })
 })

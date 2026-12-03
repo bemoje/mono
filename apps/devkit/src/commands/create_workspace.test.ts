@@ -7,7 +7,6 @@ import { createLibsWorkspaceAction } from './create_workspace'
 import { createRequire } from 'node:module'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
@@ -57,7 +56,7 @@ describe(createLibsWorkspaceAction.name, () => {
   fs.outputJsonSync(upath.join(root, 'node_modules/prettier/package.json'), { name: 'prettier', bin: 'bin.cjs' })
   fs.outputFileSync(
     upath.join(root, 'node_modules/prettier/bin.cjs'),
-    `require(${JSON.stringify(findPackageBin('prettier', 'prettier', import.meta.dirname))})
+    `require(${JSON.stringify(createRequire(import.meta.url).resolve('prettier/bin/prettier.cjs'))})
 `
   )
   // The plugin that the prettier config names, installed in the repo too: prettier looks a plugin up from the folder
@@ -131,7 +130,7 @@ describe(createLibsWorkspaceAction.name, () => {
     })
 
     it('should install the repo once, in its root, with the output to the terminal', () => {
-      expect(installs).toEqual([[{ cwd: root, stdio: 'inherit', throwOnFailure: true }]])
+      expect(installs).toEqual([[{ cwd: root, stdio: 'inherit' }]])
     })
 
     it('should give the lib an index that is a module, which fix-empty-files does not delete', () => {

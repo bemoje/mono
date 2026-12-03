@@ -87,19 +87,6 @@ describe(getPackageManager.name, () => {
 
     it('should give the program and the arguments of each intent', () => {
       const of = ({ program, args }: { program: string; args: readonly string[] }) => [program, ...args]
-      expect(of(yarn.script('test', ['--flag']))).toEqual(['yarn', 'run', 'test', '--flag'])
-      expect(of(yarn.script('test'))).toEqual(['yarn', 'run', 'test'])
-      expect(of(yarn.package('@arethetypeswrong/cli', ['--pack', '.'], 'attw'))).toEqual([
-        'yarn',
-        'dlx',
-        '-q',
-        '-p',
-        '@arethetypeswrong/cli',
-        'attw',
-        '--pack',
-        '.',
-      ])
-      expect(of(yarn.package('@scope/cli@1'))).toEqual(['yarn', 'dlx', '-q', '-p', '@scope/cli@1', 'cli'])
       expect(of(yarn.install())).toEqual(['yarn', 'install'])
       expect(of(yarn.install({ frozen: true }))).toEqual(['yarn', 'install', '--immutable'])
       expect(of(yarn.clearCache())).toEqual(['yarn', 'cache', 'clean'])
@@ -153,10 +140,10 @@ describe(getPackageManager.name, () => {
 
     it('should say it as typed, and start the yarn of corepack with this node when corepack started this', () => {
       process.env.COREPACK_ROOT = '/corepack'
-      expect(yarn.script('test', ['a b'])).toEqual({
+      expect(yarn.inWorkspace('@fix/a', ['run', 'a b'])).toEqual({
         program: process.execPath,
-        args: [upath.join('/corepack', 'dist', 'yarn.js'), 'run', 'test', 'a b'],
-        typed: 'yarn run test a b',
+        args: [upath.join('/corepack', 'dist', 'yarn.js'), 'workspace', '@fix/a', 'run', 'a b'],
+        typed: 'yarn workspace @fix/a run a b',
       })
     })
   })
@@ -166,14 +153,6 @@ describe(getPackageManager.name, () => {
 
     it('should give the program and the arguments of each intent', () => {
       const of = ({ program, args }: { program: string; args: readonly string[] }) => [program, ...args]
-      expect(of(pnpm.script('test', ['--flag']))).toEqual(['pnpm', 'run', 'test', '--flag'])
-      expect(of(pnpm.package('publint', ['--strict']))).toEqual([
-        'pnpm',
-        '--package=publint',
-        'dlx',
-        'publint',
-        '--strict',
-      ])
       expect(of(pnpm.install())).toEqual(['pnpm', 'install'])
       expect(of(pnpm.install({ frozen: true }))).toEqual(['pnpm', 'install', '--frozen-lockfile'])
       expect(of(pnpm.clearCache())).toEqual(['pnpm', 'store', 'prune'])
@@ -231,18 +210,6 @@ describe(getPackageManager.name, () => {
 
     it('should give the program and the arguments of each intent', () => {
       const of = ({ program, args }: { program: string; args: readonly string[] }) => [program, ...args]
-      expect(of(npm.script('test', ['--flag']))).toEqual(['npm', 'run', 'test', '--', '--flag'])
-      expect(of(npm.script('test'))).toEqual(['npm', 'run', 'test'])
-      expect(of(npm.package('@arethetypeswrong/cli', ['--pack', '.'], 'attw'))).toEqual([
-        'npm',
-        'exec',
-        '--yes',
-        '--package=@arethetypeswrong/cli',
-        '--',
-        'attw',
-        '--pack',
-        '.',
-      ])
       expect(of(npm.install())).toEqual(['npm', 'install'])
       expect(of(npm.install({ frozen: true }))).toEqual(['npm', 'ci'])
       expect(of(npm.clearCache())).toEqual(['npm', 'cache', 'clean', '--force'])

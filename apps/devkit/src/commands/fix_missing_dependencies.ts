@@ -4,6 +4,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
+import { describeFailedRun } from '../lib/describeFailedRun'
 import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
@@ -11,7 +12,7 @@ import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDepende
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
 
@@ -99,16 +100,17 @@ async function runCommands(
   const failed: string[] = []
   for (const { program, args, typed: cmd } of commands) {
     try {
-      const { exitCode } = await runProgram(program, args, {
+      const result = await run(program, args, {
         cwd: root,
-        signal,
+        cancelSignal: signal,
+        reject: false,
         onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
       })
       if (signal?.aborted) {
         throw new Error(`Stopped before the missing dependencies were fixed, while it ran: ${cmd}`)
       }
-      if (exitCode !== 0) {
-        logger.error(`${cmd} failed with exit code ${exitCode}`)
+      if (result.failed) {
+        logger.error(`${cmd} ${describeFailedRun(result)}`)
         failed.push(cmd)
       }
     } catch (error) {

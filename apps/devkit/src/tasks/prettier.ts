@@ -1,5 +1,6 @@
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { describeFailedRun } from '../lib/describeFailedRun'
 import { eslint } from './eslint'
 import { fixDashChars } from './fixDashChars'
 import { fixEmptyFiles } from './fixEmptyFiles'
@@ -8,11 +9,11 @@ import { fixMissingDependencies } from './fixMissingDependencies'
 import { fixWorkspaceImports } from './fixWorkspaceImports'
 import { install } from './install'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runBin } from '@bemoje/monorepo/runBin'
+import { run } from '@bemoje/run/run'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
- * Prettier, started as the program itself (`runBin`: node runs its bin file, with no package manager, shell or script
+ * Prettier, started as the program itself (its `bin`: node runs its bin file, with no package manager, shell or script
  * of the root package.json between): checks that the changed files are formatted, each on its own. With fix it formats
  * them, the last of the fixers, so what the others wrote is formatted. Every argument Prettier gets is here.
  */
@@ -37,8 +38,8 @@ export const prettier = defineTask({
     const mode = isFix ? ['--write', '--list-different'] : ['--check']
     log.log(`prettier ${mode.join(' ')} ${paths === files ? `<${files.length} files>` : '.'}`)
 
-    const { exitCode, canceled } = await runBin(
-      'prettier',
+    const result = await run(
+      { bin: 'prettier' },
       [
         // Prettier's own cache, by content: a file it has seen as it is now is not read again
         '--cache',
@@ -51,13 +52,10 @@ export const prettier = defineTask({
         ...mode,
         ...paths,
       ],
-      { cwd: root, signal: stopSignal, onLine: log.line }
+      { cwd: root, cancelSignal: stopSignal, reject: false, onLine: log.line }
     )
-    if (canceled) {
-      throw new Error('prettier was stopped')
-    }
-    if (exitCode !== 0) {
-      throw new Error(`prettier failed with exit code ${exitCode}`)
+    if (result.failed) {
+      throw new Error(`prettier ${describeFailedRun(result)}`)
     }
   },
 })

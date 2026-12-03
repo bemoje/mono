@@ -8,9 +8,10 @@ import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
  * @returns What is wrong, or undefined when publint found nothing.
  */
 export async function checkWithPublint(distDir: string, log: WorkspaceLog): Promise<string | undefined> {
-  const { exitCode } = await runRepoProgram('publint', ['--level', 'warning', '--pack', 'npm'], {
+  const { failed } = await runRepoProgram('publint', ['--level', 'warning', '--pack', 'npm'], {
     cwd: distDir,
+    reject: false,
     onLine: log.line,
   })
-  return exitCode ? 'publint found problems in the packed package' : undefined
+  return failed ? 'publint found problems in the packed package' : undefined
 }

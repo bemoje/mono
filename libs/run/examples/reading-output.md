@@ -65,6 +65,16 @@ for await (const line of run({ script: 'build' }, [], { all: true }).iterable({ 
 }
 ```
 
+## Hand each line to a logger, and keep the result
+
+A step of a build tool: each line goes to your logger as it comes, and the output is still in the result.
+
+```ts
+const { stdout } = await run({ bin: 'tsc', of: 'typescript' }, ['--listFiles'], {
+  onLine: (line, stream) => (stream === 'stderr' ? logger.error(line) : logger.log(line)),
+})
+```
+
 ## Get an array of lines
 
 A list of files, branches or ids.
@@ -154,7 +164,7 @@ for await (const line of run('pg_dump', ['--data-only', 'shop'], { buffer: false
 You do not trust the tool to stay small. Past the limit the child is ended and the error says so.
 
 ```ts
-import { ExecaError } from 'execa'
+import { ExecaError } from '@bemoje/run'
 
 try {
   await run({ script: 'report' }, [], { maxBuffer: 10_000_000 })

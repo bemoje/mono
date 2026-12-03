@@ -17,18 +17,24 @@ import throwWhenCommandLineIsTooLongForWindows from './internal/throwWhenCommand
  *
  * @throws {Error} As `run` does, and as `execaSync` does.
  */
-export function runSync<OptionsType extends RunSyncOptions = {}>(
+export function runSync(target: RunTarget, args?: readonly string[]): SyncResult<{}>
+// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+export function runSync<OptionsType extends RunSyncOptions>(
   target: RunTarget,
-  args: readonly string[] = [],
-  options: OptionsType = {} as OptionsType
-): SyncResult<OptionsType> {
-  const { ctrlC: askedCtrlC, ...callerOptions }: RunSyncOptions = options
+  args?: readonly string[],
+  options?: OptionsType
+): SyncResult<OptionsType>
+export function runSync(target: RunTarget, args: readonly string[] = [], options: RunSyncOptions = {}): unknown {
+  const { ctrlC: askedCtrlC, ...callerOptions } = options
+  if ('onLine' in options) {
+    throw new TypeError('runSync has no onLine: no line can be told before the child has ended. Use run.')
+  }
   const call = resolveRunTargetToExecaCall(target, args, ignoreStdinUnlessInputIsGiven<SyncOptions>(callerOptions))
   throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, true)
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   try {
-    return execaSync(call.file, call.fileArguments, call.options) as unknown as SyncResult<OptionsType>
+    return execaSync(call.file, call.fileArguments, call.options)
   } finally {
     stopKeepingThisProcess()
   }

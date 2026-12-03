@@ -10,5 +10,13 @@ import type { Options } from 'execa'
  * By default `'child'` for a child that reads the terminal (stdin inherited), `'both'` for one that only writes to it,
  * `'parent'` for one that does not touch it. A value that cannot be kept with the other options or on the system is
  * an error.
+ *
+ * `onLine` is told each line the child writes to stdout or stderr, without its line break, as it comes, before the
+ * transforms given; the result is as without it. A stream that is not piped (`'inherit'`, `'ignore'`, a file
+ * descriptor) is not told. Neither stdout nor stderr piped, or an encoding in which execa gives bytes (`'buffer'`,
+ * `'hex'`, `'base64'`, `'base64url'`, `'latin1'`, `'ascii'`), is an error.
  */
-export type RunOptions = Options & { ctrlC?: 'child' | 'both' | 'parent' }
+export type RunOptions = Options & {
+  ctrlC?: 'child' | 'both' | 'parent'
+  onLine?: (line: string, stream: 'stdout' | 'stderr') => void
+}

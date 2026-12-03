@@ -6,7 +6,7 @@ import { getRepoFileProblems } from '../getRepoFileProblems'
 import { getRepoTags } from '../getRepoTags'
 import { it } from 'vitest'
 import os from 'node:os'
-import { runProgramSync } from '@bemoje/node/runProgramSync'
+import { runSync } from '@bemoje/run/runSync'
 import upath from 'upath'
 
 describe(getRepoFileProblems.name, () => {
@@ -24,10 +24,10 @@ describe(getRepoFileProblems.name, () => {
   for (const [file, content] of Object.entries(files)) {
     fs.outputFileSync(upath.join(root, file), content)
   }
-  runProgramSync('git', ['init', '-q'], { cwd: root })
+  runSync('git', ['init', '-q'], { cwd: root })
   // Not the ignore file of the machine, which may name a file of the fixture
-  runProgramSync('git', ['config', 'core.excludesFile', ''], { cwd: root })
-  runProgramSync('git', ['add', 'package.json', 'libs', '.gitignore', 'held.temp.ts', 'LICENSE'], { cwd: root })
+  runSync('git', ['config', 'core.excludesFile', ''], { cwd: root })
+  runSync('git', ['add', 'package.json', 'libs', '.gitignore', 'held.temp.ts', 'LICENSE'], { cwd: root })
   const tags = {
     ts: '**/*.ts',
     temp: '**/*.temp.*',

@@ -11,6 +11,8 @@ import ignoreStdinUnlessInputIsGiven from './internal/ignoreStdinUnlessInputIsGi
 import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndingOnCtrlC'
 import prepareToEndChildTreeOnWindows from './internal/prepareToEndChildTreeOnWindows'
 import resolveRunTargetToExecaCall from './internal/resolveRunTargetToExecaCall'
+import settleAsCanceledWithoutStartingTheChild from './internal/settleAsCanceledWithoutStartingTheChild'
+import tellEachLineOfPipedOutputToOnLine from './internal/tellEachLineOfPipedOutputToOnLine'
 import throwWhenCommandLineIsTooLongForWindows from './internal/throwWhenCommandLineIsTooLongForWindows'
 
 /** The options as execa takes them, with `stdin: 'ignore'` where the caller did not say what the child reads. */
@@ -31,6 +33,7 @@ type ExecaOptionsOfRun<OptionsType extends RunOptions> =
  *   process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's
  *   bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`:
  *   execa's `killDescendants` needs a process group of its own.
+ * - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
  *
  * @example
  * ```ts
@@ -41,19 +44,29 @@ type ExecaOptionsOfRun<OptionsType extends RunOptions> =
  * @throws {Error} Before the start, if what the target needs is not there (`program not found on the PATH`), its
  * command line is too long for Windows, or `ctrlC` cannot be kept. A `TypeError` for `args` of a `cmd` target.
  */
-export function run<OptionsType extends RunOptions = {}>(
+export function run(target: RunTarget, args?: readonly string[]): ResultPromise<ExecaOptionsOfRun<{}>>
+// Without a default for the options, so that a callback in them (`onLine`, `verbose`, a transform) is typed by them
+export function run<OptionsType extends RunOptions>(
   target: RunTarget,
-  args: readonly string[] = [],
-  options: OptionsType = {} as OptionsType
-): ResultPromise<ExecaOptionsOfRun<OptionsType>> {
-  const { ctrlC: askedCtrlC, ...callerOptions }: RunOptions = options
-  const call = resolveRunTargetToExecaCall(target, args, ignoreStdinUnlessInputIsGiven<Options>(callerOptions))
+  args?: readonly string[],
+  options?: OptionsType
+): ResultPromise<ExecaOptionsOfRun<OptionsType>>
+export function run(target: RunTarget, args: readonly string[] = [], options: RunOptions = {}): unknown {
+  const { ctrlC: askedCtrlC, onLine, ...callerOptions } = options
+  const execaOptions = tellEachLineOfPipedOutputToOnLine(
+    ignoreStdinUnlessInputIsGiven<Options>(callerOptions),
+    onLine
+  )
+  const call = resolveRunTargetToExecaCall(target, args, execaOptions)
   throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, false)
+  if (call.options.cancelSignal?.aborted) {
+    return settleAsCanceledWithoutStartingTheChild(call.file, call.fileArguments, call.options)
+  }
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   const followChildTreeOnWindows = prepareToEndChildTreeOnWindows(call.options, call.orphansWhatItStarts === true)
   const subprocess = execa(call.file, call.fileArguments, endWholeTreeByDefault(call.options, ctrlC))
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
   followChildTreeOnWindows(subprocess.nodeChildProcess)
-  return subprocess as unknown as ResultPromise<ExecaOptionsOfRun<OptionsType>>
+  return subprocess
 }

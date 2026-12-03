@@ -3,8 +3,9 @@ import type { ProgramCall } from './ProgramCall'
 
 /**
  * How one package manager is started for each thing the kit asks of it: the program and the arguments, never run here.
- * The launchers (`runScript`, `runPackage`, `runInstall`) and the commands of devkit ask for an intent, and the package
- * manager of the repo (`getPackageManager`) says how it is done, so that no caller names yarn, pnpm or npm.
+ * `runInstall` and the commands of devkit ask for an intent, and the package manager of the repo (`getPackageManager`)
+ * says how it is done, so that no caller names yarn, pnpm or npm. A script and a package that is not installed are
+ * targets of `run` (`@bemoje/run`).
  *
  * This interface is used to enforce the Adapter design pattern: each package manager is one implementation of it, and
  * what differs between them (the words, the flags, how the program itself is started) stays in that implementation.
@@ -16,13 +17,6 @@ export interface PackageManager {
   readonly lockfile: string
   /** The version range by which a workspace depends on another workspace of the repo. */
   readonly workspaceRange: string
-  /** A script of the package.json of the folder it runs in, with the arguments given after it. */
-  script(name: string, args?: readonly string[]): ProgramCall
-  /**
-   * A package that is not installed, fetched for the run: its bin of the given name, by default the one named as the
-   * package without its scope.
-   */
-  package(spec: string, args?: readonly string[], bin?: string): ProgramCall
   /**
    * Installs what the package.json files ask for. Frozen: from the lock file as it is, failing when the package.json
    * files ask for something else.

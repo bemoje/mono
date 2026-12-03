@@ -24,11 +24,7 @@ export default defineRepoConfig({
       what: 'internal to a lib: in a folder of its src/ other than types/, so no export of it',
     },
     engine: {
-      files: [
-        'libs/node/src/{runProgram,runProgramSync}.ts',
-        'libs/node/src/tests/{runProgram,runProgramSync}.test.ts',
-        'libs/node/src/internal/**',
-      ],
+      files: 'libs/run/src/**',
       what: 'the engine that starts child processes: the only code that imports child_process, cross-spawn or execa',
     },
     source: '<workspace>/src/**',

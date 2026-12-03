@@ -170,6 +170,7 @@ __metadata:
     "@bemoje/node": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/prompt": "workspace:^"
+    "@bemoje/run": "workspace:^"
     "@bemoje/tags": "workspace:^"
     "@bemoje/tasks": "workspace:^"
     "@bemoje/template": "workspace:^"
@@ -273,9 +274,9 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/monorepo@workspace:libs/monorepo"
   dependencies:
-    "@bemoje/node": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
+    "@bemoje/run": "workspace:^"
     "@bemoje/tags": "workspace:^"
     "@bemoje/types": "workspace:^"
     "@eslint/config-helpers": "npm:^0.7.0"
@@ -303,7 +304,6 @@ __metadata:
     ansi-colors: "npm:^4.1.3"
     cli-table: "npm:^0.3.11"
     es-toolkit: "npm:^1.53.2"
-    execa: "npm:^10.2.1"
     humanize-duration: "npm:^3.36.1"
     tsup: "npm:^8.5.1"
   languageName: unknown
@@ -332,7 +332,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/os@workspace:libs/os"
   dependencies:
-    "@bemoje/node": "workspace:^"
+    "@bemoje/run": "workspace:^"
     "@types/command-exists": "npm:^1.2.3"
     "@types/fs-extra": "npm:^11.0.4"
     command-exists: "npm:^1.2.9"
@@ -398,7 +398,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/run@workspace:libs/run":
+"@bemoje/run@workspace:^, @bemoje/run@workspace:libs/run":
   version: 0.0.0-use.local
   resolution: "@bemoje/run@workspace:libs/run"
   dependencies:
@@ -5132,6 +5132,7 @@ __metadata:
     "@bemoje/node": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"
+    "@bemoje/run": "workspace:^"
     "@bemoje/stacktrace": "workspace:^"
     "@bemoje/types": "workspace:^"
     "@sinclair/typebox": "npm:^0.34.52"
@@ -5966,7 +5967,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "pkg-runner@workspace:apps/pkg-runner"
   dependencies:
-    "@bemoje/node": "workspace:^"
+    "@bemoje/run": "workspace:^"
     "@clack/core": "npm:^1.6.0"
     "@clack/prompts": "npm:^1.9.0"
     "@types/fs-extra": "npm:^11.0.4"

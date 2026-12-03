@@ -1,7 +1,7 @@
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import { prompt } from '@bemoje/prompt'
-import { runProgram } from '@bemoje/node/runProgram'
+import { run } from '@bemoje/run/run'
 import stringArgv from 'string-argv'
 import { uniq } from 'es-toolkit/array'
 
@@ -82,10 +82,11 @@ if (confirmed) {
     const program = args.shift()!
     // console.log({ program, args })
 
-    process.exitCode ??= await runProgram(program, args, { stdio: 'inherit' }).then(
-      (result) => result.exitCode,
-      () => 1
-    )
+    try {
+      process.exitCode ??= (await run(program, args, { stdio: 'inherit', reject: false })).exitCode ?? 1
+    } catch {
+      process.exitCode = 1
+    }
 
     if (process.exitCode) {
       break
