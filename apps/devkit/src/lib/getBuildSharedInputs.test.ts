@@ -1,3 +1,6 @@
+// The files that the build commands load, which it follows from their source
+// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json
+
 import { ROOT_BUILD_CONFIGS } from './getBuildSharedInputs'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

@@ -1,5 +1,5 @@
-import { REPO_GLOBS } from '../lib/repoGlobs'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -10,13 +10,12 @@ import { withTaskCode } from '../lib/withTaskCode'
 export const missingTsdocFiles = defineTask({
   name: 'missing-tsdoc-files',
   description: 'Check that every export of the libs has TSDoc and a file of its own (devkit missing-tsdoc-files).',
-  inputFiles: ['libs/*/src/**/*.{ts,tsx,mts,cts}', 'libs/*/package.json', ...REPO_GLOBS.gitIgnored],
-  configFiles: withTaskCode(import.meta.url, [
-    'tsconfig.json',
-    'tsconfig.paths.json',
-    'package.json',
-    'yarn.lock',
-  ]),
+  inputFiles: ({ root }) => [
+    'libs/*/src/**/*.{ts,tsx,mts,cts}',
+    ...repoGlobsOf(root).libPackageJsons,
+    ...repoGlobsOf(root).gitIgnored,
+  ],
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   isSafeToKill: true,
   run: async ({ log }) => {
     const { checkTsdoc } = await import('../commands/missing_tsdoc_files')

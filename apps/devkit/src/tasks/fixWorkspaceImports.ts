@@ -1,5 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixIndexTs } from './fixIndexTs'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -16,7 +17,7 @@ export const fixWorkspaceImports = defineTask({
   dependsOn: [fixIndexTs],
   inputFiles: SOURCE_FILES,
   // The names of the workspaces
-  configFiles: withTaskCode(import.meta.url, ['package.json', '{libs,apps}/*/package.json']),
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).packageJsons),
   outputFiles: SOURCE_FILES,
   run: async ({ log }) => {
     const { fixWorkspaceImportsAction } = await import('../commands/fix_workspace_imports')

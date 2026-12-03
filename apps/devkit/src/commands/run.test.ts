@@ -4,12 +4,14 @@ import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { loadRepoGlobs } from '../lib/repoGlobs'
 import { runAction } from './run'
 import { runTasks } from '@bemoje/tasks/runTasks'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/tasks/runTasks', () => ({ runTasks: vi.fn() }))
 vi.mock('../lib/createImportGraph', () => ({ createImportGraph: vi.fn(async () => new Map()) }))
+vi.mock('../lib/repoGlobs', () => ({ loadRepoGlobs: vi.fn() }))
 
 describe(runAction.name, () => {
   const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
@@ -58,5 +60,14 @@ describe(runAction.name, () => {
     expect(options.tasks.map(({ name }) => name)).toEqual(['typecheck'])
     expect(options.concurrency).toBe(4)
     expect(process.exitCode).toBe(0)
+  })
+
+  it('should tell a repo without a repo.config.ts so, as a refused command line, and run nothing', async () => {
+    vi.mocked(runTasks).mockClear()
+    vi.mocked(loadRepoGlobs).mockRejectedValueOnce(new Error('There is no repo.config.ts in the root of the repo'))
+    await runAction(['typecheck'], {}, { logger })
+    expect(logger.error).toHaveBeenCalledWith(colors.red('There is no repo.config.ts in the root of the repo'))
+    expect(process.exitCode).toBe(1)
+    expect(runTasks).not.toHaveBeenCalled()
   })
 })

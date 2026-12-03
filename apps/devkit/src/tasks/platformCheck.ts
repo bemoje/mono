@@ -1,5 +1,5 @@
-import { REPO_GLOBS } from '../lib/repoGlobs'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -10,13 +10,12 @@ import { withTaskCode } from '../lib/withTaskCode'
 export const platformCheck = defineTask({
   name: 'platform-check',
   description: 'Check that the libs declared platform-neutral reach nothing of node (devkit platform-check).',
-  inputFiles: ['libs/*/src/**/*.{ts,tsx,mts,cts}', 'libs/*/package.json', ...REPO_GLOBS.gitIgnored],
-  configFiles: withTaskCode(import.meta.url, [
-    'tsconfig.json',
-    'tsconfig.paths.json',
-    'package.json',
-    'yarn.lock',
-  ]),
+  inputFiles: ({ root }) => [
+    'libs/*/src/**/*.{ts,tsx,mts,cts}',
+    ...repoGlobsOf(root).libPackageJsons,
+    ...repoGlobsOf(root).gitIgnored,
+  ],
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   isSafeToKill: true,
   run: async ({ log }) => {
     const { checkPlatforms } = await import('../commands/platform_check')

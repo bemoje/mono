@@ -1,3 +1,5 @@
+// @reads **/package.json
+
 import type { DependencyGraph } from './DependencyGraph'
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'

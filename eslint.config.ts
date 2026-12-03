@@ -8,7 +8,9 @@ import { fileURLToPath } from 'node:url'
 import fs from 'node:fs'
 import globals from 'globals'
 import { includeIgnoreFile } from 'eslint/config'
+import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import pluginJs from '@eslint/js'
+import repo from './repo.config.ts'
 import splitAndSortImports from '@sngn/eslint-plugin-split-and-sort-imports'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
@@ -29,15 +31,25 @@ const SOURCE_FILES = ['{apps,libs}/*/src/**/*.ts', 'scripts/**/*.ts']
 const PLAYGROUND_FILES = ['apps/playground/src/**/*.ts']
 
 /**
- * The files that the rules for source files are not for: the tests (at any depth), the playground, and the scripts
- * and configs in the root folder and in the folder of a workspace (this file, vitest.config.ts, a tsup.config.mjs).
+ * The files that the rules for source files are not for: the tests (the `tests` of repo.config.ts), the playground,
+ * and the scripts and configs in the root folder and in the folder of a workspace (this file, vitest.config.ts, a
+ * tsup.config.mjs).
  */
-const RELAXED_FILES = ['**/*.test.ts', ...PLAYGROUND_FILES, '*.{js,mjs,ts}', '{apps,libs}/*/*.{js,mjs}']
+const RELAXED_FILES = [
+  ...repo.tools.vitest.tests.include,
+  ...PLAYGROUND_FILES,
+  '*.{js,mjs,ts}',
+  '{apps,libs}/*/*.{js,mjs}',
+]
 
 export default defineConfig([
-  // Everything git ignores is not linted either: node_modules, dist, temp and wip files, worktrees etc.
-  includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url)), 'mono/gitignore'),
-  includeIgnoreFile(fileURLToPath(new URL('.prettierignore', import.meta.url)), 'mono/prettierignore'),
+  // What the ignore files that repo.config.ts names for ESLint leave out: what git ignores (node_modules, dist, temp
+  // files, worktrees etc.) and what Prettier does
+  ...repo.tools.eslint.ignoredBy
+    .map((key) => repo.ignoreFiles[key])
+    .map((file) =>
+      includeIgnoreFile(fileURLToPath(new URL(file, import.meta.url)), `mono/${file.replace(/^\./, '')}`)
+    ),
 
   pluginJs.configs.recommended,
   tseslint.configs.recommended,
@@ -238,7 +250,7 @@ function pluginVersionedBySource<T extends ESLint.Plugin>(plugin: T, srcDir: URL
   const dir = fileURLToPath(srcDir)
   const hash = createHash('sha1')
   for (const file of fs.readdirSync(dir, { recursive: true, encoding: 'utf8' }).sort()) {
-    if (file.endsWith('.ts') && !file.endsWith('.test.ts')) {
+    if (file.endsWith('.ts') && !isTestFile(file)) {
       hash.update(file).update(fs.readFileSync(`${dir}/${file}`))
     }
   }

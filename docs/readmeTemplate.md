@@ -37,6 +37,7 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
   - `yarn prepush`, before each push: the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests. It rewrites nothing.
   - `yarn prepublish`, before a release, is the full gate: it empties `.cache` and `.dist/coverage` first, so everything runs in full: the install with the lockfile as it is, the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 - How a gate runs: each task says which files it reads and writes. A task is skipped when nothing it reads changed since it last passed, by a record of the hashes of those files (`.cache/tasks/record.json`), and works on the changed files where its tool can: Prettier and the two fixers of single files on the changed files, ESLint and the tests on the changed files and every file that imports one, the others on the whole repo. The tasks with no order between them run at the same time; a task that fails stops the run, and the summary names what passed, was skipped, failed, was stopped and was not run. The next run does what failed or was stopped, and what changed since. `yarn dk run --list` lists the tasks, any of which can be run alone (`yarn dk run typecheck`). `--plan` prints what would run and why, and runs nothing; `--force` runs every task in full. Globs after the names narrow the run to those files: `yarn dk run prepush 'libs/string/**'` (a task that works on the whole repo says so in the plan).
+- What the gates and the configs of the tools need to know of the repo is in [`repo.config.ts`](/repo.config.ts), typed by `defineRepoConfig` of `@bemoje/monorepo`: every config file, by what it configures (a workspace's by its name in the workspace); the ignore files; for each tool the files it works on and the config files that decide its result; which files are tests and what the coverage counts; and what each semantic extname prefix means. What a tool's own file already says stays there: what git and Prettier leave out (`.gitignore`, `.prettierignore`), where the workspaces are (`workspaces` of `package.json`), what tsc takes in (the tsconfig files). A test that reads files of the repo without importing them says which at its top, `// @reads <glob> ...` followed by a blank line, so that a change in one of them runs that test again.
 - `yarn platform-check` checks the platform of the libs, see [Platform](#platform). It is part of `yarn prepush` and `yarn prepublish`.
 
 ## Workspaces
@@ -118,14 +119,7 @@ This monorepo uses semantic extension prefixes to categorize files by their purp
 
 **Supported Prefixes**:
 
-| Prefix        | Description                                                                                     |
-| ------------- | ----------------------------------------------------------------------------------------------- |
-| `.d.`         | declarations                                                                                    |
-| `.test.`      | vitest test suite                                                                               |
-| `.examples.`  | contains working and tested example usage code. Included in git, but ignored by most repo tools |
-| `.benchmark.` | benchmark files, included in git, but ignored by most repo tools.                               |
-| `.temp.`      | temporary files, ignored by git, build, tests, etc.                                             |
-| `.wip.`       | work in progress, ignored by git, build, tests, etc.                                            |
+<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->
 
 ## Style Guide
 

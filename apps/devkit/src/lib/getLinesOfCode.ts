@@ -1,6 +1,8 @@
+import { SemanticExtnamePrefix } from '@bemoje/monorepo/SemanticExtnamePrefix'
 import fs from 'fs-extra'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { glob } from 'glob'
+import { hasExtnamePrefix } from '@bemoje/monorepo/hasExtnamePrefix'
 import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import strip from 'strip-comments'
 
@@ -10,7 +12,8 @@ import strip from 'strip-comments'
 export async function getLinesOfCode() {
   const folders = getWorkspaces().map((workspace) => workspace.relativePath)
   const ts = (await glob(folders.map((folder) => `${folder}/{src,examples}/**/*.ts`))).filter(
-    (p) => !/[./\\](wip|old|temp|playground)[./\\]/.test(p)
+    // A temp file by the prefix the lib knows; old code and the playground by the name of a file or a folder
+    (p) => !hasExtnamePrefix(p, SemanticExtnamePrefix.temp) && !/[./\\](old|playground)[./\\]/.test(p)
   )
   const source = countLines(ts.filter((p) => !isTestFile(p) && !/[./\\](examples|benchmark)[./\\]/.test(p)))
   const test = countLines(ts.filter((p) => isTestFile(p)))

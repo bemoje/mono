@@ -1,4 +1,5 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { runYarnForTask } from '../lib/runYarnForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -10,25 +11,9 @@ export const typecheck = defineTask({
   name: 'typecheck',
   description:
     'Typecheck the repo (yarn typecheck), the whole program of the root tsconfig.json and the JavaScript configs.',
-  // What tsc takes in by itself (tsconfig.json has no `include`), without its `exclude`. Its `**` enters no folder
-  // and takes no file whose name begins with a dot. Then the `include` of tsconfig.configs.json
-  inputFiles: [
-    '**/*.{ts,tsx,mts,cts}',
-    'tsup.config.base.mjs',
-    '{apps,libs}/*/tsup.config.mjs',
-    '!**/.*',
-    '!**/.*/**',
-    '!**/dist/**',
-    '!.dist/**',
-    '!apps/playground/**',
-  ],
-  configFiles: withTaskCode(import.meta.url, [
-    'tsconfig.json',
-    'tsconfig.configs.json',
-    'tsconfig.paths.json',
-    'package.json',
-    'yarn.lock',
-  ]),
+  // What tsc takes in for each project of repo.config.ts
+  inputFiles: ({ root }) => repoGlobsOf(root).typescript.files,
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
   run: (context) => runYarnForTask(['typecheck'], context),

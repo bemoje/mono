@@ -1,5 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixWorkspaceImports } from './fixWorkspaceImports'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -12,16 +13,16 @@ export const fixMissingDependencies = defineTask({
   name: 'fix-missing-dependencies',
   description: 'Add the packages that the code of a lib or app imports to its package.json (yarn add).',
   dependsOn: [fixWorkspaceImports],
-  inputFiles: [
+  inputFiles: ({ root }) => [
     '{libs,apps}/*/src/**/*.{ts,tsx,mts,cts}',
-    '!**/*.test.ts',
-    '!apps/playground/**',
-    '{libs,apps}/*/package.json',
+    ...repoGlobsOf(root).packageJsons,
     'yarn.lock',
+    ...repoGlobsOf(root).notTests,
+    ...repoGlobsOf(root).gitIgnored,
   ],
-  configFiles: withTaskCode(import.meta.url, ['package.json', 'tsconfig.json', 'tsconfig.paths.json']),
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   // What `yarn add` writes
-  outputFiles: ['{libs,apps}/*/package.json', 'yarn.lock', '.yarn/install-state.gz'],
+  outputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, 'yarn.lock', '.yarn/install-state.gz'],
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal }) => {
     const { fixMissingDependencies: fix } = await import('../commands/fix_missing_dependencies')

@@ -1,3 +1,6 @@
+// The package.json of an installed package, which yarn.lock stands for
+// @reads yarn.lock
+
 import cp from 'node:child_process'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

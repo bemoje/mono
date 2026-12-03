@@ -59,7 +59,7 @@ describe(createLibIndexFiles.name, () => {
   })
 
   it('should leave out each file with a prefix of what is not published or internal, and each such folder', () => {
-    const names = ['test', 'examples', 'benchmark', 'temp', 'wip', 'internal', 'old', 'example']
+    const names = ['test', 'examples', 'benchmark', 'temp', 'internal', 'old', 'example']
     const left = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'lib-index-left-')))
     try {
       fs.outputFileSync(upath.join(left, 'src/kept.ts'), 'export const kept = 1\n')

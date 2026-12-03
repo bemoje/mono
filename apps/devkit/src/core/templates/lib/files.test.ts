@@ -1,3 +1,5 @@
+// @reads devkit.config.json tsup.config.base.mjs package.json
+
 import { createFileTemplates } from './files'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

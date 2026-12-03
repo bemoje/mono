@@ -5,8 +5,6 @@ node_modules/
 **/.cache/
 .cache/
 .yarn/sdks
-*.wip.*
-*.wip/
 *.temp.*
 *.temp/
 temp/

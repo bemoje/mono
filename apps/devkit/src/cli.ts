@@ -180,13 +180,15 @@ const cli = new Command('devkit')
       .setGroup('Fix Commands')
       .setDescription('Ensure all test files have necessary Vitest imports.')
       .addArgument('[glob]', {
-        description: 'File glob pattern',
-        defaultValue: '{libs,apps}/*/src/**/*.test.{ts,tsx}',
+        description: 'File glob pattern. Default: the test files, as repo.config.ts says (tools.vitest.tests).',
       })
-      .setAction(
-        async (glob, opts, ctx) =>
-          await (await import('./commands/fix_vitest_imports')).fixVitestImportsAction(glob, opts, ctx)
-      )
+      .setAction(async (glob, opts, ctx) => {
+        const { getRepoRootDirpath } = await import('@bemoje/monorepo/getRepoRootDirpath')
+        const { loadRepoConfig } = await import('@bemoje/monorepo/loadRepoConfig')
+        const { include } = (await loadRepoConfig(getRepoRootDirpath())).tools.vitest.tests
+        const tests = include.length === 1 ? include[0] : `{${include.join(',')}}`
+        await (await import('./commands/fix_vitest_imports')).fixVitestImportsAction(glob ?? tests, opts, ctx)
+      })
   )
 
   .addCommand('fix-index-ts', (cmd) =>

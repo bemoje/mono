@@ -1,5 +1,6 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixDashChars } from './fixDashChars'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -11,9 +12,13 @@ export const fixIndexTs = defineTask({
   name: 'fix-index-ts',
   description: 'Write the index.ts, index.test.ts and package.json exports of every lib from its files.',
   dependsOn: [fixDashChars],
-  inputFiles: ['libs/*/src/**/*.ts', 'libs/*/package.json'],
+  inputFiles: ({ root }) => ['libs/*/src/**/*.ts', ...repoGlobsOf(root).libPackageJsons],
   configFiles: withTaskCode(import.meta.url, []),
-  outputFiles: ['libs/*/src/index.ts', 'libs/*/src/index.test.ts', 'libs/*/package.json'],
+  outputFiles: ({ root }) => [
+    'libs/*/src/index.ts',
+    'libs/*/src/index.test.ts',
+    ...repoGlobsOf(root).libPackageJsons,
+  ],
   run: async ({ log }) => {
     const { fixIndexTsAction } = await import('../commands/fix_index_ts')
     await fixIndexTsAction([], {}, { logger: taskLogger(log) })

@@ -280,6 +280,7 @@ __metadata:
     "@bemoje/queue": "workspace:^"
     "@bemoje/tscode": "workspace:^"
     "@bemoje/types": "workspace:^"
+    "@eslint/config-helpers": "npm:^0.7.0"
     "@types/cross-spawn": "npm:^6.0.6"
     "@types/fs-extra": "npm:^11.0.4"
     cross-spawn: "npm:^7.0.6"
@@ -287,6 +288,7 @@ __metadata:
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
+    minimatch: "npm:^11.0.10"
     tsup: "npm:^8.5.1"
     type-fest: "npm:^6.0.3"
     typescript: "npm:^6.0.3"
@@ -5682,6 +5684,7 @@ __metadata:
   resolution: "mono@workspace:."
   dependencies:
     "@bemoje/eslint": "workspace:^"
+    "@bemoje/monorepo": "workspace:^"
     "@changesets/cli": "npm:^3.1.0"
     "@eslint/js": "npm:^10.0.1"
     "@sngn/eslint-plugin-split-and-sort-imports": "npm:^0.4.3"

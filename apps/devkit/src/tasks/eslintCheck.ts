@@ -1,5 +1,5 @@
-import { REPO_GLOBS } from '../lib/repoGlobs'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { runYarnForTask } from '../lib/runYarnForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -13,8 +13,8 @@ export const eslintCheck = defineTask({
   name: 'eslint-check',
   description:
     'Lint with ESLint, errors only (yarn eslint-check --quiet), the changed files and what imports them.',
-  inputFiles: REPO_GLOBS.eslintFiles,
-  configFiles: withTaskCode(import.meta.url, REPO_GLOBS.eslintConfig),
+  inputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).eslint.config),
   granularity: 'related',
   isSafeToKill: true,
   timeoutMs: 15 * 60_000,

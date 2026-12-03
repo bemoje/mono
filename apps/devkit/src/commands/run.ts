@@ -5,6 +5,7 @@ import { createImportGraph } from '../lib/createImportGraph'
 import { formatPlan } from '@bemoje/tasks/formatPlan'
 import { formatRunReport } from '@bemoje/tasks/formatRunReport'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { loadRepoGlobs } from '../lib/repoGlobs'
 import { parseConcurrency } from '../lib/buildWorkspaces'
 import { planRun } from '@bemoje/tasks/planRun'
 import { runTasks } from '@bemoje/tasks/runTasks'
@@ -29,6 +30,9 @@ const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
  * run did not pass; when tasks were left running, the process is ended. The first Ctrl+C stops the run (what runs is
  * stopped, nothing new starts), the second ends the process with 130.
  *
+ * The tasks take their globs from what the repo says when the run starts (`loadRepoGlobs`): its repo.config.ts, its
+ * ignore files and its tsconfig files. A repo without a repo.config.ts is told so, as a refused command line.
+ *
  * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing.
  */
 export async function runAction(names: string[], opts: RunOptions, { logger }: { logger: Logger }): Promise<void> {
@@ -43,6 +47,8 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
   try {
     ;({ tasks, selection } = await sortRunArguments(names, GATE_TASKS, root))
     concurrency = parseConcurrency(opts.concurrency ?? '4')
+    // The globs of the tasks: from repo.config.ts, the ignore files and the tsconfig files of the repo
+    await loadRepoGlobs(root)
   } catch (error) {
     logger.error(colors.red((error as Error).message))
     process.exitCode = 1

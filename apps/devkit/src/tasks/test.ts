@@ -1,5 +1,5 @@
-import { REPO_GLOBS } from '../lib/repoGlobs'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { runYarnForTask } from '../lib/runYarnForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -11,8 +11,8 @@ export const test = defineTask({
   name: 'test',
   description:
     'Run the tests (yarn test) that a change affects: the changed tests and those that import a changed file.',
-  inputFiles: REPO_GLOBS.testFiles,
-  configFiles: withTaskCode(import.meta.url, REPO_GLOBS.testConfig),
+  inputFiles: ({ root }) => repoGlobsOf(root).tests.files,
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).tests.config),
   granularity: 'related',
   isSafeToKill: true,
   timeoutMs: 20 * 60_000,

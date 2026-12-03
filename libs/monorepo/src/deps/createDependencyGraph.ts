@@ -4,6 +4,7 @@ import type { GraphModule } from './DependencyGraph'
 import type { IDependency } from 'dependency-cruiser'
 import { NODE_MODULES } from '../internal/NODE_MODULES'
 import { SemanticExtnamePrefix } from '../util/SemanticExtnamePrefix'
+import { TestExtnamePrefixes } from '../util/TestExtnamePrefixes'
 import type { Workspace } from '../workspace/Workspace'
 import { enhancedResolveOptionsFor } from '../internal/enhancedResolveOptionsFor'
 import { findWorkspaceContaining } from '../workspace/findWorkspaceContaining'
@@ -26,7 +27,7 @@ export interface CreateDependencyGraphOptions {
    * workspace.
    */
   entries?: string[]
-  /** Whether to include test files (*.test.*). Defaults to false. */
+  /** Whether to include test files (*.test.* and *.spec.*, `TestExtnamePrefixes`). Defaults to false. */
   includeTests?: boolean
   /** The workspaces of the repo. Defaults to `getWorkspaces(root)`. */
   workspaces?: Workspace[]
@@ -67,7 +68,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter(
-    (prefix) => !(options.includeTests && prefix === SemanticExtnamePrefix.test)
+    (prefix) => !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix))
   )
   const tsConfigPath = upath.join(root, 'tsconfig.json')
   const hasTsConfig = fs.existsSync(tsConfigPath)

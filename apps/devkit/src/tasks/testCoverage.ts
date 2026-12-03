@@ -1,6 +1,5 @@
-import { REPO_GLOBS } from '../lib/repoGlobs'
-import { TEST_READS } from '../lib/testReads'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { runYarnForTask } from '../lib/runYarnForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -8,14 +7,17 @@ import { withTaskCode } from '../lib/withTaskCode'
 export const testCoverage = defineTask({
   name: 'test-coverage',
   description: 'Run all the tests with coverage (yarn test-coverage), and write the report to .dist/coverage.',
-  // The tests and the files they cover
-  inputFiles: ['{libs,apps}/*/{src,examples}/**/*.ts', '!apps/playground/**'],
+  // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)
+  inputFiles: ({ root }) => {
+    const { tests, coverage } = repoGlobsOf(root).config.tools.vitest
+    return [...tests.include, ...coverage.include, ...tests.exclude.map((glob: string) => `!${glob}`)]
+  },
   // It runs every test, so what any test reads while it runs too
-  configFiles: withTaskCode(import.meta.url, [
-    ...REPO_GLOBS.testConfig,
-    ...new Set(Object.values(TEST_READS).flat()),
-  ]),
-  outputFiles: ['.dist/coverage/**'],
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    const { tests, testReads } = repoGlobsOf(root)
+    return [...tests.config, ...new Set(Object.values(testReads).flat())]
+  }),
+  outputFiles: ({ root }) => [`${repoGlobsOf(root).coverageReport}/**`],
   timeoutMs: 30 * 60_000,
   run: (context) => runYarnForTask(['test-coverage'], context),
 })

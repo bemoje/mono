@@ -1,7 +1,8 @@
+// The tasks of the gates against the repo as it is: their globs, a plan of each gate, and what git ignores
+// @reads **/*
+
 import { GATE_TASKS } from './gateTasks'
 import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
-import { REPO_GLOBS } from './repoGlobs'
-import { TEST_READS } from './testReads'
 import type { Task } from '@bemoje/tasks/Task'
 import { beforeAll } from 'vitest'
 import cp from 'node:child_process'
@@ -13,7 +14,9 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { globSync } from 'glob'
 import { it } from 'vitest'
+import { loadRepoGlobs } from './repoGlobs'
 import { planRun } from '@bemoje/tasks/planRun'
+import { repoGlobsOf } from './repoGlobs'
 import upath from 'upath'
 
 /**
@@ -22,7 +25,13 @@ import upath from 'upath'
  */
 describe('GATE_TASKS', () => {
   const root = getRepoRootDirpath()
+  // The globs of the tasks are made from the repo when a run starts
+  beforeAll(() => loadRepoGlobs(root))
   const byName = (name: string) => GATE_TASKS.find((task) => task.name === name)!
+  const globsOf = (task: Task, key: 'inputFiles' | 'configFiles' | 'outputFiles') => {
+    const value = task[key]
+    return typeof value === 'function' ? value({ root }) : (value ?? [])
+  }
   const reachOf = (task: Task): string[] => {
     const reached = new Set<Task>()
     const visit = (one: Task) => {
@@ -62,10 +71,11 @@ describe('GATE_TASKS', () => {
   it('should have every glob of every task name a file of the repo, or a file that a task creates', async () => {
     for (const task of GATE_TASKS) {
       for (const key of ['inputFiles', 'configFiles', 'outputFiles'] as const) {
-        const value = task[key]
-        const globs = typeof value === 'function' ? value({ root }) : (value ?? [])
-        for (const glob of globs.filter((one) => !one.startsWith('!'))) {
-          if (REPO_GLOBS.createdByTasks.includes(glob)) {
+        for (const glob of globsOf(task, key).filter((one) => !one.startsWith('!'))) {
+          // What tsc takes in is read from the tsconfig files as they are written: tsc does not mind a glob there that
+          // names nothing
+          const { createdByTasks, typescript } = repoGlobsOf(root)
+          if (createdByTasks.includes(glob) || (key === 'inputFiles' && typescript.files.includes(glob))) {
             continue
           }
           expect((await expandGlobs([glob], { root })).length, `${task.name} ${key} ${glob}`).toBeGreaterThan(0)
@@ -120,26 +130,24 @@ describe('GATE_TASKS', () => {
     expect(byName('prepublish').emptyBeforeRun).toEqual(['.cache', '.dist/coverage'])
   })
 
-  it('should leave what single tests read to TEST_READS: the test task runs only those again, the coverage run all', () => {
-    const configOf = (name: string) => {
-      const { configFiles } = byName(name)
-      return typeof configFiles === 'function' ? configFiles({ root }) : (configFiles ?? [])
+  it('should leave what single tests read to their @reads lines: the test task runs only those again, the coverage run all', () => {
+    const { testReads, tests, gitIgnored } = repoGlobsOf(root)
+    const declared = [...new Set(Object.values(testReads).flat())].filter((glob) => !gitIgnored.includes(glob))
+    expect(declared.length).toBeGreaterThan(10)
+    for (const glob of declared.filter((one) => !tests.config.includes(one))) {
+      expect(globsOf(byName('test'), 'configFiles'), glob).not.toContain(glob)
     }
-    const declared = [...new Set(Object.values(TEST_READS).flat())]
-    for (const glob of declared.filter((one) => !REPO_GLOBS.testConfig.includes(one))) {
-      expect(configOf('test'), glob).not.toContain(glob)
-    }
+    const coverage = byName('test-coverage')
     for (const glob of declared) {
-      expect([...configOf('test-coverage'), ...(byName('test-coverage').inputFiles as string[])], glob).toContain(
-        glob
-      )
+      expect([...globsOf(coverage, 'configFiles'), ...globsOf(coverage, 'inputFiles')], glob).toContain(glob)
     }
   })
 
   it('should typecheck as tsc finds files: its ** enters no folder and takes no file whose name begins with a dot', async () => {
-    const files = await expandGlobs(byName('typecheck').inputFiles as readonly string[], { root })
+    const globs = globsOf(byName('typecheck'), 'inputFiles')
+    const files = await expandGlobs(globs, { root })
     expect(files.filter((file) => file.split('/').some((segment) => segment.startsWith('.')))).toEqual([])
-    expect(byName('typecheck').inputFiles).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
+    expect(globs).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
   it('should chain the fixers, each after the one before, the install first', () => {
@@ -192,7 +200,6 @@ describe('GATE_TASKS', () => {
       .filter((file) => !ignored.has(file) && !file.split('/').some((segment) => skipped.has(segment)))
       .filter((file) => fs.statSync(upath.join(root, file), { throwIfNoEntry: false })?.isFile())
       .sort()
-    const globs = byName('fix-dash-chars').inputFiles as readonly string[]
-    expect(await expandGlobs(globs, { root })).toEqual(expected)
+    expect(await expandGlobs(globsOf(byName('fix-dash-chars'), 'inputFiles'), { root })).toEqual(expected)
   }, 60_000)
 })

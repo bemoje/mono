@@ -1,3 +1,5 @@
+// @reads package.json libs/monorepo/package.json
+
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeAll } from 'vitest'

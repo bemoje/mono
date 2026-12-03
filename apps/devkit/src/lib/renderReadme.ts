@@ -6,6 +6,7 @@ import { getInstalledPackageDescription } from './getInstalledPackageDescription
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
+import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { outputFileIfChanged } from './outputFileIfChanged'
 import { renderLibExportLines } from './renderLibExportLines'
 import { spliceReadmeExports } from './spliceReadmeExports'
@@ -29,6 +30,7 @@ export async function renderReadme(): Promise<string> {
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
   md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
+  md = md.replace('<!-- SEMANTIC_EXTNAME_PREFIX_TABLE -->', await renderSemanticExtnamePrefixes())
 
   const toc = await renderTOC(md)
   md = md.replace('<!-- TOC_TABLE -->', toc)
@@ -108,5 +110,14 @@ async function renderCoverageSummary(): Promise<string> {
     ['Lines', total.lines.total, total.lines.covered, `${total.lines.pct}%`].map(String),
     ['Functions', total.functions.total, total.functions.covered, `${total.functions.pct}%`].map(String),
     ['Branches', total.branches.total, total.branches.covered, `${total.branches.pct}%`].map(String),
+  ])
+}
+
+/** The table of the semantic extname prefixes, with what each means as repo.config.ts says it. */
+async function renderSemanticExtnamePrefixes(): Promise<string> {
+  const { semanticExtnamePrefixes } = await loadRepoConfig(getRepoRootDirpath())
+  return arrTableToMarkdown([
+    ['Prefix', 'Description'],
+    ...Object.entries(semanticExtnamePrefixes).map(([prefix, description]) => [`\`.${prefix}.\``, description]),
   ])
 }

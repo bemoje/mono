@@ -1,6 +1,6 @@
-import { REPO_GLOBS } from '../lib/repoGlobs'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { fixMissingDependencies } from './fixMissingDependencies'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { runYarnForTask } from '../lib/runYarnForTask'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -14,9 +14,9 @@ export const eslintFix = defineTask({
   name: 'eslint-fix',
   description: 'Lint with ESLint and fix what it can (yarn eslint-fix), the changed files and what imports them.',
   dependsOn: [fixMissingDependencies],
-  inputFiles: REPO_GLOBS.eslintFiles,
-  configFiles: withTaskCode(import.meta.url, REPO_GLOBS.eslintConfig),
-  outputFiles: REPO_GLOBS.eslintFiles,
+  inputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).eslint.config),
+  outputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
   granularity: 'related',
   timeoutMs: 15 * 60_000,
   run: (context) =>

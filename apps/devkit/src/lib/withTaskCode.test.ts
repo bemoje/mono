@@ -1,3 +1,6 @@
+// The imports of a file of devkit into the libs, by the exports of their package.json
+// @reads **/package.json
+
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -53,6 +56,14 @@ describe(withTaskCode.name, () => {
     process.argv[1] = upath.join(dist, 'devkit.mjs')
     const files = withTaskCode(undefined, ['yarn.lock'])({ root: tempDir() })
     expect(files).toEqual(['yarn.lock', upath.join(dist, 'devkit.cjs'), upath.join(dist, 'devkit.mjs')])
+  })
+
+  it('should take the other config files from a function of the root', () => {
+    const root = tempDir()
+    fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'repo', workspaces: [] })
+    fs.outputFileSync(upath.join(root, 'task.ts'), '')
+    const configFiles = withTaskCode(pathToFileURL(upath.join(root, 'task.ts')).href, (from) => [`${from}/a.json`])
+    expect(configFiles({ root })).toEqual([`${root}/a.json`, 'task.ts'])
   })
 
   it('should give the same list for the same root without reading the files again', () => {

@@ -1,3 +1,5 @@
+// @reads libs/monorepo/src/**/*.ts **/package.json
+
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createFixtureRepo } from '../internal/createFixtureRepo'

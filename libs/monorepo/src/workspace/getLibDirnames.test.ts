@@ -1,3 +1,5 @@
+// @reads package.json libs/*/package.json
+
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'

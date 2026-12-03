@@ -1,97 +1,167 @@
-/** What git ignores: the lines of .gitignore, as globs from the root that exclude (a leading `!`). */
-const GIT_IGNORED = [
-  '!**/node_modules/**',
-  '!**/.eslintcache',
-  '!**/.dist/**',
-  '!**/dist/**',
-  '!**/.cache/**',
-  '!.yarn/sdks/**',
-  '!**/*.wip.*',
-  '!**/*.wip.*/**',
-  '!**/*.wip/**',
-  '!**/*.temp.*',
-  '!**/*.temp.*/**',
-  '!**/*.temp/**',
-  '!**/temp/**',
-  '!**/.env',
-  // .env.* without .env.yarn, which .gitignore takes back with `!.env.yarn`
-  '!**/.env.!(yarn)',
-  '!**/.npmrc',
-  '!.yarn/install-state.gz',
-  '!.claude/worktrees/**',
-  '!**/tsconfig.tsbuildinfo',
-  '!**/.notes/**',
-  '!apps/playground/src/**',
-  '!**/.next/**',
-]
+import type { IgnoreFileKey } from '@bemoje/monorepo/defineRepoConfig'
+import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import type { RepoToolFiles } from '@bemoje/monorepo/defineRepoConfig'
+import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
+import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
+import { getRepoConfigFiles } from '@bemoje/monorepo/getRepoConfigFiles'
+import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
+import { readIgnoreFileGlobs } from '@bemoje/monorepo/readIgnoreFileGlobs'
+import { readTestReads } from './testReads'
+import ts from 'typescript'
+import upath from 'upath'
+
+/** The files a tool works on, and the files that decide its result: globs from the root. */
+export interface ToolGlobs {
+  files: string[]
+  config: string[]
+}
 
 /**
- * The globs that the task definitions of devkit share, all from the repo root. The tools find their files by
- * themselves; these say which files those are, so that a gate is skipped only when nothing a tool reads changed. They
- * are copies of what the tools read (.gitignore, .prettierignore, vitest.config.ts): when one of those changes, change
- * these too. The test of the tasks folder compares the ignore globs with what git ignores.
+ * The globs that the tasks of devkit share, all from the root, made when a run starts: the files of each tool as the
+ * repo.config.ts of the repo declares them, its config files as paths (`getRepoConfigFiles`), with what is true of any
+ * repo devkit serves added: the lock file (the versions installed decide every tool's result), the patterns of the
+ * ignore files, what tsc takes in by default, where vitest's config writes the coverage report, and the files that
+ * each test declares it reads.
  */
-export const REPO_GLOBS = {
-  /** What git ignores, as globs that exclude. A file of the repo that git ignores but tracks is left out too. */
-  gitIgnored: GIT_IGNORED,
-
+export interface RepoGlobs {
+  /** The repo.config.ts of the root (`defineRepoConfig`). */
+  config: RepoConfig
+  /** Every config file of the repo by what it configures, as paths from the root (`getRepoConfigFiles`). */
+  configFiles: Record<string, string[]>
+  /** What git ignores, as globs that exclude (the patterns of its ignore file, `readIgnoreFileGlobs`). */
+  gitIgnored: string[]
+  eslint: ToolGlobs
+  prettier: ToolGlobs
+  knip: ToolGlobs
+  /** What tsc takes in for each project of repo.config.ts, and what decides its result. */
+  typescript: ToolGlobs
   /**
-   * The files ESLint lints: the extensions of its own defaults (js, cjs, mjs) and of typescript-eslint (ts, tsx, mts,
-   * cts), without what eslint.config.ts ignores (.gitignore and .prettierignore).
+   * The test files, and what decides the result of every test beside them and what they import. What a single test
+   * reads while it runs is declared in the test (`testReads`), so that a change there runs that test and not all.
    */
-  eslintFiles: ['**/*.{ts,tsx,mts,cts,js,cjs,mjs}', ...GIT_IGNORED],
-
-  /**
-   * What decides how ESLint lints: its config, the ignore files it reads, the tsconfig files (it lints with types), the
-   * rules of the repo's own plugin (loaded from source), and the versions of eslint and its plugins.
-   */
-  eslintConfig: [
-    'eslint.config.ts',
-    '.gitignore',
-    '.prettierignore',
-    'tsconfig.json',
-    'tsconfig.paths.json',
-    'libs/eslint/src/**/*.ts',
-    '!libs/eslint/src/**/*.test.ts',
-    'package.json',
-    'yarn.lock',
-  ],
-
-  /**
-   * The files Prettier formats: those it has a parser for, without what it ignores (.gitignore and .prettierignore).
-   * Prettier knows more file types than these, none of which the repo has: add one here when it does.
-   */
-  prettierFiles: [
-    '**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}',
-    ...GIT_IGNORED,
-  ],
-
-  /** What decides how Prettier formats: its config, .editorconfig, the ignore files, and its version. */
-  prettierConfig: [
-    'prettier.config.ts',
-    '.editorconfig',
-    '.prettierignore',
-    '.gitignore',
-    'package.json',
-    'yarn.lock',
-  ],
-
-  /** The package.json of the root and of every workspace. */
-  packageJsons: ['package.json', '{libs,apps}/*/package.json', 'scripts/package.json'],
-
-  /** The test files, as vitest.config.ts has them (`include`, `exclude`). */
-  testFiles: ['{libs,apps}/*/{src,examples}/**/*.test.ts', '!apps/playground/**'],
-
-  /**
-   * What decides the result of every test, beside the tests and what they import: the config of vitest, the tsconfig
-   * files (the path aliases), the flags of the scripts and the versions installed. What a single test reads while it
-   * runs is declared for that test (`TEST_READS`), so that a change there runs that test and not every one.
-   */
-  testConfig: ['vitest.config.ts', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'yarn.lock'],
-
+  tests: ToolGlobs
+  /** The tests that declare files they read without importing them, with the globs of those (`readTestReads`). */
+  testReads: Record<string, string[]>
+  /** Globs that exclude the test files: the `tests` of vitest in repo.config.ts, which say what a test is. */
+  notTests: string[]
+  /** The package.json of the root and of every workspace: the `package` config files. */
+  packageJsons: string[]
+  /** The package.json of every lib. */
+  libPackageJsons: string[]
+  /** The folder of the coverage report, as the `reportsDirectory` of the vitest config names it. */
+  coverageReport: string
+  /** Its summary, which the check of the coverage and the READMEs read. */
+  coverageSummary: string
   /**
    * Files that a task writes and that are not in the repo before it runs: the coverage report, and the state of an
    * install. A glob of a task that names only such files may name no file of a fresh checkout.
    */
-  createdByTasks: ['.dist/coverage/**', '.dist/coverage/coverage-summary.json', '.yarn/install-state.gz'],
+  createdByTasks: string[]
+}
+
+/** The lock file of the package manager: the versions installed decide the result of every tool. */
+const LOCKFILE = 'yarn.lock'
+
+/** The globs of each root, made once in a process, which is one run. */
+const loaded = new Map<string, RepoGlobs>()
+
+/**
+ * Makes the globs of the tasks of a root from what the repo says, once for a root: what `repoGlobsOf` gives after.
+ *
+ * @throws {Error} When the root has no repo.config.ts, with what it is for.
+ */
+export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
+  const done = loaded.get(root)
+  if (done) {
+    return done
+  }
+  const config = await loadRepoConfig(root)
+  const { tools, ignoreFiles } = config
+  const configFiles = getRepoConfigFiles(root, config)
+  const ignoredBy = (keys: readonly IgnoreFileKey[]) =>
+    not([...new Set(keys.flatMap((key) => readIgnoreFileGlobs(upath.join(root, ignoreFiles[key]))))])
+  // The config files of some keys, and what every tool depends on: the config of the repo and the versions installed
+  const decidedBy = (keys: readonly string[], more: readonly string[] = []) => [
+    ...new Set([
+      ...keys.flatMap((key) => configFiles[key] ?? []),
+      ...more,
+      ...configFiles.repo,
+      'package.json',
+      LOCKFILE,
+    ]),
+  ]
+  // A test decides the result of no tool
+  const notTests = not(tools.vitest.tests.include)
+  const toolGlobs = ({
+    files,
+    ignoredBy: ignoreKeys,
+    configuredBy,
+    dependsOn = [],
+  }: RepoToolFiles): ToolGlobs => ({
+    files: [...files, ...ignoredBy(ignoreKeys)],
+    config: [
+      ...decidedBy(configuredBy, [...ignoreKeys.map((key) => ignoreFiles[key]), ...dependsOn]),
+      ...notTests,
+    ],
+  })
+  const gitIgnored = ignoredBy(['git'])
+  const testFiles = [...tools.vitest.tests.include, ...not(tools.vitest.tests.exclude)]
+  const coverageSummary = upath.relative(root, getCoverageSummaryFilepath(root))
+  const coverageReport = upath.dirname(coverageSummary)
+  const packageJsons = configFiles.package
+  const libDirpaths = getLibWorkspaces(root).map((workspace) => `${workspace.relativePath}/`)
+  const globs: RepoGlobs = {
+    config,
+    configFiles,
+    gitIgnored,
+    eslint: toolGlobs(tools.eslint),
+    prettier: toolGlobs(tools.prettier),
+    knip: toolGlobs(tools.knip),
+    typescript: {
+      files: tools.typescript.projects.flatMap((project) => projectFiles(root, project)),
+      config: decidedBy(tools.typescript.configuredBy, tools.typescript.projects),
+    },
+    tests: {
+      files: testFiles,
+      config: decidedBy(tools.vitest.configuredBy),
+    },
+    testReads: await readTestReads(root, testFiles, notTests, gitIgnored),
+    notTests,
+    packageJsons,
+    libPackageJsons: packageJsons.filter((file) => libDirpaths.some((dirpath) => file.startsWith(dirpath))),
+    coverageReport,
+    coverageSummary,
+    createdByTasks: [`${coverageReport}/**`, coverageSummary, '.yarn/install-state.gz'],
+  }
+  loaded.set(root, globs)
+  return globs
+}
+
+/**
+ * The globs of the tasks of a root, made when the run started (`loadRepoGlobs`).
+ *
+ * @throws {Error} When they were not made for the root.
+ */
+export function repoGlobsOf(root: string): RepoGlobs {
+  const globs = loaded.get(root)
+  if (!globs) {
+    throw new Error(`The globs of the tasks of ${root} are made when a run starts (loadRepoGlobs), and were not.`)
+  }
+  return globs
+}
+
+/** Globs that exclude what the given globs name. */
+function not(globs: readonly string[]): string[] {
+  return globs.map((glob) => `!${glob}`)
+}
+
+/**
+ * What tsc takes in for a project, read as TypeScript reads a tsconfig file (with comments): its `include`, or without
+ * one TypeScript's default, whose `**` enters no folder and takes no file whose name begins with a dot; without its
+ * `exclude`. An `include` or `exclude` that it only inherits by `extends` is not looked at.
+ */
+function projectFiles(root: string, project: string): string[] {
+  const { config } = ts.readConfigFile(upath.join(root, project), ts.sys.readFile)
+  const { include, exclude } = (config ?? {}) as { include?: string[]; exclude?: string[] }
+  return [...(include ?? ['**/*.{ts,tsx,mts,cts}', '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
 }

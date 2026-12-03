@@ -1,3 +1,5 @@
+// @reads **/package.json
+
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getAllWorkspacePaths } from './getAllWorkspacePaths'

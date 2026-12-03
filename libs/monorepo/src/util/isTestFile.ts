@@ -1,9 +1,9 @@
-import { SemanticExtnamePrefix } from './SemanticExtnamePrefix'
+import { TestExtnamePrefixes } from './TestExtnamePrefixes'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
 
 /**
- * Whether the file is a test file, e.g. 'foo.test.ts'.
+ * Whether the file is a test file: 'foo.test.ts' or 'foo.spec.ts' (`TestExtnamePrefixes`).
  */
 export function isTestFile(filepath: string): boolean {
-  return hasExtnamePrefix(filepath, SemanticExtnamePrefix.test)
+  return hasExtnamePrefix(filepath, [...TestExtnamePrefixes])
 }

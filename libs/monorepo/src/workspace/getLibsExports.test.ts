@@ -1,3 +1,6 @@
+// TypeScript reads the exports of every lib
+// @reads libs/*/src/**/*.ts **/package.json
+
 import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

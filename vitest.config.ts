@@ -1,5 +1,6 @@
 import '@vitest/coverage-v8'
 import { defineConfig } from 'vitest/config'
+import repo from './repo.config.ts'
 import upath from 'upath'
 
 // This file is in the repo root. Looking for a directory named 'mono' instead breaks in a git worktree,
@@ -22,8 +23,8 @@ export default defineConfig({
     fsModuleCache: true,
     fsModuleCachePath: '.cache/vitest/modules',
     root: getRepoRoot(),
-    include: ['{libs,apps}/*/{src,examples}/**/*.test.ts'],
-    exclude: ['apps/playground'],
+    include: repo.tools.vitest.tests.include,
+    exclude: repo.tools.vitest.tests.exclude,
     reporters: [],
     coverage: {
       enabled: false,
@@ -32,8 +33,9 @@ export default defineConfig({
       // always starts from nothing.
       cleanOnRerun: false,
       reporter: ['html', 'json', 'json-summary', 'text-summary'],
-      include: ['{libs,apps}/*/src/**/*.ts'],
-      exclude: ['{libs,apps}/*/{src,examples}/**/*{temp,wip,benchmark}*.ts', 'apps/**'],
+      include: repo.tools.vitest.coverage.include,
+      exclude: repo.tools.vitest.coverage.exclude,
+      // devkit reads where the report is from this line (getCoverageSummaryFilepath)
       reportsDirectory: `.dist/coverage`,
     },
   },

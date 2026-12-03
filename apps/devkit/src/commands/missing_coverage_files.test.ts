@@ -1,3 +1,5 @@
+// @reads vitest.config.ts
+
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/createLogger'
 import { afterAll } from 'vitest'

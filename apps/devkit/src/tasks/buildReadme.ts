@@ -1,4 +1,5 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { testCoverage } from './testCoverage'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -16,25 +17,22 @@ export const buildReadme = defineTask({
   description:
     'Write README.md from its template and the exports into the README of each lib (devkit build-readme).',
   dependsOn: [testCoverage],
-  inputFiles: [
+  inputFiles: ({ root }) => [
     'docs/readmeTemplate.md',
     'package.json',
-    'libs/*/package.json',
+    ...repoGlobsOf(root).libPackageJsons,
     'libs/*/README.md',
     'apps/*/README.md',
     'libs/*/src/**/*.{ts,tsx,mts,cts}',
-    '.dist/coverage/coverage-summary.json',
-    '!**/*.temp.*',
-    '!**/*.wip.*',
+    ...repoGlobsOf(root).gitIgnored,
   ],
-  // vitest.config.ts says where the summary is; prettier formats the READMEs; yarn.lock gives the packages whose
+  // The coverage summary, which git ignores, so not among the input files (it is a 'whole' task: the same); the
+  // config of vitest says where the summary is; Prettier formats the READMEs; yarn.lock gives the packages whose
   // descriptions it shows
-  configFiles: withTaskCode(import.meta.url, [
-    'vitest.config.ts',
-    'prettier.config.ts',
-    '.editorconfig',
-    'yarn.lock',
-  ]),
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    const { coverageSummary, prettier, tests } = repoGlobsOf(root)
+    return [coverageSummary, ...prettier.config, ...tests.config]
+  }),
   outputFiles: READMES,
   run: async ({ log }) => {
     const { buildReadme: build } = await import('../commands/build_readme')

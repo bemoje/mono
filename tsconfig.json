@@ -8,6 +8,9 @@
     "noErrorTruncation": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    // The configs in the root import each other by their full file name (./repo.config.ts), as vite's own loader
+    // of a config asks. Allowed because nothing is emitted from here.
+    "allowImportingTsExtensions": true,
     // TypeScript 6 refuses baseUrl unless told that the deprecation is known; TypeScript 7 will not have it at all.
     // It stays for now: tsup 8 needs it to find the workspace libs (paths) when it writes a lib's declaration file,
     // and tsup 9, which does not, runs out of memory on that same build.

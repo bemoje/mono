@@ -76,7 +76,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * something unreleased and whether a changeset or a version bumped by hand accounts for it.
  *
  * Unreleased is what its build reads and that differs from the commit that last changed its version: the files of its
- * src folder that are published (not tests, examples, benchmarks, temp and wip files), its README.md, tsconfig.json
+ * src folder that are published (not tests, examples, benchmarks and temp files), its README.md, tsconfig.json
  * and tsup.config.mjs, the files its build settings publish as they are (`devkit.build.copy`), the fields of its package.json
  * that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its build settings (`devkit.build`,
  * `getAppBuildOptions`). And of an app, of every

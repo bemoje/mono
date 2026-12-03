@@ -1,3 +1,5 @@
+// @reads package.json
+
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { enterRepoRoot } from './enterRepoRoot'

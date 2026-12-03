@@ -5,8 +5,9 @@ export type SemanticExtnamePrefix = (typeof SemanticExtnamePrefix)[keyof typeof 
 export const SemanticExtnamePrefix = {
   d: 'd',
   test: 'test',
+  spec: 'spec',
   examples: 'examples',
   benchmark: 'benchmark',
+  config: 'config',
   temp: 'temp',
-  wip: 'wip',
 } as const

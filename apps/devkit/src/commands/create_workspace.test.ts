@@ -1,3 +1,5 @@
+// @reads prettier.config.ts
+
 import type { Logger } from '@bemoje/node/createLogger'
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'

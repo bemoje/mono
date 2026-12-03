@@ -19,11 +19,12 @@ const codeFiles = new Map<string, readonly string[]>()
  * The code is found once for a module and a root, the first time it is asked for.
  *
  * @param moduleUrl - `import.meta.url` of the task's module. The bundle has none.
- * @param globs - The other config files of the task, from the root.
+ * @param globs - The other config files of the task, from the root, or a function of the root that gives them (one
+ * that reads the globs the run made when it started, `repoGlobsOf`).
  */
 export function withTaskCode(
   moduleUrl: string | undefined,
-  globs: readonly string[]
+  globs: readonly string[] | ((root: string) => readonly string[])
 ): (scope: GlobScope) => string[] {
   return ({ root }) => {
     const isSource = moduleUrl?.startsWith('file:') && /\.[cm]?tsx?$/.test(moduleUrl)
@@ -33,7 +34,7 @@ export function withTaskCode(
       code = isSource ? getLocalImportClosure([fileURLToPath(moduleUrl!)], root) : bundleFilesOf(process.argv[1])
       codeFiles.set(key, code)
     }
-    return [...globs, ...code]
+    return [...(typeof globs === 'function' ? globs(root) : globs), ...code]
   }
 }
 

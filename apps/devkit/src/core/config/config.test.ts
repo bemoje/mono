@@ -1,3 +1,5 @@
+// @reads devkit.config.json devkit.config.schema.json package.json
+
 import { ConfigSchema } from './config'
 import type { TObject } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'

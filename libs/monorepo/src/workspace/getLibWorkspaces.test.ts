@@ -1,3 +1,5 @@
+// @reads **/package.json
+
 import { afterAll } from 'vitest'
 import { createFixtureRepo } from '../internal/createFixtureRepo'
 import { describe } from 'vitest'

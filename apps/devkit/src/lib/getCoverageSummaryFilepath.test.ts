@@ -1,3 +1,5 @@
+// @reads vitest.config.ts
+
 import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'

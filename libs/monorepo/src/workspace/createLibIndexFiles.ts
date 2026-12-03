@@ -44,7 +44,7 @@ const INDEX_TEST_TS = [
  * Computes the barrel file of a lib (src/index.ts), its test, and the `exports` of its package.json, from the files
  * in its src folder. Nothing is written.
  *
- * Left out are tests and the other files with a semantic extname prefix (`.test.`, `.examples.`, `.wip.` etc.), and
+ * Left out are tests and the other files with a semantic extname prefix (`.test.`, `.examples.`, `.temp.` etc.), and
  * the files in a folder named `internal`, `test`, `old` or `examples`. A folder with an index.ts of its own is
  * exported as that folder. A file that exports nothing is not in the index (`export *` from it would only run it),
  * but it is in the `exports`, which leaves a way to load it by itself.
