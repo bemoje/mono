@@ -32,7 +32,8 @@
       "@bemoje/crypto": ["./libs/crypto/src/index.ts"],
       "@bemoje/cli": ["./libs/cli/src/index.ts"],
       "@bemoje/tasks": ["./libs/tasks/src/index.ts"],
-      "@bemoje/tags": ["./libs/tags/src/index.ts"]
+      "@bemoje/tags": ["./libs/tags/src/index.ts"],
+      "@bemoje/run": ["./libs/run/src/index.ts"]
     }
   }
 }

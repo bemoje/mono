@@ -398,6 +398,15 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/run@workspace:libs/run":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/run@workspace:libs/run"
+  dependencies:
+    execa: "npm:^10.2.1"
+    tsup: "npm:^8.5.1"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/stacktrace@workspace:^, @bemoje/stacktrace@workspace:libs/stacktrace":
   version: 0.0.0-use.local
   resolution: "@bemoje/stacktrace@workspace:libs/stacktrace"

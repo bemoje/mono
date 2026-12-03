@@ -1,0 +1,50 @@
+import { afterAll } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import findBinFileOfInstalledPackage from './findBinFileOfInstalledPackage'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import os from 'node:os'
+import path from 'node:path'
+
+const root = fs.mkdtempSync(path.join(os.tmpdir(), 'find-bin-file-'))
+const install = (name: string, bin: unknown) => {
+  const folder = path.join(root, 'node_modules', name)
+  fs.mkdirSync(folder, { recursive: true })
+  fs.writeFileSync(path.join(folder, 'package.json'), JSON.stringify({ name, bin }))
+}
+install('one', './bin/one.js')
+install('@scope/two', { 'two': 'cli/two.mjs', 'two-other': './cli/other.mjs' })
+install('none', undefined)
+const nested = path.join(root, 'libs', 'x')
+fs.mkdirSync(nested, { recursive: true })
+
+describe(findBinFileOfInstalledPackage.name, () => {
+  afterAll(() => fs.rmSync(root, { recursive: true, force: true }))
+
+  it('should find the bin file, named in the package.json as a string or by name, from a folder up', () => {
+    expect(findBinFileOfInstalledPackage('one', 'one', nested)).toBe(
+      path.join(root, 'node_modules/one/bin/one.js')
+    )
+    expect(findBinFileOfInstalledPackage('@scope/two', 'two', root)).toBe(
+      path.join(root, 'node_modules/@scope/two/cli/two.mjs')
+    )
+    expect(findBinFileOfInstalledPackage('@scope/two', 'two-other', root)).toBe(
+      path.join(root, 'node_modules/@scope/two/cli/other.mjs')
+    )
+  })
+
+  it('should throw when the package has no such bin', () => {
+    expect(() => findBinFileOfInstalledPackage('one', 'other', root)).toThrow(
+      'The package one has no bin named other.'
+    )
+    expect(() => findBinFileOfInstalledPackage('@scope/two', 'three', root)).toThrow('has no bin named three.')
+    expect(() => findBinFileOfInstalledPackage('none', 'none', root)).toThrow('has no bin named none.')
+  })
+
+  it('should throw when the package is not installed', () => {
+    expect(() => findBinFileOfInstalledPackage('not-installed', 'x', nested)).toThrow(
+      `The package not-installed is not installed in ${nested} or a folder above it.`
+    )
+  })
+})

@@ -1,0 +1,38 @@
+{
+  "name": "@bemoje/run",
+  "version": "0.0.1",
+  "description": "The one launcher of child processes: a program, a node or TypeScript file, the bin of a package, a script or a command line, hidden, its whole tree ended when it is stopped.",
+  "keywords": [
+    "process",
+    "child-process",
+    "spawn",
+    "execa",
+    "bin",
+    "script",
+    "windows",
+    "typescript"
+  ],
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "private": true,
+  "module": "src/index.ts",
+  "sideEffects": false,
+  "publishConfig": {
+    "access": "public"
+  },
+  "devkit": {
+    "platform": "node"
+  },
+  "dependencies": {
+    "execa": "^10.2.1"
+  },
+  "devDependencies": {
+    "tsup": "^8.5.1"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./run": "./src/run.ts",
+    "./runSync": "./src/runSync.ts",
+    "./RunTarget": "./src/types/RunTarget.ts"
+  }
+}
