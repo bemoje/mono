@@ -77,7 +77,6 @@ export default defineRepoConfig({
     husky: '.husky/pre-commit',
     vscode: ['.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json'],
     claude: ['.claude/settings.json', '.claude/settings.local.json'],
-    npm: '<workspace>/.npmignore',
     config: {
       files: '**/*.config.*',
       any: [
@@ -96,7 +95,6 @@ export default defineRepoConfig({
         'husky',
         'vscode',
         'claude',
-        'npm',
       ],
       what: 'configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool',
     },
