@@ -18,7 +18,7 @@ export default function callFileByExtension<OptionsType extends Options | SyncOp
   args: readonly string[],
   options: OptionsType,
   cwd: string
-): { file: string; fileArguments: readonly string[]; options: OptionsType } {
+): { file: string; fileArguments: readonly string[]; options: OptionsType; orphansWhatItStarts?: boolean } {
   const fullPath = path.resolve(cwd, file)
   if (!fs.existsSync(fullPath)) {
     throw new Error(`The file ${fullPath} is not found.`)

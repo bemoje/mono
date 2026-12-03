@@ -19,13 +19,14 @@ const fakeChild = (pid: number, exitCode: number | null = null) => {
   return { pid, exitCode, signalCode: null }
 }
 const lastExitListener = () => vi.mocked(onExit).mock.calls.at(-1)![0]
+const isEndedOtherwise = () => false
 
 describe(endChildTreeWhenThisProcessExits.name, () => {
   afterEach(() => vi.clearAllMocks())
 
   it('should listen once for this process to end, also by a signal, while any child is followed', () => {
-    const stopOne = endChildTreeWhenThisProcessExits(fakeChild(1) as never)
-    const stopTwo = endChildTreeWhenThisProcessExits(fakeChild(2) as never)
+    const stopOne = endChildTreeWhenThisProcessExits(fakeChild(1) as never, isEndedOtherwise)
+    const stopTwo = endChildTreeWhenThisProcessExits(fakeChild(2) as never, isEndedOtherwise)
     expect(onExit).toHaveBeenCalledOnce()
     stopOne()
     expect(stopListening).not.toHaveBeenCalled()
@@ -36,9 +37,10 @@ describe(endChildTreeWhenThisProcessExits.name, () => {
   it('should end the trees of the children that run when this process ends, with one taskkill, hidden, waited for', () => {
     const spawnSync = vi.spyOn(cp, 'spawnSync').mockReturnValue({} as never)
     const stops = [
-      endChildTreeWhenThisProcessExits(fakeChild(11) as never),
-      endChildTreeWhenThisProcessExits(fakeChild(12, 0) as never),
-      endChildTreeWhenThisProcessExits(fakeChild(13) as never),
+      endChildTreeWhenThisProcessExits(fakeChild(11) as never, isEndedOtherwise),
+      endChildTreeWhenThisProcessExits(fakeChild(12, 0) as never, isEndedOtherwise),
+      endChildTreeWhenThisProcessExits(fakeChild(13) as never, isEndedOtherwise),
+      endChildTreeWhenThisProcessExits(fakeChild(14) as never, () => true),
     ]
     try {
       lastExitListener()(0, null)
@@ -55,7 +57,7 @@ describe(endChildTreeWhenThisProcessExits.name, () => {
 
   it('should start nothing when no child runs any more', () => {
     const spawnSync = vi.spyOn(cp, 'spawnSync')
-    const stop = endChildTreeWhenThisProcessExits(fakeChild(21, 1) as never)
+    const stop = endChildTreeWhenThisProcessExits(fakeChild(21, 1) as never, isEndedOtherwise)
     lastExitListener()(0, null)
     stop()
     expect(spawnSync).not.toHaveBeenCalled()

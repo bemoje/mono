@@ -150,6 +150,29 @@ describe(run.name, () => {
       expect(JSON.parse(stdout)).toEqual(HOSTILE_WITH_LINE_BREAK)
     })
 
+    it('should give a node child an IPC channel only when asked: a tool may take one to mean it is a worker', async () => {
+      const hasSend = 'console.log(typeof process.send)'
+      expect((await run({ node: hasSend })).stdout).toBe('undefined')
+      expect((await run({ node: hasSend }, [], { ipc: true })).stdout).toBe('function')
+    })
+
+    it('should let this process exit before a detached node child it unrefs', { timeout: 30_000 }, async () => {
+      const parent = write(
+        'detached-parent.mts',
+        [
+          `import { run } from ${runTs}`,
+          `const daemon = run({ node: 'setTimeout(() => {}, 15000)' }, [], { detached: true, stdio: 'ignore' })`,
+          'daemon.nodeChildProcess.unref()',
+          'console.log(daemon.pid)',
+        ].join('\n')
+      )
+      const startedAt = Date.now()
+      const daemonPid = Number((await run({ file: parent }, [], { timeout: 20_000 })).stdout)
+      expect(Date.now() - startedAt).toBeLessThan(10_000)
+      expect(isAlive(daemonPid)).toBe(true)
+      process.kill(daemonPid)
+    })
+
     it('should run bash and sh code, on Windows by the bash of Git, strict', { timeout: 30_000 }, async () => {
       const printArgs = `for a in "$@"; do printf '%s\\0' "$a"; done`
       expect(splitByNul((await run({ bash: printArgs }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(

@@ -4,23 +4,22 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+type Status = 'starting' | 'ready' | 'failed'
+
 /**
- * Starts the job helper (`WINDOWS_JOB_HELPER_SCRIPT`), a hidden Windows PowerShell, and waits until it is ready,
- * blocking: a child started before its job exists can start what escapes it. Then it does not keep this process
- * running. It is a child of this one in node's own job, so when this process ends in any way, a forced kill included,
- * Windows ends the helper, closes its jobs, and ends what is in those that end with it.
+ * Starts the job helper (`WINDOWS_JOB_HELPER_SCRIPT`), a hidden Windows PowerShell, without waiting for it: what is
+ * sent before it is ready waits in its stdin. It does not keep this process running. It is a child of this one in
+ * node's own job, so when this process ends in any way, a forced kill included, Windows ends the helper, closes its
+ * jobs, and ends what is in those that end with it.
  *
- * Its status is `'failed'` when it ends, is not ready in time, or cannot start: Windows PowerShell missing, or in
- * Constrained Language Mode, which does not allow Add-Type.
+ * Its status is read from the file it writes when asked while `'starting'`; `'failed'` where Windows PowerShell is
+ * missing or in Constrained Language Mode, which does not allow Add-Type, and when the helper ends.
  *
  * @param script - Only for a test: what the helper runs.
- * @param readyInMs - Only for a test: how long it is waited for.
  */
-export default function startWindowsJobHelper(
-  script = WINDOWS_JOB_HELPER_SCRIPT,
-  readyInMs = 10_000
-): {
-  status: () => 'ready' | 'failed'
+export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
+  status: () => Status
+  waitWhileStarting: (atMostMs: number) => Status
   add: (pid: number, startedAtMs: number, endsWithThisProcess: boolean) => void
   end: (pid: number) => void
   release: (pid: number) => void
@@ -37,24 +36,39 @@ export default function startWindowsJobHelper(
       env: { ...process.env, SystemRoot, BEMOJE_RUN_JOB_HELPER_STATUS: statusFile },
     }
   )
-  let status = waitForStatusFile(statusFile, readyInMs)
+  // Also when no status is read after it was written
+  process.once('exit', () => fs.rmSync(statusFile, { force: true }))
+  let status: Status = 'starting'
+  const readStatus = () => {
+    const written = status === 'starting' ? readStatusFile(statusFile) : ''
+    if (written === 'ready' || written === 'failed') {
+      status = written
+      fs.rm(statusFile, { force: true }, () => {})
+    }
+    return status
+  }
   const fail = () => {
     status = 'failed'
+    fs.rm(statusFile, { force: true }, () => {})
   }
   helper.once('error', fail).once('exit', fail)
   helper.stdin.on('error', fail)
-  if (status === 'failed') {
-    helper.kill()
-  }
   helper.unref()
   ;(helper.stdin as unknown as { unref: () => void }).unref()
   const send = (line: string) => {
-    if (status === 'ready') {
+    if (status !== 'failed') {
       helper.stdin.write(`${line}\n`)
     }
   }
   return {
-    status: () => status,
+    status: readStatus,
+    waitWhileStarting: (atMostMs) => {
+      const sleeper = new Int32Array(new SharedArrayBuffer(4))
+      for (const until = Date.now() + atMostMs; readStatus() === 'starting' && Date.now() < until;) {
+        Atomics.wait(sleeper, 0, 0, 5)
+      }
+      return status
+    },
     add: (pid, startedAtMs, endsWithThisProcess) =>
       send(`add ${pid} ${startedAtMs} ${endsWithThisProcess ? 1 : 0}`),
     end: (pid) => send(`end ${pid}`),
@@ -64,19 +78,6 @@ export default function startWindowsJobHelper(
 
 function toEncodedCommand(script: string): string {
   return Buffer.from(script, 'utf16le').toString('base64')
-}
-
-/** Blocks until the helper has written its status, or the time is up, which counts as failed. */
-function waitForStatusFile(file: string, readyInMs: number): 'ready' | 'failed' {
-  const sleeper = new Int32Array(new SharedArrayBuffer(4))
-  for (const until = Date.now() + readyInMs; Date.now() < until; Atomics.wait(sleeper, 0, 0, 5)) {
-    const content = readStatusFile(file)
-    if (content === 'ready' || content === 'failed') {
-      fs.rm(file, { force: true }, () => {})
-      return content
-    }
-  }
-  return 'failed'
 }
 
 /** Its content, or `''` while it is not there or cannot be read yet: its writer or a scanner may hold it open. */

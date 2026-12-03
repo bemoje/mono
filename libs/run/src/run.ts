@@ -23,11 +23,13 @@ type ExecaOptionsOfRun<OptionsType extends RunOptions> =
  * it differs from execa, for an option the caller did not set:
  *
  * - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given.
- * - A node child gets `nodeOptions: []`, not this process's.
+ * - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or
+ *   `gracefulCancel` asks for one.
  * - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the
  *   child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a
- *   process that is gone (msys, launchers); the first run waits for its helper, a Windows PowerShell. Elsewhere only
- *   the child for a `ctrlC` of `'child'` or `'both'`: execa's `killDescendants` needs a process group of its own.
+ *   process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's
+ *   bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`:
+ *   execa's `killDescendants` needs a process group of its own.
  *
  * @example
  * ```ts
@@ -48,7 +50,7 @@ export function run<OptionsType extends RunOptions = {}>(
   throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, false)
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
-  const followChildTreeOnWindows = prepareToEndChildTreeOnWindows(call.options)
+  const followChildTreeOnWindows = prepareToEndChildTreeOnWindows(call.options, call.orphansWhatItStarts === true)
   const subprocess = execa(call.file, call.fileArguments, endWholeTreeByDefault(call.options, ctrlC))
   void subprocess.then(stopKeepingThisProcess, stopKeepingThisProcess)
   followChildTreeOnWindows(subprocess)

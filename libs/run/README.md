@@ -1,33 +1,257 @@
 # @bemoje/run
 
-[execa](https://github.com/sindresorhus/execa) with targets: `run(target, args, options)` is `execa(file, args, options)`, with the same options, subprocess, result and errors. `args` are never escaped by the caller.
-
-| Target | Starts |
-| --- | --- |
-| `'git'` | a program on the PATH, or a path |
-| `{ file }` | by extension: `.js` node, `.ts` node with tsx, `.sh` bash, `.ps1` pwsh, else itself |
-| `{ bin, of? }` | the bin of an installed package, with no .cmd shim and no shell between |
-| `{ dlx, bin? }` / `{ script }` | a package that is not installed / a script, by the package manager of the repo |
-| `{ bash }` / `{ sh }` | code, strict; on Windows by Git's bash |
-| `{ pwsh }` | PowerShell 7 code, strict, UTF-8 |
-| `{ cmd }` | cmd.exe code, Windows only, no args |
-| `{ node }` | JavaScript code |
-
-Where it differs from execa, for an option not set: `stdin: 'ignore'`; `nodeOptions: []`; ending the child ends its tree, on Windows hidden, by a job object that also holds what a process that is gone started (Git's bash). `ctrlC: 'child' | 'both' | 'parent'` says who gets Ctrl+C. A missing program, or a command line too long for Windows, throws before the start.
+One function that starts any child process: `run(target, args?, options?)`. It is [execa](https://github.com/sindresorhus/execa) underneath, so the options, the returned subprocess, the result and the error are execa's. What it adds is the target (what to start), arguments that never need escaping, a whole process tree that ends when the child is stopped, and a say in who gets Ctrl+C.
 
 ```ts
+import { run, runSync } from '@bemoje/run'
+
 const { stdout } = await run('git', ['status', '--short'])
-await run({ bash: 'ls "$1" | wc -l' }, ['my dir'])
-await run({ file: 'build.ts' }, [], { stdout: 'inherit' })
 ```
 
-Everything else: [execa's docs](https://github.com/sindresorhus/execa/tree/main/docs).
+## Table of Contents
+
+- [@bemoje/run](#bemojerun)
+  - [Table of Contents](#table-of-contents)
+  - [What it starts](#what-it-starts)
+    - [A program](#a-program)
+    - [The bin of a package](#the-bin-of-a-package)
+    - [A package that is not installed, and a script](#a-package-that-is-not-installed-and-a-script)
+    - [A file](#a-file)
+    - [Code](#code)
+  - [Arguments](#arguments)
+  - [Output](#output)
+  - [Input](#input)
+  - [When it fails](#when-it-fails)
+  - [Stopping it](#stopping-it)
+  - [Ctrl+C](#ctrlc)
+  - [Modes](#modes)
+  - [Messages with a node child](#messages-with-a-node-child)
+  - [Where it differs from execa](#where-it-differs-from-execa)
+  - [Limits](#limits)
+  - [Exports](#exports)
+
+## What it starts
+
+| Target                                              | Starts                                               |
+| --------------------------------------------------- | ---------------------------------------------------- |
+| `'git'`                                             | a program on the PATH, or a path to one              |
+| `{ bin, of? }`                                      | the bin of an installed package                      |
+| `{ dlx, bin? }`                                     | a package that is not installed, fetched for the run |
+| `{ script }`                                        | a script of package.json                             |
+| `{ file }`                                          | a script or an executable file, by its extension     |
+| `{ bash }` `{ sh }` `{ pwsh }` `{ cmd }` `{ node }` | code                                                 |
+
+### A program
+
+```ts
+await run('git', ['commit', '-m', 'a message with spaces'])
+await run('C:/Program Files/Git/cmd/git.exe', ['--version'])
+```
+
+A program that does not exist throws `The program x is not found on the PATH.` before anything starts, on every system.
+
+### The bin of a package
+
+```ts
+await run({ bin: 'vitest' }, ['--run', 'src/a.test.ts'])
+await run({ bin: 'tsc', of: 'typescript' }, ['--noEmit']) // the bin tsc of the package typescript
+```
+
+A bin that is a node script is run by node itself: no .cmd shim and no cmd.exe between, so a long list of files fits.
+
+### A package that is not installed, and a script
+
+By the package manager of the repo: yarn, pnpm or npm, found from the `packageManager` field of package.json or the lock file.
+
+```ts
+await run({ dlx: 'publint' })
+await run({ dlx: '@arethetypeswrong/cli', bin: 'attw' }, ['--pack'])
+await run({ script: 'build' }, ['--watch'])
+```
+
+### A file
+
+The extension picks what starts it.
+
+```ts
+await run({ file: 'scripts/build.mjs' }, ['--prod']) // .js .mjs .cjs: node
+await run({ file: 'scripts/build.ts' }, ['--prod']) // .ts .mts .cts: node with tsx, which must be installed
+await run({ file: 'scripts/deploy.sh' }, ['staging']) // .sh .bash: bash
+await run({ file: 'scripts/setup.ps1' }, ['-Force']) // .ps1: PowerShell 7
+await run({ file: 'scripts/legacy.bat' }, ['a b']) // .cmd .bat, .exe, a file with a shebang: started itself
+```
+
+A file that does not exist throws before anything starts.
+
+### Code
+
+```ts
+await run({ bash: 'ls "$1" | wc -l' }, ['my dir']) // args are "$@"
+await run({ sh: 'echo "$# args: $@"' }, ['a', 'b c'])
+await run({ pwsh: '(Get-ChildItem $args[0]).Count' }, ['my dir']) // args are $args
+await run({ cmd: 'dir /b | find /c /v ""' }) // Windows only, takes no args
+await run({ node: 'console.log(process.argv.slice(1))' }, ['a b']) // args are process.argv.slice(1)
+```
+
+- `bash` and `sh` are strict: a failing line stops the code (`-e`), and for bash a failing part of a pipe does too (`-o pipefail`). Write `set +e` in the code to turn it off. On Windows they are the bash of Git, never the one of WSL.
+- `pwsh` is PowerShell 7, not Windows PowerShell 5. It is strict: an error or a failing program stops the code. Its output is UTF-8.
+- `cmd` has no strict mode. Its output is UTF-8 when the child does not share the terminal.
+
+## Arguments
+
+Pass each argument as it is. Nothing is escaped by the caller, whatever the target: spaces, quotes, `$HOME`, `%PATH%`, `&|<>^`, `*` and `æøå` arrive as written.
+
+```ts
+await run({ bash: 'grep -r "$1" "$2"' }, ['it\'s a "test"', 'my dir'])
+```
+
+Never paste a value into the code text. Pass it in `args` and read it there (`"$1"`, `$args[0]`, `process.argv`).
+
+## Output
+
+```ts
+// Captured
+const { stdout, stderr, exitCode } = await run('git', ['log', '-1'])
+
+// Shown in the terminal as it comes
+await run({ bin: 'eslint' }, ['.'], { stdout: 'inherit', stderr: 'inherit' })
+
+// Shown and captured
+const shown = await run({ script: 'test' }, [], { stdout: ['inherit', 'pipe'] })
+
+// Line by line while it runs
+for await (const line of run({ script: 'dev' })) console.log(line)
+
+// As an array of lines
+const { stdout: files } = await run('git', ['ls-files'], { lines: true })
+
+// stdout and stderr in the order they came
+const { all } = await run({ script: 'build' }, [], { all: true })
+
+// To a file
+await run({ script: 'build' }, [], { stdout: { file: 'build.log' } })
+
+// Each command printed as it starts and ends
+await run('git', ['fetch'], { verbose: 'short' })
+```
+
+## Input
+
+The child reads nothing unless you say so (`stdin` is `'ignore'`).
+
+```ts
+await run('git', ['hash-object', '--stdin'], { input: 'hello' })
+await run({ file: 'import.mjs' }, [], { inputFile: 'data.json' })
+
+// A child you type to: it reads the terminal, and Ctrl+C is its to handle
+await run({ bin: 'vitest' }, [], { stdio: 'inherit' })
+
+// One child into another
+await run('git', ['ls-files']).pipe(run('git', ['hash-object', '--stdin'], { stdin: 'pipe' }))
+```
+
+## When it fails
+
+A child that exits with another code than 0, is stopped, or times out throws execa's `ExecaError`. Nothing fails silently.
+
+```ts
+import { ExecaError } from 'execa'
+
+try {
+  await run({ bin: 'tsc' }, ['--noEmit'])
+} catch (error) {
+  if (error instanceof ExecaError) {
+    error.exitCode // 2
+    error.stderr
+    error.shortMessage // without the output
+  }
+}
+
+// Or no throw, and you look yourself
+const { exitCode, failed } = await run('git', ['diff', '--quiet'], { reject: false })
+```
+
+## Stopping it
+
+Stopping the child ends every process it started, on every target.
+
+```ts
+await run({ script: 'test' }, [], { timeout: 60_000 }) // error.timedOut
+
+const controller = new AbortController()
+const tests = run({ script: 'test' }, [], { cancelSignal: controller.signal })
+controller.abort() // error.isCanceled
+
+const server = run({ script: 'dev' })
+server.kill() // error.isTerminated
+```
+
+When this process ends, the children still running end with it. `killDescendants: false` ends only the child.
+
+## Ctrl+C
+
+`ctrlC` says who gets Ctrl+C from the terminal while the child runs.
+
+| `ctrlC` | Who gets it | The default for a child that |
+| --- | --- | --- |
+| `'child'` | the child; this process waits for it to end | reads the terminal (`stdin: 'inherit'`) |
+| `'both'` | both; this process ends, and the child's tree with it | only writes to it (`stdout` or `stderr: 'inherit'`) |
+| `'parent'` | this process only | does not touch it |
+
+```ts
+await run({ bin: 'vitest' }, [], { stdio: 'inherit' }) // 'child': vitest decides what Ctrl+C does
+await run({ script: 'build' }, [], { stdout: 'inherit', ctrlC: 'both' })
+```
+
+A value that cannot be kept throws with the reason. On Windows a child that shares the terminal always gets Ctrl+C, so `'parent'` is not possible for it, and a hidden child that shares nothing never gets it.
+
+## Modes
+
+```ts
+// Synchronous: no subprocess, no streams, no tree ending
+const { stdout: head } = runSync('git', ['rev-parse', 'HEAD'])
+
+// Detached: it outlives this process
+const daemon = run({ file: 'server.mjs' }, [], { detached: true, stdio: 'ignore' })
+daemon.nodeChildProcess.unref()
+
+// Where and with what
+await run({ script: 'build' }, [], { cwd: 'apps/web', env: { NODE_ENV: 'production' } })
+```
+
+## Messages with a node child
+
+```ts
+// worker.mjs: process.on('message', (message) => process.send({ got: message }))
+const worker = run({ file: 'worker.mjs' }, [], { ipc: true })
+await worker.sendMessage({ task: 1 })
+const reply = await worker.getOneMessage() // { got: { task: 1 } }
+```
+
+## Where it differs from execa
+
+For an option you did not set:
+
+- `stdin` is `'ignore'`.
+- A node child gets `nodeOptions: []`, not the flags of this process, and no IPC channel unless `ipc` is set.
+- Ending the child ends its tree. On Windows this is done hidden, by a job object that one hidden PowerShell helper per process holds. It also ends what was started by a process that is gone, as every program of Git's bash is. The first run starts the helper without waiting for it; only the first `bash` or `sh` target (or `.sh` file) of a process waits, about 0.4 s.
+
+Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/main/docs).
+
+## Limits
+
+- Nothing was run on Linux or macOS yet. Those paths have unit tests only.
+- Off Windows, a child that shares the terminal (`ctrlC` of `'child'` or `'both'`) is ended without its tree.
+- A `.ps1` or `.sh` file runs as it is: not strict, and a `.ps1` file's output is not UTF-8.
+- Where Windows does not allow the helper (PowerShell in Constrained Language Mode), a tree is ended only when this process ends.
+- On Windows a child cannot be sent Ctrl+C by this process: it is ended, not asked. `gracefulCancel` asks a node child.
+- Not covered: a pseudo-terminal, and running as administrator.
 
 ## Exports
 
 <!-- EXPORTS_START -->
 
-- [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's. - Ending the child ends every process it started (`killDescendants`), on Windows hidden, also when this process ends and for what the child left running after it exited. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`: execa's `killDescendants` needs a process group of its own.
+- [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or `gracefulCancel` asks for one. - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`: execa's `killDescendants` needs a process group of its own.
 - [**runSync**](./src/runSync.ts): Starts a target with `execaSync`, as `run` does with execa, where execa's synchronous methods have the option. The child is not ended with its tree, and off Windows it is always in the process group of this process: Ctrl+C reaches it (`'both'` by default, `'parent'` is an error).
 
 <!-- EXPORTS_END -->

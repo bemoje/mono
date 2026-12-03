@@ -45,9 +45,25 @@ const startChildWithGrandchild = (grandchildIn: 'job' | 'table') => {
 describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
   afterEach(() => started.splice(0).forEach((child) => child.kill()))
 
+  it(
+    'should not wait for the helper, and act on what was sent before it was ready',
+    { timeout: 30_000 },
+    async () => {
+      const early = startChildWithGrandchild('table')
+      const grandchildPid = await early.grandchildPid
+      const startedAt = Date.now()
+      const helper = startWindowsJobHelper()
+      helper.add(early.child.pid!, Date.now() - 60_000, true)
+      helper.end(early.child.pid!)
+      expect([helper.status(), Date.now() - startedAt < 200]).toEqual(['starting', true])
+      expect(helper.waitWhileStarting(10_000)).toBe('ready')
+      expect(await waitUntil(() => !isAlive(grandchildPid))).toBe(true)
+    }
+  )
+
   it('should end the tree of a child it added: started before, and after', { timeout: 30_000 }, async () => {
     const helper = startWindowsJobHelper()
-    expect(helper.status()).toBe('ready')
+    expect(helper.waitWhileStarting(10_000)).toBe('ready')
     const before = startChildWithGrandchild('table')
     const grandchildBefore = await before.grandchildPid
     const after = startChildWithGrandchild('job')
@@ -71,9 +87,9 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
       const grandchildPids = await Promise.all([released.grandchildPid, reused.grandchildPid])
       helper.add(released.child.pid!, Date.now() - 60_000, true)
       helper.add(reused.child.pid!, Date.now() + 60_000, true)
-      await new Promise((resolve) => setTimeout(resolve, 500))
       helper.release(released.child.pid!)
       helper.end(reused.child.pid!)
+      helper.waitWhileStarting(10_000)
       await new Promise((resolve) => setTimeout(resolve, 1000))
       expect(grandchildPids.map(isAlive)).toEqual([true, true])
       grandchildPids.forEach((pid) => process.kill(pid))
@@ -84,39 +100,39 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     // Written by the helper, not the time running out
     const startedAt = Date.now()
     const helper = startWindowsJobHelper(
-      `$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'\n${WINDOWS_JOB_HELPER_SCRIPT}`,
-      5000
+      `$ExecutionContext.SessionState.LanguageMode = 'ConstrainedLanguage'\n${WINDOWS_JOB_HELPER_SCRIPT}`
     )
-    expect(helper.status()).toBe('failed')
+    expect(helper.waitWhileStarting(5000)).toBe('failed')
     expect(Date.now() - startedAt).toBeLessThan(4000)
     helper.add(1, 0, true)
   })
 
-  it('should fail when the helper is not ready in time, or ends', { timeout: 30_000 }, async () => {
-    expect(startWindowsJobHelper('Start-Sleep 30', 100).status()).toBe('failed')
+  it('should be starting while not ready in time, and fail when it ends', { timeout: 30_000 }, async () => {
+    expect(startWindowsJobHelper('Start-Sleep 30').waitWhileStarting(100)).toBe('starting')
     const ends = startWindowsJobHelper(WRITE_READY)
-    expect(ends.status()).toBe('ready')
+    expect(ends.waitWhileStarting(10_000)).toBe('ready')
     expect(await waitUntil(() => ends.status() === 'failed')).toBe(true)
   })
 
-  it('should keep waiting while the status file cannot be read', () => {
+  it('should leave no status file when this process exits, also one never read', { timeout: 30_000 }, async () => {
     const now = Date.now()
-    const unreadable = path.join(os.tmpdir(), `bemoje-run-job-helper-${process.pid}-${now}`)
-    fs.mkdirSync(unreadable)
-    try {
-      vi.spyOn(Date, 'now').mockReturnValueOnce(now)
-      expect(startWindowsJobHelper('Start-Sleep 30', 300).status()).toBe('failed')
-    } finally {
-      vi.restoreAllMocks()
-      fs.rmSync(unreadable, { recursive: true, force: true })
-    }
+    const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${process.pid}-${now}`)
+    vi.spyOn(Date, 'now').mockReturnValueOnce(now)
+    const once = vi.spyOn(process, 'once')
+    startWindowsJobHelper(`${WRITE_READY}\nStart-Sleep 5`)
+    const removeOnExit = once.mock.calls.find(([event]) => event === 'exit')![1] as () => void
+    vi.restoreAllMocks()
+    process.off('exit', removeOnExit)
+    expect(await waitUntil(() => fs.existsSync(statusFile))).toBe(true)
+    removeOnExit()
+    expect(fs.existsSync(statusFile)).toBe(false)
   })
 
   it('should find Windows PowerShell without SystemRoot', () => {
     const { SystemRoot } = process.env
     delete process.env.SystemRoot
     try {
-      expect(startWindowsJobHelper(`${WRITE_READY}\nStart-Sleep 5`).status()).toBe('ready')
+      expect(startWindowsJobHelper(`${WRITE_READY}\nStart-Sleep 5`).waitWhileStarting(10_000)).toBe('ready')
     } finally {
       process.env.SystemRoot = SystemRoot
     }

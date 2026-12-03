@@ -14,7 +14,8 @@ import getFileAndArgumentsThatStartPackageManager from './getFileAndArgumentsTha
 import isFileAScriptThatNodeRuns from './isFileAScriptThatNodeRuns'
 
 /**
- * The file, arguments and options that execa is called with for a target.
+ * The file, arguments and options that execa is called with for a target, and whether the processes it starts lose
+ * their parent at once (`orphansWhatItStarts`).
  *
  * @throws {Error} If what the target needs is not there: its file, package, interpreter or system.
  * @throws {TypeError} If a `cmd` target is given arguments.
@@ -23,7 +24,7 @@ export default function resolveRunTargetToExecaCall<OptionsType extends Options 
   target: RunTarget,
   args: readonly string[],
   options: OptionsType
-): { file: string; fileArguments: readonly string[]; options: OptionsType } {
+): { file: string; fileArguments: readonly string[]; options: OptionsType; orphansWhatItStarts?: boolean } {
   const cwd = options.cwd instanceof URL ? fileURLToPath(options.cwd) : (options.cwd ?? process.cwd())
   if (typeof target === 'string') {
     return { file: target, fileArguments: args, options }

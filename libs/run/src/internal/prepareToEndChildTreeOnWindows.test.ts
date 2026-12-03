@@ -14,7 +14,7 @@ import { vi } from 'vitest'
 
 const { helper, stopFallback } = vi.hoisted(() => {
   return {
-    helper: { status: vi.fn(), add: vi.fn(), end: vi.fn(), release: vi.fn() },
+    helper: { status: vi.fn(), waitWhileStarting: vi.fn(), add: vi.fn(), end: vi.fn(), release: vi.fn() },
     stopFallback: vi.fn(),
   }
 })
@@ -26,8 +26,8 @@ vi.mock('./endChildTreeWhenThisProcessExits', () => {
 })
 
 /** Prepares, starts a fake child of pid 7, and gives what settles the run. */
-const follow = (options: Options) => {
-  const followChild = prepareToEndChildTreeOnWindows(options)
+const follow = (options: Options, orphansWhatItStarts = false) => {
+  const followChild = prepareToEndChildTreeOnWindows(options, orphansWhatItStarts)
   const child = Object.assign(new EventEmitter(), { pid: 7, killed: false })
   let resolve!: () => void
   const promise = new Promise<void>((settle) => (resolve = settle))
@@ -51,14 +51,21 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
   })
 
   it('should do nothing elsewhere or for killDescendants: false, and start the helper once on Windows', () => {
-    prepareToEndChildTreeOnWindows({ killDescendants: false })(undefined as never)
+    prepareToEndChildTreeOnWindows({ killDescendants: false }, true)(undefined as never)
     vi.mocked(platform.isWindows).mockReturnValue(false)
-    prepareToEndChildTreeOnWindows({})(undefined as never)
+    prepareToEndChildTreeOnWindows({}, true)(undefined as never)
     expect(startWindowsJobHelper).not.toHaveBeenCalled()
     vi.mocked(platform.isWindows).mockReturnValue(true)
-    prepareToEndChildTreeOnWindows({})
-    prepareToEndChildTreeOnWindows({})
+    prepareToEndChildTreeOnWindows({}, false)
+    prepareToEndChildTreeOnWindows({}, false)
     expect(startWindowsJobHelper).toHaveBeenCalledTimes(1)
+  })
+
+  it('should wait for the helper only for a child that orphans what it starts', () => {
+    follow({})
+    expect(helper.waitWhileStarting).not.toHaveBeenCalled()
+    follow({}, true)
+    expect(helper.waitWhileStarting).toHaveBeenCalledOnce()
   })
 
   it('should add the child, ending with this process unless detached or cleanup is off, and release it', async () => {
@@ -107,12 +114,17 @@ describe(prepareToEndChildTreeOnWindows.name, () => {
     expect(helper.end).toHaveBeenCalledTimes(2)
   })
 
-  it('should end the tree by taskkill when this process exits where the helper failed', async () => {
-    helper.status.mockReturnValue('failed')
+  it('should end the tree by taskkill when this process exits, unless the helper is ready by then', async () => {
+    follow({})
+    helper.status.mockReturnValue('starting')
     follow({ detached: true })
     expect(endChildTreeWhenThisProcessExits).not.toHaveBeenCalled()
     const { child, settle } = follow({})
-    expect(endChildTreeWhenThisProcessExits).toHaveBeenCalledWith(child)
+    expect(endChildTreeWhenThisProcessExits).toHaveBeenCalledWith(child, expect.any(Function))
+    const isEndedByJob = vi.mocked(endChildTreeWhenThisProcessExits).mock.calls[0][1]
+    expect(isEndedByJob()).toBe(false)
+    helper.status.mockReturnValue('ready')
+    expect(isEndedByJob()).toBe(true)
     await settle()
     expect(stopFallback).toHaveBeenCalled()
   })

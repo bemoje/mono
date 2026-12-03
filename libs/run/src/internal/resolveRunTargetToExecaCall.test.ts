@@ -64,7 +64,7 @@ describe(resolveRunTargetToExecaCall.name, () => {
     expect(file('a.mjs')).toEqual({
       file: path.join(base, 'a.mjs'),
       fileArguments: ['x'],
-      options: { cwd: base, node: true, nodeOptions: [] },
+      options: { cwd: base, node: true, nodeOptions: [], ipc: false },
     })
     expect(file('a.CJS', { cwd: base, nodeOptions: ['--no-warnings'] }).options.nodeOptions).toEqual([
       '--no-warnings',
@@ -96,7 +96,7 @@ describe(resolveRunTargetToExecaCall.name, () => {
     expect(resolveRunTargetToExecaCall({ bin: 'js-bin' }, ['x'], { cwd })).toEqual({
       file: path.join(bin('js-bin'), 'cli.js'),
       fileArguments: ['x'],
-      options: { cwd, node: true, nodeOptions: [] },
+      options: { cwd, node: true, nodeOptions: [], ipc: false },
     })
     expect(resolveRunTargetToExecaCall({ bin: 'sb', of: 'shebang-bin' }, [], { cwd }).options).toHaveProperty(
       'node',
@@ -145,8 +145,20 @@ describe(resolveRunTargetToExecaCall.name, () => {
     expect(resolveRunTargetToExecaCall({ node: 'code' }, ['--x'], {})).toEqual({
       file: '-e',
       fileArguments: ['code', '--', '--x'],
-      options: { node: true, nodeOptions: [] },
+      options: { node: true, nodeOptions: [], ipc: false },
     })
+  })
+
+  it('should give a node child an IPC channel only when the caller asks for one, also by what needs it', () => {
+    const ipc = (options: Options) =>
+      (resolveRunTargetToExecaCall({ node: '' }, [], options).options as Options).ipc
+    expect([
+      ipc({}),
+      ipc({ ipc: true }),
+      ipc({ ipcInput: 1 }),
+      ipc({ gracefulCancel: true }),
+      ipc({ gracefulCancel: false }),
+    ]).toEqual([false, true, true, true, false])
   })
 
   it('should run bash and sh code strict, with args as its positional parameters', () => {
@@ -178,13 +190,17 @@ describe(resolveRunTargetToExecaCall.name, () => {
           'bash',
         ],
         options: { env: { KEPT: '1', BEMOJE_RUN_ARG_1: 'a b', BEMOJE_RUN_ARG_2: "'" } },
+        orphansWhatItStarts: true,
       })
       const file = write('e.sh')
-      expect(resolveRunTargetToExecaCall({ file }, [], {}).fileArguments).toEqual([
+      const call = resolveRunTargetToExecaCall({ file }, [], {})
+      expect(call.fileArguments).toEqual([
         '-c',
         'set -- "$BEMOJE_RUN_ARG_1"; unset BEMOJE_RUN_ARG_1\nexec "$BASH" "$@"',
         'bash',
       ])
+      // msys starts a program by a process that exits at once
+      expect(call.orphansWhatItStarts).toBe(true)
       // Without args no unset, but still a space: msys expands braces of a word node leaves unquoted
       expect(resolveRunTargetToExecaCall({ sh: 'echo${HOME:0:1}' }, [], {}).fileArguments).toEqual([
         '-e',

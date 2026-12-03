@@ -3,7 +3,8 @@ import cp from 'node:child_process'
 import getFullPathOfWindowsTaskkill from './getFullPathOfWindowsTaskkill'
 import { onExit } from 'signal-exit'
 
-const childrenWhoseTreeEndsOnExit = new Set<ChildProcess>()
+/** Each child, with whether its tree is ended otherwise by then */
+const childrenWhoseTreeEndsOnExit = new Map<ChildProcess, () => boolean>()
 let stopListening: () => void
 
 /**
@@ -12,9 +13,11 @@ let stopListening: () => void
  * each tree with it, before taskkill has found the rest of the tree by the child's id. One taskkill, hidden.
  */
 const endEveryChildTreeThatStillRuns = () => {
-  const running = [...childrenWhoseTreeEndsOnExit].filter(
-    (child) => child.exitCode === null && child.signalCode === null
-  )
+  const running = [...childrenWhoseTreeEndsOnExit]
+    .filter(
+      ([child, isEndedOtherwise]) => child.exitCode === null && child.signalCode === null && !isEndedOtherwise()
+    )
+    .map(([child]) => child)
   if (running.length) {
     const pidArguments = running.flatMap((child) => ['/pid', String(child.pid)])
     cp.spawnSync(getFullPathOfWindowsTaskkill(), [...pidArguments, '/T', '/F'], {
@@ -26,14 +29,18 @@ const endEveryChildTreeThatStillRuns = () => {
 
 /**
  * Ends the tree of the child when this process ends, also on Ctrl+C (by signal-exit, as execa's own cleanup), until
- * the returned function is called: on Windows, where execa's cleanup starts its taskkill without waiting for it, and
- * not hidden. One listener serves every child, so that many at once do not warn.
+ * the returned function is called, unless `isEndedOtherwise` says so then: on Windows, where execa's cleanup starts
+ * its taskkill without waiting for it, and not hidden. One listener serves every child, so that many at once do not
+ * warn.
  */
-export default function endChildTreeWhenThisProcessExits(child: ChildProcess): () => void {
+export default function endChildTreeWhenThisProcessExits(
+  child: ChildProcess,
+  isEndedOtherwise: () => boolean
+): () => void {
   if (childrenWhoseTreeEndsOnExit.size === 0) {
     stopListening = onExit(endEveryChildTreeThatStillRuns)
   }
-  childrenWhoseTreeEndsOnExit.add(child)
+  childrenWhoseTreeEndsOnExit.set(child, isEndedOtherwise)
   return () => {
     childrenWhoseTreeEndsOnExit.delete(child)
     if (childrenWhoseTreeEndsOnExit.size === 0) {
