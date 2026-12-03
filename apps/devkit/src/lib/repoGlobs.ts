@@ -78,23 +78,11 @@ export const REPO_GLOBS = {
   testFiles: ['{libs,apps}/*/{src,examples}/**/*.test.ts', '!apps/playground/**'],
 
   /**
-   * What decides the result of a test, beside the tests and what they import: the config of vitest, the tsconfig files
-   * (the path aliases), the versions installed, and the files that tests of the repo read while they run (the
-   * workspaces, the devkit config, the configs and templates the tests compare with).
+   * What decides the result of every test, beside the tests and what they import: the config of vitest, the tsconfig
+   * files (the path aliases), the flags of the scripts and the versions installed. What a single test reads while it
+   * runs is declared for that test (`TEST_READS`), so that a change there runs that test and not every one.
    */
-  testConfig: [
-    'vitest.config.js',
-    'tsconfig.json',
-    'tsconfig.paths.json',
-    'package.json',
-    'yarn.lock',
-    '{libs,apps}/*/package.json',
-    'scripts/package.json',
-    'devkit.config.json',
-    'tsup.config.base.mjs',
-    '.prettierrc',
-    'docs/readmeTemplate.md',
-  ],
+  testConfig: ['vitest.config.js', 'tsconfig.json', 'tsconfig.paths.json', 'package.json', 'yarn.lock'],
 
   /**
    * Files that a task writes and that are not in the repo before it runs: the coverage report, and the state of an

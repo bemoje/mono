@@ -1,6 +1,7 @@
 import { GATE_TASKS } from './gateTasks'
 import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
 import { REPO_GLOBS } from './repoGlobs'
+import { TEST_READS } from './testReads'
 import type { Task } from '@bemoje/tasks/Task'
 import { beforeAll } from 'vitest'
 import cp from 'node:child_process'
@@ -117,6 +118,28 @@ describe('GATE_TASKS', () => {
       ].sort()
     )
     expect(byName('prepublish').emptyBeforeRun).toEqual(['.cache', '.dist/coverage'])
+  })
+
+  it('should leave what single tests read to TEST_READS: the test task runs only those again, the coverage run all', () => {
+    const configOf = (name: string) => {
+      const { configFiles } = byName(name)
+      return typeof configFiles === 'function' ? configFiles({ root }) : (configFiles ?? [])
+    }
+    const declared = [...new Set(Object.values(TEST_READS).flat())]
+    for (const glob of declared.filter((one) => !REPO_GLOBS.testConfig.includes(one))) {
+      expect(configOf('test'), glob).not.toContain(glob)
+    }
+    for (const glob of declared) {
+      expect([...configOf('test-coverage'), ...(byName('test-coverage').inputFiles as string[])], glob).toContain(
+        glob
+      )
+    }
+  })
+
+  it('should typecheck as tsc finds files: its ** enters no folder and takes no file whose name begins with a dot', async () => {
+    const files = await expandGlobs(byName('typecheck').inputFiles as readonly string[], { root })
+    expect(files.filter((file) => file.split('/').some((segment) => segment.startsWith('.')))).toEqual([])
+    expect(byName('typecheck').inputFiles).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
   it('should chain the fixers, each after the one before, the install first', () => {

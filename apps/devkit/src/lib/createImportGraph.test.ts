@@ -4,7 +4,10 @@ import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { createImportGraph } from './createImportGraph'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'fs-extra'
 import { it } from 'vitest'
+import os from 'node:os'
+import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/createDependencyGraph', () => ({ createDependencyGraph: vi.fn() }))
@@ -46,12 +49,44 @@ describe(createImportGraph.name, () => {
       ]),
     }
     vi.mocked(createDependencyGraph).mockResolvedValue(graph)
-    const importGraph = await createImportGraph('C:/repo')
+    const importGraph = await createImportGraph('C:/repo', {})
     expect(createDependencyGraph).toHaveBeenCalledWith({ root: 'C:/repo', includeTests: true })
     expect([...importGraph]).toEqual([
       ['libs/a/src/a.test.ts', ['libs/a/src/a.ts']],
       ['libs/a/src/a.ts', ['libs/b/src/index.ts', 'libs/a/src/T.ts']],
       ['libs/b/src/index.ts', []],
     ])
+  })
+
+  it('should add an edge from a test to each file that it is declared to read, each once, not to itself', async () => {
+    const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-import-graph-')))
+    try {
+      for (const file of ['libs/a/package.json', 'libs/b/package.json', 'libs/a/src/a.ts', 'notes.md']) {
+        fs.outputFileSync(upath.join(root, file), '')
+      }
+      vi.mocked(createDependencyGraph).mockResolvedValue({
+        root,
+        workspaces: [],
+        modules: new Map([
+          [
+            'libs/a/src/a.test.ts',
+            { path: 'libs/a/src/a.test.ts', dependencies: [dependency('local', 'libs/a/src/a.ts')] },
+          ],
+        ]),
+      })
+      const importGraph = await createImportGraph(root, {
+        'libs/a/src/a.test.ts': ['libs/*/package.json', 'libs/a/src/*.ts', 'libs/a/src/a.test.ts'],
+        'libs/b/src/b.test.ts': ['notes.md', '!libs/**'],
+      })
+      expect(importGraph.get('libs/a/src/a.test.ts')).toEqual([
+        'libs/a/src/a.ts',
+        'libs/a/package.json',
+        'libs/b/package.json',
+      ])
+      // A test that the graph does not have yet gets its edges too
+      expect(importGraph.get('libs/b/src/b.test.ts')).toEqual(['notes.md'])
+    } finally {
+      fs.removeSync(root)
+    }
   })
 })

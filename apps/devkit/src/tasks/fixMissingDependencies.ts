@@ -23,8 +23,8 @@ export const fixMissingDependencies = defineTask({
   // What `yarn add` writes
   outputFiles: ['{libs,apps}/*/package.json', 'yarn.lock', '.yarn/install-state.gz'],
   timeoutMs: 10 * 60_000,
-  run: async ({ log }) => {
+  run: async ({ log, stopSignal }) => {
     const { fixMissingDependencies: fix } = await import('../commands/fix_missing_dependencies')
-    await fix([], { yes: true }, { logger: taskLogger(log) })
+    await fix([], { yes: true, signal: stopSignal }, { logger: taskLogger(log) })
   },
 })

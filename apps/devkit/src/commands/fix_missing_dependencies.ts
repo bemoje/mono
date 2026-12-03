@@ -1,11 +1,11 @@
 import type { Logger } from '@bemoje/node/createLogger'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
-import cp from 'child_process'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
 import { getWorkspaceEntryPoint } from '@bemoje/monorepo/getWorkspaceEntryPoint'
+import { runChild } from '@bemoje/monorepo/runChild'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
 
@@ -14,12 +14,15 @@ import { toError } from '@bemoje/node/toError'
  * It follows the imports of the entry point of each workspace in 'libs' (index.ts) and 'apps' (main.ts): the ones
  * given, or else every one but apps/playground.
  * If it finds any missing dependencies that are not listed in package.json, it prompts the user to run the suggested commands to add them.
+ * Each command runs as a child process, one after the other, without waiting in this process; the lines it prints go
+ * to the logger (what it writes to stderr to its `error`).
  *
- * @throws {Error} If a command fails, after the commands after it have run.
+ * @param opts.signal - When aborted, the command that runs is ended and no other starts.
+ * @throws {Error} If a command fails, after the commands after it have run; or when it is stopped.
  */
 export async function fixMissingDependencies(
   wsPaths: string[],
-  opts: { yes?: boolean; addToStaged?: boolean },
+  opts: { yes?: boolean; addToStaged?: boolean; signal?: AbortSignal },
   { logger }: { logger: Logger }
 ) {
   const asked = new Set(wsPaths.map(toCwdRelative))
@@ -64,9 +67,24 @@ export async function fixMissingDependencies(
     // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
     const failed: string[] = []
     for (const cmd of commands) {
+      // Each word is an argument: the commands are made of names and versions, none with a space
+      const [command, ...args] = cmd.split(' ')
       try {
-        cp.execSync(cmd, { stdio: 'inherit' })
+        const { exitCode } = await runChild(command, args, {
+          signal: opts.signal,
+          onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
+        })
+        if (opts.signal?.aborted) {
+          throw new Error(`Stopped before the missing dependencies were fixed, while it ran: ${cmd}`)
+        }
+        if (exitCode !== 0) {
+          logger.error(`${cmd} failed with exit code ${exitCode}`)
+          failed.push(cmd)
+        }
       } catch (error) {
+        if (opts.signal?.aborted) {
+          throw error
+        }
         logger.error(toError(error).message)
         failed.push(cmd)
       }

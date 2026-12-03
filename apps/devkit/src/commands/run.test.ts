@@ -1,0 +1,62 @@
+import type { Logger } from '@bemoje/node/createLogger'
+import { afterEach } from 'vitest'
+import colors from 'ansi-colors'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { runAction } from './run'
+import { runTasks } from '@bemoje/tasks/runTasks'
+import { vi } from 'vitest'
+
+vi.mock('@bemoje/tasks/runTasks', () => ({ runTasks: vi.fn() }))
+vi.mock('../lib/createImportGraph', () => ({ createImportGraph: vi.fn(async () => new Map()) }))
+
+describe(runAction.name, () => {
+  const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
+  afterEach(() => {
+    vi.restoreAllMocks()
+    process.exitCode = undefined
+  })
+  const runOnce = async () => {
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.mocked(runTasks).mockResolvedValue({
+      plan: {
+        root: '',
+        selection: [],
+        isForced: false,
+        hasImportGraph: true,
+        foldersToEmpty: [],
+        refusals: [],
+        notes: [],
+        tasks: [],
+      },
+      isPassed: true,
+      tasks: [],
+      leftRunning: [],
+      notes: [],
+    } as never)
+    await runAction(['typecheck'], {}, { logger })
+    return vi.mocked(runTasks).mock.calls[0][0]
+  }
+
+  it("should have the run put the task's name in cyan before each line it prints", async () => {
+    const { formatPrefix } = await runOnce()
+    expect(formatPrefix!('eslint-check')).toBe(colors.cyan('[eslint-check]:'))
+  })
+
+  it('should print the lines of the tasks as the run gives them, to the stream they are for', async () => {
+    const { print } = await runOnce()
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    print!('[a]: out', 'stdout')
+    print!('[a]: err', 'stderr')
+    expect(console.log).toHaveBeenCalledWith('[a]: out')
+    expect(error).toHaveBeenCalledWith('[a]: err')
+  })
+
+  it('should run the tasks named with the concurrency asked for, 4 by default, and pass when the run passed', async () => {
+    const options = await runOnce()
+    expect(options.tasks.map(({ name }) => name)).toEqual(['typecheck'])
+    expect(options.concurrency).toBe(4)
+    expect(process.exitCode).toBe(0)
+  })
+})

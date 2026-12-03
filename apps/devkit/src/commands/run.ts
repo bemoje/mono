@@ -79,7 +79,9 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
       stopSignal: controller.signal,
       getImportGraph: () => createImportGraph(root),
       onPlan: (plan) => printLines([...formatPlan(plan), '']),
-      print: (line, stream) => (stream === 'stdout' ? console.log : console.error)(withCyanPrefix(line)),
+      // The task's name in cyan in front of each line, as `createWorkspaceLog` prints it
+      formatPrefix: (name) => colors.cyan(`[${name}]:`),
+      print: (line, stream) => (stream === 'stdout' ? console.log : console.error)(line),
     })
   } finally {
     process.off('SIGINT', onSigint)
@@ -98,11 +100,6 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
   if (report.leftRunning.length > 0) {
     process.exit(process.exitCode)
   }
-}
-
-/** The `[<task name>]:` in front of a line of a task, in cyan, as `createWorkspaceLog` prints it. */
-function withCyanPrefix(line: string): string {
-  return line.replace(/^\[[^\]]*\]:/, (prefix) => colors.cyan(prefix))
 }
 
 function printLines(lines: readonly string[]): void {

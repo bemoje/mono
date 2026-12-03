@@ -1,4 +1,5 @@
 import { REPO_GLOBS } from '../lib/repoGlobs'
+import { TEST_READS } from '../lib/testReads'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { runYarnForTask } from '../lib/runYarnForTask'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -9,7 +10,11 @@ export const testCoverage = defineTask({
   description: 'Run all the tests with coverage (yarn test-coverage), and write the report to .dist/coverage.',
   // The tests and the files they cover
   inputFiles: ['{libs,apps}/*/{src,examples}/**/*.ts', '!apps/playground/**'],
-  configFiles: withTaskCode(import.meta.url, REPO_GLOBS.testConfig),
+  // It runs every test, so what any test reads while it runs too
+  configFiles: withTaskCode(import.meta.url, [
+    ...REPO_GLOBS.testConfig,
+    ...new Set(Object.values(TEST_READS).flat()),
+  ]),
   outputFiles: ['.dist/coverage/**'],
   timeoutMs: 30 * 60_000,
   run: (context) => runYarnForTask(['test-coverage'], context),
