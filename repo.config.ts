@@ -14,9 +14,16 @@ export default defineRepoConfig({
     },
     benchmark: { files: '**/*.benchmark.*', what: 'benchmark files' },
     temp: { files: '**/*.temp.*', what: 'can be deleted at any time with no harm; never in git' },
-    internal: { files: ['**/internal/**', '**/*.internal.*'], what: 'internal to a lib: not in its index' },
+    internal: {
+      files: ['<lib>/src/*/**', '!<lib>/src/types/*'],
+      what: 'internal to a lib: in a folder of its src/ other than types/, so no export of it',
+    },
     engine: {
-      files: ['libs/node/src/{runProgram,runProgramSync}{,.test}.ts', 'libs/node/src/internal/**'],
+      files: [
+        'libs/node/src/{runProgram,runProgramSync}.ts',
+        'libs/node/src/tests/{runProgram,runProgramSync}.test.ts',
+        'libs/node/src/internal/**',
+      ],
       what: 'the engine that starts child processes: the only code that imports child_process, cross-spawn or execa',
     },
     source: '<workspace>/src/**',

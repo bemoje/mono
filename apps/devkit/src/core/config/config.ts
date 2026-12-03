@@ -1,4 +1,4 @@
-import type { DevkitConfig } from '@bemoje/monorepo/defineRepoConfig'
+import type { DevkitConfig } from '@bemoje/monorepo/DevkitConfig'
 import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
 import fs from 'node:fs'
 import upath from 'upath'

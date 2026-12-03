@@ -1,4 +1,4 @@
-import type { GlobScope } from '@bemoje/tasks/Task'
+import type { GlobScope } from '@bemoje/tasks/GlobScope'
 import { fileURLToPath } from 'node:url'
 import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'

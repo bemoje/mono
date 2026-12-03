@@ -1,9 +1,10 @@
 // @reads prettier.config.ts
 
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { afterAll } from 'vitest'
 import { beforeAll } from 'vitest'
 import { createLibsWorkspaceAction } from './create_workspace'
+import { createRequire } from 'node:module'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findPackageBin } from '@bemoje/monorepo/findPackageBin'
@@ -57,6 +58,17 @@ describe(createLibsWorkspaceAction.name, () => {
   fs.outputFileSync(
     upath.join(root, 'node_modules/prettier/bin.cjs'),
     `require(${JSON.stringify(findPackageBin('prettier', 'prettier', import.meta.dirname))})
+`
+  )
+  // The plugin that the prettier config names, installed in the repo too: prettier looks a plugin up from the folder
+  // it runs in, so it stands for the one of this repo
+  fs.outputJsonSync(upath.join(root, 'node_modules/prettier-plugin-powershell/package.json'), {
+    name: 'prettier-plugin-powershell',
+    main: 'index.cjs',
+  })
+  fs.outputFileSync(
+    upath.join(root, 'node_modules/prettier-plugin-powershell/index.cjs'),
+    `module.exports = require(${JSON.stringify(createRequire(import.meta.url).resolve('prettier-plugin-powershell'))})
 `
   )
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)

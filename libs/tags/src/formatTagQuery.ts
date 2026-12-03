@@ -1,4 +1,4 @@
-import type { TagQuery } from './TagQuery'
+import type { TagQuery } from './types/TagQuery'
 
 /**
  * A query as words, as `parseTagQuery` reads them, where it can be said so: `ts !test source+config`. An `or` of

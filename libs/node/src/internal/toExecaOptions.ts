@@ -1,6 +1,6 @@
 import MAX_OUTPUT_LENGTH from './MAX_OUTPUT_LENGTH'
 import type { Options } from 'execa'
-import type { RunProgramOptions } from '../runProgram'
+import type { RunProgramOptions } from '../types/RunProgramOptions'
 
 /** How long an ended program gets to end on its own before it is forced, where the system can ask it. */
 const DEFAULT_GRACE_MS = 3000

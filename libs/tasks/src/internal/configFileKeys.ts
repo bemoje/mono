@@ -1,5 +1,5 @@
-import type { FileHashes } from '../files/TaskFileHashes'
-import type { ImportGraph } from '../files/ImportGraph'
+import type { FileHashes } from '../types/FileHashes'
+import type { ImportGraph } from '../types/ImportGraph'
 import closureFingerprints from './closureFingerprints'
 
 /**

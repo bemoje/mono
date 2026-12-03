@@ -1,5 +1,5 @@
-import type { RunControl } from '@bemoje/queue/types'
-import type { TaskContext } from '../task/Task'
+import type { RunControl } from '@bemoje/queue/RunControl'
+import type { TaskContext } from '../types/TaskContext'
 import formatDuration from './formatDuration'
 
 /**

@@ -1,5 +1,5 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'

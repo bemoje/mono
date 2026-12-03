@@ -1,8 +1,9 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { RepoConfig } from '@bemoje/monorepo/defineRepoConfig'
+import { LIB_INDEX_TEST_FILE } from './LIB_INDEX_TEST_FILE'
+import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
-import type { RepoTags } from '@bemoje/monorepo/getRepoTags'
-import type { RepoToolFiles } from '@bemoje/monorepo/defineRepoConfig'
+import type { RepoTags } from '@bemoje/monorepo/RepoTags'
+import type { RepoToolFiles } from '@bemoje/monorepo/RepoToolFiles'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { filesTagged } from '@bemoje/tags/filesTagged'
@@ -74,8 +75,16 @@ export interface RepoGlobs {
   sourceFiles: string[]
   /** The source files of every lib: the tag `libSourceTs`. */
   libSourceFiles: string[]
-  /** The index of every lib and its test, which fix-index-ts writes (`WorkspaceEntryFile`). */
+  /**
+   * The index of every lib and its test in src/tests/, which fix-index-ts writes (`WorkspaceEntryFile`,
+   * `LIB_INDEX_TEST_FILE`), and the test where it was before, beside the index, which fix-index-ts removes.
+   */
   libIndexFiles: string[]
+  /**
+   * The files of every lib that fix-index-ts reads, as one glob a lib: those directly in src/ and in src/types/, the
+   * exports of the lib (`createLibIndexFiles`). A file in any other folder of src/ is internal to the lib.
+   */
+  libExportFiles: string[]
   /** The READMEs of the repo: the root's and every workspace's (`getReadmeFiles`). */
   readmes: string[]
   /** The folder of the coverage report, as the `reportsDirectory` of the vitest config names it. */
@@ -204,11 +213,12 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     libPackageJsons: globsOf('libPackage'),
     sourceFiles: globsOf('sourceTs'),
     libSourceFiles: globsOf('libSourceTs'),
-    libIndexFiles: libs.flatMap((workspace) =>
-      [WorkspaceEntryFile.lib, testFileOf(WorkspaceEntryFile.lib)].map((file) =>
-        upath.join(getWorkspaceSrcDirpath(workspace, 'root'), file)
-      )
-    ),
+    // One glob for each lib, which names a file of it, the index, also where the others are not there yet or no more
+    libIndexFiles: libs.map((workspace) => {
+      const files = [WorkspaceEntryFile.lib, LIB_INDEX_TEST_FILE, testFileOf(WorkspaceEntryFile.lib)]
+      return `${getWorkspaceSrcDirpath(workspace, 'root')}/{${files.join(',')}}`
+    }),
+    libExportFiles: libs.map((workspace) => `${getWorkspaceSrcDirpath(workspace, 'root')}/{*,types/*}.ts`),
     readmes: getReadmeFiles(root),
     coverageReport,
     coverageSummary,

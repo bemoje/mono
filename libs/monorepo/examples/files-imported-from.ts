@@ -1,7 +1,7 @@
-import { createDependencyGraph } from '../src/deps/createDependencyGraph'
+import { createDependencyGraph } from '../src/createDependencyGraph'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 // import { filterObject } from '@bemoje/object/filterObject'
-import { getWorkspaceExports } from '../src/workspace/getWorkspaceExports'
+import { getWorkspaceExports } from '../src/getWorkspaceExports'
 
 // import { mapMap } from '@bemoje/iter/mapMap'
 const repoDirpath = getRepoRootDirpath()

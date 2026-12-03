@@ -1,13 +1,10 @@
 import MAX_OUTPUT_LENGTH from './internal/MAX_OUTPUT_LENGTH'
-import type { ProgramResult } from './runProgram'
-import type { RunProgramOptions } from './runProgram'
+import type { ProgramResult } from './types/ProgramResult'
+import type { RunProgramSyncOptions } from './types/RunProgramSyncOptions'
 import assertProgramFound from './internal/assertProgramFound'
 import { execaSync } from 'execa'
 import settle from './internal/settle'
 import toProgramResult from './internal/toProgramResult'
-
-/** The options of `runProgramSync`: those of `runProgram` that a program this process waits for can have. */
-export type RunProgramSyncOptions = Pick<RunProgramOptions, 'cwd' | 'env' | 'stdio' | 'input' | 'throwOnFailure'>
 
 /**
  * Starts a program with its arguments, without a shell, waits for it in this process, and returns its exit code and

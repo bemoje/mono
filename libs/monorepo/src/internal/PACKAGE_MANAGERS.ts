@@ -1,6 +1,6 @@
-import type { PackageManager } from '../run/PackageManager'
-import type { PackageManagerName } from '../run/PackageManager'
-import type { ProgramCall } from '../run/ProgramCall'
+import type { PackageManager } from '../types/PackageManager'
+import type { PackageManagerName } from '../types/PackageManagerName'
+import type { ProgramCall } from '../types/ProgramCall'
 import upath from 'upath'
 
 /**

@@ -1,4 +1,8 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
+import type { Workspace } from '@bemoje/monorepo/Workspace'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fixWorkspaceImportsAction } from './fix_workspace_imports'
@@ -20,96 +24,121 @@ vi.mock('@bemoje/monorepo/getWorkspaceSelfImports', async (importOriginal) => {
     ),
   }
 })
+vi.mock('@bemoje/terminal/confirmPrompt', () => {
+  return { confirmPrompt: vi.fn() }
+})
+
+// Every way an import of the lib by its own name can be written, and what each one becomes
+const SELF = [
+  "import { one } from '@fix/a'; import { two } from '@fix/a'",
+  "  import { indented } from '@fix/a'",
+  "import data from '@fix/a' with { type: 'json' }",
+  'import {',
+  '  // the one',
+  '  one as again, /* and no other */',
+  '} from "@fix/a";',
+  "export { two as reexported } from '@fix/a'",
+  "import { sub } from '@fix/a/sub'",
+  '',
+  "export const self = [one, two, indented, data, again, sub, '@fix/a']",
+  '',
+].join('\n')
+const FIXED = [
+  "import { one } from '../one'; import { two } from '../two'",
+  "  import { indented } from '../index'",
+  "import data from '../index' with { type: 'json' }",
+  'import {',
+  '  // the one',
+  '  one as again, /* and no other */',
+  '} from "../one";',
+  "export { two as reexported } from '../two'",
+  "import { sub } from '@fix/a/sub'",
+  '',
+  "export const self = [one, two, indented, data, again, sub, '@fix/a']",
+  '',
+].join('\n')
 
 describe(fixWorkspaceImportsAction.name, () => {
-  it('should replace the name as it is, not as a pattern, and say how many imports it fixed', async () => {
-    const dir = fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-workspace-imports-'))
-    const filepath = upath.join(dir, 'file.ts')
-    fs.writeFileSync(filepath, "import { a } from 'lodash.merge'\nimport { b } from 'lodashXmerge'\n")
-    vi.mocked(getWorkspaces).mockReturnValue([{ path: '/repo/libs/x' }] as never)
-    vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([
-      {
-        filepath,
-        statement: "import { a } from 'lodash.merge'",
-        fixedStatement: "import { a } from './merge'",
-        replaceValue: 'lodash.merge',
-        withValue: './merge',
-      },
-    ])
-    const logger = { info: vi.fn(), error: vi.fn() } as unknown as Logger
-    try {
-      await fixWorkspaceImportsAction({ yes: true }, { logger })
-      expect(fs.readFileSync(filepath, 'utf8')).toBe(
-        "import { a } from './merge'\nimport { b } from 'lodashXmerge'\n"
-      )
-      expect(logger.info).toHaveBeenLastCalledWith('1 import fixed.')
-    } finally {
-      fs.removeSync(dir)
-    }
-  })
+  let dir: string
+  let filepath: string
+  let logger: Logger
 
-  it('should point each self-import at its own target, and change nothing else that names the workspace', async () => {
-    // A lib with two self-imports in one file, a self-import by subpath, and the name in a string
-    const dir = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-workspace-imports-'))))
-    const filepath = upath.join(dir, 'src/nested/self.ts')
+  beforeEach(() => {
+    // A lib with self-imports in a nested file, a self-import by subpath, and the name in a string
+    dir = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-workspace-imports-'))))
+    filepath = upath.join(dir, 'src/nested/self.ts')
     fs.outputFileSync(upath.join(dir, 'src/one.ts'), 'export const one = 1\n')
-    fs.outputFileSync(upath.join(dir, 'src/index.ts'), "export * from './one'\n")
-    fs.outputFileSync(
-      filepath,
-      [
-        "import { one } from '@fix/a'",
-        "import { other } from '@fix/a'",
-        "import { sub } from '@fix/a/sub'",
-        '',
-        "export const self = [one, other, sub, '@fix/a']",
-        '',
-      ].join('\n')
-    )
-    vi.mocked(getWorkspaces).mockReturnValue([
-      { name: '@fix/a', path: dir, relativePath: 'libs/a', origin: 'libs', packageJson: {} },
-    ])
-    const logger = { info: vi.fn(), error: vi.fn() } as unknown as Logger
-    try {
-      await fixWorkspaceImportsAction({ yes: true }, { logger })
-      expect(fs.readFileSync(filepath, 'utf8')).toBe(
-        [
-          "import { one } from '../one'",
-          "import { other } from '../index'",
-          "import { sub } from '@fix/a/sub'",
-          '',
-          "export const self = [one, other, sub, '@fix/a']",
-          '',
-        ].join('\n')
-      )
-      expect(logger.info).toHaveBeenLastCalledWith('2 imports fixed.')
-    } finally {
-      fs.removeSync(dir)
+    fs.outputFileSync(upath.join(dir, 'src/two.ts'), 'export const two = 2\n')
+    fs.outputFileSync(upath.join(dir, 'src/index.ts'), "export * from './one'\nexport * from './two'\n")
+    fs.outputFileSync(filepath, SELF)
+    const workspace: Workspace = {
+      name: '@fix/a',
+      path: dir,
+      relativePath: 'libs/a',
+      origin: 'libs',
+      packageJson: {},
     }
+    vi.mocked(getWorkspaces).mockReturnValue([workspace])
+    logger = { info: vi.fn(), error: vi.fn(), debug: vi.fn() } as unknown as Logger
+  })
+  afterEach(() => {
+    fs.removeSync(dir)
+    vi.mocked(confirmPrompt).mockReset()
   })
 
-  it('should fail, after it has fixed what it could, when an import is no longer in its file', async () => {
-    const dir = fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-workspace-imports-'))
-    const filepath = upath.join(dir, 'file.ts')
-    fs.writeFileSync(filepath, "import { a } from './a'\n")
-    vi.mocked(getWorkspaces).mockReturnValue([{ path: '/repo/libs/x' }] as never)
-    vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([
-      {
-        filepath,
-        statement: "import { a } from '@fix/x'",
-        fixedStatement: "import { a } from './a'",
-        replaceValue: '@fix/x',
-        withValue: './a',
-      },
-    ])
-    const logger = { info: vi.fn(), error: vi.fn() } as unknown as Logger
-    try {
-      await expect(fixWorkspaceImportsAction({ yes: true }, { logger })).rejects.toThrow(
-        `Could not fix 1 import: ${filepath}`
-      )
-      expect(logger.error).toHaveBeenCalledWith(`Failed to fix import in ${filepath}`)
-      expect(fs.readFileSync(filepath, 'utf8')).toBe("import { a } from './a'\n")
-    } finally {
-      fs.removeSync(dir)
-    }
+  it('should replace only the specifier of each self-import, where the parser found it, and say how many', async () => {
+    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(FIXED)
+    expect(logger.info).toHaveBeenCalledWith(expect.stringContaining("Replace '"))
+    expect(logger.info).toHaveBeenLastCalledWith('6 imports fixed.')
+  })
+
+  it('should change nothing on a second run', async () => {
+    await fixWorkspaceImportsAction({ yes: true, silent: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(FIXED)
+    expect(logger.info).toHaveBeenLastCalledWith('0 imports fixed.')
+  })
+
+  it('should fix only what is confirmed, and nothing on a dry run or without the fix of imports', async () => {
+    vi.mocked(confirmPrompt).mockResolvedValue(false)
+    vi.mocked(confirmPrompt).mockResolvedValueOnce(true)
+    await fixWorkspaceImportsAction({ silent: true }, { logger })
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(SELF.replace("'@fix/a'", "'../one'"))
+
+    await fixWorkspaceImportsAction({ yes: true, dryRun: true, debug: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, fixes: ['other'] }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, workspaces: 'other' }, { logger })
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(SELF.replace("'@fix/a'", "'../one'"))
+    expect(logger.debug).toHaveBeenCalledWith({ options: { yes: true, dryRun: true, debug: true } })
+    expect(logger.info).toHaveBeenCalledWith(`dryRun. Action skipped: Fix import in: ${filepath}`)
+
+    await fixWorkspaceImportsAction({ yes: true, workspaces: [upath.basename(dir)] }, { logger })
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(FIXED)
+    expect(logger.info).toHaveBeenLastCalledWith('5 imports fixed.')
+  })
+
+  it('should fail, and leave the file as it is, when an import is no longer where it was', async () => {
+    const found = getWorkspaceSelfImports(vi.mocked(getWorkspaces)()[0])
+    fs.writeFileSync(filepath, `// A line more\n${SELF}`)
+    vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce(found)
+    await expect(fixWorkspaceImportsAction({ yes: true }, { logger })).rejects.toThrow(
+      `Could not fix 6 imports: ${filepath}`
+    )
+    expect(logger.error).toHaveBeenCalledWith(`Failed to fix import in ${filepath}`)
+    expect(fs.readFileSync(filepath, 'utf8')).toBe(`// A line more\n${SELF}`)
+  })
+
+  it('should say "import" for one', async () => {
+    const [first] = getWorkspaceSelfImports(vi.mocked(getWorkspaces)()[0])
+    vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([first])
+    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    expect(logger.info).toHaveBeenLastCalledWith('1 import fixed.')
+
+    fs.writeFileSync(filepath, '')
+    vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([first])
+    await expect(fixWorkspaceImportsAction({ yes: true }, { logger })).rejects.toThrow(
+      `Could not fix 1 import: ${filepath}`
+    )
   })
 })

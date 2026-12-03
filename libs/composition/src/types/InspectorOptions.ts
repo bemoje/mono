@@ -1,5 +1,5 @@
-import type { IgnoreValuesOptions } from '../types/IgnoreValuesOptions'
-import type { InspectFilter } from '../types/InspectFilter'
+import type { IgnoreValuesOptions } from './IgnoreValuesOptions'
+import type { InspectFilter } from './InspectFilter'
 import type { InspectOptions } from 'util'
 
 export interface InspectorOptions {

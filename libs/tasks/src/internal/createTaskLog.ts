@@ -1,4 +1,4 @@
-import type { TaskLog } from '../task/Task'
+import type { TaskLog } from '../types/TaskLog'
 
 /** Where a run's lines go: a line, and the stream it is for. */
 export type PrintLine = (line: string, stream: 'stdout' | 'stderr') => void

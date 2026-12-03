@@ -1,4 +1,4 @@
-import type { DevkitFileTemplates } from '@bemoje/monorepo/defineRepoConfig'
+import type { DevkitFileTemplates } from '@bemoje/monorepo/DevkitFileTemplates'
 import { JsonFileTemplateStrategy } from '@bemoje/template/JsonFileTemplateStrategy'
 import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'

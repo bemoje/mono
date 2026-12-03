@@ -1,4 +1,4 @@
-import type { TagIndex } from './TagIndex'
+import type { TagIndex } from './types/TagIndex'
 import { areDisjoint } from './areDisjoint'
 
 /** Whether no path of the index has both tags: in this index, the one rules the other out (`lib` and `app`). */

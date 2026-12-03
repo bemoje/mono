@@ -1,4 +1,4 @@
-import type { Logger } from './createLogger'
+import type { Logger } from './types/Logger'
 import colors from 'ansi-colors'
 import { createLogger } from './createLogger'
 import humanizeDuration from 'humanize-duration'

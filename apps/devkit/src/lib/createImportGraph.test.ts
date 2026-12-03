@@ -1,5 +1,5 @@
 import type { DependencyGraph } from '@bemoje/monorepo/DependencyGraph'
-import type { GraphDependency } from '@bemoje/monorepo/DependencyGraph'
+import type { GraphDependency } from '@bemoje/monorepo/GraphDependency'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { createImportGraph } from './createImportGraph'
 import { describe } from 'vitest'

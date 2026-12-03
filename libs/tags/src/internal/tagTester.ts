@@ -1,4 +1,4 @@
-import type { Tags } from '../Tags'
+import type { Tags } from '../types/Tags'
 import compileTags from './compileTags'
 
 /**

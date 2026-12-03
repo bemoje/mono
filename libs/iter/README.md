@@ -14,7 +14,6 @@ Utility functions for working with iterables, especially map-like key-value pair
 - [**filterIterableKeys**](./src/filterIterableKeys.ts): Filter an iterable of key-value entries based on a predicate function that tests keys.
 - [**filterIterableValues**](./src/filterIterableValues.ts): Filter an iterable of key-value entries based on a predicate function that tests values.
 - [**filterMap**](./src/filterMap.ts): Filter a Map based on a predicate function.
-- [**filterObject**](./src/filterObject.ts): Filter an object's properties based on a predicate function.
 - [**filterSet**](./src/filterSet.ts): Filter a Set based on a predicate function.
 - [**forEachArray**](./src/forEachArray.ts): Execute a callback function for each element in an array.
 - [**forEachIterable**](./src/forEachIterable.ts): Execute a callback function for each element in an iterable.

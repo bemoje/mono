@@ -1,3 +1,4 @@
+import type { RexecResult } from './types/RexecResult'
 import lineColumnFinder from './internal/lineColumnFinder'
 
 /**
@@ -43,12 +44,4 @@ export function rexec(regex: RegExp, string: string): RexecResult[] {
       match: match[0],
     }
   })
-}
-
-export interface RexecResult {
-  index: number
-  lastIndex: number
-  location: [line: number, col: number]
-  groups: Record<string, string>
-  match: string
 }

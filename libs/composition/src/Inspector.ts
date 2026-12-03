@@ -11,6 +11,7 @@ import { defineValue } from '@bemoje/object/defineValue'
 import { getClassChain } from '@bemoje/object/getClassChain'
 import { hasOwnProperty } from '@bemoje/object/hasOwnProperty'
 import { hasProperty } from '@bemoje/object/hasProperty'
+import { ignoreValuesFilterDefaults } from './ignoreValuesFilterDefaults'
 import { inspect } from 'util'
 import { isObjectType } from '@bemoje/is/isObjectType'
 import { mapValues } from 'es-toolkit/object/mapValues'
@@ -225,16 +226,4 @@ export class Inspector extends View<InspectorTarget> {
       filters: [],
     }
   }
-}
-
-/**
- * Default filter functions for ignoring values during object inspection.
- */
-export const ignoreValuesFilterDefaults: Record<keyof IgnoreValuesOptions, (value: unknown) => boolean> = {
-  noFalse: (value: unknown) => value !== false,
-  noNull: (value: unknown) => value !== null,
-  noUndefined: (value: unknown) => value !== undefined,
-  noEmptyArray: (value: unknown) => !Array.isArray(value) || !!value.length,
-  noEmptyObject: (value: unknown) =>
-    !value || typeof value !== 'object' || Array.isArray(value) || !!Object.keys(value!).length,
 }

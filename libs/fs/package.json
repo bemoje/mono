@@ -47,6 +47,9 @@
     "./updateFileSync": "./src/updateFileSync.ts",
     "./updateJsonFile": "./src/updateJsonFile.ts",
     "./updateJsonFileSync": "./src/updateJsonFileSync.ts",
-    "./walkDirectory": "./src/walkDirectory.ts"
+    "./walkDirectory": "./src/walkDirectory.ts",
+    "./WalkDirectoryOptions": "./src/types/WalkDirectoryOptions.ts",
+    "./WalkDirectoryOptionsWithStats": "./src/types/WalkDirectoryOptionsWithStats.ts",
+    "./WalkDirectoryOptionsWithoutStats": "./src/types/WalkDirectoryOptionsWithoutStats.ts"
   }
 }

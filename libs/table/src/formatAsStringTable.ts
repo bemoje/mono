@@ -1,23 +1,6 @@
-type AcceptedTypes = number | string | boolean | Date | undefined
-
-type UnformattedIndexSignature = { [key: string]: AcceptedTypes }
-
-type From<T> = (value: T) => string
-
-type ToStringFormatter<T extends UnformattedIndexSignature, K extends keyof T = keyof T> = {
-  key: K
-  format: From<T[K]>
-}
-
-type DefaultToStringFormatter<T extends UnformattedIndexSignature, K extends keyof T = keyof T> = {
-  format: From<T[K]>
-}
-
-export interface FormatAsStringTableOptions<T extends UnformattedIndexSignature> {
-  data: T[]
-  stringFormatters: Array<ToStringFormatter<T>>
-  defaultFormatter?: DefaultToStringFormatter<T>
-}
+import type { FormatAsStringTableOptions } from './types/FormatAsStringTableOptions'
+import type { ToStringFormatter } from './internal/StringFormatterTypes'
+import type { UnformattedIndexSignature } from './internal/StringFormatterTypes'
 
 /**
  * Formats an array of objects into a string table with customizable column formatters.

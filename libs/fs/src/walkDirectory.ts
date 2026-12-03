@@ -1,4 +1,7 @@
 import type { Stats } from 'fs-extra'
+import type { WalkDirectoryOptions } from './types/WalkDirectoryOptions'
+import type { WalkDirectoryOptionsWithStats } from './types/WalkDirectoryOptionsWithStats'
+import type { WalkDirectoryOptionsWithoutStats } from './types/WalkDirectoryOptionsWithoutStats'
 import type { WalkOptions } from 'walkdir'
 import fs from 'fs-extra'
 import upath from 'upath'
@@ -44,42 +47,6 @@ export function walkDirectory(dirpath: string, options: WalkDirectoryOptions) {
   return options.stats ? entries : entries.map(([fspath]) => fspath)
 }
 
-/**
- * Options for @see walkDirectory
- */
-export interface WalkDirectoryOptions {
-  /**
-   * Return stats for each path.
-   */
-  stats?: boolean
-
-  /**
-   * Only return either files or directories.
-   */
-  only?: 'files' | 'directories'
-
-  /**
-   * Recursion depth limit.
-   */
-  maxDepth?: number
-
-  /**
-   * Determine whether to walk a given directory.
-   */
-  filter?: (dirpath: string, basename: string) => boolean
-
-  /**
-   * Follow symbolic links.
-   */
-  followSymlinks?: boolean
-
-  /**
-   * On filesystems where inodes are not unique (eg. windows), some files may not be walked due to inode collision.
-   * Turning off this behavior may be required but at the same time may lead to hitting max_depth via link loop.
-   */
-  ignoreInodes?: boolean
-}
-
 function convertToWalkdirOptions(options: WalkDirectoryOptions): WalkOptions {
   const result: WalkOptions = { fs: fs, sync: true, return_object: true }
   if (options.maxDepth !== undefined) {
@@ -97,12 +64,4 @@ function convertToWalkdirOptions(options: WalkDirectoryOptions): WalkOptions {
       filter(upath.normalizeSafe(dirpath), upath.basename(dirpath)) ? files : []
   }
   return result
-}
-
-export interface WalkDirectoryOptionsWithoutStats extends WalkDirectoryOptions {
-  stats?: false
-}
-
-export interface WalkDirectoryOptionsWithStats extends WalkDirectoryOptions {
-  stats: true
 }

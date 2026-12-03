@@ -1,4 +1,4 @@
-import type { TCryptoAlgorithm } from './TCryptoAlgorithm'
+import type { TCryptoAlgorithm } from './types/TCryptoAlgorithm'
 
 const WEB_CRYPTO_NAMES = new Map<string, string>([
   ['sha1', 'SHA-1'],

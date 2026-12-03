@@ -4,8 +4,8 @@
 import { GATE_TASKS } from './gateTasks'
 import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
 import type { Task } from '@bemoje/tasks/Task'
-import type { TaskFilesNow } from '@bemoje/tasks/TaskFileHashes'
-import type { TaskRecordEntry } from '@bemoje/tasks/TaskRecord'
+import type { TaskFilesNow } from '@bemoje/tasks/TaskFilesNow'
+import type { TaskRecordEntry } from '@bemoje/tasks/TaskRecordEntry'
 import { beforeAll } from 'vitest'
 import { createImportGraph } from './createImportGraph'
 import { decideTask } from '@bemoje/tasks/decideTask'
@@ -193,9 +193,9 @@ describe('GATE_TASKS', () => {
       const task = byName('eslint-check')
       const files = await hashTaskFiles(task, { root, importGraph })
       const reached = { ...files.importedFileHashes, ...files.inputFileHashes }
-      const imported = ['libs/monorepo/src/extname/isTestFile.ts', 'libs/eslint/src/rules/noIndexImports.ts']
+      const imported = ['libs/monorepo/src/isTestFile.ts', 'libs/eslint/src/noIndexImports.ts']
       expect(importGraph.get('eslint.config.ts')).toEqual(
-        expect.arrayContaining(['libs/eslint/src/lib/bemojePlugin.ts', 'libs/monorepo/src/extname/isTestFile.ts'])
+        expect.arrayContaining(['libs/eslint/src/bemojePlugin.ts', 'libs/monorepo/src/isTestFile.ts'])
       )
       for (const file of imported) {
         expect(reached[file], file).toBeDefined()

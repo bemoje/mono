@@ -1,0 +1,33 @@
+import type { FileGlobs } from './FileGlobs'
+import type { Granularity } from './Granularity'
+import type { TaskContext } from './TaskContext'
+
+/**
+ * A task, as `defineTask` makes it: frozen, with its defaults filled in. Other tasks refer to it by value
+ * (`dependsOn`, `teardown`).
+ */
+export type Task = {
+  /** Unique in a run: the key of its record entry, and what the plan and the log show. */
+  readonly name: string
+  /** One line, for the plan and help. */
+  readonly description?: string
+  /** The work. It fails by throwing. A task without it is a group: it passes when what it depends on passed. */
+  readonly run?: (context: TaskContext) => void | Promise<void>
+  /** Tasks that must have passed before it starts. */
+  readonly dependsOn: readonly Task[]
+  /** Tasks that always run after it, and after everything in the run that depends on it, however that ended. */
+  readonly teardown: readonly Task[]
+  /** The files it works on. A task that declares none is never skipped. */
+  readonly inputFiles?: FileGlobs
+  /** The files that decide how it works: a change in one means everything is worked on again. */
+  readonly configFiles?: FileGlobs
+  /** The files it writes. A task that edits in place lists the files in both `inputFiles` and `outputFiles`. */
+  readonly outputFiles?: FileGlobs
+  readonly granularity: Granularity
+  /** When the run stops, it need not be waited for. */
+  readonly isSafeToKill: boolean
+  /** Past it the task counts as failed. Also the limit on how long a stopping run waits for it. */
+  readonly timeoutMs?: number
+  /** Folders, from the root and inside it, removed before the run is planned, when this task is named for the run. */
+  readonly emptyBeforeRun: readonly string[]
+}

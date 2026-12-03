@@ -1,3 +1,5 @@
+import type { ValueDescriptor } from './types/ValueDescriptor'
+
 /**
  * Check if the given descriptor is a value descriptor.
  */
@@ -13,7 +15,3 @@ export function isValueDescriptor<T>(des?: TypedPropertyDescriptor<T>): des is V
   }
   return true
 }
-
-export type DescriptorValue<V> = { value?: V }
-export type ValueDescriptorAttributes = { configurable?: boolean; enumerable?: boolean; writable?: boolean }
-export type ValueDescriptor<T> = ValueDescriptorAttributes & DescriptorValue<T>

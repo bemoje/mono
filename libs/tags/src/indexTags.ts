@@ -1,5 +1,5 @@
-import type { TagIndex } from './TagIndex'
-import type { Tags } from './Tags'
+import type { TagIndex } from './types/TagIndex'
+import type { Tags } from './types/Tags'
 import tagTester from './internal/tagTester'
 
 /**

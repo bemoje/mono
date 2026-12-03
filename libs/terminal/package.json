@@ -31,7 +31,9 @@
     ".": "./src/index.ts",
     "./TableFormatter": "./src/TableFormatter.ts",
     "./clearTerminal": "./src/clearTerminal.ts",
-    "./confirmPrompt": "./src/confirmPrompt.ts"
+    "./confirmPrompt": "./src/confirmPrompt.ts",
+    "./FormatTableColors": "./src/types/FormatTableColors.ts",
+    "./FormatTableOptions": "./src/types/FormatTableOptions.ts"
   },
   "dependencies": {
     "@bemoje/decorators": "workspace:^",

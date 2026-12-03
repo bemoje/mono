@@ -8,30 +8,30 @@ Interactive terminal prompt utilities for Node.js with a fluent builder API.
 
 <!-- EXPORTS_START -->
 
-- [**AbstractUserPrompt**](./src/prompt/core/AbstractUserPrompt.ts): Interactive terminal user prompts.
-- [**AutocompleteMultiselectPrompt**](./src/prompt/core/AutocompleteMultiselectPrompt.ts): Interactive multiselect user prompts in the terminal.
-- [**AutocompletePrompt**](./src/prompt/core/AutocompletePrompt.ts): Interactive autocomplete user prompts in the terminal.
-- [**ConfirmPrompt**](./src/prompt/core/ConfirmPrompt.ts): Interactive confirm user prompts in the terminal.
-- [**DatePrompt**](./src/prompt/core/DatePrompt.ts): Interactive date user prompts in the terminal.
-- [**InvisiblePrompt**](./src/prompt/core/InvisiblePrompt.ts): Interactive invisible user prompts in the terminal.
-- [**ListPrompt**](./src/prompt/core/ListPrompt.ts): Interactive list user prompts in the terminal.
-- [**MultiselectPrompt**](./src/prompt/core/MultiselectPrompt.ts): Interactive multiselect user prompts in the terminal.
-- [**NumberPrompt**](./src/prompt/core/NumberPrompt.ts): Interactive numner user prompts in the terminal.
-- [**PROMPT_META_DATA**](./src/prompt/additions/searchPrompt/core/PROMPT_META_DATA.ts): WeakMap storing search prompt meta data associated with each prompt object.
-- [**PasswordPrompt**](./src/prompt/core/PasswordPrompt.ts): Interactive password user prompts in the terminal.
-- [**SearchPrompt**](./src/prompt/core/SearchPrompt.ts): Interactive autocomplete user prompts in the terminal.
-- [**SelectPrompt**](./src/prompt/core/SelectPrompt.ts): Interactive select user prompts in the terminal.
-- [**TextPrompt**](./src/prompt/core/TextPrompt.ts): Interactive text user prompts in the terminal.
-- [**TogglePrompt**](./src/prompt/core/TogglePrompt.ts): Interactive toggle user prompts in the terminal.
-- [**createSearchPromptObject**](./src/prompt/additions/searchPrompt/core/createSearchPromptObject.ts): Create a search prompt object that can be run with `prompts()` from npm package: `prompts`. The point of this would be to run them in series. To run run a prompt directly, use @see searchPrompt
-- [**getSearchPromptMetaData**](./src/prompt/additions/searchPrompt/core/getSearchPromptMetaData.ts): Retrieve the search prompt meta data associated with the given prompt object.
-- [**initChoices**](./src/prompt/suggest/initChoices.ts): Initialize choices for a prompt by attaching meta data to each choice object.
-- [**prompt**](./src/prompt/prompt.ts): Collection of factory functions for creating interactive terminal prompts.
-- [**regExact**](./src/prompt/suggest/regExact.ts): Create a regular expression that matches the keyword exactly.
-- [**regIncludes**](./src/prompt/suggest/regIncludes.ts): Create a regular expression that matches strings containing the keyword.
-- [**regStartsWith**](./src/prompt/suggest/regStartsWith.ts): Create a regular expression that matches strings starting with the keyword.
-- [**searchPrompt**](./src/prompt/additions/searchPrompt/searchPrompt.ts): Start a command-line prompt in which the user can search a provided list.
-- [**suggestDefault**](./src/prompt/suggest/suggestDefault.ts): Default suggest function for autocomplete prompts. Filters and highlights choices based on user input.
+- [**AbstractUserPrompt**](./src/AbstractUserPrompt.ts): Interactive terminal user prompts.
+- [**AutocompleteMultiselectPrompt**](./src/AutocompleteMultiselectPrompt.ts): Interactive multiselect user prompts in the terminal.
+- [**AutocompletePrompt**](./src/AutocompletePrompt.ts): Interactive autocomplete user prompts in the terminal.
+- [**ConfirmPrompt**](./src/ConfirmPrompt.ts): Interactive confirm user prompts in the terminal.
+- [**DatePrompt**](./src/DatePrompt.ts): Interactive date user prompts in the terminal.
+- [**InvisiblePrompt**](./src/InvisiblePrompt.ts): Interactive invisible user prompts in the terminal.
+- [**ListPrompt**](./src/ListPrompt.ts): Interactive list user prompts in the terminal.
+- [**MultiselectPrompt**](./src/MultiselectPrompt.ts): Interactive multiselect user prompts in the terminal.
+- [**NumberPrompt**](./src/NumberPrompt.ts): Interactive numner user prompts in the terminal.
+- [**PROMPT_META_DATA**](./src/PROMPT_META_DATA.ts): WeakMap storing search prompt meta data associated with each prompt object.
+- [**PasswordPrompt**](./src/PasswordPrompt.ts): Interactive password user prompts in the terminal.
+- [**SearchPrompt**](./src/SearchPrompt.ts): Interactive autocomplete user prompts in the terminal.
+- [**SelectPrompt**](./src/SelectPrompt.ts): Interactive select user prompts in the terminal.
+- [**TextPrompt**](./src/TextPrompt.ts): Interactive text user prompts in the terminal.
+- [**TogglePrompt**](./src/TogglePrompt.ts): Interactive toggle user prompts in the terminal.
+- [**createSearchPromptObject**](./src/createSearchPromptObject.ts): Create a search prompt object that can be run with `prompts()` from npm package: `prompts`. The point of this would be to run them in series. To run run a prompt directly, use @see runSearchPrompt
+- [**getSearchPromptMetaData**](./src/getSearchPromptMetaData.ts): Retrieve the search prompt meta data associated with the given prompt object.
+- [**initChoices**](./src/initChoices.ts): Initialize choices for a prompt by attaching meta data to each choice object.
+- [**prompt**](./src/prompt.ts): Collection of factory functions for creating interactive terminal prompts.
+- [**regExact**](./src/regExact.ts): Create a regular expression that matches the keyword exactly.
+- [**regIncludes**](./src/regIncludes.ts): Create a regular expression that matches strings containing the keyword.
+- [**regStartsWith**](./src/regStartsWith.ts): Create a regular expression that matches strings starting with the keyword.
+- [**runSearchPrompt**](./src/runSearchPrompt.ts): Start a command-line prompt in which the user can search a provided list.
+- [**suggestDefault**](./src/suggestDefault.ts): Default suggest function for autocomplete prompts. Filters and highlights choices based on user input.
 
 <!-- EXPORTS_END -->
 

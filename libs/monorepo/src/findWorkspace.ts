@@ -1,0 +1,27 @@
+import type { Workspace } from './types/Workspace'
+import { getWorkspaces } from './getWorkspaces'
+import { normalizeWorkspacePath } from './internal/normalizeWorkspacePath'
+import upath from 'upath'
+
+/**
+ * Finds a workspace by its package name, its directory name or its path, relative to the repo root or absolute. For
+ * the workspace that a file is in, see `findWorkspaceContaining`; for the one that an import names,
+ * `findImportedWorkspace`.
+ *
+ * @example
+ * ```ts
+ * findWorkspace('@bemoje/string') // by package name
+ * findWorkspace('string') // by directory name
+ * findWorkspace('libs/string') // by path relative to the repo root
+ * findWorkspace('C:/repo/libs/string') // by absolute path
+ * ```
+ */
+export function findWorkspace(query: string, workspaces: Workspace[] = getWorkspaces()): Workspace | undefined {
+  // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other
+  const path = normalizeWorkspacePath(query)
+  return (
+    workspaces.find((ws) => ws.name === query) ??
+    workspaces.find((ws) => (upath.isAbsolute(path) ? ws.path : ws.relativePath) === path) ??
+    workspaces.find((ws) => upath.basename(ws.path) === path)
+  )
+}

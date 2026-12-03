@@ -1,5 +1,5 @@
 import type { BuildOutcome } from './buildWorkspaces'
-import type { BuildRecord } from '@bemoje/monorepo/createBuildRecord'
+import type { BuildRecord } from '@bemoje/monorepo/BuildRecord'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceLog } from './workspaceLog'
 import colors from 'ansi-colors'

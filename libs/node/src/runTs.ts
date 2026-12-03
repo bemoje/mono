@@ -1,5 +1,5 @@
-import type { ProgramResult } from './runProgram'
-import type { RunProgramOptions } from './runProgram'
+import type { ProgramResult } from './types/ProgramResult'
+import type { RunProgramOptions } from './types/RunProgramOptions'
 import { createRequire } from 'node:module'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'

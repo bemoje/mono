@@ -1,4 +1,4 @@
-import { SemanticExtnamePrefix } from './SemanticExtnamePrefix'
+import { SemanticExtnamePrefix } from '../SemanticExtnamePrefix'
 import type { UnionToTuple } from 'type-fest'
 
 /**

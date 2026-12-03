@@ -92,7 +92,23 @@
     "./sortKeys": "./src/sortKeys.ts",
     "./sortKeysLike": "./src/sortKeysLike.ts",
     "./staticClassKeysOf": "./src/staticClassKeysOf.ts",
-    "./valuesOf": "./src/valuesOf.ts"
+    "./valuesOf": "./src/valuesOf.ts",
+    "./AccessorDescriptor": "./src/types/AccessorDescriptor.ts",
+    "./AccessorsDescriptorAttributes": "./src/types/AccessorsDescriptorAttributes.ts",
+    "./DescriptorAccessors": "./src/types/DescriptorAccessors.ts",
+    "./DescriptorBothAccessors": "./src/types/DescriptorBothAccessors.ts",
+    "./DescriptorGetter": "./src/types/DescriptorGetter.ts",
+    "./DescriptorSetter": "./src/types/DescriptorSetter.ts",
+    "./DescriptorValue": "./src/types/DescriptorValue.ts",
+    "./GetKeysOptions": "./src/types/GetKeysOptions.ts",
+    "./IterateObjectYield": "./src/types/IterateObjectYield.ts",
+    "./KeysPrimitiveTypeFrom": "./src/types/KeysPrimitiveTypeFrom.ts",
+    "./OptsKeyTypeVariants": "./src/types/OptsKeyTypeVariants.ts",
+    "./OptsKeysVariants": "./src/types/OptsKeysVariants.ts",
+    "./StaticClassKeyof": "./src/types/StaticClassKeyof.ts",
+    "./TypedValuePropertyDescriptor": "./src/types/TypedValuePropertyDescriptor.ts",
+    "./ValueDescriptor": "./src/types/ValueDescriptor.ts",
+    "./ValueDescriptorAttributes": "./src/types/ValueDescriptorAttributes.ts"
   },
   "dependencies": {
     "@bemoje/types": "workspace:^"

@@ -1,4 +1,4 @@
-import type { Option } from '../types'
+import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
 
 /** What one of the checks below gives back: the words to keep, and how many words of argv it read */

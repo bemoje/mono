@@ -17,7 +17,7 @@ Node.js utilities for process execution, logging, timing, streams, and system mo
 - [**initColorSettings**](./src/initColorSettings.ts): Initializes color settings for the terminal and Node.js inspect utility based on terminal support.
 - [**isTerminalColorSupported**](./src/isTerminalColorSupported.ts): Check if colored terminal output is (probably) supported.
 - [**memoryUsage**](./src/memoryUsage.ts): Returns the memory usage of the Node.js process with values converted from bytes to megabytes and rounded to the specified precision.
-- [**prompt**](./src/prompt.ts): Prompt the user for input.
+- [**promptInput**](./src/promptInput.ts): Prompt the user for input.
 - [**runGit**](./src/runGit.ts): Runs git with the given arguments, as `runProgram` does, and resolves with what it wrote to stdout, trimmed. With `stdio: 'inherit'` it writes to the terminal, and resolves with ''.
 - [**runGitSync**](./src/runGitSync.ts): Runs git with the given arguments and waits for it, as `runProgramSync` does, and returns what it wrote to stdout, trimmed. With `stdio: 'inherit'` it writes to the terminal, and returns ''. For output that must not be trimmed (paths separated by NUL), use `runProgramSync('git', args, { throwOnFailure: true }).stdout`.
 - [**runNode**](./src/runNode.ts): Runs a JavaScript file with the node that runs this process, as `runProgram` does: node picks the kind of module by the file (`.mjs`, `.cjs`, or `.js` by the nearest package.json), also a bin file of a package that has no extension.

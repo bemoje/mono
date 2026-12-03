@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { afterEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'

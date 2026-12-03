@@ -1,7 +1,7 @@
 import type { Browser } from 'puppeteer'
 import { CHROME_PROFILE_PATH } from './constants'
 import type { CliOptions } from './types/CliOptions'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { closeBrowserPages } from './utils/closeBrowserPages'
 import puppeteer from 'puppeteer'
 

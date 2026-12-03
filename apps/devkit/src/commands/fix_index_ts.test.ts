@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -25,22 +25,36 @@ describe(fixIndexTsAction.name, () => {
   fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'root', workspaces: ['libs/*'] })
   fs.outputJsonSync(upath.join(root, 'libs/a b/package.json'), { name: '@fix/a' })
   fs.outputFileSync(upath.join(root, 'libs/a b/src/one.ts'), 'export const one = 1\n')
+  // The test of the index where it was before it moved to src/tests/
+  fs.outputFileSync(upath.join(root, 'libs/a b/src/index.test.ts'), 'old test\n')
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)
   const logger = { log: vi.fn() } as unknown as Logger
   afterAll(() => fs.removeSync(root))
 
-  it('should write the index, its test and the exports, and stage each file as an argument of its own', async () => {
+  it('should write the index, its test and the exports, remove the old test, and stage each file by itself', async () => {
     vi.mocked(runGitSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
-    expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe("export * from './one'\n")
+    expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
+      "export { one } from './one'\n"
+    )
+    expect(fs.readFileSync(upath.join(root, 'libs/a b/src/tests/index.test.ts'), 'utf8')).toContain(
+      "from '../index'"
+    )
+    expect(fs.existsSync(upath.join(root, 'libs/a b/src/index.test.ts'))).toBe(false)
     expect(fs.readJsonSync(upath.join(root, 'libs/a b/package.json')).exports).toEqual({
       '.': './src/index.ts',
       './one': './src/one.ts',
     })
-    expect(runGitSync).toHaveBeenCalledExactlyOnceWith(
-      ['add', '--', 'libs/a b/package.json', 'libs/a b/src/index.ts', 'libs/a b/src/index.test.ts'],
-      { cwd: root, stdio: 'inherit' }
-    )
+    expect(vi.mocked(runGitSync).mock.calls).toEqual([
+      [
+        ['add', '--', 'libs/a b/package.json', 'libs/a b/src/index.ts', 'libs/a b/src/tests/index.test.ts'],
+        { cwd: root, stdio: 'inherit' },
+      ],
+      [
+        ['rm', '--cached', '--quiet', '--ignore-unmatch', '--', 'libs/a b/src/index.test.ts'],
+        { cwd: root, stdio: 'inherit' },
+      ],
+    ])
   })
 
   it('should stage nothing when nothing changed', async () => {
@@ -52,7 +66,8 @@ describe(fixIndexTsAction.name, () => {
   it('should settle with fix-empty-files for a lib that exports nothing: neither undoes what the other wrote', async () => {
     fs.outputJsonSync(upath.join(root, 'libs/none/package.json'), { name: '@fix/none' })
     fs.outputFileSync(upath.join(root, 'libs/none/src/index.ts'), '')
-    fs.outputFileSync(upath.join(root, 'libs/none/src/types.ts'), 'type A = 1\n')
+    // Only a file internal to the lib, in a folder of src/
+    fs.outputFileSync(upath.join(root, 'libs/none/src/internal/types.ts'), 'export type A = 1\n')
     const info = vi.fn()
     for (let round = 0; round < 2; round++) {
       await fixEmptyFilesAction({}, { logger: { info } as unknown as Logger })
@@ -66,19 +81,25 @@ describe(fixIndexTsAction.name, () => {
     expect(fs.readFileSync(upath.join(root, 'libs/none/src/index.ts'), 'utf8')).toBe('export {}\n')
   })
 
-  it('should fail for two files of a lib with the same name, after it wrote what it could', async () => {
+  it('should fail for what breaks the rule of what a lib exports, after it wrote what it could', async () => {
     fs.outputJsonSync(upath.join(root, 'libs/same/package.json'), { name: '@fix/same' })
-    fs.outputFileSync(upath.join(root, 'libs/same/src/one/types.ts'), 'export type A = 1\n')
-    fs.outputFileSync(upath.join(root, 'libs/same/src/two/types.ts'), 'export type B = 1\n')
+    fs.outputFileSync(upath.join(root, 'libs/same/src/empty.ts'), 'const empty = 1\n')
+    fs.outputFileSync(upath.join(root, 'libs/same/src/types.ts'), 'export const types = 1\n')
+    fs.outputFileSync(upath.join(root, 'libs/same/src/types/types.ts'), 'export type types = 1\n')
     const error = vi.fn()
     await expect(
       fixIndexTsAction(['same'], {}, { logger: { log: vi.fn(), error } as unknown as Logger })
-    ).rejects.toThrow('Names that stand for more than one file of a lib: libs/same/package.json "./types"')
+    ).rejects.toThrow(
+      'What breaks the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/): libs/same/src/empty.ts export, libs/same/package.json "./types"'
+    )
     expect(error).toHaveBeenCalledWith(
-      'libs/same/package.json: exports: "./types" is the name of 2 files (src/one/types.ts, src/two/types.ts), and stands for the last of them only. Give each file of a lib a name of its own.'
+      'libs/same/src/empty.ts: a file in src/ is one export of the lib: a value named as the file (empty), which may also be its default export, and nothing else. It exports: nothing. Export empty only, or move the file into a folder of src/ other than types/, where it is internal to the lib.'
+    )
+    expect(error).toHaveBeenCalledWith(
+      'libs/same/package.json: exports: "./types" is the name of two files, libs/same/src/types.ts and libs/same/src/types/types.ts, and stands for the last of them only. Give each file of a lib a name of its own.'
     )
     expect(fs.readFileSync(upath.join(root, 'libs/same/src/index.ts'), 'utf8')).toBe(
-      "export * from './one/types'\nexport * from './two/types'\n"
+      "export { types } from './types'\nexport type { types } from './types/types'\n"
     )
     fs.removeSync(upath.join(root, 'libs/same'))
   })
@@ -87,6 +108,8 @@ describe(fixIndexTsAction.name, () => {
     fs.outputFileSync(upath.join(root, 'libs/a b/src/two.ts'), 'export const two = 2\n')
     await fixIndexTsAction(['other'], {}, { logger })
     await fixIndexTsAction([], { ignore: ['a b'] }, { logger })
-    expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe("export * from './one'\n")
+    expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
+      "export { one } from './one'\n"
+    )
   })
 })

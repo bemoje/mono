@@ -1,4 +1,4 @@
-import type { TaskLog } from '@bemoje/tasks/Task'
+import type { TaskLog } from '@bemoje/tasks/TaskLog'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

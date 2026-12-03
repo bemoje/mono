@@ -212,25 +212,6 @@ const cli = new Command('devkit')
       )
   )
 
-  .addCommand('fix-vitest-imports', (cmd) =>
-    // TODO: delete this command and the library functions that it uses. none of it is needed any longer.
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Ensure all test files have necessary Vitest imports.')
-      .addArgument('[glob]', {
-        description: 'File glob pattern. Default: the test files, as repo.config.ts says (tools.vitest.tests).',
-      })
-      .setAction(async (glob, opts, ctx) => {
-        const { getRepoRootDirpath } = await import('@bemoje/monorepo/getRepoRootDirpath')
-        const { loadRepoGlobs } = await import('./lib/repoGlobs')
-        const { tests: testGlobs, problems } = await loadRepoGlobs(getRepoRootDirpath())
-        problems.forEach(({ message }) => ctx.logger.warn(message))
-        const include = testGlobs.files.filter((one) => !one.startsWith('!'))
-        const tests = include.length === 1 ? include[0] : `{${include.join(',')}}`
-        await (await import('./commands/fix_vitest_imports')).fixVitestImportsAction(glob ?? tests, opts, ctx)
-      })
-  )
-
   .addCommand('fix-index-ts', (cmd) =>
     cmd
       .setGroup('Fix Commands')
@@ -268,7 +249,7 @@ const cli = new Command('devkit')
   .addCommand('list-import-statements', (cmd) =>
     cmd
       .setGroup('Insight Commands')
-      .setDescription('List all import statements found in libs source files.')
+      .setDescription('Print an import statement for each value export of every lib, by its package name.')
       .setAction(
         async (opts, ctx) =>
           await (await import('./commands/list_import_statements')).listImportStatementsAction(opts, ctx)
@@ -295,17 +276,6 @@ const cli = new Command('devkit')
           await (
             await import('./commands/list_imports_recursively_for')
           ).listImportsRecursivelyForAction(entryPoints, opts, ctx)
-      )
-  )
-
-  .addCommand('list-top-import-statements', (cmd) =>
-    cmd
-      .setGroup('Insight Commands')
-      .setDescription('List the most used import statements across the repo.')
-      .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
-      .setAction(
-        async (n, opts, ctx) =>
-          await (await import('./commands/list_top_import_statements')).listTopImportStatementsAction(n, opts, ctx)
       )
   )
 

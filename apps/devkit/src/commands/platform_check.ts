@@ -1,7 +1,7 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'

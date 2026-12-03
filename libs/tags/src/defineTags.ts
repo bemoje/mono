@@ -1,5 +1,5 @@
-import type { TagDefinition } from './TagDefinition'
-import type { Tags } from './Tags'
+import type { TagDefinition } from './types/TagDefinition'
+import type { Tags } from './types/Tags'
 
 /**
  * A set of tags, typed by their names: each key is a tag, and a definition or a query that names a tag that is not one

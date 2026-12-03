@@ -26,7 +26,7 @@ The [devkit](/apps/devkit) CLI provides development utilities for the monorepo. 
 
 Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and `yarn dk --help` lists its commands. No workspace has scripts of its own. The root package.json has a script of the same name for most devkit commands (`yarn build-lib` is `yarn dk build-lib`), and scripts that run the tools:
 
-- `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib 'string,array' --force` (in quotes: PowerShell takes a comma for a list). A lib is built as ESM only, into one file with its declaration file and source map, and the build checks that it loads by `import` and by `require()` (which loads an ES module on node 22.12 and later). Its published package.json exports the lib itself and the subpaths that the `exports` of the lib's own package.json name (`@bemoje/string/strRepeat`, one for each file, which `yarn fix-index-ts` writes), and no other. Each subpath is the whole lib, so a subpath is a name and not a smaller load: what makes a program small is its bundler, which leaves out what the program does not use. The build fails when the built file holds what would stop that. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json. A build is made and checked in the workspace's `dist` folder, and one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root. A build that failed stays in the workspace's `dist` folder, to be looked at.
+- `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib 'string,array' --force` (in quotes: PowerShell takes a comma for a list). A lib is built as ESM only, into one file with its declaration file and source map, and the build checks that it loads by `import` and by `require()` (which loads an ES module on node 22.12 and later). Its published package.json exports the lib itself and the subpaths that the `exports` of the lib's own package.json name (`@bemoje/string/strRepeat`, one for each file directly in `src/` and `src/types/`, which `yarn fix-index-ts` writes), and no other. Each subpath is the whole lib, so a subpath is a name and not a smaller load: what makes a program small is its bundler, which leaves out what the program does not use. The build fails when the built file holds what would stop that. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json. A build is made and checked in the workspace's `dist` folder, and one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root. A build that failed stays in the workspace's `dist` folder, to be looked at.
 - `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the builds in `.dist` to npm, each after the workspaces it depends on.
 - `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`. `yarn prettier-check` and `yarn prettier-fix` work on the whole repo; `yarn prettier-check:files <files>` and `yarn prettier-fix:files <files>` on the files given. `yarn eslint-check:no-cache` and `yarn eslint-fix:no-cache` lint without ESLint's cache, which skips a file whose own content did not change, also when what it imports did.
 - Three gates, each for its moment, none run by a git hook. Each is a list of tasks, run by `yarn dk run <gate>`:
@@ -108,7 +108,10 @@ libs/<package-name>/
 ├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
 └── src/
     ├── index.ts          # Barrel export file (auto-generated)
-    ├── **/*.ts           # Implementation files
+    ├── *.ts              # The exported values: one export a file, named as the file
+    ├── types/*.ts        # The exported types: one export a file, named as the file
+    ├── tests/            # The test of the index (auto-generated), index.test.ts
+    ├── <folder>/**/*.ts  # Internal to the lib: any other folder of src/ is no export
     └── **/*.test.ts      # Test files (Vitest)
 ```
 
@@ -148,13 +151,13 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn t
 #### Import/Export Patterns
 
 - **`src/`**: All source code files should be placed in the workspace's `src/` directory.
-- **`src/index.ts`**: Most `src/index.ts` files are auto-generated barrel files that export every named export from every file in the package.
+- **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn fix-index-ts`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. `yarn fix-index-ts` also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
 - **public API exports**: Use named export for anything public facing. No default exports.
-- **public API files**: A file must at most have one named export which should match its filename and are public facing.
+- **public API files**: A file directly in `src/` or `src/types/` is public facing, and exports one name, the name of the file: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. It may also be the default export of the file. `yarn fix-index-ts` fails on a file that breaks this.
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.
 - **internal files**: Helpers, utils and other internal objects should stay in the file they are used in and are not exported, unless:
-  - If used in multiple files, move it to a new file, and (ONLY!) default export it.
-  - If internal helpers need unit testing (should not be be the case as it indicated bad untestable design), either refactor to more testable design or otherwise move it to a new file, default export it and create test file matching that filename.
+  - If used in multiple files, move it to a new file in a folder of `src/` other than `types/` (such as `src/internal/`), and (ONLY!) default export it.
+  - If internal helpers need unit testing (should not be be the case as it indicated bad untestable design), either refactor to more testable design or otherwise move it to a new file in such a folder, default export it and create test file matching that filename.
 
 **Example `libs/` directory refactoring**
 

@@ -1,9 +1,0 @@
-import type { ICommand } from '../types'
-import { valuesOf } from '@bemoje/object/valuesOf'
-
-/**
- * Returns all sibling commands of the given command, excluding the command itself.
- */
-export function getCommandSiblings<C extends ICommand>(cmd: C) {
-  return cmd.parent ? valuesOf(cmd.parent.commands).filter((c) => c !== cmd) : []
-}

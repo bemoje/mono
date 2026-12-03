@@ -15,9 +15,9 @@
  * What comes after step 5 (commit, push, build, publish) is the /release command (.claude/commands/release.md). The
  * logic is in @bemoje/monorepo (getChangesetStatus): this file writes the sentences.
  */
-import type { ChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
-import type { ChangesetStatusRow } from '@bemoje/monorepo/getChangesetStatus'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
+import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
+import type { Logger } from '@bemoje/node/Logger'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'

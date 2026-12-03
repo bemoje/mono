@@ -1,5 +1,5 @@
-import type { ProgramResult } from '@bemoje/node/runProgram'
-import type { TaskContext } from '@bemoje/tasks/Task'
+import type { ProgramResult } from '@bemoje/node/ProgramResult'
+import type { TaskContext } from '@bemoje/tasks/TaskContext'
 import { fitFilesByFolders } from './fitFilesByFolders'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { runInstall } from '@bemoje/monorepo/runInstall'

@@ -1,5 +1,7 @@
-import type { Any } from '@bemoje/types/Any'
 import type { AnyAsyncFunction } from '@bemoje/types/AnyAsyncFunction'
+import type { FunctionSpyOptions } from './types/FunctionSpyOptions'
+import type { IFunctionSpyStrategy } from './types/IFunctionSpyStrategy'
+import type { IgnorePredicate } from './types/IgnorePredicate'
 import type { TFunction } from '@bemoje/types/TFunction'
 import { setNameAndLength } from './setNameAndLength'
 
@@ -25,40 +27,6 @@ export function functionSpy<T, Data>(
   } else {
     return wrapMaybeAsync(func, spy, options)
   }
-}
-
-export interface FunctionSpyOptions<T, Data> {
-  /**
-   * Whether the function is async.
-   * If provided, execution is a bit faster.
-   */
-  async?: boolean
-
-  /**
-   * Predicate function that determines whether to skip the spy's actions for a given function call.
-   */
-  ignore?: IgnorePredicate<T, Data>
-}
-
-/**
- * @see functionSpy
- */
-export interface IFunctionSpyStrategy<T, Data> {
-  /**
-   * Action to perform before the function is invoked.
-   * @param thisContext The context in which the function is invoked.
-   * @param args The arguments passed to the function. Modify this array to change the arguments passed to the function.
-   * @returns Data to be passed to @see onReturn.
-   */
-  onInvoke<Args extends Any[]>(thisContext: T, args: Args): Data
-
-  /**
-   * Action to perform before the function returns.
-   * @param data The data returned by @see onInvoke.
-   * @param retval The return value of the function.
-   * @returns The value to be returned by the wrapped function.
-   */
-  onReturn<Ret>(data: Data, retval: Ret): Ret
 }
 
 function wrapMaybeAsync<T, Data>(
@@ -119,9 +87,3 @@ function wrapAsync<T, Data>(
     return spy.onReturn(data, retval)
   })
 }
-
-export type IgnorePredicate<T, Data> = (
-  func: TFunction,
-  spy: IFunctionSpyStrategy<T, Data>,
-  thisContext?: T
-) => boolean

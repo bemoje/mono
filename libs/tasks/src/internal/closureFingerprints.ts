@@ -1,4 +1,4 @@
-import type { ImportGraph } from '../files/ImportGraph'
+import type { ImportGraph } from '../types/ImportGraph'
 import { createHash } from 'node:crypto'
 import reachable from './reachable'
 

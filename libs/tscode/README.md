@@ -8,17 +8,8 @@ TypeScript code processing utilities and AST helpers for imports, formatting, an
 
 <!-- EXPORTS_START -->
 
-- [**importStatementGetKeywords**](./src/importStatementGetKeywords.ts): Extracts keywords from an import statement line (e.g., 'type' from 'import type').
-- [**importStatementHasTypeKeyword**](./src/importStatementHasTypeKeyword.ts): Checks if an import statement line contains the 'type' keyword.
-- [**importStatementStripKeywords**](./src/importStatementStripKeywords.ts): Removes the 'import' and 'type' keywords from an import statement line.
-- [**importStatementToFormattedOneLiner**](./src/importStatementToFormattedOneLiner.ts): Converts a multi-line import statement to a formatted single line with proper spacing. Adds spaces around braces, keywords, and other import statement elements for readability.
-- [**importStatementToOneLiner**](./src/importStatementToOneLiner.ts): Converts a multi-line import statement to a single line by removing comments and extra whitespace. This function strips comments, normalizes whitespace, and removes trailing commas to create a clean single-line import statement.
-- [**parseImportStatement**](./src/parseImportStatement.ts): Parses an import statement into its constituent parts for detailed analysis. This function breaks down an import statement into keywords, specifiers, module path, and other components, providing a comprehensive analysis of the import structure.
 - [**tsCrlfToLf**](./src/tsCrlfToLf.ts): Converts CRLF line endings to LF in TypeScript code. This function normalizes line endings from Windows-style (CRLF) to Unix-style (LF) for consistent processing across different operating systems.
-- [**tsExtractImports**](./src/tsExtractImports.ts): Extract all import statements from a given TypeScript source code string. This function parses TypeScript code to identify and extract all import statements, handling both single-line and multi-line imports. It correctly ignores import-like text within comments and string literals.
 - [**tsLintFilepath**](./src/tsLintFilepath.ts): Runs ESLint with auto-fix on a TypeScript file, suppressing any errors. This function attempts to automatically fix linting issues in the specified file using ESLint's auto-fix capability. Any errors during execution are silently ignored. The path reaches ESLint as one argument, also one with spaces.
-- [**tsSortImports**](./src/tsSortImports.ts): Sorts import statements in TypeScript code alphabetically by module specifier. This function extracts all import statements, sorts them alphabetically by the module path, and reconstructs the code with sorted imports at the top.
-- [**tsStripImports**](./src/tsStripImports.ts): Removes import statements from TypeScript code. This function extracts all import statements and removes them from the source code, leaving only the non-import content.
 
 <!-- EXPORTS_END -->
 

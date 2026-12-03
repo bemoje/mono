@@ -28,10 +28,22 @@
   "description": "Async task queue with dependency resolution, priority scheduling, and concurrency control.",
   "exports": {
     ".": "./src/index.ts",
-    "./AsyncDependencyQueue": "./src/lib/AsyncDependencyQueue.ts",
-    "./findCycle": "./src/lib/findCycle.ts",
-    "./hasCircularDependencies": "./src/lib/hasCircularDependencies.ts",
-    "./topologicalOrder": "./src/lib/topologicalOrder.ts",
-    "./types": "./src/lib/types.ts"
+    "./AsyncDependencyQueue": "./src/AsyncDependencyQueue.ts",
+    "./findCycle": "./src/findCycle.ts",
+    "./hasCircularDependencies": "./src/hasCircularDependencies.ts",
+    "./topologicalOrder": "./src/topologicalOrder.ts",
+    "./AsyncDependencyQueueOptions": "./src/types/AsyncDependencyQueueOptions.ts",
+    "./Decision": "./src/types/Decision.ts",
+    "./EndedState": "./src/types/EndedState.ts",
+    "./IAsyncDependencyQueueOptions": "./src/types/IAsyncDependencyQueueOptions.ts",
+    "./QueueReport": "./src/types/QueueReport.ts",
+    "./RunControl": "./src/types/RunControl.ts",
+    "./StopMode": "./src/types/StopMode.ts",
+    "./StoredTaskDefinition": "./src/types/StoredTaskDefinition.ts",
+    "./TaskDefinition": "./src/types/TaskDefinition.ts",
+    "./TaskDefinitions": "./src/types/TaskDefinitions.ts",
+    "./TaskMap": "./src/types/TaskMap.ts",
+    "./TaskReport": "./src/types/TaskReport.ts",
+    "./TaskState": "./src/types/TaskState.ts"
   }
 }

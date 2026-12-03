@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { countUniques } from '@bemoje/map/countUniques'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 

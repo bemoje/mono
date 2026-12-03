@@ -36,7 +36,6 @@
     "./filterIterableKeys": "./src/filterIterableKeys.ts",
     "./filterIterableValues": "./src/filterIterableValues.ts",
     "./filterMap": "./src/filterMap.ts",
-    "./filterObject": "./src/filterObject.ts",
     "./filterSet": "./src/filterSet.ts",
     "./forEachArray": "./src/forEachArray.ts",
     "./forEachIterable": "./src/forEachIterable.ts",

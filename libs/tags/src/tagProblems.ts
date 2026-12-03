@@ -1,5 +1,5 @@
-import type { TagProblem } from './TagProblem'
-import type { Tags } from './Tags'
+import type { TagProblem } from './types/TagProblem'
+import type { Tags } from './types/Tags'
 import compileTags from './internal/compileTags'
 
 /**

@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import fs from 'fs-extra'
 import { getCoverageSummaryFilepath } from '../lib/getCoverageSummaryFilepath'

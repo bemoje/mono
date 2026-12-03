@@ -1,1 +1,1 @@
-export * from './Profiler/Profiler'
+export { Profiler } from './Profiler'

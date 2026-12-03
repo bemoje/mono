@@ -1,5 +1,5 @@
-import type { TagQuery } from './TagQuery'
-import type { Tags } from './Tags'
+import type { TagQuery } from './types/TagQuery'
+import type { Tags } from './types/Tags'
 import queryMatches from './internal/queryMatches'
 import tagTester from './internal/tagTester'
 

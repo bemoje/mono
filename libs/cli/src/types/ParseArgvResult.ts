@@ -1,0 +1,37 @@
+import type { Arguments } from './Arguments'
+import type { Command } from '../Command'
+import type { HookDefinition } from './HookDefinition'
+import type { Options } from './Options'
+import type { SubCommands } from './SubCommands'
+
+/**
+ * What `parseArgv` gives: the command that matched, its parsed arguments and options, and a function that runs its action.
+ *
+ * @see Command.prototype.parseArgv
+ */
+export type ParseArgvResult<
+  A extends Arguments = Arguments,
+  O extends Options = Options,
+  Subs extends SubCommands = SubCommands,
+  R = unknown,
+> = {
+  /** The command or subcommand instance */
+  get cmd(): Command<A, O, Subs>
+  /** The part of argv that makes out a subcommand path, or empty array when root command */
+  path: string[]
+  /** Command namer */
+  name: string
+  /** Original argv array passed in or from process.argv, excluding subcommand path */
+  argv: string[]
+  /** Parsed arguments */
+  args: A
+  /** Parsed options */
+  opts: O
+  /** Error messages if parsing failed, otherwise undefined */
+  errors?: string[]
+  /** Names of all triggered hooks whose predicate returned true */
+  hooks: HookDefinition<A, O, Subs>[]
+
+  /** Calls the action handler with its expected args, and gives back what it returned (see `ActionResult`) */
+  execute: () => Promise<R>
+}

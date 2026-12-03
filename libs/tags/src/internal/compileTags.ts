@@ -1,7 +1,7 @@
 import { Minimatch } from 'minimatch'
 import type { NormalizedDefinition } from './normalizeDefinition'
-import type { TagProblem } from '../TagProblem'
-import type { Tags } from '../Tags'
+import type { TagProblem } from '../types/TagProblem'
+import type { Tags } from '../types/Tags'
 import findCycles from './findCycles'
 import normalizeDefinition from './normalizeDefinition'
 

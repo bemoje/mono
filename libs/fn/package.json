@@ -43,6 +43,16 @@
     "./thisProxy": "./src/thisProxy.ts",
     "./thisify": "./src/thisify.ts",
     "./transformReturnValue": "./src/transformReturnValue.ts",
-    "./wrapMethods": "./src/wrapMethods.ts"
+    "./wrapMethods": "./src/wrapMethods.ts",
+    "./DescriptorMethodType": "./src/types/DescriptorMethodType.ts",
+    "./FunctionSpyOptions": "./src/types/FunctionSpyOptions.ts",
+    "./GetterWrapper": "./src/types/GetterWrapper.ts",
+    "./IFunctionSpyStrategy": "./src/types/IFunctionSpyStrategy.ts",
+    "./IgnorePredicate": "./src/types/IgnorePredicate.ts",
+    "./MethodFilter": "./src/types/MethodFilter.ts",
+    "./MethodWrapper": "./src/types/MethodWrapper.ts",
+    "./SetterWrapper": "./src/types/SetterWrapper.ts",
+    "./Thisify": "./src/types/Thisify.ts",
+    "./WrapMethodsStrategy": "./src/types/WrapMethodsStrategy.ts"
   }
 }

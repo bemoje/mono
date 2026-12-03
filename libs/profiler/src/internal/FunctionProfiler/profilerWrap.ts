@@ -1,5 +1,5 @@
 import { FunctionProfiler } from './FunctionProfiler'
-import { Profiler } from '../../Profiler/Profiler'
+import { Profiler } from '../../Profiler'
 import type { TFunction } from '@bemoje/types/TFunction'
 import { functionSpy } from '@bemoje/fn/functionSpy'
 

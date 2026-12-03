@@ -273,13 +273,10 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/monorepo@workspace:libs/monorepo"
   dependencies:
-    "@bemoje/iter": "workspace:^"
     "@bemoje/node": "workspace:^"
-    "@bemoje/object": "workspace:^"
     "@bemoje/path": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@bemoje/tags": "workspace:^"
-    "@bemoje/tscode": "workspace:^"
     "@bemoje/types": "workspace:^"
     "@eslint/config-helpers": "npm:^0.7.0"
     "@types/fs-extra": "npm:^11.0.4"
@@ -392,7 +389,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/regex@workspace:^, @bemoje/regex@workspace:libs/regex":
+"@bemoje/regex@workspace:libs/regex":
   version: 0.0.0-use.local
   resolution: "@bemoje/regex@workspace:libs/regex"
   dependencies:
@@ -485,14 +482,11 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/tscode@workspace:^, @bemoje/tscode@workspace:libs/tscode":
+"@bemoje/tscode@workspace:libs/tscode":
   version: 0.0.0-use.local
   resolution: "@bemoje/tscode@workspace:libs/tscode"
   dependencies:
     "@bemoje/node": "workspace:^"
-    "@bemoje/regex": "workspace:^"
-    "@types/strip-comments": "npm:^2.0.4"
-    strip-comments: "npm:^2.0.1"
     tsup: "npm:^8.5.1"
   languageName: unknown
   linkType: soft

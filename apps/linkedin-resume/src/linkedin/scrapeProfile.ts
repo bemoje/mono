@@ -2,7 +2,7 @@
 
 import type { Browser } from 'puppeteer'
 import type { CliOptions } from '../types/CliOptions'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import type { ResumeLanguage } from '../types/Resume'
 import type { ResumeProfile } from '../types/Resume'
 import { autoScroll } from './utils/autoScroll'

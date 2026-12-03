@@ -1,4 +1,4 @@
-import type { TagIndex } from './TagIndex'
+import type { TagIndex } from './types/TagIndex'
 import { isSubsetOf } from './isSubsetOf'
 
 /**

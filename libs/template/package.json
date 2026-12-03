@@ -31,10 +31,11 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./Template": "./src/Template/Template.ts",
-    "./TemplateStrategy": "./src/interfaces/TemplateStrategy.ts",
-    "./JsonFileTemplateStrategy": "./src/strategies/JsonFileTemplateStrategy.ts",
-    "./StringTemplateStrategy": "./src/strategies/StringTemplateStrategy.ts",
-    "./TextFileTemplateStrategy": "./src/strategies/TextFileTemplateStrategy.ts"
+    "./JsonFileTemplateStrategy": "./src/JsonFileTemplateStrategy.ts",
+    "./StringTemplateStrategy": "./src/StringTemplateStrategy.ts",
+    "./Template": "./src/Template.ts",
+    "./TextFileTemplateStrategy": "./src/TextFileTemplateStrategy.ts",
+    "./TemplateOptions": "./src/types/TemplateOptions.ts",
+    "./TemplateStrategy": "./src/types/TemplateStrategy.ts"
   }
 }

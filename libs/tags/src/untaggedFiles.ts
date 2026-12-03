@@ -1,4 +1,4 @@
-import type { TagIndex } from './TagIndex'
+import type { TagIndex } from './types/TagIndex'
 
 /**
  * The paths of the index that have no tag, in its order: what the tags do not explain. A tag that every path has

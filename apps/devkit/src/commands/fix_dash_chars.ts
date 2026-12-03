@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
 import fs from 'fs-extra'

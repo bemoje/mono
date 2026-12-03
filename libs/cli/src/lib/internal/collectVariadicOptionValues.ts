@@ -1,4 +1,4 @@
-import type { Option } from '../types'
+import type { Option } from '../../types/Option'
 
 /**
  * Collect the positional tokens that follow a variadic string option into its values, up to the next option or `--`.

@@ -1,4 +1,4 @@
-import type { TagIndex } from './TagIndex'
+import type { TagIndex } from './types/TagIndex'
 
 /**
  * The tags of a path, in the order of the set's names. Empty for a path that has none, and for one that is not in the

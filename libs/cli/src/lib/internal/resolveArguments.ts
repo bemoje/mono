@@ -1,4 +1,4 @@
-import type { Argument } from '../types'
+import type { Argument } from '../../types/Argument'
 import { last } from 'es-toolkit/array/last'
 
 /** Map positional strings to argument definitions, trimming trailing undefineds */

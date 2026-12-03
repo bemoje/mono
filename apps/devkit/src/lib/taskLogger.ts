@@ -1,5 +1,5 @@
-import type { Logger } from '@bemoje/node/createLogger'
-import type { TaskLog } from '@bemoje/tasks/Task'
+import type { Logger } from '@bemoje/node/Logger'
+import type { TaskLog } from '@bemoje/tasks/TaskLog'
 import { format } from 'node:util'
 
 /**

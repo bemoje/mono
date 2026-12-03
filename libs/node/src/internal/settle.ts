@@ -1,5 +1,5 @@
 import { ProgramError } from '../ProgramError'
-import type { ProgramResult } from '../runProgram'
+import type { ProgramResult } from '../types/ProgramResult'
 
 /**
  * The result of a program, or, when the caller asked for it, a `ProgramError` when the program failed: an exit code

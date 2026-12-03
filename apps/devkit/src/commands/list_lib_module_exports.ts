@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import colors from 'ansi-colors'
 import { getLibsExports } from '@bemoje/monorepo/getLibsExports'
 

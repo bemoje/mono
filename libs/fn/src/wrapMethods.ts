@@ -1,6 +1,5 @@
-import type { AnyFunction } from '@bemoje/types/AnyFunction'
-import type { AnyGetter } from '@bemoje/types/AnyGetter'
-import type { AnySetter } from '@bemoje/types/AnySetter'
+import type { DescriptorMethodType } from './types/DescriptorMethodType'
+import type { WrapMethodsStrategy } from './types/WrapMethodsStrategy'
 import { isFunction } from 'es-toolkit/predicate'
 import { setNameAndLength } from './setNameAndLength'
 
@@ -89,38 +88,4 @@ function* iterateMethods<T extends object>(
       }
     }
   }
-}
-
-export type DescriptorMethodType = 'get' | 'set' | 'method'
-
-export type MethodFilter<T extends object = object> = (
-  target: T,
-  key: string | symbol,
-  type: DescriptorMethodType,
-  descriptor: PropertyDescriptor
-) => boolean
-
-export type MethodWrapper<T extends object = object> = (
-  target: T,
-  key: string | symbol,
-  method: AnyFunction
-) => AnyFunction | undefined
-
-export type GetterWrapper<T extends object = object> = (
-  target: T,
-  key: string | symbol,
-  getter: AnyGetter
-) => AnyGetter | undefined
-
-export type SetterWrapper<T extends object = object> = (
-  target: T,
-  key: string | symbol,
-  setter: AnySetter
-) => AnySetter | undefined
-
-export interface WrapMethodsStrategy<T extends object = object> {
-  filter?: MethodFilter<T>
-  onGetter?: GetterWrapper<T>
-  onSetter?: SetterWrapper<T>
-  onMethod?: MethodWrapper<T>
 }

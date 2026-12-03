@@ -1,4 +1,4 @@
-import type { Task } from '../task/Task'
+import type { Task } from '../types/Task'
 
 /** The kinds of files a task declares. */
 export type FilesKey = 'inputFiles' | 'configFiles' | 'outputFiles'

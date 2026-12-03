@@ -8,21 +8,21 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 <!-- EXPORTS_START -->
 
-- [**cwd**](./src/lib/cwd.ts): Join paths starting from process.cwd()
-- [**dirnameDeep**](./src/lib/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
-- [**hasBasename**](./src/lib/hasBasename.ts): Checks if a file path has any of the specified basenames.
-- [**hasExtname**](./src/lib/hasExtname.ts): Checks if a file path has any of the specified file extensions.
-- [**hasParentDirname**](./src/lib/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.
-- [**isDotFile**](./src/lib/isDotFile.ts): Determines if a given filepath is a dotfile.
-- [**isExtValid**](./src/lib/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:
-- [**isRelative**](./src/lib/isRelative.ts): Whether a path is a relative string, ie. not absolute.
-- [**isUnc**](./src/lib/isUnc.ts): Determines if a given filepath is a UNC path.
-- [**isValidWin32**](./src/lib/isValidWin32.ts): Check whether a provided windows filesystem path string is valid according to: https://msdn.microsoft.com/en-us/library/windows/desktop/aa365247(v=vs.85).aspx
-- [**prefixFilename**](./src/lib/prefixFilename.ts): Append string to the beginning of the filename.
-- [**root**](./src/lib/root.ts): Returns the root directory of a given path.
-- [**suffixFilename**](./src/lib/suffixFilename.ts): Append string to the end of the filename.
-- [**toCwdRelative**](./src/lib/toCwdRelative.ts): Solve the relative path from the process.cwd() path to the {p} path. At times we have two absolute paths, and we need to derive the relative path from one to the other. This is actually the reverse transform of path.resolve.
-- [**toWin32**](./src/lib/toWin32.ts): Ensures win32 backslashes are used instead of forward slashes.
+- [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
+- [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
+- [**hasBasename**](./src/hasBasename.ts): Checks if a file path has any of the specified basenames.
+- [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions.
+- [**hasParentDirname**](./src/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.
+- [**isDotFile**](./src/isDotFile.ts): Determines if a given filepath is a dotfile.
+- [**isExtValid**](./src/isExtValid.ts): Check if a file extension is valid. Invalid: - empty string - single dot: "." - illegal characters: <>"|?*:
+- [**isRelative**](./src/isRelative.ts): Whether a path is a relative string, ie. not absolute.
+- [**isUnc**](./src/isUnc.ts): Determines if a given filepath is a UNC path.
+- [**isValidWin32**](./src/isValidWin32.ts): Check whether a provided windows filesystem path string is valid according to: https://msdn.microsoft.com/en-us/library/windows/desktop/aa365247(v=vs.85).aspx
+- [**prefixFilename**](./src/prefixFilename.ts): Append string to the beginning of the filename.
+- [**root**](./src/root.ts): Returns the root directory of a given path.
+- [**suffixFilename**](./src/suffixFilename.ts): Append string to the end of the filename.
+- [**toCwdRelative**](./src/toCwdRelative.ts): Solve the relative path from the process.cwd() path to the {p} path. At times we have two absolute paths, and we need to derive the relative path from one to the other. This is actually the reverse transform of path.resolve.
+- [**toWin32**](./src/toWin32.ts): Ensures win32 backslashes are used instead of forward slashes.
 
 <!-- EXPORTS_END -->
 

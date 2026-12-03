@@ -1,4 +1,4 @@
-import type { TCryptoAlgorithm } from './TCryptoAlgorithm'
+import type { TCryptoAlgorithm } from './types/TCryptoAlgorithm'
 import { strHashToUint8Array } from './strHashToUint8Array'
 
 /**

@@ -1,5 +1,5 @@
-import type { TagIndex } from './TagIndex'
-import type { TagQuery } from './TagQuery'
+import type { TagIndex } from './types/TagIndex'
+import type { TagQuery } from './types/TagQuery'
 import queryMatches from './internal/queryMatches'
 
 /**

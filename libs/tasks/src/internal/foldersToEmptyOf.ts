@@ -1,4 +1,4 @@
-import type { Task } from '../task/Task'
+import type { Task } from '../types/Task'
 import pathFromRoot from './pathFromRoot'
 import upath from 'upath'
 

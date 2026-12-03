@@ -1,0 +1,126 @@
+import type { CreateDependencyGraphOptions } from './types/CreateDependencyGraphOptions'
+import type { DependencyGraph } from './types/DependencyGraph'
+import type { GraphDependency } from './types/GraphDependency'
+import type { GraphModule } from './types/GraphModule'
+import type { IDependency } from 'dependency-cruiser'
+import { NODE_MODULES } from './internal/NODE_MODULES'
+import { RepoFolder } from './RepoFolder'
+import { RepoRootFile } from './RepoRootFile'
+import { SemanticExtnamePrefix } from './SemanticExtnamePrefix'
+import { TestExtnamePrefixes } from './TestExtnamePrefixes'
+import type { Workspace } from './types/Workspace'
+import { WorkspaceFolder } from './WorkspaceFolder'
+import { enhancedResolveOptionsFor } from './internal/enhancedResolveOptionsFor'
+import { findWorkspaceContaining } from './findWorkspaceContaining'
+import fs from 'fs-extra'
+import { getDependencyName } from './getDependencyName'
+import { getRepoRootDirpath } from './getRepoRootDirpath'
+import { getWorkspaceSrcDirpaths } from './getWorkspaceSrcDirpaths'
+import { getWorkspaces } from './getWorkspaces'
+import { loadDependencyCruiser } from './internal/loadDependencyCruiser'
+import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
+import upath from 'upath'
+
+/**
+ * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
+ *
+ * Imports are resolved the same way the repo's TypeScript code is: with the 'paths' of the tsconfig.json in the
+ * repo root and the 'exports' of package.json files. Files with a semantic extname prefix (example files, benchmarks,
+ * declarations etc.) are left out, and so are test files unless `includeTests` is set and config files unless
+ * `includeConfigs` is. Packages in node_modules
+ * are not followed, unless `followPackages` is set.
+ *
+ * Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that
+ * read from it.
+ */
+export async function createDependencyGraph(options: CreateDependencyGraphOptions = {}): Promise<DependencyGraph> {
+  const root = upath.resolve(options.root ?? getRepoRootDirpath())
+  const workspaces = options.workspaces ?? getWorkspaces(root)
+  const graph: DependencyGraph = { root, workspaces, modules: new Map() }
+
+  const entries = (options.entries ?? getWorkspaceSrcDirpaths(workspaces)).map((entry) =>
+    upath.relative(root, upath.resolve(root, entry))
+  )
+  if (!entries.length) {
+    return graph
+  }
+
+  const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter(
+    (prefix) =>
+      !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix)) &&
+      !(options.includeConfigs && prefix === SemanticExtnamePrefix.config)
+  )
+  const tsConfigPath = upath.join(root, RepoRootFile.tsconfig)
+  const hasTsConfig = fs.existsSync(tsConfigPath)
+
+  const { cruise } = await loadDependencyCruiser()
+  const { default: extractTSConfig } = await import('dependency-cruiser/config-utl/extract-ts-config')
+
+  const { output } = await cruise(
+    entries,
+    {
+      baseDir: root,
+      tsPreCompilationDeps: true,
+      ...(!options.followPackages && { doNotFollow: { path: [NODE_MODULES] } }),
+      // Only the repo's own files are excluded: packages often resolve to a file in 'dist' or to a '.d.ts' file.
+      exclude: {
+        path: [
+          `^(?!.*${NODE_MODULES}).*[.](${excludedPrefixes.join('|')})[.][^/]+$`,
+          `^(?!.*${NODE_MODULES}).*(^|/)(${WorkspaceFolder.build}|${RepoFolder.dist})/`,
+        ],
+      },
+      ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),
+      enhancedResolveOptions: enhancedResolveOptionsFor(options.resolveFor ?? 'node'),
+    },
+    undefined,
+    hasTsConfig ? { tsConfig: extractTSConfig(tsConfigPath) } : undefined
+  )
+  if (typeof output === 'string') {
+    throw new TypeError('Expected dependency-cruiser to return its result as an object.')
+  }
+
+  // The innermost workspace, when one is nested in another
+  const findWorkspace = (filepath: string) => findWorkspaceContaining(filepath, workspaces)
+
+  for (const { source, coreModule, couldNotResolve, dependencies } of output.modules) {
+    // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph, and
+    // the files of packages when they are followed.
+    if (coreModule || couldNotResolve || (!options.followPackages && source.includes(NODE_MODULES))) {
+      continue
+    }
+    const workspace = findWorkspace(source)
+    const module: GraphModule = {
+      path: source,
+      ...(workspace && { workspace }),
+      dependencies: dependencies.map((dependency) => toGraphDependency(dependency, workspace, findWorkspace)),
+    }
+    graph.modules.set(source, module)
+  }
+
+  return graph
+}
+
+function toGraphDependency(
+  dependency: IDependency,
+  from: Workspace | undefined,
+  findWorkspace: (filepath: string) => Workspace | undefined
+): GraphDependency {
+  const { module: specifier, resolved, circular } = dependency
+  const base = { specifier, resolved, circular, typeOnly: dependency.dependencyTypes.includes('type-only') }
+
+  if (dependency.coreModule) {
+    return { ...base, kind: 'builtin', name: specifier }
+  }
+  if (dependency.couldNotResolve) {
+    return { ...base, kind: 'unresolved' }
+  }
+  const installed = splitNodeModulesPath(resolved)
+  if (installed) {
+    // Named after its directory in node_modules, which is what has to be listed in a package.json.
+    return { ...base, kind: 'external', name: getDependencyName(installed[1]) }
+  }
+  const workspace = findWorkspace(resolved)
+  return workspace && workspace.name !== from?.name
+    ? { ...base, kind: 'workspace', name: workspace.name }
+    : { ...base, kind: 'local' }
+}

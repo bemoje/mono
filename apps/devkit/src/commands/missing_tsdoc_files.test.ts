@@ -1,6 +1,6 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { LibExportTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { LibExportTsDoc } from '@bemoje/monorepo/LibExportTsDoc'
+import type { Logger } from '@bemoje/node/Logger'
 import { afterEach } from 'vitest'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import { checkTsdoc } from './missing_tsdoc_files'

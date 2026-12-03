@@ -1,4 +1,4 @@
-import type { TagQuery } from '../TagQuery'
+import type { TagQuery } from '../types/TagQuery'
 
 /**
  * Whether a path is selected by a query, given whether it has each tag: what all the arguments select, a `!name` what

@@ -1,5 +1,5 @@
-import type { AccessorDescriptor } from './isAccessorDescriptor'
-import type { ValueDescriptor } from './isValueDescriptor'
+import type { AccessorDescriptor } from './types/AccessorDescriptor'
+import type { ValueDescriptor } from './types/ValueDescriptor'
 
 /**
  * Utility function for defining properties on objects with enhanced descriptor handling.

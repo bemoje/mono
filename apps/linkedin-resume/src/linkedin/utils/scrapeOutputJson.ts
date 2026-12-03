@@ -1,5 +1,5 @@
 import type { CliOptions } from '../../types/CliOptions'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import type { ResumeSection } from '../../types/ResumeSection'
 import { SCRAPE_PATH } from '../../constants'
 import fs from 'fs-extra'

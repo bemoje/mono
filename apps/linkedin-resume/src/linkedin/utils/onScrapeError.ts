@@ -1,5 +1,5 @@
 import type { CliOptions } from '../../types/CliOptions'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import type { ResumeSection } from '../../types/ResumeSection'
 import { prettyStackTrace } from '@bemoje/stacktrace/prettyStackTrace'
 import { toError } from '@bemoje/node/toError'

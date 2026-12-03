@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import type { RepoReport } from '../lib/repoReport'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'

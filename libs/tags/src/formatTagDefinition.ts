@@ -1,4 +1,4 @@
-import type { TagDefinition } from './TagDefinition'
+import type { TagDefinition } from './types/TagDefinition'
 
 /**
  * A definition of a tag as one line to read (`TagDefinition`): its globs as written, and `any`, `all` and `not` by name.

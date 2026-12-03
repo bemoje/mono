@@ -1,4 +1,4 @@
-import { RepoFolder } from '../repo/RepoFolder'
+import { RepoFolder } from '../RepoFolder'
 
 /**
  * The folder that packages are installed in, as a part of a path, with the slash that ends it: the path of a file of an

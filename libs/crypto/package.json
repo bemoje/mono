@@ -29,12 +29,12 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./TCryptoAlgorithm": "./src/TCryptoAlgorithm.ts",
     "./decrypt": "./src/decrypt.ts",
     "./encrypt": "./src/encrypt.ts",
     "./strHashToString": "./src/strHashToString.ts",
     "./strHashToStringDJB2": "./src/strHashToStringDJB2.ts",
     "./strHashToUint32Array": "./src/strHashToUint32Array.ts",
-    "./strHashToUint8Array": "./src/strHashToUint8Array.ts"
+    "./strHashToUint8Array": "./src/strHashToUint8Array.ts",
+    "./TCryptoAlgorithm": "./src/types/TCryptoAlgorithm.ts"
   }
 }

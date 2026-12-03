@@ -1,3 +1,5 @@
-export * from './TableFormatter'
-export * from './clearTerminal'
-export * from './confirmPrompt'
+export { TableFormatter } from './TableFormatter'
+export { clearTerminal } from './clearTerminal'
+export { confirmPrompt } from './confirmPrompt'
+export type { FormatTableColors } from './types/FormatTableColors'
+export type { FormatTableOptions } from './types/FormatTableOptions'

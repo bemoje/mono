@@ -47,7 +47,7 @@
     "./initColorSettings": "./src/initColorSettings.ts",
     "./isTerminalColorSupported": "./src/isTerminalColorSupported.ts",
     "./memoryUsage": "./src/memoryUsage.ts",
-    "./prompt": "./src/prompt.ts",
+    "./promptInput": "./src/promptInput.ts",
     "./runGit": "./src/runGit.ts",
     "./runGitSync": "./src/runGitSync.ts",
     "./runNode": "./src/runNode.ts",
@@ -56,6 +56,10 @@
     "./runTs": "./src/runTs.ts",
     "./streamToString": "./src/streamToString.ts",
     "./timer": "./src/timer.ts",
-    "./toError": "./src/toError.ts"
+    "./toError": "./src/toError.ts",
+    "./Logger": "./src/types/Logger.ts",
+    "./ProgramResult": "./src/types/ProgramResult.ts",
+    "./RunProgramOptions": "./src/types/RunProgramOptions.ts",
+    "./RunProgramSyncOptions": "./src/types/RunProgramSyncOptions.ts"
   }
 }

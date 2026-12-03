@@ -1,4 +1,4 @@
-import type { ProgramResult } from './runProgram'
+import type { ProgramResult } from './types/ProgramResult'
 
 /**
  * The error of a program that failed, thrown when it was asked for (`throwOnFailure` of `runProgram` and

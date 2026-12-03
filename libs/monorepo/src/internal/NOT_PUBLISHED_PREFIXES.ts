@@ -1,4 +1,4 @@
-import { SemanticExtnamePrefix } from '../extname/SemanticExtnamePrefix'
+import { SemanticExtnamePrefix } from '../SemanticExtnamePrefix'
 
 /**
  * The semantic extname prefixes of the files in a lib's src that no build publishes: tests, example files, benchmarks,

@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fixDashCharsAction } from './fix_dash_chars'

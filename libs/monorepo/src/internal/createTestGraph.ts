@@ -1,7 +1,7 @@
-import type { DependencyGraph } from '../deps/DependencyGraph'
-import type { GraphDependency } from '../deps/DependencyGraph'
-import type { Workspace } from '../workspace/Workspace'
-import { findWorkspaceContaining } from '../workspace/findWorkspaceContaining'
+import type { DependencyGraph } from '../types/DependencyGraph'
+import type { GraphDependency } from '../types/GraphDependency'
+import type { Workspace } from '../types/Workspace'
+import { findWorkspaceContaining } from '../findWorkspaceContaining'
 
 /**
  * Creates a workspace as plain data for tests, without touching the file system.

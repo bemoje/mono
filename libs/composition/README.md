@@ -8,17 +8,14 @@ Class composition utilities for views, proxy-based inheritance, object inspectio
 
 <!-- EXPORTS_START -->
 
-- [**Inspector**](./src/inspector/Inspector.ts): Inspector provides customizable object inspection and serialization using the Composition pattern. Composes target classes with inspection capabilities, allowing selective property display and custom formatting.
+- [**Inspector**](./src/Inspector.ts): Inspector provides customizable object inspection and serialization using the Composition pattern. Composes target classes with inspection capabilities, allowing selective property display and custom formatting.
 - [**OptionsConfigurator**](./src/OptionsConfigurator.ts): A utility function to configure options based on a given schema or properties. This function provides a builder pattern to define and validate options, including handling default values, required keys, and optional keys.
-- [**ParentRelationTypes**](./src/parenting/ParentRelationTypes.ts): Manages parent-child relationships between constructor types, tracking hierarchical connections and providing debugging capabilities.
-- [**Parenting**](./src/parenting/Parenting.ts): Class that handles the parent-child relationships between objects on their behalf. In order to avoid circular references, all children keep a weak reference to their parent. However, it is not guaranteed. Two objects could in principle mutually be both each other's parent and child at the same time which would allow circular references to exist.
+- [**ParentRelationTypes**](./src/ParentRelationTypes.ts): Manages parent-child relationships between constructor types, tracking hierarchical connections and providing debugging capabilities.
+- [**Parenting**](./src/Parenting.ts): Class that handles the parent-child relationships between objects on their behalf. In order to avoid circular references, all children keep a weak reference to their parent. However, it is not guaranteed. Two objects could in principle mutually be both each other's parent and child at the same time which would allow circular references to exist.
 - [**View**](./src/View.ts): Base class providing view functionality over a target object using the Composition pattern.
-- [**ignoreValuesDefaults**](./src/inspector/defaults/ignoreValuesDefaults.ts): Default options for ignoring specific values during object inspection.
-- [**ignoreValuesFilterDefaults**](./src/inspector/defaults/ignoreValuesFilterDefaults.ts): Default filter functions for ignoring values during object inspection.
+- [**ignoreValuesFilterDefaults**](./src/ignoreValuesFilterDefaults.ts): Default filter functions for ignoring values during object inspection.
 - [**inheritProxifiedPrototype**](./src/inheritProxifiedPrototype.ts): Inherits prototype properties from a target class to a viewer class with proxification, excluding specified keys.
 - [**inheritProxifiedPrototypeProperty**](./src/inheritProxifiedPrototypeProperty.ts): Inherits a single prototype property from a target class to a viewer class with proxification.
-- [**inspectDefaults**](./src/inspector/defaults/inspectDefaults.ts): Default options for Node.js inspect with enhanced settings for better debugging output.
-- [**inspectorDefaults**](./src/inspector/defaults/inspectorDefaults.ts): The default inspector configuration options.
 
 <!-- EXPORTS_END -->
 

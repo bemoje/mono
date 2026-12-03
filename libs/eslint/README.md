@@ -8,15 +8,17 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 
 <!-- EXPORTS_START -->
 
-- [**bemojePlugin**](./src/lib/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
-- [**createRule**](./src/lib/createRule.ts): Helper to create an ESLint rule with a consistent format.
-- [**enforceNoBlankLineBetweenCommentAndDeclaration**](./src/configs/enforceNoBlankLineBetweenCommentAndDeclaration.ts): A ready-made ESLint flat config entry that turns the rule `no-blank-line-between-comment-and-declaration` on as an error: a block comment over several lines has no blank line between it and the code right after it. Put it in the list a config file exports, with no plugin to register and no rule name to type.
-- [**enforceNoIndexImports**](./src/configs/enforceNoIndexImports.ts): A ready-made ESLint flat config entry that turns the rule `no-index-imports` on as an error: a name imported from a workspace package comes from the subpath of its file, not from the package's index. Put it in the list a config file exports, with no plugin to register and no rule name to type.
-- [**enforceSplitImports**](./src/configs/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
-- [**eslintPluginBemoje**](./src/lib/eslintPluginBemoje.ts): ESLint plugin for Bemoje projects.
-- [**noBlankLineBetweenCommentAndDeclaration**](./src/rules/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
-- [**noIndexImports**](./src/rules/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filterObject } from '@bemoje/object'` becomes `import { filterObject } from '@bemoje/object/filterObject'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
-- [**splitImports**](./src/rules/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
+- [**bemojePlugin**](./src/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
+- [**createRule**](./src/createRule.ts): Helper to create an ESLint rule with a consistent format.
+- [**enforceNoBlankLineBetweenCommentAndDeclaration**](./src/enforceNoBlankLineBetweenCommentAndDeclaration.ts): A ready-made ESLint flat config entry that turns the rule `no-blank-line-between-comment-and-declaration` on as an error: a block comment over several lines has no blank line between it and the code right after it. Put it in the list a config file exports, with no plugin to register and no rule name to type.
+- [**enforceNoIndexImports**](./src/enforceNoIndexImports.ts): A ready-made ESLint flat config entry that turns the rule `no-index-imports` on as an error: a name imported from a workspace package comes from the subpath of its file, not from the package's index. Put it in the list a config file exports, with no plugin to register and no rule name to type.
+- [**enforceSplitImports**](./src/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
+- [**eslintPluginBemoje**](./src/eslintPluginBemoje.ts): ESLint plugin for Bemoje projects.
+- [**noBlankLineBetweenCommentAndDeclaration**](./src/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
+- [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filterObject } from '@bemoje/object'` becomes `import { filterObject } from '@bemoje/object/filterObject'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
+- [**oneNamedExport**](./src/oneNamedExport.ts): Require a file to export one name. Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name (`export const Foo` and `export type Foo`); `export { a, b }` is two names, and `export { a as b }` is the name `b`. Each name after the one that stays is reported. `export * from` is not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed only as the file's named export under a second name (`export function foo` and `export default foo`), so the export has one name everywhere. With the option `matchFilename`, the one name is also the name of the file, the part of its base name before the first dot: `src/foo.ts` exports `foo`.
+- [**splitImports**](./src/splitImports.ts): Require one import declaration per imported name: `import { a, b } from 'mod'` becomes two declarations.
+- [**uniqueExportNames**](./src/uniqueExportNames.ts): Require every file that the globs of the option `files` name to have a name that no other of those files has, in another folder. A file exports the name it has (`src/foo.ts` exports `foo`), so two files of the same name are two exports of the same name: with globs of the files in `src/` and `src/types/` of every lib, no two libs export the same name. The name of a file is its base name without the extension, and case counts (`Timer` and `timer` are two names). An `index` file and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`, `.wip.`, `.d.`) are never counted. The globs are from ESLint's cwd, and a glob that starts with `!` leaves files out. The rule reads file names only, never the other files. It lists the files once per lint run, and again when the listing is older than five seconds, so an editor sees a file that was added or renamed.
 
 <!-- EXPORTS_END -->
 
@@ -50,7 +52,7 @@ export default [enforceSplitImports, enforceNoBlankLineBetweenCommentAndDeclarat
 
 The entries fit ESLint's own config type, so a typed `eslint.config.ts` (`const config: Linter.Config[] = [...]`) takes them with no cast.
 
-A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`, `bemoje/no-index-imports`.
+A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`, `bemoje/no-index-imports`, `bemoje/one-named-export`, `bemoje/unique-export-names`.
 
 ### Plugin Setup (Flat Config)
 
@@ -134,3 +136,52 @@ import type { Any } from '@bemoje/types/Any'
 - When every name of a declaration moves to the same subpath, only the module path changes. Otherwise the declaration is split into one declaration per name, each from where it goes. A declaration with a comment inside is reported and not fixed, so the comment is not lost.
 - What the rule found for a package is kept until a file it read for it changes, so an editor sees new exports.
 - `export ... from 'pkg'`, `import('pkg')` and `require('pkg')` are not looked at.
+
+### one-named-export
+
+Requires a file to export one name. Not auto-fixable.
+
+**Incorrect:**
+
+```ts
+// src/foo.ts
+export type FooOptions = { verbose: boolean }
+export function foo(options: FooOptions) {}
+```
+
+**Correct:**
+
+```ts
+// src/foo.ts
+import type { FooOptions } from './types/FooOptions'
+export function foo(options: FooOptions) {}
+```
+
+- Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name (`export const Foo` and `export type Foo`). `export { a, b }` and `export { a, b } from './x'` are two names, and `export { a as b }` is the name `b`. Type exports count like value exports.
+- Each name after the first is reported, once.
+- `export * from` is not counted, so an index file of re-exports is left alone. `export * as ns from` is the name `ns`.
+- A default export is not a second name, and it is allowed only as the file's named export under a second name: `export function foo() {}` with `export default foo` or `export { foo as default }`, so the export has one name everywhere. Any other default export is reported: `export default function () {}`, `export default <expression>`, a default export of a name the file does not export by name, and `export { default } from './x'`.
+- Option `matchFilename` (default `false`): the one name is also the name of the file, the part of its base name before the first dot. `src/foo.ts` exports `foo`; a file that exports `foo` and other names keeps `foo` and has the others reported.
+
+```js
+{ rules: { 'bemoje/one-named-export': ['error', { matchFilename: true }] } }
+```
+
+### unique-export-names
+
+Requires each of the files that the globs of the option `files` name to have a name that no other of them has in another folder. Where a file exports the name it has (`src/foo.ts` exports `foo`), two files of the same name are two exports of the same name. Not auto-fixable.
+
+```js
+{
+  files: ['libs/*/src/*.ts', 'libs/*/src/types/*.ts'],
+  rules: { 'bemoje/unique-export-names': ['error', { files: ['libs/*/src/*.ts', 'libs/*/src/types/*.ts'] }] },
+}
+```
+
+With `libs/iter/src/filterObject.ts` and `libs/object/src/filterObject.ts`, both are reported: `"filterObject" is also exported by libs/object/src/filterObject.ts. A name is exported by one file only: rename one of them.`
+
+- The globs are from ESLint's cwd. A glob that starts with `!` leaves files out. With no globs, the default, the rule does nothing.
+- The name of a file is its base name without the extension, and case counts: `Timer` and `timer` are two names. Two files of one lib count too (`src/Foo.ts` and `src/types/Foo.ts`).
+- An `index` file and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`, `.wip.`, `.d.`) are never counted.
+- A file is reported once: on the export that has its name, else on its first token. Every other file of its name is listed.
+- The rule reads file names only, never the other files. It lists the files once for a lint run, with Node's `fs.globSync` (Node 22.14 or newer), and again when the listing is older than five seconds, so an editor sees a file that was added or renamed.

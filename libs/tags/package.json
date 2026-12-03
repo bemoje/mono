@@ -30,12 +30,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./TagDefinition": "./src/TagDefinition.ts",
-    "./TagGlobs": "./src/TagGlobs.ts",
-    "./TagIndex": "./src/TagIndex.ts",
-    "./TagProblem": "./src/TagProblem.ts",
-    "./TagQuery": "./src/TagQuery.ts",
-    "./Tags": "./src/Tags.ts",
     "./and": "./src/and.ts",
     "./areDisjoint": "./src/areDisjoint.ts",
     "./areTagsDisjoint": "./src/areTagsDisjoint.ts",
@@ -58,6 +52,12 @@
     "./tagsOf": "./src/tagsOf.ts",
     "./tagsReachedBy": "./src/tagsReachedBy.ts",
     "./unionOf": "./src/unionOf.ts",
-    "./untaggedFiles": "./src/untaggedFiles.ts"
+    "./untaggedFiles": "./src/untaggedFiles.ts",
+    "./TagDefinition": "./src/types/TagDefinition.ts",
+    "./TagGlobs": "./src/types/TagGlobs.ts",
+    "./TagIndex": "./src/types/TagIndex.ts",
+    "./TagProblem": "./src/types/TagProblem.ts",
+    "./TagQuery": "./src/types/TagQuery.ts",
+    "./Tags": "./src/types/Tags.ts"
   }
 }

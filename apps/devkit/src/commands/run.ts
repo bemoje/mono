@@ -1,5 +1,5 @@
 import { GATE_TASKS } from '../lib/gateTasks'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import colors from 'ansi-colors'
 import { createImportGraph } from '../lib/createImportGraph'
 import { formatPlan } from '@bemoje/tasks/formatPlan'

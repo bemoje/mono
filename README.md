@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 5853  | 5853    | 100%       |
-| Functions | 2125  | 2125    | 100%       |
-| Branches  | 3647  | 3647    | 100%       |
+| Lines     | 5925  | 1641    | 27.69%     |
+| Functions | 2122  | 543     | 25.58%     |
+| Branches  | 3784  | 1200    | 31.71%     |
 
 ## Table of Contents
 
@@ -56,7 +56,7 @@ The [devkit](/apps/devkit) CLI provides development utilities for the monorepo. 
 
 Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and `yarn dk --help` lists its commands. No workspace has scripts of its own. The root package.json has a script of the same name for most devkit commands (`yarn build-lib` is `yarn dk build-lib`), and scripts that run the tools:
 
-- `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib 'string,array' --force` (in quotes: PowerShell takes a comma for a list). A lib is built as ESM only, into one file with its declaration file and source map, and the build checks that it loads by `import` and by `require()` (which loads an ES module on node 22.12 and later). Its published package.json exports the lib itself and the subpaths that the `exports` of the lib's own package.json name (`@bemoje/string/strRepeat`, one for each file, which `yarn fix-index-ts` writes), and no other. Each subpath is the whole lib, so a subpath is a name and not a smaller load: what makes a program small is its bundler, which leaves out what the program does not use. The build fails when the built file holds what would stop that. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json. A build is made and checked in the workspace's `dist` folder, and one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root. A build that failed stays in the workspace's `dist` folder, to be looked at.
+- `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib 'string,array' --force` (in quotes: PowerShell takes a comma for a list). A lib is built as ESM only, into one file with its declaration file and source map, and the build checks that it loads by `import` and by `require()` (which loads an ES module on node 22.12 and later). Its published package.json exports the lib itself and the subpaths that the `exports` of the lib's own package.json name (`@bemoje/string/strRepeat`, one for each file directly in `src/` and `src/types/`, which `yarn fix-index-ts` writes), and no other. Each subpath is the whole lib, so a subpath is a name and not a smaller load: what makes a program small is its bundler, which leaves out what the program does not use. The build fails when the built file holds what would stop that. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json. A build is made and checked in the workspace's `dist` folder, and one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root. A build that failed stays in the workspace's `dist` folder, to be looked at.
 - `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the builds in `.dist` to npm, each after the workspaces it depends on.
 - `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run tsc, knip, prettier, eslint and vitest with the settings of this repo, and `yarn ts <file>` runs a TypeScript file. The words after the script name go to the tool: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`. `yarn prettier-check` and `yarn prettier-fix` work on the whole repo; `yarn prettier-check:files <files>` and `yarn prettier-fix:files <files>` on the files given. `yarn eslint-check:no-cache` and `yarn eslint-fix:no-cache` lint without ESLint's cache, which skips a file whose own content did not change, also when what it imports did.
 - Three gates, each for its moment, none run by a git hook. Each is a list of tasks, run by `yarn dk run <gate>`:
@@ -83,25 +83,25 @@ The tags, with the number of files of the repo that have each, as `build-readme`
 
 | Tag | What it is | Definition | Files |
 | --- | --- | --- | --- |
-| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1676 |
+| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1861 |
 | `js` |  | `**/*.{js,cjs,mjs,jsx}` | 36 |
-| `code` |  | `any: ts js` | 1712 |
+| `code` |  | `any: ts js` | 1897 |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` | 0 |
-| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 660 |
-| `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` | 8 |
+| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 652 |
+| `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` | 7 |
 | `benchmark` | benchmark files | `**/*.benchmark.*` | 0 |
 | `temp` | can be deleted at any time with no harm; never in git | `**/*.temp.*` | 0 |
-| `internal` | internal to a lib: not in its index | `**/internal/** **/*.internal.*` | 118 |
-| `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/node/src/{runProgram,runProgramSync}{,.test}.ts libs/node/src/internal/**` | 21 |
-| `source` |  | `<workspace>/src/**` | 1677 |
-| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1668 |
-| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1386 |
+| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 691 |
+| `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/node/src/{runProgram,runProgramSync}.ts libs/node/src/tests/{runProgram,runProgramSync}.test.ts libs/node/src/internal/**` | 21 |
+| `source` |  | `<workspace>/src/**` | 1862 |
+| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1853 |
+| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1574 |
 | `libPackage` |  | `<lib>/package.json` | 33 |
-| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1012 |
-| `playground` | tried out by hand | `apps/playground/**` | 123 |
-| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 1895 |
-| `docs` | for a reader | `**/*.md LICENSE` | 96 |
-| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 14 |
+| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1206 |
+| `playground` | tried out by hand | `apps/playground/**` | 121 |
+| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,cjs,mjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2097 |
+| `docs` | for a reader | `**/*.md LICENSE` | 113 |
+| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 31 |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` | 2 |
 | `schema` | a JSON schema | `**/*.schema.json` | 1 |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` | 1 |
@@ -122,13 +122,13 @@ The tags, with the number of files of the repo that have each, as `build-readme`
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` | 1 |
 | `npm` |  | `<workspace>/.npmignore` | 1 |
 | `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude npm` | 129 |
-| `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/.eslintcache **/.eslintcache/** **/.dist/** **/dist/** **/.cache/** .yarn/sdks .yarn/sdks/** **/*.temp.* **/*.temp.*/** **/*.temp/** **/temp/** **/.env **/.env/** **/.env.!(yarn) **/.env.!(yarn)/** **/.npmrc **/.npmrc/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/** .claude/settings.local.json .claude/settings.local.json/** **/tsconfig.tsbuildinfo **/tsconfig.tsbuildinfo/** **/.notes/** apps/playground/src/** **/.next/**` | 119 |
-| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1861 |
-| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 44 |
-| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1551 |
-| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 310 |
-| `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 253 |
-| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1608 |
+| `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/.eslintcache **/.eslintcache/** **/.dist/** **/dist/** **/.cache/** .yarn/sdks .yarn/sdks/** **/*.temp.* **/*.temp.*/** **/*.temp/** **/temp/** **/.env **/.env/** **/.env.!(yarn) **/.env.!(yarn)/** **/.npmrc **/.npmrc/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/** .claude/settings.local.json .claude/settings.local.json/** **/tsconfig.tsbuildinfo **/tsconfig.tsbuildinfo/** **/.notes/** apps/playground/src/** **/.next/**` | 117 |
+| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 2046 |
+| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 61 |
+| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1739 |
+| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 307 |
+| `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 271 |
+| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/tscode,libs/types}/**` | 1775 |
 
 ### Asking the tags
 
@@ -188,7 +188,10 @@ libs/<package-name>/
 ├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
 └── src/
     ├── index.ts          # Barrel export file (auto-generated)
-    ├── **/*.ts           # Implementation files
+    ├── *.ts              # The exported values: one export a file, named as the file
+    ├── types/*.ts        # The exported types: one export a file, named as the file
+    ├── tests/            # The test of the index (auto-generated), index.test.ts
+    ├── <folder>/**/*.ts  # Internal to the lib: any other folder of src/ is no export
     └── **/*.test.ts      # Test files (Vitest)
 ```
 
@@ -228,13 +231,13 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn t
 #### Import/Export Patterns
 
 - **`src/`**: All source code files should be placed in the workspace's `src/` directory.
-- **`src/index.ts`**: Most `src/index.ts` files are auto-generated barrel files that export every named export from every file in the package.
+- **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn fix-index-ts`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. `yarn fix-index-ts` also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
 - **public API exports**: Use named export for anything public facing. No default exports.
-- **public API files**: A file must at most have one named export which should match its filename and are public facing.
+- **public API files**: A file directly in `src/` or `src/types/` is public facing, and exports one name, the name of the file: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. It may also be the default export of the file. `yarn fix-index-ts` fails on a file that breaks this.
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.
 - **internal files**: Helpers, utils and other internal objects should stay in the file they are used in and are not exported, unless:
-  - If used in multiple files, move it to a new file, and (ONLY!) default export it.
-  - If internal helpers need unit testing (should not be be the case as it indicated bad untestable design), either refactor to more testable design or otherwise move it to a new file, default export it and create test file matching that filename.
+  - If used in multiple files, move it to a new file in a folder of `src/` other than `types/` (such as `src/internal/`), and (ONLY!) default export it.
+  - If internal helpers need unit testing (should not be be the case as it indicated bad untestable design), either refactor to more testable design or otherwise move it to a new file in such a folder, default export it and create test file matching that filename.
 
 **Example `libs/` directory refactoring**
 

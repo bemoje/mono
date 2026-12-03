@@ -45,7 +45,7 @@ describe(withTaskCode.name, () => {
     const url = pathToFileURL(upath.join(root, 'apps/devkit/src/lib/withTaskCode.ts')).href
     const files = withTaskCode(url, [])({ root })
     expect(files).toContain('apps/devkit/src/lib/withTaskCode.ts')
-    expect(files).toContain('libs/monorepo/src/imports/getLocalImportClosure.ts')
+    expect(files).toContain('libs/monorepo/src/getLocalImportClosure.ts')
   })
 
   it('should give the files of the bundle, run as the built bundle (no module url)', () => {

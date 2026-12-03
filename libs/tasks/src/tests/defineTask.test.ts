@@ -1,0 +1,198 @@
+import assert from 'node:assert'
+import { defineTask } from '../defineTask'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+
+describe(defineTask.name, () => {
+  it('examples', () => {
+    expect(() => {
+      const install = defineTask({ name: 'install', inputFiles: ['package.json', '**/package.json'], run() {} })
+      const lint = defineTask({
+        name: 'eslint-check',
+        dependsOn: [install],
+        inputFiles: ['libs/**/*.ts', '!**/*.d.ts'],
+        configFiles: ['eslint.config.mjs'],
+        granularity: 'file',
+        run({ files, isEverything }) {
+          assert.ok(isEverything || files.length > 0)
+        },
+      })
+      const gate = defineTask({ name: 'prepush', dependsOn: [install, lint] })
+
+      assert.strictEqual(lint.granularity, 'file')
+      assert.deepStrictEqual(gate.dependsOn, [install, lint])
+      assert.strictEqual(gate.run, undefined, 'a group')
+      assert.ok(Object.isFrozen(lint))
+    }).not.toThrow()
+  })
+
+  describe('defaults', () => {
+    it('should fill in the defaults', () => {
+      const task = defineTask({ name: 'a', run() {} })
+      expect(task).toEqual({
+        name: 'a',
+        run: task.run,
+        dependsOn: [],
+        teardown: [],
+        granularity: 'whole',
+        isSafeToKill: false,
+        emptyBeforeRun: [],
+      })
+    })
+
+    it('should keep every option given', () => {
+      const other = defineTask({ name: 'other', run() {} })
+      const stop = defineTask({ name: 'stop', run() {} })
+      const globs = () => ['x']
+      const run = () => {}
+      const task = defineTask({
+        name: 'a',
+        description: 'does a',
+        run,
+        dependsOn: [other],
+        teardown: [stop],
+        inputFiles: ['src/**'],
+        configFiles: globs,
+        outputFiles: ['dist/**'],
+        granularity: 'related',
+        isSafeToKill: true,
+        timeoutMs: 1000,
+        emptyBeforeRun: ['.cache'],
+      })
+      expect(task).toEqual({
+        name: 'a',
+        description: 'does a',
+        run,
+        dependsOn: [other],
+        teardown: [stop],
+        inputFiles: ['src/**'],
+        configFiles: globs,
+        outputFiles: ['dist/**'],
+        granularity: 'related',
+        isSafeToKill: true,
+        timeoutMs: 1000,
+        emptyBeforeRun: ['.cache'],
+      })
+    })
+
+    it('should freeze the task and its lists, apart from the lists it was given', () => {
+      const inputFiles = ['a']
+      const dependsOn = [defineTask({ name: 'b', run() {} })]
+      const task = defineTask({ name: 'a', run() {}, inputFiles, dependsOn })
+      expect(Object.isFrozen(task)).toBe(true)
+      expect(Object.isFrozen(task.dependsOn)).toBe(true)
+      expect(Object.isFrozen(task.teardown)).toBe(true)
+      expect(Object.isFrozen(task.inputFiles)).toBe(true)
+      expect(Object.isFrozen(task.emptyBeforeRun)).toBe(true)
+      expect(Object.isFrozen(inputFiles)).toBe(false)
+      inputFiles.push('b')
+      expect(task.inputFiles).toEqual(['a'])
+    })
+  })
+
+  describe('checks', () => {
+    const run = () => {}
+
+    it('should refuse what is not an object', () => {
+      expect(() => defineTask(null as never)).toThrow('defineTask: expected an object of options, got null')
+    })
+
+    it('should refuse an option that it does not know', () => {
+      expect(() => defineTask({ name: 'a', run, dependOn: [] } as never)).toThrow(
+        'defineTask(a): unknown option `dependOn`'
+      )
+    })
+
+    it.each([[''], ['a b'], [' a'], [1]])('should refuse the name %j', (name) => {
+      expect(() => defineTask({ name, run } as never)).toThrow(
+        'defineTask: `name` must be a non-empty string without whitespace'
+      )
+    })
+
+    it('should refuse a description that is not one line of text', () => {
+      expect(() => defineTask({ name: 'a', run, description: 1 } as never)).toThrow(
+        'defineTask(a): `description` must be a string of one line'
+      )
+      expect(() => defineTask({ name: 'a', run, description: 'a\nb' })).toThrow(
+        'defineTask(a): `description` must be a string of one line'
+      )
+    })
+
+    it('should refuse a run that is not a function', () => {
+      expect(() => defineTask({ name: 'a', run: 'yarn x' } as never)).toThrow(
+        'defineTask(a): `run` must be a function'
+      )
+    })
+
+    it.each([['dependsOn'], ['teardown']])('should refuse a %s that is not a list of tasks', (option) => {
+      expect(() => defineTask({ name: 'a', run, [option]: 'b' } as never)).toThrow(
+        `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
+      )
+      expect(() => defineTask({ name: 'a', run, [option]: [{ name: 'b' }] } as never)).toThrow(
+        `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
+      )
+    })
+
+    it('should refuse a task that is both a dependency and a teardown', () => {
+      const b = defineTask({ name: 'b', run })
+      expect(() => defineTask({ name: 'a', run, dependsOn: [b], teardown: [b] })).toThrow(
+        'defineTask(a): b is both in `dependsOn` and in `teardown`'
+      )
+    })
+
+    it.each([['inputFiles'], ['configFiles'], ['outputFiles']])(
+      'should refuse %s that are not globs or a function',
+      (option) => {
+        const message = `defineTask(a): \`${option}\` must be a non-empty list of globs, or a function that gives them`
+        expect(() => defineTask({ name: 'a', run, [option]: 'src/**' } as never)).toThrow(message)
+        expect(() => defineTask({ name: 'a', run, [option]: [] } as never)).toThrow(message)
+        expect(() => defineTask({ name: 'a', run, [option]: [''] } as never)).toThrow(message)
+        expect(() => defineTask({ name: 'a', run, [option]: ['!'] } as never)).toThrow(message)
+        expect(() => defineTask({ name: 'a', run, [option]: [1] } as never)).toThrow(message)
+      }
+    )
+
+    it('should refuse a granularity it does not know', () => {
+      expect(() => defineTask({ name: 'a', run, inputFiles: ['x'], granularity: 'line' } as never)).toThrow(
+        "defineTask(a): `granularity` must be 'file', 'related' or 'whole'"
+      )
+    })
+
+    it('should refuse a granularity without input files', () => {
+      expect(() => defineTask({ name: 'a', run, granularity: 'file' })).toThrow(
+        'defineTask(a): `granularity` needs `inputFiles`: it says how the result depends on them'
+      )
+    })
+
+    it('should refuse an isSafeToKill that is not a boolean', () => {
+      expect(() => defineTask({ name: 'a', run, isSafeToKill: 'yes' } as never)).toThrow(
+        'defineTask(a): `isSafeToKill` must be a boolean'
+      )
+    })
+
+    it.each([[0], [-1], [Number.NaN], [Number.POSITIVE_INFINITY], ['1000']])(
+      'should refuse the timeoutMs %j',
+      (timeoutMs) => {
+        expect(() => defineTask({ name: 'a', run, timeoutMs } as never)).toThrow(
+          'defineTask(a): `timeoutMs` must be a positive number'
+        )
+      }
+    )
+
+    it('should refuse an emptyBeforeRun that is not a list of folders', () => {
+      const message = 'defineTask(a): `emptyBeforeRun` must be a list of folders from the root'
+      expect(() => defineTask({ name: 'a', run, emptyBeforeRun: '.cache' } as never)).toThrow(message)
+      expect(() => defineTask({ name: 'a', run, emptyBeforeRun: [''] })).toThrow(message)
+    })
+
+    it('should refuse files on a group: a task without run reads and writes nothing', () => {
+      expect(() => defineTask({ name: 'a', outputFiles: ['x'] })).toThrow(
+        'defineTask(a): a group (a task without `run`) cannot have `outputFiles`'
+      )
+      expect(() => defineTask({ name: 'a', inputFiles: ['x'] })).toThrow(
+        'defineTask(a): a group (a task without `run`) cannot have `inputFiles`'
+      )
+    })
+  })
+})

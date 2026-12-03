@@ -1,3 +1,3 @@
-export * from './lazyProp'
-export * from './memoizeAsync'
-export * from './memoizeSync'
+export { lazyProp } from './lazyProp'
+export { memoizeAsync } from './memoizeAsync'
+export { memoizeSync } from './memoizeSync'

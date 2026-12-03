@@ -1,3 +1,7 @@
+import type { GetKeysOptions } from './types/GetKeysOptions'
+import type { KeysPrimitiveTypeFrom } from './types/KeysPrimitiveTypeFrom'
+import type { OptsKeyTypeVariants } from './types/OptsKeyTypeVariants'
+import type { OptsKeysVariants } from './types/OptsKeysVariants'
 import { isEnumerable } from './isEnumerable'
 
 /**
@@ -54,48 +58,3 @@ export function getKeysPreset<K extends OptsKeysVariants, KT extends OptsKeyType
     }
   }
 }
-
-interface IOptsKeys {
-  ignoreEnumerable?: boolean
-  ignoreNonEnumerable?: boolean
-}
-interface IOptsEnumerableKeys extends IOptsKeys {
-  ignoreEnumerable?: false
-  ignoreNonEnumerable: true
-}
-interface IOptsNonEnumerableKeys extends IOptsKeys {
-  ignoreEnumerable: true
-  ignoreNonEnumerable?: false
-}
-interface IOptsEnumerableAndNonEnumerableKeys extends IOptsKeys {
-  ignoreEnumerable?: false
-  ignoreNonEnumerable?: false
-}
-interface IOptsKeyType {
-  ignore?: (string | symbol)[]
-  ignoreSymbols?: boolean
-  ignoreStrings?: boolean
-}
-interface IOptsStringKeys extends IOptsKeyType {
-  ignore?: string[]
-  ignoreSymbols: true
-  ignoreStrings?: false
-}
-interface IOptsSymbolKeys extends IOptsKeyType {
-  ignore?: symbol[]
-  ignoreSymbols?: false
-  ignoreStrings: true
-}
-interface IOptsStringAndSymbolKeys extends IOptsKeyType {
-  ignore?: (string | symbol)[]
-  ignoreSymbols?: false
-  ignoreStrings?: false
-}
-export type OptsKeysVariants = IOptsEnumerableKeys | IOptsNonEnumerableKeys | IOptsEnumerableAndNonEnumerableKeys
-export type OptsKeyTypeVariants = IOptsStringKeys | IOptsSymbolKeys | IOptsStringAndSymbolKeys
-export type GetKeysOptions<K extends OptsKeysVariants, KT extends OptsKeyTypeVariants> = K & KT
-export type KeysPrimitiveTypeFrom<P extends OptsKeyTypeVariants> = P extends IOptsStringKeys
-  ? string
-  : P extends IOptsSymbolKeys
-    ? symbol
-    : string | symbol

@@ -1,4 +1,4 @@
-import type { LibExportTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
+import type { LibExportTsDoc } from '@bemoje/monorepo/LibExportTsDoc'
 import upath from 'upath'
 
 /**

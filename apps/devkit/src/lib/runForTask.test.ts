@@ -1,5 +1,5 @@
-import type { ProgramResult } from '@bemoje/node/runProgram'
-import type { TaskLog } from '@bemoje/tasks/Task'
+import type { ProgramResult } from '@bemoje/node/ProgramResult'
+import type { TaskLog } from '@bemoje/tasks/TaskLog'
 import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'

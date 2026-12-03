@@ -1,4 +1,4 @@
-import type { AccessorDescriptor } from './isAccessorDescriptor'
+import type { AccessorDescriptor } from './types/AccessorDescriptor'
 import { defineGetter } from './defineGetter'
 import { defineValue } from './defineValue'
 

@@ -19,26 +19,14 @@
     "utilities"
   ],
   "devDependencies": {
-    "@types/strip-comments": "^2.0.4",
     "tsup": "^8.5.1"
   },
   "dependencies": {
-    "@bemoje/node": "workspace:^",
-    "@bemoje/regex": "workspace:^",
-    "strip-comments": "^2.0.1"
+    "@bemoje/node": "workspace:^"
   },
   "exports": {
     ".": "./src/index.ts",
-    "./importStatementGetKeywords": "./src/importStatementGetKeywords.ts",
-    "./importStatementHasTypeKeyword": "./src/importStatementHasTypeKeyword.ts",
-    "./importStatementStripKeywords": "./src/importStatementStripKeywords.ts",
-    "./importStatementToFormattedOneLiner": "./src/importStatementToFormattedOneLiner.ts",
-    "./importStatementToOneLiner": "./src/importStatementToOneLiner.ts",
-    "./parseImportStatement": "./src/parseImportStatement.ts",
     "./tsCrlfToLf": "./src/tsCrlfToLf.ts",
-    "./tsExtractImports": "./src/tsExtractImports.ts",
-    "./tsLintFilepath": "./src/tsLintFilepath.ts",
-    "./tsSortImports": "./src/tsSortImports.ts",
-    "./tsStripImports": "./src/tsStripImports.ts"
+    "./tsLintFilepath": "./src/tsLintFilepath.ts"
   }
 }

@@ -1,5 +1,5 @@
-import type { ICommand } from '../types'
-import { findCommand } from '../helpers/findCommand'
+import type { ICommand } from '../../types/ICommand'
+import { findCommand } from '../../findCommand'
 import { isOptionLike } from './isOptionLike'
 
 /**

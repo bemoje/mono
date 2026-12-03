@@ -1,4 +1,4 @@
-import type { TagQuery } from './TagQuery'
+import type { TagQuery } from './types/TagQuery'
 
 /**
  * A query written as words, as on a command line, where nothing has to be quoted: each word an argument, a tag's name

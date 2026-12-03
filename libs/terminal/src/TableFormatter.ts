@@ -1,34 +1,9 @@
+import type { FormatTableColors } from './types/FormatTableColors'
+import type { FormatTableOptions } from './types/FormatTableOptions'
 import { NumberFormatter } from '@bemoje/number/NumberFormatter'
+import type { Primitive } from './internal/Primitive'
 import colors from 'ansi-colors'
 import { lazyProp } from '@bemoje/decorators/lazyProp'
-
-/**
- * Options for @see formatTable
- */
-export interface FormatTableOptions {
-  /**
-   * Whether to use colors in the output.
-   * @default false
-   */
-  color?: boolean | Partial<FormatTableColors>
-
-  /**
-   * The string used to separate columns.
-   * @default ' | '
-   */
-  columnSeparator?: string
-
-  /**
-   * The string used to separate the header row from the rest of the table.
-   * @default '-'
-   */
-  headerRowSeparator?: string
-
-  /**
-   * An optional function that returns `true` if a row should be grayed out.
-   */
-  grayOutRow?: (row: (Primitive | Primitive[])[]) => boolean
-}
 
 /**
  * Formats a 2D array representing a table.
@@ -232,17 +207,6 @@ export class TableFormatter {
   }
 }
 
-export interface FormatTableColors {
-  separator: (s: string) => string
-  columnHeader: (s: string) => string
-  rowHeader: (s: string) => string
-  string: (s: string) => string
-  positiveNumber: (s: string) => string
-  negativeNumber: (s: string) => string
-  booleanTrue: (s: string) => string
-  booleanFalse: (s: string) => string
-}
-
 interface FormatTableOptionsMerged {
   color: FormatTableColors
   columnSeparator: string
@@ -260,5 +224,3 @@ const defaultColorsNoop: FormatTableColors = {
   booleanTrue: (s: string) => s,
   booleanFalse: (s: string) => s,
 }
-
-type Primitive = string | number | boolean | undefined | null

@@ -3,7 +3,7 @@ import type { AnyGetter } from '@bemoje/types/AnyGetter'
 import type { AnySetter } from '@bemoje/types/AnySetter'
 import type { IProfilerFactory } from '../ProfilerFactory/IProfilerFactory'
 import type { TFunction } from '@bemoje/types/TFunction'
-import type { WrapMethodsStrategy } from '@bemoje/fn/wrapMethods'
+import type { WrapMethodsStrategy } from '@bemoje/fn/WrapMethodsStrategy'
 import { profilerWrap } from '../FunctionProfiler/profilerWrap'
 
 /**

@@ -31,6 +31,6 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./Profiler": "./src/Profiler/Profiler.ts"
+    "./Profiler": "./src/Profiler.ts"
   }
 }

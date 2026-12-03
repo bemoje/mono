@@ -1,4 +1,4 @@
-import type { RunProgramSyncOptions } from './runProgramSync'
+import type { RunProgramSyncOptions } from './types/RunProgramSyncOptions'
 import { runProgramSync } from './runProgramSync'
 
 /**

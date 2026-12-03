@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/cli/types'
+import type { Logger } from '@bemoje/node/Logger'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
 

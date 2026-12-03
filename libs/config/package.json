@@ -36,10 +36,10 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./ConfigFile": "./src/core/ConfigFile.ts",
-    "./ConfigDataStrategy": "./src/interfaces/ConfigDataStrategy.ts",
-    "./ConfigValidationStrategy": "./src/interfaces/ConfigValidationStrategy.ts",
-    "./JsonFileStrategy": "./src/strategies/JsonFileStrategy.ts",
-    "./SchemaConfigStrategy": "./src/strategies/SchemaConfigStrategy.ts"
+    "./ConfigFile": "./src/ConfigFile.ts",
+    "./JsonFileStrategy": "./src/JsonFileStrategy.ts",
+    "./SchemaConfigStrategy": "./src/SchemaConfigStrategy.ts",
+    "./ConfigDataStrategy": "./src/types/ConfigDataStrategy.ts",
+    "./ConfigValidationStrategy": "./src/types/ConfigValidationStrategy.ts"
   }
 }

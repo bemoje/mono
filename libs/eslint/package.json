@@ -37,14 +37,17 @@
   },
   "exports": {
     ".": "./src/index.ts",
-    "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/configs/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
-    "./enforceNoIndexImports": "./src/configs/enforceNoIndexImports.ts",
-    "./enforceSplitImports": "./src/configs/enforceSplitImports.ts",
-    "./bemojePlugin": "./src/lib/bemojePlugin.ts",
-    "./createRule": "./src/lib/createRule.ts",
-    "./eslintPluginBemoje": "./src/lib/eslintPluginBemoje.ts",
-    "./noBlankLineBetweenCommentAndDeclaration": "./src/rules/noBlankLineBetweenCommentAndDeclaration.ts",
-    "./noIndexImports": "./src/rules/noIndexImports.ts",
-    "./splitImports": "./src/rules/splitImports.ts"
+    "./bemojePlugin": "./src/bemojePlugin.ts",
+    "./createRule": "./src/createRule.ts",
+    "./enforceNoBlankLineBetweenCommentAndDeclaration": "./src/enforceNoBlankLineBetweenCommentAndDeclaration.ts",
+    "./enforceNoIndexImports": "./src/enforceNoIndexImports.ts",
+    "./enforceSplitImports": "./src/enforceSplitImports.ts",
+    "./eslintPluginBemoje": "./src/eslintPluginBemoje.ts",
+    "./noBlankLineBetweenCommentAndDeclaration": "./src/noBlankLineBetweenCommentAndDeclaration.ts",
+    "./noIndexImports": "./src/noIndexImports.ts",
+    "./oneNamedExport": "./src/oneNamedExport.ts",
+    "./splitImports": "./src/splitImports.ts",
+    "./uniqueExportNames": "./src/uniqueExportNames.ts",
+    "./EslintPluginBemoje": "./src/types/EslintPluginBemoje.ts"
   }
 }

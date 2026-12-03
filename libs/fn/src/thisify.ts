@@ -1,5 +1,4 @@
 import type { Any } from '@bemoje/types/Any'
-import type { ArraySlice } from 'type-fest'
 import { setNameAndLength } from './setNameAndLength'
 
 /**
@@ -16,8 +15,3 @@ export function thisify<T, Args extends Any[], Ret>(
     -1
   )
 }
-
-export type Thisify<T extends object, F extends (target: T, ...args: any[]) => Any> = (
-  this: T,
-  ...args: ArraySlice<Parameters<F>, 1>
-) => ReturnType<F>

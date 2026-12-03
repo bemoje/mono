@@ -1,4 +1,4 @@
-import { defaultIgnore } from '../files/defaultIgnore'
+import { defaultIgnore } from '../defaultIgnore'
 import { escape } from 'minimatch'
 import pathFromRoot from './pathFromRoot'
 

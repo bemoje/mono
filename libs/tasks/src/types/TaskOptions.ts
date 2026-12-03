@@ -1,0 +1,22 @@
+import type { FileGlobs } from './FileGlobs'
+import type { Granularity } from './Granularity'
+import type { Task } from './Task'
+import type { TaskContext } from './TaskContext'
+
+/** What {@link defineTask} takes. Each option is described on {@link Task}. */
+export type TaskOptions = {
+  readonly name: string
+  readonly description?: string
+  readonly run?: (context: TaskContext) => void | Promise<void>
+  readonly dependsOn?: readonly Task[]
+  readonly teardown?: readonly Task[]
+  readonly inputFiles?: FileGlobs
+  readonly configFiles?: FileGlobs
+  readonly outputFiles?: FileGlobs
+  /** Default: `'whole'`. */
+  readonly granularity?: Granularity
+  /** Default: false. */
+  readonly isSafeToKill?: boolean
+  readonly timeoutMs?: number
+  readonly emptyBeforeRun?: readonly string[]
+}

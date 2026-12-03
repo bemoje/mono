@@ -1,4 +1,4 @@
-import type { TagIndex } from './TagIndex'
+import type { TagIndex } from './types/TagIndex'
 
 /**
  * The paths of each tag, in the order of the index, every tag of the set a key (one with no path has an empty list):

@@ -1,2 +1,2 @@
-export * from './SchemaValidationError'
-export * from './assertValidSchema'
+export { SchemaValidationError } from './SchemaValidationError'
+export { assertValidSchema } from './assertValidSchema'

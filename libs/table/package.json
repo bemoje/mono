@@ -33,6 +33,7 @@
     "./formatAsStringTable": "./src/formatAsStringTable.ts",
     "./iterateTableArrayAsObjects": "./src/iterateTableArrayAsObjects.ts",
     "./objectsToTable": "./src/objectsToTable.ts",
-    "./parseCsvHeaderLine": "./src/parseCsvHeaderLine.ts"
+    "./parseCsvHeaderLine": "./src/parseCsvHeaderLine.ts",
+    "./FormatAsStringTableOptions": "./src/types/FormatAsStringTableOptions.ts"
   }
 }

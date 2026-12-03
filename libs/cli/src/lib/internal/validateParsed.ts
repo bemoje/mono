@@ -1,5 +1,5 @@
-import type { Argument } from '../types'
-import type { Option } from '../types'
+import type { Argument } from '../../types/Argument'
+import type { Option } from '../../types/Option'
 import { entriesOf } from '@bemoje/object/entriesOf'
 
 /**

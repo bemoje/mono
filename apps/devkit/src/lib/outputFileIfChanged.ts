@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import fs from 'fs-extra'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 

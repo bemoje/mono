@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import { getReadmeFiles } from '../lib/getReadmeFiles'

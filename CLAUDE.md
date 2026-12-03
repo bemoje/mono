@@ -3,13 +3,14 @@
 - Important: If it seems like the implementation has a bug or presumably uninstended behaviour, suggest to me edits that fix it.
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository. To run commands in a specific workspace, use `yarn workspace <packageName> run <command>`.
-- To _run a test file_, use `yarn test <filepath>`, eg. `yarn test libs/array/src/file.test.ts`.
+- To _run a test file_, use `yarn test <filepath>`, eg. `yarn test libs/array/src/tests/file.test.ts`.
 - To _run all tests in a workspace_, use `yarn test <workspace-dirpath>`, eg. `yarn test libs/array`.
 - Where a choice prompt is still used, it always has an option "Wait": it only closes the box, so the owner can read what you wrote and look around. You then stop, and the answer comes in the chat. (The box holds four options: with three real choices, "Later" gives way and is typed instead.)
 - While the owner is brainstorming or still talking something through, everything talked about is one thing until the owner says it is done: no splitting it into parts, no plans for parts of it, no proposing or recommending to start building, however ready it looks. Keep the design current and wait. When the owner says it is done, split it.
 - Before doing what is asked, ask yourself whether it is a good idea. If it is not, say so and give your recommendation first.
 - State a critique directly: the problem, why it is one, a concrete better option, and what you recommend.
 - Zoom out to the whole repository before planning or building: an existing tool, library or pattern that fits, or a different approach that beats the local change. Flag a rabbit hole or tech debt and propose the better path.
+- All actual work goes in the background or to a subagent, so that the owner can keep talking with you while it runs: a command that takes more than a few seconds (tests, typecheck, lint, a gate, a build, a script over many files) is started in the background, and a job of several steps goes to a subagent. Never block the conversation on a command in the foreground. Answer the owner's messages while the work runs, and report when it is done.
 - Never the em dash character (U+2014) in any text; use a hyphen.
 - Commit as you go. When you finish a task, run slash-command: `.claude/commands/commit.md`
 

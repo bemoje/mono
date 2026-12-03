@@ -9,7 +9,7 @@ import path from 'node:path'
  * not in it. Measured on this repository (about 4,100 files, 73 of them changed or new) on Windows, 2026-11-27 (pull
  * request 118): 95 to 115 ms, three runs of git and the hashes of the changed files.
  */
-import type { ProgramResult } from '@bemoje/node/runProgram'
+import type { ProgramResult } from '@bemoje/node/ProgramResult'
 import { runProgramSync } from '@bemoje/node/runProgramSync'
 
 /** The fingerprint of the working tree; or, when git cannot give one, why. */

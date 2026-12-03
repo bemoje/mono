@@ -44,6 +44,7 @@
     "./ParentRelationTypes": "./src/ParentRelationTypes.ts",
     "./Parenting": "./src/Parenting.ts",
     "./View": "./src/View.ts",
+    "./ignoreValuesFilterDefaults": "./src/ignoreValuesFilterDefaults.ts",
     "./inheritProxifiedPrototype": "./src/inheritProxifiedPrototype.ts",
     "./inheritProxifiedPrototypeProperty": "./src/inheritProxifiedPrototypeProperty.ts",
     "./ClassInspectorMixin": "./src/types/ClassInspectorMixin.ts",

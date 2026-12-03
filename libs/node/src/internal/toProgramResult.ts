@@ -1,4 +1,4 @@
-import type { ProgramResult } from '../runProgram'
+import type { ProgramResult } from '../types/ProgramResult'
 
 /** What execa gives, of a run that started: the part of its result that `toProgramResult` reads. */
 type ExecaRun = {

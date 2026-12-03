@@ -59,8 +59,7 @@
     "list-imported-files": "yarn dk list-imported-files",
     "list-imported-node-dependencies": "yarn dk list-imported-node-dependencies",
     "list-imports-recursively-for": "yarn dk list-imports-recursively-for",
-    "list-lib-module-exports": "yarn dk list-lib-module-exports",
-    "list-top-import-statements": "yarn dk list-top-import-statements"
+    "list-lib-module-exports": "yarn dk list-lib-module-exports"
   },
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",

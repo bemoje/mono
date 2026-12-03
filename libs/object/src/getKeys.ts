@@ -1,7 +1,7 @@
-import type { GetKeysOptions } from './getKeysPreset'
-import type { KeysPrimitiveTypeFrom } from './getKeysPreset'
-import type { OptsKeyTypeVariants } from './getKeysPreset'
-import type { OptsKeysVariants } from './getKeysPreset'
+import type { GetKeysOptions } from './types/GetKeysOptions'
+import type { KeysPrimitiveTypeFrom } from './types/KeysPrimitiveTypeFrom'
+import type { OptsKeyTypeVariants } from './types/OptsKeyTypeVariants'
+import type { OptsKeysVariants } from './types/OptsKeysVariants'
 import { getKeysPreset } from './getKeysPreset'
 
 /**

@@ -1,4 +1,4 @@
-import type { TagQuery } from './TagQuery'
+import type { TagQuery } from './types/TagQuery'
 
 /**
  * An argument of a query that selects what all of its arguments select: `{ and: [...] }`. For use inside `or`: at the

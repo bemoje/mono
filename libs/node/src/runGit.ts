@@ -1,4 +1,4 @@
-import type { RunProgramOptions } from './runProgram'
+import type { RunProgramOptions } from './types/RunProgramOptions'
 import { runProgram } from './runProgram'
 
 /**

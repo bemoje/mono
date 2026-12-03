@@ -1,5 +1,5 @@
 import fs from 'fs'
-import { prompt } from '../src/prompt/prompt'
+import { prompt } from '../src/prompt'
 
 if (import.meta.main) {
   await prompt

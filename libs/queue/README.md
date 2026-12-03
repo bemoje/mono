@@ -8,10 +8,10 @@ Async task queue with dependency resolution, priority scheduling, and concurrenc
 
 <!-- EXPORTS_START -->
 
-- [**AsyncDependencyQueue**](./src/lib/AsyncDependencyQueue.ts): Represents an asynchronous queue that manages task execution based on dependencies and priority.
-- [**findCycle**](./src/lib/findCycle.ts): Finds a cycle in a graph: the nodes on it in order, with the first one again at the end (`a, b, a`).
-- [**hasCircularDependencies**](./src/lib/hasCircularDependencies.ts): Depth-first search (DFS) algorithm to detect circular dependencies in our task definition graph.
-- [**topologicalOrder**](./src/lib/topologicalOrder.ts): Sorts `names` into a topological order: a name never comes before one it waits on (`waitsOn`).
+- [**AsyncDependencyQueue**](./src/AsyncDependencyQueue.ts): Represents an asynchronous queue that manages task execution based on dependencies and priority.
+- [**findCycle**](./src/findCycle.ts): Finds a cycle in a graph: the nodes on it in order, with the first one again at the end (`a, b, a`).
+- [**hasCircularDependencies**](./src/hasCircularDependencies.ts): Depth-first search (DFS) algorithm to detect circular dependencies in our task definition graph.
+- [**topologicalOrder**](./src/topologicalOrder.ts): Sorts `names` into a topological order: a name never comes before one it waits on (`waitsOn`).
 
 <!-- EXPORTS_END -->
 

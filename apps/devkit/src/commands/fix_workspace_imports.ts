@@ -1,4 +1,5 @@
-import type { Logger } from '@bemoje/node/createLogger'
+import type { Logger } from '@bemoje/node/Logger'
+import type { WorkspaceSelfImport } from '@bemoje/monorepo/WorkspaceSelfImport'
 import colors from 'ansi-colors'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import fs from 'fs-extra'
@@ -25,7 +26,7 @@ export async function fixWorkspaceImportsAction(
   }
 
   const fixed = { count: 0 }
-  const failed: string[] = []
+  const failed = { count: 0, files: [] as string[] }
 
   const workspaces = options.workspaces
     ? Array.isArray(options.workspaces)
@@ -40,36 +41,21 @@ export async function fixWorkspaceImportsAction(
     if (options.fixes && !options.fixes.includes('imports')) {
       continue
     }
-    for (const { filepath, statement, fixedStatement, replaceValue, withValue } of getWorkspaceSelfImports(ws)) {
-      if (!options.silent) {
-        log.info(
-          `\nIncorrect import in ${colors.magenta(filepath)}. Replace '${colors.red(replaceValue)}' with '${colors.green(withValue)}'`
-        )
-      }
-
-      if (!options.yes && !(await confirmPrompt('Proceed?'))) {
-        continue
-      }
-
-      if (options.dryRun) {
-        log.info(`dryRun. Action skipped: Fix import in: ${filepath}`)
+    const byFile = Map.groupBy(getWorkspaceSelfImports(ws), (imp) => imp.filepath)
+    for (const [filepath, imports] of byFile) {
+      const accepted = await acceptedOf(imports, options, log)
+      if (!accepted.length) {
         continue
       }
 
       try {
-        const code = await fs.readFile(filepath, 'utf8')
-        // Only this import statement, the first one in the file that is not fixed yet: the name elsewhere in the file
-        // stays, and another import of the workspace gets a target of its own. The text as it is, not a pattern.
-        const index = code.indexOf(statement)
-        if (index === -1) {
-          throw new Error(`The import is no longer in the file: ${statement}`)
-        }
-        await fs.writeFile(filepath, code.slice(0, index) + fixedStatement + code.slice(index + statement.length))
-        fixed.count++
+        await fs.writeFile(filepath, replaceSpecifiers(await fs.readFile(filepath, 'utf8'), accepted))
+        fixed.count += accepted.length
       } catch (error) {
         log.error(error)
         log.error(`Failed to fix import in ${filepath}`)
-        failed.push(filepath)
+        failed.count += accepted.length
+        failed.files.push(filepath)
       }
     }
   }
@@ -77,7 +63,50 @@ export async function fixWorkspaceImportsAction(
   if (!options.silent) {
     log.info(`${fixed.count} import${fixed.count === 1 ? '' : 's'} fixed.`)
   }
-  if (failed.length) {
-    throw new Error(`Could not fix ${failed.length} import${failed.length === 1 ? '' : 's'}: ${failed.join(', ')}`)
+  if (failed.count) {
+    throw new Error(
+      `Could not fix ${failed.count} import${failed.count === 1 ? '' : 's'}: ${failed.files.join(', ')}`
+    )
   }
+}
+
+/** The imports of a file to fix: each is reported, and asked for unless `yes`. None on a dry run. */
+async function acceptedOf(
+  imports: WorkspaceSelfImport[],
+  options: FixWorkspaceImportsOptions,
+  log: Logger
+): Promise<WorkspaceSelfImport[]> {
+  const accepted: WorkspaceSelfImport[] = []
+  for (const imp of imports) {
+    if (!options.silent) {
+      log.info(
+        `\nIncorrect import in ${colors.magenta(imp.filepath)}. Replace '${colors.red(imp.specifier)}' with '${colors.green(imp.withValue)}'`
+      )
+    }
+    if (!options.yes && !(await confirmPrompt('Proceed?'))) {
+      continue
+    }
+    if (options.dryRun) {
+      log.info(`dryRun. Action skipped: Fix import in: ${imp.filepath}`)
+      continue
+    }
+    accepted.push(imp)
+  }
+  return accepted
+}
+
+/**
+ * Puts the new specifier of each import where the parser found the old one, and nothing else, so the layout, the
+ * comments and the attributes of the statement stay as they are written. From the end of the file to the start, so
+ * that a replacement does not move the place of the ones still to come. A file that has changed since it was read is
+ * not written at all.
+ */
+function replaceSpecifiers(code: string, imports: WorkspaceSelfImport[]): string {
+  for (const imp of imports.toSorted((a, b) => b.specifierStart - a.specifierStart)) {
+    if (code.slice(imp.specifierStart, imp.specifierEnd) !== imp.specifier) {
+      throw new Error(`The import is no longer where it was in the file: ${imp.code}`)
+    }
+    code = code.slice(0, imp.specifierStart) + imp.withValue + code.slice(imp.specifierEnd)
+  }
+  return code
 }

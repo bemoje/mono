@@ -1,4 +1,4 @@
-import type { HashCache } from '../files/hashTaskFiles'
+import type { HashCache } from '../types/HashCache'
 
 /** The hash cache of a run, which the run clears after every task whose run ran. */
 export type RunHashCache = HashCache & { readonly clear: () => void }

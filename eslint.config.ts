@@ -64,6 +64,9 @@ const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
  */
 const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => [...TS_FILES, ...JS_FILES].map((code) => [glob, code]))
 
+/** The files that are a lib's exports: those of its src/ and src/types/, one export a file, named as the file. */
+const LIB_EXPORT_FILES = ['libs/*/src/*.ts', 'libs/*/src/types/*.ts']
+
 /** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
 if (!eslintFiles.ok) {
@@ -101,6 +104,18 @@ export default defineConfig([
       'unused-imports': unusedImports,
       'unicorn': eslintPluginUnicorn,
       'bemoje': pluginVersionedBySource(bemojePlugin, '@bemoje/eslint'),
+    },
+  },
+
+  {
+    // A lib's exports are the files of its src/ and src/types/: each exports one name, the name of the file, and no
+    // two of them have the same name. An index and a file with a semantic extname prefix are not exports.
+    name: 'mono/lib-exports',
+    files: LIB_EXPORT_FILES,
+    ignores: ['**/index.ts', '**/*.{test,spec,example,benchmark,temp,wip,d}.*'],
+    rules: {
+      'bemoje/one-named-export': ['error', { matchFilename: true }],
+      'bemoje/unique-export-names': ['error', { files: LIB_EXPORT_FILES }],
     },
   },
 
