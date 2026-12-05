@@ -1,5 +1,6 @@
 import type { ICommand } from '../../types/ICommand'
 import { findCommand } from '../../findCommand'
+import { getCommandOptions } from '../../getCommandOptions'
 import { isOptionLike } from './isOptionLike'
 
 /**
@@ -8,6 +9,7 @@ import { isOptionLike } from './isOptionLike'
  * no subcommand, or when there is no such word before `--`.
  */
 export function findSubcommandIndex(cmd: ICommand, argv: string[]): number {
+  const options = getCommandOptions(cmd)
   const takesNext = (next: string | undefined) => (next === undefined || isOptionLike(next) ? 0 : 1)
 
   for (let i = 0; i < argv.length; i++) {
@@ -20,7 +22,7 @@ export function findSubcommandIndex(cmd: ICommand, argv: string[]): number {
     }
     if (word.startsWith('--')) {
       const name = word.slice(2)
-      const def = cmd.options.find((o) => o.long === name || o.name === name)
+      const def = options.find((o) => o.long === name || o.name === name)
       if (def?.type === 'string') {
         // a variadic option takes the words up to the next option, so no subcommand name can follow it
         if (def.variadic) {
@@ -31,7 +33,7 @@ export function findSubcommandIndex(cmd: ICommand, argv: string[]): number {
       continue
     }
     for (let j = 1; j < word.length; j++) {
-      const def = cmd.options.find((o) => o.short === word[j])
+      const def = options.find((o) => o.short === word[j])
       if (def?.type === 'string') {
         if (j === word.length - 1) {
           if (def.variadic) {

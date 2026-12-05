@@ -3,6 +3,7 @@ import C from 'ansi-colors'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
+import { getCommandOptions } from './getCommandOptions'
 import { lazyProp } from '@bemoje/decorators/lazyProp'
 
 /**
@@ -53,7 +54,7 @@ export class Help implements IHelp {
    */
   @lazyProp
   visibleOptions(): Option[] {
-    const res = this.cmd.options.filter((option: Option) => !option.hidden)
+    const res = getCommandOptions(this.cmd).filter((option: Option) => !option.hidden)
     if (this.sortOptions) {
       res.sort(this.compareOptions)
     }
@@ -78,7 +79,7 @@ export class Help implements IHelp {
     const aliasWidth = this.longestSubcommandAliasLength()
     const alias = aliasWidth ? `${(sub.aliases[0] || '').padEnd(aliasWidth, ' ')} | ` : ''
     return `${alias}${sub.name}${
-      sub.options.length ? ` ${this.usageDisplayOptionsAs}` : '' // simplistic check for non-help option
+      getCommandOptions(sub).length ? ` ${this.usageDisplayOptionsAs}` : '' // simplistic check for non-help option
     }${args ? ` ${args}` : ''}`
   }
 
@@ -151,7 +152,7 @@ export class Help implements IHelp {
 
     return `${path + this.cmd.name} ${[
       ...(Object.keys(this.cmd.commands).length ? [this.usageDisplaySubcommandAs] : []),
-      ...(this.cmd.options.length ? [this.usageDisplayOptionsAs] : []),
+      ...(getCommandOptions(this.cmd).length ? [this.usageDisplayOptionsAs] : []),
       ...this.cmd.arguments.map((arg) =>
         arg.required
           ? arg.variadic
@@ -548,7 +549,7 @@ export class Help implements IHelp {
 
     // Options
     const optionGroups = this.groupItems(
-      this.cmd.options,
+      getCommandOptions(this.cmd),
       this.visibleOptions(),
       (option: Option) => option.group ?? 'Options:'
     )

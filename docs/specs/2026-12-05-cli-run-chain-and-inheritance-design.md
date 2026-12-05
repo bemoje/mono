@@ -157,7 +157,7 @@ Each with a test that fails first. The numbers in brackets are the parts of the 
 
 ## Order
 
-Each step ends with `yarn ci` passing and a commit. An existing test changes only where this design changes what it asserts.
+Each step ends with `yarn prepush` passing and a commit. An existing test changes only where this design changes what it asserts.
 
 1. Inheritance by lookup (5), with bug 5.
 2. The run: context, hooks, middleware, no timer (1 to 4), the logger (8) and the consumers (9), with bugs 1 to 4, 6 and 11.
@@ -167,7 +167,7 @@ Each step ends with `yarn ci` passing and a commit. An existing test changes onl
 
 ## How it is checked at the end
 
-- `yarn ci` passes.
+- `yarn prepush` passes.
 - `yarn dk --version` prints one line on stdout.
 - The stdout of `yarn dk repo --json` parses as JSON, and its stderr has `[START]` and `[DONE]`.
 - `yarn dk repo tags --help` lists the options of the root, and its log lines say `devkit repo tags`.

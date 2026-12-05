@@ -49,6 +49,7 @@
     "./getCommandAncestors": "./src/getCommandAncestors.ts",
     "./getCommandAndAncestors": "./src/getCommandAndAncestors.ts",
     "./getCommandAndSiblings": "./src/getCommandAndSiblings.ts",
+    "./getCommandOptions": "./src/getCommandOptions.ts",
     "./getCommandSiblings": "./src/getCommandSiblings.ts",
     "./parseOptionFlags": "./src/parseOptionFlags.ts",
     "./ActionHandler": "./src/types/ActionHandler.ts",

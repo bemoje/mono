@@ -16,4 +16,6 @@ export interface Option {
   hidden?: boolean
   choices?: string[]
   group?: string
+  /** set on --help, --debug and --version as the command adds them: such an option gives way to one of the user's */
+  builtin?: boolean
 }

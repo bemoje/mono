@@ -44,6 +44,7 @@ import { findSubcommandIndex } from './lib/internal/findSubcommandIndex'
 import { getCommandAncestors } from './getCommandAncestors'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
+import { getCommandOptions } from './getCommandOptions'
 import { inspect } from 'util'
 import { kebabCase } from 'es-toolkit/string/kebabCase'
 import { lazyProp } from '@bemoje/decorators/lazyProp'
@@ -52,6 +53,7 @@ import { normalizeArgv } from './lib/internal/normalizeArgv'
 import { objSortKeys } from '@bemoje/object/objSortKeys'
 import { parseArgs } from 'util'
 import { resolveArguments } from './lib/internal/resolveArguments'
+import { resolveCommandOptions } from './lib/internal/resolveCommandOptions'
 import { setName } from '@bemoje/fn/setName'
 import { timer } from '@bemoje/node/timer'
 import { uniq } from 'es-toolkit/array/uniq'
@@ -59,8 +61,8 @@ import { upperFirst } from 'es-toolkit/string/upperFirst'
 import { validateParsed } from './lib/internal/validateParsed'
 import { valuesOf } from '@bemoje/object/valuesOf'
 
-/** the built-in options (--help, --debug, --version), which an option of the user's may replace */
-const builtinOptions = new WeakSet<Option>()
+/** a hook as a command keeps it: with the option it was added for, which says the commands it runs for */
+type OwnHook = HookDefinition<Arguments, Options> & { option: Option }
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -90,14 +92,14 @@ export class Command<
   group?: string
   /** positional arguments this command accepts */
   arguments: Argument[]
-  /** cLI options (flags) this command recognizes */
+  /** the options (flags) added to this command; `getCommandOptions` gives these and the ones it inherits */
   options: Option[]
   /** subcommands registered with this command */
   commands: Subs
   /** main action handler executed when command is invoked */
   protected action?: ActionHandler<A, O, Subs, R>
-  /** option-driven actions (e.g., --help, --version) executed when their conditions match */
-  protected hooks: HookDefinition<Arguments, Options & O>[]
+  /** the option hooks (e.g., --help, --version) added to this command; a subcommand runs those of its ancestors too */
+  protected hooks: OwnHook[]
 
   constructor(name: string, parent?: ICommand) {
     this.name = name
@@ -216,7 +218,10 @@ export class Command<
     return this
   }
 
-  /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
+  /**
+   * add a subcommand and return the subcommand. The subcommand inherits the options of this command and their hooks,
+   * also those added after it.
+   */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
     name: AllowedSubcommandName<A, Name>,
@@ -236,11 +241,6 @@ export class Command<
       )
     }
     const sub = this.createSubcommand(name)
-    const inherit = this.options
-    sub.options.push(...inherit)
-
-    const inheritHooks = this.hooks.filter((t) => inherit.some((i) => i.name === t.name))
-    sub.hooks.push(...inheritHooks)
 
     const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
     if (taken.includes(name)) {
@@ -386,30 +386,45 @@ export class Command<
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}) {
     const ins = createOption(flags, opts)
 
-    // an option of the user's replaces a built-in of the same long name, hook included, and takes a built-in's short
-    // flag, which then keeps only its long name
-    for (const opt of this.options) {
-      const builtin = builtinOptions.has(opt)
-      if (opt.long === ins.long) {
-        if (!builtin) {
-          throw new Error(`Option long name, --${ins.long} already in use by: ${opt.flags}`)
-        }
-        this.options = this.options.filter((o) => o !== opt)
-        this.hooks = this.hooks.filter((h) => h.name !== opt.name)
+    // an option that is not built-in and has the long name or the short flag: of an ancestor, of this command or of a
+    // descendant
+    const others = [
+      ...(this.parent ? getCommandOptions(this.parent) : []),
+      ...this.options,
+      ...this.optionsBelow(),
+    ]
+    for (const opt of others) {
+      if (opt.builtin) {
         continue
       }
+      if (opt.long === ins.long) {
+        throw new Error(`Option long name, --${ins.long} already in use by: ${opt.flags}`)
+      }
       if (opt.short === ins.short) {
-        if (!builtin) {
-          throw new Error(`Option short name, -${ins.short} already in use by: ${opt.flags}`)
-        }
-        const longOnly: Option = { ...opt, short: undefined, flags: `--${opt.long}` }
-        builtinOptions.add(longOnly)
-        this.options = this.options.map((o) => (o === opt ? longOnly : o))
+        throw new Error(`Option short name, -${ins.short} already in use by: ${opt.flags}`)
+      }
+    }
+
+    // a built-in of this command gives way: the option replaces one of its long name, hooks included, and takes the
+    // short flag of one, which then keeps only its long name. For a built-in of an ancestor, `getCommandOptions` does
+    // the same when the options of this command are asked for.
+    for (const opt of this.options) {
+      if (opt.long === ins.long) {
+        this.options = this.options.filter((o) => o !== opt)
+        this.hooks = this.hooks.filter((h) => h.option !== opt)
+      } else if (opt.short === ins.short) {
+        opt.short = undefined
+        opt.flags = `--${opt.long}`
       }
     }
 
     this.options.push(ins)
     return this as never
+  }
+
+  /** the options added to the commands below this one */
+  protected optionsBelow(): Option[] {
+    return Object.values(this.commands).flatMap((sub) => [...sub.options, ...sub.optionsBelow()])
   }
 
   /** adds a built-in option with its hook; it goes without its short flag when an option already has that */
@@ -419,11 +434,11 @@ export class Command<
     action: HookActionHandler<Arguments, Options>
   ): this {
     const ins = createOption(flags, { description })
+    ins.builtin = true
     if (this.options.some((o) => o.short === ins.short)) {
       ins.short = undefined
       ins.flags = `--${ins.long}`
     }
-    builtinOptions.add(ins)
     this.options.push(ins)
     return this.addOptionHook(ins.name as keyof O, action as HookActionHandler<Arguments, O>)
   }
@@ -436,7 +451,8 @@ export class Command<
    * are implemented as hooks.
    */
   addOptionHook(optionName: keyof O, action: HookActionHandler<Arguments, O>): this {
-    const def = findOption(this, optionName as string)
+    // the option as it was added, not the copy without its short flag that a subcommand may be given of a built-in
+    const def = resolveCommandOptions(this).find((resolved) => resolved.option.name === optionName)?.source
     if (!def) {
       throw new Error(`Cannot add a hook for option "${String(optionName)}": ${this.name} has no such option`)
     }
@@ -444,6 +460,7 @@ export class Command<
       def.group = 'Command Options'
     }
     this.hooks.push({
+      option: def,
       name: optionName,
       predicate: setName(
         `has${upperFirst(optionName as string)}`,
@@ -471,13 +488,15 @@ export class Command<
       return sub.parseArgv(argv.filter((_, i) => i !== subIndex)) as unknown as Result
     }
 
-    argv = normalizeArgv(argv, this.options)
-    const checked = checkOptionValues(argv, this.options)
+    const resolved = resolveCommandOptions(this)
+    const options = resolved.map((r) => r.option)
+    argv = normalizeArgv(argv, options)
+    const checked = checkOptionValues(argv, options)
 
     const parsed = parseArgs({
       args: checked.argv,
       options: Object.fromEntries(
-        this.options.map((o) => [
+        options.map((o) => [
           o.name,
           {
             type: o.type,
@@ -493,8 +512,8 @@ export class Command<
       allowNegative: true,
     })
 
-    collectVariadicOptionValues(parsed, this.options)
-    mergeOptionDefaults(parsed.values as Record<string, unknown>, this.options)
+    collectVariadicOptionValues(parsed, options)
+    mergeOptionDefaults(parsed.values as Record<string, unknown>, options)
 
     parsed.values = objSortKeys(parsed.values, (a, b) =>
       a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
@@ -509,7 +528,7 @@ export class Command<
       ? []
       : parsed.positionals.slice(this.arguments.length)
     const errorList = checked.errors
-      .concat(validateParsed(args, parsed.values, this.arguments, this.options, rawNames, checked.invalid) ?? [])
+      .concat(validateParsed(args, parsed.values, this.arguments, options, rawNames, checked.invalid) ?? [])
       .concat(
         // a command with subcommands has no arguments of its own: the words after an unknown name were meant for it
         Object.keys(this.commands).length
@@ -529,7 +548,7 @@ export class Command<
       cmd: this as Command<Arguments, Options & O>,
     }
 
-    const hooks = this.hooks.filter((t) => t.predicate(data))
+    const hooks = this.hooksFor(new Set(resolved.map((r) => r.source))).filter((t) => t.predicate(data as never))
 
     // What the action returned comes back to the caller; a hook or an error that stops before it gives undefined
     const execute = async () =>
@@ -540,7 +559,7 @@ export class Command<
             get logger() {
               return logger
             },
-          })
+          } as never)
           if (process.exitCode !== undefined) {
             return
           }
@@ -577,6 +596,12 @@ export class Command<
     const typed = this as unknown as Command<A, O, Subs, Awaited<Result>>
     typed.action = setName(this.name, fn as never)
     return typed
+  }
+
+  /** the hooks that run for this command: its own and those of its ancestors, the root's first, of the options given */
+  protected hooksFor(options: Set<Option>): OwnHook[] {
+    const inherited: OwnHook[] = this.parent ? this.parent.hooksFor(options) : []
+    return inherited.concat(this.hooks.filter((hook) => options.has(hook.option)))
   }
 
   /** returns a new Command instance. Override this method in subclasses. */

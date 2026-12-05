@@ -4,6 +4,7 @@ import { DONE_VALUE } from './CommandSearchPrompt'
 import type { Option } from '@bemoje/cli/Option'
 import colors from 'ansi-colors'
 import { getCommandAndAncestors } from '@bemoje/cli/getCommandAndAncestors'
+import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { prompt } from '@bemoje/prompt/prompt'
 import stringArgv from 'string-argv'
@@ -130,7 +131,7 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
 
   /////////// OPTIONS AND ARGUMENTS ///////////
 
-  const userOptions = selectedCmd.options.filter((opt) => !opt.hidden)
+  const userOptions = getCommandOptions(selectedCmd).filter((opt) => !opt.hidden)
 
   const availableOptions = [...userOptions]
   let argIndex = 0
