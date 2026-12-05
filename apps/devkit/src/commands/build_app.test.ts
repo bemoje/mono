@@ -30,7 +30,12 @@ vi.mock('tsup', () => {
 })
 vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return {
-    runRepoProgram: vi.fn(async () => {
+    runRepoProgram: vi.fn(async (name: string, args: string[]) => {
+      if (name === 'npm') {
+        // npm pack, of the check with publint
+        fs.outputFileSync(upath.join(args[args.indexOf('--pack-destination') + 1], 'packed.tgz'), '')
+        return { failed: false, exitCode: 0, stdout: '' }
+      }
       return { failed: checks.publint !== 0, exitCode: checks.publint, stdout: '' }
     }),
   }

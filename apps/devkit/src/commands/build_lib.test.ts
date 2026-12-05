@@ -28,7 +28,12 @@ import { vi } from 'vitest'
 const checks = { tsup: 0, package: 0, require: 0 }
 vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return {
-    runRepoProgram: vi.fn(async (name: string, _args: string[], { cwd }: { cwd: string }) => {
+    runRepoProgram: vi.fn(async (name: string, args: string[], { cwd }: { cwd: string }) => {
+      if (name === 'npm') {
+        // npm pack, of the check with publint
+        fs.outputFileSync(upath.join(args[args.indexOf('--pack-destination') + 1], 'packed.tgz'), '')
+        return { failed: false, exitCode: 0, stdout: '' }
+      }
       if (name === 'tsup') {
         for (const file of getLibBuiltFiles().filter((f) => f.startsWith('lib/'))) {
           fs.outputFileSync(upath.join(cwd, 'dist', file), '')
