@@ -21,6 +21,7 @@
     "run-all": "npm-run-all2",
     "precommit": "yarn dk run precommit --fix",
     "prepush": "yarn dk run prepush --fix",
+    "prepublish": "yarn dk run prepush --force",
     "typecheck": "yarn dk run typecheck",
     "knip-check": "yarn dk run knip",
     "prettier-check": "yarn dk run prettier",
