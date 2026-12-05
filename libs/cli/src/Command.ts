@@ -50,6 +50,7 @@ import { getCommandOptions } from './getCommandOptions'
 import { inspect } from 'util'
 import { kebabCase } from 'es-toolkit/string/kebabCase'
 import { mergeOptionDefaults } from './lib/internal/mergeOptionDefaults'
+import { mergeOptionEnv } from './lib/internal/mergeOptionEnv'
 import { normalizeArgv } from './lib/internal/normalizeArgv'
 import { objSortKeys } from '@bemoje/object/objSortKeys'
 import { parseArgs } from 'util'
@@ -85,6 +86,8 @@ export class Command<
   version?: string
   /** alternative names for invoking this command */
   aliases: string[]
+  /** the aliases that were generated from the name of this command, and give way to a name or an alias given by hand */
+  protected generatedAliases: Set<string>
   /** brief one-line description shown in command lists */
   summary?: string
   /** full description displayed in help text */
@@ -113,6 +116,7 @@ export class Command<
   constructor(name: string, parent?: ICommand) {
     this.name = name
     this.aliases = []
+    this.generatedAliases = new Set()
     this.description = ''
     this.arguments = []
     this.options = []
@@ -182,14 +186,10 @@ export class Command<
     return (this.parent ? this.parent.helpSettingsFor() : []).concat(this.helpSettings)
   }
 
-  /** sets the command name */
-  setName(name: string): void {
-    this.name = name
-  }
-
   /** sets command aliases, flattening nested arrays */
   setAliases(...aliases: (string | string[])[]): this {
     this.aliases = []
+    this.generatedAliases.clear()
     this.addAliases(...aliases)
     return this
   }
@@ -198,26 +198,40 @@ export class Command<
     return this
   }
 
-  /** adds aliases to existing ones */
+  /**
+   * adds aliases to existing ones. An alias that was generated for a sibling command gives way; one that is the name of
+   * a sibling, or was given to it by hand, is an error.
+   */
   addAliases(...aliases: (string | string[])[]): this {
-    const taken = this.parent
-      ? valuesOf(this.parent.commands).flatMap((c) => (c === this.asICommand() ? [] : [c.name, ...c.aliases]))
-      : []
-    uniq(aliases.flat())
-      .filter((a) => !this.aliases.includes(a) && a !== this.name)
-      .forEach((a) => {
-        if (taken.includes(a)) {
-          const siblingAliases = getCommandAndSiblings(this.asICommand())
-            .map((c) => `${c.name}: ${c.aliases.join(', ')}`)
-            .join('\n')
-          throw new Error(
-            `Could not add alias for the command, '${this.name}'. Alias, "${a}" is already used by a sibling command, '${findCommand(this.parent!, a)?.name}'.\n${siblingAliases}`
-          )
-        }
-        this.aliases.push(a)
-      })
+    const siblings = this.parent ? valuesOf(this.parent.commands).filter((c) => c !== this.asICommand()) : []
+    for (const a of uniq(aliases.flat())) {
+      // given by hand from here on, also when it was generated for this command
+      this.generatedAliases.delete(a)
+      if (this.aliases.includes(a) || a === this.name) {
+        continue
+      }
+      const owner = siblings.find((c) => c.name === a || c.aliases.includes(a))
+      if (owner && !owner.giveUpGeneratedAlias(a)) {
+        const siblingAliases = getCommandAndSiblings(this.asICommand())
+          .map((c) => `${c.name}: ${c.aliases.join(', ')}`)
+          .join('\n')
+        throw new Error(
+          `Could not add alias for the command, '${this.name}'. Alias, "${a}" is already used by a sibling command, '${owner.name}'.\n${siblingAliases}`
+        )
+      }
+      this.aliases.push(a)
+    }
     this.aliases.sort((a, b) => a.length - b.length)
     return this
+  }
+
+  /** drops an alias when it was generated from the name of this command, and says whether it was */
+  protected giveUpGeneratedAlias(alias: string): boolean {
+    if (!this.generatedAliases.delete(alias)) {
+      return false
+    }
+    this.aliases = this.aliases.filter((a) => a !== alias)
+    return true
   }
 
   /** sets the command version */
@@ -279,15 +293,21 @@ export class Command<
         `Cannot add subcommand "${name}" to "${this.name}" because it already has arguments defined.`
       )
     }
-    const sub = this.createSubcommand(name)
-
-    const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
-    if (taken.includes(name)) {
+    // a name in use by a sibling: its name, or an alias it was given by hand. An alias generated for it gives way
+    const owner = valuesOf(this.commands).find((c) => c.name === name || c.aliases.includes(name))
+    if (owner && !owner.giveUpGeneratedAlias(name)) {
+      const path = getCommandAndAncestors(this.asICommand())
+        .map((c) => c.name)
+        .reverse()
+        .concat(name)
+      const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
       throw new Error(
-        `Command name "${getCommandAndAncestors(sub).map((c) => c.name)}" is already used by this command or its aliases: ${taken.join(', ')}`
+        `Command name "${path.join(' ')}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
       )
     }
 
+    const sub = new Command<[], O, {}>(name, this)
+    const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
     const kebab = kebabCase(name)
     const words = kebab.split('-')
     const initials = words.map((s) => s[0]).join('')
@@ -295,6 +315,7 @@ export class Command<
     // letter from a longer command (`ts` would take `t` from `typecheck`)
     if (!taken.includes(initials) && (initials.length > 1 || name.length > 3)) {
       sub.addAliases(initials)
+      sub.generatedAliases.add(initials)
     }
 
     ;(this.commands as Record<string, unknown>)[name] = sub
@@ -570,7 +591,11 @@ export class Command<
       allowNegative: true,
     })
 
+    // the options named in argv, negated ones too
+    const given = new Set(parsed.tokens.flatMap((t) => (t.kind === 'option' ? [t.name] : [])))
+
     collectVariadicOptionValues(parsed, options)
+    mergeOptionEnv(parsed.values as Record<string, unknown>, options, given)
     mergeOptionDefaults(parsed.values as Record<string, unknown>, options)
 
     parsed.values = objSortKeys(parsed.values, (a, b) =>
@@ -609,7 +634,6 @@ export class Command<
     }
 
     // the hooks of the options named in argv, and not negated: a default or an environment value runs none
-    const given = new Set(parsed.tokens.flatMap((t) => (t.kind === 'option' ? [t.name] : [])))
     const hooks = this.hooksFor(new Set(resolved.map((r) => r.source))).filter(
       (hook) => given.has(hook.name) && data.opts[hook.name] !== false
     )
@@ -684,10 +708,5 @@ export class Command<
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
   protected middlewareFor(): Middleware[] {
     return (this.parent ? this.parent.middlewareFor() : []).concat(this.middleware)
-  }
-
-  /** returns a new Command instance. Override this method in subclasses. */
-  protected createSubcommand(name: string): Command<[], O, {}> {
-    return new Command<[], O, {}>(name, this)
   }
 }

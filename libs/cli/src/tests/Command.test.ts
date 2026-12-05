@@ -40,14 +40,6 @@ describe(Command.name, () => {
   })
 
   describe('setter methods', () => {
-    describe(Command.prototype.setName.name, () => {
-      it('should update command name', () => {
-        const cmd = new Command('original')
-        cmd.setName('updated')
-        expect(cmd.name).toBe('updated')
-      })
-    })
-
     describe(Command.prototype.setAliases.name, () => {
       it('should set aliases from string array', () => {
         const cmd = new Command('test')

@@ -156,6 +156,45 @@ describe(Command.name, () => {
         parent.command('child')
       }).toThrow(/already used/)
     })
+
+    it('should name the path of the command in order, and what is taken', () => {
+      const sub = new Command('g').command('sub')
+      sub.command('child').addAliases('kid')
+      expect(() => sub.command('kid')).toThrow(
+        'Command name "g sub kid" is already used by a sibling command or its aliases: child, c, kid'
+      )
+      expect(Object.keys(sub.commands)).toEqual(['child'])
+    })
+  })
+
+  describe('a generated alias', () => {
+    it('should give way to a command of that name added later', () => {
+      const parent = new Command('g')
+      const buildProject = parent.command('build-project')
+      expect(buildProject.aliases).toEqual(['bp'])
+      const bp = parent.command('bp')
+      expect(buildProject.aliases).toEqual([])
+      expect(parent.parseArgv(['bp']).cmd).toBe(bp)
+      expect(parent.parseArgv(['build-project']).cmd).toBe(buildProject)
+    })
+
+    it('should give way to an alias given by hand to a sibling', () => {
+      const parent = new Command('g')
+      const build = parent.command('build')
+      const other = parent.command('other').addAliases('b')
+      expect(build.aliases).toEqual([])
+      expect(other.aliases).toEqual(['o', 'b'])
+      expect(parent.parseArgv(['b']).cmd).toBe(other)
+    })
+
+    it('should not give way once it is given by hand too', () => {
+      const parent = new Command('g')
+      parent.command('build-project').addAliases('bp')
+      expect(() => parent.command('bp')).toThrow(/already used/)
+      const kept = parent.command('knip-check').setAliases('kc')
+      expect(() => parent.command('kc')).toThrow(/already used/)
+      expect(kept.aliases).toEqual(['kc'])
+    })
   })
 
   describe('command with callback', () => {

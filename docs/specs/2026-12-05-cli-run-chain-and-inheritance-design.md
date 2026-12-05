@@ -118,7 +118,7 @@ One type, `RunContext<A, O, Subs>`, in `src/types/RunContext.ts`, replaces the t
 - **`setName` is removed.** A name is given to the constructor or to `command()`. A subcommand's name is its key in `commands` and in the type, and cannot follow a rename.
 - **`createSubcommand` is removed.** Subclassing `Command` is not supported: a chained call gives a `Command`, not the subclass. A command is extended with middleware, hooks and `setHelp`.
 - **`env`** is read when argv is parsed, not when the option is defined, and `flags` and `required` are not rewritten. A value comes from argv, then from the variable, then from `defaultValue`. A required option whose variable is set is not missing. A boolean is true for `true`, `t`, `yes`, `y` and `1` in any case. A variadic value is split at commas, trimmed, without empty parts. The value is checked against `choices`.
-- The check at `Command.ts:331`, which cannot be reached, is removed.
+- The check at `Command.ts:331` stays. The review called it unreachable, which was wrong: a required argument given a default value past the types reaches it, and a test holds it.
 
 ### 8. The logger of @bemoje/node
 

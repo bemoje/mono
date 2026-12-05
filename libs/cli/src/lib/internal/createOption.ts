@@ -42,20 +42,5 @@ export function createOption<Long extends string>(
     }
   }
 
-  // if defined, set environment variable as defaultValue
-  if (ins.env && ins.defaultValue === undefined && typeof process.env[ins.env] === 'string') {
-    ins.required = false
-    ins.flags = ins.flags.replace('<', '[').replace('>', ']')
-    if (ins.type === 'boolean') {
-      ins.defaultValue = /^(t(rue)?|y(es)?|1)$/i.test(process.env[ins.env]!)
-    } else if (ins.variadic) {
-      ins.defaultValue = process.env[ins.env]!.replace(/\[]/, '')
-        .split(',')
-        .map((v) => v.trim())
-    } else {
-      ins.defaultValue = process.env[ins.env]!
-    }
-  }
-
   return ins
 }
