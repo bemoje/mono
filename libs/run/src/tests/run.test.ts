@@ -401,12 +401,15 @@ describe(run.name, () => {
     })
 
     it('should keep this process from ending on Ctrl+C while a child that reads the terminal runs', async () => {
-      const listeners = process.listenerCount('SIGINT')
       const keep = vi.spyOn(process, 'on')
       const subprocess = run(process.execPath, ['-e', ''], { stdin: 'inherit' })
-      expect(keep).toHaveBeenCalledWith('SIGINT', expect.any(Function))
+      const kept = keep.mock.calls.find(([event]) => event === 'SIGINT')![1]
+      expect(process.listeners('SIGINT')).toContain(kept)
+      // The run is over when the child has closed, which can come after the subprocess settled
+      const closed = new Promise((resolve) => subprocess.nodeChildProcess.once('close', resolve))
       await subprocess
-      expect(process.listenerCount('SIGINT')).toBe(listeners)
+      await closed
+      expect(process.listeners('SIGINT')).not.toContain(kept)
     })
 
     it('should throw for a ctrlC that cannot be kept', () => {
@@ -575,12 +578,47 @@ describe(run.name, () => {
     })
 
     it(
+      'should end at the timeout a detached process that the child started while it runs',
+      { timeout: 30_000 },
+      async () => {
+        const startedAt = Date.now()
+        const subprocess = run(
+          process.execPath,
+          ['-e', `${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`],
+          {
+            timeout: 1000,
+            reject: false,
+          }
+        )
+        const pids = await firstLineOf(subprocess.stdout)
+        expect((await subprocess).timedOut).toBe(true)
+        expect(Date.now() - startedAt).toBeLessThan(6000)
+        expect(await waitUntilGone(pids)).toEqual([])
+      }
+    )
+
+    it.runIf(!isWindows)(
+      'should end with a child that shares Ctrl+C (ctrlC: both) the processes in its group',
+      { timeout: 30_000 },
+      async () => {
+        const subprocess = run(process.execPath, ['-e', `${startsGrandchild()}\nsetTimeout(() => {}, 60000)`], {
+          ctrlC: 'both',
+          timeout: 1000,
+          reject: false,
+        })
+        const pids = await firstLineOf(subprocess.stdout)
+        expect((await subprocess).timedOut).toBe(true)
+        expect(await waitUntilGone(pids)).toEqual([])
+      }
+    )
+
+    it(
       'should end them hidden on Windows also when the caller sets killDescendants: true, and not with false',
       { timeout: 30_000 },
       async () => {
-        // On Windows a detached grandchild: not in the job that ends what node started when the child ends.
-        // Elsewhere one in the process group of the child: what leaves that group is not ended, as with execa.
-        const code = `${startsGrandchild(isWindows)}\nsetTimeout(() => {}, 60000)`
+        // A detached grandchild: on Windows not in the job that ends what node started when the child ends, elsewhere
+        // not in the process group of the child
+        const code = `${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`
         const withTrue = run(process.execPath, ['-e', code], {
           killDescendants: true,
           timeout: 1000,
@@ -589,18 +627,53 @@ describe(run.name, () => {
         const pids = await firstLineOf(withTrue.stdout)
         await withTrue
         expect(await waitUntilGone(pids)).toEqual([])
-        if (isWindows) {
-          const withFalse = run(process.execPath, ['-e', code], {
-            killDescendants: false,
-            timeout: 1000,
-            reject: false,
-          })
-          const [childPid, grandchildPid] = await firstLineOf(withFalse.stdout)
-          await new Promise((resolve) => withFalse.nodeChildProcess.once('exit', resolve))
-          expect([isAlive(childPid), isAlive(grandchildPid)]).toEqual([false, true])
-          process.kill(grandchildPid)
-          await withFalse
-        }
+        const withFalse = run(process.execPath, ['-e', code], {
+          killDescendants: false,
+          timeout: 1000,
+          reject: false,
+        })
+        const [childPid, grandchildPid] = await firstLineOf(withFalse.stdout)
+        await new Promise((resolve) => withFalse.nodeChildProcess.once('exit', resolve))
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        expect([isAlive(childPid), isAlive(grandchildPid)]).toEqual([false, true])
+        process.kill(grandchildPid)
+        await withFalse
+      }
+    )
+
+    it('should leave running what a run that settles by itself started', { timeout: 30_000 }, async () => {
+      const startsDaemon = [
+        'const cp = require("child_process")',
+        'const daemon = cp.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", detached: true, windowsHide: true })',
+        'daemon.unref()',
+        'console.log(daemon.pid)',
+      ].join('\n')
+      const controller = new AbortController()
+      const { stdout } = await run(process.execPath, ['-e', startsDaemon], { cancelSignal: controller.signal })
+      controller.abort()
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      expect(isAlive(Number(stdout))).toBe(true)
+      process.kill(Number(stdout))
+    })
+
+    it(
+      'should end what a run inside the child started, also when the child is ended without a chance to end it',
+      { timeout: 40_000 },
+      async () => {
+        const nested = write(
+          'nested.mts',
+          [
+            `import { run } from ${runTs}`,
+            `const inner = run(process.execPath, ['-e', ${JSON.stringify(`${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`)}], { extendEnv: false })`,
+            'inner.stdout.once("data", (data) => console.log(String(data).trim()))',
+            'await inner',
+          ].join('\n')
+        )
+        const outer = run({ file: nested }, [], { reject: false })
+        const pids = await firstLineOf(outer.stdout)
+        outer.kill('SIGKILL')
+        expect((await outer).isTerminated).toBe(true)
+        expect(await waitUntilGone(pids)).toEqual([])
       }
     )
 
@@ -608,7 +681,7 @@ describe(run.name, () => {
       'should end what the child left running when it is canceled or times out after it exited',
       { timeout: 30_000 },
       async () => {
-        const exitsEarly = `${startsGrandchild(isWindows)}\nsetTimeout(() => process.exit(0), 300)`
+        const exitsEarly = `${startsGrandchild(true)}\nsetTimeout(() => process.exit(0), 300)`
         const controller = new AbortController()
         const canceled = run(process.execPath, ['-e', exitsEarly], {
           cancelSignal: controller.signal,
@@ -627,21 +700,22 @@ describe(run.name, () => {
       'should end them when this process exits, and leave a detached child running',
       { timeout: 40_000 },
       async () => {
+        // One grandchild in the group of the child, one detached
+        const codes = [false, true].map((detached) => `${startsGrandchild(detached)}\nsetTimeout(() => {}, 60000)`)
         const parent = write(
           'parent.mts',
           [
             `import { run } from ${runTs}`,
             `const detached = run(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true })`,
-            `const subprocess = run(process.execPath, ['-e', ${JSON.stringify(`${startsGrandchild()}\nsetTimeout(() => {}, 60000)`)}])`,
-            'subprocess.stdout.once("data", (data) => {',
-            '  console.log(String(data).trim(), detached.pid)',
-            '  process.exit(0)',
-            '})',
+            `const lines = await Promise.all(${JSON.stringify(codes)}.map((code) => new Promise((resolve) => run(process.execPath, ['-e', code]).stdout.once('data', (data) => resolve(String(data).trim())))))`,
+            'console.log(...lines, detached.pid)',
+            'process.exit(0)',
           ].join('\n')
         )
         const { stdout } = await run({ file: parent }, [], { timeout: 30_000 })
-        const [childPid, grandchildPid, detachedPid] = stdout.trim().split(' ').map(Number)
-        expect(await waitUntilGone([childPid, grandchildPid])).toEqual([])
+        const pids = stdout.trim().split(' ').map(Number)
+        const detachedPid = pids.pop()!
+        expect(await waitUntilGone(pids)).toEqual([])
         expect(isAlive(detachedPid)).toBe(true)
         process.kill(detachedPid)
       }

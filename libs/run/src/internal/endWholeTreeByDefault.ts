@@ -8,9 +8,9 @@ import platform from './platform'
  *
  * - On Windows, execa's `killDescendants` and `cleanup` are turned off: its taskkill is not hidden (a window opens
  *   where this process has no console), and on exit it is not waited for, so it dies with this process.
- *   `endChildTreeOnWindowsWhereExecaDoesNot` does both, hidden.
+ *   `prepareToEndChildTree` does both, hidden.
  * - Elsewhere execa's `killDescendants`, which puts the child in a process group of its own, so where the caller did
- *   not set it only when Ctrl+C is this process's only (`'parent'`).
+ *   not set it only when Ctrl+C is this process's only (`'parent'`). `prepareToEndChildTree` ends the rest of the tree.
  */
 export default function endWholeTreeByDefault<OptionsType extends Options>(
   options: OptionsType,

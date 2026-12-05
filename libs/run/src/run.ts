@@ -10,7 +10,7 @@ import fileThatMakesExecaStartProgram from './internal/fileThatMakesExecaStartPr
 import findProgramOfCallOrThrow from './internal/findProgramOfCallOrThrow'
 import ignoreStdinUnlessInputIsGiven from './internal/ignoreStdinUnlessInputIsGiven'
 import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndingOnCtrlC'
-import prepareToEndChildTreeOnWindows from './internal/prepareToEndChildTreeOnWindows'
+import prepareToEndChildTree from './internal/prepareToEndChildTree'
 import resolveRunTargetToExecaCall from './internal/resolveRunTargetToExecaCall'
 import settleAsCanceledWithoutStartingTheChild from './internal/settleAsCanceledWithoutStartingTheChild'
 import tellEachLineOfPipedOutputToOnLine from './internal/tellEachLineOfPipedOutputToOnLine'
@@ -32,8 +32,9 @@ type ExecaOptionsOfRun<OptionsType extends RunOptions> =
  * - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the
  *   child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a
  *   process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's
- *   bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`:
- *   execa's `killDescendants` needs a process group of its own.
+ *   bash or sh waits for it, at most 2 s, once. Where `/proc` is there (Linux), by a variable of its own in the
+ *   child's environment, which also what leaves its process group inherits. Elsewhere (macOS) only by execa's
+ *   `killDescendants`, which needs a process group of its own: only the child for a `ctrlC` of `'child'` or `'both'`.
  * - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
  *
  * @example
@@ -66,13 +67,13 @@ export function run(target: RunTarget, args: readonly string[] = [], options: Ru
     return settleAsCanceledWithoutStartingTheChild(call.file, call.fileArguments, call.options)
   }
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
-  const followChildTreeOnWindows = prepareToEndChildTreeOnWindows(call.options, call.orphansWhatItStarts === true)
+  const childTree = prepareToEndChildTree(call.options, call.orphansWhatItStarts === true)
   const subprocess = execa(
     fileThatMakesExecaStartProgram(call, program),
     call.fileArguments,
-    endWholeTreeByDefault(call.options, ctrlC)
+    endWholeTreeByDefault(childTree.options, ctrlC)
   )
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
-  followChildTreeOnWindows(subprocess.nodeChildProcess)
+  childTree.followChild(subprocess.nodeChildProcess)
   return subprocess
 }

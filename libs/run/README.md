@@ -245,14 +245,15 @@ For an option you did not set:
 - `stdin` is `'ignore'`.
 - A node child gets `nodeOptions: []`, not the flags of this process, and no IPC channel unless `ipc` is set.
 - Ending the child ends its tree. On Windows this is done hidden, by a job object that one hidden PowerShell helper per process holds. It also ends what was started by a process that is gone, as every program of Git's bash is. The first run starts the helper without waiting for it; only the first `bash` or `sh` target (or `.sh` file) of a process waits, about 0.4 s.
+- On Linux the tree is found by a variable that the child sees in its environment, `BEMOJE_RUN_TREE_<random>=1`, and what it starts inherits, also what left its process group (a daemon, `setsid`, `detached`).
 
 Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/main/docs).
 
 ## Limits
 
 - The tests run on Windows and Linux. Nothing was run on macOS yet.
-- Off Windows, a child that shares the terminal (`ctrlC` of `'child'` or `'both'`) is ended without its tree.
-- Off Windows, a process that left the child's process group (a daemon, `setsid`, `detached`) is not ended, and while it holds the output the run does not settle. This is execa's limit.
+- On Linux a process started without the variable (`env -i`, `sudo`) is not ended with the tree, and nothing is when this process gets SIGKILL.
+- On macOS, which has no `/proc`, only execa ends the tree, by the child's process group: a child that shares the terminal (`ctrlC` of `'child'` or `'both'`) is ended without its tree, and a process that left the group is not ended; while it holds the output the run does not settle.
 - A `.ps1` or `.sh` file runs as it is: not strict, and on Windows a `.ps1` file's output is not UTF-8.
 - Where Windows does not allow the helper (PowerShell in Constrained Language Mode), a tree is ended only when this process ends.
 - On Windows a child cannot be sent Ctrl+C by this process: it is ended, not asked. `gracefulCancel` asks a node child.
@@ -266,7 +267,7 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - [**ExecaSyncError**](./src/ExecaSyncError.ts): execa's error of a synchronous run that failed: what `runSync` throws, or returns for `reject: false`.
 - [**PACKAGE_MANAGER_LOCKFILES**](./src/PACKAGE_MANAGER_LOCKFILES.ts): The lock file that each package manager writes in the root of a repo.
 - [**findPackageManagerOfFolder**](./src/findPackageManagerOfFolder.ts): The package manager of the repo that a folder is in, as the repo says it: from the folder up, the first folder whose package.json has a `packageManager` field that names one (`"yarn@4.19.0"`), or that has the lock file of one. npm, which comes with node, where nothing says.
-- [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or `gracefulCancel` asks for one. - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's bash or sh waits for it, at most 2 s, once. Elsewhere only the child for a `ctrlC` of `'child'` or `'both'`: execa's `killDescendants` needs a process group of its own. - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
+- [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or `gracefulCancel` asks for one. - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's bash or sh waits for it, at most 2 s, once. Where `/proc` is there (Linux), by a variable of its own in the child's environment, which also what leaves its process group inherits. Elsewhere (macOS) only by execa's `killDescendants`, which needs a process group of its own: only the child for a `ctrlC` of `'child'` or `'both'`. - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
 - [**runSync**](./src/runSync.ts): Starts a target with `execaSync`, as `run` does with execa, where execa's synchronous methods have the option. The child is not ended with its tree, and off Windows it is always in the process group of this process: Ctrl+C reaches it (`'both'` by default, `'parent'` is an error).
 
 <!-- EXPORTS_END -->
