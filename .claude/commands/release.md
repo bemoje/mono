@@ -34,7 +34,7 @@ Run `yarn precommit`, then `yarn prepush --force`.
 - `yarn precommit` runs the install, the fixers (which rewrite files), the typecheck and the tests.
 - `yarn prepush --force` runs the install, the fixers, the checks (eslint, prettier, the check for missing tsdoc, typecheck, knip, the platform check), all tests with coverage, `readme` (which writes the READMEs with `--fix`, and else fails on one that is stale) and the check that every file is covered in full.
 
-Each gate is a list of tasks (`yarn dk run <gate>`): a task is skipped when nothing it reads changed since it last passed, and works on the changed files where it can. With `--force` every task runs in full: the record of what passed is not looked at. Together they take minutes, so give them a long timeout.
+Each gate is a list of tasks (`yarn dk <gate>`): a task is skipped when nothing it reads changed since it last passed, and works on the changed files where it can. With `--force` every task runs in full: the record of what passed is not looked at. Together they take minutes, so give them a long timeout.
 
 A task that fails stops its gate, and the summary at the end names it. Find the cause, fix it, and run both again from the start, because the fixers and your own fix both change files: what did not change is skipped. Repeat until both pass.
 

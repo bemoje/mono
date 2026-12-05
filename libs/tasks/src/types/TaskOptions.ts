@@ -21,4 +21,6 @@ export type TaskOptions = {
   readonly timeoutMs?: number
   readonly emptyBeforeRun?: readonly string[]
   readonly fixable?: { readonly outputFiles?: FileGlobs; readonly after?: readonly Task[] }
+  /** Default: false. */
+  readonly takesToolArgs?: boolean
 }

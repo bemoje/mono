@@ -69,7 +69,7 @@ describe('file templates', async () => {
     ] as const
 
     it.each(cases)(
-      'should render a README that build-readme can write the exports of the lib into (%s)',
+      'should render a README that the task readme can write the exports of the lib into (%s)',
       (_, t) => {
         const readme = t.readmeMd.renderString({ libraryName: '@bemoje/new' })
         expect(spliceReadmeExports(readme, ['- one'], 'README.md')).toContain('\n- one\n')

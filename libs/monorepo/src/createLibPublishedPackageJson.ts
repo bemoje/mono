@@ -14,7 +14,7 @@ import { getTypesPackageName } from './getTypesPackageName'
  * only, with a declaration file. CommonJS loads it with require() on node 22.12 and later.
  *
  * It exports the package itself and the subpaths that the `exports` of the lib's package.json name (`<name>/<fn>`,
- * which `fix-index-ts` writes, one for each file of the lib), and no other: the same names resolve from npm as in the
+ * which the task `index-ts` writes, one for each file of the lib), and no other: the same names resolve from npm as in the
  * repo. Each of them is the whole package, since the lib is built into one file.
  *
  * The dependencies are those of the lib's package.json, a lib of the repo with the range its `workspace:` range

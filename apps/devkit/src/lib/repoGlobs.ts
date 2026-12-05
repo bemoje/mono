@@ -77,12 +77,12 @@ export interface RepoGlobs {
   /** The source files of every lib: the tag `libSourceTs`. */
   libSourceFiles: string[]
   /**
-   * The index of every lib and its test in src/tests/, which fix-index-ts writes (`WorkspaceEntryFile`,
-   * `LIB_INDEX_TEST_FILE`), and the test where it was before, beside the index, which fix-index-ts removes.
+   * The index of every lib and its test in src/tests/, which the task index-ts writes (`WorkspaceEntryFile`,
+   * `LIB_INDEX_TEST_FILE`), and the test where it was before, beside the index, which it removes.
    */
   libIndexFiles: string[]
   /**
-   * The files of every lib that fix-index-ts reads, as one glob a lib: those directly in src/ and in src/types/, the
+   * The files of every lib that the task index-ts reads, as one glob a lib: those directly in src/ and in src/types/, the
    * exports of the lib (`createLibIndexFiles`). A file in any other folder of src/ is internal to the lib.
    */
   libExportFiles: string[]

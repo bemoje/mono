@@ -6,7 +6,10 @@ import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
-/** The files of the repo that git does not ignore, but not what is built or installed: as `fix-dash-chars` has them. */
+/**
+ * The files of the repo that git does not ignore, dot folders such as .changeset and .claude included, but not what is
+ * built or installed.
+ */
 const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, `!${RepoFolder.yarn}/**`]
 
 /**

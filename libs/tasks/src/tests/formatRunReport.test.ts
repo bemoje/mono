@@ -12,6 +12,7 @@ const plan: Plan = {
   selection: [],
   isForced: false,
   isFix: false,
+  toolArgs: [],
   hasImportGraph: false,
   foldersToEmpty: [],
   refusals: [],

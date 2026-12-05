@@ -4,7 +4,7 @@ import upath from 'upath'
 // A path in the repo root is asked for when a command needs it, not when devkit starts: outside a repo there is no
 // root, and `--help` works there all the same.
 
-/** The template of the root README.md that build-readme renders, as a path from the repo root. */
+/** The template of the root README.md that the task readme renders, as a path from the repo root. */
 export const readmeTemplateFilepath = 'docs/readmeTemplate.md'
 
 /**

@@ -3,7 +3,6 @@ import type { Logger } from '@bemoje/node/Logger'
 import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { buildReadme } from './build_readme'
-import { buildReadmeAction } from './build_readme'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -47,7 +46,6 @@ const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
 
 beforeEach(() => {
   vi.clearAllMocks()
-  process.exitCode = undefined
   vi.mocked(renderReadmes).mockResolvedValue(new Map(Object.entries(readmes)))
   prettierFormats()
   write({ 'README.md': formatted('# mono'), 'libs/a/README.md': formatted('# a') })
@@ -56,13 +54,13 @@ afterAll(() => fs.removeSync(root))
 
 describe(buildReadme.name, () => {
   it('should leave each README that is as it is written, as Prettier formats it', async () => {
-    await buildReadme(logger as unknown as Logger)
+    await buildReadme(logger as unknown as Logger, { isFix: true })
     await buildReadme(logger as unknown as Logger, { isFix: false })
     expect(logger.log).not.toHaveBeenCalled()
   })
 
   it('should give Prettier each README as rendered, by its path from the root, in the root, and read what it gives', async () => {
-    await buildReadme(logger as unknown as Logger)
+    await buildReadme(logger as unknown as Logger, { isFix: true })
     expect(runRepoProgram).toHaveBeenCalledWith('prettier', ['--stdin-filepath', 'README.md'], {
       cwd: root,
       input: '# mono',
@@ -73,7 +71,7 @@ describe(buildReadme.name, () => {
 
   it('should write each README that is not as it is written, and name it', async () => {
     write({ 'libs/a/README.md': '# old' })
-    await buildReadme(logger as unknown as Logger)
+    await buildReadme(logger as unknown as Logger, { isFix: true })
     expect(read('libs/a/README.md')).toBe(formatted('# a'))
     expect(logger.log.mock.calls).toEqual([['libs/a/README.md']])
   })
@@ -83,7 +81,7 @@ describe(buildReadme.name, () => {
     const result = buildReadme(logger as unknown as Logger, { isFix: false })
     await expect(result).rejects.toThrow(CheckFailedError)
     await expect(result).rejects.toThrow(
-      'These READMEs are not as they are written from the template and the exports of the libs:\nREADME.md\nlibs/a/README.md\nWrite them with `yarn dk run readme --fix`, or `yarn prepush`.'
+      'These READMEs are not as they are written from the template and the exports of the libs:\nREADME.md\nlibs/a/README.md\nWrite them with `yarn dk readme --fix`, or `yarn prepush`.'
     )
     expect(read('README.md')).toBe('# old')
     expect(logger.log).not.toHaveBeenCalled()
@@ -99,29 +97,12 @@ describe(buildReadme.name, () => {
       stdout: '',
       stderr: '[error] oops',
     } as never)
-    const result = buildReadme(logger as unknown as Logger)
+    const result = buildReadme(logger as unknown as Logger, { isFix: true })
     await expect(result).rejects.toMatchObject({
       message: 'prettier could not format README.md (exit code 2).',
       exitCode: 2,
     })
     expect(logger.error).toHaveBeenCalledWith('[error] oops')
     expect(read('README.md')).toBe('# old')
-  })
-})
-
-describe(buildReadmeAction.name, () => {
-  it('should write the READMEs, and set the exit code of a failed check, throwing nothing', async () => {
-    write({ 'README.md': '# old' })
-    vi.mocked(runRepoProgram).mockResolvedValue({ failed: true, exitCode: 2, stdout: '', stderr: '' } as never)
-    await expect(buildReadmeAction({}, { logger: logger as unknown as Logger })).resolves.toBeUndefined()
-    expect(process.exitCode).toBe(2)
-    process.exitCode = undefined
-  })
-
-  it('should throw on an error that is not a failed check', async () => {
-    vi.mocked(renderReadmes).mockRejectedValue(new Error('no coverage summary'))
-    await expect(buildReadmeAction({}, { logger: logger as unknown as Logger })).rejects.toThrow(
-      'no coverage summary'
-    )
   })
 })

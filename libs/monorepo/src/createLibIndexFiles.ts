@@ -127,7 +127,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     return [`export ${kind === 'type' ? 'type ' : ''}{ ${name} } from './${path}'`]
   })
   // With nothing to export, the index is still a module: an empty file is not one (its test cannot import it), and
-  // fix-empty-files would delete it
+  // the task empty-files would delete it
   if (!indexLines.length) {
     indexLines.push('export {}')
   }

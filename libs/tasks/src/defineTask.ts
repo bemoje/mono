@@ -18,6 +18,7 @@ const OPTION_NAMES: ReadonlySet<string> = new Set<keyof TaskOptions>([
   'timeoutMs',
   'emptyBeforeRun',
   'fixable',
+  'takesToolArgs',
 ])
 
 const FIXABLE_NAMES: ReadonlySet<string> = new Set(['outputFiles', 'after'])
@@ -33,6 +34,7 @@ const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolea
   run: [(value) => typeof value === 'function', '`run` must be a function'],
   granularity: [(value) => GRANULARITIES.has(value), "`granularity` must be 'file', 'related' or 'whole'"],
   isSafeToKill: [(value) => typeof value === 'boolean', '`isSafeToKill` must be a boolean'],
+  takesToolArgs: [(value) => typeof value === 'boolean', '`takesToolArgs` must be a boolean'],
   timeoutMs: [
     (value) => typeof value === 'number' && value > 0 && Number.isFinite(value),
     '`timeoutMs` must be a positive number',
@@ -74,6 +76,9 @@ export function defineTask(options: TaskOptions): Task {
     }
   }
   const { description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
+  if (run === undefined && options.takesToolArgs) {
+    refuse('a group (a task without `run`) starts no tool: it cannot have `takesToolArgs`')
+  }
   const dependsOn = tasksOf(options.dependsOn, 'dependsOn', refuse)
   const teardown = tasksOf(options.teardown, 'teardown', refuse)
   const after = tasksOf(options.after, 'after', refuse)
@@ -94,6 +99,7 @@ export function defineTask(options: TaskOptions): Task {
     ...(timeoutMs === undefined ? {} : { timeoutMs }),
     emptyBeforeRun: Object.freeze([...emptyBeforeRun]),
     ...fixable,
+    takesToolArgs: options.takesToolArgs ?? false,
   })
   definedTasks.add(task)
   return task

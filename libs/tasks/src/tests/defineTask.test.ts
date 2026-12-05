@@ -39,6 +39,7 @@ describe(defineTask.name, () => {
         granularity: 'whole',
         isSafeToKill: false,
         emptyBeforeRun: [],
+        takesToolArgs: false,
       })
     })
 
@@ -64,6 +65,7 @@ describe(defineTask.name, () => {
         timeoutMs: 1000,
         emptyBeforeRun: ['.cache'],
         fixable: { outputFiles: ['src/**'], after: [lint] },
+        takesToolArgs: true,
       })
       expect(task).toEqual({
         name: 'a',
@@ -80,6 +82,7 @@ describe(defineTask.name, () => {
         timeoutMs: 1000,
         emptyBeforeRun: ['.cache'],
         fixable: { outputFiles: ['src/**'], after: [lint] },
+        takesToolArgs: true,
       })
       expect(defineTask({ name: 'b', run, fixable: {} }).fixable).toEqual({ after: [] })
     })
@@ -229,6 +232,15 @@ describe(defineTask.name, () => {
     it('should refuse an isSafeToKill that is not a boolean', () => {
       expect(() => defineTask({ name: 'a', run, isSafeToKill: 'yes' } as never)).toThrow(
         'defineTask(a): `isSafeToKill` must be a boolean'
+      )
+    })
+
+    it('should refuse a takesToolArgs that is not a boolean, and one on a group', () => {
+      expect(() => defineTask({ name: 'a', run, takesToolArgs: 'yes' } as never)).toThrow(
+        'defineTask(a): `takesToolArgs` must be a boolean'
+      )
+      expect(() => defineTask({ name: 'a', takesToolArgs: true })).toThrow(
+        'defineTask(a): a group (a task without `run`) starts no tool: it cannot have `takesToolArgs`'
       )
     })
 

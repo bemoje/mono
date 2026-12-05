@@ -1,5 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
+import { GATE_TASKS } from './lib/gateTasks'
 import type { RawCommandName } from './rawCommands'
+import { addCommandOfEachTask } from './lib/addCommandOfEachTask'
 import pkg from '../package.json' with { type: 'json' }
 import { rawUsage } from './rawCommands'
 
@@ -95,22 +97,14 @@ const cli = new Command('devkit')
       )
   )
 
-  // build
-  .addCommand('build-readme', (cmd) =>
-    cmd
-      .setGroup('Build Commands')
-      .setDescription('Generate the root README.md from template.')
-      .setAction(async (opts, ctx) => await (await import('./commands/build_readme')).buildReadmeAction(opts, ctx))
-  )
-
-  // tasks
+  // tasks: `run`, and a command of each task below
   .addCommand('run', (cmd) =>
     cmd
       .setGroup('Task Commands')
       .setDescription(['Run tasks, eg. precommit, prepush, ... or single tasks.'].join(', '))
       .addArgument('[names...]', {
         description:
-          "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks.",
+          "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. After --, arguments for the tool of the one task named: test -- -t 'a name'.",
       })
       .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
       .addOption('-f, --force', {
@@ -122,130 +116,6 @@ const cli = new Command('devkit')
       .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
       .addOption('-l, --list', { description: 'List the tasks, with what each does.' })
       .setAction(async (names, opts, ctx) => await (await import('./commands/run')).runAction(names, opts, ctx))
-  )
-
-  // check
-  .addCommand('missing-tsdoc-files', (cmd) =>
-    cmd
-      .setGroup('Check Commands')
-      .setDescription('Validate TSDoc documentation for all library exports.')
-      .setAction(
-        async (opts, ctx) =>
-          await (await import('./commands/missing_tsdoc_files')).missingTsdocFilesAction(opts, ctx)
-      )
-  )
-
-  .addCommand('missing-coverage-files', (cmd) =>
-    cmd
-      .setGroup('Check Commands')
-      .setDescription('Show files with missing test coverage.')
-      .addOption('-c, --check', {
-        description: 'Exit with error code if files with missing coverage are found.',
-        defaultValue: true,
-      })
-      .setAction(
-        async (opts, ctx) =>
-          await (await import('./commands/missing_coverage_files')).missingCoverageFilesAction(opts, ctx)
-      )
-  )
-
-  .addCommand('platform-check', (cmd) =>
-    cmd
-      .setGroup('Check Commands')
-      .setDescription(
-        'Check that the libs declared platform-neutral reach nothing of node, and warn for each lib that declares no platform.'
-      )
-      .setAction(
-        async (opts, ctx) => await (await import('./commands/platform_check')).platformCheckAction(opts, ctx)
-      )
-  )
-
-  .addCommand('fix-all', (cmd) =>
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Run all fix commands, for every workspace.')
-      .addOption('-y, --yes', { description: 'Skip confirmation.' })
-      .setAction(async (opts) => {
-        const yes = opts.yes ? ['--yes'] : []
-        // One after the other: two of them rewrite the same source files, and at the same time one would undo what
-        // the other wrote.
-        await cli.parseArgv(['fix-empty-files']).execute()
-        await cli.parseArgv(['fix-dash-chars']).execute()
-        await cli.parseArgv(['fix-index-ts']).execute()
-        await cli.parseArgv(['fix-workspace-imports', ...yes]).execute()
-        await cli.parseArgv(['fix-missing-dependencies', ...yes]).execute()
-      })
-  )
-  .addCommand('fix-missing-dependencies', (cmd) =>
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Check for missing dependencies in workspaces and suggest commands to add them.')
-      .addArgument('[wsPaths...]', { description: 'Workspace dirpaths' })
-      .addOption('-y, --yes', { description: 'Skip confirmation.' })
-      .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
-      .setAction(
-        async (wsPaths, opts, ctx) =>
-          await (
-            await import('./commands/fix_missing_dependencies')
-          ).fixMissingDependencies(wsPaths, { ...opts, isFix: true }, ctx)
-      )
-  )
-  .addCommand('fix-workspace-imports', (cmd) =>
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Fix incorrect workspace imports.')
-
-      .addOption('-y, --yes', { description: 'Skip confirmation.' })
-      .addOption('-d, --dryRun', { description: 'Dry run. No changes made.' })
-      .addOption('-q, --quiet', { description: 'Omit output from package manager.' })
-      .addOption('-s, --silent', { description: 'No output.' })
-      .addOption('-w, --workspaces [names...]', {
-        description: 'Comma-sep list of workspace names to fix. Defaults to all.',
-      })
-      .addOption('-f, --fixes [names...]', {
-        description: 'Fixes to apply.',
-        choices: ['imports'],
-        defaultValue: ['imports'],
-      })
-      .setAction(
-        async (opts, ctx) =>
-          await (
-            await import('./commands/fix_workspace_imports')
-          ).fixWorkspaceImportsAction({ ...opts, isFix: true }, ctx)
-      )
-  )
-
-  .addCommand('fix-index-ts', (cmd) =>
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Generate barrel export index.ts for a workspace, and the exports of its package.json.')
-      .addArgument('[dirnames...]', { description: 'Workspace dirnames within libs/*. Defaults to every lib.' })
-      .addOption('-i, --ignore [dirnames...]', {
-        description: 'Workspace dirnames to ignore (relative to repo root)',
-      })
-      .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
-      .setAction(
-        async (dirnames, opts, ctx) =>
-          await (await import('./commands/fix_index_ts')).fixIndexTsAction(dirnames, { ...opts, isFix: true }, ctx)
-      )
-  )
-
-  .addCommand('fix-empty-files', (cmd) =>
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Remove empty files from all workspaces.')
-      .setAction(
-        async (opts, ctx) => await (await import('./commands/fix_empty_files')).fixEmptyFilesAction(opts, ctx)
-      )
-  )
-
-  .addCommand('fix-dash-chars', (cmd) =>
-    cmd
-      .setGroup('Fix Commands')
-      .setDescription('Replace bad dash characters (em-dash) with regular dashes.')
-      .setAction(
-        async (opts, ctx) => await (await import('./commands/fix_dash_chars')).fixDashCharsAction(opts, ctx)
-      )
   )
 
   // insights
@@ -479,6 +349,8 @@ const cli = new Command('devkit')
         })
       )
   )
+
+addCommandOfEachTask(cli, GATE_TASKS)
 
 // Every raw command has its help above: one that has none is a type error here, which names it
 type RawCommandWithoutHelp = Exclude<RawCommandName, keyof typeof cli.commands>

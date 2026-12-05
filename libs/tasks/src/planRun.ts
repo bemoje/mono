@@ -23,6 +23,7 @@ import reachable from './internal/reachable'
 import { readTaskRecord } from './readTaskRecord'
 import resolveGlobs from './internal/resolveGlobs'
 import taskInMode from './internal/taskInMode'
+import toolArgsRefusalsOf from './internal/toolArgsRefusalsOf'
 import { topologicalOrder } from '@bemoje/queue/topologicalOrder'
 import upath from 'upath'
 
@@ -50,7 +51,8 @@ type TasksOfRun = {
  * stands. With `isFix`, a fixable task also writes `fixable.outputFiles` and comes after `fixable.after`.
  *
  * Refused: two tasks of one name; two tasks that each write what the other reads, with no declared order; a cycle; a
- * folder of `emptyBeforeRun` that is not inside the root; and a glob of the selection that matches no file.
+ * folder of `emptyBeforeRun` that is not inside the root; a glob of the selection that matches no file; and tool
+ * arguments for other than one task named that takes them (`takesToolArgs`). That task is never skipped by the record.
  *
  * Noted (`notes`): a glob of a task's input or config files that matches no file.
  *
@@ -64,6 +66,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   const selection = options.selection ?? []
   const isForced = options.isForced ?? false
   const isFix = options.isFix ?? false
+  const toolArgs = options.toolArgs ?? []
   const planOf = (
     refusals: string[],
     foldersToEmpty: string[],
@@ -75,6 +78,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
       selection,
       isForced,
       isFix,
+      toolArgs,
       hasImportGraph: importGraph !== undefined,
       foldersToEmpty,
       refusals,
@@ -91,6 +95,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   const byName = new Map(reached.map((task) => [task.name, task]))
   const names = reached.map(({ name }) => name)
   const { foldersToEmpty, refusals } = foldersToEmptyOf(options.tasks, root)
+  refusals.push(...toolArgsRefusalsOf(options.tasks, toolArgs))
   const isEmptied = (file: string) =>
     foldersToEmpty.some((folder) => file === folder || file.startsWith(`${folder}/`))
 
@@ -167,6 +172,7 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
           root,
           isForced,
           isTeardown: teardownOf.get(name)!.length > 0,
+          hasToolArgs: toolArgs.length > 0 && named.has(task),
           ...(importGraph ? { importGraph } : {}),
         }),
       }

@@ -15,11 +15,14 @@ vi.mock('@bemoje/run/runNpmBin', () => {
 })
 
 const lines: string[] = []
-const context = () => {
+const context = (toolArgs: string[] = []) => {
+  lines.length = 0
+  vi.mocked(runNpmBin).mockClear()
   const log = { log: (line: string) => lines.push(line), line: vi.fn() }
   return {
     root: '/repo',
     files: ['a.test.ts'],
+    toolArgs,
     stopSignal: new AbortController().signal,
     log,
   } as unknown as TaskContext
@@ -36,6 +39,19 @@ describe(testCoverage.name, () => {
       onLine: ctx.log.line,
     })
     expect(lines).toEqual(['vitest --reporter=agent --coverage --run'])
+  })
+
+  it('should take arguments for vitest, after its own, and show them', async () => {
+    expect(testCoverage.takesToolArgs).toBe(true)
+    await testCoverage.run!(context(['--bail', '1']))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([
+      '--reporter=agent',
+      '--coverage',
+      '--run',
+      '--bail',
+      '1',
+    ])
+    expect(lines).toEqual(['vitest --reporter=agent --coverage --run --bail 1'])
   })
 
   it('should fail as vitest does', async () => {

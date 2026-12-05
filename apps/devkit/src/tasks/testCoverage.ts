@@ -6,7 +6,7 @@ import { withTaskCode } from '../lib/withTaskCode'
 
 /**
  * vitest, started as the program itself (its `bin`): all the tests, with coverage, which it writes to .dist/coverage.
- * Every argument vitest gets is here.
+ * Every argument vitest gets is here, but those given after `--` (`toolArgs`).
  */
 export const testCoverage = defineTask({
   name: 'test-coverage',
@@ -28,9 +28,10 @@ export const testCoverage = defineTask({
   }),
   outputFiles: ({ root }) => [`${repoGlobsOf(root).coverageReport}/**`],
   timeoutMs: 30 * 60_000,
-  run: async ({ root, log, stopSignal }) => {
+  takesToolArgs: true,
+  run: async ({ root, log, stopSignal, toolArgs }) => {
     // Every test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
-    const args = ['--reporter=agent', '--coverage', '--run']
+    const args = ['--reporter=agent', '--coverage', '--run', ...toolArgs]
     log.log(`vitest ${args.join(' ')}`)
 
     const result = await runNpmBin('vitest', args, {

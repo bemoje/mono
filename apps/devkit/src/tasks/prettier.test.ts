@@ -25,6 +25,7 @@ const context = (more: Partial<TaskContext> = {}) => {
     files: ['a.ts', 'b.md'],
     isEverything: false,
     isFix: false,
+    toolArgs: [],
     stopSignal,
     log,
     ...more,
@@ -54,6 +55,21 @@ describe(prettier.name, () => {
       '.',
     ])
     expect(lines).toEqual(['prettier --write --list-different .'])
+  })
+
+  it('should take arguments for prettier, after its own and before the paths, and show them', async () => {
+    expect(prettier.takesToolArgs).toBe(true)
+    await prettier.run!(context({ toolArgs: ['--log-level', 'warn'] }))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([
+      ...cache,
+      '--ignore-unknown',
+      '--check',
+      '--log-level',
+      'warn',
+      'a.ts',
+      'b.md',
+    ])
+    expect(lines).toEqual(['prettier --check --log-level warn <2 files>'])
   })
 
   it('should run nothing for no file', async () => {

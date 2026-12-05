@@ -25,7 +25,7 @@ export const indexTs = defineTask({
     after: [install, emptyFiles, dashChars],
   },
   run: async ({ log, isFix }) => {
-    const { fixIndexTsAction } = await import('../commands/fix_index_ts')
-    await fixIndexTsAction([], { isFix }, { logger: taskLogger(log) })
+    const { fixIndexTs } = await import('../commands/fix_index_ts')
+    await fixIndexTs({ isFix }, { logger: taskLogger(log) })
   },
 })

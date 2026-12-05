@@ -9,6 +9,8 @@ export type Plan = {
   readonly selection: readonly string[]
   readonly isForced: boolean
   readonly isFix: boolean
+  /** The arguments for the tool of the one task named; empty when none are given. */
+  readonly toolArgs: readonly string[]
   /** The run was given an import graph. Without one, a `'related'` task is decided as a `'whole'` one. */
   readonly hasImportGraph: boolean
   /** The folders, from the root, that the tasks named for the run empty before it. */

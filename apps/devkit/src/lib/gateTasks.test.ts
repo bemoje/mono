@@ -229,7 +229,7 @@ describe('GATE_TASKS', () => {
     }, 60_000)
   })
 
-  it('should leave out of the files of the repo what git ignores, as fix-dash-chars does', async () => {
+  it('should take the files of the repo that git lists, but what it ignores and what is built or installed', async () => {
     const git = (args: string[], input?: string) => {
       const result = runProgramSync('git', args, { cwd: root, input, reject: false, stripFinalNewline: false })
       return result.stdout.split('\0').filter(Boolean)

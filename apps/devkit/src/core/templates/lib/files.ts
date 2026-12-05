@@ -69,11 +69,11 @@ const BUILT_IN: DevkitFileTemplates = {
     `})`,
     ``,
   ],
-  // build-readme writes the list of the lib's exports between the two markers
+  // The task readme writes the list of the lib's exports between the two markers
   readmeMd: ['# {{libraryName}}', '', '## Exports', '', '<!-- EXPORTS_START -->', '<!-- EXPORTS_END -->', ''],
   tsconfigJson: { extends: `../../${RepoRootFile.tsconfig}` },
-  // What fix-index-ts writes for a lib that exports nothing: a module, and not an empty file, which fix-empty-files
-  // would delete
+  // What the task index-ts writes for a lib that exports nothing: a module, and not an empty file, which the task
+  // empty-files would delete
   indexTs: ['export {}', ''],
 }
 

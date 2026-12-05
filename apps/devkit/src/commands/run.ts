@@ -37,9 +37,18 @@ const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
  *
  * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing. With `fix`, the
  * tasks that can repair what they check do so (`isFix` of `runTasks`); without it, they only check.
+ *
+ * The words after `--` of the command line (`argv`) go to the tool of the one task named (`toolArgs` of `runTasks`):
+ * they are among the words given last, and are taken for no task or glob.
  */
-export async function runAction(names: string[], opts: RunOptions, { logger }: { logger: Logger }): Promise<void> {
+export async function runAction(
+  words: string[],
+  opts: RunOptions,
+  { logger, argv }: { logger: Logger; argv: readonly string[] }
+): Promise<void> {
   const root = getRepoRootDirpath()
+  const toolArgs = argv.includes('--') ? argv.slice(argv.indexOf('--') + 1) : []
+  const names = words.slice(0, words.length - toolArgs.length)
   if (opts.list) {
     const width = Math.max(...GATE_TASKS.map(({ name }) => name.length)) + 3
     printLines(GATE_TASKS.map(({ name, description }) => `${name.padEnd(width)}${description ?? ''}`))
@@ -71,6 +80,7 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
       selection,
       isForced,
       isFix,
+      toolArgs,
       importGraph: await createImportGraph(root),
     })
     printLines(formatPlan(plan))
@@ -97,6 +107,7 @@ export async function runAction(names: string[], opts: RunOptions, { logger }: {
       selection,
       isForced,
       isFix,
+      toolArgs,
       concurrency,
       stopSignal: controller.signal,
       getImportGraph: () => createImportGraph(root),

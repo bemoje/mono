@@ -14,6 +14,8 @@ export type PlanRunOptions = {
   readonly isForced?: boolean
   /** A fixable task repairs instead of checking. Default: false. */
   readonly isFix?: boolean
+  /** More arguments for the tool of the one task named, which takes them: it always runs. Default: none. */
+  readonly toolArgs?: readonly string[]
   /** Left out of every task's files. Default: `defaultIgnore`. */
   readonly ignore?: readonly string[]
   /** From the root, or absolute. Default: {@link defaultRecordFile}. */

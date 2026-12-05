@@ -218,9 +218,15 @@ export default class TaskRun {
       root: plan.root,
       isForced: plan.isForced,
       isTeardown,
+      hasToolArgs: this.hasToolArgs(name),
       ...(importGraph ? { importGraph } : {}),
     })
     return { decision, files, isTeardown, importGraph }
+  }
+
+  /** The run gives the task arguments for its tool: it is the one task named. */
+  private hasToolArgs(name: string): boolean {
+    return this.options.plan.toolArgs.length > 0 && this.plannedOf.get(name)!.isNamed
   }
 
   private async decideAtTurn(name: string): Promise<Decision> {
@@ -262,6 +268,7 @@ export default class TaskRun {
           selection: plan.selection,
           root: plan.root,
           isFix: inMode.isFix,
+          toolArgs: this.hasToolArgs(name) ? plan.toolArgs : [],
           log: createTaskLog(name, this.options.print, this.options.formatPrefix),
         },
         control,
@@ -277,7 +284,8 @@ export default class TaskRun {
       hashCache: this.options.hashCache,
       ignore,
     })
-    if (!decided.isTeardown) {
+    // A run with arguments for its tool is not its check: its entry stays as it was
+    if (!decided.isTeardown && !this.hasToolArgs(name)) {
       this.writeEntry(
         name,
         entryAfterPass({

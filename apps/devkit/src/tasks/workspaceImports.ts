@@ -26,7 +26,7 @@ export const workspaceImports = defineTask({
     after: [install, emptyFiles, dashChars, indexTs],
   },
   run: async ({ log, isFix }) => {
-    const { fixWorkspaceImportsAction } = await import('../commands/fix_workspace_imports')
-    await fixWorkspaceImportsAction({ yes: true, isFix }, { logger: taskLogger(log) })
+    const { fixWorkspaceImports } = await import('../commands/fix_workspace_imports')
+    await fixWorkspaceImports({ isFix }, { logger: taskLogger(log) })
   },
 })

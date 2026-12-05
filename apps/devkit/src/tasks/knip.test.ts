@@ -15,9 +15,11 @@ vi.mock('@bemoje/run/runNpmBin', () => {
 })
 
 const lines: string[] = []
-const context = () => {
+const context = (toolArgs: string[] = []) => {
+  lines.length = 0
+  vi.mocked(runNpmBin).mockClear()
   const log = { log: (line: string) => lines.push(line), line: vi.fn() }
-  return { root: '/repo', stopSignal: new AbortController().signal, log } as unknown as TaskContext
+  return { root: '/repo', toolArgs, stopSignal: new AbortController().signal, log } as unknown as TaskContext
 }
 
 describe(knip.name, () => {
@@ -30,6 +32,21 @@ describe(knip.name, () => {
       { cwd: '/repo', cancelSignal: ctx.stopSignal, reject: false, onLine: ctx.log.line }
     )
     expect(lines).toEqual(['knip --config knip.config.ts --cache --cache-location .cache/knip'])
+  })
+
+  it('should take arguments for knip, after its own, and show them', async () => {
+    expect(knip.takesToolArgs).toBe(true)
+    await knip.run!(context(['--include', 'files']))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([
+      '--config',
+      'knip.config.ts',
+      '--cache',
+      '--cache-location',
+      '.cache/knip',
+      '--include',
+      'files',
+    ])
+    expect(lines).toEqual(['knip --config knip.config.ts --cache --cache-location .cache/knip --include files'])
   })
 
   it('should fail as knip does', async () => {

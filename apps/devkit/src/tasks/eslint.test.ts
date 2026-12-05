@@ -25,6 +25,7 @@ const context = (more: Partial<TaskContext> = {}) => {
     files: ['a.ts', 'b.ts'],
     isEverything: false,
     isFix: false,
+    toolArgs: [],
     stopSignal,
     log,
     ...more,
@@ -48,6 +49,13 @@ describe(eslint.name, () => {
     await eslint.run!(context({ isFix: true, isEverything: true }))
     expect(vi.mocked(runNpmBin).mock.calls[0].slice(0, 2)).toEqual(['eslint', ['--fix']])
     expect(lines).toEqual(['eslint --fix'])
+  })
+
+  it('should take arguments for eslint, after its own and before the paths, and show them', async () => {
+    expect(eslint.takesToolArgs).toBe(true)
+    await eslint.run!(context({ toolArgs: ['--max-warnings', '0'] }))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--quiet', '--max-warnings', '0', 'a.ts', 'b.ts'])
+    expect(lines).toEqual(['eslint --quiet --max-warnings 0 <2 files>'])
   })
 
   it('should run nothing for no file', async () => {

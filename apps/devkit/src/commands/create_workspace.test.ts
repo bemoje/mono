@@ -124,7 +124,7 @@ describe(createLibsWorkspaceAction.name, () => {
       )
     })
 
-    it('should give the lib a README that build-readme can write the exports into', () => {
+    it('should give the lib a README that the task readme can write the exports into', () => {
       const readme = fs.readFileSync(upath.join(root, 'libs/new/README.md'), 'utf8')
       expect(() => spliceReadmeExports(readme, ['- one'], 'README.md')).not.toThrow()
     })
@@ -133,7 +133,7 @@ describe(createLibsWorkspaceAction.name, () => {
       expect(installs).toEqual([[{ cwd: root, stdio: 'inherit' }]])
     })
 
-    it('should give the lib an index that is a module, which fix-empty-files does not delete', () => {
+    it('should give the lib an index that is a module, which the task empty-files does not delete', () => {
       expect(fs.readFileSync(upath.join(root, 'libs/new/src/index.ts'), 'utf8')).toBe('export {}\n')
     })
   })

@@ -269,6 +269,15 @@ describe(runTasks.name, () => {
       expect(fs.existsSync(upath.join(root, '.cache/old.txt'))).toBe(true)
     })
 
+    it('should run nothing and empty nothing when tool arguments are given to a task that takes none', async () => {
+      write('.cache/old.txt')
+      const a = defineTask({ name: 'a', run: fails('ran'), emptyBeforeRun: ['.cache'] })
+      const report = await run({ tasks: [a], toolArgs: ['-x'] })
+      expect(report).toMatchObject({ isPassed: false, tasks: [] })
+      expect(report.plan.refusals).toEqual(['a starts no tool: it takes no tool arguments'])
+      expect(fs.existsSync(upath.join(root, '.cache/old.txt'))).toBe(true)
+    })
+
     it('should pass a run of no tasks', async () => {
       expect(await run({ tasks: [] })).toMatchObject({ isPassed: true, tasks: [] })
     })
@@ -345,6 +354,46 @@ describe(runTasks.name, () => {
       write('src/b.ts', 'changed')
       expect(statesOf(await run({ tasks: [lint] }))).toEqual({ lint: 'passed' })
       expect(statesOf(await run({ tasks: [lint], isFix: true }))).toEqual({ lint: 'skipped' })
+    })
+
+    it('should run a task given arguments for its tool whatever the record says, and leave its entry as it was', async () => {
+      const seen: Record<string, readonly string[]> = {}
+      let shouldFail = false
+      const install = defineTask({
+        name: 'install',
+        inputFiles: ['src/a.ts'],
+        run: ({ toolArgs }) => void (seen.install = toolArgs),
+      })
+      const lint = defineTask({
+        name: 'lint',
+        dependsOn: [install],
+        inputFiles: ['src/**'],
+        granularity: 'file',
+        takesToolArgs: true,
+        run({ toolArgs, files }) {
+          seen.lint = [...toolArgs, ...files]
+          if (shouldFail) {
+            throw new Error('lint errors')
+          }
+        },
+      })
+      await run({ tasks: [lint] })
+      expect(seen).toEqual({ install: [], lint: ['src/a.ts', 'src/b.ts'] })
+      const before = readTaskRecord(recordFile())
+
+      const report = await run({ tasks: [lint], selection: ['src/a.ts'], toolArgs: ['--max', '0'] })
+      expect(statesOf(report)).toEqual({ install: 'skipped', lint: 'passed' })
+      expect(seen.lint).toEqual(['--max', '0', 'src/a.ts'])
+      expect(readTaskRecord(recordFile())).toEqual(before)
+
+      shouldFail = true
+      expect(statesOf(await run({ tasks: [lint], toolArgs: ['-x'] }))).toEqual({
+        install: 'skipped',
+        lint: 'failed',
+      })
+      expect(readTaskRecord(recordFile())).toEqual(before)
+      shouldFail = false
+      expect(statesOf(await run({ tasks: [lint] }))).toEqual({ install: 'skipped', lint: 'skipped' })
     })
 
     it('should drop removed files from the entry of a file task that has nothing to run', async () => {

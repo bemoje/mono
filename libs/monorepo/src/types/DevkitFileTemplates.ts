@@ -8,10 +8,10 @@ export type DevkitFileTemplates = {
   readonly packageJson: Record<string, unknown>
   /** tsup.config.mjs. */
   readonly tsup: string[]
-  /** README.md, with `{{libraryName}}`, and the markers that build-readme writes the lib's exports between. */
+  /** README.md, with `{{libraryName}}`, and the markers that the task readme writes the lib's exports between. */
   readonly readmeMd: string[]
   /** tsconfig.json. */
   readonly tsconfigJson: Record<string, unknown>
-  /** src/index.ts, which fix-index-ts rewrites. */
+  /** src/index.ts, which the task index-ts rewrites. */
   readonly indexTs: string[]
 }

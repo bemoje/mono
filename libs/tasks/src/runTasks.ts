@@ -10,19 +10,22 @@ import { planRun } from './planRun'
 import { readTaskRecord } from './readTaskRecord'
 import runHashCache from './internal/runHashCache'
 import taskInMode from './internal/taskInMode'
+import toolArgsRefusalsOf from './internal/toolArgsRefusalsOf'
 import upath from 'upath'
 
 /**
  * Runs the tasks named, and every task they reach, each decided at its turn from the files as they are then.
  *
  * @remarks
- * The folders that the named tasks empty go first, then the run is planned (`planRun`), and `onPlan` is given the
+ * The folders that the named tasks empty go first (none when the plan will be refused for them or the tool
+ * arguments), then the run is planned (`planRun`), and `onPlan` is given the
  * plan. A refused plan runs nothing. Then the tasks run through `AsyncDependencyQueue`, at most `concurrency` at once:
  *
  * - Each is decided at its turn (`decideTask`), and given the files to work on. The record is written whole after every
  *   pass, and after a skip that drops removed files; a failure leaves the entry as it was. A group and a teardown leave
  *   none.
  * - With `isFix`, a fixable task is given `isFix`, to repair instead of checking, and it is not safe to kill.
+ * - With `toolArgs`, the one task named is given them: it always runs, and leaves its entry as it was, pass or fail.
  * - A failure stops the run: nothing new starts but teardowns, what waits is not run. So does `stopSignal`. The stop
  *   signal of each task that runs is aborted. One that is safe to kill is let go after `stopGracePeriodMs`, any other is
  *   waited for, at most its `timeoutMs`. Past its `timeoutMs` a task has failed.
@@ -36,7 +39,7 @@ import upath from 'upath'
 export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
   const root = upath.resolve(options.root)
   const { foldersToEmpty, refusals } = foldersToEmptyOf(options.tasks, root)
-  if (refusals.length === 0) {
+  if (refusals.length === 0 && toolArgsRefusalsOf(options.tasks, options.toolArgs ?? []).length === 0) {
     for (const folder of foldersToEmpty) {
       fs.removeSync(upath.join(root, folder))
     }
@@ -52,6 +55,7 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
     ...(options.selection ? { selection: options.selection } : {}),
     ...(options.isForced ? { isForced: options.isForced } : {}),
     ...(options.isFix ? { isFix: options.isFix } : {}),
+    ...(options.toolArgs ? { toolArgs: options.toolArgs } : {}),
     ignore,
     ...(importGraph ? { importGraph } : {}),
     recordFile,

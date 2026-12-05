@@ -5,7 +5,6 @@ import type { Logger } from '@bemoje/node/Logger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { checkFailureToExitCode } from '../lib/checkFailureToExitCode'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getRepoFileProblems } from '@bemoje/monorepo/getRepoFileProblems'
@@ -15,18 +14,10 @@ import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 
 /**
- * The command `platform-check`: `checkPlatforms`, and exit code 1 when it fails. Nothing more is printed for a failure
- * than `checkPlatforms` has printed.
- */
-export async function platformCheckAction(_opts: unknown, { logger }: { logger: Logger }) {
-  await checkFailureToExitCode(() => checkPlatforms(logger))
-}
-
-/**
  * Checks the platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against
- * what ties it to node (`getLibNodeTies`). It prints the libs declared node and the libs declared neutral (each with
- * its reasons when it is tied to node). For each lib that declares nothing it warns: that it can be declared neutral
- * today, or what ties it to node. It sets no exit code.
+ * what ties it to node (`getLibNodeTies`): the task `platform-check`. It prints the libs declared node and the libs
+ * declared neutral (each with its reasons when it is tied to node). For each lib that declares nothing it warns: that
+ * it can be declared neutral today, or what ties it to node.
  *
  * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
  * leave out what they cannot take, with a warning, and go on, so that a devkit older than the repo still works (the
@@ -133,7 +124,7 @@ export async function checkPlatforms(log: Logger): Promise<void> {
  * (`getWorkspaceProblems`), the `devkit` field of every workspace (`Workspace.devkitSettings`), and the externals of every
  * app (`getAppBundleExternals`).
  */
-export async function getConfigProblems(root: string, workspaces: Workspace[]): Promise<ConfigProblem[]> {
+async function getConfigProblems(root: string, workspaces: Workspace[]): Promise<ConfigProblem[]> {
   let ofRun: ConfigProblem[]
   try {
     ofRun = (await loadRepoGlobs(root)).problems

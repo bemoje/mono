@@ -20,7 +20,15 @@ const context = (more: Partial<TaskContext> = {}) => {
   vi.mocked(runNpmBin).mockClear()
   const log = { log: (line: string) => lines.push(line), line: vi.fn() }
   const stopSignal = new AbortController().signal
-  return { root: '/repo', files: ['a.test.ts'], isEverything: false, stopSignal, log, ...more } as TaskContext
+  return {
+    root: '/repo',
+    files: ['a.test.ts'],
+    isEverything: false,
+    toolArgs: [],
+    stopSignal,
+    log,
+    ...more,
+  } as TaskContext
 }
 const options = (ctx: TaskContext) => {
   return { cwd: '/repo', cancelSignal: ctx.stopSignal, reject: false, onLine: ctx.log.line }
@@ -36,6 +44,13 @@ describe(test.name, () => {
       options(ctx)
     )
     expect(lines).toEqual(['vitest --reporter=dot --run <1 file>'])
+  })
+
+  it('should take arguments for vitest, after its own and before the paths, and show them', async () => {
+    expect(test.takesToolArgs).toBe(true)
+    await test.run!(context({ toolArgs: ['-t', 'swap'] }))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--reporter=dot', '--run', '-t', 'swap', 'a.test.ts'])
+    expect(lines).toEqual(['vitest --reporter=dot --run -t swap <1 file>'])
   })
 
   it('should run every test with no path when everything is to be run, and nothing for no file', async () => {

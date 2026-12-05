@@ -23,11 +23,11 @@ vi.mock('../lib/repoGlobs', () => {
 })
 
 const lines: string[] = []
-const context = () => {
+const context = (toolArgs: string[] = []) => {
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
   const log = { log: (line: string) => lines.push(line), line: vi.fn() }
-  return { root: '/repo', stopSignal: new AbortController().signal, log } as unknown as TaskContext
+  return { root: '/repo', toolArgs, stopSignal: new AbortController().signal, log } as unknown as TaskContext
 }
 
 describe(typecheck.name, () => {
@@ -46,6 +46,19 @@ describe(typecheck.name, () => {
       ['tsc', ['-p', 'tsconfig.configs.json', '--noEmit'], options],
     ])
     expect(lines).toEqual(['tsc -p tsconfig.json --noEmit', 'tsc -p tsconfig.configs.json --noEmit'])
+  })
+
+  it('should take arguments for tsc, after its own, for each project, and show them', async () => {
+    expect(typecheck.takesToolArgs).toBe(true)
+    await typecheck.run!(context(['--extendedDiagnostics']))
+    expect(vi.mocked(runNpmBin).mock.calls.map(([, args]) => args)).toEqual([
+      ['-p', 'tsconfig.json', '--noEmit', '--extendedDiagnostics'],
+      ['-p', 'tsconfig.configs.json', '--noEmit', '--extendedDiagnostics'],
+    ])
+    expect(lines).toEqual([
+      'tsc -p tsconfig.json --noEmit --extendedDiagnostics',
+      'tsc -p tsconfig.configs.json --noEmit --extendedDiagnostics',
+    ])
   })
 
   it('should fail as tsc does, and check no project after one that fails', async () => {

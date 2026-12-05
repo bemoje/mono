@@ -54,6 +54,7 @@ const decide = (options: {
   selection?: string[]
   isForced?: boolean
   isTeardown?: boolean
+  hasToolArgs?: boolean
   importGraph?: ImportGraph
 }) =>
   decideTask({
@@ -64,6 +65,7 @@ const decide = (options: {
     root,
     isForced: options.isForced ?? false,
     isTeardown: options.isTeardown ?? false,
+    ...(options.hasToolArgs ? { hasToolArgs: true } : {}),
     ...(options.importGraph ? { importGraph: options.importGraph } : {}),
   })
 
@@ -141,6 +143,20 @@ describe(decideTask.name, () => {
         scope: 'everything',
         files: ['src/a', 'src/b', 'src/c'],
         isEverything: true,
+        changedFiles: [],
+        removedFiles: [],
+      })
+    })
+  })
+
+  describe('3. given arguments for its tool', () => {
+    it('should run everything in the selection, whatever the record says', () => {
+      expect(decide({ granularity: 'file', now: PASSED, selection: ['src/a'], hasToolArgs: true })).toEqual({
+        kind: 'run',
+        reason: 'given arguments for its tool',
+        scope: 'everything',
+        files: ['src/a'],
+        isEverything: false,
         changedFiles: [],
         removedFiles: [],
       })

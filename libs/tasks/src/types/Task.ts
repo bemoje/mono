@@ -37,4 +37,9 @@ export type Task = {
    * and it is not safe to kill.
    */
   readonly fixable?: { readonly outputFiles?: FileGlobs; readonly after: readonly Task[] }
+  /**
+   * It starts a tool that can be given more arguments (`toolArgs` of the run). A run that gives them is not its check:
+   * it always runs, and leaves its record entry as it was.
+   */
+  readonly takesToolArgs: boolean
 }

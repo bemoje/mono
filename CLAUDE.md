@@ -3,7 +3,7 @@
 - Important: If it seems like the implementation has a bug or presumably uninstended behaviour, suggest to me edits that fix it.
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository. To run commands in a specific workspace, use `yarn workspace <packageName> run <command>`.
-- To _run a test file_, use `yarn test <filepath>`, eg. `yarn test libs/array/src/tests/file.test.ts`. It is a task (`yarn dk run test`): a test that passed and that no change affects is skipped, unless `--force` is added. For flags of vitest, use `yarn vitest --run <filepath> <flags>`.
+- To _run a test file_, use `yarn test <filepath>`, eg. `yarn test libs/array/src/tests/file.test.ts`. It is a task (`yarn dk test`): a test that passed and that no change affects is skipped, unless `--force` is added. Flags of vitest go after `--`, quoted in PowerShell: `yarn test <filepath> '--' -t 'a name'`.
 - To _run all tests in a workspace_, use `yarn test <workspace-dirpath>`, eg. `yarn test libs/array`.
 - Where a choice prompt is still used, it always has an option "Wait": it only closes the box, so the owner can read what you wrote and look around. You then stop, and the answer comes in the chat. (The box holds four options: with three real choices, "Later" gives way and is typed instead.)
 - While the owner is brainstorming or still talking something through, everything talked about is one thing until the owner says it is done: no splitting it into parts, no plans for parts of it, no proposing or recommending to start building, however ready it looks. Keep the design current and wait. When the owner says it is done, split it.

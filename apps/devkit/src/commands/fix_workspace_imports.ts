@@ -1,76 +1,44 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import type { WorkspaceSelfImport } from '@bemoje/monorepo/WorkspaceSelfImport'
-import colors from 'ansi-colors'
-import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import fs from 'fs-extra'
 import { getWorkspaceSelfImports } from '@bemoje/monorepo/getWorkspaceSelfImports'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import upath from 'upath'
 
-export interface FixWorkspaceImportsOptions {
-  yes?: boolean
-  dryRun?: boolean
-  quiet?: boolean
-  silent?: boolean
-  debug?: boolean
-  workspaces?: string | string[]
-  fixes?: string[]
-  /** Default false: it writes and asks nothing. The command passes true. */
-  isFix?: boolean
-}
-
 /**
- * The command `fix-workspace-imports`.
+ * Points each import of a workspace by its own package name at the file instead (`getWorkspaceSelfImports`), in every
+ * workspace: the task `workspace-imports`. It names each import, from the root, and says how many it fixed.
  *
+ * @param options.isFix - When false, it writes nothing.
  * @throws {Error} When an import could not be fixed.
  * @throws {CheckFailedError} When `isFix` is false, naming every import to fix.
  */
-export async function fixWorkspaceImportsAction(
-  options: FixWorkspaceImportsOptions,
+export async function fixWorkspaceImports(
+  { isFix }: { readonly isFix: boolean },
   { logger: log }: { logger: Logger }
 ) {
-  if (options.debug) {
-    log.debug({ options })
-  }
-
-  const { isFix = false } = options
   const found: string[] = []
   const fixed = { count: 0 }
   const failed = { count: 0, files: [] as string[] }
 
-  const workspaces = options.workspaces
-    ? Array.isArray(options.workspaces)
-      ? options.workspaces
-      : [options.workspaces]
-    : undefined
-
   for (const ws of getWorkspaces()) {
-    if (workspaces && !workspaces.includes(upath.basename(ws.path))) {
-      continue
-    }
-    if (options.fixes && !options.fixes.includes('imports')) {
-      continue
-    }
     const byFile = Map.groupBy(getWorkspaceSelfImports(ws), (imp) => imp.filepath)
     for (const [filepath, imports] of byFile) {
+      const file = upath.relative(ws.root, filepath)
+      const lines = imports.map((imp) => `${file}: replace '${imp.specifier}' with '${imp.withValue}'`)
       if (!isFix) {
-        const file = upath.relative(ws.root, filepath)
-        found.push(...imports.map((imp) => `${file}: replace '${imp.specifier}' with '${imp.withValue}'`))
+        found.push(...lines)
         continue
       }
-      const accepted = await acceptedOf(imports, options, log)
-      if (!accepted.length) {
-        continue
-      }
-
+      lines.forEach((line) => log.info(line))
       try {
-        await fs.writeFile(filepath, replaceSpecifiers(await fs.readFile(filepath, 'utf8'), accepted))
-        fixed.count += accepted.length
+        await fs.writeFile(filepath, replaceSpecifiers(await fs.readFile(filepath, 'utf8'), imports))
+        fixed.count += imports.length
       } catch (error) {
         log.error(error)
         log.error(`Failed to fix import in ${filepath}`)
-        failed.count += accepted.length
+        failed.count += imports.length
         failed.files.push(filepath)
       }
     }
@@ -83,39 +51,12 @@ export async function fixWorkspaceImportsAction(
     }
     return
   }
-  if (!options.silent) {
-    log.info(`${fixed.count} import${fixed.count === 1 ? '' : 's'} fixed.`)
-  }
+  log.info(`${fixed.count} import${fixed.count === 1 ? '' : 's'} fixed.`)
   if (failed.count) {
     throw new Error(
       `Could not fix ${failed.count} import${failed.count === 1 ? '' : 's'}: ${failed.files.join(', ')}`
     )
   }
-}
-
-/** The imports of a file to fix: each is reported, and asked for unless `yes`. None on a dry run. */
-async function acceptedOf(
-  imports: WorkspaceSelfImport[],
-  options: FixWorkspaceImportsOptions,
-  log: Logger
-): Promise<WorkspaceSelfImport[]> {
-  const accepted: WorkspaceSelfImport[] = []
-  for (const imp of imports) {
-    if (!options.silent) {
-      log.info(
-        `\nIncorrect import in ${colors.magenta(imp.filepath)}. Replace '${colors.red(imp.specifier)}' with '${colors.green(imp.withValue)}'`
-      )
-    }
-    if (!options.yes && !(await confirmPrompt('Proceed?'))) {
-      continue
-    }
-    if (options.dryRun) {
-      log.info(`dryRun. Action skipped: Fix import in: ${imp.filepath}`)
-      continue
-    }
-    accepted.push(imp)
-  }
-  return accepted
 }
 
 /**

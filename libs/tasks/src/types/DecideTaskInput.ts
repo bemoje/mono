@@ -17,6 +17,8 @@ export type DecideTaskInput = {
   readonly isForced: boolean
   /** It is a teardown of a task in the run: never skipped. */
   readonly isTeardown?: boolean
+  /** The run gives it arguments for its tool: that is not its check, and it is never skipped by the record. */
+  readonly hasToolArgs?: boolean
   /** What the files of the repo import. Without it, a `'related'` task is decided as a `'whole'` one. */
   readonly importGraph?: ImportGraph
 }

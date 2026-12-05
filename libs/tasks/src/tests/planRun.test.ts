@@ -564,11 +564,62 @@ describe(planRun.name, () => {
         selection: ['src'],
         isForced: true,
         isFix: true,
+        toolArgs: [],
         hasImportGraph: false,
         foldersToEmpty: [],
         refusals: [],
         notes: [],
         tasks: [],
+      })
+    })
+  })
+
+  describe('tool arguments', () => {
+    const lint = defineTask({
+      name: 'lint',
+      run,
+      inputFiles: ['src/**'],
+      granularity: 'file',
+      takesToolArgs: true,
+    })
+    const other = defineTask({ name: 'other', run })
+
+    it('should go to one task named, which takes them: else the run is refused', async () => {
+      const refusalsOf = async (tasks: Task[], toolArgs: string[]) =>
+        (await planRun({ root, tasks, toolArgs })).refusals
+      expect(await refusalsOf([lint, other], ['-x'])).toEqual([
+        'name one task to give tool arguments to: 2 are named',
+      ])
+      expect(await refusalsOf([other], ['-x'])).toEqual(['other starts no tool: it takes no tool arguments'])
+      expect(await refusalsOf([lint, other], [])).toEqual([])
+    })
+
+    it('should run the task given them whatever the record says, decide the others as ever, and give them', async () => {
+      const install = defineTask({ name: 'install', run, inputFiles: ['config.json'] })
+      const lintAfterInstall = defineTask({
+        name: 'lint',
+        run,
+        dependsOn: [install],
+        inputFiles: ['src/**'],
+        granularity: 'file',
+        takesToolArgs: true,
+      })
+      const passed = { passedAtMs: 1 }
+      writeTaskRecord(upath.join(root, '.cache/tasks/record.json'), {
+        passed: {
+          install: { ...(await hashTaskFiles(install, { root })), ...passed },
+          lint: { ...(await hashTaskFiles(lintAfterInstall, { root })), ...passed },
+        },
+      })
+      const without = await planRun({ root, tasks: [lintAfterInstall], selection: ['src/a.ts'] })
+      expect(plannedOf(without, 'lint').decision).toMatchObject({ kind: 'skip' })
+      const plan = await planRun({ root, tasks: [lintAfterInstall], selection: ['src/a.ts'], toolArgs: ['-x'] })
+      expect(plan.toolArgs).toEqual(['-x'])
+      expect(plannedOf(plan, 'install').decision).toMatchObject({ kind: 'skip' })
+      expect(plannedOf(plan, 'lint').decision).toMatchObject({
+        kind: 'run',
+        reason: 'given arguments for its tool',
+        files: ['src/a.ts'],
       })
     })
   })

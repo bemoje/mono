@@ -16,7 +16,7 @@ import { workspaceImports } from './workspaceImports'
  * every file that imports one (ESLint lints with types, so a file's result depends on what it imports). Errors only: a
  * warning does not fail. With fix, it fixes what it can, and fails when an error is left. Without ESLint's own cache,
  * which skips a file whose own content is as it was, also when the file is named: the record of the run decides what
- * is linted. Every argument ESLint gets is here.
+ * is linted. Every argument ESLint gets is here, but those given after `--` (`toolArgs`).
  */
 export const eslint = defineTask({
   name: 'eslint',
@@ -31,16 +31,17 @@ export const eslint = defineTask({
   granularity: 'related',
   isSafeToKill: true,
   timeoutMs: 15 * 60_000,
-  run: async ({ root, log, stopSignal, isFix, isEverything, files }) => {
+  takesToolArgs: true,
+  run: async ({ root, log, stopSignal, isFix, isEverything, files, toolArgs }) => {
     // Given no path, ESLint lints every file
     const chosen = choosePathsForToolCommandLine(files, isEverything)
     if (!chosen) {
       return
     }
-    const mode = isFix ? ['--fix'] : ['--quiet']
-    log.log(`eslint ${mode.join(' ')}${chosen.said}`)
+    const args = [...(isFix ? ['--fix'] : ['--quiet']), ...toolArgs]
+    log.log(`eslint ${args.join(' ')}${chosen.said}`)
 
-    const result = await runNpmBin('eslint', [...mode, ...chosen.paths], {
+    const result = await runNpmBin('eslint', [...args, ...chosen.paths], {
       cwd: root,
       cancelSignal: stopSignal,
       reject: false,

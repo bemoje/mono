@@ -8,7 +8,7 @@ import { withTaskCode } from '../lib/withTaskCode'
 /**
  * vitest, started as the program itself (its `bin`), once: runs the test files that a change affects, those that
  * changed and those that import a changed file, directly or through others. All of them when everything is to be run.
- * Every argument vitest gets is here.
+ * Every argument vitest gets is here, but those given after `--` (`toolArgs`).
  */
 export const test = defineTask({
   name: 'test',
@@ -19,14 +19,15 @@ export const test = defineTask({
   granularity: 'related',
   isSafeToKill: true,
   timeoutMs: 20 * 60_000,
-  run: async ({ root, log, stopSignal, isEverything, files }) => {
+  takesToolArgs: true,
+  run: async ({ root, log, stopSignal, isEverything, files, toolArgs }) => {
     // Given no path, vitest runs every test
     const chosen = choosePathsForToolCommandLine(files, isEverything)
     if (!chosen) {
       return
     }
     // A dot for each test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
-    const args = ['--reporter=dot', '--run']
+    const args = ['--reporter=dot', '--run', ...toolArgs]
     log.log(`vitest ${args.join(' ')}${chosen.said}`)
 
     const result = await runNpmBin('vitest', [...args, ...chosen.paths], {

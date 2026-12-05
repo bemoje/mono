@@ -1,18 +1,15 @@
-import type { Logger } from '@bemoje/node/Logger'
 import fs from 'fs-extra'
-import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 
 /**
  * Writes content to a file only if the file doesn't exist or if the content has changed.
  *
- * @param options.isFix - Default true. When false, it writes nothing.
+ * @param options.isFix - When false, it writes nothing.
  * @returns The file, when it is (or with `isFix` false, would be) written.
  */
 export async function outputFileIfChanged(
   filepath: string,
   content: string,
-  logger?: Logger,
-  options: { readonly isFix?: boolean } = {}
+  { isFix }: { readonly isFix: boolean }
 ): Promise<string | undefined> {
   if (await fs.pathExists(filepath)) {
     const cur = await fs.readFile(filepath, 'utf8')
@@ -20,10 +17,8 @@ export async function outputFileIfChanged(
       return
     }
   }
-  if (options.isFix === false) {
-    return filepath
+  if (isFix) {
+    await fs.outputFile(filepath, content)
   }
-  await fs.outputFile(filepath, content)
-  logger?.log(toCwdRelative(filepath))
   return filepath
 }

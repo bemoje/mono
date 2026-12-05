@@ -40,6 +40,6 @@ export const missingDependencies = defineTask({
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal, isFix }) => {
     const { fixMissingDependencies } = await import('../commands/fix_missing_dependencies')
-    await fixMissingDependencies([], { yes: true, signal: stopSignal, isFix }, { logger: taskLogger(log) })
+    await fixMissingDependencies({ signal: stopSignal, isFix }, { logger: taskLogger(log) })
   },
 })

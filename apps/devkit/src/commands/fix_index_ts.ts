@@ -8,28 +8,21 @@ import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { outputFileIfChanged } from '../lib/outputFileIfChanged'
-import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { testFileOf } from '../lib/testFileOf'
-import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import upath from 'upath'
 
 /**
- * The command `fix-index-ts`.
+ * Writes the src/index.ts and src/tests/index.test.ts of every lib, and the `exports` of its package.json, as the files
+ * directly in its src/ and src/types/ make them, and removes the old src/index.test.ts: the task `index-ts`. It names
+ * each file it writes or removes, from the root.
  *
- * @param opts.isFix - Default false: it writes, removes and stages nothing. The command passes true.
+ * @param opts.isFix - When false, it writes and removes nothing.
  * @throws {Error} For what breaks the rule of what a lib exports.
  * @throws {CheckFailedError} When `isFix` is false, naming that and every file it would write or remove.
  */
-export async function fixIndexTsAction(
-  dirnames: string[],
-  opts: { ignore?: string[]; addToStaged?: boolean; isFix?: boolean },
-  { logger }: { logger: Logger }
-) {
-  const { isFix = false } = opts
+export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logger }: { logger: Logger }) {
   const repoRoot = getRepoRootDirpath()
   const libs = getLibWorkspaces(repoRoot)
-    .filter((workspace) => !dirnames.length || dirnames.includes(upath.basename(workspace.path)))
-    .filter((workspace) => !opts.ignore?.includes(upath.basename(workspace.path)))
 
   const changedFiles: string[] = []
   const removedFiles: string[] = []
@@ -50,45 +43,33 @@ export async function fixIndexTsAction(
         : await outputFileIfChanged(
             workspace.absolute(pkgPath),
             `${JSON.stringify({ ...pkg, exports }, null, 2)}\n`,
-            logger,
-            { isFix }
+            {
+              isFix,
+            }
           ),
-      await outputFileIfChanged(
-        workspace.absolute(upath.joinSafe(srcDir, WorkspaceEntryFile.lib)),
-        indexTs,
-        logger,
-        { isFix }
-      ),
-      await outputFileIfChanged(
-        workspace.absolute(upath.joinSafe(srcDir, LIB_INDEX_TEST_FILE)),
-        indexTestTs,
-        logger,
-        { isFix }
-      ),
+      await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, WorkspaceEntryFile.lib)), indexTs, {
+        isFix,
+      }),
+      await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, LIB_INDEX_TEST_FILE)), indexTestTs, {
+        isFix,
+      }),
     ]
-    changedFiles.push(...changed.filter((fp) => fp !== undefined).map((fp) => upath.relative(repoRoot, fp)))
+    const written = changed.filter((fp) => fp !== undefined).map((fp) => upath.relative(repoRoot, fp))
+    changedFiles.push(...written)
 
     // The test of the index was beside it, where it would now be one of the exports of the lib
     const oldIndexTest = upath.joinSafe(srcDir, testFileOf(WorkspaceEntryFile.lib))
-    if (fs.existsSync(workspace.absolute(oldIndexTest))) {
-      if (isFix) {
-        fs.removeSync(workspace.absolute(oldIndexTest))
-        logger.log(toCwdRelative(workspace.absolute(oldIndexTest)))
-      }
+    const isOldIndexTestThere = fs.existsSync(workspace.absolute(oldIndexTest))
+    if (isOldIndexTestThere) {
       removedFiles.push(oldIndexTest)
     }
-  }
-
-  // Staged as paths of their own, each one an argument: nothing is staged when nothing changed. A removed file is
-  // staged by `git rm --cached`, which also takes one that git never had (`git add` of it fails).
-  if (isFix && opts.addToStaged && changedFiles.length) {
-    runProgramSync('git', ['add', '--', ...changedFiles], { cwd: repoRoot, stdio: 'inherit' })
-  }
-  if (isFix && opts.addToStaged && removedFiles.length) {
-    runProgramSync('git', ['rm', '--cached', '--quiet', '--ignore-unmatch', '--', ...removedFiles], {
-      cwd: repoRoot,
-      stdio: 'inherit',
-    })
+    if (isFix) {
+      written.forEach((file) => logger.log(file))
+      if (isOldIndexTestThere) {
+        fs.removeSync(workspace.absolute(oldIndexTest))
+        logger.log(`${oldIndexTest}: removed`)
+      }
+    }
   }
 
   // What breaks the rule of what a lib exports, which no writing fixes: a file has to be changed, moved or renamed.

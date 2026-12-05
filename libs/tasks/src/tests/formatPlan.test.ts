@@ -15,6 +15,7 @@ const plan = (tasks: PlannedTask[], more: Partial<Plan> = {}): Plan => {
     selection: [],
     isForced: false,
     isFix: false,
+    toolArgs: [],
     hasImportGraph: true,
     foldersToEmpty: [],
     refusals: [],

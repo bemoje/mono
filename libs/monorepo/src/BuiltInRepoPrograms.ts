@@ -7,7 +7,7 @@ import type { RepoProgram } from './types/RepoProgram'
 export const BuiltInRepoPrograms = {
   /** The client of the npm registry: what is published (`npm view`), and publishing. */
   npm: { run: 'program' },
-  /** Formats files (build-readme, a new lib). */
+  /** Formats files (the task readme, a new lib). */
   prettier: { run: 'bin' },
   /** Builds a lib. */
   tsup: { run: 'bin' },

@@ -7,7 +7,7 @@ import { withTaskCode } from '../lib/withTaskCode'
 
 /**
  * knip, started as the program itself (its `bin`): unused files, exports and dependencies, and unlisted ones, in the
- * whole repo. Every argument knip gets is here.
+ * whole repo. Every argument knip gets is here, but those given after `--` (`toolArgs`).
  */
 export const knip = defineTask({
   name: 'knip',
@@ -17,7 +17,8 @@ export const knip = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).knip.config),
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
-  run: async ({ root, log, stopSignal }) => {
+  takesToolArgs: true,
+  run: async ({ root, log, stopSignal, toolArgs }) => {
     const args = [
       '--config',
       'knip.config.ts',
@@ -25,6 +26,7 @@ export const knip = defineTask({
       '--cache',
       '--cache-location',
       `${RepoFolder.cache}/knip`,
+      ...toolArgs,
     ]
     log.log(`knip ${args.join(' ')}`)
 

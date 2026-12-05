@@ -13,7 +13,6 @@ import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
 import { loadRepoGlobs } from '../lib/repoGlobs'
-import { platformCheckAction } from './platform_check'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
@@ -76,7 +75,7 @@ const TIES: NodeTie[] = [
   { kind: 'lib', file: 'libs/tied/src/b.ts', lib: '@fix/fs' },
 ]
 
-describe(platformCheckAction.name, () => {
+describe(`${checkPlatforms.name}: what it prints`, () => {
   const lines: string[] = []
   const logger = {
     log: (...args: unknown[]) => lines.push(args.join(' ')),
@@ -84,19 +83,27 @@ describe(platformCheckAction.name, () => {
     error: (...args: unknown[]) => lines.push(`ERROR ${args.join(' ')}`),
   } as unknown as Logger
   afterEach(() => {
-    process.exitCode = undefined
     lines.length = 0
   })
 
+  /** What it printed, and whether the check failed. */
   const run = async (workspaces: Workspace[], ties: Record<string, NodeTie[]>) => {
     vi.mocked(getWorkspaces).mockReturnValue(workspaces)
     vi.mocked(getLibNodeTies).mockResolvedValue(new Map(Object.entries(ties)))
-    await platformCheckAction({}, { logger })
-    return lines.join('\n')
+    const isFailed = await checkPlatforms(logger).then(
+      () => false,
+      (error) => {
+        if (!(error instanceof CheckFailedError)) {
+          throw error
+        }
+        return true
+      }
+    )
+    return { output: lines.join('\n'), isFailed }
   }
 
   it('should list the declared libs, and warn for each lib that declares nothing, with its reasons when tied', async () => {
-    const output = await run(
+    const { output, isFailed } = await run(
       [
         lib('fs', 'node'),
         lib('array', 'neutral'),
@@ -129,17 +136,17 @@ describe(platformCheckAction.name, () => {
         '  imports @fix/fs, which is tied to node: libs/tied/src/a.ts, libs/tied/src/b.ts',
       ].join('\n')
     )
-    expect(process.exitCode).toBeUndefined()
+    expect(isFailed).toBe(false)
   })
 
   it('should say when a group has no lib, and warn for none when every lib declares its platform', async () => {
-    const output = await run([lib('array', 'neutral')], { '@fix/array': [] })
+    const { output, isFailed } = await run([lib('array', 'neutral')], { '@fix/array': [] })
     expect(output).toBe(['Declared node (0):', '  none', '', 'Declared neutral (1):', '  ✓ @fix/array'].join('\n'))
-    expect(process.exitCode).toBeUndefined()
+    expect(isFailed).toBe(false)
   })
 
   it('should fail when a lib declared neutral is tied to node, and give its reasons', async () => {
-    const output = await run([lib('array', 'neutral'), lib('map', 'neutral')], {
+    const { output, isFailed } = await run([lib('array', 'neutral'), lib('map', 'neutral')], {
       '@fix/array': [],
       '@fix/map': TIES.slice(0, 1),
     })
@@ -149,11 +156,14 @@ describe(platformCheckAction.name, () => {
       )
     )
     expect(output).toContain('ERROR 1 lib declared neutral is tied to node: @fix/map.')
-    expect(process.exitCode).toBe(1)
+    expect(isFailed).toBe(true)
   })
 
   it('should fail when a declaration is not valid, and leave that lib out of the groups', async () => {
-    const output = await run([lib('array', 'browser'), lib('free')], { '@fix/array': [], '@fix/free': [] })
+    const { output, isFailed } = await run([lib('array', 'browser'), lib('free')], {
+      '@fix/array': [],
+      '@fix/free': [],
+    })
     expect(output).toContain(
       'ERROR libs/array/package.json (@fix/array): devkit.platform is "browser", which is not a platform. It knows: node, neutral.'
     )
@@ -162,11 +172,11 @@ describe(platformCheckAction.name, () => {
     )
     expect(output).not.toContain('  @fix/array')
     expect(output).not.toContain('WARN @fix/array')
-    expect(process.exitCode).toBe(1)
+    expect(isFailed).toBe(true)
   })
 
-  it('should print the same lines, set the exit code to 1 and throw nothing, when the check failed', async () => {
-    const output = await run([lib('map', 'neutral')], { '@fix/map': TIES.slice(0, 1) })
+  it('should print what it found and nothing more when the check failed', async () => {
+    const { output, isFailed } = await run([lib('map', 'neutral')], { '@fix/map': TIES.slice(0, 1) })
     expect(output).toBe(
       [
         'Declared node (0):',
@@ -178,14 +188,7 @@ describe(platformCheckAction.name, () => {
         'ERROR 1 lib declared neutral is tied to node: @fix/map.',
       ].join('\n')
     )
-    expect(process.exitCode).toBe(1)
-  })
-
-  it('should throw on an error that is not a failed check, and leave the exit code alone', async () => {
-    vi.mocked(getWorkspaces).mockReturnValue([lib('map', 'neutral')])
-    vi.mocked(getLibNodeTies).mockRejectedValue(new Error('analysis crashed'))
-    await expect(platformCheckAction({}, { logger })).rejects.toThrow('analysis crashed')
-    expect(process.exitCode).toBeUndefined()
+    expect(isFailed).toBe(true)
   })
 })
 

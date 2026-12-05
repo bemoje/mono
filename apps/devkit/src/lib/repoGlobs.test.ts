@@ -74,7 +74,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     expect(libPackageJsons[0]).toMatch(/^\{libs\/array,.*\}\/package\.json$/)
     expect(sourceFiles[0]).toMatch(/\/src\/\*\*\/\*\.\{ts,tsx,mts,cts\}$/)
     expect(libSourceFiles[0]).toMatch(/^\{libs\/array,/)
-    // What fix-index-ts writes and removes, and what it reads: the files directly in src/ and src/types/
+    // What the task index-ts writes and removes, and what it reads: the files directly in src/ and src/types/
     expect(globs.libIndexFiles[0]).toBe('libs/array/src/{index.ts,tests/index.test.ts,index.test.ts}')
     expect(globs.libExportFiles[0]).toBe('libs/array/src/{*,types/*}.ts')
     expect([globs.coverageReport, globs.coverageSummary]).toEqual([

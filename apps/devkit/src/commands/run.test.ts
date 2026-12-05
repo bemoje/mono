@@ -29,7 +29,8 @@ describe(runAction.name, () => {
     vi.restoreAllMocks()
     process.exitCode = undefined
   })
-  const runOnce = async () => {
+  const runOnce = async (args = ['typecheck'], argv = args) => {
+    vi.mocked(runTasks).mockClear()
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.mocked(runTasks).mockResolvedValue({
       plan: {
@@ -47,9 +48,15 @@ describe(runAction.name, () => {
       leftRunning: [],
       notes: [],
     } as never)
-    await runAction(['typecheck'], {}, { logger })
+    await runAction(args, {}, { logger, argv })
     return vi.mocked(runTasks).mock.calls[0][0]
   }
+
+  it('should give the words after -- to the tool of the task, and take them for no task or glob', async () => {
+    const options = await runOnce(['typecheck', '-p', 'x'], ['typecheck', '--', '-p', 'x'])
+    expect(options.toolArgs).toEqual(['-p', 'x'])
+    expect(options.tasks.map(({ name }) => name)).toEqual(['typecheck'])
+  })
 
   it("should have the run put the task's name in cyan before each line it prints", async () => {
     const { formatPrefix } = await runOnce()
@@ -78,7 +85,7 @@ describe(runAction.name, () => {
     vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
       problems: [{ file: 'repo.config.ts', key: 'x', message: 'repo.config.ts: x is unknown' }],
     } as never)
-    await runOnce()
+    expect((await runOnce()).toolArgs).toEqual([])
     expect(vi.mocked(logger.warn).mock.calls).toEqual([['repo.config.ts: x is unknown']])
     expect(runTasks).toHaveBeenCalledTimes(1)
     expect(process.exitCode).toBe(0)
@@ -87,7 +94,7 @@ describe(runAction.name, () => {
   it('should tell a repo without a repo.config.ts so, as a refused command line, and run nothing', async () => {
     vi.mocked(runTasks).mockClear()
     vi.mocked(loadRepoGlobs).mockRejectedValueOnce(new Error('There is no repo.config.ts in the root of the repo'))
-    await runAction(['typecheck'], {}, { logger })
+    await runAction(['typecheck'], {}, { logger, argv: ['typecheck'] })
     expect(logger.error).toHaveBeenCalledWith(colors.red('There is no repo.config.ts in the root of the repo'))
     expect(process.exitCode).toBe(1)
     expect(runTasks).not.toHaveBeenCalled()

@@ -16,7 +16,8 @@ import { workspaceImports } from './workspaceImports'
 /**
  * Prettier, started as the program itself (its `bin`: node runs its bin file, with no package manager, shell or script
  * of the root package.json between): checks that the changed files are formatted, each on its own. With fix it formats
- * them, the last of the fixers, so what the others wrote is formatted. Every argument Prettier gets is here.
+ * them, the last of the fixers, so what the others wrote is formatted. Every argument Prettier gets is here, but those
+ * given after `--` (`toolArgs`).
  */
 export const prettier = defineTask({
   name: 'prettier',
@@ -30,13 +31,14 @@ export const prettier = defineTask({
   granularity: 'file',
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
-  run: async ({ root, log, stopSignal, isFix, isEverything, files }) => {
+  takesToolArgs: true,
+  run: async ({ root, log, stopSignal, isFix, isEverything, files, toolArgs }) => {
     // Given no path, Prettier formats nothing: `.` is every file
     const chosen = choosePathsForToolCommandLine(files, isEverything, ['.'])
     if (!chosen) {
       return
     }
-    const mode = isFix ? ['--write', '--list-different'] : ['--check']
+    const mode = [...(isFix ? ['--write', '--list-different'] : ['--check']), ...toolArgs]
     log.log(`prettier ${mode.join(' ')}${chosen.said}`)
 
     const result = await runNpmBin(

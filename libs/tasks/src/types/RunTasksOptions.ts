@@ -14,6 +14,11 @@ export type RunTasksOptions = {
   readonly isForced?: boolean
   /** A fixable task repairs instead of checking. Default: false. */
   readonly isFix?: boolean
+  /**
+   * More arguments for the tool of the one task named, which takes them (`takesToolArgs`): it always runs, and leaves
+   * its record entry as it was. Default: none.
+   */
+  readonly toolArgs?: readonly string[]
   /** How many tasks run at once. Default: 4. */
   readonly concurrency?: number
   /** From the root, or absolute. Default: `defaultRecordFile`. */

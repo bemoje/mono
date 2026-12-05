@@ -13,7 +13,7 @@ import { isSelected } from './isSelected'
  *
  * 1. No `run`: a group, nothing to do. A teardown runs, everything: it is never skipped.
  * 2. No `inputFiles` declared: it runs, everything.
- * 3. The run is forced, or 4. it has no record entry: everything.
+ * 3. The run is forced or gives it arguments for its tool, or 4. it has no record entry: everything.
  * 5. A config file is changed, new or gone against the entry: everything. Given an import graph, a config file that the
  *    graph has (one of code) is compared by the fingerprint of its closure: a change in a file it imports, directly or
  *    through others, is a change of the config.
@@ -56,6 +56,9 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
       : run(reason, 'everything', work, work.length === inputs.length, changed, removed)
   }
 
+  if (input.hasToolArgs) {
+    return everything('given arguments for its tool')
+  }
   if (input.isForced) {
     return everything('forced')
   }
