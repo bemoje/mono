@@ -1,19 +1,12 @@
 import { buildReadme } from './buildReadme'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { eslint } from './eslint'
-import { fixDashChars } from './fixDashChars'
-import { fixEmptyFiles } from './fixEmptyFiles'
-import { fixIndexTs } from './fixIndexTs'
-import { fixMissingDependencies } from './fixMissingDependencies'
-import { fixWorkspaceImports } from './fixWorkspaceImports'
-import { install } from './install'
 import { knip } from './knip'
 import { missingCoverageFiles } from './missingCoverageFiles'
 import { missingTsdocFiles } from './missingTsdocFiles'
 import { platformCheck } from './platformCheck'
-import { prettier } from './prettier'
+import { precommit } from './precommit'
+import { test } from './test'
 import { testCoverage } from './testCoverage'
-import { typecheck } from './typecheck'
 
 /**
  * The gate before a push: the install, the fixers, the checks, all the tests with coverage, and the READMEs. It
@@ -26,16 +19,9 @@ export const prepush = defineTask({
   ].join('\n'),
 
   dependsOn: [
-    install,
-    fixDashChars,
-    fixEmptyFiles,
-    fixIndexTs,
-    fixMissingDependencies,
-    fixWorkspaceImports,
-    eslint,
-    prettier,
+    //
+    ...precommit.dependsOn.filter((t) => t !== test),
     missingTsdocFiles,
-    typecheck,
     knip,
     platformCheck,
     testCoverage,

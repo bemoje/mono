@@ -1,11 +1,11 @@
 ---
-description: Commit, run the three gates and fix what they find, apply the changesets, push, then build and publish to npm
+description: Commit, run the two gates and fix what they find, apply the changesets, push, then build and publish to npm
 argument-hint: '[what to do differently]'
 ---
 
 # Release
 
-Get the repo into a state that can be released, then release it: everything committed, `yarn precommit`, `yarn prepush` and `yarn prepublish` passing, every changeset applied, all of it pushed, and then every workspace with a new version built and published to npm.
+Get the repo into a state that can be released, then release it: everything committed, `yarn precommit` and `yarn prepush --force` passing, every changeset applied, all of it pushed, and then every workspace with a new version built and published to npm.
 
 A published version cannot be taken back. So the order below matters, and nothing is built or published before step 6 is done: what goes to npm is exactly what is pushed.
 
@@ -27,17 +27,16 @@ These are cheap and each of them would otherwise fail late, after all the work.
 
 Commit as `/commit` does. With a clean working tree and no workspace that needs a changeset there is nothing to commit, and that is fine.
 
-## 3. Run the three gates until they pass
+## 3. Run the two gates until they pass
 
-Run `yarn precommit`, then `yarn prepush`, then `yarn prepublish`.
+Run `yarn precommit`, then `yarn prepush --force`.
 
 - `yarn precommit` runs the install, the fixers (which rewrite files), the typecheck and the tests.
-- `yarn prepush` runs the install, the checks (eslint, prettier, typecheck, knip, the platform check) and the tests.
-- `yarn prepublish` is the full gate: it empties `.cache` and `.dist/coverage`, installs with the lockfile as it is, and runs the checks, the check for missing tsdoc, all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
+- `yarn prepush --force` runs the install, the fixers, the checks (eslint, prettier, the check for missing tsdoc, typecheck, knip, the platform check), all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
 
-Each gate is a list of tasks (`yarn dk run <gate>`): a task is skipped when nothing it reads changed since it last passed, and works on the changed files where it can. `yarn prepublish` runs everything in full. Together they take minutes, so give them a long timeout.
+Each gate is a list of tasks (`yarn dk run <gate>`): a task is skipped when nothing it reads changed since it last passed, and works on the changed files where it can. With `--force` every task runs in full: the record of what passed is not looked at. Together they take minutes, so give them a long timeout.
 
-A task that fails stops its gate, and the summary at the end names it. Find the cause, fix it, and run all three again from the start, because the fixers and your own fix both change files: what did not change is skipped. Repeat until all three pass.
+A task that fails stops its gate, and the summary at the end names it. Find the cause, fix it, and run both again from the start, because the fixers and your own fix both change files: what did not change is skipped. Repeat until both pass.
 
 - Fix the cause, not the check. Do not get a check to pass by turning a rule off, skipping or deleting a test, lowering a threshold, or adding to an ignore list. An ignore entry is right only when the tool is wrong about the thing it reports.
 - Coverage that is missing gets a test. Tsdoc that is missing gets written.

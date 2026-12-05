@@ -328,14 +328,21 @@ describe(prettyStackTrace.name, () => {
 describe(enablePrettyStackTrace.name, () => {
   let originalListeners: NodeJS.UncaughtExceptionListener[]
   let consoleErrorSpy: ReturnType<typeof vi.spyOn>
+  let exitSpy: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
+    // The listener ends the process: not the one of the tests
+    exitSpy = vi.spyOn(process, 'exit').mockImplementation((() => {}) as never)
     // Store original listeners to restore later
     originalListeners = process.listeners('uncaughtException') as NodeJS.UncaughtExceptionListener[]
     consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
   })
 
-  afterEach(() => {
+  afterEach(async () => {
+    // The listener ends the process once stderr is written: wait for that before `exit` is the real one again
+    await new Promise((resolve) => process.stderr.write('', resolve))
+    exitSpy.mockRestore()
+    process.exitCode = undefined
     // Remove all uncaughtException listeners and restore originals
     process.removeAllListeners('uncaughtException')
     originalListeners.forEach((listener) => process.on('uncaughtException', listener))
@@ -368,6 +375,20 @@ describe(enablePrettyStackTrace.name, () => {
       // Verify console.error was called
       assert(consoleErrorSpy.mock.calls.length > 0, 'should call console.error')
     }).not.toThrow()
+  })
+
+  it('should end the process with exit code 1, once the stack trace is written', async () => {
+    enablePrettyStackTrace()
+    const [listener] = process
+      .listeners('uncaughtException')
+      .filter((added) => !originalListeners.includes(added)) as ((error: Error) => void)[]
+
+    listener(new Error('Uncaught'))
+
+    // Without it, node goes on after a listener of uncaughtException and ends with exit code 0
+    expect(process.exitCode).toBe(1)
+    await vi.waitFor(() => expect(exitSpy).toHaveBeenCalledWith(1))
+    expect(consoleErrorSpy).toHaveBeenCalledTimes(1)
   })
 
   it('should add uncaught exception listener', () => {

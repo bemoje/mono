@@ -17,7 +17,7 @@ export const typecheck = defineTask({
   inputFiles: ({ root }) => repoGlobsOf(root).typescript.files,
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   isSafeToKill: true,
-  timeoutMs: 10 * 60_000,
+  timeoutMs: 5 * 60_000,
   run: async ({ root, log, stopSignal }) => {
     for (const project of repoGlobsOf(root).config.tools.typescript.projects) {
       const args = ['-p', project, '--noEmit']

@@ -23,7 +23,7 @@
     {
       "label": "run_vitest_file",
       "type": "shell",
-      "command": "yarn test ${relativeFile}",
+      "command": "yarn test ${relativeFile} --force",
       "args": [],
       "detail": "Run vitest file (.test.ts)",
       "presentation": {
@@ -40,7 +40,7 @@
     {
       "label": "run_vitest_dir",
       "type": "shell",
-      "command": "yarn test ${relativeFileDirname}",
+      "command": "yarn test ${relativeFileDirname} --force",
       "args": [],
       "detail": "Run vitest directory",
       "presentation": {

@@ -1,5 +1,4 @@
 import { Command } from '@bemoje/cli/Command'
-import { GATE_TASKS } from './lib/gateTasks'
 import type { RawCommandName } from './rawCommands'
 import pkg from '../package.json' with { type: 'json' }
 import { rawUsage } from './rawCommands'
@@ -108,13 +107,7 @@ const cli = new Command('devkit')
   .addCommand('run', (cmd) =>
     cmd
       .setGroup('Task Commands')
-      .setDescription(
-        [
-          'Run tasks, eg. precommit, prepush, prepublish, ... or single tasks.',
-          'devkit run',
-          ...Object.values(GATE_TASKS).map((o) => `  ${o.name}`),
-        ].join('\n')
-      )
+      .setDescription(['Run tasks, eg. precommit, prepush, ... or single tasks.'].join(', '))
       .addArgument('[names...]', {
         description:
           "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks.",

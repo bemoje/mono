@@ -125,27 +125,6 @@ describe('GATE_TASKS', () => {
         'missing-coverage-files',
       ].sort()
     )
-    expect(reachOf(byName('prepublish'))).toEqual(
-      [
-        'prepublish',
-        'install',
-        'fix-empty-files',
-        'fix-dash-chars',
-        'fix-index-ts',
-        'fix-workspace-imports',
-        'fix-missing-dependencies',
-        'missing-tsdoc-files',
-        'eslint',
-        'prettier',
-        'typecheck',
-        'platform-check',
-        'knip',
-        'build-readme',
-        'test-coverage',
-        'missing-coverage-files',
-      ].sort()
-    )
-    expect(byName('prepublish').emptyBeforeRun).toEqual(['.cache', '.dist/coverage'])
   })
 
   it('should leave what single tests read to their @reads lines: the test task runs only those again, the coverage run all', () => {
@@ -200,7 +179,6 @@ describe('GATE_TASKS', () => {
       ['precommit', false],
       ['prepush', true],
       ['prepush', false],
-      ['prepublish', false],
     ] as const)(
       'should plan %s with no refusal, fix %s',
       async (gate, isFix) => {
