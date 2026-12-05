@@ -6,6 +6,7 @@ import callOnceChildHasClosedOrDidNotStart from './internal/callOnceChildHasClos
 import decideWhoGetsCtrlC from './internal/decideWhoGetsCtrlC'
 import endWholeTreeByDefault from './internal/endWholeTreeByDefault'
 import { execa } from 'execa'
+import fileThatMakesExecaStartProgram from './internal/fileThatMakesExecaStartProgram'
 import findProgramOfCallOrThrow from './internal/findProgramOfCallOrThrow'
 import ignoreStdinUnlessInputIsGiven from './internal/ignoreStdinUnlessInputIsGiven'
 import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndingOnCtrlC'
@@ -58,14 +59,19 @@ export function run(target: RunTarget, args: readonly string[] = [], options: Ru
     onLine
   )
   const call = resolveRunTargetToExecaCall(target, args, execaOptions)
-  throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
+  const program = findProgramOfCallOrThrow(call)
+  throwWhenCommandLineIsTooLongForWindows(program, call)
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, false)
   if (call.options.cancelSignal?.aborted) {
     return settleAsCanceledWithoutStartingTheChild(call.file, call.fileArguments, call.options)
   }
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   const followChildTreeOnWindows = prepareToEndChildTreeOnWindows(call.options, call.orphansWhatItStarts === true)
-  const subprocess = execa(call.file, call.fileArguments, endWholeTreeByDefault(call.options, ctrlC))
+  const subprocess = execa(
+    fileThatMakesExecaStartProgram(call, program),
+    call.fileArguments,
+    endWholeTreeByDefault(call.options, ctrlC)
+  )
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
   followChildTreeOnWindows(subprocess.nodeChildProcess)
   return subprocess

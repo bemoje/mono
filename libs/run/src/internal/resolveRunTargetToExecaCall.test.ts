@@ -6,7 +6,7 @@ import { createRequire } from 'node:module'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import findBashOfGitForWindows from './findBashOfGitForWindows'
-import findProgramAsExecaWouldStartIt from './findProgramAsExecaWouldStartIt'
+import findProgramOnPathOfChild from './findProgramOnPathOfChild'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
@@ -29,7 +29,7 @@ write('npm/package-lock.json', '{}')
 write('bins/node_modules/js-bin/package.json', '{ "bin": "cli.js" }')
 write('bins/node_modules/js-bin/cli.js')
 write('bins/node_modules/shebang-bin/package.json', '{ "bin": { "sb": "bin/cli" } }')
-write('bins/node_modules/shebang-bin/bin/cli', '#!/usr/bin/env node\n')
+write('bins/node_modules/shebang-bin/bin/cli', '#!/usr/bin/env -S node --no-warnings\n')
 write('bins/node_modules/native-bin/package.json', '{ "bin": "native.cmd" }')
 write('bins/node_modules/native-bin/native.cmd', '@echo off\r\n')
 const tsx = pathToFileURL(createRequire(path.join(process.cwd(), 'package.json')).resolve('tsx')).href
@@ -95,18 +95,85 @@ describe(resolveRunTargetToExecaCall.name, () => {
       })
     }
     vi.mocked(platform.isWindows).mockRestore()
-    if (findProgramAsExecaWouldStartIt('pwsh', {})) {
+    if (findProgramOnPathOfChild('pwsh', {})) {
       expect(file('a.ps1').fileArguments.slice(-3)).toEqual(['-File', path.join(base, 'a.ps1'), 'x'])
     } else {
       expect(() => file('a.ps1')).toThrow('PowerShell 7 (pwsh) is not on the PATH')
     }
+    vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(file('a.cmd')).toEqual({ file: path.join(base, 'a.cmd'), fileArguments: ['x'], options: { cwd: base } })
     expect(() => resolveRunTargetToExecaCall({ file: 'missing.js' }, [], { cwd: base })).toThrow(
       `The file ${path.join(base, 'missing.js')} is not found.`
     )
   })
 
-  it('should run the bin of an installed package by node when it is a node script, and start it itself when not', () => {
+  it('should run a file with a shebang by the interpreter it names, after the arguments the shebang gives it', () => {
+    let count = 0
+    const callOf = (content: string, options: Options = { cwd: base }) => {
+      const file = write(`shebang/tool-${count++}`, content)
+      return { file, call: resolveRunTargetToExecaCall({ file }, ['x'], options) }
+    }
+    const node = callOf('#!/usr/bin/env node\n')
+    expect(node.call).toEqual({
+      file: node.file,
+      fileArguments: ['x'],
+      options: { cwd: base, node: true, nodeOptions: [], ipc: false },
+    })
+    expect(callOf('#!/usr/bin/env -S node --no-warnings\n').call.options.nodeOptions).toEqual(['--no-warnings'])
+    // Elsewhere by its name on the PATH, also bash and sh
+    const env = { PATH: path.join(base, 'interpreters') }
+    for (const name of ['bash', 'my-interpreter']) {
+      fs.chmodSync(write(isWindows ? `interpreters/${name}.cmd` : `interpreters/${name}`), 0o755)
+    }
+    vi.spyOn(platform, 'isWindows').mockReturnValue(false)
+    const bash = callOf('#!/bin/bash -e\n', { env })
+    expect(bash.call).toEqual({ file: 'bash', fileArguments: ['-e', bash.file, 'x'], options: { env } })
+    const other = callOf('#!/usr/bin/env -S my-interpreter --flag\n', { env })
+    expect(other.call).toEqual({
+      file: 'my-interpreter',
+      fileArguments: ['--flag', other.file, 'x'],
+      options: { env },
+    })
+    expect(() => callOf('#!/usr/bin/env my-interpreter\n')).toThrow(
+      `The file ${path.join(base, 'shebang', 'tool-4')} names my-interpreter in its shebang, and my-interpreter is not on the PATH.`
+    )
+  })
+
+  it.runIf(isWindows)('should run a file with a shebang of bash or sh on Windows by the shell of Git', () => {
+    const file = write('shebang/posix', '#!/bin/sh -e\n')
+    const call = resolveRunTargetToExecaCall<Options>({ file }, ['x'], {})
+    expect(call.file).toBe(findBashOfGitForWindows('sh', {}))
+    expect(call.fileArguments.at(-2)).toBe(
+      'set -- "$BEMOJE_RUN_ARG_1" "$BEMOJE_RUN_ARG_2" "$BEMOJE_RUN_ARG_3"; unset BEMOJE_RUN_ARG_1 BEMOJE_RUN_ARG_2 BEMOJE_RUN_ARG_3\nexec "$BASH" "$@"'
+    )
+    expect(call.options.env).toEqual({ BEMOJE_RUN_ARG_1: '-e', BEMOJE_RUN_ARG_2: file, BEMOJE_RUN_ARG_3: 'x' })
+  })
+
+  it('should throw for a file with no shebang that the system does not start itself', () => {
+    const notes = write('notes.txt', 'hello')
+    const callOf = (file: string, options: Options = {}) => resolveRunTargetToExecaCall({ file }, [], options).file
+    vi.spyOn(platform, 'isWindows').mockReturnValue(true)
+    expect(() => callOf(notes)).toThrow(
+      `The file ${notes} is not a program that Windows starts: it has no shebang, and its extension is not one of PATHEXT.`
+    )
+    expect(() => callOf(write('plain', 'hello'))).toThrow('its extension is not one of PATHEXT.')
+    // By the PATHEXT of the child's environment, or else cmd.exe's own
+    expect(callOf(notes, { env: { PATHEXT: '.COM;.TXT' } })).toBe(notes)
+    const exe = write('tool.exe', 'MZ')
+    expect(callOf(exe, { env: {}, extendEnv: false })).toBe(exe)
+    vi.mocked(platform.isWindows).mockReturnValue(false)
+    const program = write('program', 'hello')
+    fs.chmodSync(program, 0o755)
+    expect(callOf(program)).toBe(program)
+    vi.spyOn(fs, 'accessSync').mockImplementation(() => {
+      throw new Error('EACCES')
+    })
+    expect(() => callOf(notes)).toThrow(
+      `The file ${notes} is not a program that the system starts: it has no shebang, and no exec bit.`
+    )
+  })
+
+  it('should run the bin of an installed package as a file: a node script by node, a native one itself', () => {
     const cwd = path.join(base, 'bins')
     const bin = (name: string) => path.join(cwd, 'node_modules', name)
     expect(resolveRunTargetToExecaCall({ bin: 'js-bin' }, ['x'], { cwd })).toEqual({
@@ -114,10 +181,12 @@ describe(resolveRunTargetToExecaCall.name, () => {
       fileArguments: ['x'],
       options: { cwd, node: true, nodeOptions: [], ipc: false },
     })
-    expect(resolveRunTargetToExecaCall({ bin: 'sb', of: 'shebang-bin' }, [], { cwd }).options).toHaveProperty(
-      'node',
-      true
-    )
+    // With the arguments of its shebang
+    expect(resolveRunTargetToExecaCall({ bin: 'sb', of: 'shebang-bin' }, [], { cwd }).options).toMatchObject({
+      node: true,
+      nodeOptions: ['--no-warnings'],
+    })
+    vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(resolveRunTargetToExecaCall({ bin: 'native-bin' }, ['x'], { cwd })).toEqual({
       file: path.join(bin('native-bin'), 'native.cmd'),
       fileArguments: ['x'],
@@ -243,7 +312,7 @@ describe(resolveRunTargetToExecaCall.name, () => {
   )
 
   it('should run PowerShell 7 code encoded, without profile and CLIXML, non-interactive unless it reads the terminal', () => {
-    const pwsh = findProgramAsExecaWouldStartIt('pwsh', {})
+    const pwsh = findProgramOnPathOfChild('pwsh', {})
     if (!pwsh) {
       expect(() => resolveRunTargetToExecaCall({ pwsh: '1' }, [], {})).toThrow(
         'PowerShell 7 (pwsh) is not on the PATH'

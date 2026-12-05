@@ -38,7 +38,7 @@ const { stdout } = await run('git', ['status', '--short'])
 | `{ dlx, bin? }`                                     | a package that is not installed, fetched for the run |
 | `{ script }`                                        | a script of package.json                             |
 | `{ packageManager }`                                | yarn, pnpm or npm itself                             |
-| `{ file }`                                          | a script or an executable file, by its extension     |
+| `{ file }`                                          | a script or a program, by its extension or shebang   |
 | `{ bash }` `{ sh }` `{ pwsh }` `{ cmd }` `{ node }` | code                                                 |
 
 ### A program
@@ -48,7 +48,7 @@ await run('git', ['commit', '-m', 'a message with spaces'])
 await run('C:/Program Files/Git/cmd/git.exe', ['--version'])
 ```
 
-A program that does not exist throws `The program x is not found on the PATH.` before anything starts, on every system.
+A name is looked for in the folders of the PATH only, never in `cwd` unless the PATH names it; a path is taken from `cwd`. A program that does not exist throws `The program x is not found on the PATH.` before anything starts, on every system.
 
 ### The bin of a package
 
@@ -57,7 +57,7 @@ await run({ bin: 'vitest' }, ['--run', 'src/a.test.ts'])
 await run({ bin: 'tsc', of: 'typescript' }, ['--noEmit']) // the bin tsc of the package typescript
 ```
 
-A bin that is a node script is run by node itself: no .cmd shim and no cmd.exe between, so a long list of files fits.
+A bin runs as a [file](#a-file) does: a node script by node itself, with no .cmd shim and no cmd.exe between, so a long list of files fits.
 
 ### A package that is not installed, and a script
 
@@ -78,10 +78,13 @@ await run({ file: 'scripts/build.mjs' }, ['--prod']) // .js .mjs .cjs: node
 await run({ file: 'scripts/build.ts' }, ['--prod']) // .ts .mts .cts: node with tsx, which must be installed
 await run({ file: 'scripts/deploy.sh' }, ['staging']) // .sh .bash: bash
 await run({ file: 'scripts/setup.ps1' }, ['-Force']) // .ps1: PowerShell 7
-await run({ file: 'scripts/legacy.bat' }, ['a b']) // .cmd .bat, .exe, a file with a shebang: started itself
+await run({ file: 'bin/tool' }, ['a b']) // #!/usr/bin/env node: node, as a .js file
+await run({ file: 'scripts/legacy.bat' }, ['a b']) // .cmd .bat .exe: started itself
 ```
 
-A file that does not exist throws before anything starts.
+A file of no such extension with a shebang is run by the interpreter it names, with the shebang's arguments, on every system and with no exec bit: by its base name on the PATH (`#!/bin/sh` is `sh`). `node` is this process's node, `bash` and `sh` on Windows Git's. With no shebang a file is started itself: on Windows with an extension of PATHEXT, elsewhere with the exec bit.
+
+A file that does not exist, is no program the system starts (`notes.txt` is never opened by its app), or whose interpreter is not on the PATH throws before anything starts.
 
 ### Code
 
@@ -250,7 +253,7 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - The tests run on Windows and Linux. Nothing was run on macOS yet.
 - Off Windows, a child that shares the terminal (`ctrlC` of `'child'` or `'both'`) is ended without its tree.
 - Off Windows, a process that left the child's process group (a daemon, `setsid`, `detached`) is not ended, and while it holds the output the run does not settle. This is execa's limit.
-- A `.ps1` or `.sh` file runs as it is: not strict, and a `.ps1` file's output is not UTF-8.
+- A `.ps1` or `.sh` file runs as it is: not strict, and on Windows a `.ps1` file's output is not UTF-8.
 - Where Windows does not allow the helper (PowerShell in Constrained Language Mode), a tree is ended only when this process ends.
 - On Windows a child cannot be sent Ctrl+C by this process: it is ended, not asked. `gracefulCancel` asks a node child.
 - Not covered: a pseudo-terminal, and running as administrator.

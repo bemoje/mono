@@ -1,6 +1,6 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import findProgramAsExecaWouldStartIt from './findProgramAsExecaWouldStartIt'
+import findProgramOnPathOfChild from './findProgramOnPathOfChild'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -12,7 +12,7 @@ import path from 'node:path'
  * @throws {Error} If no git is on the PATH, or it has no such shell.
  */
 export default function findBashOfGitForWindows(name: 'bash' | 'sh', options: Options | SyncOptions): string {
-  const git = findProgramAsExecaWouldStartIt('git', options)
+  const git = findProgramOnPathOfChild('git', options)
   if (!git) {
     throw new Error(`${name} code runs on Windows by the ${name} of Git for Windows, and no git is on the PATH.`)
   }

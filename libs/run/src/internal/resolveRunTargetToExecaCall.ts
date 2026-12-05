@@ -11,7 +11,6 @@ import { fileURLToPath } from 'node:url'
 import findBinFileOfInstalledPackage from './findBinFileOfInstalledPackage'
 import { findPackageManagerOfFolder } from '../findPackageManagerOfFolder'
 import getFileAndArgumentsThatStartPackageManager from './getFileAndArgumentsThatStartPackageManager'
-import isFileAScriptThatNodeRuns from './isFileAScriptThatNodeRuns'
 
 /**
  * The file, arguments and options that execa is called with for a target, and whether the processes it starts lose
@@ -44,10 +43,13 @@ export default function resolveRunTargetToExecaCall<OptionsType extends Options 
     return { ...getFileAndArgumentsThatStartPackageManager(manager, managerArguments), options }
   }
   if ('bin' in target) {
-    const file = findBinFileOfInstalledPackage(target.of ?? target.bin, target.bin, cwd)
-    return isFileAScriptThatNodeRuns(file)
-      ? callNode(file, args, options, [])
-      : { file, fileArguments: args, options }
+    // As a file: a node script by node, not by the .cmd shim of the package manager
+    return callFileByExtension(
+      findBinFileOfInstalledPackage(target.of ?? target.bin, target.bin, cwd),
+      args,
+      options,
+      cwd
+    )
   }
   if ('script' in target) {
     const manager = findPackageManagerOfFolder(cwd)

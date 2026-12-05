@@ -1,6 +1,7 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import findProgramAsExecaWouldStartIt from './findProgramAsExecaWouldStartIt'
+import findProgramOnPathOfChild from './findProgramOnPathOfChild'
+import isProgramGivenAsPath from './isProgramGivenAsPath'
 
 /**
  * The full path of the program that execa starts for a call; under a `shell`, which finds it itself, the file as it
@@ -17,10 +18,12 @@ export default function findProgramOfCallOrThrow(call: { file: string; options: 
   if (options.node) {
     return String(options.nodePath ?? process.execPath)
   }
-  const program = findProgramAsExecaWouldStartIt(file, options)
+  const program = findProgramOnPathOfChild(file, options)
   if (!program) {
     throw new Error(
-      /[\\/]/.test(file) ? `The program ${file} is not found.` : `The program ${file} is not found on the PATH.`
+      isProgramGivenAsPath(file)
+        ? `The program ${file} is not found.`
+        : `The program ${file} is not found on the PATH.`
     )
   }
   return program

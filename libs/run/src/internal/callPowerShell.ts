@@ -1,7 +1,7 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
 import encodePowerShellCodeWithArgumentsAndStrictMode from './encodePowerShellCodeWithArgumentsAndStrictMode'
-import findProgramAsExecaWouldStartIt from './findProgramAsExecaWouldStartIt'
+import findProgramOnPathOfChild from './findProgramOnPathOfChild'
 import findWhichStandardStreamsAreInherited from './findWhichStandardStreamsAreInherited'
 
 /**
@@ -16,7 +16,7 @@ export default function callPowerShell<OptionsType extends Options | SyncOptions
   args: readonly string[],
   options: OptionsType
 ): { file: string; fileArguments: readonly string[]; options: OptionsType } {
-  const pwsh = findProgramAsExecaWouldStartIt('pwsh', options)
+  const pwsh = findProgramOnPathOfChild('pwsh', options)
   if (!pwsh) {
     throw new Error('PowerShell 7 (pwsh) is not on the PATH: install it, https://aka.ms/install-powershell.')
   }

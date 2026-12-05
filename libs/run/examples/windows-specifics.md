@@ -12,7 +12,7 @@ await run('git', ['fetch']) // nothing flashes, also from an Electron app or a s
 
 ## Batch files and npm shims
 
-A `.cmd` or `.bat` file needs no `cmd /c` and no `shell: true` from you. A program is found with the extensions of `PATHEXT`, as the system does.
+A `.cmd` or `.bat` file needs no `cmd /c` and no `shell: true` from you. A program is found with the extensions of `PATHEXT`, on the PATH only: not in the current folder, where cmd.exe looks first.
 
 ```ts
 await run('npm', ['--version']) // npm.cmd

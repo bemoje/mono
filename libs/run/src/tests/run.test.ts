@@ -3,7 +3,7 @@ import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import findProgramAsExecaWouldStartIt from '../internal/findProgramAsExecaWouldStartIt'
+import findProgramOnPathOfChild from '../internal/findProgramOnPathOfChild'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
@@ -12,7 +12,7 @@ import { run } from '../run'
 import { vi } from 'vitest'
 
 const isWindows = process.platform === 'win32'
-const hasPwsh = findProgramAsExecaWouldStartIt('pwsh', {}) !== undefined
+const hasPwsh = findProgramOnPathOfChild('pwsh', {}) !== undefined
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'run-')))
 const write = (file: string, content: string, mode?: number) => {
   fs.mkdirSync(path.dirname(path.join(base, file)), { recursive: true })
@@ -58,14 +58,17 @@ const pidsOfProcessesWhoseCommandLineHolds = async (marker: string) => {
   const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])
   return stdout.split(/\r?\n/).filter(Boolean).map(Number)
 }
-const hasGitBash = isWindows && findProgramAsExecaWouldStartIt('git', {}) !== undefined
+const hasGitBash = isWindows && findProgramOnPathOfChild('git', {}) !== undefined
 const firstLineOf = (stdout: NodeJS.ReadableStream) =>
   new Promise<number[]>((resolve) =>
     stdout.once('data', (data) => resolve(String(data).trim().split(' ').map(Number)))
   )
 
 describe(run.name, () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllEnvs()
+  })
   afterAll(() => fs.rmSync(base, { recursive: true, force: true }))
 
   describe('targets', () => {
@@ -74,6 +77,37 @@ describe(run.name, () => {
       expect(exitCode).toBe(0)
       expect(reported(stdout).args).toEqual(['a b', '%x%'])
     })
+
+    it('should look for a program on the PATH only, never in cwd, whatever NoDefaultCurrentDirectoryInExePath is', async () => {
+      const cwd = path.join(base, 'own-cwd')
+      const name = 'own-tool-of-run'
+      const program = (folder: string, says: string) =>
+        isWindows
+          ? write(`${folder}/${name}.cmd`, `@echo ${says}\r\n`)
+          : write(`${folder}/${name}`, `#!/bin/sh\necho ${says}\n`, 0o755)
+      program('own-cwd', 'cwd')
+      program('own-path', 'path')
+      const env = { PATH: `${path.join(base, 'own-path')}${path.delimiter}${process.env.PATH}` }
+      // execa reads it, on Windows only
+      for (const value of isWindows ? [undefined, '1'] : [undefined]) {
+        vi.stubEnv('NoDefaultCurrentDirectoryInExePath', value)
+        expect(() => run(name, [], { cwd })).toThrow(`The program ${name} is not found on the PATH.`)
+        expect((await run(name, [], { cwd, env })).stdout).toBe('path')
+      }
+    })
+
+    it.runIf(!isWindows)(
+      'should start the program found on the PATH, not the one of cwd that an empty folder of the PATH names to the system',
+      async () => {
+        const name = 'own-tool-of-run-empty'
+        write(`empty-cwd/${name}`, '#!/bin/sh\necho cwd\n', 0o755)
+        write(`empty-path/${name}`, '#!/bin/sh\necho path\n', 0o755)
+        const env = {
+          PATH: `${process.env.PATH}${path.delimiter}${path.delimiter}${path.join(base, 'empty-path')}`,
+        }
+        expect((await run(name, [], { cwd: path.join(base, 'empty-cwd'), env })).stdout).toBe('path')
+      }
+    )
 
     it('should run a file by its extension', { timeout: 30_000 }, async () => {
       const js = write('report.cjs', report)
@@ -93,6 +127,42 @@ describe(run.name, () => {
       }
     })
 
+    it(
+      'should run a file with a shebang by the interpreter it names, on every system and with no exec bit',
+      { timeout: 30_000 },
+      async () => {
+        const node = write('shebang/node-tool', `#!/usr/bin/env -S node --no-warnings\n${report}`)
+        expect(reported((await run({ file: node }, ['a b'])).stdout)).toEqual({
+          args: ['a b'],
+          execArgv: ['--no-warnings'],
+        })
+        const sh = write('shebang/sh-tool', `#!/bin/sh\nfor a in "$@"; do printf '%s\\0' "$a"; done\n`)
+        expect(splitByNul((await run({ file: sh }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
+          HOSTILE_WITH_LINE_BREAK
+        )
+        const bash = write('shebang/bash-tool', '#!/bin/bash -e\nfalse\necho not reached\n')
+        const strict = await run({ file: bash }, [], { reject: false })
+        expect([strict.exitCode, strict.stdout]).toEqual([1, ''])
+        // Any other interpreter by its name on the PATH
+        const script = write('shebang/interpreter.cjs', report)
+        if (isWindows) {
+          write('interpreters/my-interpreter.cmd', `@"${process.execPath}" "${script}" %*\r\n`)
+        } else {
+          write('interpreters/my-interpreter', `#!/bin/sh\nexec "${process.execPath}" "${script}" "$@"\n`, 0o755)
+        }
+        const other = write('shebang/other-tool', '#!/usr/bin/env my-interpreter --flag\n')
+        const env = { PATH: `${path.join(base, 'interpreters')}${path.delimiter}${process.env.PATH}` }
+        expect(reported((await run({ file: other }, ['a b'], { env })).stdout).args).toEqual([
+          '--flag',
+          other,
+          'a b',
+        ])
+        expect(() => run({ file: other })).toThrow(
+          `The file ${other} names my-interpreter in its shebang, and my-interpreter is not on the PATH.`
+        )
+      }
+    )
+
     it.runIf(hasPwsh)('should run a .ps1 file as it is', { timeout: 30_000 }, async () => {
       const ps1 = write('args.ps1', '$args -join "|"\n$ErrorActionPreference\n')
       expect((await run({ file: ps1 }, ['a b', "'"])).stdout.split(/\r?\n/)).toEqual(["a b|'", 'Continue'])
@@ -103,7 +173,7 @@ describe(run.name, () => {
       write('bins/node_modules/js-bin/package.json', '{ "bin": "cli.js" }')
       write('bins/node_modules/js-bin/cli.js', report)
       write('bins/node_modules/shebang-bin/package.json', '{ "bin": { "sb": "bin/cli" } }')
-      write('bins/node_modules/shebang-bin/bin/cli', `#!/usr/bin/env node\n${report}`)
+      write('bins/node_modules/shebang-bin/bin/cli', `#!/usr/bin/env -S node --no-warnings\n${report}`)
       const script = write('bins/native.cjs', report)
       if (isWindows) {
         write('bins/node_modules/native-bin/package.json', '{ "bin": "native.cmd" }')
@@ -118,7 +188,10 @@ describe(run.name, () => {
       }
       const args = ['with space', 'with "quotes"', 'a&b|c', '50%']
       expect(reported((await run({ bin: 'js-bin' }, args, { cwd })).stdout)).toEqual({ args, execArgv: [] })
-      expect(reported((await run({ bin: 'sb', of: 'shebang-bin' }, args, { cwd })).stdout).args).toEqual(args)
+      expect(reported((await run({ bin: 'sb', of: 'shebang-bin' }, args, { cwd })).stdout)).toEqual({
+        args,
+        execArgv: ['--no-warnings'],
+      })
       expect(reported((await run({ bin: 'native-bin' }, args, { cwd })).stdout).args).toEqual(args)
     })
 
@@ -298,6 +371,11 @@ describe(run.name, () => {
       expect(() => run('no-such-program-of-run', [], { reject: false })).toThrow(
         'The program no-such-program-of-run is not found on the PATH.'
       )
+    })
+
+    it('should throw for a file that is not a program, never open it by its association', () => {
+      const notes = write('notes.txt', 'hello')
+      expect(() => run({ file: notes }, [], { reject: false })).toThrow(`The file ${notes} is not a program that`)
     })
 
     it.runIf(isWindows)('should throw for a command line that is too long for Windows or cmd.exe', () => {

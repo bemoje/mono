@@ -4,6 +4,7 @@ import type { SyncOptions } from 'execa'
 import type { SyncResult } from 'execa'
 import decideWhoGetsCtrlC from './internal/decideWhoGetsCtrlC'
 import { execaSync } from 'execa'
+import fileThatMakesExecaStartProgram from './internal/fileThatMakesExecaStartProgram'
 import findProgramOfCallOrThrow from './internal/findProgramOfCallOrThrow'
 import ignoreStdinUnlessInputIsGiven from './internal/ignoreStdinUnlessInputIsGiven'
 import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndingOnCtrlC'
@@ -30,11 +31,12 @@ export function runSync(target: RunTarget, args: readonly string[] = [], options
     throw new TypeError('runSync has no onLine: no line can be told before the child has ended. Use run.')
   }
   const call = resolveRunTargetToExecaCall(target, args, ignoreStdinUnlessInputIsGiven<SyncOptions>(callerOptions))
-  throwWhenCommandLineIsTooLongForWindows(findProgramOfCallOrThrow(call), call)
+  const program = findProgramOfCallOrThrow(call)
+  throwWhenCommandLineIsTooLongForWindows(program, call)
   const ctrlC = decideWhoGetsCtrlC(askedCtrlC, call.options, true)
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
   try {
-    return execaSync(call.file, call.fileArguments, call.options)
+    return execaSync(fileThatMakesExecaStartProgram(call, program), call.fileArguments, call.options)
   } finally {
     stopKeepingThisProcess()
   }
