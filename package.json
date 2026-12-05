@@ -28,7 +28,7 @@
     "eslint-check": "yarn dk run eslint",
     "eslint-fix": "yarn dk run eslint --fix",
     "test": "yarn dk run test",
-    "test-watch": "vitest --cache --reporter=dot --silent=passed-only --watch",
+    "test-watch": "vitest --reporter=agent --watch",
     "test-coverage": "yarn dk run test-coverage",
     "test-coverage:open": ".dist/coverage/index.html",
     "clear-node-modules": "yarn dk clear-node-modules",
