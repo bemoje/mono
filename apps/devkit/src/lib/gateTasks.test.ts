@@ -94,11 +94,11 @@ describe('GATE_TASKS', () => {
       [
         'precommit',
         'install',
-        'fix-empty-files',
-        'fix-dash-chars',
-        'fix-index-ts',
-        'fix-workspace-imports',
-        'fix-missing-dependencies',
+        'empty-files',
+        'dash-chars',
+        'index-ts',
+        'workspace-imports',
+        'missing-dependencies',
         'eslint',
         'prettier',
         'typecheck',
@@ -109,11 +109,11 @@ describe('GATE_TASKS', () => {
       [
         'prepush',
         'install',
-        'fix-empty-files',
-        'fix-dash-chars',
-        'fix-index-ts',
-        'fix-workspace-imports',
-        'fix-missing-dependencies',
+        'empty-files',
+        'dash-chars',
+        'index-ts',
+        'workspace-imports',
+        'missing-dependencies',
         'eslint',
         'prettier',
         'missing-tsdoc-files',
@@ -121,7 +121,7 @@ describe('GATE_TASKS', () => {
         'knip',
         'platform-check',
         'test-coverage',
-        'build-readme',
+        'readme',
         'missing-coverage-files',
       ].sort()
     )
@@ -150,11 +150,11 @@ describe('GATE_TASKS', () => {
   it('should order the fixers with fix, each after every one before it, the install first, and bring none in', () => {
     const chain = [
       'install',
-      'fix-empty-files',
-      'fix-dash-chars',
-      'fix-index-ts',
-      'fix-workspace-imports',
-      'fix-missing-dependencies',
+      'empty-files',
+      'dash-chars',
+      'index-ts',
+      'workspace-imports',
+      'missing-dependencies',
       'eslint',
       'prettier',
     ]
@@ -241,6 +241,6 @@ describe('GATE_TASKS', () => {
       .filter((file) => !ignored.has(file) && !file.split('/').some((segment) => skipped.has(segment)))
       .filter((file) => fs.statSync(upath.join(root, file), { throwIfNoEntry: false })?.isFile())
       .sort()
-    expect(await expandGlobs(globsOf(byName('fix-dash-chars'), 'inputFiles'), { root })).toEqual(expected)
+    expect(await expandGlobs(globsOf(byName('dash-chars'), 'inputFiles'), { root })).toEqual(expected)
   }, 60_000)
 })

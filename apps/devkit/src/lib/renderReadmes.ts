@@ -1,4 +1,5 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { ReportedTag } from './repoReport'
 import type { ReportedWorkspace } from './repoReport'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
@@ -13,7 +14,6 @@ import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from './repoGlobs'
-import { outputFileIfChanged } from './outputFileIfChanged'
 import { readmeTemplateFilepath } from '../core/constants/paths'
 import { renderLibExportLines } from './renderLibExportLines'
 import { spliceReadmeExports } from './spliceReadmeExports'
@@ -21,19 +21,21 @@ import upath from 'upath'
 import { workspacesOf } from './repoReport'
 
 /**
- * Renders the full README content. Writes the list of exports into the README of each lib on the way.
+ * Renders the READMEs that devkit writes, and writes none: the root README.md from its template, and the README of
+ * each lib that exports something, with the list of its exports. Before Prettier formats them.
  *
  * @param warn - Is given each problem of repo.config.ts (`loadRepoGlobs`), one line each: what it cannot take is left
  * out of the tables.
+ * @returns Each README, by its path from the root, the root's first.
  */
-export async function renderReadme(warn: (line: string) => void): Promise<string> {
+export async function renderReadmes(warn: (line: string) => void): Promise<Map<string, string>> {
   let md = await fs.readFile(readmeTemplateFilepath, 'utf8')
   const rootPackageJson = await getRootPackageJson()
 
-  // First the part that can fail: a missing coverage summary stops the run before the README of a lib is rewritten,
-  // which would be left unformatted, as prettier runs only after this.
+  // First the part that can fail: a missing coverage summary stops it before the README of a lib is read
   const coverageSummary = await renderCoverageSummary()
-  const libsExportedModules = await renderLibsExportedModules()
+  const libReadmes = new Map<string, string>()
+  const libsExportedModules = await renderLibsExportedModules(libReadmes)
 
   md = md.replace('<!-- REPO_NAME -->', rootPackageJson.name)
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
@@ -62,7 +64,7 @@ export async function renderReadme(warn: (line: string) => void): Promise<string
     md = md.replace(placeholder, getInstalledPackageDescription(name, getRepoRootDirpath()))
   }
 
-  return md
+  return new Map([[RepoRootFile.readme, md], ...libReadmes])
 }
 
 async function renderTOC(readmeMarkdown: string): Promise<string> {
@@ -85,9 +87,9 @@ async function renderTOC(readmeMarkdown: string): Promise<string> {
 }
 
 /**
- * The list of the libs for the root README. On the way, the list of each lib's exports goes into its own README.
+ * The list of the libs for the root README, and the README of each lib with the list of its exports (`libReadmes`).
  */
-async function renderLibsExportedModules(): Promise<string> {
+async function renderLibsExportedModules(libReadmes: Map<string, string>): Promise<string> {
   const { exports } = checkLibsTsDoc()
   const lines: string[] = []
   for (const workspace of getLibWorkspaces()) {
@@ -98,10 +100,10 @@ async function renderLibsExportedModules(): Promise<string> {
       continue
     }
     lines.push(`- [**${workspace.path}**](/${readmePath}): ${workspace.packageJson.description}`)
-    await outputFileIfChanged(
+    libReadmes.set(
       readmePath,
       spliceReadmeExports(
-        await fs.readFile(readmePath, 'utf8'),
+        await fs.readFile(upath.join(getRepoRootDirpath(), readmePath), 'utf8'),
         renderLibExportLines(workspace.path, libExports),
         readmePath
       )

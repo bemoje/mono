@@ -8,7 +8,7 @@ import upath from 'upath'
 /** The command `fix-empty-files`: deletes the empty files of the workspaces (`getEmptyWorkspaceFiles`). */
 export async function fixEmptyFilesAction(_opts: unknown, { logger: log }: { logger: Logger }) {
   const root = getRepoRootDirpath()
-  await removeEmptyFiles(getEmptyWorkspaceFiles(root), log, root)
+  await removeEmptyFiles(getEmptyWorkspaceFiles(root), log, root, { isFix: true })
 }
 
 /**
@@ -17,7 +17,7 @@ export async function fixEmptyFilesAction(_opts: unknown, { logger: log }: { log
  *
  * @param files - From `cwd`.
  * @param cwd - Defaults to the current working directory, the repo root.
- * @param options.isFix - Default true. When false, it deletes nothing and fails if a file is empty.
+ * @param options.isFix - Default false: it deletes nothing, and fails if a file is empty.
  * @returns The files it deleted, in the order given.
  * @throws {CheckFailedError} Naming every empty file, when `isFix` is false.
  */
@@ -38,6 +38,7 @@ export async function removeEmptyFiles(
 
   if (!isFix) {
     if (empty.length) {
+      empty.forEach((file) => log.error(file))
       throw new CheckFailedError(`These files are empty:\n${empty.join('\n')}`)
     }
     return []

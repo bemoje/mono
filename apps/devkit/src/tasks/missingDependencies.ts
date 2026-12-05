@@ -1,21 +1,21 @@
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
+import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { fixDashChars } from './fixDashChars'
-import { fixEmptyFiles } from './fixEmptyFiles'
-import { fixIndexTs } from './fixIndexTs'
-import { fixWorkspaceImports } from './fixWorkspaceImports'
+import { emptyFiles } from './emptyFiles'
+import { indexTs } from './indexTs'
 import { install } from './install'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
+import { workspaceImports } from './workspaceImports'
 
 /**
  * Fails on a package that the code of a lib or app imports and its package.json does not list. With fix, it adds each
  * with `yarn workspace <name> add`. It follows the imports of every entry point through the whole repo, so it runs on
  * all of them.
  */
-export const fixMissingDependencies = defineTask({
-  name: 'fix-missing-dependencies',
+export const missingDependencies = defineTask({
+  name: 'missing-dependencies',
   description:
     'Fail on a package that the code of a lib or app imports and its package.json does not list; with --fix, add it (yarn add).',
   inputFiles: ({ root }) => [
@@ -26,6 +26,8 @@ export const fixMissingDependencies = defineTask({
     ...repoGlobsOf(root).gitIgnored,
   ],
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
+  // Without fix it only reads
+  isSafeToKill: true,
   fixable: {
     // What `yarn add` writes
     outputFiles: ({ root }) => [
@@ -33,11 +35,11 @@ export const fixMissingDependencies = defineTask({
       RepoRootFile.lockfile,
       RepoRootFile.installState,
     ],
-    after: [install, fixEmptyFiles, fixDashChars, fixIndexTs, fixWorkspaceImports],
+    after: [install, emptyFiles, dashChars, indexTs, workspaceImports],
   },
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal, isFix }) => {
-    const { fixMissingDependencies: fix } = await import('../commands/fix_missing_dependencies')
-    await fix([], { yes: true, signal: stopSignal, isFix }, { logger: taskLogger(log) })
+    const { fixMissingDependencies } = await import('../commands/fix_missing_dependencies')
+    await fixMissingDependencies([], { yes: true, signal: stopSignal, isFix }, { logger: taskLogger(log) })
   },
 })

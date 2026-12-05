@@ -33,7 +33,7 @@ describe(fixIndexTsAction.name, () => {
 
   it('should write the index, its test and the exports, remove the old test, and stage each file by itself', async () => {
     vi.mocked(runProgramSync).mockClear()
-    await fixIndexTsAction([], { addToStaged: true }, { logger })
+    await fixIndexTsAction([], { addToStaged: true, isFix: true }, { logger })
     expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
       "export { one } from './one'\n"
     )
@@ -61,7 +61,7 @@ describe(fixIndexTsAction.name, () => {
 
   it('should stage nothing when nothing changed', async () => {
     vi.mocked(runProgramSync).mockClear()
-    await fixIndexTsAction([], { addToStaged: true }, { logger })
+    await fixIndexTsAction([], { addToStaged: true, isFix: true }, { logger })
     expect(runProgramSync).not.toHaveBeenCalled()
   })
 
@@ -73,7 +73,7 @@ describe(fixIndexTsAction.name, () => {
     const info = vi.fn()
     for (let round = 0; round < 2; round++) {
       await fixEmptyFilesAction({}, { logger: { info } as unknown as Logger })
-      await fixIndexTsAction(['none'], {}, { logger })
+      await fixIndexTsAction(['none'], { isFix: true }, { logger })
     }
     // In the second round, fix-empty-files found nothing to delete, and fix-index-ts nothing to write
     expect(info).toHaveBeenCalledTimes(1)
@@ -90,7 +90,7 @@ describe(fixIndexTsAction.name, () => {
     fs.outputFileSync(upath.join(root, 'libs/same/src/types/types.ts'), 'export type types = 1\n')
     const error = vi.fn()
     await expect(
-      fixIndexTsAction(['same'], {}, { logger: { log: vi.fn(), error } as unknown as Logger })
+      fixIndexTsAction(['same'], { isFix: true }, { logger: { log: vi.fn(), error } as unknown as Logger })
     ).rejects.toThrow(
       'What breaks the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/): libs/same/src/empty.ts export, libs/same/package.json "./types"'
     )
@@ -108,8 +108,8 @@ describe(fixIndexTsAction.name, () => {
 
   it('should leave out the libs that are ignored or not asked for', async () => {
     fs.outputFileSync(upath.join(root, 'libs/a b/src/two.ts'), 'export const two = 2\n')
-    await fixIndexTsAction(['other'], {}, { logger })
-    await fixIndexTsAction([], { ignore: ['a b'] }, { logger })
+    await fixIndexTsAction(['other'], { isFix: true }, { logger })
+    await fixIndexTsAction([], { ignore: ['a b'], isFix: true }, { logger })
     expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
       "export { one } from './one'\n"
     )
@@ -121,14 +121,11 @@ describe(fixIndexTsAction.name, () => {
     fs.outputJsonSync(upath.join(root, 'libs/same/package.json'), { name: '@fix/same' })
     fs.outputFileSync(upath.join(root, 'libs/same/src/empty.ts'), 'const empty = 1\n')
     const log = vi.fn()
+    const error = vi.fn()
     vi.mocked(runProgramSync).mockClear()
 
     await expect(
-      fixIndexTsAction(
-        [],
-        { isFix: false, addToStaged: true },
-        { logger: { log, error: vi.fn() } as unknown as Logger }
-      )
+      fixIndexTsAction([], { isFix: false, addToStaged: true }, { logger: { log, error } as unknown as Logger })
     ).rejects.toMatchObject({
       message: [
         'The index files of the libs are not as they should be:',
@@ -147,11 +144,16 @@ describe(fixIndexTsAction.name, () => {
     )
     expect(fs.existsSync(upath.join(root, 'libs/a b/src/index.test.ts'))).toBe(true)
     expect(fs.existsSync(upath.join(root, 'libs/same/src/index.ts'))).toBe(false)
+    // Printed too: the summary of a run shows the first line of the message only
+    expect(error).toHaveBeenCalledWith('libs/a b/src/index.ts: to be written')
+    expect(error).toHaveBeenCalledWith(
+      'libs/a b/src/index.test.ts: to be removed, the test of the index is in src/tests/'
+    )
     expect(log).not.toHaveBeenCalled()
     expect(runProgramSync).not.toHaveBeenCalled()
 
     fs.removeSync(upath.join(root, 'libs/same'))
-    await fixIndexTsAction([], {}, { logger })
+    await fixIndexTsAction([], { isFix: true }, { logger })
     await expect(fixIndexTsAction([], { isFix: false }, { logger })).resolves.toBeUndefined()
   })
 })

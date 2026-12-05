@@ -1,6 +1,6 @@
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { fixEmptyFiles } from './fixEmptyFiles'
+import { emptyFiles } from './emptyFiles'
 import { install } from './install'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
@@ -13,12 +13,14 @@ const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, 
  * Fails on an em dash in the files of the repo, each changed file on its own. With fix, it replaces each with a
  * hyphen.
  */
-export const fixDashChars = defineTask({
-  name: 'fix-dash-chars',
+export const dashChars = defineTask({
+  name: 'dash-chars',
   description: 'Fail on an em dash in the files of the repo; with --fix, replace each with a hyphen.',
   inputFiles: ({ root }) => repoFilesOf(root),
   configFiles: withTaskCode(import.meta.url, []),
-  fixable: { outputFiles: ({ root }) => repoFilesOf(root), after: [install, fixEmptyFiles] },
+  // Without fix it only reads
+  isSafeToKill: true,
+  fixable: { outputFiles: ({ root }) => repoFilesOf(root), after: [install, emptyFiles] },
   granularity: 'file',
   run: async ({ files, root, log, isFix }) => {
     const { replaceDashChars } = await import('../commands/fix_dash_chars')

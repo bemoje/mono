@@ -25,7 +25,8 @@ describe(removeEmptyFiles.name, () => {
     const removed = await removeEmptyFiles(
       ['libs/a/src/full.ts', 'libs/a/src/empty.ts', 'libs/a/src/gone.ts', 'libs/a/folder'],
       { info } as unknown as Logger,
-      dir
+      dir,
+      { isFix: true }
     )
 
     expect(removed).toEqual(['libs/a/src/empty.ts'])
@@ -43,7 +44,8 @@ describe(removeEmptyFiles.name, () => {
     fs.outputFileSync(upath.join(dir, 'b.ts'), '')
     fs.outputFileSync(upath.join(dir, 'full.ts'), 'export {}\n')
     const info = vi.fn()
-    const logger = { info } as unknown as Logger
+    const error = vi.fn()
+    const logger = { info, error } as unknown as Logger
 
     await expect(
       removeEmptyFiles(['a.ts', 'full.ts', 'b.ts'], logger, dir, { isFix: false })
@@ -54,6 +56,8 @@ describe(removeEmptyFiles.name, () => {
     expect(fs.existsSync(upath.join(dir, 'a.ts'))).toBe(true)
     expect(fs.existsSync(upath.join(dir, 'b.ts'))).toBe(true)
     expect(info).not.toHaveBeenCalled()
+    // Printed too: the summary of a run shows the first line of the message only
+    expect(error.mock.calls).toEqual([['a.ts'], ['b.ts']])
     expect(await removeEmptyFiles(['full.ts'], logger, dir, { isFix: false })).toEqual([])
   })
 })

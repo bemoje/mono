@@ -32,7 +32,7 @@ Commit as `/commit` does. With a clean working tree and no workspace that needs 
 Run `yarn precommit`, then `yarn prepush --force`.
 
 - `yarn precommit` runs the install, the fixers (which rewrite files), the typecheck and the tests.
-- `yarn prepush --force` runs the install, the fixers, the checks (eslint, prettier, the check for missing tsdoc, typecheck, knip, the platform check), all tests with coverage, `build-readme` (which rewrites the READMEs) and the check that every file is covered in full.
+- `yarn prepush --force` runs the install, the fixers, the checks (eslint, prettier, the check for missing tsdoc, typecheck, knip, the platform check), all tests with coverage, `readme` (which writes the READMEs with `--fix`, and else fails on one that is stale) and the check that every file is covered in full.
 
 Each gate is a list of tasks (`yarn dk run <gate>`): a task is skipped when nothing it reads changed since it last passed, and works on the changed files where it can. With `--force` every task runs in full: the record of what passed is not looked at. Together they take minutes, so give them a long timeout.
 

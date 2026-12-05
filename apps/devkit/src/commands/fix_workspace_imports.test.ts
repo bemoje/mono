@@ -81,15 +81,15 @@ describe(fixWorkspaceImportsAction.name, () => {
   })
 
   it('should replace only the specifier of each self-import, where the parser found it, and say how many', async () => {
-    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, isFix: true }, { logger })
     expect(fs.readFileSync(filepath, 'utf8')).toBe(FIXED)
     expect(logger.info).toHaveBeenCalledWith(expect.stringContaining("Replace '"))
     expect(logger.info).toHaveBeenLastCalledWith('6 imports fixed.')
   })
 
   it('should change nothing on a second run', async () => {
-    await fixWorkspaceImportsAction({ yes: true, silent: true }, { logger })
-    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, silent: true, isFix: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, isFix: true }, { logger })
     expect(fs.readFileSync(filepath, 'utf8')).toBe(FIXED)
     expect(logger.info).toHaveBeenLastCalledWith('0 imports fixed.')
   })
@@ -97,17 +97,17 @@ describe(fixWorkspaceImportsAction.name, () => {
   it('should fix only what is confirmed, and nothing on a dry run or without the fix of imports', async () => {
     vi.mocked(confirmPrompt).mockResolvedValue(false)
     vi.mocked(confirmPrompt).mockResolvedValueOnce(true)
-    await fixWorkspaceImportsAction({ silent: true }, { logger })
+    await fixWorkspaceImportsAction({ silent: true, isFix: true }, { logger })
     expect(fs.readFileSync(filepath, 'utf8')).toBe(SELF.replace("'@fix/a'", "'../one'"))
 
-    await fixWorkspaceImportsAction({ yes: true, dryRun: true, debug: true }, { logger })
-    await fixWorkspaceImportsAction({ yes: true, fixes: ['other'] }, { logger })
-    await fixWorkspaceImportsAction({ yes: true, workspaces: 'other' }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, dryRun: true, debug: true, isFix: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, fixes: ['other'], isFix: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, workspaces: 'other', isFix: true }, { logger })
     expect(fs.readFileSync(filepath, 'utf8')).toBe(SELF.replace("'@fix/a'", "'../one'"))
-    expect(logger.debug).toHaveBeenCalledWith({ options: { yes: true, dryRun: true, debug: true } })
+    expect(logger.debug).toHaveBeenCalledWith({ options: { yes: true, dryRun: true, debug: true, isFix: true } })
     expect(logger.info).toHaveBeenCalledWith(`dryRun. Action skipped: Fix import in: ${filepath}`)
 
-    await fixWorkspaceImportsAction({ yes: true, workspaces: [upath.basename(dir)] }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, workspaces: [upath.basename(dir)], isFix: true }, { logger })
     expect(fs.readFileSync(filepath, 'utf8')).toBe(FIXED)
     expect(logger.info).toHaveBeenLastCalledWith('5 imports fixed.')
   })
@@ -116,7 +116,7 @@ describe(fixWorkspaceImportsAction.name, () => {
     const found = getWorkspaceSelfImports(vi.mocked(getWorkspaces)()[0])
     fs.writeFileSync(filepath, `// A line more\n${SELF}`)
     vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce(found)
-    await expect(fixWorkspaceImportsAction({ yes: true }, { logger })).rejects.toThrow(
+    await expect(fixWorkspaceImportsAction({ yes: true, isFix: true }, { logger })).rejects.toThrow(
       `Could not fix 6 imports: ${filepath}`
     )
     expect(logger.error).toHaveBeenCalledWith(`Failed to fix import in ${filepath}`)
@@ -141,20 +141,23 @@ describe(fixWorkspaceImportsAction.name, () => {
     expect(fs.readFileSync(filepath, 'utf8')).toBe(SELF)
     expect(confirmPrompt).not.toHaveBeenCalled()
     expect(logger.info).not.toHaveBeenCalled()
+    // Printed too: the summary of a run shows the first line of the message only
+    expect(vi.mocked(logger.error).mock.calls).toHaveLength(6)
+    expect(logger.error).toHaveBeenCalledWith(`${file}: replace '@fix/a' with '../one'`)
 
-    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, isFix: true }, { logger })
     await expect(fixWorkspaceImportsAction({ isFix: false }, { logger })).resolves.toBeUndefined()
   })
 
   it('should say "import" for one', async () => {
     const [first] = getWorkspaceSelfImports(vi.mocked(getWorkspaces)()[0])
     vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([first])
-    await fixWorkspaceImportsAction({ yes: true }, { logger })
+    await fixWorkspaceImportsAction({ yes: true, isFix: true }, { logger })
     expect(logger.info).toHaveBeenLastCalledWith('1 import fixed.')
 
     fs.writeFileSync(filepath, '')
     vi.mocked(getWorkspaceSelfImports).mockReturnValueOnce([first])
-    await expect(fixWorkspaceImportsAction({ yes: true }, { logger })).rejects.toThrow(
+    await expect(fixWorkspaceImportsAction({ yes: true, isFix: true }, { logger })).rejects.toThrow(
       `Could not fix 1 import: ${filepath}`
     )
   })

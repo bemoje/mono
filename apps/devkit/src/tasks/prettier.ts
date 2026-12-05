@@ -1,17 +1,17 @@
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
+import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
+import { emptyFiles } from './emptyFiles'
 import { eslint } from './eslint'
-import { fixDashChars } from './fixDashChars'
-import { fixEmptyFiles } from './fixEmptyFiles'
-import { fixIndexTs } from './fixIndexTs'
-import { fixMissingDependencies } from './fixMissingDependencies'
-import { fixWorkspaceImports } from './fixWorkspaceImports'
+import { indexTs } from './indexTs'
 import { install } from './install'
+import { missingDependencies } from './missingDependencies'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
+import { workspaceImports } from './workspaceImports'
 
 /**
  * Prettier, started as the program itself (its `bin`: node runs its bin file, with no package manager, shell or script
@@ -25,7 +25,7 @@ export const prettier = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).prettier.config),
   fixable: {
     outputFiles: ({ root }) => repoGlobsOf(root).prettier.files,
-    after: [install, fixEmptyFiles, fixDashChars, fixIndexTs, fixWorkspaceImports, fixMissingDependencies, eslint],
+    after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, eslint],
   },
   granularity: 'file',
   isSafeToKill: true,

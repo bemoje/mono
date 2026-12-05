@@ -97,7 +97,8 @@ describe(fixDashCharsAction.name, () => {
       const changed = await replaceDashChars(
         ['c.md', 'a.md', 'gone.md', 'node_modules'],
         { info } as unknown as Logger,
-        dir
+        dir,
+        { isFix: true }
       )
       expect(changed).toEqual(['a.md'])
       expect(fs.readFileSync(upath.join(dir, 'a.md'), 'utf8')).toBe('a - b')
@@ -112,7 +113,8 @@ describe(fixDashCharsAction.name, () => {
     const dir = createRepo({ 'a.md': `a ${dash} b`, 'b.md': `b ${dash} c`, 'c.md': 'no dash' })
     try {
       const info = vi.fn()
-      const logger = { info } as unknown as Logger
+      const error = vi.fn()
+      const logger = { info, error } as unknown as Logger
       await expect(
         replaceDashChars(['a.md', 'b.md', 'c.md'], logger, dir, { isFix: false })
       ).rejects.toMatchObject({
@@ -121,6 +123,8 @@ describe(fixDashCharsAction.name, () => {
       expect(fs.readFileSync(upath.join(dir, 'a.md'), 'utf8')).toBe(`a ${dash} b`)
       expect(fs.readFileSync(upath.join(dir, 'b.md'), 'utf8')).toBe(`b ${dash} c`)
       expect(info).not.toHaveBeenCalled()
+      // Printed too: the summary of a run shows the first line of the message only
+      expect(error.mock.calls).toEqual([['a.md'], ['b.md']])
       expect(await replaceDashChars(['c.md'], logger, dir, { isFix: false })).toEqual([])
     } finally {
       fs.removeSync(dir)

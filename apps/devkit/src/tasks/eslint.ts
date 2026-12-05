@@ -1,15 +1,15 @@
 import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
+import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
-import { fixDashChars } from './fixDashChars'
-import { fixEmptyFiles } from './fixEmptyFiles'
-import { fixIndexTs } from './fixIndexTs'
-import { fixMissingDependencies } from './fixMissingDependencies'
-import { fixWorkspaceImports } from './fixWorkspaceImports'
+import { emptyFiles } from './emptyFiles'
+import { indexTs } from './indexTs'
 import { install } from './install'
+import { missingDependencies } from './missingDependencies'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
+import { workspaceImports } from './workspaceImports'
 
 /**
  * ESLint, started as the program itself (its `bin`): lints the files that a change affects, the changed files and
@@ -26,7 +26,7 @@ export const eslint = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).eslint.config),
   fixable: {
     outputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
-    after: [install, fixEmptyFiles, fixDashChars, fixIndexTs, fixWorkspaceImports, fixMissingDependencies],
+    after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies],
   },
   granularity: 'related',
   isSafeToKill: true,

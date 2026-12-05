@@ -1,14 +1,14 @@
+import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { emptyFiles } from './emptyFiles'
 import { eslint } from './eslint'
-import { fixDashChars } from './fixDashChars'
-import { fixEmptyFiles } from './fixEmptyFiles'
-import { fixIndexTs } from './fixIndexTs'
-import { fixMissingDependencies } from './fixMissingDependencies'
-import { fixWorkspaceImports } from './fixWorkspaceImports'
+import { indexTs } from './indexTs'
 import { install } from './install'
+import { missingDependencies } from './missingDependencies'
 import { prettier } from './prettier'
 import { test } from './test'
 import { typecheck } from './typecheck'
+import { workspaceImports } from './workspaceImports'
 
 /**
  * The gate before a commit: the install, the fixers, the typecheck and the tests that the changes affect. With fix
@@ -19,11 +19,11 @@ export const precommit = defineTask({
   description: 'The gate before a commit: install, the fixers, typecheck and tests.',
   dependsOn: [
     install,
-    fixEmptyFiles,
-    fixDashChars,
-    fixIndexTs,
-    fixWorkspaceImports,
-    fixMissingDependencies,
+    emptyFiles,
+    dashChars,
+    indexTs,
+    workspaceImports,
+    missingDependencies,
     eslint,
     prettier,
     typecheck,

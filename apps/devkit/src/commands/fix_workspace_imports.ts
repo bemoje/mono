@@ -16,7 +16,7 @@ export interface FixWorkspaceImportsOptions {
   debug?: boolean
   workspaces?: string | string[]
   fixes?: string[]
-  /** Default true. When false, it writes and asks nothing. */
+  /** Default false: it writes and asks nothing. The command passes true. */
   isFix?: boolean
 }
 
@@ -78,6 +78,7 @@ export async function fixWorkspaceImportsAction(
 
   if (!isFix) {
     if (found.length) {
+      found.forEach((line) => log.error(line))
       throw new CheckFailedError(`Incorrect imports:\n${found.join('\n')}`)
     }
     return

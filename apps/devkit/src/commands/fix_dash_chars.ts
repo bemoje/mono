@@ -36,7 +36,7 @@ export async function fixDashCharsAction(
     .stdout.split('\0')
     .filter((filepath) => filepath && !filepath.split('/').some((segment) => SKIPPED_FOLDERS.has(segment)))
 
-  await replaceDashChars(filepaths, log, cwd)
+  await replaceDashChars(filepaths, log, cwd, { isFix: true })
 }
 
 /**
@@ -47,7 +47,7 @@ export async function fixDashCharsAction(
  * @param files - From `cwd`.
  * @param cwd - Defaults to the current working directory: the repo root, which devkit enters before it runs a
  * command.
- * @param options.isFix - Default true. When false, it changes nothing and fails if a file has an em dash.
+ * @param options.isFix - Default false: it changes nothing, and fails if a file has an em dash.
  * @returns The files it changed, in the order given.
  * @throws {CheckFailedError} Naming every file with an em dash, when `isFix` is false.
  */
@@ -65,6 +65,7 @@ export async function replaceDashChars(
 
   if (!isFix) {
     if (found.length) {
+      found.forEach(({ filepath }) => log.error(filepath))
       throw new CheckFailedError(
         `These files have an em dash:\n${found.map(({ filepath }) => filepath).join('\n')}`
       )

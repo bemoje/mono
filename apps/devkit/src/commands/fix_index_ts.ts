@@ -16,7 +16,7 @@ import upath from 'upath'
 /**
  * The command `fix-index-ts`.
  *
- * @param opts.isFix - Default true. When false, it writes, removes and stages nothing.
+ * @param opts.isFix - Default false: it writes, removes and stages nothing. The command passes true.
  * @throws {Error} For what breaks the rule of what a lib exports.
  * @throws {CheckFailedError} When `isFix` is false, naming that and every file it would write or remove.
  */
@@ -104,6 +104,7 @@ export async function fixIndexTsAction(
       ...where.map((problem) => `${problem}: breaks ${rule}`),
     ]
     if (found.length) {
+      found.forEach((line) => logger.error(line))
       throw new CheckFailedError(`The index files of the libs are not as they should be:\n${found.join('\n')}`)
     }
   } else if (where.length) {

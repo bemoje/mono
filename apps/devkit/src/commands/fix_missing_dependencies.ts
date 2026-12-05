@@ -32,7 +32,7 @@ type CommandToFix = ProgramCall | { readonly git: readonly string[]; readonly ty
  * to the logger (what it writes to stderr to its `error`).
  *
  * @param opts.signal - When aborted, the command that runs is ended and no other starts.
- * @param opts.isFix - Default true. When false, it runs, stages and asks nothing.
+ * @param opts.isFix - Default false: it runs, stages and asks nothing. The command passes true.
  * @throws {Error} If a command fails, after the commands after it have run; or when it is stopped.
  * @throws {CheckFailedError} When `isFix` is false, naming every command that would add a missing dependency.
  */

@@ -185,7 +185,9 @@ const cli = new Command('devkit')
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
       .setAction(
         async (wsPaths, opts, ctx) =>
-          await (await import('./commands/fix_missing_dependencies')).fixMissingDependencies(wsPaths, opts, ctx)
+          await (
+            await import('./commands/fix_missing_dependencies')
+          ).fixMissingDependencies(wsPaths, { ...opts, isFix: true }, ctx)
       )
   )
   .addCommand('fix-workspace-imports', (cmd) =>
@@ -207,7 +209,9 @@ const cli = new Command('devkit')
       })
       .setAction(
         async (opts, ctx) =>
-          await (await import('./commands/fix_workspace_imports')).fixWorkspaceImportsAction(opts, ctx)
+          await (
+            await import('./commands/fix_workspace_imports')
+          ).fixWorkspaceImportsAction({ ...opts, isFix: true }, ctx)
       )
   )
 
@@ -222,7 +226,7 @@ const cli = new Command('devkit')
       .addOption('-a, --add-to-staged', { description: 'Add commands to staged changes.' })
       .setAction(
         async (dirnames, opts, ctx) =>
-          await (await import('./commands/fix_index_ts')).fixIndexTsAction(dirnames, opts, ctx)
+          await (await import('./commands/fix_index_ts')).fixIndexTsAction(dirnames, { ...opts, isFix: true }, ctx)
       )
   )
 
