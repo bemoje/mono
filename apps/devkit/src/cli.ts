@@ -1,7 +1,8 @@
 import { Command } from '@bemoje/cli/Command'
-import { GATE_TASKS } from './lib/gateTasks'
 import type { RawCommandName } from './rawCommands'
 import { addCommandOfEachTask } from './lib/addCommandOfEachTask'
+import { commandLineNeedsTheTasks } from './lib/commandLineNeedsTheTasks'
+import { insertDoubleDashBeforeToolArguments } from './lib/insertDoubleDashBeforeToolArguments'
 import pkg from '../package.json' with { type: 'json' }
 import { rawUsage } from './rawCommands'
 
@@ -104,7 +105,7 @@ const cli = new Command('devkit')
       .setDescription(['Run tasks, eg. precommit, prepush, ... or single tasks.'].join(', '))
       .addArgument('[names...]', {
         description:
-          "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. After --, arguments for the tool of the one task named: test -- -t 'a name'.",
+          "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'.",
       })
       .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
       .addOption('-f, --force', {
@@ -350,22 +351,25 @@ const cli = new Command('devkit')
       )
   )
 
-addCommandOfEachTask(cli, GATE_TASKS)
-
 // Every raw command has its help above: one that has none is a type error here, which names it
 type RawCommandWithoutHelp = Exclude<RawCommandName, keyof typeof cli.commands>
 null as unknown as RawCommandWithoutHelp satisfies never
 
 /**
  * Parses the command line and runs the command it names. Without words it asks for a command. Outside a repo (no
- * `repoRoot`) only the help and the version are shown.
+ * `repoRoot`) only the help and the version are shown. The commands of the tasks are added only where they are needed
+ * (`commandLineNeedsTheTasks`), and the arguments for a task's tool need no `--` (`insertDoubleDashBeforeToolArguments`).
  */
 export async function runCli(repoRoot: string | undefined): Promise<void> {
+  const tasks = commandLineNeedsTheTasks(cli, process.argv.slice(2))
+    ? (await import('./lib/gateTasks')).GATE_TASKS
+    : []
+  addCommandOfEachTask(cli, tasks)
   if (process.argv.length === 2) {
     await (await import('./runInteractive2')).runInteractive2(cli)
   }
 
-  const parsed = cli.parseArgv()
+  const parsed = cli.parseArgv(insertDoubleDashBeforeToolArguments(cli, process.argv.slice(2), tasks))
   const showsHelpOrVersion = parsed.hooks.some((hook) => hook.name === 'help' || hook.name === 'version')
   if (!repoRoot && parsed.path.length && !showsHelpOrVersion) {
     console.error(

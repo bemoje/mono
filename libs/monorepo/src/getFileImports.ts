@@ -1,7 +1,8 @@
 import type { FileImport } from './types/FileImport'
 import fs from 'fs-extra'
 import { isBuiltin } from 'node:module'
-import ts from 'typescript'
+import { loadTypescript } from './internal/loadTypescript'
+import type ts from 'typescript'
 
 // A path from a root: it starts with a slash or a backslash, or with a drive letter and one of them
 const ABSOLUTE = /^(?:[/\\]|[A-Za-z]:[/\\])/
@@ -16,14 +17,19 @@ const RELATIVE = /^\.\.?(?:\/|$)/
  * not known, and so is `typeof import('x')`, which is a type. The language is the one of the file's extension.
  */
 export function getFileImports(filepath: string): FileImport[] {
-  const sourceFile = ts.createSourceFile(filepath, fs.readFileSync(filepath, 'utf8'), ts.ScriptTarget.Latest)
+  const typescript = loadTypescript()
+  const sourceFile = typescript.createSourceFile(
+    filepath,
+    fs.readFileSync(filepath, 'utf8'),
+    typescript.ScriptTarget.Latest
+  )
   const imports: FileImport[] = []
   const visit = (node: ts.Node) => {
     const found = readImport(node, sourceFile)
     if (found) {
       imports.push({ filepath, ...found })
     }
-    ts.forEachChild(node, visit)
+    typescript.forEachChild(node, visit)
   }
   visit(sourceFile)
   return imports
@@ -34,31 +40,33 @@ type ReadImport = Omit<FileImport, 'filepath'>
 
 /** The import that the node is, if it is one. */
 function readImport(node: ts.Node, sourceFile: ts.SourceFile): ReadImport | undefined {
-  return ts.isImportDeclaration(node)
+  const typescript = loadTypescript()
+  return typescript.isImportDeclaration(node)
     ? readImportDeclaration(node, sourceFile)
-    : ts.isExportDeclaration(node)
+    : typescript.isExportDeclaration(node)
       ? readExportDeclaration(node, sourceFile)
-      : ts.isImportEqualsDeclaration(node)
+      : typescript.isImportEqualsDeclaration(node)
         ? readImportEquals(node, sourceFile)
-        : ts.isCallExpression(node)
+        : typescript.isCallExpression(node)
           ? readCall(node, sourceFile)
           : undefined
 }
 
 /** `import ... from '...'` and `import '...'`. */
 function readImportDeclaration(node: ts.ImportDeclaration, sourceFile: ts.SourceFile): ReadImport | undefined {
-  if (!ts.isStringLiteral(node.moduleSpecifier)) {
+  const typescript = loadTypescript()
+  if (!typescript.isStringLiteral(node.moduleSpecifier)) {
     return undefined
   }
   const clause = node.importClause
-  const isTypeOnly = clause?.phaseModifier === ts.SyntaxKind.TypeKeyword
+  const isTypeOnly = clause?.phaseModifier === typescript.SyntaxKind.TypeKeyword
   const bindings = clause?.namedBindings
   return {
     kind: 'import',
     ...readSpecifier(node.moduleSpecifier, sourceFile),
     defaultName: clause?.name?.text,
-    namespaceName: bindings && ts.isNamespaceImport(bindings) ? bindings.name.text : undefined,
-    named: bindings && ts.isNamedImports(bindings) ? readNamed(bindings.elements, isTypeOnly) : [],
+    namespaceName: bindings && typescript.isNamespaceImport(bindings) ? bindings.name.text : undefined,
+    named: bindings && typescript.isNamedImports(bindings) ? readNamed(bindings.elements, isTypeOnly) : [],
     isTypeOnly,
     ...readPosition(node, sourceFile),
   }
@@ -66,7 +74,8 @@ function readImportDeclaration(node: ts.ImportDeclaration, sourceFile: ts.Source
 
 /** `export ... from '...'`. An export without a module is no import. */
 function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.SourceFile): ReadImport | undefined {
-  if (!node.moduleSpecifier || !ts.isStringLiteral(node.moduleSpecifier)) {
+  const typescript = loadTypescript()
+  if (!node.moduleSpecifier || !typescript.isStringLiteral(node.moduleSpecifier)) {
     return undefined
   }
   const clause = node.exportClause
@@ -74,8 +83,8 @@ function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.Source
     kind: 'export',
     ...readSpecifier(node.moduleSpecifier, sourceFile),
     defaultName: undefined,
-    namespaceName: clause && ts.isNamespaceExport(clause) ? clause.name.text : undefined,
-    named: clause && ts.isNamedExports(clause) ? readNamed(clause.elements, node.isTypeOnly) : [],
+    namespaceName: clause && typescript.isNamespaceExport(clause) ? clause.name.text : undefined,
+    named: clause && typescript.isNamedExports(clause) ? readNamed(clause.elements, node.isTypeOnly) : [],
     isTypeOnly: node.isTypeOnly,
     ...readPosition(node, sourceFile),
   }
@@ -83,8 +92,9 @@ function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.Source
 
 /** `import x = require('...')`. One of a namespace (`import x = A.B`) is no import. */
 function readImportEquals(node: ts.ImportEqualsDeclaration, sourceFile: ts.SourceFile): ReadImport | undefined {
+  const typescript = loadTypescript()
   const reference = node.moduleReference
-  if (!ts.isExternalModuleReference(reference) || !ts.isStringLiteral(reference.expression)) {
+  if (!typescript.isExternalModuleReference(reference) || !typescript.isStringLiteral(reference.expression)) {
     return undefined
   }
   return {
@@ -100,10 +110,11 @@ function readImportEquals(node: ts.ImportEqualsDeclaration, sourceFile: ts.Sourc
 
 /** `import('...')` and `require('...')`, of a string alone. */
 function readCall(node: ts.CallExpression, sourceFile: ts.SourceFile): ReadImport | undefined {
+  const typescript = loadTypescript()
   const [argument] = node.arguments
-  const isDynamic = node.expression.kind === ts.SyntaxKind.ImportKeyword
-  const isRequire = ts.isIdentifier(node.expression) && node.expression.text === 'require'
-  if (!(isDynamic || isRequire) || node.arguments.length !== 1 || !ts.isStringLiteralLike(argument)) {
+  const isDynamic = node.expression.kind === typescript.SyntaxKind.ImportKeyword
+  const isRequire = typescript.isIdentifier(node.expression) && node.expression.text === 'require'
+  if (!(isDynamic || isRequire) || node.arguments.length !== 1 || !typescript.isStringLiteralLike(argument)) {
     return undefined
   }
   return {

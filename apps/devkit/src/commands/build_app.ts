@@ -120,6 +120,8 @@ export async function buildApp(
       entry: { [wsDirname]: workspace.absolute(workspace.entryPoint) },
       outDir: workspace.absolute(buildDir),
       format: ['cjs'],
+      // import.meta.url, which a lib can use (`loadTypescript` of @bemoje/monorepo), is the bundle's file
+      shims: true,
       // The entry's name is the bin: the bundle is named as AppBuiltFile.bundle says
       outExtension: () => {
         return { js: upath.extname(AppBuiltFile.bundle(wsDirname)) }

@@ -33,10 +33,12 @@ describe(addCommandOfEachTask.name, () => {
     expect(optionsOf('lint')).toEqual(['plan', 'force', 'concurrency'])
   })
 
-  it('should name the words after -- in the help of a task that takes them, and only there', () => {
+  it('should say how arguments are given to the tool in the help of a task that takes them, and only there', () => {
     const helpOfGlobs = (name: string) => commandOf(name).arguments[0].description
-    expect(helpOfGlobs('lint')).toContain('After --, arguments for the tool of lint: dk lint -- <args>.')
-    expect(helpOfGlobs('fixer')).not.toContain('--')
+    expect(helpOfGlobs('lint')).toContain(
+      'The first option that is none of these, and every word after it, go to the tool of lint: dk lint src <tool options>.'
+    )
+    expect(helpOfGlobs('fixer')).not.toContain('tool')
   })
 
   it('should run the task as `run` does, with the globs, the options and the words after -- for its tool', async () => {

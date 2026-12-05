@@ -15,7 +15,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   ```
 
 - `ws`, `wsp` and `wss` run a yarn command in one or in the selected workspaces. Every word after the command goes to yarn as it is.
-- Each task (`apps/devkit/src/tasks`) is a command: `dk <task> [globs...]` is `dk run <task> [globs...]`, and `dk run` runs several at once. A task that starts a tool (tsc, knip, prettier, eslint, vitest) gives it the words after `--`: `dk test libs/array -- -t 'a name'`. Such a run always runs, and leaves the record of what passed as it was.
+- Each task (`apps/devkit/src/tasks`) is a command: `dk <task> [globs...]` is `dk run <task> [globs...]`, and `dk run` runs several at once. A task that starts a tool (tsc, knip, prettier, eslint, vitest) gives it the first option that is none of devkit's, and every word after it: `dk test libs/array -t 'a name'`. Such a run always runs, and leaves the record of what passed as it was.
 
 ## Help
 

@@ -45,6 +45,7 @@
     "./Help": "./src/Help.ts",
     "./findCommand": "./src/findCommand.ts",
     "./findOption": "./src/findOption.ts",
+    "./findUnknownOptionIndex": "./src/findUnknownOptionIndex.ts",
     "./getCommandAncestors": "./src/getCommandAncestors.ts",
     "./getCommandAndAncestors": "./src/getCommandAndAncestors.ts",
     "./getCommandAndSiblings": "./src/getCommandAndSiblings.ts",

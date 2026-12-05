@@ -12,6 +12,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations, @see ICommand
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
+- [**findUnknownOptionIndex**](./src/findUnknownOptionIndex.ts): Returns the index in argv of the first word that reads as an option and is none of the command's (its own and those it inherits, `getCommandOptions`): long (`--name`, `--name=value`, `--no-name` for a boolean one), short, or shorts given together (`-pf`). The value of an option that takes one is skipped, as the parser takes it. -1 when there is no such word before `--`. A caller can end the options there, with `--`, to hand what follows on to another program.
 - [**getCommandAncestors**](./src/getCommandAncestors.ts): Returns all ancestor commands excluding this command
 - [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): Returns command and all ancestor commands in hierarchy
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent

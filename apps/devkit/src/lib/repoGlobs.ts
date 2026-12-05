@@ -21,7 +21,7 @@ import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { readTestReads } from './testReads'
 import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
 import { testFileOf } from './testFileOf'
-import ts from 'typescript'
+import type ts from 'typescript'
 import upath from 'upath'
 
 /** The files a tool works on, and the files that decide its result: globs from the root. */
@@ -190,6 +190,8 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   const libs = getLibWorkspaces(root)
   const testReads = await readTestReads(root, testFiles, notTests, gitIgnored)
   problems.push(...testReads.problems)
+  // Loaded here, when a run starts: it is slow to load, and devkit loads this file for every task command
+  const typescript = (await import('typescript')).default
   const globs: RepoGlobs = {
     config,
     tags,
@@ -200,7 +202,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     prettier: toolGlobs(tools.prettier),
     knip: toolGlobs(tools.knip),
     typescript: {
-      files: tools.typescript.projects.flatMap((project) => projectFiles(root, project)),
+      files: tools.typescript.projects.flatMap((project) => projectFiles(root, project, typescript)),
       config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects),
     },
     tests: {
@@ -260,8 +262,8 @@ function not(globs: readonly string[]): string[] {
  * one TypeScript's default, whose `**` enters no folder and takes no file whose name begins with a dot; without its
  * `exclude`. An `include` or `exclude` that it only inherits by `extends` is not looked at.
  */
-function projectFiles(root: string, project: string): string[] {
-  const { config } = ts.readConfigFile(upath.join(root, project), ts.sys.readFile)
+function projectFiles(root: string, project: string, typescript: typeof ts): string[] {
+  const { config } = typescript.readConfigFile(upath.join(root, project), typescript.sys.readFile)
   const { include, exclude } = (config ?? {}) as { include?: string[]; exclude?: string[] }
   return [...(include ?? [`**/*.${braceOfExtnames(TS_EXTENSIONS)}`, '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
 }

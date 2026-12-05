@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 6387  | 6387    | 100%       |
-| Functions | 2288  | 2288    | 100%       |
-| Branches  | 4214  | 4214    | 100%       |
+| Lines     | 6421  | 6421    | 100%       |
+| Functions | 2294  | 2294    | 100%       |
+| Branches  | 4243  | 4243    | 100%       |
 
 ## Table of Contents
 
@@ -58,7 +58,7 @@ Run with `yarn dk`, from anywhere in the repo: it works from the repo root, and 
 
 - `yarn build-lib 'libs/*'` and `yarn build-app 'apps/*'` build the workspaces in one process, up to 10 at a time, and end with a summary of what was built, skipped and why, and failed. The commands take one or more workspaces, each a directory name, a path, a package name or a glob, also comma-separated: `yarn build-lib 'string,array' --force` (in quotes: PowerShell takes a comma for a list). A lib is built as ESM only, into one file with its declaration file and source map, and the build checks that it loads by `import` and by `require()` (which loads an ES module on node 22.12 and later). Its published package.json exports the lib itself and the subpaths that the `exports` of the lib's own package.json name (`@bemoje/string/strRepeat`, one for each file directly in `src/` and `src/types/`, which `yarn dk index-ts --fix` writes), and no other. Each subpath is the whole lib, so a subpath is a name and not a smaller load: what makes a program small is its bundler, which leaves out what the program does not use. The build fails when the built file holds what would stop that. How an app is built is in the `"devkit": { "build": { ... } }` field of its package.json. A build is made and checked in the workspace's `dist` folder, and one that passed is moved to `.dist/libs/<dirname>` or `.dist/apps/<dirname>` in the repo root. A build that failed stays in the workspace's `dist` folder, to be looked at.
 - `yarn publish 'libs/*'` and `yarn publish 'apps/*'` publish the builds in `.dist` to npm, each after the workspaces it depends on.
-- `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run the task of that tool (`yarn dk <task>`, the `-fix` ones with `--fix`), which starts tsc, knip, prettier, eslint or vitest with the settings of this repo (`apps/devkit/src/tasks`). A task is skipped when nothing it reads changed since it last passed; `--force` runs it in full. The words after the script name are globs that narrow the run to their files, a folder too: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`. The words after `--` go to the tool: `yarn test libs/array -- -t 'a name'`, `yarn eslint-check -- --max-warnings 0` (in PowerShell quote it, `'--'`: it drops a bare one before yarn sees it). Such a run always runs, and leaves the record of what passed as it was. `yarn test-watch` starts vitest in watch mode, and `yarn ts <file>` runs a TypeScript file.
+- `yarn typecheck`, `yarn knip-check`, `yarn prettier-check`, `yarn prettier-fix`, `yarn eslint-check`, `yarn eslint-fix`, `yarn test` and `yarn test-coverage` run the task of that tool (`yarn dk <task>`, the `-fix` ones with `--fix`), which starts tsc, knip, prettier, eslint or vitest with the settings of this repo (`apps/devkit/src/tasks`). A task is skipped when nothing it reads changed since it last passed; `--force` runs it in full. The words after the script name are globs that narrow the run to their files, a folder too: `yarn test libs/array`, `yarn eslint-check libs/array/src/arrSwap.ts`. The first option that is not one of the task's command, and every word after it, go to the tool: `yarn test libs/array -t 'a name'`, `yarn eslint-check --max-warnings 0`. Such a run always runs, and leaves the record of what passed as it was. `yarn test-watch` starts vitest in watch mode, and `yarn ts <file>` runs a TypeScript file.
 - Two gates, each for its moment, none run by a git hook. Each is a list of tasks, run by `yarn dk <gate>`. A task that writes files git holds checks, and writes them only with `--fix`: the fixers `empty-files`, `dash-chars`, `index-ts`, `workspace-imports`, `missing-dependencies`, `eslint` and `prettier`, `readme`, and `install`, which without it installs from the lockfile as it is.
   - `yarn precommit`, before each commit, with `--fix`: the install, the fixers, each after the one before (they rewrite files), the typecheck and the tests.
   - `yarn prepush`, before each push, with `--fix`: the install, the fixers, the checks (TSDoc, typecheck, knip, the platform check), all the tests with coverage, the READMEs, and the check that every file is covered in full. It rewrites files, so commit after it. Before a release, `yarn prepublish` runs it with every task in full and without `--fix` (`yarn dk prepush --force`), so it writes nothing: a file it would fix, or a README that is not as it is written, fails it. Then run `yarn prepush`, commit what it wrote, and run `yarn prepublish` again.
@@ -82,25 +82,25 @@ The tags, with the number of files of the repo that have each, as the task `read
 
 | Tag | What it is | Definition | Files |
 | --- | --- | --- | --- |
-| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1949 |
+| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1957 |
 | `js` |  | `**/*.{js,mjs,cjs,jsx}` | 36 |
-| `code` |  | `any: ts js` | 1985 |
+| `code` |  | `any: ts js` | 1993 |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` | 0 |
-| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 662 |
+| `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 666 |
 | `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` | 30 |
 | `benchmark` | benchmark files | `**/*.benchmark.*` | 0 |
 | `temp` | can be deleted at any time with no harm; never in git | `**/*.temp.*` | 0 |
-| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 744 |
+| `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 747 |
 | `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/run/src/**` | 139 |
-| `source` |  | `<workspace>/src/**` | 1949 |
-| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1940 |
-| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1656 |
+| `source` |  | `<workspace>/src/**` | 1957 |
+| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1948 |
+| `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1660 |
 | `libPackage` |  | `<lib>/package.json` | 33 |
-| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1283 |
+| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1287 |
 | `playground` | tried out by hand | `apps/playground/**` | 121 |
-| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2220 |
-| `docs` | for a reader | `**/*.md LICENSE` | 148 |
-| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 44 |
+| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2229 |
+| `docs` | for a reader | `**/*.md LICENSE` | 149 |
+| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 45 |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` | 2 |
 | `schema` | a JSON schema | `**/*.schema.json` | 1 |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` | 1 |
@@ -121,12 +121,12 @@ The tags, with the number of files of the repo that have each, as the task `read
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` | 1 |
 | `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude` | 128 |
 | `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` | 118 |
-| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2154 |
-| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 75 |
-| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1843 |
-| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 311 |
+| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2162 |
+| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 76 |
+| `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1847 |
+| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 315 |
 | `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 273 |
-| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1881 |
+| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1889 |
 
 ### Asking the tags
 
