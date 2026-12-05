@@ -57,7 +57,7 @@ export async function replaceDashChars(
   cwd: string = process.cwd(),
   options: { readonly isFix?: boolean } = {}
 ): Promise<string[]> {
-  const { isFix = true } = options
+  const { isFix = false } = options
   const fixed = await Promise.all(files.map((filepath) => withHyphens(filepath, cwd)))
   const found = files.flatMap((filepath, index) =>
     fixed[index] === undefined ? [] : [{ filepath, res: fixed[index] }]

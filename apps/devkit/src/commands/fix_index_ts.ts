@@ -25,7 +25,7 @@ export async function fixIndexTsAction(
   opts: { ignore?: string[]; addToStaged?: boolean; isFix?: boolean },
   { logger }: { logger: Logger }
 ) {
-  const { isFix = true } = opts
+  const { isFix = false } = opts
   const repoRoot = getRepoRootDirpath()
   const libs = getLibWorkspaces(repoRoot)
     .filter((workspace) => !dirnames.length || dirnames.includes(upath.basename(workspace.path)))

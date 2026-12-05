@@ -41,7 +41,7 @@ export async function fixMissingDependencies(
   opts: { yes?: boolean; addToStaged?: boolean; signal?: AbortSignal; isFix?: boolean },
   { logger }: { logger: Logger }
 ) {
-  const { isFix = true } = opts
+  const { isFix = false } = opts
   const asked = new Set(wsPaths.map(toCwdRelative))
 
   const commands: CommandToFix[] = []

@@ -27,7 +27,7 @@ export async function removeEmptyFiles(
   cwd: string = process.cwd(),
   options: { readonly isFix?: boolean } = {}
 ): Promise<string[]> {
-  const { isFix = true } = options
+  const { isFix = false } = options
   const empty: string[] = []
   for (const file of files) {
     const stat = await fs.stat(upath.resolve(cwd, file)).catch(() => {})

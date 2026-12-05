@@ -34,7 +34,7 @@ export async function fixWorkspaceImportsAction(
     log.debug({ options })
   }
 
-  const { isFix = true } = options
+  const { isFix = false } = options
   const found: string[] = []
   const fixed = { count: 0 }
   const failed = { count: 0, files: [] as string[] }
