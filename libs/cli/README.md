@@ -31,10 +31,11 @@ npm install @bemoje/cli
 
 - **Full type inference** - Arguments, options, and parsed results are fully typed. The types update as you chain `.addArgument()` and `.addOption()` calls.
 - **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
-- **Subcommand hierarchies** - Nest commands arbitrarily deep. Options are inherited by subcommands. Aliases are auto-generated.
+- **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, hooks, middleware and help settings of its ancestors, also those added after it. Aliases are auto-generated.
 - **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
 - **Built-in `--help`, `--debug`, and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
-- **Option hooks** - Register side-effect actions that trigger when specific options are set (e.g., `--help` prints help and sets `process.exitCode`).
+- **Option hooks** - Register an action that runs when an option is given, before the action of the command or in place of it (as `--help` does).
+- **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `hooks`, and an `execute()` method. You control when and whether execution happens.
 - **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
@@ -61,7 +62,7 @@ const cli = new Command('greet')
     console.log(opts.loud ? msg.toUpperCase() : msg)
   })
 
-cli.parseArgv(process.argv.slice(2))
+await cli.parseArgv().execute()
 ```
 
 ### Arguments
@@ -150,8 +151,10 @@ const cmd = new Command('deploy').addOption('-t, --token <value>', {
   description: 'Auth token',
   env: 'AUTH_TOKEN',
 })
-// If AUTH_TOKEN is set and --token is not passed, opts.token defaults to process.env.AUTH_TOKEN
+// If AUTH_TOKEN is set and --token is not passed, opts.token is process.env.AUTH_TOKEN
 ```
+
+The variable is read when argv is parsed. A value comes from argv, then from the variable, then from `defaultValue`. A boolean option is true for `true`, `t`, `yes`, `y` and `1` in any case; a variadic option gets the parts between commas.
 
 **Hidden options** are excluded from help output:
 
@@ -193,7 +196,9 @@ cmd.parseArgv(['--output-dir', '/tmp'])
 
 Use `.command()` to create a subcommand and get it back, or `.addCommand()` to add one via callback and get the parent back for chaining.
 
-Options defined on the parent are automatically inherited by subcommands, and may be given before the subcommand's name (`git -v clone url`). An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`. Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`), or from two letters of each word when the initials are taken. A name of one word and at most three characters (`ts`, `add`) gets none: give it one with `.setAliases()` if it should have one. The help lists the aliases in a column before the names.
+Options defined on the parent are inherited by subcommands, also those added to the parent after the subcommand, and may be given before the subcommand's name (`git -v clone url`). `cmd.options` holds the options added to that command; `getCommandOptions(cmd)` gives these and the inherited ones. An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`.
+
+Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`). A subcommand whose initials are taken gets none, and neither does a name of one word and at most three characters (`ts`, `add`): give it one with `.setAliases()` if it should have one. A generated alias gives way to a name or an alias given by hand: a later `command('bp')` takes `bp`. The help lists the aliases in a column before the names.
 
 ```ts
 const cli = new Command('git')
@@ -244,18 +249,29 @@ const cli = new Command('tool')
 
 const result = cli.parseArgv(['file.txt', '-v'])
 
-result.path // string[] - subcommand path segments
+result.path // string[] - the names of the ancestors of the command, the root first
 result.name // string   - command name
-result.argv // string[] - the argv that was parsed
+result.argv // string[] - the words as they were written, without the names of the subcommands
 result.args // [string] - typed parsed arguments
 result.opts // { verbose: true } - typed parsed options
 result.errors // string[] | undefined - validation errors
-result.hooks // HookDefinition[] - triggered hooks
+result.hooks // HookDefinition[] - { name, action, ends } of each hook whose option was given
 result.cmd // Command - the matched command instance
 
-// Execute the action (and any triggered hooks) when you're ready:
+// Run the command when you're ready. It gives back what the action returned:
 await result.execute()
 ```
+
+`execute()` goes through these in order, and prints nothing of its own:
+
+1. The built-in `--debug`, when given, prints the command and what was parsed, and the run goes on.
+2. The first hook that ends the run and whose option was given (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
+3. Validation errors are printed on stderr, `process.exitCode` is set to 1, and the run is over.
+4. The middleware runs, of the root first and down to the command. Innermost:
+5. the other hooks whose option was given, then
+6. the action. A command without one prints its help.
+
+`process.exitCode` is never read, and set only in step 3.
 
 **Validation errors** are collected, not thrown. Check `result.errors` before executing:
 
@@ -269,25 +285,47 @@ if (result.errors) {
 }
 ```
 
-When `execute()` is called, hooks run first (in order). If any hook sets `process.exitCode`, execution stops. Then the main action runs inside a timer that provides a logger.
-
 ### Option Hooks
 
-Hooks let you attach side-effect actions that run when a specific option is set. The built-in `--help`, `--debug`, and `--version` flags are all implemented as hooks.
+A hook runs when its option is named on the command line and not negated (`--no-x`). A default or an `env` value does not run it. It runs before the action, and only when the command line is valid.
 
 ```ts
 const cli = new Command('tool')
   .addOption('-c, --clean', { description: 'Clean before running' })
-  .addOptionHook('clean', ({ cmd, opts }) => {
-    console.log('Cleaning build artifacts...')
-    // Hook runs before the main action
-  })
+  .addOption('-p, --print-config', { description: 'Print the config' })
+  .addOptionHook('clean', ({ logger }) => logger.info('Cleaning build artifacts...')) // then the action runs
+  .addOptionHook('printConfig', () => console.log(config), { ends: true }) // nothing runs after it
   .setAction((opts) => {
     console.log('Running tool...')
   })
 ```
 
-Hooks are evaluated in registration order. If a hook sets `process.exitCode`, subsequent hooks and the main action are skipped.
+With `ends: true` a hook runs in place of everything else, also when the command line is invalid, as `--help` and `--version` do. Its option is listed under `Command Options:` in the help, unless it has a group. A hook belongs to its option: it runs for the command it was added on and for the commands below it, until one of them replaces the option.
+
+### Middleware
+
+A middleware wraps the work of a command and of every command below it: the hooks and the action. `next()` runs what is inside and resolves to what the action returned. Not calling it ends the run.
+
+```ts
+const cli = new Command('tool')
+  .use(async (ctx, next) => {
+    const start = Date.now()
+    try {
+      await next()
+    } finally {
+      ctx.logger.info(`${[...ctx.path, ctx.name].join(' ')} took ${Date.now() - start} ms`)
+    }
+  })
+  .use(async (ctx, next) => {
+    if (await isLoggedIn()) {
+      await next()
+    } else {
+      ctx.logger.error('Log in first')
+    }
+  })
+```
+
+Middleware does not run for a hook that ends the run (`--help`), nor on an invalid command line: write what has to be around those around `execute()`. That of the root runs outermost, each command's in the order added. What a middleware throws leaves `execute()`.
 
 **Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--debug`, `--version`) replaces it, its hook included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
 
@@ -323,6 +361,17 @@ cli.helpConfiguration((help) => {
   help.sortOptions = false
   help.helpWidth = 120
 })
+```
+
+The callback is called with the `Help` of each render, and the settings of a command reach the commands below it. For more than settings, render with a `Help` of your own:
+
+```ts
+class MyHelp extends Help {
+  override styleTitle(str: string) {
+    return str.toUpperCase()
+  }
+}
+cli.setHelp((cmd) => new MyHelp(cmd)) // for cli and every command below it
 ```
 
 The `Help` class exposes many styleable and overridable methods for full control over the output format:
@@ -361,6 +410,7 @@ Invalid argument orderings (e.g., required after optional, anything after variad
 import {
   findCommand,
   findOption,
+  getCommandOptions,
   parseOptionFlags,
   getCommandAncestors,
   getCommandAndAncestors,
@@ -374,6 +424,9 @@ const sub2 = findCommand(cli, 'c') // also works with aliases
 const opt = findOption(cli, 'verbose') // Option | undefined
 const opt2 = findOption(cli, '-v') // by short flag
 const opt3 = findOption(cli, '--verbose') // by long flag
+
+// The options that apply to a command: its own and those it inherits
+getCommandOptions(sub) // Option[]
 
 // Parse raw flag syntax into components
 parseOptionFlags('-o, --output <dir>')
