@@ -90,9 +90,14 @@ await run({ script: 'build' }, [], { stdout: 'inherit', stderr: 'inherit', ctrlC
 // ctrlC: 'parent' cannot be kept: on Windows a child that inherits a standard stream ... is in the console of this process.
 // await run({ script: 'build' }, [], { stdout: 'inherit', ctrlC: 'parent' })
 
-// On Windows a hidden child that shares nothing never gets it:
-// ctrlC: 'child' cannot be kept: on Windows a hidden child that inherits no standard stream ... has no console of this process.
-// await run({ script: 'build' }, [], { ctrlC: 'child' })
+// A detached child has no terminal, so it never gets it:
+// await run({ file: 'server.mjs' }, [], { detached: true, ctrlC: 'child' })
+```
+
+A child whose output you capture can still get Ctrl+C, on every system:
+
+```ts
+await run({ script: 'build' }, [], { ctrlC: 'both' })
 ```
 
 ## Show output without sharing the terminal

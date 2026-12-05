@@ -241,6 +241,30 @@ await worker.sendMessage({ task: 1 })
 const reply = await worker.getOneMessage() // { got: { task: 1 } }
 ```
 
+## On Windows and on Linux
+
+The same call gives the same result on both wherever the systems allow it. This is what each of them does underneath, and where the difference shows.
+
+| Scenario | Windows | Linux |
+| --- | --- | --- |
+| A program by its name | Found in the PATH's folders with an extension of PATHEXT (`git.exe`, `yarn.cmd`). A `.cmd` or `.bat` is run by cmd.exe, each argument escaped for it. | Found in the PATH's folders by its exec bit. |
+| A file with a shebang | Windows knows no shebang: `run` reads it and starts the interpreter. | `run` reads it the same way, so no exec bit is needed. |
+| A file with no shebang | Started when its extension is one of PATHEXT, a `.py` or `.vbs` by the program registered for it. | Started when it has the exec bit. |
+| `bash`, `sh`, a `.sh` file | Git's bash, which must be installed. `sh` is that bash too, so bash syntax passes. | The system's. `sh` is often dash, where bash syntax fails: use `bash` for the same shell on both. |
+| `cmd` code | cmd.exe. | Throws: there is none. |
+| Text a child writes | A hidden child has a console of its own with the system's code page. `pwsh` and `cmd` code is set to UTF-8; a `.ps1` or `.cmd` file and old tools write in the code page. | UTF-8, by the locale. |
+| A long command line | At most 32,767 characters, 8,191 through cmd.exe. Longer throws before the start. | About 2 MB, 128 KB an argument. Longer fails as a run, with `code: 'E2BIG'`. |
+| Stopping a child | A real Ctrl+C to its hidden console, which it sees as SIGINT, then ended after `forceKillAfterDelay`. Some children are ended at once (see [Limits](#limits)). | SIGTERM to it and its process group, then SIGKILL after `forceKillAfterDelay`. |
+| The result of a stop | The same as on Linux, but a program that answers Ctrl+C by a code of its own fails with it (git 130, PowerShell 1). | `exitCode` of a child that answered by exiting, else `signal` and `isTerminated`. |
+| What its tree holds | Every process it started, by a job object, whatever they do. | Every process that inherited its mark in the environment: not one started with the environment wiped. |
+| This process ends | The trees end, also when it is killed by force. | The trees end, but not when it gets SIGKILL. |
+| Ctrl+C in the terminal | Reaches every process in the console. A child is in it when it inherits a stream, or for `ctrlC` of `'child'` or `'both'`; else it has a hidden console of its own. | Reaches the terminal's process group. The child is in it, or in a group of its own, as `ctrlC` says. |
+| A child ended by that Ctrl+C | Exit code 3221225786. | `signal: 'SIGINT'`. |
+| `ctrlC: 'parent'` | Throws for a child that inherits a stream: it is in the console. | Throws only for a child that reads the terminal. |
+| `runSync` | The child is in the console and gets Ctrl+C. A `timeout` ends it at once. | The child is in this process's group and gets Ctrl+C. A `timeout` sends SIGTERM. |
+| Started from Git Bash | Git Bash turns Ctrl+C off for what it starts, so no child can be asked: each is ended at once. | Nothing differs. |
+| A window | None opens: every child is hidden, also where this process has no console. | There is none to open. |
+
 ## Where it differs from execa
 
 For an option you did not set:

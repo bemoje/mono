@@ -67,9 +67,9 @@ await run({ pwsh: '$PSVersionTable.PSVersion.Major' }) // 7
 await run({ bash: 'sleep 600 & sleep 600 & wait' }, [], { timeout: 1000, reject: false }) // both sleeps are gone
 ```
 
-## Asking politely does not exist
+## Asking a child to stop
 
-A process cannot send Ctrl+C or SIGTERM to another on Windows: `kill()` ends the child at once, and it gets no chance to clean up. A node child can be asked through `gracefulCancel`.
+Windows has no SIGTERM. `kill()`, `timeout` and `cancelSignal` send a hidden child a real Ctrl+C, which a node child sees as SIGINT, and `forceKillAfterDelay` ends it if it stays. Ended at once: a child that shares the terminal, cmd.exe and a `.cmd` file, and Git's bash. A node child can also be asked through `gracefulCancel`.
 
 ```ts
 const controller = new AbortController()
@@ -84,11 +84,12 @@ await worker
 
 ## Ctrl+C reaches whoever shares the console
 
-Not a choice of yours as on Unix. A child with an inherited stream gets it; a hidden child with none does not. `ctrlC` tells you when you ask for something else. See [ctrl-c-and-the-terminal.md](./ctrl-c-and-the-terminal.md).
+A child with an inherited stream is in the console and gets it. A hidden child with none has a console of its own and does not, unless `ctrlC` asks for it. `ctrlC` throws when you ask for what the console cannot do. See [ctrl-c-and-the-terminal.md](./ctrl-c-and-the-terminal.md).
 
 ```ts
 await run({ script: 'build' }, [], { stdout: 'inherit' }) // gets Ctrl+C
 await run({ script: 'build' }) // does not
+await run({ script: 'build' }, [], { ctrlC: 'both' }) // gets Ctrl+C, and its output is still captured
 ```
 
 ## Text comes back as UTF-8

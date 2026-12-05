@@ -104,7 +104,7 @@ try {
 
 ## Ask a node child to stop, and let it clean up
 
-On Windows a process cannot be sent a polite signal. A node child can still be asked: with `gracefulCancel` it gets the cancel as an `AbortSignal` and ends by itself.
+A node child can be told by an `AbortSignal` and not by a signal: with `gracefulCancel` it gets the cancel and ends by itself, the same on every system.
 
 ```ts
 const controller = new AbortController()
@@ -125,7 +125,7 @@ cancelSignal.addEventListener('abort', async () => {
 
 ## Ask first, then force
 
-Off Windows, `kill()` sends SIGTERM, and SIGKILL follows after five seconds if the child is still there. Change the wait:
+`kill()` asks: SIGTERM, on Windows a real Ctrl+C, which a node child sees as SIGINT. The child is ended after five seconds if it is still there. Change the wait:
 
 ```ts
 const child = run({ script: 'dev' }, [], { forceKillAfterDelay: 1000 })
