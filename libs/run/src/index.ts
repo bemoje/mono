@@ -1,5 +1,6 @@
 export { ExecaError } from './ExecaError'
 export { ExecaSyncError } from './ExecaSyncError'
+export { PACKAGE_MANAGER_LOCKFILES } from './PACKAGE_MANAGER_LOCKFILES'
 export { findPackageManagerOfFolder } from './findPackageManagerOfFolder'
 export { run } from './run'
 export { runSync } from './runSync'

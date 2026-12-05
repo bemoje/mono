@@ -1,4 +1,5 @@
 import { BuiltPackageFile } from './BuiltPackageFile'
+import { PACKAGE_MANAGER_LOCKFILES } from '@bemoje/run/PACKAGE_MANAGER_LOCKFILES'
 import { RepoFolder } from './RepoFolder'
 
 /**
@@ -23,7 +24,7 @@ export const RepoRootFile = {
   /** yarn's settings, which it reads in the root by that name. */
   yarnrc: '.yarnrc.yml',
   /** The versions installed, which decide the result of every tool. */
-  lockfile: 'yarn.lock',
+  lockfile: PACKAGE_MANAGER_LOCKFILES.yarn,
   /** What yarn writes when it has installed. */
   installState: `${RepoFolder.yarn}/install-state.gz`,
 } as const

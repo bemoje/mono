@@ -1,4 +1,4 @@
-import PACKAGE_MANAGERS from './internal/PACKAGE_MANAGERS'
+import { PACKAGE_MANAGER_LOCKFILES } from './PACKAGE_MANAGER_LOCKFILES'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -8,12 +8,12 @@ import path from 'node:path'
  * which comes with node, where nothing says.
  */
 export function findPackageManagerOfFolder(folder: string): 'yarn' | 'pnpm' | 'npm' {
-  const names = Object.keys(PACKAGE_MANAGERS) as (keyof typeof PACKAGE_MANAGERS)[]
+  const names = Object.keys(PACKAGE_MANAGER_LOCKFILES) as (keyof typeof PACKAGE_MANAGER_LOCKFILES)[]
   for (let current = path.resolve(folder); ; current = path.dirname(current)) {
     const field = readPackageManagerField(path.join(current, 'package.json'))
     const found =
       names.find((name) => field?.startsWith(`${name}@`)) ??
-      names.find((name) => fs.existsSync(path.join(current, PACKAGE_MANAGERS[name].lockfile)))
+      names.find((name) => fs.existsSync(path.join(current, PACKAGE_MANAGER_LOCKFILES[name])))
     if (found) {
       return found
     }

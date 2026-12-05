@@ -35,6 +35,7 @@
     ".": "./src/index.ts",
     "./ExecaError": "./src/ExecaError.ts",
     "./ExecaSyncError": "./src/ExecaSyncError.ts",
+    "./PACKAGE_MANAGER_LOCKFILES": "./src/PACKAGE_MANAGER_LOCKFILES.ts",
     "./findPackageManagerOfFolder": "./src/findPackageManagerOfFolder.ts",
     "./run": "./src/run.ts",
     "./runSync": "./src/runSync.ts",

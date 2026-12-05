@@ -1,3 +1,4 @@
+import { PACKAGE_MANAGER_LOCKFILES } from '@bemoje/run/PACKAGE_MANAGER_LOCKFILES'
 import type { PackageManager } from '../types/PackageManager'
 import type { PackageManagerName } from '../types/PackageManagerName'
 import type { ProgramCall } from '../types/ProgramCall'
@@ -11,7 +12,7 @@ const dev = (isDev: boolean | undefined, flag: string) => (isDev ? [flag] : [])
 
 const yarn: PackageManager = {
   name: 'yarn',
-  lockfile: 'yarn.lock',
+  lockfile: PACKAGE_MANAGER_LOCKFILES.yarn,
   workspaceRange: 'workspace:^',
   install: ({ frozen } = {}) => callOf('yarn', ['install', ...(frozen ? ['--immutable'] : [])]),
   clearCache: () => callOf('yarn', ['cache', 'clean']),
@@ -34,7 +35,7 @@ const yarn: PackageManager = {
 
 const pnpm: PackageManager = {
   name: 'pnpm',
-  lockfile: 'pnpm-lock.yaml',
+  lockfile: PACKAGE_MANAGER_LOCKFILES.pnpm,
   workspaceRange: 'workspace:^',
   install: ({ frozen } = {}) => callOf('pnpm', ['install', ...(frozen ? ['--frozen-lockfile'] : [])]),
   clearCache: () => callOf('pnpm', ['store', 'prune']),
@@ -54,7 +55,7 @@ const pnpm: PackageManager = {
 
 const npm: PackageManager = {
   name: 'npm',
-  lockfile: 'package-lock.json',
+  lockfile: PACKAGE_MANAGER_LOCKFILES.npm,
   // npm has no protocol for a workspace: any version is the one of the workspace, which it links
   workspaceRange: '*',
   install: ({ frozen } = {}) => callOf('npm', [frozen ? 'ci' : 'install']),
