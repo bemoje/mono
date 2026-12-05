@@ -749,4 +749,20 @@ describe(Help.name, () => {
       expect(output).toContain('Build:')
     })
   })
+
+  describe('a command that changes after its Help was made', () => {
+    it('should show in what the Help gives next: nothing is kept from the last time', () => {
+      const cmd = mockCmd({ options: [mockOption()] })
+      const help = new Help(cmd)
+      expect(help.visibleOptions()).toHaveLength(1)
+      const widthBefore = help.padWidth()
+      cmd.options.push(
+        mockOption({ flags: '-o, --output-directory <path>', short: 'o', long: 'output-directory' })
+      )
+      expect(help.visibleOptions()).toHaveLength(2)
+      expect(help.padWidth()).toBeGreaterThan(widthBefore)
+      help.sortOptions = false
+      expect(help.visibleOptions().map((o) => o.short)).toEqual(['v', 'o'])
+    })
+  })
 })

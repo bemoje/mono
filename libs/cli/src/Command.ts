@@ -49,7 +49,6 @@ import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { inspect } from 'util'
 import { kebabCase } from 'es-toolkit/string/kebabCase'
-import { lazyProp } from '@bemoje/decorators/lazyProp'
 import { mergeOptionDefaults } from './lib/internal/mergeOptionDefaults'
 import { normalizeArgv } from './lib/internal/normalizeArgv'
 import { objSortKeys } from '@bemoje/object/objSortKeys'
@@ -106,6 +105,10 @@ export class Command<
   protected hooks: OwnHook[]
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware[]
+  /** the callbacks of `helpConfiguration` of this command */
+  protected helpSettings: ((help: Help) => void)[]
+  /** how a `Help` is made for this command and those below it (`setHelp`); `new Help(cmd)` when no ancestor says either */
+  protected helpFactory?: (cmd: ICommand) => Help
 
   constructor(name: string, parent?: ICommand) {
     this.name = name
@@ -116,6 +119,7 @@ export class Command<
     this.commands = {} as Subs
     this.hooks = []
     this.middleware = []
+    this.helpSettings = []
 
     // make parent non-enumerable to avoid circular references for toJSON compatibility
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false })
@@ -137,22 +141,45 @@ export class Command<
     }
   }
 
-  @lazyProp
-  protected get help(): Help {
-    return new Help(this)
-  }
-
-  /** configure how the help is rendered */
+  /**
+   * configure how the help of this command and of the commands below it is rendered. The callback is called with the
+   * `Help` of each render, after those of the ancestors, so a later setting wins, and that of a subcommand over that
+   * of its parent.
+   */
   helpConfiguration(cb?: (help: Help) => void): this {
-    const help = this.help
-    cb?.(help)
+    if (cb) {
+      this.helpSettings.push(cb)
+    }
     return this
   }
 
-  /** renders formatted help text using provided help definition */
+  /**
+   * render the help of this command and of the commands below it with a `Help` of your own, such as an instance of a
+   * subclass of `Help`. The nearest command that has one decides.
+   */
+  setHelp(create: (cmd: ICommand) => Help): this {
+    this.helpFactory = create
+    return this
+  }
+
+  /** renders the help text of the command, with a `Help` made for this render */
   renderHelp(config: { noColor?: boolean } = {}): string {
-    const result = this.help.render()
+    const help = this.createHelp(this)
+    for (const configure of this.helpSettingsFor()) {
+      configure(help)
+    }
+    const result = help.render()
     return config.noColor ? colors.stripColor(result) : result
+  }
+
+  /** a `Help` for a command, made as this command or the nearest ancestor that says how (`setHelp`) makes one */
+  protected createHelp(cmd: ICommand): Help {
+    return this.helpFactory ? this.helpFactory(cmd) : this.parent ? this.parent.createHelp(cmd) : new Help(cmd)
+  }
+
+  /** the help settings that apply to this command: those of its ancestors, the root's first, then its own */
+  protected helpSettingsFor(): ((help: Help) => void)[] {
+    return (this.parent ? this.parent.helpSettingsFor() : []).concat(this.helpSettings)
   }
 
   /** sets the command name */

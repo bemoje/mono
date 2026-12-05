@@ -4,7 +4,6 @@ import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
 import { getCommandOptions } from './getCommandOptions'
-import { lazyProp } from '@bemoje/decorators/lazyProp'
 
 /**
  * This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the
@@ -29,7 +28,6 @@ export class Help implements IHelp {
   /**
    * Get an array of the visible subcommands. Includes a placeholder for the implicit help command, if there is one.
    */
-  @lazyProp
   visibleCommands(): ICommand[] {
     const res = Object.values(this.cmd.commands).filter((c) => !c.hidden)
     if (this.sortSubcommands) {
@@ -52,7 +50,6 @@ export class Help implements IHelp {
   /**
    * Get an array of the visible options. Includes a placeholder for the implicit help option, if there is one.
    */
-  @lazyProp
   visibleOptions(): Option[] {
     const res = getCommandOptions(this.cmd).filter((option: Option) => !option.hidden)
     if (this.sortOptions) {
@@ -64,7 +61,6 @@ export class Help implements IHelp {
   /**
    * Get an array of the arguments if any have a description.
    */
-  @lazyProp
   visibleArguments(): Argument[] {
     return this.cmd.arguments.slice()
   }
@@ -100,7 +96,6 @@ export class Help implements IHelp {
   /**
    * Get the longest subcommand primary alias length.
    */
-  @lazyProp
   longestSubcommandAliasLength(): number {
     return Math.max(0, ...this.visibleCommands().map((c) => c.aliases[0]?.length || 0))
   }
@@ -108,7 +103,6 @@ export class Help implements IHelp {
   /**
    * Get the longest subcommand term length.
    */
-  @lazyProp
   longestSubcommandTermLength(): number {
     return this.visibleCommands().reduce(
       (max: number, command) =>
@@ -120,7 +114,6 @@ export class Help implements IHelp {
   /**
    * Get the longest option term length.
    */
-  @lazyProp
   longestOptionTermLength(): number {
     return this.visibleOptions().reduce(
       (max: number, option) => Math.max(max, this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))),
@@ -131,7 +124,6 @@ export class Help implements IHelp {
   /**
    * Get the longest argument term length.
    */
-  @lazyProp
   longestArgumentTermLength(): number {
     return this.visibleArguments().reduce(
       (max: number, argument) =>
@@ -428,7 +420,6 @@ export class Help implements IHelp {
   /**
    * Calculate the pad width from the maximum term length.
    */
-  @lazyProp
   padWidth(): number {
     return Math.max(
       this.longestOptionTermLength(),

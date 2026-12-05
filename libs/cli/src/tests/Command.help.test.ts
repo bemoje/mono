@@ -1,4 +1,5 @@
 import { Command } from '../Command'
+import { Help } from '../Help'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -99,14 +100,16 @@ describe(Command.name, () => {
   })
 
   describe(Command.prototype.helpConfiguration.name, () => {
-    it('should invoke the callback with the Help instance', () => {
+    it('should call the callback with the Help of each render', () => {
       const cmd = new Command('test')
-      let helpInstance: unknown = null
-      cmd.helpConfiguration((help) => {
-        helpInstance = help
-      })
-      // @ts-expect-error
-      expect(helpInstance).toBe(cmd.help)
+      const seen: Help[] = []
+      cmd.helpConfiguration((help) => void seen.push(help))
+      expect(seen).toEqual([])
+      cmd.renderHelp()
+      cmd.renderHelp()
+      expect(seen).toHaveLength(2)
+      expect(seen[0]).toBeInstanceOf(Help)
+      expect(seen[1]).not.toBe(seen[0])
     })
 
     it('should return this for chaining', () => {
@@ -119,6 +122,72 @@ describe(Command.name, () => {
       const cmd = new Command('test')
       const result = cmd.helpConfiguration()
       expect(result).toBe(cmd)
+      expect(cmd.renderHelp()).toContain('test')
+    })
+
+    it('should reach the subcommands, also those added before it', () => {
+      const root = new Command('e')
+      const sub = root.command('sub')
+      root.helpConfiguration((help) => {
+        help.usageDisplayOptionsAs = '[options]'
+      })
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e [cmd] [options]')
+      expect(sub.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e sub [options]')
+    })
+
+    it('should let a later setting win, and that of a subcommand over that of its parent', () => {
+      const root = new Command('e')
+        .helpConfiguration((help) => (help.usageDisplayOptionsAs = '[first]'))
+        .helpConfiguration((help) => (help.usageDisplayOptionsAs = '[second]'))
+      const sub = root.command('sub').helpConfiguration((help) => (help.usageDisplayOptionsAs = '[sub]'))
+      expect(root.renderHelp({ noColor: true })).toContain('[second]')
+      expect(sub.renderHelp({ noColor: true })).toContain('e sub [sub]')
+    })
+  })
+
+  describe(Command.prototype.setHelp.name, () => {
+    class LoudHelp extends Help {
+      override styleTitle(str: string): string {
+        return str.toUpperCase()
+      }
+    }
+
+    it('should render with the Help it makes, for the command and the commands below it', () => {
+      const root = new Command('e')
+      const sub = root.command('sub')
+      expect(root.setHelp((cmd) => new LoudHelp(cmd))).toBe(root)
+      expect(root.renderHelp({ noColor: true })).toContain('USAGE: e')
+      expect(sub.renderHelp({ noColor: true })).toContain('USAGE: e sub')
+    })
+
+    it('should use that of the nearest command that has one, and still apply the settings', () => {
+      const root = new Command('e')
+        .setHelp((cmd) => new LoudHelp(cmd))
+        .helpConfiguration((help) => (help.usageDisplayOptionsAs = '[options]'))
+      const sub = root.command('sub').setHelp((cmd) => new Help(cmd))
+      const leaf = sub.command('leaf')
+      expect(leaf.renderHelp({ noColor: true })).toContain('Usage: e sub leaf [options]')
+      expect(root.renderHelp({ noColor: true })).toContain('USAGE: e [cmd] [options]')
+    })
+  })
+
+  describe('the help after the command changed', () => {
+    it('should show an option added after a render, and a setting changed after it', () => {
+      const cmd = new Command('f').addOption('-b, --beta').addOption('-a, --alpha')
+      const first = cmd.renderHelp({ noColor: true })
+      expect(first.indexOf('--alpha')).toBeLessThan(first.indexOf('--beta'))
+      cmd.addOption('-c, --gamma', { description: 'added after the first render' })
+      cmd.helpConfiguration((help) => (help.sortOptions = false))
+      const second = cmd.renderHelp({ noColor: true })
+      expect(second).toContain('added after the first render')
+      expect(second.indexOf('--beta')).toBeLessThan(second.indexOf('--alpha'))
+    })
+
+    it('should show a subcommand added after a render', () => {
+      const root = new Command('f')
+      root.renderHelp()
+      root.command('later')
+      expect(root.renderHelp({ noColor: true })).toContain('later')
     })
   })
 })

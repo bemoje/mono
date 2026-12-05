@@ -29,7 +29,6 @@
     "argv"
   ],
   "dependencies": {
-    "@bemoje/decorators": "workspace:^",
     "@bemoje/fn": "workspace:^",
     "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
