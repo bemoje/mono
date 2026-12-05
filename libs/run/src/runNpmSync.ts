@@ -1,0 +1,19 @@
+import type { RunPackageManagerSyncOptions } from './types/RunPackageManagerSyncOptions'
+import type { SyncResult } from 'execa'
+import callPackageManager from './internal/callPackageManager'
+import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+
+/**
+ * Starts what `runNpm` starts, with `execaSync`, as `runProgramSync` does.
+ *
+ * @throws {Error} As `runNpm` does, and as `execaSync` does.
+ */
+export function runNpmSync(args?: readonly string[]): SyncResult<{}>
+// Without a default for the options, so that a callback in them (`verbose`, a transform) is typed by them
+export function runNpmSync<OptionsType extends RunPackageManagerSyncOptions>(
+  args?: readonly string[],
+  options?: OptionsType
+): SyncResult<OptionsType>
+export function runNpmSync(args: readonly string[] = [], options: RunPackageManagerSyncOptions = {}): unknown {
+  return startChildAsRunSyncDoes(options, (execaOptions) => callPackageManager('npm', args, execaOptions))
+}

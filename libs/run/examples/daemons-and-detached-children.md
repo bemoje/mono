@@ -1,15 +1,15 @@
 # Daemons and detached children
 
-Children that run beside this process, or go on after it. Every example assumes `import { run } from '@bemoje/run'`.
+Children that run beside this process, or go on after it. Every example assumes that what it calls is imported from `@bemoje/run`.
 
 ## A helper that lives as long as this process
 
 A local database or a mock server for the tests. It ends when this process ends, however that happens.
 
 ```ts
-const database = run('docker', ['run', '--rm', '-p', '5432:5432', 'postgres:17'])
+const database = runProgram('docker', ['run', '--rm', '-p', '5432:5432', 'postgres:17'])
 database.catch(() => {}) // it is ended on purpose
-await run({ script: 'test:integration' })
+await runPkgScript('test:integration')
 database.kill()
 ```
 
@@ -20,7 +20,7 @@ Read its output until the line that says so. Read the stream with `readline`: a 
 ```ts
 import readline from 'node:readline'
 
-const server = run({ script: 'dev' })
+const server = runPkgScript('dev')
 server.catch(() => {})
 for await (const line of readline.createInterface({ input: server.stdout })) {
   if (line.includes('ready on http://localhost:3000')) break
@@ -34,7 +34,7 @@ for await (const line of readline.createInterface({ input: server.stdout })) {
 import readline from 'node:readline'
 
 async function startServer() {
-  const server = run({ script: 'dev' })
+  const server = runPkgScript('dev')
   server.catch(() => {})
   const isReady = (async () => {
     for await (const line of readline.createInterface({ input: server.stdout })) {
@@ -56,7 +56,7 @@ async function startServer() {
 A deploy script starts a service and exits. `detached` takes the child out of what ends with this process, and `unref` lets this process exit without waiting for it.
 
 ```ts
-const service = run({ file: 'service.mjs' }, [], { detached: true, stdio: 'ignore' })
+const service = runFile('service.mjs', [], { detached: true, stdio: 'ignore' })
 service.nodeChildProcess.unref()
 console.log(`Started as process ${service.pid}`)
 ```
@@ -67,7 +67,7 @@ Its output must go somewhere that outlives this process: a file, not a pipe to h
 
 ```ts
 const log = { file: 'service.log', append: true }
-const service = run({ file: 'service.mjs' }, [], { detached: true, stdin: 'ignore', stdout: log, stderr: log })
+const service = runFile('service.mjs', [], { detached: true, stdin: 'ignore', stdout: log, stderr: log })
 service.nodeChildProcess.unref()
 ```
 
@@ -78,7 +78,7 @@ Write the id down so that a later run of the script can stop it.
 ```ts
 import { writeFile } from 'node:fs/promises'
 
-const service = run('redis-server', ['--port', '6380'], { detached: true, stdio: 'ignore' })
+const service = runProgram('redis-server', ['--port', '6380'], { detached: true, stdio: 'ignore' })
 service.nodeChildProcess.unref()
 await writeFile('.redis.pid', String(service.pid))
 ```
@@ -102,9 +102,9 @@ await rm('.redis.pid')
 ```ts
 const controller = new AbortController()
 const options = { cancelSignal: controller.signal, reject: false } as const
-const helpers = [run({ script: 'dev:api' }, [], options), run({ script: 'dev:web' }, [], options)]
+const helpers = [runPkgScript('dev:api', [], options), runPkgScript('dev:web', [], options)]
 try {
-  await run({ script: 'e2e' }, [], { stdout: 'inherit', stderr: 'inherit' })
+  await runPkgScript('e2e', [], { stdout: 'inherit', stderr: 'inherit' })
 } finally {
   controller.abort()
   await Promise.all(helpers)
@@ -116,7 +116,7 @@ try {
 `cleanup: false` only switches off the ending on exit. Use it for a short task that should finish even if the script is closed.
 
 ```ts
-const upload = run({ file: 'scripts/upload-report.ts' }, [], { cleanup: false, stdio: 'ignore' })
+const upload = runFile('scripts/upload-report.ts', [], { cleanup: false, stdio: 'ignore' })
 upload.catch(() => {})
 ```
 

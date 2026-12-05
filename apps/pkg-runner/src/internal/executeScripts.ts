@@ -1,6 +1,6 @@
 import colors from 'ansi-colors'
 import { confirm } from '@clack/prompts'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 
 export async function executeScripts(selections: string[], pkgManRun: string) {
   const formattedArgs = process.argv.slice(2).map((arg) => (arg.startsWith('-') ? arg : `'${arg}'`))
@@ -28,7 +28,7 @@ export async function executeScripts(selections: string[], pkgManRun: string) {
       // No shell: each argument given to pkg-runner reaches the script as it is, also one with a space
       let exitCode: number
       try {
-        exitCode = (await run(program, spawnArgs, { stdio: 'inherit', reject: false })).exitCode ?? 1
+        exitCode = (await runProgram(program, spawnArgs, { stdio: 'inherit', reject: false })).exitCode ?? 1
       } catch (error) {
         console.error((error as Error).message)
         exitCode = 1

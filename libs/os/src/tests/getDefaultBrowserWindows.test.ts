@@ -4,14 +4,14 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getDefaultBrowserWindows } from '../getDefaultBrowserWindows'
 import { it } from 'vitest'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/run/runSync', () => {
-  return { runSync: vi.fn() }
+vi.mock('@bemoje/run/runProgramSync', () => {
+  return { runProgramSync: vi.fn() }
 })
 
-const mockRun = vi.mocked(runSync)
+const mockRun = vi.mocked(runProgramSync)
 const regOutput = (stdout: string) => mockRun.mockReturnValue({ stdout } as never)
 
 describe(getDefaultBrowserWindows.name, () => {

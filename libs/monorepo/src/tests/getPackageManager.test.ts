@@ -9,7 +9,7 @@ import os from 'node:os'
 import upath from 'upath'
 
 // Fixture repos, each saying its package manager its own way (how it is found is tested by findPackageManagerOfFolder
-// of @bemoje/run). No package manager is started: what is asserted is the target and the arguments each one gives.
+// of @bemoje/run). No package manager is started: what is asserted is the package manager and the arguments each one gives.
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'package-manager-')))
 const repo = (name: string, files: Record<string, unknown>) => {
   const root = upath.join(base, name)
@@ -24,7 +24,7 @@ const pnpmRepo = repo('pnpm', {
 })
 const npmRepo = repo('npm', { 'package.json': { name: 'root' }, 'package-lock.json': {} })
 const yarnRepo = repo('yarn', { 'package.json': { name: 'root' }, 'yarn.lock': {} })
-const of = ({ target, args }: ProgramCall) => [(target as { packageManager: string }).packageManager, ...args]
+const of = ({ packageManager, args }: ProgramCall) => [packageManager, ...args]
 
 describe(getPackageManager.name, () => {
   afterAll(() => fs.removeSync(base))
@@ -91,9 +91,9 @@ describe(getPackageManager.name, () => {
       expect(yarn.workspaceRange).toBe('workspace:^')
     })
 
-    it('should give the target that run starts it by, and say it as typed', () => {
+    it('should give its name, by which its function of @bemoje/run is picked, and say it as typed', () => {
       expect(yarn.inWorkspace('@fix/a', ['run', 'a b'])).toEqual({
-        target: { packageManager: 'yarn' },
+        packageManager: 'yarn',
         args: ['workspace', '@fix/a', 'run', 'a b'],
         typed: 'yarn workspace @fix/a run a b',
       })

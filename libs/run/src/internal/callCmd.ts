@@ -12,19 +12,16 @@ const LONGEST_LINE_OF_CMD = 8191
  * first sets the code page of the child's own console to UTF-8, which the inner one takes for its output. Not in a
  * console shared with this process: that would change the code page of the terminal.
  *
+ * It takes no arguments: cmd.exe code has no positional parameters, and `%` has no escape.
+ *
  * @throws {Error} If this is not Windows, or the command line of the code is longer than cmd.exe runs.
- * @throws {TypeError} If `args` are given: cmd.exe code has no positional parameters, and `%` has no escape.
  */
 export default function callCmd<OptionsType extends Options | SyncOptions>(
   code: string,
-  args: readonly string[],
   options: OptionsType
 ): { file: string; fileArguments: readonly string[]; options: OptionsType } {
   if (!platform.isWindows()) {
     throw new Error('cmd code runs on Windows only.')
-  }
-  if (args.length) {
-    throw new TypeError('A cmd target takes no args: put them in its code, or run a .cmd file as a `file` target.')
   }
   const cmd = process.env.ComSpec ?? 'cmd.exe'
   const innerLine = `"${cmd}" /d /v:off /s /c "${code}"`

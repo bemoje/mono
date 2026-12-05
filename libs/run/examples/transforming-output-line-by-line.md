@@ -1,6 +1,6 @@
 # Transforming output line by line
 
-A transform is a generator function that gets each line and yields what should take its place. It changes what is captured, shown and saved alike. Every example assumes `import { run } from '@bemoje/run'`.
+A transform is a generator function that gets each line and yields what should take its place. It changes what is captured, shown and saved alike. Every example assumes that what it calls is imported from `@bemoje/run`.
 
 ## A prefix on every line
 
@@ -12,7 +12,7 @@ const prefix = (name: string) =>
     yield `[${name}] ${String(line)}`
   }
 
-await run({ script: 'build' }, [], { stdout: [prefix('build'), 'inherit'], stderr: [prefix('build'), 'inherit'] })
+await runPkgScript('build', [], { stdout: [prefix('build'), 'inherit'], stderr: [prefix('build'), 'inherit'] })
 ```
 
 ## Drop lines
@@ -23,7 +23,7 @@ A tool that prints a banner or a notice you do not want in the log.
 const withoutNotices = function* (line: unknown) {
   if (!String(line).startsWith('npm notice')) yield line as string
 }
-const { stderr } = await run('npm', ['pack', '--dry-run'], { stderr: withoutNotices })
+const { stderr } = await runProgram('npm', ['pack', '--dry-run'], { stderr: withoutNotices })
 ```
 
 ## Hide secrets
@@ -35,7 +35,7 @@ const token = process.env.API_TOKEN ?? 'no-token'
 const masked = function* (line: unknown) {
   yield String(line).replaceAll(token, '***')
 }
-await run({ script: 'deploy' }, [], { stdout: [masked, 'inherit'], stderr: [masked, 'inherit'] })
+await runPkgScript('deploy', [], { stdout: [masked, 'inherit'], stderr: [masked, 'inherit'] })
 ```
 
 ## A timestamp on every line
@@ -44,7 +44,7 @@ await run({ script: 'deploy' }, [], { stdout: [masked, 'inherit'], stderr: [mask
 const stamped = function* (line: unknown) {
   yield `${new Date().toISOString()} ${String(line)}`
 }
-await run({ script: 'import' }, [], { stdout: [stamped, { file: 'import.log' }] })
+await runPkgScript('import', [], { stdout: [stamped, { file: 'import.log' }] })
 ```
 
 ## Parse each line as JSON
@@ -55,7 +55,7 @@ A tool that prints one JSON object per line. The result is an array of objects.
 const parsed = function* (line: unknown) {
   yield JSON.parse(String(line)) as { level: string; message: string }
 }
-const { stdout: entries } = await run({ file: 'scripts/export-log.mjs' }, [], {
+const { stdout: entries } = await runFile('scripts/export-log.mjs', [], {
   stdout: { transform: parsed, objectMode: true },
 })
 ```
@@ -68,7 +68,7 @@ const counting = function* (line: unknown) {
   if (String(line).includes('error')) errors += 1
   yield line as string
 }
-await run({ script: 'lint' }, [], { stdout: [counting, 'inherit'], reject: false })
+await runPkgScript('lint', [], { stdout: [counting, 'inherit'], reject: false })
 console.log(`${errors} lines with an error`)
 ```
 
@@ -78,7 +78,7 @@ console.log(`${errors} lines with an error`)
 
 ```ts
 let lines = 0
-const { stdout } = await run('git', ['ls-files'], {
+const { stdout } = await runProgram('git', ['ls-files'], {
   stdout: {
     transform: function* (line: unknown) {
       lines += 1
@@ -100,7 +100,7 @@ const trimmed = function* (line: unknown) {
 const nonEmpty = function* (line: unknown) {
   if (line !== '') yield line as string
 }
-const { stdout } = await run({ script: 'report' }, [], { stdout: [trimmed, nonEmpty] })
+const { stdout } = await runPkgScript('report', [], { stdout: [trimmed, nonEmpty] })
 ```
 
 ## Transform the input
@@ -111,7 +111,7 @@ Change what the child reads.
 const upperCased = function* (line: unknown) {
   yield String(line).toUpperCase()
 }
-const { stdout } = await run({ node: 'process.stdin.pipe(process.stdout)' }, [], {
+const { stdout } = await runNodeCommand('process.stdin.pipe(process.stdout)', [], {
   stdin: [['one\n', 'two\n'], upperCased],
 })
 ```
@@ -121,7 +121,7 @@ const { stdout } = await run({ node: 'process.stdin.pipe(process.stdout)' }, [],
 If you only want to look at the lines, loop over the subprocess. Use a transform when the changed text must end up in the result, the terminal or a file.
 
 ```ts
-for await (const line of run({ script: 'build' })) {
+for await (const line of runPkgScript('build')) {
   if (line.includes('warning')) console.warn(line)
 }
 ```

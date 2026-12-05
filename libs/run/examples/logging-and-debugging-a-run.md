@@ -1,13 +1,13 @@
 # Logging and debugging a run
 
-Seeing what was started, how long it took and why it failed. Every example assumes `import { run } from '@bemoje/run'`.
+Seeing what was started, how long it took and why it failed. Every example assumes that what it calls is imported from `@bemoje/run`.
 
 ## Print each command as it starts and ends
 
 A build script whose log should show what it did.
 
 ```ts
-await run({ script: 'build' }, [], { verbose: 'short' })
+await runPkgScript('build', [], { verbose: 'short' })
 // [20:02:45.079] [0] $ yarn run build
 // [20:02:47.113] [0] √ (done in 2034ms)
 ```
@@ -15,7 +15,7 @@ await run({ script: 'build' }, [], { verbose: 'short' })
 ## Print the commands and their output
 
 ```ts
-await run({ script: 'build' }, [], { verbose: 'full' })
+await runPkgScript('build', [], { verbose: 'full' })
 ```
 
 ## Turn it on from outside, without changing the code
@@ -23,22 +23,22 @@ await run({ script: 'build' }, [], { verbose: 'full' })
 Set `NODE_DEBUG=execa` in the environment of your script, and every run is logged.
 
 ```ts
-await run({ script: 'build' }) // logged when NODE_DEBUG=execa
+await runPkgScript('build') // logged when NODE_DEBUG=execa
 ```
 
 ## How long it took
 
 ```ts
-const { durationMs } = await run({ script: 'test' })
+const { durationMs } = await runPkgScript('test')
 console.log(`The tests took ${Math.round(durationMs / 1000)} s`)
 ```
 
 ## What exactly was started
 
-For a target, the command is what it resolved to: the node script of a bin, the package manager of a script.
+The command is what was started: the node script of a bin, the package manager of a script.
 
 ```ts
-const { command } = await run({ bin: 'prettier' }, ['--version'])
+const { command } = await runNpmBin('prettier', ['--version'])
 console.log(command)
 ```
 
@@ -50,7 +50,7 @@ console.log(command)
 import { ExecaError } from '@bemoje/run'
 
 try {
-  await run('git', ['commit', '-m', 'a message with spaces'])
+  await runProgram('git', ['commit', '-m', 'a message with spaces'])
 } catch (error) {
   if (error instanceof ExecaError) console.error(`Try it yourself: ${error.escapedCommand}`)
 }
@@ -61,7 +61,7 @@ try {
 A function gets every line and returns what to print, or nothing.
 
 ```ts
-await run({ script: 'build' }, [], {
+await runPkgScript('build', [], {
   verbose: (line: string, { type }: { type: string }) => (type === 'duration' ? line : undefined),
 })
 ```
@@ -70,7 +70,7 @@ await run({ script: 'build' }, [], {
 
 ```ts
 const log: string[] = []
-await run({ script: 'build' }, [], {
+await runPkgScript('build', [], {
   verbose: (line: string) => {
     log.push(line)
     return undefined
@@ -82,7 +82,7 @@ await run({ script: 'build' }, [], {
 
 ```ts
 const timed = async (script: string) => {
-  const { durationMs } = await run({ script }, [], { stdout: 'inherit', stderr: 'inherit' })
+  const { durationMs } = await runPkgScript(script, [], { stdout: 'inherit', stderr: 'inherit' })
   console.log(`${script}: ${(durationMs / 1000).toFixed(1)} s`)
 }
 await timed('build')
@@ -95,7 +95,7 @@ await timed('test')
 import { ExecaError } from '@bemoje/run'
 
 try {
-  await run({ script: 'deploy' })
+  await runPkgScript('deploy')
 } catch (error) {
   if (!(error instanceof ExecaError)) throw error
   console.error({
@@ -117,23 +117,26 @@ A flag of your script that prints what would run.
 
 ```ts
 const isDryRun = process.argv.includes('--dry-run')
-const step = async (target: Parameters<typeof run>[0], args: string[] = []) => {
-  if (isDryRun) console.log('would run', target, args)
-  else await run(target, args, { stdout: 'inherit', stderr: 'inherit' })
+const step = async (start: () => PromiseLike<unknown>, description: string) => {
+  if (isDryRun) console.log('would run', description)
+  else await start()
 }
-await step({ script: 'build' })
-await step('git', ['push', '--tags'])
+await step(() => runPkgScript('build', [], { stdout: 'inherit', stderr: 'inherit' }), 'the script build')
+await step(
+  () => runProgram('git', ['push', '--tags'], { stdout: 'inherit', stderr: 'inherit' }),
+  'git push --tags'
+)
 ```
 
-## The error of a PowerShell target
+## The error of PowerShell code
 
-The command of a `{ pwsh }` target is encoded, so the first line of the error is not readable. What PowerShell said is in `stderr`.
+The command of `runPwshCommand` is encoded, so the first line of the error is not readable. What PowerShell said is in `stderr`.
 
 ```ts
 import { ExecaError } from '@bemoje/run'
 
 try {
-  await run({ pwsh: 'Get-Item ./missing' })
+  await runPwshCommand('Get-Item ./missing')
 } catch (error) {
   if (error instanceof ExecaError) console.error(error.stderr)
 }

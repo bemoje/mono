@@ -1,5 +1,5 @@
 import type { Options } from 'execa'
-import type { RunOptions } from '../types/RunOptions'
+import type { RunProgramOptions } from '../types/RunProgramOptions'
 import platform from './platform'
 
 /**
@@ -14,7 +14,7 @@ import platform from './platform'
  */
 export default function endWholeTreeByDefault<OptionsType extends Options>(
   options: OptionsType,
-  ctrlC: NonNullable<RunOptions['ctrlC']>
+  ctrlC: NonNullable<RunProgramOptions['ctrlC']>
 ): OptionsType {
   if (!platform.isWindows()) {
     return { ...options, killDescendants: options.killDescendants ?? ctrlC === 'parent' }

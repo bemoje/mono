@@ -1,6 +1,6 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import { fileURLToPath } from 'node:url'
+import cwdOfChild from './cwdOfChild'
 import findProgramOnPathOfChild from './findProgramOnPathOfChild'
 import isProgramGivenAsPath from './isProgramGivenAsPath'
 import path from 'node:path'
@@ -21,6 +21,5 @@ export default function fileThatMakesExecaStartProgram(
   if (options.shell || options.node || isProgramGivenAsPath(file)) {
     return file
   }
-  const cwd = options.cwd instanceof URL ? fileURLToPath(options.cwd) : (options.cwd ?? process.cwd())
-  return findProgramOnPathOfChild(path.join(cwd, file), options) ? program : file
+  return findProgramOnPathOfChild(path.join(cwdOfChild(options), file), options) ? program : file
 }

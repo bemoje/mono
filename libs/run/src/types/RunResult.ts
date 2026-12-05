@@ -1,5 +1,7 @@
-import type { RunOptions } from './RunOptions'
-import type { run } from '../run'
+import type { RunProgramOptions } from './RunProgramOptions'
+import type { runProgram } from '../runProgram'
 
-/** What `await run(target, args, options)` gives for options of this type. */
-export type RunResult<OptionsType extends RunOptions = RunOptions> = Awaited<ReturnType<typeof run<OptionsType>>>
+/** What `await runProgram(program, args, options)` gives for options of this type, as every function of run does. */
+export type RunResult<OptionsType extends RunProgramOptions = RunProgramOptions> = Awaited<
+  ReturnType<typeof runProgram<OptionsType>>
+>

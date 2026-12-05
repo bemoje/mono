@@ -1,8 +1,8 @@
+import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
-import { run } from '@bemoje/run/run'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
 
@@ -21,7 +21,11 @@ export async function wsAction(argv: string[]) {
   const root = getRepoRootDirpath()
   const call = getPackageManager(root).inWorkspace(toWorkspaceName(name, getWorkspaces(root)), args)
   process.exitCode = exitCodeOfRun(
-    await run(call.target, call.args, { cwd: root, stdio: 'inherit', reject: false })
+    await RUN_FUNCTION_OF_PACKAGE_MANAGER[call.packageManager](call.args, {
+      cwd: root,
+      stdio: 'inherit',
+      reject: false,
+    })
   )
 }
 
@@ -52,6 +56,10 @@ export async function wsForeachAction(scriptName: string, argv: string[], parall
   }
   const call = getPackageManager(root).inWorkspaces(names, args, { parallel })
   process.exitCode = exitCodeOfRun(
-    await run(call.target, call.args, { cwd: root, stdio: 'inherit', reject: false })
+    await RUN_FUNCTION_OF_PACKAGE_MANAGER[call.packageManager](call.args, {
+      cwd: root,
+      stdio: 'inherit',
+      reject: false,
+    })
   )
 }

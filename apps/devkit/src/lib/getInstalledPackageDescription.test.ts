@@ -8,24 +8,26 @@ import { getInstalledPackageDescription } from './getInstalledPackageDescription
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import { run } from '@bemoje/run/run'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgram } from '@bemoje/run/runProgram'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 // No program is started: npm is not asked
-vi.mock('@bemoje/run/run', () => {
-  return { run: vi.fn() }
+vi.mock('@bemoje/run/runProgram', () => {
+  return {
+    runProgram: vi.fn(),
+  }
 })
-vi.mock('@bemoje/run/runSync', () => {
-  return { runSync: vi.fn() }
+vi.mock('@bemoje/run/runProgramSync', () => {
+  return { runProgramSync: vi.fn() }
 })
 
 describe(getInstalledPackageDescription.name, () => {
   it('should read the description from the installed package, without asking npm', () => {
     expect(getInstalledPackageDescription('upath', getRepoRootDirpath())).toMatch(/path/i)
-    expect(run).not.toHaveBeenCalled()
-    expect(runSync).not.toHaveBeenCalled()
+    expect(runProgram).not.toHaveBeenCalled()
+    expect(runProgramSync).not.toHaveBeenCalled()
   })
 
   it('should give the first line of the description, and nothing for a package without one', () => {

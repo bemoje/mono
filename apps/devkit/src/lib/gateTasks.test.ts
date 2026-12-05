@@ -21,7 +21,7 @@ import { it } from 'vitest'
 import { loadRepoGlobs } from './repoGlobs'
 import { planRun } from '@bemoje/tasks/planRun'
 import { repoGlobsOf } from './repoGlobs'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 /**
@@ -253,7 +253,7 @@ describe('GATE_TASKS', () => {
 
   it('should leave out of the files of the repo what git ignores, as fix-dash-chars does', async () => {
     const git = (args: string[], input?: string) => {
-      const result = runSync('git', args, { cwd: root, input, reject: false, stripFinalNewline: false })
+      const result = runProgramSync('git', args, { cwd: root, input, reject: false, stripFinalNewline: false })
       return result.stdout.split('\0').filter(Boolean)
     }
     const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])

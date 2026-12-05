@@ -8,7 +8,7 @@
 
 For `@bemoje/node`:
 
-- **The lib no longer starts processes.** Removed: `execute`, `execOutput`, `shellSpawnProgram`, `spawnChildProcess`, `spawnNodeProcess` and `startPowerShellScript`. Use `run` and `runSync` of the new `@bemoje/run`, with the arguments as a list instead of a command line.
+- **The lib no longer starts processes.** Removed: `execute`, `execOutput`, `shellSpawnProgram`, `spawnChildProcess`, `spawnNodeProcess` and `startPowerShellScript`. Use `runProgram` and `runProgramSync` of the new `@bemoje/run`, with the arguments as a list instead of a command line.
 
 For `@bemoje/os`:
 

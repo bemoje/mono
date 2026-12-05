@@ -49,6 +49,7 @@
     "./BuiltPackageFile": "./src/BuiltPackageFile.ts",
     "./JS_EXTENSIONS": "./src/JS_EXTENSIONS.ts",
     "./LibBuiltFile": "./src/LibBuiltFile.ts",
+    "./RUN_FUNCTION_OF_PACKAGE_MANAGER": "./src/RUN_FUNCTION_OF_PACKAGE_MANAGER.ts",
     "./RepoFolder": "./src/RepoFolder.ts",
     "./RepoProvidedTag": "./src/RepoProvidedTag.ts",
     "./RepoRootFile": "./src/RepoRootFile.ts",

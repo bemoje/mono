@@ -7,7 +7,7 @@ import { renderPdfFromHtml } from './renderPdfFromHtml'
 import { renderResumeHtml } from './renderResumeHtml'
 import { renderResumeJson } from './renderResumeJson'
 import { renderResumeMd } from './renderResumeMd'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 import { scrapeLinkedIn } from './scrapeLinkedIn'
 import { timer } from '@bemoje/node/timer'
 import { userLogin } from './userLogin'
@@ -58,7 +58,7 @@ cli
     }
 
     // The path is an argument of its own: no shell reads it, whatever it holds
-    await run('code', ['-w', CONFIG_PATH], { stdio: 'inherit' })
+    await runProgram('code', ['-w', CONFIG_PATH], { stdio: 'inherit' })
   })
 
 void cli.parseAsync()

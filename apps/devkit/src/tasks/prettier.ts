@@ -9,7 +9,7 @@ import { fixMissingDependencies } from './fixMissingDependencies'
 import { fixWorkspaceImports } from './fixWorkspaceImports'
 import { install } from './install'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { run } from '@bemoje/run/run'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
@@ -38,8 +38,8 @@ export const prettier = defineTask({
     const mode = isFix ? ['--write', '--list-different'] : ['--check']
     log.log(`prettier ${mode.join(' ')} ${paths === files ? `<${files.length} files>` : '.'}`)
 
-    const result = await run(
-      { bin: 'prettier' },
+    const result = await runNpmBin(
+      'prettier',
       [
         // Prettier's own cache, by content: a file it has seen as it is now is not read again
         '--cache',

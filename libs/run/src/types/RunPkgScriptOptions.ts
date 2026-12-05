@@ -1,0 +1,8 @@
+import type { RunFileOptions } from './RunFileOptions'
+import type { WithoutIpcOptions } from '../internal/WithoutIpcOptions'
+import type { WithoutNodeChildOptions } from '../internal/WithoutNodeChildOptions'
+
+/**
+ * The options of `runPkgScript`: those of `runFile`, but `nodePath`, `nodeOptions` and the options of an IPC channel.
+ */
+export type RunPkgScriptOptions = RunFileOptions & WithoutNodeChildOptions & WithoutIpcOptions

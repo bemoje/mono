@@ -10,7 +10,8 @@ import { fixMissingDependencies } from './fix_missing_dependencies'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { it } from 'vitest'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
+import { runYarn } from '@bemoje/run/runYarn'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
@@ -19,8 +20,11 @@ vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
 vi.mock('@bemoje/monorepo/getImportsRecursively', () => {
   return { getImportsRecursively: vi.fn() }
 })
-vi.mock('@bemoje/run/run', () => {
-  return { run: vi.fn() }
+vi.mock('@bemoje/run/runProgram', () => {
+  return { runProgram: vi.fn() }
+})
+vi.mock('@bemoje/run/runYarn', () => {
+  return { runYarn: vi.fn() }
 })
 // The repo of the fixture, /repo, uses yarn
 vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
@@ -56,15 +60,21 @@ const workspaces = Object.entries(packageJsons).map(
 )
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
-const executed = () =>
-  vi
-    .mocked(run)
-    .mock.calls.map(([target, args]) =>
-      [
-        typeof target === 'string' ? target : (target as { packageManager: string }).packageManager,
-        ...(args ?? []),
-      ].join(' ')
-    )
+// The commands of yarn and of git, in the order they ran
+const executed = () => {
+  const yarn = vi.mocked(runYarn).mock
+  const git = vi.mocked(runProgram).mock
+  return [
+    ...yarn.calls.map(([args], i) => {
+      return { order: yarn.invocationCallOrder[i], words: ['yarn', ...(args ?? [])] }
+    }),
+    ...git.calls.map(([program, args], i) => {
+      return { order: git.invocationCallOrder[i], words: [program, ...(args ?? [])] }
+    }),
+  ]
+    .sort((a, b) => a.order - b.order)
+    .map(({ words }) => words.join(' '))
+}
 const exits = (exitCode: number) =>
   ({
     failed: exitCode !== 0,
@@ -88,7 +98,8 @@ describe(fixMissingDependencies.name, () => {
           : { internal: ['@fix/a'], external: {} },
       }
     }) as never)
-    vi.mocked(run).mockResolvedValue(exits(0))
+    vi.mocked(runProgram).mockResolvedValue(exits(0))
+    vi.mocked(runYarn).mockResolvedValue(exits(0))
     vi.spyOn(fs, 'existsSync').mockReturnValue(true)
     vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => (dir === 'libs' ? ['a'] : ['app'])) as never)
     vi.spyOn(fs, 'readJsonSync').mockImplementation(
@@ -173,7 +184,7 @@ describe(fixMissingDependencies.name, () => {
   })
 
   it('should log a command that fails, run the ones after it, and then fail with the commands that failed', async () => {
-    vi.mocked(run).mockResolvedValueOnce(exits(1))
+    vi.mocked(runYarn).mockResolvedValueOnce(exits(1))
 
     await expect(fixMissingDependencies(['libs/a'], { yes: true }, { logger })).rejects.toThrow(
       'Could not fix the missing dependencies. These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
@@ -186,7 +197,7 @@ describe(fixMissingDependencies.name, () => {
   })
 
   it('should log a command that cannot be started at all, and fail the same way', async () => {
-    vi.mocked(run).mockRejectedValueOnce(new Error('spawn yarn ENOENT'))
+    vi.mocked(runYarn).mockRejectedValueOnce(new Error('spawn yarn ENOENT'))
 
     await expect(fixMissingDependencies(['libs/a'], { yes: true }, { logger })).rejects.toThrow(
       'These commands failed: yarn workspace @fix/a add @fix/b@workspace:^'
@@ -197,15 +208,14 @@ describe(fixMissingDependencies.name, () => {
   it('should run each command of the package manager of the repo in the root, each word an argument', async () => {
     await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
 
-    const [target, args, options] = vi.mocked(run).mock.calls[1]
-    expect(target).toEqual({ packageManager: 'yarn' })
+    const [args, options] = vi.mocked(runYarn).mock.calls[1]
     expect(args).toEqual(['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'])
     expect(options).toMatchObject({ cwd: '/repo' })
   })
 
   it("should print the child's lines through the logger: what it writes to stderr as errors", async () => {
     await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
-    const { onLine } = vi.mocked(run).mock.calls[0][2]!
+    const { onLine } = vi.mocked(runYarn).mock.calls[0][1]!
 
     onLine!('➤ YN0000: Done', 'stdout')
     onLine!('oops', 'stderr')
@@ -216,7 +226,7 @@ describe(fixMissingDependencies.name, () => {
 
   it('should give each command the stop signal, and run nothing more once it is aborted, and fail', async () => {
     const controller = new AbortController()
-    vi.mocked(run).mockImplementationOnce((async () => {
+    vi.mocked(runYarn).mockImplementationOnce((async () => {
       controller.abort()
       return exits(1)
     }) as never)
@@ -226,6 +236,6 @@ describe(fixMissingDependencies.name, () => {
     ).rejects.toThrow('Stopped before the missing dependencies were fixed')
 
     expect(executed()).toHaveLength(1)
-    expect(vi.mocked(run).mock.calls[0][2]).toMatchObject({ cancelSignal: controller.signal })
+    expect(vi.mocked(runYarn).mock.calls[0][1]).toMatchObject({ cancelSignal: controller.signal })
   })
 })

@@ -24,8 +24,8 @@ import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { prompt } from '@bemoje/prompt/prompt'
-import { run } from '@bemoje/run/run'
 import { runInstall } from '@bemoje/monorepo/runInstall'
+import { runProgram } from '@bemoje/run/runProgram'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 
@@ -102,7 +102,7 @@ export async function changesetAddAction(
   if (bundleOnly.length) {
     logger.log(`Only carries a changed lib, a patch:\n${indented(bundleOnly)}`)
   }
-  const git = async (...args: string[]) => (await run('git', args, { cwd: root })).stdout
+  const git = async (...args: string[]) => (await runProgram('git', args, { cwd: root })).stdout
   if (!changed.length && !bundleOnly.length) {
     logger.log('No workspace needs a changeset. Nothing written.')
     if (!(await git('status', '--porcelain'))) {
@@ -139,7 +139,7 @@ export async function changesetAddAction(
     return
   }
   try {
-    await run('git', ['commit', '-m', message], { cwd: root, stdio: 'inherit' })
+    await runProgram('git', ['commit', '-m', message], { cwd: root, stdio: 'inherit' })
   } catch {
     fail(logger, 'The commit failed. What was written is still there, staged.')
   }
@@ -167,7 +167,7 @@ export async function changesetVersionAction(_opts: unknown, { logger }: Ctx) {
     process.exitCode = code
     return
   }
-  await run('git', ['status', '--short'], { cwd: root, stdio: 'inherit' })
+  await runProgram('git', ['status', '--short'], { cwd: root, stdio: 'inherit' })
   logger.log('\nLook the changes over and commit them. Nothing is published yet.')
 }
 

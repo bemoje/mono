@@ -11,7 +11,7 @@ import { loadRepoGlobs } from './repoGlobs'
 import os from 'node:os'
 import { readIgnoreFileGlobs } from '@bemoje/monorepo/readIgnoreFileGlobs'
 import { repoGlobsOf } from './repoGlobs'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 /** The globs of the tasks of this repo, made from its repo.config.ts and the files it names. */
@@ -112,7 +112,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     for (const [file, content] of Object.entries(files)) {
       fs.outputFileSync(upath.join(fixture, file), content)
     }
-    runSync('git', ['init', '-q'], { cwd: fixture })
+    runProgramSync('git', ['init', '-q'], { cwd: fixture })
 
     it('should give the files of the query when the run starts, with one problem that says to declare a tag', async () => {
       const { eslint, sourceFiles, problems } = await loadRepoGlobs(fixture)

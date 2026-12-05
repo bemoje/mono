@@ -3,9 +3,9 @@ import type { PackageManager } from '../types/PackageManager'
 import type { PackageManagerName } from '../types/PackageManagerName'
 import type { ProgramCall } from '../types/ProgramCall'
 
-/** A package manager with its arguments, as `run` starts it (its `packageManager` target) and as it is typed. */
+/** A package manager with its arguments, as its function of `@bemoje/run` starts it and as it is typed. */
 function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
-  return { target: { packageManager: name }, args: [...args], typed: [name, ...args].join(' ') }
+  return { packageManager: name, args: [...args], typed: [name, ...args].join(' ') }
 }
 
 const dev = (isDev: boolean | undefined, flag: string) => (isDev ? [flag] : [])

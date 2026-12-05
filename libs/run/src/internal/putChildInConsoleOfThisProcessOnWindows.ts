@@ -1,5 +1,5 @@
 import type { Options } from 'execa'
-import type { RunOptions } from '../types/RunOptions'
+import type { RunProgramOptions } from '../types/RunProgramOptions'
 import type { SyncOptions } from 'execa'
 import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
 import fs from 'node:fs'
@@ -17,7 +17,7 @@ let handleOfNul: number | undefined
  */
 export default function putChildInConsoleOfThisProcessOnWindows<OptionsType extends Options | SyncOptions>(
   options: OptionsType,
-  asked: RunOptions['ctrlC'],
+  asked: RunProgramOptions['ctrlC'],
   isPutWhateverCtrlCAsks: boolean
 ): OptionsType {
   if (
@@ -36,7 +36,8 @@ export default function putChildInConsoleOfThisProcessOnWindows<OptionsType exte
       : typeof stdio === 'string'
         ? [stdio, stdio, stdio]
         : stdio
-  const { stdin, stdout, stderr, ...others }: Options | SyncOptions = options
+  // As a record: the rest of the union of execa's options is too complex for TypeScript to represent
+  const { stdin, stdout, stderr, ...others }: Record<string, unknown> = options
   return {
     // With `stdio` given, also `stdin`, `stdout` or `stderr` is execa's to throw for
     ...(stdio === undefined ? others : options),

@@ -1,5 +1,5 @@
 import { ExecaError } from '../ExecaError'
-import type { RunOptions } from '../types/RunOptions'
+import type { RunNodeCommandOptions } from '../types/RunNodeCommandOptions'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -11,7 +11,16 @@ import getWindowsJobHelperOfThisProcess from '../internal/getWindowsJobHelperOfT
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import { run } from '../run'
+import { runBashCommand } from '../runBashCommand'
+import { runCmdCommand } from '../runCmdCommand'
+import { runDlx } from '../runDlx'
+import { runFile } from '../runFile'
+import { runNodeCommand } from '../runNodeCommand'
+import { runNpmBin } from '../runNpmBin'
+import { runPkgScript } from '../runPkgScript'
+import { runProgram } from '../runProgram'
+import { runPwshCommand } from '../runPwshCommand'
+import { runShCommand } from '../runShCommand'
 import { vi } from 'vitest'
 
 const isWindows = process.platform === 'win32'
@@ -22,8 +31,8 @@ const write = (file: string, content: string, mode?: number) => {
   fs.writeFileSync(path.join(base, file), content, { mode })
   return path.join(base, file)
 }
-const runTs = JSON.stringify(new URL('../run.ts', import.meta.url).href)
-const runSyncTs = JSON.stringify(new URL('../runSync.ts', import.meta.url).href)
+// The module of a function of run, for a script that a test writes to import
+const moduleOf = (name: string) => JSON.stringify(new URL(`../${name}.ts`, import.meta.url).href)
 // Each fixture writes what it got: its arguments, and the node flags it runs with
 const report = 'console.log(JSON.stringify({ args: process.argv.slice(2), execArgv: process.execArgv }))'
 const reported = (stdout: string) =>
@@ -69,7 +78,7 @@ const livesWithGrandchild = ([childBeat, grandchildBeat]: string[], detached = f
 /** The ids of the processes whose command line holds a marker: found without parent ids. */
 const pidsOfProcessesWhoseCommandLineHolds = async (marker: string) => {
   const query = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${marker}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { $_.ProcessId }`
-  const { stdout } = await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])
+  const { stdout } = await runProgram('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])
   return stdout.split(/\r?\n/).filter(Boolean).map(Number)
 }
 const hasGitBash = isWindows && findProgramOnPathOfChild('git', {}) !== undefined
@@ -79,7 +88,7 @@ jobHelper?.waitWhileStarting(10_000)
 const isCtrlCTaken = jobHelper?.canAsk() ?? true
 const isUp = (stdout: NodeJS.ReadableStream) => new Promise((resolve) => stdout.once('data', resolve))
 
-describe(run.name, () => {
+describe('the functions of run, as they start a child', () => {
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
@@ -88,7 +97,7 @@ describe(run.name, () => {
 
   describe('targets', () => {
     it('should start a program as execa does, and give execa result', async () => {
-      const { stdout, exitCode } = await run(process.execPath, [write('program.cjs', report), 'a b', '%x%'])
+      const { stdout, exitCode } = await runProgram(process.execPath, [write('program.cjs', report), 'a b', '%x%'])
       expect(exitCode).toBe(0)
       expect(reported(stdout).args).toEqual(['a b', '%x%'])
     })
@@ -106,8 +115,8 @@ describe(run.name, () => {
       // execa reads it, on Windows only
       for (const value of isWindows ? [undefined, '1'] : [undefined]) {
         vi.stubEnv('NoDefaultCurrentDirectoryInExePath', value)
-        expect(() => run(name, [], { cwd })).toThrow(`The program ${name} is not found on the PATH.`)
-        expect((await run(name, [], { cwd, env })).stdout).toBe('path')
+        expect(() => runProgram(name, [], { cwd })).toThrow(`The program ${name} is not found on the PATH.`)
+        expect((await runProgram(name, [], { cwd, env })).stdout).toBe('path')
       }
     })
 
@@ -120,25 +129,25 @@ describe(run.name, () => {
         const env = {
           PATH: `${process.env.PATH}${path.delimiter}${path.delimiter}${path.join(base, 'empty-path')}`,
         }
-        expect((await run(name, [], { cwd: path.join(base, 'empty-cwd'), env })).stdout).toBe('path')
+        expect((await runProgram(name, [], { cwd: path.join(base, 'empty-cwd'), env })).stdout).toBe('path')
       }
     )
 
     it('should run a file by its extension', { timeout: 30_000 }, async () => {
       const js = write('report.cjs', report)
-      expect(reported((await run({ file: js }, ['x'])).stdout)).toEqual({ args: ['x'], execArgv: [] })
-      const flagged = await run({ file: js }, [], { nodeOptions: ['--no-warnings'] })
+      expect(reported((await runFile(js, ['x'])).stdout)).toEqual({ args: ['x'], execArgv: [] })
+      const flagged = await runFile(js, [], { nodeOptions: ['--no-warnings'] })
       expect(reported(flagged.stdout).execArgv).toEqual(['--no-warnings'])
       const ts = write(
         'typed.ts',
         'const typed: string[] = process.argv.slice(2)\nconsole.log(JSON.stringify({ args: typed }))\n'
       )
-      expect(reported((await run({ file: ts }, ['a b'])).stdout).args).toEqual(['a b'])
+      expect(reported((await runFile(ts, ['a b'])).stdout).args).toEqual(['a b'])
       const sh = write('args.sh', 'printf "%s|" "$0" "$@"\n')
-      expect((await run({ file: sh }, ['a b', "'"])).stdout).toBe(`${sh}|a b|'|`)
+      expect((await runFile(sh, ['a b', "'"])).stdout).toBe(`${sh}|a b|'|`)
       if (isWindows) {
         const cmd = write('echo.cmd', '@echo off\r\necho %1\r\n')
-        expect((await run({ file: cmd }, ['a & b'])).stdout).toBe('"a & b"')
+        expect((await runFile(cmd, ['a & b'])).stdout).toBe('"a & b"')
       }
     })
 
@@ -147,16 +156,14 @@ describe(run.name, () => {
       { timeout: 30_000 },
       async () => {
         const node = write('shebang/node-tool', `#!/usr/bin/env -S node --no-warnings\n${report}`)
-        expect(reported((await run({ file: node }, ['a b'])).stdout)).toEqual({
+        expect(reported((await runFile(node, ['a b'])).stdout)).toEqual({
           args: ['a b'],
           execArgv: ['--no-warnings'],
         })
         const sh = write('shebang/sh-tool', `#!/bin/sh\nfor a in "$@"; do printf '%s\\0' "$a"; done\n`)
-        expect(splitByNul((await run({ file: sh }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
-          HOSTILE_WITH_LINE_BREAK
-        )
+        expect(splitByNul((await runFile(sh, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(HOSTILE_WITH_LINE_BREAK)
         const bash = write('shebang/bash-tool', '#!/bin/bash -e\nfalse\necho not reached\n')
-        const strict = await run({ file: bash }, [], { reject: false })
+        const strict = await runFile(bash, [], { reject: false })
         expect([strict.exitCode, strict.stdout]).toEqual([1, ''])
         // Any other interpreter by its name on the PATH
         const script = write('shebang/interpreter.cjs', report)
@@ -167,12 +174,8 @@ describe(run.name, () => {
         }
         const other = write('shebang/other-tool', '#!/usr/bin/env my-interpreter --flag\n')
         const env = { PATH: `${path.join(base, 'interpreters')}${path.delimiter}${process.env.PATH}` }
-        expect(reported((await run({ file: other }, ['a b'], { env })).stdout).args).toEqual([
-          '--flag',
-          other,
-          'a b',
-        ])
-        expect(() => run({ file: other })).toThrow(
+        expect(reported((await runFile(other, ['a b'], { env })).stdout).args).toEqual(['--flag', other, 'a b'])
+        expect(() => runFile(other)).toThrow(
           `The file ${other} names my-interpreter in its shebang, and my-interpreter is not on the PATH.`
         )
       }
@@ -180,7 +183,7 @@ describe(run.name, () => {
 
     it.runIf(hasPwsh)('should run a .ps1 file as it is', { timeout: 30_000 }, async () => {
       const ps1 = write('args.ps1', '$args -join "|"\n$ErrorActionPreference\n')
-      expect((await run({ file: ps1 }, ['a b', "'"])).stdout.split(/\r?\n/)).toEqual(["a b|'", 'Continue'])
+      expect((await runFile(ps1, ['a b', "'"])).stdout.split(/\r?\n/)).toEqual(["a b|'", 'Continue'])
     })
 
     it('should run the bin of an installed package: a node script by node, a native one itself', async () => {
@@ -202,12 +205,12 @@ describe(run.name, () => {
         )
       }
       const args = ['with space', 'with "quotes"', 'a&b|c', '50%']
-      expect(reported((await run({ bin: 'js-bin' }, args, { cwd })).stdout)).toEqual({ args, execArgv: [] })
-      expect(reported((await run({ bin: 'sb', of: 'shebang-bin' }, args, { cwd })).stdout)).toEqual({
+      expect(reported((await runNpmBin('js-bin', args, { cwd })).stdout)).toEqual({ args, execArgv: [] })
+      expect(reported((await runNpmBin('sb', args, { of: 'shebang-bin', cwd })).stdout)).toEqual({
         args,
         execArgv: ['--no-warnings'],
       })
-      expect(reported((await run({ bin: 'native-bin' }, args, { cwd })).stdout).args).toEqual(args)
+      expect(reported((await runNpmBin('native-bin', args, { cwd })).stdout).args).toEqual(args)
     })
 
     it(
@@ -223,8 +226,8 @@ describe(run.name, () => {
         )
         write('local-tool/package.json', JSON.stringify({ name: 'local-tool', version: '1.0.0', bin: 'cli.js' }))
         write('local-tool/cli.js', `#!/usr/bin/env node\n${report}`)
-        expect(reported((await run({ script: 'report' }, ['--flag'], { cwd })).stdout).args).toEqual(['--flag'])
-        const dlx = await run({ dlx: path.join(base, 'local-tool'), bin: 'local-tool' }, ['a b'], { cwd })
+        expect(reported((await runPkgScript('report', ['--flag'], { cwd })).stdout).args).toEqual(['--flag'])
+        const dlx = await runDlx(path.join(base, 'local-tool'), ['a b'], { bin: 'local-tool', cwd })
         expect(reported(dlx.stdout).args).toEqual(['a b'])
       }
     )
@@ -232,8 +235,8 @@ describe(run.name, () => {
 
   describe('code, with args that reach it as they are', () => {
     it('should run JavaScript code by node', async () => {
-      const { stdout } = await run(
-        { node: 'console.log(JSON.stringify(process.argv.slice(1)))' },
+      const { stdout } = await runNodeCommand(
+        'console.log(JSON.stringify(process.argv.slice(1)))',
         HOSTILE_WITH_LINE_BREAK
       )
       expect(JSON.parse(stdout)).toEqual(HOSTILE_WITH_LINE_BREAK)
@@ -241,8 +244,8 @@ describe(run.name, () => {
 
     it('should give a node child an IPC channel only when asked: a tool may take one to mean it is a worker', async () => {
       const hasSend = 'console.log(typeof process.send)'
-      expect((await run({ node: hasSend })).stdout).toBe('undefined')
-      expect((await run({ node: hasSend }, [], { ipc: true })).stdout).toBe('function')
+      expect((await runNodeCommand(hasSend)).stdout).toBe('undefined')
+      expect((await runNodeCommand(hasSend, [], { ipc: true })).stdout).toBe('function')
     })
 
     it('should let this process exit before a detached node child it unrefs', { timeout: 30_000 }, async () => {
@@ -250,14 +253,14 @@ describe(run.name, () => {
       const parent = write(
         'detached-parent.mts',
         [
-          `import { run } from ${runTs}`,
-          `const daemon = run({ node: ${JSON.stringify(livesBy(JSON.stringify(beat)))} }, [], { detached: true, stdio: 'ignore' })`,
+          `import { runNodeCommand } from ${moduleOf('runNodeCommand')}`,
+          `const daemon = runNodeCommand(${JSON.stringify(livesBy(JSON.stringify(beat)))}, [], { detached: true, stdio: 'ignore' })`,
           'daemon.nodeChildProcess.unref()',
           waitsFor(beat),
         ].join('\n')
       )
       const startedAt = Date.now()
-      await run({ file: parent }, [], { timeout: 20_000 })
+      await runFile(parent, [], { timeout: 20_000 })
       expect(Date.now() - startedAt).toBeLessThan(10_000)
       expect(isLiving(beat)).toBe(true)
       stop(beat)
@@ -265,23 +268,23 @@ describe(run.name, () => {
 
     it('should run bash and sh code, on Windows by the bash of Git, strict', { timeout: 30_000 }, async () => {
       const printArgs = `for a in "$@"; do printf '%s\\0' "$a"; done`
-      expect(splitByNul((await run({ bash: printArgs }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
+      expect(splitByNul((await runBashCommand(printArgs, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
         HOSTILE_WITH_LINE_BREAK
       )
-      expect(splitByNul((await run({ sh: printArgs }, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
+      expect(splitByNul((await runShCommand(printArgs, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(
         HOSTILE_WITH_LINE_BREAK
       )
       // The code itself, with each value in it as a literal of bash
       const literals = HOSTILE.map((value) => `'${value.replaceAll("'", "'\\''")}'`).join(' ')
-      expect(splitByNul((await run({ bash: `printf '%s\\0' ${literals}` })).stdout)).toEqual(HOSTILE)
-      expect((await run({ bash: 'echo "æøå €"' })).stdout).toBe('æøå €')
+      expect(splitByNul((await runBashCommand(`printf '%s\\0' ${literals}`)).stdout)).toEqual(HOSTILE)
+      expect((await runBashCommand('echo "æøå €"')).stdout).toBe('æøå €')
       // A failing line in the middle fails the run, also in a pipe for bash
-      const failsInMiddle = await run({ bash: 'echo one\nfalse | cat\necho two' }, [], { reject: false })
+      const failsInMiddle = await runBashCommand('echo one\nfalse | cat\necho two', [], { reject: false })
       expect([failsInMiddle.exitCode, failsInMiddle.stdout]).toEqual([1, 'one'])
-      const shFailsInMiddle = await run({ sh: 'echo one\nfalse\necho two' }, [], { reject: false })
+      const shFailsInMiddle = await runShCommand('echo one\nfalse\necho two', [], { reject: false })
       expect([shFailsInMiddle.exitCode, shFailsInMiddle.stdout]).toEqual([1, 'one'])
       // Strict mode is the code's to turn off
-      expect((await run({ bash: 'set +e\nfalse\necho two' })).stdout).toBe('two')
+      expect((await runBashCommand('set +e\nfalse\necho two')).stdout).toBe('two')
     })
 
     it.runIf(hasPwsh)(
@@ -290,40 +293,38 @@ describe(run.name, () => {
       async () => {
         const printArgs = 'foreach ($a in $args) { [Console]::Out.Write($a + [char]0) }'
         const hostile = [...HOSTILE_WITH_LINE_BREAK, '‚‛x', "''", '$(whoami)', '@(1)']
-        expect(splitByNul((await run({ pwsh: printArgs }, hostile)).stdout)).toEqual(hostile)
+        expect(splitByNul((await runPwshCommand(printArgs, hostile)).stdout)).toEqual(hostile)
         const native = isWindows ? 'cmd /c "echo æøå €"' : "sh -c 'echo æøå €'"
-        expect((await run({ pwsh: `Write-Output 'æøå €'\n${native}` })).stdout.split(/\r?\n/)).toEqual([
+        expect((await runPwshCommand(`Write-Output 'æøå €'\n${native}`)).stdout.split(/\r?\n/)).toEqual([
           'æøå €',
           'æøå €',
         ])
-        const cmdletFails = await run(
-          { pwsh: 'Write-Output one\nGet-Item ./no-such-file\nWrite-Output two' },
+        const cmdletFails = await runPwshCommand(
+          'Write-Output one\nGet-Item ./no-such-file\nWrite-Output two',
           [],
-          {
-            reject: false,
-          }
+          { reject: false }
         )
         expect([cmdletFails.exitCode, cmdletFails.stdout]).toEqual([1, 'one'])
         expect(cmdletFails.stderr).toContain('no-such-file')
         expect(cmdletFails.stderr).not.toContain('CLIXML')
-        const programFails = await run(
-          { pwsh: `Write-Output one\n${isWindows ? 'cmd /c exit 3' : "sh -c 'exit 3'"}\nWrite-Output two` },
+        const programFails = await runPwshCommand(
+          `Write-Output one\n${isWindows ? 'cmd /c exit 3' : "sh -c 'exit 3'"}\nWrite-Output two`,
           [],
           { reject: false }
         )
         expect([programFails.exitCode, programFails.stdout]).toEqual([1, 'one'])
         expect(programFails.stderr).not.toContain('CLIXML')
         expect(
-          (await run({ pwsh: 'Write-Progress -Activity a -Status b; exit 4' }, [], { reject: false })).stderr
+          (await runPwshCommand('Write-Progress -Activity a -Status b; exit 4', [], { reject: false })).stderr
         ).toBe('')
       }
     )
 
     it.runIf(isWindows)('should run cmd code, with output in UTF-8', async () => {
-      expect((await run({ cmd: 'echo æøå € & echo "a & b" %OS% 100%' })).stdout).toBe(
+      expect((await runCmdCommand('echo æøå € & echo "a & b" %OS% 100%')).stdout).toBe(
         'æøå € \r\n"a & b" Windows_NT 100%'
       )
-      expect((await run({ cmd: 'exit /b 3' }, [], { reject: false })).exitCode).toBe(3)
+      expect((await runCmdCommand('exit /b 3', { reject: false })).exitCode).toBe(3)
     })
   })
 
@@ -333,7 +334,7 @@ describe(run.name, () => {
     it('should not start the child, and reject as execa does for a cancel', async () => {
       const marker = path.join(base, 'aborted-marker.txt')
       const reason = new Error('stop it')
-      const subprocess = run({ node: writesMarker }, [marker], {
+      const subprocess = runNodeCommand(writesMarker, [marker], {
         cancelSignal: AbortSignal.abort(reason),
         all: true,
       })
@@ -357,7 +358,7 @@ describe(run.name, () => {
     })
 
     it('should resolve with that error as execa does with reject: false, with its output as the options shape it', async () => {
-      const result = await run('git', ['--version'], {
+      const result = await runProgram('git', ['--version'], {
         cancelSignal: AbortSignal.abort(),
         reject: false,
         lines: true,
@@ -370,13 +371,13 @@ describe(run.name, () => {
       ])
       expect(result.escapedCommand).toContain('--version')
       const coded = Object.assign(new Error('x'), { code: 'E_STOP' })
-      const withCode = await run('git', [], { cancelSignal: AbortSignal.abort(coded), reject: false })
-      const withText = await run('git', [], { cancelSignal: AbortSignal.abort('enough'), reject: false })
+      const withCode = await runProgram('git', [], { cancelSignal: AbortSignal.abort(coded), reject: false })
+      const withText = await runProgram('git', [], { cancelSignal: AbortSignal.abort('enough'), reject: false })
       expect([withCode.code, withText.originalMessage]).toEqual(['E_STOP', 'enough'])
     })
 
     it('should still throw before the start for what is wrong with the call', () => {
-      expect(() => run('no-such-program-of-run', [], { cancelSignal: AbortSignal.abort() })).toThrow(
+      expect(() => runProgram('no-such-program-of-run', [], { cancelSignal: AbortSignal.abort() })).toThrow(
         'is not found on the PATH.'
       )
     })
@@ -384,25 +385,23 @@ describe(run.name, () => {
 
   describe('failing before the start, never as a run that failed', () => {
     it('should throw for a program that is not there, also with reject: false', () => {
-      expect(() => run('no-such-program-of-run', [], { reject: false })).toThrow(
+      expect(() => runProgram('no-such-program-of-run', [], { reject: false })).toThrow(
         'The program no-such-program-of-run is not found on the PATH.'
       )
     })
 
     it('should throw for a file that is not a program, never open it by its association', () => {
       const notes = write('notes.txt', 'hello')
-      expect(() => run({ file: notes }, [], { reject: false })).toThrow(`The file ${notes} is not a program that`)
+      expect(() => runFile(notes, [], { reject: false })).toThrow(`The file ${notes} is not a program that`)
     })
 
     it.runIf(isWindows)('should throw for a command line that is too long for Windows or cmd.exe', () => {
-      expect(() => run(process.execPath, ['-e', '', 'x'.repeat(40_000)])).toThrow(
+      expect(() => runProgram(process.execPath, ['-e', '', 'x'.repeat(40_000)])).toThrow(
         'characters long: Windows starts a process with one of 32767 at most.'
       )
       const cmd = write('long.cmd', '@echo off\r\n')
-      expect(() => run({ file: cmd }, ['x'.repeat(9000)])).toThrow(
-        'characters long: cmd.exe runs one of 8191 at most.'
-      )
-      expect(() => run({ cmd: `echo ${'x'.repeat(9000)}` })).toThrow(
+      expect(() => runFile(cmd, ['x'.repeat(9000)])).toThrow('characters long: cmd.exe runs one of 8191 at most.')
+      expect(() => runCmdCommand(`echo ${'x'.repeat(9000)}`)).toThrow(
         'cmd.exe runs a command line of 8191 at most.'
       )
     })
@@ -412,13 +411,13 @@ describe(run.name, () => {
     it('should give the child nothing to read unless asked, and what is asked', async () => {
       const reads =
         'let read = ""; process.stdin.on("data", (d) => (read += d)).on("end", () => console.log(`end ${read}`))'
-      expect((await run(process.execPath, ['-e', reads])).stdout).toBe('end ')
-      expect((await run(process.execPath, ['-e', reads], { input: 'typed' })).stdout).toBe('end typed')
+      expect((await runProgram(process.execPath, ['-e', reads])).stdout).toBe('end ')
+      expect((await runProgram(process.execPath, ['-e', reads], { input: 'typed' })).stdout).toBe('end typed')
     })
 
     it('should keep this process from ending on Ctrl+C while a child that reads the terminal runs', async () => {
       const keep = vi.spyOn(process, 'on')
-      const subprocess = run(process.execPath, ['-e', ''], { stdin: 'inherit' })
+      const subprocess = runProgram(process.execPath, ['-e', ''], { stdin: 'inherit' })
       const kept = keep.mock.calls.find(([event]) => event === 'SIGINT')![1]
       expect(process.listeners('SIGINT')).toContain(kept)
       // The run is over when the child has closed, which can come after the subprocess settled
@@ -429,7 +428,7 @@ describe(run.name, () => {
     })
 
     it('should throw for a ctrlC that cannot be kept', () => {
-      expect(() => run(process.execPath, ['-e', ''], { ctrlC: 'parent', stdin: 'inherit' })).toThrow(
+      expect(() => runProgram(process.execPath, ['-e', ''], { ctrlC: 'parent', stdin: 'inherit' })).toThrow(
         "ctrlC: 'parent' cannot be kept"
       )
     })
@@ -444,10 +443,10 @@ describe(run.name, () => {
 
     it('should be told each line without its line break, and leave the result as without it', async () => {
       const { lines, onLine } = told()
-      const result = await run({ node: writes }, [], { onLine, all: true, stripFinalNewline: false })
+      const result = await runNodeCommand(writes, [], { onLine, all: true, stripFinalNewline: false })
       expect(lines.filter((line) => line.startsWith('stdout'))).toEqual(['stdout: a', 'stdout: b', 'stdout: d'])
       expect(lines.filter((line) => line.startsWith('stderr'))).toEqual(['stderr: c'])
-      const without = await run({ node: writes }, [], { all: true, stripFinalNewline: false })
+      const without = await runNodeCommand(writes, [], { all: true, stripFinalNewline: false })
       expect([result.stdout, result.stderr]).toEqual([without.stdout, without.stderr])
       // The two streams come in the order they are read: the same characters, whatever the order
       expect([...result.all].sort()).toEqual([...without.all].sort())
@@ -455,7 +454,7 @@ describe(run.name, () => {
 
     it('should be told each line as it comes', { timeout: 30_000 }, async () => {
       const controller = new AbortController()
-      const result = await run({ node: 'console.log("up"); setTimeout(() => {}, 60000)' }, [], {
+      const result = await runNodeCommand('console.log("up"); setTimeout(() => {}, 60000)', [], {
         cancelSignal: controller.signal,
         onLine: () => controller.abort(),
         reject: false,
@@ -468,42 +467,42 @@ describe(run.name, () => {
         yield String(line).toUpperCase()
       }
       const first = told()
-      const transformed = await run({ node: writes }, [], { onLine: first.onLine, stdout: [upper], lines: true })
+      const transformed = await runNodeCommand(writes, [], { onLine: first.onLine, stdout: [upper], lines: true })
       expect(transformed.stdout).toEqual(['A', 'B', 'D'])
       expect(first.lines).toContain('stdout: a')
       const second = told()
-      const { stdout } = await run({ node: writes }, [], {
+      const { stdout } = await runNodeCommand(writes, [], {
         onLine: second.onLine,
         stdio: ['ignore', 'pipe', 'pipe'],
       })
       expect(stdout).toBe('a\r\nb\nd')
       expect(second.lines).toContain('stderr: c')
       const third = told()
-      await run({ node: writes }, [], { onLine: third.onLine, stdio: 'pipe' })
+      await runNodeCommand(writes, [], { onLine: third.onLine, stdio: 'pipe' })
       expect(third.lines).toHaveLength(4)
     })
 
     it('should not be told a stream that is not piped, and throw when neither is', async () => {
       const { lines, onLine } = told()
-      const result = await run({ node: writes }, [], { onLine, stderr: 'ignore' })
+      const result = await runNodeCommand(writes, [], { onLine, stderr: 'ignore' })
       expect([lines, result.stderr]).toEqual([['stdout: a', 'stdout: b', 'stdout: d'], undefined])
-      expect(() => run({ node: writes }, [], { onLine, stdio: 'ignore' })).toThrow(
+      expect(() => runNodeCommand(writes, [], { onLine, stdio: 'ignore' })).toThrow(
         'onLine is never told a line: neither stdout nor stderr is piped.'
       )
-      expect(() => run({ node: writes }, [], { onLine, stdout: 'ignore', stderr: ['inherit'] })).toThrow(
+      expect(() => runNodeCommand(writes, [], { onLine, stdout: 'ignore', stderr: ['inherit'] })).toThrow(
         'neither stdout nor stderr is piped'
       )
     })
 
     it('should throw for an encoding in which execa gives a transform bytes, not lines', () => {
-      expect(() => run({ node: writes }, [], { onLine: () => {}, encoding: 'buffer' })).toThrow(
+      expect(() => runNodeCommand(writes, [], { onLine: () => {}, encoding: 'buffer' })).toThrow(
         "onLine cannot be told lines with encoding: 'buffer': execa gives bytes, not lines."
       )
     })
 
     it('should not reach execa as an option', async () => {
       const options: object[] = []
-      await run({ node: '' }, [], {
+      await runNodeCommand('', [], {
         onLine: () => {},
         verbose: (_line, { options: given }) => void options.push(given),
       })
@@ -534,16 +533,16 @@ describe(run.name, () => {
     const harness = write(
       'ctrl-c/harness.mts',
       [
-        `import { run } from ${runTs}`,
-        `import { runSync } from ${runSyncTs}`,
+        `import { runNodeCommand } from ${moduleOf('runNodeCommand')}`,
+        `import { runNodeCommandSync } from ${moduleOf('runNodeCommandSync')}`,
         `import cp from 'node:child_process'`,
         `import fs from 'node:fs'`,
         `const [log, by, ctrlC, stream] = process.argv.slice(2)`,
         `const options = { reject: false, ...(stream === 'none' ? {} : { [stream]: 'inherit' }), ...(ctrlC === 'default' ? {} : { ctrlC }) }`,
         `const sender = cp.spawn(process.execPath, ['-e', ${JSON.stringify(sendsCtrlC)}, log, String(process.pid)], { stdio: 'inherit', windowsHide: true })`,
         `const sent = new Promise((resolve) => sender.once('exit', resolve))`,
-        `if (by === 'runSync') runSync({ node: ${JSON.stringify(child)} }, [log], options)`,
-        `else run({ node: ${JSON.stringify(child)} }, [log], options)`,
+        `if (by === 'runSync') runNodeCommandSync(${JSON.stringify(child)}, [log], options)`,
+        `else runNodeCommand(${JSON.stringify(child)}, [log], options)`,
         `await sent`,
         `await new Promise((resolve) => setTimeout(resolve, 1500))`,
         `fs.appendFileSync(log, 'parent survived\\n')`,
@@ -552,7 +551,7 @@ describe(run.name, () => {
     )
     const ctrlCReaches = async (by: 'run' | 'runSync', ctrlC: string, stream = 'none') => {
       const log = path.join(base, 'ctrl-c', `${by}-${ctrlC}-${stream}.log`)
-      await run({ file: harness }, [log, by, ctrlC, stream], {
+      await runFile(harness, [log, by, ctrlC, stream], {
         reject: false,
         timeout: 40_000,
         detached: !isWindows,
@@ -599,7 +598,7 @@ describe(run.name, () => {
     )
 
     it.runIf(isCtrlCTaken)(
-      'should give it by runSync to both by default, and to the child only when asked, the same on every system',
+      'should give it by a synchronous run to both by default, and to the child only when asked, the same on every system',
       { timeout: 90_000 },
       async () => {
         const [byDefault, child] = await Promise.all([
@@ -622,24 +621,26 @@ describe(run.name, () => {
         const parent = write(
           'ctrl-c/windows.mts',
           [
-            `import { run } from ${runTs}`,
-            `import { runSync } from ${runSyncTs}`,
+            `import { runNodeCommand } from ${moduleOf('runNodeCommand')}`,
+            `import { runNodeCommandSync } from ${moduleOf('runNodeCommandSync')}`,
             `import fs from 'node:fs'`,
             `const [log] = process.argv.slice(2)`,
-            `const running = run({ node: ${JSON.stringify(waits)} }, [log + '.stop'], { ctrlC: 'both' })`,
+            `const running = runNodeCommand(${JSON.stringify(waits)}, [log + '.stop'], { ctrlC: 'both' })`,
             `fs.writeFileSync(log, 'running')`,
-            `runSync({ node: ${JSON.stringify(waits)} }, [log + '.stop'])`,
+            `runNodeCommandSync(${JSON.stringify(waits)}, [log + '.stop'])`,
             `await running`,
           ].join('\n')
         )
         const query =
           "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -in 'node', 'powershell', 'pwsh', 'cmd', 'conhost', 'OpenConsole', 'WindowsTerminal' } | ForEach-Object { \"$($_.Id) $($_.ProcessName)\" }"
         const windows = async () =>
-          (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])).stdout.split(/\r?\n/)
+          (await runProgram('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])).stdout.split(
+            /\r?\n/
+          )
         for (const detached of [false, true]) {
           const log = path.join(base, 'ctrl-c', `windows-${detached}.log`)
           const before = await windows()
-          const ran = run({ file: parent }, [log], { detached, timeout: 40_000 })
+          const ran = runFile(parent, [log], { detached, timeout: 40_000 })
           while (!fs.existsSync(log)) {
             await new Promise((resolve) => setTimeout(resolve, 50))
           }
@@ -663,7 +664,7 @@ describe(run.name, () => {
         const marker = `31.${process.pid}${Date.now() % 10_000}`
         const startedAt = Date.now()
         try {
-          const result = await run({ bash: `sleep ${marker} & sleep ${marker}1 & wait` }, [], {
+          const result = await runBashCommand(`sleep ${marker} & sleep ${marker}1 & wait`, [], {
             timeout: 1500,
             reject: false,
           })
@@ -680,7 +681,7 @@ describe(run.name, () => {
     it('should end them when the child is canceled', { timeout: 30_000 }, async () => {
       const controller = new AbortController()
       const beats = newBeats(2)
-      const subprocess = run(process.execPath, ['-e', livesWithGrandchild(beats)], {
+      const subprocess = runProgram(process.execPath, ['-e', livesWithGrandchild(beats)], {
         cancelSignal: controller.signal,
         reject: false,
       })
@@ -696,7 +697,7 @@ describe(run.name, () => {
       async () => {
         const startedAt = Date.now()
         const beats = newBeats(2)
-        const subprocess = run(process.execPath, ['-e', livesWithGrandchild(beats, true)], {
+        const subprocess = runProgram(process.execPath, ['-e', livesWithGrandchild(beats, true)], {
           timeout: 1000,
           reject: false,
         })
@@ -712,7 +713,7 @@ describe(run.name, () => {
       { timeout: 30_000 },
       async () => {
         const beats = newBeats(2)
-        const subprocess = run(process.execPath, ['-e', livesWithGrandchild(beats)], {
+        const subprocess = runProgram(process.execPath, ['-e', livesWithGrandchild(beats)], {
           ctrlC: 'both',
           timeout: 1000,
           reject: false,
@@ -730,7 +731,7 @@ describe(run.name, () => {
         // A detached grandchild: on Windows not in the job that ends what node started when the child ends, elsewhere
         // not in the process group of the child
         const beatsWithTrue = newBeats(2)
-        const withTrue = run(process.execPath, ['-e', livesWithGrandchild(beatsWithTrue, true)], {
+        const withTrue = runProgram(process.execPath, ['-e', livesWithGrandchild(beatsWithTrue, true)], {
           killDescendants: true,
           timeout: 1000,
           reject: false,
@@ -739,11 +740,15 @@ describe(run.name, () => {
         await withTrue
         expect(await waitUntilGone(beatsWithTrue)).toEqual([])
         const [childBeat, grandchildBeat] = newBeats(2)
-        const withFalse = run(process.execPath, ['-e', livesWithGrandchild([childBeat, grandchildBeat], true)], {
-          killDescendants: false,
-          timeout: 1000,
-          reject: false,
-        })
+        const withFalse = runProgram(
+          process.execPath,
+          ['-e', livesWithGrandchild([childBeat, grandchildBeat], true)],
+          {
+            killDescendants: false,
+            timeout: 1000,
+            reject: false,
+          }
+        )
         await isUp(withFalse.stdout)
         await new Promise((resolve) => withFalse.nodeChildProcess.once('exit', resolve))
         expect(await waitUntilGone([childBeat])).toEqual([])
@@ -762,7 +767,7 @@ describe(run.name, () => {
         waitsFor(beat),
       ].join('\n')
       const controller = new AbortController()
-      await run(process.execPath, ['-e', startsDaemon], { cancelSignal: controller.signal })
+      await runProgram(process.execPath, ['-e', startsDaemon], { cancelSignal: controller.signal })
       controller.abort()
       await new Promise((resolve) => setTimeout(resolve, 1000))
       expect(isLiving(beat)).toBe(true)
@@ -777,13 +782,13 @@ describe(run.name, () => {
         const nested = write(
           'nested.mts',
           [
-            `import { run } from ${runTs}`,
-            `const inner = run(process.execPath, ['-e', ${JSON.stringify(livesWithGrandchild(beats, true))}], { extendEnv: false })`,
+            `import { runProgram } from ${moduleOf('runProgram')}`,
+            `const inner = runProgram(process.execPath, ['-e', ${JSON.stringify(livesWithGrandchild(beats, true))}], { extendEnv: false })`,
             'inner.stdout.once("data", (data) => console.log(String(data).trim()))',
             'await inner',
           ].join('\n')
         )
-        const outer = run({ file: nested }, [], { reject: false })
+        const outer = runFile(nested, [], { reject: false })
         await isUp(outer.stdout)
         outer.kill('SIGKILL')
         expect((await outer).isTerminated).toBe(true)
@@ -799,11 +804,11 @@ describe(run.name, () => {
         const exitsEarly = (childBeats: string[]) =>
           `${livesWithGrandchild(childBeats, true)}\nsetTimeout(() => process.exit(0), 300)`
         const controller = new AbortController()
-        const canceled = run(process.execPath, ['-e', exitsEarly(beats.slice(0, 2))], {
+        const canceled = runProgram(process.execPath, ['-e', exitsEarly(beats.slice(0, 2))], {
           cancelSignal: controller.signal,
           reject: false,
         })
-        const timedOut = run(process.execPath, ['-e', exitsEarly(beats.slice(2))], {
+        const timedOut = runProgram(process.execPath, ['-e', exitsEarly(beats.slice(2))], {
           timeout: 1500,
           reject: false,
         })
@@ -827,14 +832,14 @@ describe(run.name, () => {
         const parent = write(
           'parent.mts',
           [
-            `import { run } from ${runTs}`,
-            `run(process.execPath, ['-e', ${JSON.stringify(livesBy(JSON.stringify(detachedBeat)))}], { detached: true })`,
-            `await Promise.all(${JSON.stringify(codes)}.map((code) => new Promise((resolve) => run(process.execPath, ['-e', code]).stdout.once('data', resolve))))`,
+            `import { runProgram } from ${moduleOf('runProgram')}`,
+            `runProgram(process.execPath, ['-e', ${JSON.stringify(livesBy(JSON.stringify(detachedBeat)))}], { detached: true })`,
+            `await Promise.all(${JSON.stringify(codes)}.map((code) => new Promise((resolve) => runProgram(process.execPath, ['-e', code]).stdout.once('data', resolve))))`,
             waitsFor(detachedBeat),
             'process.exit(0)',
           ].join('\n')
         )
-        await run({ file: parent }, [], { timeout: 30_000 })
+        await runFile(parent, [], { timeout: 30_000 })
         expect(await waitUntilGone(beats)).toEqual([])
         expect(isLiving(detachedBeat)).toBe(true)
         stop(detachedBeat)
@@ -849,8 +854,8 @@ describe(run.name, () => {
     const plain = 'console.log("ready"); setTimeout(() => {}, 60000)'
     const answers = `${onAsk('console.log("was asked"); process.exit(0)')}\n${plain}`
     const stays = `${onAsk('console.log("was asked, stays")')}\n${plain}`
-    const start = (code: string, options: RunOptions = {}) =>
-      run({ node: code }, [], { reject: false, ...options })
+    const start = (code: string, options: RunNodeCommandOptions = {}) =>
+      runNodeCommand(code, [], { reject: false, ...options })
     const isReady = (subprocess: ReturnType<typeof start>) =>
       new Promise((resolve) => subprocess.stdout!.once('data', resolve))
     const outcomeOf = async (subprocess: PromiseLike<unknown>) => {
@@ -954,7 +959,7 @@ describe(run.name, () => {
           'asked.cmd',
           `@echo off\r\n"${process.execPath}" -e "${answers.replaceAll('"', "'").replaceAll('\n', ';')}"\r\necho after node\r\n`
         )
-        const subprocess = run({ file: batch }, [], { reject: false, all: true })
+        const subprocess = runFile(batch, [], { reject: false, all: true })
         await new Promise((resolve) => subprocess.stdout.once('data', resolve))
         subprocess.kill()
         const { all, signal } = await subprocess
@@ -970,12 +975,12 @@ describe(run.name, () => {
         const harness = write(
           'ask/shared-console.mts',
           [
-            `import { run } from ${runTs}`,
+            `import { runNodeCommand } from ${moduleOf('runNodeCommand')}`,
             `import fs from 'node:fs'`,
             `const [log] = process.argv.slice(2)`,
             `process.on('SIGINT', () => fs.appendFileSync(log, 'parent got Ctrl+C\\n'))`,
             `const child = ${JSON.stringify(`${onAsk('require("fs").appendFileSync(process.argv[1], "child got Ctrl+C\\n"); process.exit(0)')}\nrequire("fs").appendFileSync(process.argv[1], "child ready\\n")\nsetTimeout(() => {}, 60000)`)}`,
-            `const subprocess = run({ node: child }, [log], { reject: false, stdout: 'inherit' })`,
+            `const subprocess = runNodeCommand(child, [log], { reject: false, stdout: 'inherit' })`,
             `while (!fs.existsSync(log)) await new Promise((resolve) => setTimeout(resolve, 50))`,
             `subprocess.kill()`,
             `const { signal } = await subprocess`,
@@ -985,7 +990,7 @@ describe(run.name, () => {
           ].join('\n')
         )
         const log = path.join(base, 'ask', 'shared-console.log')
-        await run({ file: harness }, [log], { timeout: 30_000 })
+        await runFile(harness, [log], { timeout: 30_000 })
         expect(fs.readFileSync(log, 'utf8').trim().split('\n')).toEqual(['child ready', 'ended by SIGTERM'])
       }
     )
@@ -998,12 +1003,12 @@ describe(run.name, () => {
       const parent = write(
         'unawaited.mts',
         [
-          `import { run } from ${runTs}`,
-          `run(process.execPath, ['-e', 'process.exit(3)'])`,
+          `import { runProgram } from ${moduleOf('runProgram')}`,
+          `runProgram(process.execPath, ['-e', 'process.exit(3)'])`,
           `setTimeout(() => console.log('swallowed'), 2000)`,
         ].join(String.fromCharCode(10))
       )
-      const { exitCode, stdout, stderr } = await run({ file: parent }, [], { reject: false, timeout: 30_000 })
+      const { exitCode, stdout, stderr } = await runFile(parent, [], { reject: false, timeout: 30_000 })
       expect([exitCode, stdout]).toEqual([1, ''])
       expect(stderr).toContain('Command failed with exit code 3')
     }

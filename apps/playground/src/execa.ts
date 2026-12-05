@@ -1,9 +1,9 @@
 import { AsyncDependencyQueue } from '@bemoje/queue'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 
 /** Runs a yarn script with its output in the terminal, in color, and fails when it fails. */
 const yarn = async (script: string) => {
-  await run('yarn', [script], { stdio: 'inherit', env: { FORCE_COLOR: 'true' } })
+  await runProgram('yarn', [script], { stdio: 'inherit', env: { FORCE_COLOR: 'true' } })
 }
 
 const queue = new AsyncDependencyQueue({

@@ -5,22 +5,24 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { isWindows } from '../isWindows'
 import { it } from 'vitest'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 import { winExplorerOpenDirectory } from '../winExplorerOpenDirectory'
 
 vi.mock('fs-extra', () => {
   return { default: { exists: vi.fn(), stat: vi.fn() } }
 })
-vi.mock('@bemoje/run/run', () => {
-  return { run: vi.fn() }
+vi.mock('@bemoje/run/runProgram', () => {
+  return {
+    runProgram: vi.fn(),
+  }
 })
 vi.mock('../isWindows', () => {
   return { isWindows: vi.fn() }
 })
 
 const mockFs = vi.mocked(fs)
-const mockRun = vi.mocked(run)
+const mockRun = vi.mocked(runProgram)
 const mockIsWindows = vi.mocked(isWindows)
 
 /** A path that exists: a file or a folder. */

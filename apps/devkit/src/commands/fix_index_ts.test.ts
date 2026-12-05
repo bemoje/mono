@@ -8,15 +8,15 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
   return { getRepoRootDirpath: vi.fn() }
 })
-vi.mock('@bemoje/run/runSync', () => {
-  return { runSync: vi.fn() }
+vi.mock('@bemoje/run/runProgramSync', () => {
+  return { runProgramSync: vi.fn() }
 })
 
 describe(fixIndexTsAction.name, () => {
@@ -32,7 +32,7 @@ describe(fixIndexTsAction.name, () => {
   afterAll(() => fs.removeSync(root))
 
   it('should write the index, its test and the exports, remove the old test, and stage each file by itself', async () => {
-    vi.mocked(runSync).mockClear()
+    vi.mocked(runProgramSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
     expect(fs.readFileSync(upath.join(root, 'libs/a b/src/index.ts'), 'utf8')).toBe(
       "export { one } from './one'\n"
@@ -45,7 +45,7 @@ describe(fixIndexTsAction.name, () => {
       '.': './src/index.ts',
       './one': './src/one.ts',
     })
-    expect(vi.mocked(runSync).mock.calls).toEqual([
+    expect(vi.mocked(runProgramSync).mock.calls).toEqual([
       [
         'git',
         ['add', '--', 'libs/a b/package.json', 'libs/a b/src/index.ts', 'libs/a b/src/tests/index.test.ts'],
@@ -60,9 +60,9 @@ describe(fixIndexTsAction.name, () => {
   })
 
   it('should stage nothing when nothing changed', async () => {
-    vi.mocked(runSync).mockClear()
+    vi.mocked(runProgramSync).mockClear()
     await fixIndexTsAction([], { addToStaged: true }, { logger })
-    expect(runSync).not.toHaveBeenCalled()
+    expect(runProgramSync).not.toHaveBeenCalled()
   })
 
   it('should settle with fix-empty-files for a lib that exports nothing: neither undoes what the other wrote', async () => {
@@ -121,7 +121,7 @@ describe(fixIndexTsAction.name, () => {
     fs.outputJsonSync(upath.join(root, 'libs/same/package.json'), { name: '@fix/same' })
     fs.outputFileSync(upath.join(root, 'libs/same/src/empty.ts'), 'const empty = 1\n')
     const log = vi.fn()
-    vi.mocked(runSync).mockClear()
+    vi.mocked(runProgramSync).mockClear()
 
     await expect(
       fixIndexTsAction(
@@ -148,7 +148,7 @@ describe(fixIndexTsAction.name, () => {
     expect(fs.existsSync(upath.join(root, 'libs/a b/src/index.test.ts'))).toBe(true)
     expect(fs.existsSync(upath.join(root, 'libs/same/src/index.ts'))).toBe(false)
     expect(log).not.toHaveBeenCalled()
-    expect(runSync).not.toHaveBeenCalled()
+    expect(runProgramSync).not.toHaveBeenCalled()
 
     fs.removeSync(upath.join(root, 'libs/same'))
     await fixIndexTsAction([], {}, { logger })

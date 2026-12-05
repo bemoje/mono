@@ -22,7 +22,7 @@ import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
@@ -195,7 +195,7 @@ export async function buildLib(
       ],
     ],
   ] as const) {
-    const { failed, stdout } = await run(process.execPath, args, {
+    const { failed, stdout } = await runProgram(process.execPath, args, {
       cwd: workspace.absolute(wsDir),
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
       env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },

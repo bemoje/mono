@@ -3,8 +3,8 @@ import type { TaskContext } from '@bemoje/tasks/TaskContext'
 import { describeFailedRun } from './describeFailedRun'
 import { fitFilesByFolders } from './fitFilesByFolders'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
-import { run } from '@bemoje/run/run'
 import { runInstall } from '@bemoje/monorepo/runInstall'
+import { runPkgScript } from '@bemoje/run/runPkgScript'
 
 /**
  * How many characters the arguments given to a script may take. The package manager runs a script in a shell, and on
@@ -17,7 +17,7 @@ const MAX_ARGS_CHARS = 7000
 type Context = Pick<TaskContext, 'root' | 'log' | 'stopSignal'>
 
 /**
- * Runs a script of the root package.json for a task, once, by the package manager of the repo (`run`), e.g.
+ * Runs a script of the root package.json for a task, once, by the package manager of the repo (`runPkgScript`), e.g.
  * `eslint-check:no-cache --quiet <files>`: in the root, each line it prints to the task's log, and ended when the
  * task's stop signal is aborted.
  *
@@ -51,7 +51,7 @@ export async function runScriptForTask(
   const typed = `${getPackageManager(root).name} ${(fitted ? args : argsForAll).join(' ')}`
   log.log(`${typed}${list}`)
 
-  const result = await run({ script: name }, rest, {
+  const result = await runPkgScript(name, rest, {
     cwd: root,
     cancelSignal: stopSignal,
     reject: false,

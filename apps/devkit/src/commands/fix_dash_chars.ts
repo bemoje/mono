@@ -3,7 +3,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
 import fs from 'fs-extra'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 // What is built or installed, also when a .gitignore leaves it out
@@ -29,7 +29,7 @@ export async function fixDashCharsAction(
   { logger: log }: { logger: Logger },
   cwd: string = process.cwd()
 ) {
-  const filepaths = runSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
+  const filepaths = runProgramSync('git', ['ls-files', '-z', '--cached', '--others', '--exclude-standard'], {
     cwd,
     stripFinalNewline: false,
   })

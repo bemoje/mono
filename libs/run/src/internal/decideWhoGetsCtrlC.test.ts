@@ -60,7 +60,7 @@ describe(decideWhoGetsCtrlC.name, () => {
       "ctrlC: 'child' cannot be kept: on Windows a detached child has no console."
     )
     const RUN_SYNC =
-      "ctrlC: 'parent' cannot be kept: runSync starts the child in the process group of this process"
+      "ctrlC: 'parent' cannot be kept: a synchronous run starts the child in the process group of this process"
     expect(() => decideWhoGetsCtrlC('parent', INHERITS_OTHER, true)).toThrow(
       `${RUN_SYNC}, on Windows in its console.`
     )

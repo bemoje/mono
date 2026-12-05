@@ -1,5 +1,5 @@
 import type { Options } from 'execa'
-import type { RunOptions } from '../types/RunOptions'
+import type { RunProgramOptions } from '../types/RunProgramOptions'
 
 const STREAMS = [
   { name: 'stdout', fd: 1 },
@@ -15,7 +15,7 @@ const ENCODINGS_IN_BYTES = new Set(['buffer', 'hex', 'base64', 'base64url', 'lat
  */
 export default function tellEachLineOfPipedOutputToOnLine(
   options: Options,
-  onLine: RunOptions['onLine']
+  onLine: RunProgramOptions['onLine']
 ): Options {
   if (!onLine) {
     return options

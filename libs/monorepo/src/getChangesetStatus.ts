@@ -16,7 +16,7 @@ import { getWorkspaceDependencyClosure } from './getWorkspaceDependencyClosure'
 import { getWorkspaces } from './getWorkspaces'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
 import { readChangesets } from './readChangesets'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 const ORDER: ChangesetVerdict[] = ['DOUBLE BUMP', 'NEEDS A CHANGESET', 'ok: bumped by hand', 'ok: changeset']
@@ -55,7 +55,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
 export function getChangesetStatus(root: string, options: { sharedBuildFiles: string[] }): ChangesetStatus {
-  const git = (...args: string[]) => runSync('git', args, { cwd: root }).stdout
+  const git = (...args: string[]) => runProgramSync('git', args, { cwd: root }).stdout
   // The last commit that changed a version line of the given files: '' when none did, or there is no commit at all
   const lastVersionCommit = (...files: string[]) => {
     try {

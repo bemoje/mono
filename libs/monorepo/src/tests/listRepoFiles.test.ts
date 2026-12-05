@@ -5,7 +5,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import { listRepoFiles } from '../listRepoFiles'
 import os from 'node:os'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 describe(listRepoFiles.name, () => {
@@ -17,7 +17,7 @@ describe(listRepoFiles.name, () => {
     return root
   }
   const git = (root: string, ...args: string[]) =>
-    runSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root })
+    runProgramSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root })
 
   it('should give what git holds and what it does not ignore, each there on disk, sorted', () => {
     const root = dir()

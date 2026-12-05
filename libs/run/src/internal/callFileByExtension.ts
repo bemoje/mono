@@ -5,6 +5,7 @@ import callNode from './callNode'
 import callPosixShell from './callPosixShell'
 import callPowerShell from './callPowerShell'
 import canSystemStartFileItself from './canSystemStartFileItself'
+import cwdOfChild from './cwdOfChild'
 import findTsxLoaderInstalledFromFolder from './findTsxLoaderInstalledFromFolder'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -14,7 +15,7 @@ import readShebangOfFile from './readShebangOfFile'
 /**
  * The execa call that runs a file by what its extension says. A file of no such extension is run by the interpreter its
  * shebang names, on every system; with no shebang it is started itself where the system can (`.exe`, `.cmd`: execa
- * runs a .cmd or .bat file by cmd.exe, each argument escaped).
+ * runs a .cmd or .bat file by cmd.exe, each argument escaped). A relative path is taken from cwd.
  *
  * @throws {Error} If the file is not there, is no program the system starts, or what runs it is not there: the
  * interpreter of its shebang, or tsx for a TypeScript file.
@@ -22,9 +23,9 @@ import readShebangOfFile from './readShebangOfFile'
 export default function callFileByExtension<OptionsType extends Options | SyncOptions>(
   file: string,
   args: readonly string[],
-  options: OptionsType,
-  cwd: string
+  options: OptionsType
 ): { file: string; fileArguments: readonly string[]; options: OptionsType; orphansWhatItStarts?: boolean } {
+  const cwd = cwdOfChild(options)
   const fullPath = path.resolve(cwd, file)
   if (!fs.existsSync(fullPath)) {
     throw new Error(`The file ${fullPath} is not found.`)

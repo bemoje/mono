@@ -6,7 +6,7 @@ import { it } from 'vitest'
 import { minimatch } from 'minimatch'
 import os from 'node:os'
 import { readIgnoreFileGlobs } from '../readIgnoreFileGlobs'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 describe(readIgnoreFileGlobs.name, () => {
@@ -135,9 +135,9 @@ describe(readIgnoreFileGlobs.name, () => {
     for (const file of files) {
       fs.outputFileSync(upath.join(root, file), '')
     }
-    runSync('git', ['init', '-q'], { cwd: root })
+    runProgramSync('git', ['init', '-q'], { cwd: root })
     const ignoredByGit = new Set(
-      runSync('git', ['check-ignore', '--no-index', '--stdin'], { cwd: root, input: files.join('\n') })
+      runProgramSync('git', ['check-ignore', '--no-index', '--stdin'], { cwd: root, input: files.join('\n') })
         .stdout.split('\n')
         .filter(Boolean)
     )

@@ -2,6 +2,8 @@ import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
+import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
+import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { describeFailedRun } from '../lib/describeFailedRun'
@@ -12,9 +14,12 @@ import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDepende
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 import { toCwdRelative } from '@bemoje/path/toCwdRelative'
 import { toError } from '@bemoje/node/toError'
+
+/** A command of the package manager, or of git (`git`: its arguments). */
+type CommandToFix = ProgramCall | { readonly git: readonly string[]; readonly typed: string }
 
 /**
  * Checks for missing dependencies in the workspace and suggests commands to add them.
@@ -39,7 +44,7 @@ export async function fixMissingDependencies(
   const { isFix = true } = opts
   const asked = new Set(wsPaths.map(toCwdRelative))
 
-  const commands: ProgramCall[] = []
+  const commands: CommandToFix[] = []
   const addCommand = (command: ProgramCall) => {
     logger.info(command.typed)
     commands.push(command)
@@ -71,7 +76,7 @@ export async function fixMissingDependencies(
     // The package.json that those commands change is staged after them
     if (isFix && opts.addToStaged && addCommands.length) {
       const packageJson = ws.packageJsonPath
-      commands.push({ target: 'git', args: ['add', packageJson], typed: `git add ${packageJson}` })
+      commands.push({ git: ['add', packageJson], typed: `git add ${packageJson}` })
     }
   }
 
@@ -91,21 +96,25 @@ export async function fixMissingDependencies(
 
 /** Runs the commands in the root, one after the other. */
 async function runCommands(
-  commands: readonly ProgramCall[],
+  commands: readonly CommandToFix[],
   root: string,
   signal: AbortSignal | undefined,
   logger: Logger
 ) {
   // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
   const failed: string[] = []
-  for (const { target, args, typed: cmd } of commands) {
+  const options = {
+    cwd: root,
+    cancelSignal: signal,
+    reject: false,
+    onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
+  } satisfies RunPackageManagerOptions
+  for (const command of commands) {
+    const cmd = command.typed
     try {
-      const result = await run(target, args, {
-        cwd: root,
-        cancelSignal: signal,
-        reject: false,
-        onLine: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
-      })
+      const result = await ('git' in command
+        ? runProgram('git', command.git, options)
+        : RUN_FUNCTION_OF_PACKAGE_MANAGER[command.packageManager](command.args, options))
       if (signal?.aborted) {
         throw new Error(`Stopped before the missing dependencies were fixed, while it ran: ${cmd}`)
       }

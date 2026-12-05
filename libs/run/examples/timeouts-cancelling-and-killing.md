@@ -1,13 +1,13 @@
 # Timeouts, cancelling and killing
 
-Stopping a child ends every process it started, on every target. Every example assumes `import { run } from '@bemoje/run'`.
+Stopping a child ends every process it started, whatever the function. Every example assumes that what it calls is imported from `@bemoje/run`.
 
 ## A time limit
 
 A step in CI that sometimes hangs.
 
 ```ts
-await run({ script: 'test' }, [], { timeout: 10 * 60_000 })
+await runPkgScript('test', [], { timeout: 10 * 60_000 })
 ```
 
 ## A time limit without a failure
@@ -15,7 +15,7 @@ await run({ script: 'test' }, [], { timeout: 10 * 60_000 })
 A probe: you only want to know whether it answered in time.
 
 ```ts
-const { timedOut } = await run('ping', ['-n', '1', 'example.com'], { timeout: 2000, reject: false })
+const { timedOut } = await runProgram('ping', ['-n', '1', 'example.com'], { timeout: 2000, reject: false })
 ```
 
 ## Cancel from outside
@@ -24,7 +24,7 @@ A server starts a job per request, and the client goes away.
 
 ```ts
 const controller = new AbortController()
-const job = run({ file: 'jobs/render.ts' }, ['report-42'], { cancelSignal: controller.signal })
+const job = runFile('jobs/render.ts', ['report-42'], { cancelSignal: controller.signal })
 // later, when the client disconnects:
 controller.abort()
 ```
@@ -36,7 +36,7 @@ Stop everything that belongs to one task with one call.
 ```ts
 const controller = new AbortController()
 const options = { cancelSignal: controller.signal, reject: false } as const
-const all = Promise.all([run({ script: 'build:lib' }, [], options), run({ script: 'build:app' }, [], options)])
+const all = Promise.all([runPkgScript('build:lib', [], options), runPkgScript('build:app', [], options)])
 process.once('SIGINT', () => controller.abort())
 await all
 ```
@@ -49,7 +49,7 @@ Three checks in parallel: once one fails, the rest are wasted time.
 const controller = new AbortController()
 const check = async (script: string) => {
   try {
-    await run({ script }, [], { cancelSignal: controller.signal })
+    await runPkgScript(script, [], { cancelSignal: controller.signal })
   } catch (error) {
     controller.abort()
     throw error
@@ -64,7 +64,7 @@ await Promise.all([check('lint'), check('typecheck'), check('test')])
 
 ```ts
 const signal = AbortSignal.timeout(30_000)
-await run({ script: 'e2e' }, [], { cancelSignal: signal })
+await runPkgScript('e2e', [], { cancelSignal: signal })
 ```
 
 ## The user's cancel or a deadline, whichever comes first
@@ -72,7 +72,7 @@ await run({ script: 'e2e' }, [], { cancelSignal: signal })
 ```ts
 const user = new AbortController()
 const signal = AbortSignal.any([user.signal, AbortSignal.timeout(60_000)])
-await run({ script: 'e2e' }, [], { cancelSignal: signal })
+await runPkgScript('e2e', [], { cancelSignal: signal })
 ```
 
 ## Kill it yourself
@@ -80,7 +80,7 @@ await run({ script: 'e2e' }, [], { cancelSignal: signal })
 A dev server you started and no longer need.
 
 ```ts
-const server = run({ script: 'dev' })
+const server = runPkgScript('dev')
 server.catch(() => {}) // being killed is expected
 // later:
 server.kill()
@@ -93,7 +93,7 @@ The reason is in the error that the awaiter gets.
 ```ts
 import { ExecaError } from '@bemoje/run'
 
-const child = run({ script: 'import' })
+const child = runPkgScript('import')
 setTimeout(() => child.kill(new Error('The disk is full')), 5000)
 try {
   await child
@@ -108,7 +108,7 @@ A node child can be told by an `AbortSignal` and not by a signal: with `graceful
 
 ```ts
 const controller = new AbortController()
-const worker = run({ file: 'worker.mjs' }, [], { cancelSignal: controller.signal, gracefulCancel: true })
+const worker = runFile('worker.mjs', [], { cancelSignal: controller.signal, gracefulCancel: true })
 controller.abort() // the worker finishes what it is doing, then exits
 ```
 
@@ -128,7 +128,7 @@ cancelSignal.addEventListener('abort', async () => {
 `kill()` asks: SIGTERM, on Windows a real Ctrl+C, which a node child sees as SIGINT. The child is ended after five seconds if it is still there. Change the wait:
 
 ```ts
-const child = run({ script: 'dev' }, [], { forceKillAfterDelay: 1000 })
+const child = runPkgScript('dev', [], { forceKillAfterDelay: 1000 })
 child.catch(() => {})
 child.kill()
 ```
@@ -138,7 +138,7 @@ child.kill()
 The child starts a daemon that must stay.
 
 ```ts
-await run({ file: 'scripts/start-database.sh' }, [], { timeout: 30_000, killDescendants: false })
+await runFile('scripts/start-database.sh', [], { timeout: 30_000, killDescendants: false })
 ```
 
 ## Leave children running when this process ends
@@ -146,7 +146,7 @@ await run({ file: 'scripts/start-database.sh' }, [], { timeout: 30_000, killDesc
 By default they end with it. `cleanup: false` lets them go on.
 
 ```ts
-const warmup = run({ script: 'warm-cache' }, [], { cleanup: false, stdio: 'ignore' })
+const warmup = runPkgScript('warm-cache', [], { cleanup: false, stdio: 'ignore' })
 warmup.catch(() => {})
 ```
 
@@ -155,5 +155,5 @@ warmup.catch(() => {})
 Every program the shell started ends too, on Windows as well.
 
 ```ts
-await run({ bash: 'find . -name "*.log" | xargs gzip' }, [], { timeout: 60_000 })
+await runBashCommand('find . -name "*.log" | xargs gzip', [], { timeout: 60_000 })
 ```

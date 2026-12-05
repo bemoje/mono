@@ -5,17 +5,19 @@ import { expect } from 'vitest'
 import { getOS } from '../getOS'
 import { isLinuxProgramInstalled } from '../isLinuxProgramInstalled'
 import { it } from 'vitest'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/run/run', () => {
-  return { run: vi.fn() }
+vi.mock('@bemoje/run/runProgram', () => {
+  return {
+    runProgram: vi.fn(),
+  }
 })
 vi.mock('../getOS', () => {
   return { getOS: vi.fn() }
 })
 
-const mockRun = vi.mocked(run)
+const mockRun = vi.mocked(runProgram)
 const mockGetOS = vi.mocked(getOS)
 
 describe(isLinuxProgramInstalled.name, () => {

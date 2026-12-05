@@ -1,7 +1,7 @@
 import type { Options } from 'execa'
 
 /**
- * Execa's options, and who gets Ctrl+C of the terminal while the child runs:
+ * The options of `runProgram`: execa's, and who gets Ctrl+C of the terminal while the child runs:
  *
  * - `'child'`: the child; this process does not end on it until the child has ended.
  * - `'both'`: both; when this process ends on it, the child's tree is ended.
@@ -16,7 +16,7 @@ import type { Options } from 'execa'
  * descriptor) is not told. Neither stdout nor stderr piped, or an encoding in which execa gives bytes (`'buffer'`,
  * `'hex'`, `'base64'`, `'base64url'`, `'latin1'`, `'ascii'`), is an error.
  */
-export type RunOptions = Options & {
+export type RunProgramOptions = Options & {
   ctrlC?: 'child' | 'both' | 'parent'
   onLine?: (line: string, stream: 'stdout' | 'stderr') => void
 }

@@ -1,13 +1,13 @@
 # Binary data and encodings
 
-Output is text in UTF-8 unless you say otherwise. Every example assumes `import { run } from '@bemoje/run'`.
+Output is text in UTF-8 unless you say otherwise. Every example assumes that what it calls is imported from `@bemoje/run`.
 
 ## Bytes out
 
 An archive, an image, anything that is not text. As text it would be damaged.
 
 ```ts
-const { stdout: tar } = await run('git', ['archive', '--format=tar', 'HEAD'], { encoding: 'buffer' })
+const { stdout: tar } = await runProgram('git', ['archive', '--format=tar', 'HEAD'], { encoding: 'buffer' })
 console.log(tar.byteLength)
 ```
 
@@ -17,7 +17,7 @@ console.log(tar.byteLength)
 import { readFile } from 'node:fs/promises'
 
 const image = await readFile('logo.png')
-const { stdout: info } = await run('magick', ['identify', '-'], { input: image })
+const { stdout: info } = await runProgram('magick', ['identify', '-'], { input: image })
 ```
 
 ## Bytes in and out
@@ -27,7 +27,7 @@ A filter: compress, convert, encrypt.
 ```ts
 import { readFile, writeFile } from 'node:fs/promises'
 
-const { stdout: webp } = await run('magick', ['-', 'webp:-'], {
+const { stdout: webp } = await runProgram('magick', ['-', 'webp:-'], {
   input: await readFile('logo.png'),
   encoding: 'buffer',
 })
@@ -39,7 +39,7 @@ await writeFile('logo.webp', webp)
 For anything big, let the child write the file.
 
 ```ts
-await run('pg_dump', ['--format=custom', 'shop'], { stdout: { file: 'shop.dump' } })
+await runProgram('pg_dump', ['--format=custom', 'shop'], { stdout: { file: 'shop.dump' } })
 ```
 
 ## Compressed on the way to a file
@@ -47,7 +47,7 @@ await run('pg_dump', ['--format=custom', 'shop'], { stdout: { file: 'shop.dump' 
 ```ts
 import { createGzip } from 'node:zlib'
 
-await run('pg_dump', ['shop'], {
+await runProgram('pg_dump', ['shop'], {
   stdout: [{ transform: createGzip() }, { file: 'shop.sql.gz' }],
   encoding: 'buffer',
 })
@@ -58,8 +58,8 @@ await run('pg_dump', ['shop'], {
 A checksum or a key to put in JSON.
 
 ```ts
-const { stdout: key } = await run('openssl', ['rand', '32'], { encoding: 'base64' })
-const { stdout: digest } = await run('openssl', ['dgst', '-sha256', '-binary', 'package.json'], {
+const { stdout: key } = await runProgram('openssl', ['rand', '32'], { encoding: 'base64' })
+const { stdout: digest } = await runProgram('openssl', ['dgst', '-sha256', '-binary', 'package.json'], {
   encoding: 'hex',
 })
 ```
@@ -69,7 +69,7 @@ const { stdout: digest } = await run('openssl', ['dgst', '-sha256', '-binary', '
 A Windows tool that writes UTF-16, as `wsl.exe` does.
 
 ```ts
-const { stdout } = await run('wsl', ['--status'], { encoding: 'utf16le' })
+const { stdout } = await runProgram('wsl', ['--status'], { encoding: 'utf16le' })
 ```
 
 ## Chunks of bytes while it runs
@@ -80,7 +80,7 @@ Count or hash a stream without keeping it.
 import { createHash } from 'node:crypto'
 
 const hash = createHash('sha256')
-for await (const chunk of run('git', ['archive', 'HEAD'], { encoding: 'buffer', buffer: false })) {
+for await (const chunk of runProgram('git', ['archive', 'HEAD'], { encoding: 'buffer', buffer: false })) {
   hash.update(chunk)
 }
 console.log(hash.digest('hex'))
@@ -88,10 +88,10 @@ console.log(hash.digest('hex'))
 
 ## Text with characters outside ASCII
 
-Names with `æøå` or emoji arrive right from every target. For `{ pwsh }` and `{ cmd }` the output is set to UTF-8 for you.
+Names with `æøå` or emoji arrive right from every function. For `runPwshCommand` and `runCmdCommand` the output is set to UTF-8 for you.
 
 ```ts
-const { stdout } = await run({ pwsh: '"Blåbærgrød 🫐"' })
+const { stdout } = await runPwshCommand('"Blåbærgrød 🫐"')
 ```
 
 ## A `.ps1` file is not set to UTF-8
@@ -101,5 +101,5 @@ A file runs as it is. If its output has such characters, set the encoding in the
 ```ts
 import { readFile } from 'node:fs/promises'
 
-const { stdout } = await run({ pwsh: await readFile('ops/report.ps1', 'utf8') })
+const { stdout } = await runPwshCommand(await readFile('ops/report.ps1', 'utf8'))
 ```

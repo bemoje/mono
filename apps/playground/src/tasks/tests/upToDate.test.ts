@@ -39,7 +39,7 @@ import { runCommandLine } from '../../../../tools/tasks/commandLine'
  * found from `outputFiles` and `inputFiles`, the one found only while running, and none where the order is declared;
  * and what a group's input hash covers. Real task files (fixtures/), in this process.
  */
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import { takeWholeRepositoryFingerprint } from '../../../../tools/tasks/takeWholeRepositoryFingerprint'
 import { vi } from 'vitest'
 import { withStateChange } from '../../../../tools/tasks/runRecord'
@@ -60,7 +60,7 @@ afterEach(() => {
  * Runs a command line in this process with the record, and gives its exit code, what it said, and its plan as data
  * (when one was made); `filesImportedBy` replaces the tool's own.
  */
-async function run(line: string, filesImportedBy?: FilesImportedBy) {
+async function runProgram(line: string, filesImportedBy?: FilesImportedBy) {
   const said: string[] = []
   let plan: Plan | undefined
   const commandLineArguments = line
@@ -122,9 +122,9 @@ describe('the functions behind these tasks, called directly (P2)', () => {
 
 describe('the record', () => {
   it('skips on a second run what passed with the same input hash, and the plan says why', async () => {
-    expect((await run(CHAIN)).code).toBe(0)
+    expect((await runProgram(CHAIN)).code).toBe(0)
     expect(Object.keys(runRecordOf().passedInvocations)).toHaveLength(3)
-    const second = await run(`--plan ${CHAIN}`)
+    const second = await runProgram(`--plan ${CHAIN}`)
     expect(plannedAt(second, 1)).toMatchObject({
       action: 'skipped',
       reason: { kind: 'unchanged', hasIrrelevantStateChanges: false },
@@ -148,9 +148,9 @@ describe('the record', () => {
   })
 
   it('runs after a change what the change reaches, and says which file', async () => {
-    await run(CHAIN)
+    await runProgram(CHAIN)
     writeFile('in/tides.txt', 'spring tides and neap tides\n')
-    const after = await run(CHAIN)
+    const after = await runProgram(CHAIN)
     expect(after.code).toBe(0)
     expect(plannedAt(after, 1)).toMatchObject({
       action: 'run',
@@ -161,9 +161,9 @@ describe('the record', () => {
   })
 
   it('runs again what it wrote when that is gone, and only that', async () => {
-    await run(CHAIN)
+    await runProgram(CHAIN)
     fs.rmSync(path.join(dir, 'out', 'summary-tides.txt'))
-    const after = await run(CHAIN)
+    const after = await runProgram(CHAIN)
     expect(plannedAt(after, 3)).toMatchObject({
       action: 'run',
       reason: { kind: 'outputFileChanged', filePath: 'out/summary-tides.txt' },
@@ -173,10 +173,10 @@ describe('the record', () => {
 
   it('goes on from a failure: what passed is skipped, the failed one runs', async () => {
     writeFile('in/refuse-summary', '')
-    const failed = await run(CHAIN)
+    const failed = await runProgram(CHAIN)
     expect(failed.code).toBe(1)
     fs.rmSync(path.join(dir, 'in', 'refuse-summary'))
-    const again = await run(CHAIN)
+    const again = await runProgram(CHAIN)
     expect(again.code).toBe(0)
     expect(line(again.text, '1')).toContain('skipped')
     expect(line(again.text, '2')).toContain('skipped')
@@ -184,8 +184,8 @@ describe('the record', () => {
   })
 
   it('runs everything with --force', async () => {
-    await run(CHAIN)
-    const all = await run(`--plan --force ${CHAIN}`)
+    await runProgram(CHAIN)
+    const all = await runProgram(`--plan --force ${CHAIN}`)
     expect(plannedAt(all, 1)).toMatchObject({ action: 'run', reason: { kind: 'forced' } })
     expect(line(all.text, '1')).toContain('run  forced')
   })
@@ -195,9 +195,9 @@ describe('file lists by argument', () => {
   it('runs a task only for a change to the files of its own arguments', async () => {
     writeFile('in/tides.txt', 'neap tides\n')
     writeFile('in/winds.txt', 'westerly\n')
-    await run('gatherNotes.ts tides --dir $DIR gatherNotes.ts winds --dir $DIR')
+    await runProgram('gatherNotes.ts tides --dir $DIR gatherNotes.ts winds --dir $DIR')
     writeFile('in/winds.txt', 'westerly gale\n')
-    const after = await run('--plan gatherNotes.ts tides --dir $DIR gatherNotes.ts winds --dir $DIR')
+    const after = await runProgram('--plan gatherNotes.ts tides --dir $DIR gatherNotes.ts winds --dir $DIR')
     expect(plannedAt(after, 1)).toMatchObject({
       invocation: { displayName: displayNameInTestFolder('gatherNotes tides --dir $DIR') },
       action: 'skipped',
@@ -245,8 +245,8 @@ describe('a state with a fingerprint', () => {
   const archive = (name: string) => path.join(dir, 'archive', name)
 
   it('runs a reader when its fingerprint changed, and skips it when not, the plan looking at it at its turn', async () => {
-    expect((await run('countArchive.ts --dir $DIR')).code).toBe(0)
-    const plan = await run('--plan countArchive.ts --dir $DIR')
+    expect((await runProgram('countArchive.ts --dir $DIR')).code).toBe(0)
+    const plan = await runProgram('--plan countArchive.ts --dir $DIR')
     expect(plannedAt(plan, 1)).toMatchObject({
       action: 'maybe',
       reason: { kind: 'unchanged' },
@@ -255,39 +255,39 @@ describe('a state with a fingerprint', () => {
     expect(line(plan.text, '1')).toBe(
       '  1  countArchive --dir $DIR  maybe  unchanged, passed T ago, unless notes.archive changed'
     )
-    const unchanged = await run('countArchive.ts --dir $DIR')
+    const unchanged = await runProgram('countArchive.ts --dir $DIR')
     expect(unchanged.text).toContain('countArchive --dir $DIR: skipped: unchanged, passed T ago')
     writeFile('archive/gale.txt', 'a gale\n')
-    const changed = await run('countArchive.ts --dir $DIR')
+    const changed = await runProgram('countArchive.ts --dir $DIR')
     expect(changed.text).toContain('> countArchive --dir $DIR (state changed: notes.archive)')
     expect(changed.text).toContain('countArchive --dir $DIR: passed')
     expect(fs.readFileSync(path.join(dir, 'out', 'archive-count.txt'), 'utf8')).toBe('1\n')
   })
 
   it('runs a changer again when the state no longer has the fingerprint it left', async () => {
-    await run('fileToArchive.ts harbour')
+    await runProgram('fileToArchive.ts harbour')
     expect(Object.values(runRecordOf().passedInvocations)[0]?.changedStateFingerprints).toEqual({
       'notes.archive': 'harbour.txt:17',
     })
-    expect((await run('fileToArchive.ts harbour')).text).toContain('fileToArchive harbour: skipped')
+    expect((await runProgram('fileToArchive.ts harbour')).text).toContain('fileToArchive harbour: skipped')
     fs.rmSync(archive('harbour.txt'))
-    const after = await run('fileToArchive.ts harbour')
+    const after = await runProgram('fileToArchive.ts harbour')
     expect(after.text).toContain('> fileToArchive harbour (state changed: notes.archive)')
     expect(after.text).toContain('fileToArchive harbour: passed')
     expect(fs.existsSync(archive('harbour.txt'))).toBe(true)
   })
 
   it('skips a task that reads and changes the state when only its own change is there, and runs it for another', async () => {
-    await run('refileToArchive.ts harbour')
-    expect((await run('refileToArchive.ts harbour')).text).toContain('refileToArchive harbour: skipped')
+    await runProgram('refileToArchive.ts harbour')
+    expect((await runProgram('refileToArchive.ts harbour')).text).toContain('refileToArchive harbour: skipped')
     writeFile('archive/gale.txt', 'a gale\n')
-    expect((await run('refileToArchive.ts harbour')).text).toContain(
+    expect((await runProgram('refileToArchive.ts harbour')).text).toContain(
       '> refileToArchive harbour (state changed: notes.archive)'
     )
   })
 
   it('puts a changer before every reader of the run, and the plan says why', async () => {
-    const plan = await run('--plan countArchive.ts --dir $DIR fileToArchive.ts harbour')
+    const plan = await runProgram('--plan countArchive.ts --dir $DIR fileToArchive.ts harbour')
     expect(plannedAt(plan, 1)).toMatchObject({
       invocation: { displayName: 'fileToArchive harbour' },
       action: 'run',
@@ -305,14 +305,14 @@ describe('a state with a fingerprint', () => {
     expect(line(plan.text, '2')).toBe(
       '  2  countArchive --dir $DIR  run  no pass recorded  after fileToArchive harbour (notes.archive)'
     )
-    expect((await run('countArchive.ts --dir $DIR fileToArchive.ts harbour')).code).toBe(0)
+    expect((await runProgram('countArchive.ts --dir $DIR fileToArchive.ts harbour')).code).toBe(0)
     expect(fs.readFileSync(path.join(dir, 'out', 'archive-count.txt'), 'utf8')).toBe('1\n')
   })
 
   it('fails the invocation whose turn it is when its fingerprint cannot be taken, naming the state', async () => {
     writeFile('not-a-folder', '')
     vi.stubEnv(NOTE_ARCHIVE_FOLDER_VARIABLE, path.join(dir, 'not-a-folder'))
-    const result = await run('countArchive.ts --dir $DIR')
+    const result = await runProgram('countArchive.ts --dir $DIR')
     expect(result.code).toBe(1)
     expect(result.text).toContain(
       'countArchive --dir $DIR: failed: Error: the fingerprint of the state notes.archive'
@@ -322,10 +322,10 @@ describe('a state with a fingerprint', () => {
 
 describe('a state that only tasks change', () => {
   it('skips a reader until a changer runs, and runs it once one has', async () => {
-    await run('listNotes.ts --dir $DIR')
-    expect((await run('listNotes.ts --dir $DIR')).text).toContain('listNotes --dir $DIR: skipped')
-    await run('refreshNotes.ts tides --dir $DIR --count 2')
-    const after = await run('listNotes.ts --dir $DIR')
+    await runProgram('listNotes.ts --dir $DIR')
+    expect((await runProgram('listNotes.ts --dir $DIR')).text).toContain('listNotes --dir $DIR: skipped')
+    await runProgram('refreshNotes.ts tides --dir $DIR --count 2')
+    const after = await runProgram('listNotes.ts --dir $DIR')
     expect(plannedAt(after, 1)).toMatchObject({
       action: 'run',
       reason: {
@@ -338,13 +338,13 @@ describe('a state that only tasks change', () => {
       '  1  listNotes --dir $DIR  run  state changed: notes.index by refreshNotes tides --dir $DIR --count 2'
     )
     expect(fs.readFileSync(path.join(dir, 'out', 'note-list.txt'), 'utf8')).toBe('2 notes\n')
-    expect((await run('listNotes.ts --dir $DIR')).text).toContain('listNotes --dir $DIR: skipped')
+    expect((await runProgram('listNotes.ts --dir $DIR')).text).toContain('listNotes --dir $DIR: skipped')
   })
 
   it('keeps a reader skipped when its judgement says a change does not matter, and counts a change reported with nothing', async () => {
-    await run('listNotes.ts --dir $DIR')
-    await run('refreshNotes.ts tides --dir $DIR --count 0')
-    const judged = await run('listNotes.ts --dir $DIR')
+    await runProgram('listNotes.ts --dir $DIR')
+    await runProgram('refreshNotes.ts tides --dir $DIR --count 0')
+    const judged = await runProgram('listNotes.ts --dir $DIR')
     expect(plannedAt(judged, 1)).toMatchObject({
       action: 'skipped',
       reason: { kind: 'unchanged', hasIrrelevantStateChanges: true },
@@ -352,8 +352,8 @@ describe('a state that only tasks change', () => {
     expect(judged.text).toContain(
       'listNotes --dir $DIR: skipped: unchanged, passed T ago (state changes judged irrelevant)'
     )
-    await run('refreshNotes.ts tides --dir $DIR --count 0 --silent')
-    expect(plannedAt(await run('listNotes.ts --dir $DIR'), 1)).toMatchObject({
+    await runProgram('refreshNotes.ts tides --dir $DIR --count 0 --silent')
+    expect(plannedAt(await runProgram('listNotes.ts --dir $DIR'), 1)).toMatchObject({
       action: 'run',
       reason: {
         kind: 'stateChanged',
@@ -364,8 +364,8 @@ describe('a state that only tasks change', () => {
   })
 
   it('skips a changer by its input hash, and in one run puts it before the reader, which then runs', async () => {
-    await run('listNotes.ts --dir $DIR refreshNotes.ts tides --dir $DIR --count 1')
-    const plan = await run('--plan listNotes.ts --dir $DIR refreshNotes.ts tides --dir $DIR --count 1')
+    await runProgram('listNotes.ts --dir $DIR refreshNotes.ts tides --dir $DIR --count 1')
+    const plan = await runProgram('--plan listNotes.ts --dir $DIR refreshNotes.ts tides --dir $DIR --count 1')
     const changer = displayNameInTestFolder('refreshNotes tides --dir $DIR --count 1')
     expect(plannedAt(plan, 1)).toMatchObject({
       invocation: { displayName: changer },
@@ -375,7 +375,7 @@ describe('a state that only tasks change', () => {
     expect(plannedAt(plan, 2)).toMatchObject({
       inclusionReasons: [{ kind: 'readsStateChangedBy', displayName: changer, stateName: 'notes.index' }],
     })
-    const both = await run('listNotes.ts --dir $DIR refreshNotes.ts tides --dir $DIR --count 3')
+    const both = await runProgram('listNotes.ts --dir $DIR refreshNotes.ts tides --dir $DIR --count 3')
     expect(plannedAt(both, 2)).toMatchObject({
       action: 'maybe',
       reason: { kind: 'unchanged' },
@@ -392,9 +392,9 @@ describe('a state that only tasks change', () => {
   })
 
   it('runs a reader after a changer that failed or was stopped half way, which may have changed the state', async () => {
-    await run('listNotes.ts --dir $DIR')
-    expect((await run('refreshNotes.ts tides --dir $DIR --count 2 --break-off')).code).toBe(1)
-    const after = await run('listNotes.ts --dir $DIR')
+    await runProgram('listNotes.ts --dir $DIR')
+    expect((await runProgram('refreshNotes.ts tides --dir $DIR --count 2 --break-off')).code).toBe(1)
+    const after = await runProgram('listNotes.ts --dir $DIR')
     expect(plannedAt(after, 1)).toMatchObject({
       action: 'run',
       reason: {
@@ -407,7 +407,7 @@ describe('a state that only tasks change', () => {
   })
 
   it('runs a reader after a changer that started and never ended (the process was killed)', async () => {
-    await run('listNotes.ts --dir $DIR')
+    await runProgram('listNotes.ts --dir $DIR')
     // As the run record stands while a changer runs: its turn came, and nothing after
     const check = checkUpToDateWithRunRecord({
       rootFolder: dir,
@@ -430,7 +430,7 @@ describe('a state that only tasks change', () => {
       throw new Error('refreshNotes should be planned')
     }
     expect(await check.executeOptions.decideAtTurn?.(planned.invocation)).toMatchObject({ shouldRun: true })
-    expect(plannedAt(await run('--plan listNotes.ts --dir $DIR'), 1)).toMatchObject({
+    expect(plannedAt(await runProgram('--plan listNotes.ts --dir $DIR'), 1)).toMatchObject({
       action: 'run',
       reason: {
         kind: 'stateChanged',
@@ -441,7 +441,7 @@ describe('a state that only tasks change', () => {
   })
 
   it('keeps the newest changes only, and runs a reader whose last pass is older than all of them', async () => {
-    await run('listNotes.ts --dir $DIR')
+    await runProgram('listNotes.ts --dir $DIR')
     const record = runRecordOf()
     const [readerEntry] = Object.values(record.passedInvocations)
     if (!readerEntry) {
@@ -462,13 +462,13 @@ describe('a state that only tasks change', () => {
     }
     const runRecordPath = path.join(dir, '.cache', 'tasks', 'record.json')
     writeRunRecord(runRecordPath, withChanges(KEPT_STATE_CHANGE_COUNT))
-    expect(plannedAt(await run('--plan listNotes.ts --dir $DIR'), 1)).toMatchObject({
+    expect(plannedAt(await runProgram('--plan listNotes.ts --dir $DIR'), 1)).toMatchObject({
       action: 'skipped',
       reason: { kind: 'unchanged', hasIrrelevantStateChanges: true },
     })
     writeRunRecord(runRecordPath, withChanges(KEPT_STATE_CHANGE_COUNT + 1))
     expect(runRecordOf().stateChangeLogs['notes.index']?.changes).toHaveLength(KEPT_STATE_CHANGE_COUNT)
-    const dropped = await run('--plan listNotes.ts --dir $DIR')
+    const dropped = await runProgram('--plan listNotes.ts --dir $DIR')
     expect(plannedAt(dropped, 1)).toMatchObject({
       action: 'run',
       reason: { kind: 'stateChangedMoreThanRecorded', stateName: 'notes.index' },
@@ -479,7 +479,7 @@ describe('a state that only tasks change', () => {
   })
 
   it('ends the run when a task reports a change of a state it does not declare (P7)', async () => {
-    const result = await run('refreshNotes.ts tides --dir $DIR --count 1 --strict')
+    const result = await runProgram('refreshNotes.ts tides --dir $DIR --count 1 --strict')
     expect(result.code).toBe(1)
     expect(result.text).toContain(
       'the run was ended: refreshNotes tides --dir $DIR --count 1 --strict reported a change of the state notes.archive, which its task does not declare: add the state to the changesState of refreshNotes, so that the tasks that read it run after it (P6)'
@@ -489,21 +489,21 @@ describe('a state that only tasks change', () => {
 
 describe('a state that cannot be checked', () => {
   it('runs a reader every time, and the plan says why', async () => {
-    await run('checkTide.ts --dir $DIR')
-    const plan = await run('--plan checkTide.ts --dir $DIR')
+    await runProgram('checkTide.ts --dir $DIR')
+    const plan = await runProgram('--plan checkTide.ts --dir $DIR')
     expect(plannedAt(plan, 1)).toMatchObject({
       action: 'run',
       reason: { kind: 'stateCannotBeChecked', stateName: 'tide.online', access: 'reads' },
     })
     expect(line(plan.text, '1')).toBe('  1  checkTide --dir $DIR  run  cannot check state: tide.online')
-    await run('checkTide.ts --dir $DIR')
+    await runProgram('checkTide.ts --dir $DIR')
     expect(fs.readFileSync(path.join(dir, 'out', 'tide.txt'), 'utf8')).toBe('2\n')
   })
 })
 
 describe('the whole repository', () => {
   const git = (...gitArguments: string[]) => {
-    runSync('git', ['-c', 'user.name=Harbour Master', '-c', 'user.email=harbour@example.com', ...gitArguments], {
+    runProgramSync('git', ['-c', 'user.name=Harbour Master', '-c', 'user.email=harbour@example.com', ...gitArguments], {
       cwd: dir,
     })
   }
@@ -518,22 +518,22 @@ describe('the whole repository', () => {
 
   it('skips a reader when nothing changed, and runs it for a changed tracked file and a new file, not an ignored one', async () => {
     makeRepository()
-    expect((await run(SURVEY)).code).toBe(0)
+    expect((await runProgram(SURVEY)).code).toBe(0)
     const skipped = { action: 'skipped', reason: { kind: 'unchanged' } }
     const repositoryChanged = { action: 'run', reason: { kind: 'repositoryChanged' } }
-    expect(plannedAt(await run(`--plan ${SURVEY}`), 1)).toMatchObject(skipped)
+    expect(plannedAt(await runProgram(`--plan ${SURVEY}`), 1)).toMatchObject(skipped)
     writeFile('scratch.log', 'ignored\n')
-    expect(plannedAt(await run(`--plan ${SURVEY}`), 1)).toMatchObject(skipped)
+    expect(plannedAt(await runProgram(`--plan ${SURVEY}`), 1)).toMatchObject(skipped)
     writeFile('berths.txt', 'A1 A2 A3\n')
-    const changed = await run(SURVEY)
+    const changed = await runProgram(SURVEY)
     expect(plannedAt(changed, 1)).toMatchObject(repositoryChanged)
     expect(line(changed.text, '1')).toBe('  1  surveyRepository --dir $DIR  run  repository changed')
     writeFile('moorings/new.txt', 'B1\n')
-    expect(plannedAt(await run(SURVEY), 1)).toMatchObject(repositoryChanged)
-    expect(plannedAt(await run(SURVEY), 1)).toMatchObject(skipped)
+    expect(plannedAt(await runProgram(SURVEY), 1)).toMatchObject(repositoryChanged)
+    expect(plannedAt(await runProgram(SURVEY), 1)).toMatchObject(skipped)
     git('add', '.')
     git('commit', '--quiet', '-m', 'more berths')
-    expect(plannedAt(await run(`--plan ${SURVEY}`), 1)).toMatchObject(repositoryChanged)
+    expect(plannedAt(await runProgram(`--plan ${SURVEY}`), 1)).toMatchObject(repositoryChanged)
   })
 
   it('leaves its own run record out of the repository where git does not ignore it', async () => {
@@ -541,8 +541,8 @@ describe('the whole repository', () => {
     writeFile('.gitignore', 'scratch.log\n')
     git('add', '.')
     git('commit', '--quiet', '-m', 'the cache is not ignored')
-    expect((await run(SURVEY)).code).toBe(0)
-    expect(plannedAt(await run(`--plan ${SURVEY}`), 1)).toMatchObject({
+    expect((await runProgram(SURVEY)).code).toBe(0)
+    expect(plannedAt(await runProgram(`--plan ${SURVEY}`), 1)).toMatchObject({
       action: 'skipped',
       reason: { kind: 'unchanged' },
     })
@@ -550,7 +550,7 @@ describe('the whole repository', () => {
 
   it('puts every writer of the run before a reader of the whole repository', async () => {
     makeRepository()
-    const plan = await run(`--plan ${SURVEY} gatherNotes.ts tides --dir $DIR`)
+    const plan = await runProgram(`--plan ${SURVEY} gatherNotes.ts tides --dir $DIR`)
     const writer = displayNameInTestFolder('gatherNotes tides --dir $DIR')
     expect(plannedAt(plan, 1).invocation.displayName).toBe(writer)
     expect(plannedAt(plan, 2)).toMatchObject({
@@ -561,7 +561,7 @@ describe('the whole repository', () => {
 
   it('puts a writer that reads the whole repository itself (a formatter) before a reader of it that writes nothing', async () => {
     makeRepository()
-    const plan = await run(`--plan ${SURVEY} tidyRepository.ts --dir $DIR`)
+    const plan = await runProgram(`--plan ${SURVEY} tidyRepository.ts --dir $DIR`)
     expect(plan.text.split('\n').slice(2, 4)).toEqual([
       '  1  tidyRepository --dir $DIR  run  no pass recorded',
       '  2  surveyRepository --dir $DIR  run  no pass recorded  after tidyRepository --dir $DIR (the whole repository)',
@@ -570,7 +570,7 @@ describe('the whole repository', () => {
 
   it('keeps a writer after a reader of the whole repository when its declaration says so, with no cycle', async () => {
     makeRepository()
-    const plan = await run('--plan announceSurvey.ts --dir $DIR')
+    const plan = await runProgram('--plan announceSurvey.ts --dir $DIR')
     expect(plannedAt(plan, 1)).toMatchObject({
       invocation: { displayName: displayNameInTestFolder('surveyRepository --dir $DIR') },
       inclusionReasons: [
@@ -588,8 +588,8 @@ describe('the whole repository', () => {
   })
 
   it('never skips a reader outside a git checkout, and the plan says why', async () => {
-    await run(SURVEY)
-    const plan = await run(`--plan ${SURVEY}`)
+    await runProgram(SURVEY)
+    const plan = await runProgram(`--plan ${SURVEY}`)
     expect(plannedAt(plan, 1)).toMatchObject({ action: 'run', reason: { kind: 'repositoryCannotBeChecked' } })
     expect(line(plan.text, '1')).toBe(
       '  1  surveyRepository --dir $DIR  run  cannot check repository: $DIR is not in a git checkout'
@@ -620,7 +620,7 @@ describe('the whole repository', () => {
   it('has a fingerprint that sees inside a repository of its own within it, which git lists as one entry', () => {
     makeRepository()
     writeFile('charts/depths.txt', '4 m\n')
-    runSync('git', ['init', '--quiet'], { cwd: path.join(dir, 'charts') })
+    runProgramSync('git', ['init', '--quiet'], { cwd: path.join(dir, 'charts') })
     const fingerprint = () => {
       const taken = takeWholeRepositoryFingerprint(dir)
       if (!('fingerprint' in taken)) {
@@ -636,7 +636,7 @@ describe('the whole repository', () => {
 
 describe('edges from what is written and read', () => {
   it('puts a reader after the writer it does not declare, and says so in the plan', async () => {
-    const plan = await run('--plan copyCount.ts tides --dir $DIR tallyWords.ts tides --dir $DIR')
+    const plan = await runProgram('--plan copyCount.ts tides --dir $DIR tallyWords.ts tides --dir $DIR')
     expect(plannedAt(plan, 3)).toMatchObject({
       invocation: { displayName: displayNameInTestFolder('copyCount tides --dir $DIR') },
       inclusionReasons: [
@@ -660,7 +660,7 @@ describe('edges from what is written and read', () => {
   })
 
   it('adds no edge and says nothing where a declared dependency already orders them, through a group', async () => {
-    const plan = await run('--plan copyTallies.ts --dir $DIR')
+    const plan = await runProgram('--plan copyTallies.ts --dir $DIR')
     expect(plan.text.split('\n').map((one) => one.split('  ')[2])).toEqual([
       undefined,
       'task',
@@ -673,7 +673,7 @@ describe('edges from what is written and read', () => {
   })
 
   it('makes a reader wait for the pass of a writer a hook already puts before it, and says nothing of it', async () => {
-    const plan = await run('--plan copyCount.ts tides --dir $DIR presetCount.ts tides --dir $DIR')
+    const plan = await runProgram('--plan copyCount.ts tides --dir $DIR presetCount.ts tides --dir $DIR')
     const writer = displayNameInTestFolder('presetCount tides --dir $DIR')
     expect(plannedAt(plan, 1)).toMatchObject({
       invocation: { displayName: writer },
@@ -689,7 +689,7 @@ describe('edges from what is written and read', () => {
 
   it('makes a reader again when a task wrote what it read without saying so, and names the edge to declare', async () => {
     writeFile('out/count-tides.txt', '3\n')
-    const result = await run('copyCount.ts tides --dir $DIR sneakyCount.ts tides --dir $DIR')
+    const result = await runProgram('copyCount.ts tides --dir $DIR sneakyCount.ts tides --dir $DIR')
     expect(result.code).toBe(0)
     expect(fs.readFileSync(path.join(dir, 'out', 'copy-tides.txt'), 'utf8')).toBe('99\n')
     expect(result.text).toContain(
@@ -713,7 +713,7 @@ describe("a group's input hash", () => {
         ? [...files, helper]
         : files
     }
-    await run(CHAIN, filesImportedBy)
+    await runProgram(CHAIN, filesImportedBy)
     const summaryEntry = () => {
       const [entry] = Object.entries(runRecordOf().passedInvocations)
         .filter(([invocationId]) => invocationId.includes('#publishSummary '))
@@ -729,7 +729,7 @@ describe("a group's input hash", () => {
     expect(filesBefore).not.toContain('countingHelper.ts')
     const hashBefore = summaryEntry().inputHash
     fs.writeFileSync(helper, 'export const separator = "\\t"\n')
-    const after = await run(CHAIN, filesImportedBy)
+    const after = await runProgram(CHAIN, filesImportedBy)
     expect(plannedAt(after, 2)).toMatchObject({
       invocation: { displayName: displayNameInTestFolder('tallyWords tides --dir $DIR') },
       action: 'run',

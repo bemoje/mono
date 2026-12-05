@@ -1,7 +1,7 @@
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 import { prompt } from '@bemoje/prompt'
-import { run } from '@bemoje/run/run'
+import { runProgram } from '@bemoje/run/runProgram'
 import stringArgv from 'string-argv'
 import { uniq } from 'es-toolkit/array'
 
@@ -83,7 +83,7 @@ if (confirmed) {
     // console.log({ program, args })
 
     try {
-      process.exitCode ??= (await run(program, args, { stdio: 'inherit', reject: false })).exitCode ?? 1
+      process.exitCode ??= (await runProgram(program, args, { stdio: 'inherit', reject: false })).exitCode ?? 1
     } catch {
       process.exitCode = 1
     }

@@ -23,7 +23,7 @@ import { it } from 'vitest'
 import { listRepoFiles } from '../listRepoFiles'
 import { loadRepoConfig } from '../loadRepoConfig'
 import os from 'node:os'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 
 describe(getRepoTags.name, () => {
@@ -47,8 +47,8 @@ describe(getRepoTags.name, () => {
     '.gitignore': 'dist/\n!keep\n',
     'held.ts': '',
   })
-  runSync('git', ['init', '-q'], { cwd: root })
-  runSync('git', ['add', 'held.ts'], { cwd: root })
+  runProgramSync('git', ['init', '-q'], { cwd: root })
+  runProgramSync('git', ['add', 'held.ts'], { cwd: root })
 
   it('should make each placeholder one glob of its folders, a brace of more than one, and leave out what it cannot', () => {
     const { tags, placeholders, problems } = getRepoTags(root, {

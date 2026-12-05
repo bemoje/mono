@@ -1,13 +1,13 @@
 # Reading output
 
-What the child prints can be captured, shown, split, saved, or several of those at once. Every example assumes `import { run } from '@bemoje/run'`.
+What the child prints can be captured, shown, split, saved, or several of those at once. Every example assumes that what it calls is imported from `@bemoje/run`.
 
 ## Get what it printed
 
 You want the answer of a command as a string.
 
 ```ts
-const { stdout } = await run('git', ['rev-parse', 'HEAD'])
+const { stdout } = await runProgram('git', ['rev-parse', 'HEAD'])
 ```
 
 ## Get errors apart from results
@@ -15,7 +15,7 @@ const { stdout } = await run('git', ['rev-parse', 'HEAD'])
 A tool prints its result on stdout and warnings on stderr.
 
 ```ts
-const { stdout, stderr } = await run({ bin: 'tsc', of: 'typescript' }, ['--listFiles'])
+const { stdout, stderr } = await runNpmBin('tsc', ['--listFiles'], { of: 'typescript' })
 ```
 
 ## Show it in the terminal as it comes
@@ -23,7 +23,7 @@ const { stdout, stderr } = await run({ bin: 'tsc', of: 'typescript' }, ['--listF
 A build script: the person watching wants to see progress, with the tool's own colors.
 
 ```ts
-await run({ bin: 'vitest' }, ['--run'], { stdout: 'inherit', stderr: 'inherit' })
+await runNpmBin('vitest', ['--run'], { stdout: 'inherit', stderr: 'inherit' })
 ```
 
 ## Show it and keep it
@@ -31,7 +31,7 @@ await run({ bin: 'vitest' }, ['--run'], { stdout: 'inherit', stderr: 'inherit' }
 Show the test run live, and also search its text afterwards.
 
 ```ts
-const { stdout } = await run({ script: 'test' }, [], { stdout: ['inherit', 'pipe'], stderr: 'inherit' })
+const { stdout } = await runPkgScript('test', [], { stdout: ['inherit', 'pipe'], stderr: 'inherit' })
 const hasSkipped = stdout.includes('skipped')
 ```
 
@@ -40,7 +40,7 @@ const hasSkipped = stdout.includes('skipped')
 A long task: you want to react to each line, for a progress bar or a log with a prefix.
 
 ```ts
-for await (const line of run({ script: 'build' })) {
+for await (const line of runPkgScript('build')) {
   console.log(`[build] ${line}`)
 }
 ```
@@ -52,7 +52,7 @@ The loop ends when the child has ended, also after a `break`. To stop reading ea
 The tool reports progress on stderr.
 
 ```ts
-for await (const line of run('ffmpeg', ['-i', 'in.mov', 'out.mp4']).iterable({ from: 'stderr' })) {
+for await (const line of runProgram('ffmpeg', ['-i', 'in.mov', 'out.mp4']).iterable({ from: 'stderr' })) {
   if (line.startsWith('frame=')) console.log(line)
 }
 ```
@@ -60,7 +60,7 @@ for await (const line of run('ffmpeg', ['-i', 'in.mov', 'out.mp4']).iterable({ f
 ## Read both streams line by line, in order
 
 ```ts
-for await (const line of run({ script: 'build' }, [], { all: true }).iterable({ from: 'all' })) {
+for await (const line of runPkgScript('build', [], { all: true }).iterable({ from: 'all' })) {
   console.log(line)
 }
 ```
@@ -70,8 +70,9 @@ for await (const line of run({ script: 'build' }, [], { all: true }).iterable({ 
 A step of a build tool: each line goes to your logger as it comes, and the output is still in the result.
 
 ```ts
-const { stdout } = await run({ bin: 'tsc', of: 'typescript' }, ['--listFiles'], {
-  onLine: (line, stream) => (stream === 'stderr' ? logger.error(line) : logger.log(line)),
+const { stdout } = await runNpmBin('tsc', ['--listFiles'], {
+  of: 'typescript',
+  onLine: (line, stream) => (stream === 'stderr' ? console.error(line) : console.log(line)),
 })
 ```
 
@@ -80,7 +81,7 @@ const { stdout } = await run({ bin: 'tsc', of: 'typescript' }, ['--listFiles'], 
 A list of files, branches or ids.
 
 ```ts
-const { stdout: files } = await run('git', ['ls-files', '*.ts'], { lines: true })
+const { stdout: files } = await runProgram('git', ['ls-files', '*.ts'], { lines: true })
 console.log(files.length)
 ```
 
@@ -89,7 +90,7 @@ console.log(files.length)
 For a log that reads as the terminal would have shown it.
 
 ```ts
-const { all } = await run({ script: 'build' }, [], { all: true })
+const { all } = await runPkgScript('build', [], { all: true })
 ```
 
 ## Save it to a file
@@ -97,14 +98,14 @@ const { all } = await run({ script: 'build' }, [], { all: true })
 A nightly job whose output nobody watches.
 
 ```ts
-await run({ script: 'build' }, [], { stdout: { file: 'logs/build.log' }, stderr: { file: 'logs/build.err.log' } })
+await runPkgScript('build', [], { stdout: { file: 'logs/build.log' }, stderr: { file: 'logs/build.err.log' } })
 ```
 
 ## Save both streams to one file
 
 ```ts
 const log = { file: 'logs/build.log' }
-await run({ script: 'build' }, [], { stdout: log, stderr: log })
+await runPkgScript('build', [], { stdout: log, stderr: log })
 ```
 
 ## Add to a log file
@@ -113,14 +114,14 @@ Several steps write to the same log.
 
 ```ts
 const log = { file: 'logs/release.log', append: true }
-await run({ script: 'build' }, [], { stdout: log, stderr: log })
-await run({ script: 'test' }, [], { stdout: log, stderr: log })
+await runPkgScript('build', [], { stdout: log, stderr: log })
+await runPkgScript('test', [], { stdout: log, stderr: log })
 ```
 
 ## Show it, save it and keep it
 
 ```ts
-const { stdout } = await run({ script: 'build' }, [], { stdout: ['inherit', { file: 'logs/build.log' }, 'pipe'] })
+const { stdout } = await runPkgScript('build', [], { stdout: ['inherit', { file: 'logs/build.log' }, 'pipe'] })
 ```
 
 ## Throw the output away
@@ -128,7 +129,7 @@ const { stdout } = await run({ script: 'build' }, [], { stdout: ['inherit', { fi
 A noisy tool whose exit code is all you need.
 
 ```ts
-await run({ dlx: 'publint' }, [], { stdout: 'ignore', stderr: 'ignore' })
+await runDlx('publint', [], { stdout: 'ignore', stderr: 'ignore' })
 ```
 
 ## Keep the last line break
@@ -136,7 +137,7 @@ await run({ dlx: 'publint' }, [], { stdout: 'ignore', stderr: 'ignore' })
 You compare the output byte for byte, or write it to a file as it is.
 
 ```ts
-const { stdout } = await run('git', ['show', 'HEAD:package.json'], { stripFinalNewline: false })
+const { stdout } = await runProgram('git', ['show', 'HEAD:package.json'], { stripFinalNewline: false })
 ```
 
 ## Parse JSON output
@@ -144,7 +145,7 @@ const { stdout } = await run('git', ['show', 'HEAD:package.json'], { stripFinalN
 Many tools have a `--json` flag.
 
 ```ts
-const { stdout } = await run('npm', ['view', 'execa', 'versions', '--json'])
+const { stdout } = await runProgram('npm', ['view', 'execa', 'versions', '--json'])
 const versions: string[] = JSON.parse(stdout)
 ```
 
@@ -154,7 +155,7 @@ A dump of gigabytes. Do not keep it: read it as it comes.
 
 ```ts
 let rows = 0
-for await (const line of run('pg_dump', ['--data-only', 'shop'], { buffer: false })) {
+for await (const line of runProgram('pg_dump', ['--data-only', 'shop'], { buffer: false })) {
   if (line.startsWith('INSERT')) rows += 1
 }
 ```
@@ -167,7 +168,7 @@ You do not trust the tool to stay small. Past the limit the child is ended and t
 import { ExecaError } from '@bemoje/run'
 
 try {
-  await run({ script: 'report' }, [], { maxBuffer: 10_000_000 })
+  await runPkgScript('report', [], { maxBuffer: 10_000_000 })
 } catch (error) {
   if (error instanceof ExecaError && error.isMaxBuffer) console.error('The report printed more than 10 MB')
 }
@@ -181,5 +182,5 @@ You hand the output to something that takes a stream, such as an HTTP response.
 import { pipeline } from 'node:stream/promises'
 import { createWriteStream } from 'node:fs'
 
-await pipeline(run('git', ['archive', 'HEAD']).readable(), createWriteStream('source.tar'))
+await pipeline(runProgram('git', ['archive', 'HEAD']).readable(), createWriteStream('source.tar'))
 ```

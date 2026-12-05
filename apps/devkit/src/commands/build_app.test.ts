@@ -35,9 +35,9 @@ vi.mock('@bemoje/monorepo/runRepoProgram', () => {
     }),
   }
 })
-vi.mock('@bemoje/run/run', () => {
+vi.mock('@bemoje/run/runFile', () => {
   return {
-    run: vi.fn(async () => {
+    runFile: vi.fn(async () => {
       return { failed: false, exitCode: 0, stdout: 'Usage: app' }
     }),
   }

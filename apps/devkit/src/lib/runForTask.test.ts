@@ -6,16 +6,21 @@ import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
-import { run } from '@bemoje/run/run'
 import { runInstallForTask } from './runForTask'
+import { runPkgScript } from '@bemoje/run/runPkgScript'
+import { runPnpm } from '@bemoje/run/runPnpm'
 import { runScriptForTask } from './runForTask'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/run/run', () => {
-  return { run: vi.fn() }
+vi.mock('@bemoje/run/runPkgScript', () => {
+  return { runPkgScript: vi.fn() }
 })
-const mockRun = vi.mocked(run)
+vi.mock('@bemoje/run/runPnpm', () => {
+  return { runPnpm: vi.fn() }
+})
+const mockRun = vi.mocked(runPkgScript)
+const mockInstall = vi.mocked(runPnpm)
 
 // A repo whose package manager is pnpm, so that what is run is what that package manager is given
 const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-for-task-')))
@@ -41,12 +46,16 @@ const ok = {
   timedOut: false,
   signal: undefined,
 }
-const resolves = (result: object) => mockRun.mockResolvedValue(result as never)
-const resolvesOnce = (result: object) => mockRun.mockResolvedValueOnce(result as never)
+const resolves = (result: object) => {
+  mockRun.mockResolvedValue(result as never)
+  mockInstall.mockResolvedValue(result as never)
+}
+const installResolvesOnce = (result: object) => mockInstall.mockResolvedValueOnce(result as never)
 const argsOf = (call = 0) => mockRun.mock.calls[call][1]
 
 beforeEach(() => {
   mockRun.mockReset()
+  mockInstall.mockReset()
   resolves(ok)
   lines.length = 0
 })
@@ -56,8 +65,8 @@ describe(runScriptForTask.name, () => {
     const ctx = context()
     await runScriptForTask(['typecheck'], ctx)
     expect(mockRun).toHaveBeenCalledOnce()
-    const [target, args, options] = mockRun.mock.calls[0]
-    expect([target, args]).toEqual([{ script: 'typecheck' }, []])
+    const [script, args, options] = mockRun.mock.calls[0]
+    expect([script, args]).toEqual(['typecheck', []])
     expect(options).toMatchObject({ cwd: root, cancelSignal: ctx.stopSignal, reject: false })
     options!.onLine!('hello', 'stdout')
     expect(lines).toEqual(['pnpm typecheck', 'line: hello'])
@@ -70,7 +79,7 @@ describe(runScriptForTask.name, () => {
 
   it('should give the files after the arguments, in one run', async () => {
     await runScriptForTask(['eslint-check:no-cache', '--quiet'], context(), ['a.ts', 'b.ts'])
-    expect(mockRun.mock.calls[0][0]).toEqual({ script: 'eslint-check:no-cache' })
+    expect(mockRun.mock.calls[0][0]).toBe('eslint-check:no-cache')
     expect(argsOf()).toEqual(['--quiet', 'a.ts', 'b.ts'])
     expect(lines[0]).toBe('pnpm eslint-check:no-cache --quiet <2 files>')
   })
@@ -93,7 +102,7 @@ describe(runScriptForTask.name, () => {
   it('should run what works on every file when not even the folders fit', async () => {
     const files = Array.from({ length: 400 }, (_, index) => `${'x'.repeat(30)}${index}/file.ts`)
     await runScriptForTask(['prettier-check:files'], context(), files, ['prettier-check'])
-    expect(mockRun.mock.calls[0][0]).toEqual({ script: 'prettier-check' })
+    expect(mockRun.mock.calls[0][0]).toBe('prettier-check')
     expect(argsOf()).toEqual([])
     expect(lines[0]).toBe(
       'pnpm prettier-check (400 files do not fit on a command line, even as folders: all of them)'
@@ -124,8 +133,8 @@ describe(runInstallForTask.name, () => {
   it('should install by the package manager of the repo, in the root, with the stop signal, its lines to the log', async () => {
     const ctx = context()
     await runInstallForTask(ctx)
-    const [target, args, options] = mockRun.mock.calls[0]
-    expect([target, args]).toEqual([{ packageManager: 'pnpm' }, ['install']])
+    const [args, options] = mockInstall.mock.calls[0]
+    expect(args).toEqual(['install'])
     expect(options).toMatchObject({ cwd: root, cancelSignal: ctx.stopSignal, reject: false })
     options!.onLine!('done', 'stdout')
     expect(lines).toEqual(['pnpm install', 'line: done'])
@@ -133,15 +142,15 @@ describe(runInstallForTask.name, () => {
 
   it('should install from the lock file as it is, when frozen', async () => {
     await runInstallForTask(context(), { frozen: true })
-    expect(argsOf()).toEqual(['install', '--frozen-lockfile'])
+    expect(mockInstall.mock.calls[0][0]).toEqual(['install', '--frozen-lockfile'])
   })
 
   it('should throw when it fails, or is stopped', async () => {
-    resolvesOnce({ ...ok, failed: true, exitCode: 1 })
+    installResolvesOnce({ ...ok, failed: true, exitCode: 1 })
     await expect(runInstallForTask(context(), { frozen: true })).rejects.toThrow(
       'pnpm install --frozen-lockfile failed with exit code 1'
     )
-    resolvesOnce({ ...ok, failed: true, exitCode: undefined, isCanceled: true })
+    installResolvesOnce({ ...ok, failed: true, exitCode: undefined, isCanceled: true })
     await expect(runInstallForTask(context())).rejects.toThrow('pnpm install was stopped')
   })
 })

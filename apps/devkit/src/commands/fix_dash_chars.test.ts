@@ -6,7 +6,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
 import { replaceDashChars } from './fix_dash_chars'
-import { runSync } from '@bemoje/run/runSync'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -15,7 +15,7 @@ const dash = String.fromCharCode(8212)
 /** A git repo in a temporary folder, with the files given and the .gitignore of a repo like this one. */
 function createRepo(files: Record<string, string | Buffer>) {
   const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-dash-chars-')))
-  runSync('git', ['init', '-q'], { cwd: dir })
+  runProgramSync('git', ['init', '-q'], { cwd: dir })
   fs.outputFileSync(
     upath.join(dir, '.gitignore'),
     'node_modules/\n.dist/\n**/dist/\n*.temp.*\n.claude/worktrees/\n'
@@ -51,7 +51,7 @@ describe(fixDashCharsAction.name, () => {
   it('should fix the files of the repo in a dot folder, also when git does not track them yet', async () => {
     const dir = createRepo({ '.changeset/one.md': `a ${dash} b`, '.claude/commands/commit.md': `a ${dash} b` })
     try {
-      runSync('git', ['add', '.claude'], { cwd: dir })
+      runProgramSync('git', ['add', '.claude'], { cwd: dir })
       await fixDashCharsAction({}, { logger: { info: vi.fn() } as unknown as Logger }, dir)
       expect(fs.readFileSync(upath.join(dir, '.changeset/one.md'), 'utf8')).toBe('a - b')
       expect(fs.readFileSync(upath.join(dir, '.claude/commands/commit.md'), 'utf8')).toBe('a - b')
@@ -130,7 +130,7 @@ describe(fixDashCharsAction.name, () => {
   it('should skip a file that git tracks but that is deleted from the folder', async () => {
     const dir = createRepo({ 'gone.md': 'gone\n', 'kept.md': `a ${dash} b` })
     try {
-      runSync('git', ['add', '.'], { cwd: dir })
+      runProgramSync('git', ['add', '.'], { cwd: dir })
       fs.removeSync(upath.join(dir, 'gone.md'))
       await fixDashCharsAction({}, { logger: { info: vi.fn() } as unknown as Logger }, dir)
       expect(fs.readFileSync(upath.join(dir, 'kept.md'), 'utf8')).toBe('a - b')

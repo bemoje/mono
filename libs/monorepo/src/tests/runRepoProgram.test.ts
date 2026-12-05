@@ -6,15 +6,27 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
 import { pathToFileURL } from 'node:url'
-import { run } from '@bemoje/run/run'
+import { runDlx } from '@bemoje/run/runDlx'
+import { runFile } from '@bemoje/run/runFile'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
+import { runProgram } from '@bemoje/run/runProgram'
 import { runRepoProgram } from '../runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-// `run`, asked what it was given: the programs themselves are not started
+// The functions of `@bemoje/run`, asked what they were given: the programs themselves are not started
 const ran = { exitCode: 0 }
-vi.mock('@bemoje/run/run', () => {
-  return { run: vi.fn(async () => ran) }
+vi.mock('@bemoje/run/runProgram', () => {
+  return { runProgram: vi.fn(async () => ran) }
+})
+vi.mock('@bemoje/run/runNpmBin', () => {
+  return { runNpmBin: vi.fn(async () => ran) }
+})
+vi.mock('@bemoje/run/runDlx', () => {
+  return { runDlx: vi.fn(async () => ran) }
+})
+vi.mock('@bemoje/run/runFile', () => {
+  return { runFile: vi.fn(async () => ran) }
 })
 
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-repo-program-')))
@@ -51,34 +63,34 @@ describe(runRepoProgram.name, () => {
   it('should start each program as the repo declares it, the declared arguments first', async () => {
     const cwd = upath.join(declared, 'libs', 'a')
     expect(await runRepoProgram('editor', ['file.ts'], { cwd })).toBe(ran)
-    expect(run).toHaveBeenLastCalledWith('idea', ['--wait', 'file.ts'], { cwd })
+    expect(runProgram).toHaveBeenLastCalledWith('idea', ['--wait', 'file.ts'], { cwd })
     await runRepoProgram('npm', ['view', 'x'], { cwd })
-    expect(run).toHaveBeenLastCalledWith({ bin: 'npm', of: 'npm-cli' }, ['view', 'x'], { cwd })
+    expect(runNpmBin).toHaveBeenLastCalledWith('npm', ['view', 'x'], { cwd, of: 'npm-cli' })
     await runRepoProgram('prettier', ['--check', '.'], { cwd, reject: false })
-    expect(run).toHaveBeenLastCalledWith(
-      { dlx: 'prettier@3', bin: 'prettier' },
-      ['--log-level', 'warn', '--check', '.'],
-      { cwd, reject: false }
-    )
+    expect(runDlx).toHaveBeenLastCalledWith('prettier@3', ['--log-level', 'warn', '--check', '.'], {
+      cwd,
+      reject: false,
+      bin: 'prettier',
+    })
     await runRepoProgram('tsup', [], { cwd: pathToFileURL(cwd) })
-    expect(run).toHaveBeenLastCalledWith({ file: upath.join(declared, 'scripts/tsup.ts') }, [], {
+    expect(runFile).toHaveBeenLastCalledWith(upath.join(declared, 'scripts/tsup.ts'), [], {
       cwd: pathToFileURL(cwd),
     })
   })
 
   it('should start the built-in way each program the repo does not declare, or that it cannot take', async () => {
     await runRepoProgram('publint', ['--strict'], { cwd: declared })
-    expect(run).toHaveBeenLastCalledWith({ dlx: 'publint', bin: 'publint' }, ['--strict'], { cwd: declared })
+    expect(runDlx).toHaveBeenLastCalledWith('publint', ['--strict'], { cwd: declared, bin: 'publint' })
     await runRepoProgram('changeset', ['status'], { cwd: plain })
-    expect(run).toHaveBeenLastCalledWith({ bin: 'changeset', of: '@changesets/cli' }, ['status'], { cwd: plain })
+    expect(runNpmBin).toHaveBeenLastCalledWith('changeset', ['status'], { cwd: plain, of: '@changesets/cli' })
     await runRepoProgram('editor', ['file.ts'], { cwd: plain })
-    expect(run).toHaveBeenLastCalledWith('code', ['file.ts'], { cwd: plain })
+    expect(runProgram).toHaveBeenLastCalledWith('code', ['file.ts'], { cwd: plain })
   })
 
   it('should start every program the built-in way outside a repo, and run where this process runs by default', async () => {
     await runRepoProgram('npm', ['view', 'x'], { cwd: outside })
-    expect(run).toHaveBeenLastCalledWith('npm', ['view', 'x'], { cwd: outside })
+    expect(runProgram).toHaveBeenLastCalledWith('npm', ['view', 'x'], { cwd: outside })
     await runRepoProgram('tsup')
-    expect(run).toHaveBeenLastCalledWith({ bin: 'tsup', of: 'tsup' }, [], {})
+    expect(runNpmBin).toHaveBeenLastCalledWith('tsup', [], { of: 'tsup' })
   })
 })
