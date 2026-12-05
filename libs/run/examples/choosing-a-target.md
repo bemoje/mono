@@ -76,6 +76,14 @@ await run({ script: 'test' }, ['--coverage'])
 await run({ script: 'build' }, [], { cwd: 'libs/array' })
 ```
 
+## The package manager itself
+
+You install, add a dependency or clear a cache: a command of yarn, pnpm or npm, not a script. Where corepack started this process, its copy is the one started.
+
+```ts
+await run({ packageManager: 'yarn' }, ['install', '--immutable'])
+```
+
 ## A JavaScript or TypeScript file
 
 A helper script that lives in the repo. A TypeScript file needs no build step, only tsx installed.
@@ -122,6 +130,7 @@ const { stdout } = await run({ node: 'console.log(require("node:os").availablePa
 | a tool that is a dependency     | `{ bin }`                                   |
 | a tool that is not a dependency | `{ dlx }`                                   |
 | a script name from package.json | `{ script }`                                |
+| a package manager command       | `{ packageManager }`                        |
 | a file                          | `{ file }`                                  |
 | a line of shell                 | `{ bash }`, `{ sh }`, `{ pwsh }`, `{ cmd }` |
 | a line of JavaScript            | `{ node }`                                  |

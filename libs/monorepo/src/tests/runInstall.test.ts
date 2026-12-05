@@ -19,10 +19,10 @@ describe(runInstall.name, () => {
   it('should install by the package manager of the repo, from the lock file as it is when frozen', async () => {
     const cwd = process.cwd()
     await runInstall({ cwd, stdio: 'inherit' })
-    const { program, args } = getPackageManager().install()
-    expect(run).toHaveBeenLastCalledWith(program, args, { cwd, stdio: 'inherit' })
+    const { target, args } = getPackageManager().install()
+    expect(run).toHaveBeenLastCalledWith({ packageManager: 'yarn' }, args, { cwd, stdio: 'inherit' })
     await runInstall({ frozen: true, cwd: pathToFileURL(cwd) })
-    expect(run).toHaveBeenLastCalledWith(program, getPackageManager().install({ frozen: true }).args, {
+    expect(run).toHaveBeenLastCalledWith(target, getPackageManager().install({ frozen: true }).args, {
       cwd: pathToFileURL(cwd),
     })
     await runInstall()

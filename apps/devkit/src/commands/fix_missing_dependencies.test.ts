@@ -1,6 +1,5 @@
 import type { Logger } from '@bemoje/node/Logger'
 import { Workspace } from '@bemoje/monorepo/Workspace'
-import { afterAll } from 'vitest'
 import { beforeEach } from 'vitest'
 import { confirmPrompt } from '@bemoje/terminal/confirmPrompt'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
@@ -22,6 +21,10 @@ vi.mock('@bemoje/monorepo/getImportsRecursively', () => {
 })
 vi.mock('@bemoje/run/run', () => {
   return { run: vi.fn() }
+})
+// The repo of the fixture, /repo, uses yarn
+vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
+  return { findPackageManagerOfFolder: vi.fn(() => 'yarn') }
 })
 vi.mock('@bemoje/terminal/confirmPrompt', () => {
   return { confirmPrompt: vi.fn() }
@@ -53,7 +56,15 @@ const workspaces = Object.entries(packageJsons).map(
 )
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
-const executed = () => vi.mocked(run).mock.calls.map(([program, args]) => [program, ...(args ?? [])].join(' '))
+const executed = () =>
+  vi
+    .mocked(run)
+    .mock.calls.map(([target, args]) =>
+      [
+        typeof target === 'string' ? target : (target as { packageManager: string }).packageManager,
+        ...(args ?? []),
+      ].join(' ')
+    )
 const exits = (exitCode: number) =>
   ({
     failed: exitCode !== 0,
@@ -66,15 +77,7 @@ const exits = (exitCode: number) =>
   }) as never
 
 describe(fixMissingDependencies.name, () => {
-  // yarn on the PATH, as it is typed, also where corepack started this
-  const corepackRoot = process.env.COREPACK_ROOT
-  afterAll(() => {
-    if (corepackRoot !== undefined) {
-      process.env.COREPACK_ROOT = corepackRoot
-    }
-  })
   beforeEach(() => {
-    delete process.env.COREPACK_ROOT
     vi.restoreAllMocks()
     vi.clearAllMocks()
     vi.mocked(createDependencyGraph).mockResolvedValue({ root: '/repo', workspaces, modules: new Map() } as never)
@@ -194,8 +197,9 @@ describe(fixMissingDependencies.name, () => {
   it('should run each command of the package manager of the repo in the root, each word an argument', async () => {
     await fixMissingDependencies(['libs/a'], { yes: true }, { logger })
 
-    const [, args, options] = vi.mocked(run).mock.calls[1]
-    expect(args!.slice(-4)).toEqual(['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'])
+    const [target, args, options] = vi.mocked(run).mock.calls[1]
+    expect(target).toEqual({ packageManager: 'yarn' })
+    expect(args).toEqual(['workspace', '@fix/a', 'add', 'ext-one@^1.0.0'])
     expect(options).toMatchObject({ cwd: '/repo' })
   })
 

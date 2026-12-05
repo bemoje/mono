@@ -1,4 +1,4 @@
-import PACKAGE_MANAGERS from './PACKAGE_MANAGERS'
+import PACKAGE_MANAGERS from './internal/PACKAGE_MANAGERS'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -7,7 +7,7 @@ import path from 'node:path'
  * package.json has a `packageManager` field that names one (`"yarn@4.19.0"`), or that has the lock file of one. npm,
  * which comes with node, where nothing says.
  */
-export default function findPackageManagerOfFolder(folder: string): keyof typeof PACKAGE_MANAGERS {
+export function findPackageManagerOfFolder(folder: string): 'yarn' | 'pnpm' | 'npm' {
   const names = Object.keys(PACKAGE_MANAGERS) as (keyof typeof PACKAGE_MANAGERS)[]
   for (let current = path.resolve(folder); ; current = path.dirname(current)) {
     const field = readPackageManagerField(path.join(current, 'package.json'))

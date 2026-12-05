@@ -2,13 +2,13 @@ import type { PackageManagerName } from './PackageManagerName'
 import type { ProgramCall } from './ProgramCall'
 
 /**
- * How one package manager is started for each thing the kit asks of it: the program and the arguments, never run here.
- * `runInstall` and the commands of devkit ask for an intent, and the package manager of the repo (`getPackageManager`)
- * says how it is done, so that no caller names yarn, pnpm or npm. A script and a package that is not installed are
- * targets of `run` (`@bemoje/run`).
+ * What one package manager is given for each thing the kit asks of it: its arguments, never run here; `run` of
+ * `@bemoje/run` starts it. `runInstall` and the commands of devkit ask for an intent, and the package manager of the
+ * repo (`getPackageManager`) says how it is done, so that no caller names yarn, pnpm or npm. A script and a package
+ * that is not installed are targets of `run` too.
  *
  * This interface is used to enforce the Adapter design pattern: each package manager is one implementation of it, and
- * what differs between them (the words, the flags, how the program itself is started) stays in that implementation.
+ * what differs between them (the words, the flags) stays in that implementation.
  */
 export interface PackageManager {
   /** Which one it is. */

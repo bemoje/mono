@@ -1,5 +1,6 @@
 export { ExecaError } from './ExecaError'
 export { ExecaSyncError } from './ExecaSyncError'
+export { findPackageManagerOfFolder } from './findPackageManagerOfFolder'
 export { run } from './run'
 export { runSync } from './runSync'
 export type { RunOptions } from './types/RunOptions'

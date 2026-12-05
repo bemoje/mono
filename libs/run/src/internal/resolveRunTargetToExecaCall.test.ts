@@ -141,6 +141,21 @@ describe(resolveRunTargetToExecaCall.name, () => {
     ])
   })
 
+  it('should start a package manager with its own arguments, by corepack where corepack started this', () => {
+    const options = { cwd: path.join(base, 'npm') }
+    expect(resolveRunTargetToExecaCall({ packageManager: 'yarn' }, ['install', '--immutable'], options)).toEqual({
+      file: 'yarn',
+      fileArguments: ['install', '--immutable'],
+      options,
+    })
+    vi.stubEnv('COREPACK_ROOT', '/corepack')
+    expect(resolveRunTargetToExecaCall({ packageManager: 'pnpm' }, ['install'], {})).toEqual({
+      file: process.execPath,
+      fileArguments: [path.join('/corepack', 'dist', 'pnpm.js'), 'install'],
+      options: {},
+    })
+  })
+
   it('should run JavaScript code by node, with what follows -- as its arguments', () => {
     expect(resolveRunTargetToExecaCall({ node: 'code' }, ['--x'], {})).toEqual({
       file: '-e',

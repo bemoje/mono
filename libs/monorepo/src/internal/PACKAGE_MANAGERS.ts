@@ -1,20 +1,10 @@
 import type { PackageManager } from '../types/PackageManager'
 import type { PackageManagerName } from '../types/PackageManagerName'
 import type { ProgramCall } from '../types/ProgramCall'
-import upath from 'upath'
 
-/**
- * How a package manager itself is started with its arguments. Where corepack started this process (COREPACK_ROOT is set:
- * a script run by the yarn or pnpm of corepack), this node with the JavaScript file of corepack's package manager of
- * that name, the one the repo's `packageManager` field pins; otherwise the program of its name on the PATH (on Windows
- * a .cmd file, which `run` starts with each argument as it is). npm is not one corepack provides by default.
- */
+/** A package manager with its arguments, as `run` starts it (its `packageManager` target) and as it is typed. */
 function callOf(name: PackageManagerName, args: readonly string[]): ProgramCall {
-  const { COREPACK_ROOT } = process.env
-  const typed = [name, ...args].join(' ')
-  return COREPACK_ROOT && name !== 'npm'
-    ? { program: process.execPath, args: [upath.join(COREPACK_ROOT, 'dist', `${name}.js`), ...args], typed }
-    : { program: name, args: [...args], typed }
+  return { target: { packageManager: name }, args: [...args], typed: [name, ...args].join(' ') }
 }
 
 const dev = (isDev: boolean | undefined, flag: string) => (isDev ? [flag] : [])

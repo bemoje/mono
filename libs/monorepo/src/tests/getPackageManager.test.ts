@@ -1,6 +1,5 @@
+import type { ProgramCall } from '../types/ProgramCall'
 import { afterAll } from 'vitest'
-import { afterEach } from 'vitest'
-import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -8,20 +7,14 @@ import { getPackageManager } from '../getPackageManager'
 import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'
-import { vi } from 'vitest'
 
-// Fixture repos, each saying its package manager its own way. No package manager is started: what is asserted is the
-// program and the arguments each one gives.
+// Fixture repos, each saying its package manager its own way (how it is found is tested by findPackageManagerOfFolder
+// of @bemoje/run). No package manager is started: what is asserted is the target and the arguments each one gives.
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'package-manager-')))
 const repo = (name: string, files: Record<string, unknown>) => {
   const root = upath.join(base, name)
   for (const [file, content] of Object.entries(files)) {
-    const filepath = upath.join(root, file)
-    if (typeof content === 'string') {
-      fs.outputFileSync(filepath, content)
-    } else {
-      fs.outputJsonSync(filepath, content)
-    }
+    fs.outputJsonSync(upath.join(root, file), content)
   }
   return root
 }
@@ -30,63 +23,23 @@ const pnpmRepo = repo('pnpm', {
   'libs/a/package.json': { name: '@fix/a' },
 })
 const npmRepo = repo('npm', { 'package.json': { name: 'root' }, 'package-lock.json': {} })
-const yarnRepo = repo('yarn', { 'package.json': { name: 'root' }, 'yarn.lock': '' })
-// The field says it before a lock file of the same folder; a nearer folder before a farther one
-const both = repo('both', { 'package.json': { packageManager: 'pnpm@9.0.0' }, 'yarn.lock': '' })
-const nested = repo('nested', {
-  'package.json': { packageManager: 'yarn@4.19.0' },
-  'inner/pnpm-lock.yaml': '',
-  'inner/package.json': '{ not json',
-  'other/package.json': { packageManager: 'bun@1.0.0' },
-  'third/package.json': { packageManager: 42 },
-})
+const yarnRepo = repo('yarn', { 'package.json': { name: 'root' }, 'yarn.lock': {} })
+const of = ({ target, args }: ProgramCall) => [(target as { packageManager: string }).packageManager, ...args]
 
 describe(getPackageManager.name, () => {
-  const corepackRoot = process.env.COREPACK_ROOT
-  beforeEach(() => {
-    delete process.env.COREPACK_ROOT
-  })
-  afterEach(() => {
-    if (corepackRoot === undefined) {
-      delete process.env.COREPACK_ROOT
-    } else {
-      process.env.COREPACK_ROOT = corepackRoot
-    }
-  })
   afterAll(() => fs.removeSync(base))
 
-  describe('which one', () => {
-    it('should know it by the packageManager field, from a folder of the repo up', () => {
-      expect(getPackageManager(pnpmRepo).name).toBe('pnpm')
-      expect(getPackageManager(upath.join(pnpmRepo, 'libs/a')).name).toBe('pnpm')
-      expect(getPackageManager(both).name).toBe('pnpm')
-    })
-
-    it('should know it by the lock file where no field says, the nearest folder first', () => {
-      expect(getPackageManager(npmRepo).name).toBe('npm')
-      expect(getPackageManager(yarnRepo).name).toBe('yarn')
-      expect(getPackageManager(upath.join(nested, 'inner')).name).toBe('pnpm')
-      expect(getPackageManager(upath.join(nested, 'other')).name).toBe('yarn')
-      expect(getPackageManager(upath.join(nested, 'third')).name).toBe('yarn')
-    })
-
-    it('should be npm where nothing says, and look from the current working directory by default', () => {
-      const real = fs.existsSync
-      const exists = vi.spyOn(fs, 'existsSync').mockImplementation((p) => String(p).startsWith(base) && real(p))
-      try {
-        expect(getPackageManager(upath.join(base, 'nowhere')).name).toBe('npm')
-      } finally {
-        exists.mockRestore()
-      }
-      expect(getPackageManager().name).toBe('yarn')
-    })
+  it('should be the one of the repo that a folder is in, by default the current working directory', () => {
+    expect(getPackageManager(upath.join(pnpmRepo, 'libs/a')).name).toBe('pnpm')
+    expect(getPackageManager(npmRepo).name).toBe('npm')
+    expect(getPackageManager(yarnRepo).name).toBe('yarn')
+    expect(getPackageManager().name).toBe('yarn')
   })
 
   describe('yarn', () => {
     const yarn = getPackageManager(yarnRepo)
 
     it('should give the program and the arguments of each intent', () => {
-      const of = ({ program, args }: { program: string; args: readonly string[] }) => [program, ...args]
       expect(of(yarn.install())).toEqual(['yarn', 'install'])
       expect(of(yarn.install({ frozen: true }))).toEqual(['yarn', 'install', '--immutable'])
       expect(of(yarn.clearCache())).toEqual(['yarn', 'cache', 'clean'])
@@ -138,11 +91,10 @@ describe(getPackageManager.name, () => {
       expect(yarn.workspaceRange).toBe('workspace:^')
     })
 
-    it('should say it as typed, and start the yarn of corepack with this node when corepack started this', () => {
-      process.env.COREPACK_ROOT = '/corepack'
+    it('should give the target that run starts it by, and say it as typed', () => {
       expect(yarn.inWorkspace('@fix/a', ['run', 'a b'])).toEqual({
-        program: process.execPath,
-        args: [upath.join('/corepack', 'dist', 'yarn.js'), 'workspace', '@fix/a', 'run', 'a b'],
+        target: { packageManager: 'yarn' },
+        args: ['workspace', '@fix/a', 'run', 'a b'],
         typed: 'yarn workspace @fix/a run a b',
       })
     })
@@ -152,7 +104,6 @@ describe(getPackageManager.name, () => {
     const pnpm = getPackageManager(pnpmRepo)
 
     it('should give the program and the arguments of each intent', () => {
-      const of = ({ program, args }: { program: string; args: readonly string[] }) => [program, ...args]
       expect(of(pnpm.install())).toEqual(['pnpm', 'install'])
       expect(of(pnpm.install({ frozen: true }))).toEqual(['pnpm', 'install', '--frozen-lockfile'])
       expect(of(pnpm.clearCache())).toEqual(['pnpm', 'store', 'prune'])
@@ -194,22 +145,12 @@ describe(getPackageManager.name, () => {
       expect(of(pnpm.remove('@fix/a', ['x']))).toEqual(['pnpm', '--filter', '@fix/a', 'remove', 'x'])
       expect(pnpm.workspaceRange).toBe('workspace:^')
     })
-
-    it('should start the pnpm of corepack with this node when corepack started this', () => {
-      process.env.COREPACK_ROOT = '/corepack'
-      expect(pnpm.install()).toEqual({
-        program: process.execPath,
-        args: [upath.join('/corepack', 'dist', 'pnpm.js'), 'install'],
-        typed: 'pnpm install',
-      })
-    })
   })
 
   describe('npm', () => {
     const npm = getPackageManager(npmRepo)
 
     it('should give the program and the arguments of each intent', () => {
-      const of = ({ program, args }: { program: string; args: readonly string[] }) => [program, ...args]
       expect(of(npm.install())).toEqual(['npm', 'install'])
       expect(of(npm.install({ frozen: true }))).toEqual(['npm', 'ci'])
       expect(of(npm.clearCache())).toEqual(['npm', 'cache', 'clean', '--force'])
@@ -240,11 +181,6 @@ describe(getPackageManager.name, () => {
       ])
       expect(of(npm.remove('@fix/a', ['x']))).toEqual(['npm', 'uninstall', 'x', '--workspace', '@fix/a'])
       expect(npm.workspaceRange).toBe('*')
-    })
-
-    it('should start the npm on the PATH also when corepack started this', () => {
-      process.env.COREPACK_ROOT = '/corepack'
-      expect(npm.install()).toEqual({ program: 'npm', args: ['install'], typed: 'npm install' })
     })
   })
 })

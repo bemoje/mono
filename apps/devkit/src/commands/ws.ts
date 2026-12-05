@@ -19,11 +19,10 @@ export async function wsAction(argv: string[]) {
     return
   }
   const root = getRepoRootDirpath()
-  const { program, args: callArgs } = getPackageManager(root).inWorkspace(
-    toWorkspaceName(name, getWorkspaces(root)),
-    args
+  const call = getPackageManager(root).inWorkspace(toWorkspaceName(name, getWorkspaces(root)), args)
+  process.exitCode = exitCodeOfRun(
+    await run(call.target, call.args, { cwd: root, stdio: 'inherit', reject: false })
   )
-  process.exitCode = exitCodeOfRun(await run(program, callArgs, { cwd: root, stdio: 'inherit', reject: false }))
 }
 
 /**
@@ -51,6 +50,8 @@ export async function wsForeachAction(scriptName: string, argv: string[], parall
     process.exitCode = 1
     return
   }
-  const { program, args: callArgs } = getPackageManager(root).inWorkspaces(names, args, { parallel })
-  process.exitCode = exitCodeOfRun(await run(program, callArgs, { cwd: root, stdio: 'inherit', reject: false }))
+  const call = getPackageManager(root).inWorkspaces(names, args, { parallel })
+  process.exitCode = exitCodeOfRun(
+    await run(call.target, call.args, { cwd: root, stdio: 'inherit', reject: false })
+  )
 }

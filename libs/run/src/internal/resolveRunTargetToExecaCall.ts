@@ -9,7 +9,7 @@ import callPosixShell from './callPosixShell'
 import callPowerShell from './callPowerShell'
 import { fileURLToPath } from 'node:url'
 import findBinFileOfInstalledPackage from './findBinFileOfInstalledPackage'
-import findPackageManagerOfFolder from './findPackageManagerOfFolder'
+import { findPackageManagerOfFolder } from '../findPackageManagerOfFolder'
 import getFileAndArgumentsThatStartPackageManager from './getFileAndArgumentsThatStartPackageManager'
 import isFileAScriptThatNodeRuns from './isFileAScriptThatNodeRuns'
 
@@ -53,6 +53,9 @@ export default function resolveRunTargetToExecaCall<OptionsType extends Options 
     const manager = findPackageManagerOfFolder(cwd)
     const managerArguments = PACKAGE_MANAGERS[manager].argumentsToRunScript(target.script, args)
     return { ...getFileAndArgumentsThatStartPackageManager(manager, managerArguments), options }
+  }
+  if ('packageManager' in target) {
+    return { ...getFileAndArgumentsThatStartPackageManager(target.packageManager, args), options }
   }
   if ('bash' in target) {
     return callPosixShell('bash', { code: target.bash }, args, options)

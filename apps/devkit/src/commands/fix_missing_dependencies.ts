@@ -71,7 +71,7 @@ export async function fixMissingDependencies(
     // The package.json that those commands change is staged after them
     if (isFix && opts.addToStaged && addCommands.length) {
       const packageJson = ws.packageJsonPath
-      commands.push({ program: 'git', args: ['add', packageJson], typed: `git add ${packageJson}` })
+      commands.push({ target: 'git', args: ['add', packageJson], typed: `git add ${packageJson}` })
     }
   }
 
@@ -98,9 +98,9 @@ async function runCommands(
 ) {
   // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
   const failed: string[] = []
-  for (const { program, args, typed: cmd } of commands) {
+  for (const { target, args, typed: cmd } of commands) {
     try {
-      const result = await run(program, args, {
+      const result = await run(target, args, {
         cwd: root,
         cancelSignal: signal,
         reject: false,

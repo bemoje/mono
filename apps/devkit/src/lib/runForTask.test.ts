@@ -21,13 +21,7 @@ const mockRun = vi.mocked(run)
 const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-for-task-')))
 fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'fixture', packageManager: 'pnpm@9.15.0' })
 
-const corepackRoot = process.env.COREPACK_ROOT
-afterAll(() => {
-  fs.removeSync(root)
-  if (corepackRoot !== undefined) {
-    process.env.COREPACK_ROOT = corepackRoot
-  }
-})
+afterAll(() => fs.removeSync(root))
 
 const lines: string[] = []
 const log: TaskLog = {
@@ -52,8 +46,6 @@ const resolvesOnce = (result: object) => mockRun.mockResolvedValueOnce(result as
 const argsOf = (call = 0) => mockRun.mock.calls[call][1]
 
 beforeEach(() => {
-  // The package manager on the PATH, as it is typed
-  delete process.env.COREPACK_ROOT
   mockRun.mockReset()
   resolves(ok)
   lines.length = 0
@@ -132,8 +124,8 @@ describe(runInstallForTask.name, () => {
   it('should install by the package manager of the repo, in the root, with the stop signal, its lines to the log', async () => {
     const ctx = context()
     await runInstallForTask(ctx)
-    const [program, args, options] = mockRun.mock.calls[0]
-    expect([program, args]).toEqual(['pnpm', ['install']])
+    const [target, args, options] = mockRun.mock.calls[0]
+    expect([target, args]).toEqual([{ packageManager: 'pnpm' }, ['install']])
     expect(options).toMatchObject({ cwd: root, cancelSignal: ctx.stopSignal, reject: false })
     options!.onLine!('done', 'stdout')
     expect(lines).toEqual(['pnpm install', 'line: done'])
