@@ -347,12 +347,13 @@ describe(run.name, () => {
 
     it('should be told each line without its line break, and leave the result as without it', async () => {
       const { lines, onLine } = told()
-      const result = await run({ node: writes }, [], { onLine, all: true })
+      const result = await run({ node: writes }, [], { onLine, all: true, stripFinalNewline: false })
       expect(lines.filter((line) => line.startsWith('stdout'))).toEqual(['stdout: a', 'stdout: b', 'stdout: d'])
       expect(lines.filter((line) => line.startsWith('stderr'))).toEqual(['stderr: c'])
-      const without = await run({ node: writes }, [], { all: true })
+      const without = await run({ node: writes }, [], { all: true, stripFinalNewline: false })
       expect([result.stdout, result.stderr]).toEqual([without.stdout, without.stderr])
-      expect(result.all.split(/\r?\n/).sort()).toEqual(without.all.split(/\r?\n/).sort())
+      // The two streams come in the order they are read: the same characters, whatever the order
+      expect([...result.all].sort()).toEqual([...without.all].sort())
     })
 
     it('should be told each line as it comes', { timeout: 30_000 }, async () => {
@@ -414,8 +415,15 @@ describe(run.name, () => {
     })
   })
 
-  describe.runIf(isWindows)('Ctrl+C of the terminal, as a real one reaches a console on Windows', () => {
-    // A process in a hidden console of its own starts a child, then sends Ctrl+C to its console, and writes what came
+  describe('Ctrl+C of the terminal, as a real one reaches a console on Windows and a process group elsewhere', () => {
+    // A process in a hidden console of its own (elsewhere: a process group of its own) starts a child, then sends
+    // Ctrl+C to that console (that group), and writes what came
+    const sendCtrlC = isWindows
+      ? [
+          `const send = "Add-Type -Namespace W -Name K -MemberDefinition '[DllImport(\\"kernel32.dll\\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g); [DllImport(\\"kernel32.dll\\")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'; [void][W.K]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true); [void][W.K]::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300"`,
+          `cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', send], { stdio: 'inherit', windowsHide: true })`,
+        ]
+      : [`process.kill(-process.pid, 'SIGINT')`]
     const harness = write(
       'ctrl-c/harness.mts',
       [
@@ -426,8 +434,7 @@ describe(run.name, () => {
         `const child = 'const fs = require("fs"); fs.appendFileSync(process.argv[1], "child " + process.pid + "\\\\n"); process.on("SIGINT", () => { fs.appendFileSync(process.argv[1], "child got Ctrl+C\\\\n"); process.exit(0) }); setTimeout(() => {}, 30000)'`,
         `run({ node: child }, [log], { reject: false, ...(stream === 'none' ? {} : { [stream]: 'inherit' }), ...(ctrlC === 'default' ? {} : { ctrlC }) })`,
         `while (!fs.existsSync(log)) await new Promise((resolve) => setTimeout(resolve, 50))`,
-        `const send = "Add-Type -Namespace W -Name K -MemberDefinition '[DllImport(\\"kernel32.dll\\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g); [DllImport(\\"kernel32.dll\\")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'; [void][W.K]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true); [void][W.K]::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300"`,
-        `cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', send], { stdio: 'inherit', windowsHide: true })`,
+        ...sendCtrlC,
         `await new Promise((resolve) => setTimeout(resolve, 1500))`,
         `fs.appendFileSync(log, 'parent survived\\n')`,
         `process.exit(0)`,
@@ -435,7 +442,7 @@ describe(run.name, () => {
     )
     const ctrlCReaches = async (ctrlC: string, stream: string) => {
       const log = path.join(base, 'ctrl-c', `${ctrlC}-${stream}.log`)
-      await run({ file: harness }, [log, ctrlC, stream], { reject: false, timeout: 40_000 })
+      await run({ file: harness }, [log, ctrlC, stream], { reject: false, timeout: 40_000, detached: !isWindows })
       const lines = fs.readFileSync(log, 'utf8').trim().split('\n')
       const childPid = Number(lines[0].split(' ')[1])
       return { child: lines.includes('child got Ctrl+C'), parent: !lines.includes('parent survived'), childPid }
@@ -493,8 +500,9 @@ describe(run.name, () => {
       'should end them hidden on Windows also when the caller sets killDescendants: true, and not with false',
       { timeout: 30_000 },
       async () => {
-        // A detached grandchild: not in the job that ends what node started when the child ends
-        const code = `${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`
+        // On Windows a detached grandchild: not in the job that ends what node started when the child ends.
+        // Elsewhere one in the process group of the child: what leaves that group is not ended, as with execa.
+        const code = `${startsGrandchild(isWindows)}\nsetTimeout(() => {}, 60000)`
         const withTrue = run(process.execPath, ['-e', code], {
           killDescendants: true,
           timeout: 1000,
@@ -522,7 +530,7 @@ describe(run.name, () => {
       'should end what the child left running when it is canceled or times out after it exited',
       { timeout: 30_000 },
       async () => {
-        const exitsEarly = `${startsGrandchild(true)}\nsetTimeout(() => process.exit(0), 300)`
+        const exitsEarly = `${startsGrandchild(isWindows)}\nsetTimeout(() => process.exit(0), 300)`
         const controller = new AbortController()
         const canceled = run(process.execPath, ['-e', exitsEarly], {
           cancelSignal: controller.signal,

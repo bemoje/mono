@@ -247,8 +247,9 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 
 ## Limits
 
-- Nothing was run on Linux or macOS yet. Those paths have unit tests only.
+- The tests run on Windows and Linux. Nothing was run on macOS yet.
 - Off Windows, a child that shares the terminal (`ctrlC` of `'child'` or `'both'`) is ended without its tree.
+- Off Windows, a process that left the child's process group (a daemon, `setsid`, `detached`) is not ended, and while it holds the output the run does not settle. This is execa's limit.
 - A `.ps1` or `.sh` file runs as it is: not strict, and a `.ps1` file's output is not UTF-8.
 - Where Windows does not allow the helper (PowerShell in Constrained Language Mode), a tree is ended only when this process ends.
 - On Windows a child cannot be sent Ctrl+C by this process: it is ended, not asked. `gracefulCancel` asks a node child.

@@ -81,9 +81,25 @@ describe(resolveRunTargetToExecaCall.name, () => {
     expect(() => file('c.ts')).toThrow(
       `A TypeScript file is run with tsx, which is not installed in ${base} or a folder above it.`
     )
-    expect(file('a.sh').fileArguments.at(-1)).toBe('bash')
-    expect(file('a.bash').options).toHaveProperty('env')
-    expect(file('a.ps1').fileArguments.slice(-3)).toEqual(['-File', path.join(base, 'a.ps1'), 'x'])
+    // A bash file: by bash with the file as its argument, and on Windows by Git's bash, arguments by the environment
+    if (isWindows) {
+      expect(file('a.sh').fileArguments.at(-1)).toBe('bash')
+      expect(file('a.bash').options).toHaveProperty('env')
+    }
+    vi.spyOn(platform, 'isWindows').mockReturnValue(false)
+    for (const name of ['a.sh', 'a.bash']) {
+      expect(file(name)).toEqual({
+        file: 'bash',
+        fileArguments: [path.join(base, name), 'x'],
+        options: { cwd: base },
+      })
+    }
+    vi.mocked(platform.isWindows).mockRestore()
+    if (findProgramAsExecaWouldStartIt('pwsh', {})) {
+      expect(file('a.ps1').fileArguments.slice(-3)).toEqual(['-File', path.join(base, 'a.ps1'), 'x'])
+    } else {
+      expect(() => file('a.ps1')).toThrow('PowerShell 7 (pwsh) is not on the PATH')
+    }
     expect(file('a.cmd')).toEqual({ file: path.join(base, 'a.cmd'), fileArguments: ['x'], options: { cwd: base } })
     expect(() => resolveRunTargetToExecaCall({ file: 'missing.js' }, [], { cwd: base })).toThrow(
       `The file ${path.join(base, 'missing.js')} is not found.`
