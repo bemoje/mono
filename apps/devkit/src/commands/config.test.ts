@@ -86,7 +86,7 @@ describe('config', () => {
         ['config file:', upath.join(root, 'repo.config.ts')],
         ['config dir:', root],
       ])
-      expect(process.exitCode).toBe(0)
+      expect(process.exitCode).toBeUndefined()
     })
   })
 })

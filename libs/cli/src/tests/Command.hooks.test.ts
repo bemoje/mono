@@ -13,7 +13,7 @@ describe(Command.name, () => {
   })
 
   describe('addHook', () => {
-    it('should use default predicate when none provided', () => {
+    it('should give the hook of an option that is given', () => {
       const cmd = new Command('test')
         .addOption('-v, --verbose', { description: 'verbose' })
         .addOptionHook('verbose', () => {})
@@ -90,7 +90,7 @@ describe(Command.name, () => {
       const parsed = cmd.parseArgv(['-h'])
       await parsed.execute()
       expect(logSpy).toHaveBeenCalled()
-      expect(process.exitCode).toBe(0)
+      expect(process.exitCode).toBeUndefined()
     })
 
     it('should execute version hook body', async () => {
@@ -99,7 +99,7 @@ describe(Command.name, () => {
       const parsed = cmd.parseArgv(['-V'])
       await parsed.execute()
       expect(logSpy).toHaveBeenCalledWith('2.5.0')
-      expect(process.exitCode).toBe(0)
+      expect(process.exitCode).toBeUndefined()
     })
 
     it('should print errors and exit when validation fails', async () => {

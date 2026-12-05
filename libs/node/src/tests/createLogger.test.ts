@@ -27,20 +27,28 @@ describe(createLogger.name, () => {
     expect(typeof log.debug).toBe('function')
   })
 
-  it('should call console.info for start', () => {
-    const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
+  it('should call console.error for start, a status line that stays out of stdout', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     const log = createLogger('myTask')
     log.start('beginning')
-    expect(spy).toHaveBeenCalled()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0].at(-1)).toBe('beginning')
+    expect(info).not.toHaveBeenCalled()
     spy.mockRestore()
+    info.mockRestore()
   })
 
-  it('should call console.info for done', () => {
-    const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
+  it('should call console.error for done, a status line that stays out of stdout', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const info = vi.spyOn(console, 'info').mockImplementation(() => {})
     const log = createLogger('myTask')
     log.done('finished')
-    expect(spy).toHaveBeenCalled()
+    expect(spy).toHaveBeenCalledTimes(1)
+    expect(spy.mock.calls[0].at(-1)).toBe('finished')
+    expect(info).not.toHaveBeenCalled()
     spy.mockRestore()
+    info.mockRestore()
   })
 
   it('should call console.info for info', () => {
@@ -104,7 +112,7 @@ describe(createLogger.name, () => {
   })
 
   it('should handle empty name', () => {
-    const spy = vi.spyOn(console, 'info').mockImplementation(() => {})
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const log = createLogger('')
     log.start('beginning')
     expect(spy).toHaveBeenCalled()

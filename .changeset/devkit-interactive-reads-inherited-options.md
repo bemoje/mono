@@ -2,4 +2,4 @@
 '@bemoje/devkit': patch
 ---
 
-The interactive prompt still offers the options a command inherits, which `@bemoje/cli` no longer copies into each subcommand.
+The stdout of a command holds only what the command prints: `devkit --version` prints the version alone, and `devkit repo --json` is JSON. The `[START]` and `[DONE]` lines are on stderr, and are not printed for the help, the version or a command line that is wrong. The log lines of a command two levels down name it in order (`devkit repo tags`, it was `repo devkit tags`).

@@ -11,10 +11,11 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations, @see ICommand
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
-- [**findOption**](./src/findOption.ts): Finds option by name, short name or long name
+- [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
 - [**getCommandAncestors**](./src/getCommandAncestors.ts): Returns all ancestor commands excluding this command
 - [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): Returns command and all ancestor commands in hierarchy
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
+- [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own (`cmd.options`) and those it inherits, the options of the root first. A built-in option (--help, --debug, --version) gives way to an option with its long name or its short flag.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components
 

@@ -157,7 +157,7 @@ describe(`${Command.name} parsing fixes`, () => {
       const result = wowCool().parseArgv(['-h'])
       expect(result.hooks.map((h) => h.name)).toEqual(['help'])
       await result.execute()
-      expect(process.exitCode).toBe(0)
+      expect(process.exitCode).toBeUndefined()
     })
   })
 

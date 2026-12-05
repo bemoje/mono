@@ -37,14 +37,12 @@ export async function configAction(
   logger.log('Opened config file in IDE')
 }
 
-/** `dk config --filepath`: the path of the repo.config.ts of the repo. */
+/** `dk config --filepath`: the path of the repo.config.ts of the repo. A hook that ends the run. */
 export function configFilepathHook({ logger }: { logger: Pick<Logger, 'log'> }) {
   logger.log('config file:', getRepoConfigFilepath(getRepoRootDirpath()))
-  process.exitCode = 0
 }
 
-/** `dk config --dirpath`: the folder of the repo.config.ts of the repo, its root. */
+/** `dk config --dirpath`: the folder of the repo.config.ts of the repo, its root. A hook that ends the run. */
 export function configDirpathHook({ logger }: { logger: Pick<Logger, 'log'> }) {
   logger.log('config dir:', upath.dirname(getRepoConfigFilepath(getRepoRootDirpath())))
-  process.exitCode = 0
 }

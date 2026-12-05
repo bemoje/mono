@@ -11,6 +11,13 @@ const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setDescription(pkg.description)
 
+  // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
+  // that is wrong: a middleware runs around the work of a command only.
+  .use(async (ctx, next) => {
+    const { timer } = await import('@bemoje/node/timer')
+    await timer([[...ctx.path, ctx.name].join(' '), ctx.cmd.summary || ctx.cmd.description], () => next())
+  })
+
   // config
   .addCommand('config', (cmd) =>
     cmd
@@ -23,8 +30,12 @@ const cli = new Command('devkit')
         description: 'Print the path of the folder of repo.config.ts, the repo root.',
       })
 
-      .addOptionHook('filepath', async (ctx) => (await import('./commands/config')).configFilepathHook(ctx))
-      .addOptionHook('dirpath', async (ctx) => (await import('./commands/config')).configDirpathHook(ctx))
+      .addOptionHook('filepath', async (ctx) => (await import('./commands/config')).configFilepathHook(ctx), {
+        ends: true,
+      })
+      .addOptionHook('dirpath', async (ctx) => (await import('./commands/config')).configDirpathHook(ctx), {
+        ends: true,
+      })
 
       .setAction(async (opts, ctx) => await (await import('./commands/config')).configAction(opts, ctx))
   )
@@ -486,8 +497,8 @@ export async function runCli(repoRoot: string | undefined): Promise<void> {
   }
 
   const parsed = cli.parseArgv()
-  const opts = parsed.opts as { help?: boolean; version?: boolean }
-  if (!repoRoot && parsed.path.length && !opts.help && !opts.version) {
+  const showsHelpOrVersion = parsed.hooks.some((hook) => hook.name === 'help' || hook.name === 'version')
+  if (!repoRoot && parsed.path.length && !showsHelpOrVersion) {
     console.error(
       `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
     )

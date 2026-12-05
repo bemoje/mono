@@ -11,10 +11,10 @@ import type { CamelCase } from 'type-fest'
 import { Help } from './Help'
 import type { HookActionHandler } from './types/HookActionHandler'
 import type { HookDefinition } from './types/HookDefinition'
-import type { HookPredicate } from './types/HookPredicate'
 import type { ICommand } from './types/ICommand'
 import type { InferAddOptionResult } from './types/InferAddOptionResult'
 import type { InferAddedArgumentType } from './types/InferAddedArgumentType'
+import type { Middleware } from './types/Middleware'
 import type { Option } from './types/Option'
 import type { OptionOptions } from './types/OptionOptions'
 import type { OptionUsage } from './types/OptionUsage'
@@ -29,6 +29,7 @@ import type { RequiredArgumentOptions } from './types/RequiredArgumentOptions'
 import type { RequiredOptionOptions } from './types/RequiredOptionOptions'
 import type { RequiredVariadicArgumentOptions } from './types/RequiredVariadicArgumentOptions'
 import type { RequiredVariadicOptionOptions } from './types/RequiredVariadicOptionOptions'
+import type { RunContext } from './types/RunContext'
 import type { SetFieldType } from 'type-fest'
 import type { SetRequired } from 'type-fest'
 import type { Simplify } from 'type-fest'
@@ -36,6 +37,7 @@ import type { SubCommands } from './types/SubCommands'
 import { checkOptionValues } from './lib/internal/checkOptionValues'
 import { collectVariadicOptionValues } from './lib/internal/collectVariadicOptionValues'
 import colors from 'ansi-colors'
+import { createLogger } from '@bemoje/node/createLogger'
 import { createOption } from './lib/internal/createOption'
 import { filterObject } from '@bemoje/object/filterObject'
 import { findCommand } from './findCommand'
@@ -54,15 +56,17 @@ import { objSortKeys } from '@bemoje/object/objSortKeys'
 import { parseArgs } from 'util'
 import { resolveArguments } from './lib/internal/resolveArguments'
 import { resolveCommandOptions } from './lib/internal/resolveCommandOptions'
+import { runMiddleware } from './lib/internal/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
-import { timer } from '@bemoje/node/timer'
 import { uniq } from 'es-toolkit/array/uniq'
-import { upperFirst } from 'es-toolkit/string/upperFirst'
 import { validateParsed } from './lib/internal/validateParsed'
 import { valuesOf } from '@bemoje/object/valuesOf'
 
-/** a hook as a command keeps it: with the option it was added for, which says the commands it runs for */
-type OwnHook = HookDefinition<Arguments, Options> & { option: Option }
+/**
+ * a hook as a command keeps it: with the option it was added for, which says the commands it runs for. `first` is the
+ * built-in --debug, which runs before everything else.
+ */
+type OwnHook = HookDefinition<Arguments, Options> & { option: Option; first?: boolean }
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -100,6 +104,8 @@ export class Command<
   protected action?: ActionHandler<A, O, Subs, R>
   /** the option hooks (e.g., --help, --version) added to this command; a subcommand runs those of its ancestors too */
   protected hooks: OwnHook[]
+  /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
+  protected middleware: Middleware[]
 
   constructor(name: string, parent?: ICommand) {
     this.name = name
@@ -109,19 +115,24 @@ export class Command<
     this.options = []
     this.commands = {} as Subs
     this.hooks = []
+    this.middleware = []
 
     // make parent non-enumerable to avoid circular references for toJSON compatibility
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false })
 
     if (!parent) {
-      this.addBuiltinOption('-D, --debug', 'Display debug information', ({ cmd, ...data }) => {
-        data.logger.debug(inspect(cmd, { depth: 3, colors: true }))
-        data.logger.debug(inspect(data, { depth: 1, colors: true }))
-      })
+      this.addBuiltinOption(
+        '-D, --debug',
+        'Display debug information',
+        ({ cmd, ...data }) => {
+          data.logger.debug(inspect(cmd, { depth: 3, colors: true }))
+          data.logger.debug(inspect(data, { depth: 1, colors: true }))
+        },
+        { first: true }
+      )
 
-      this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd }) => {
-        console.log(cmd.renderHelp())
-        process.exitCode = 0
+      this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd }) => console.log(cmd.renderHelp()), {
+        ends: true,
       })
     }
   }
@@ -185,13 +196,14 @@ export class Command<
   /** sets the command version */
   setVersion(version: string): InferAddOptionResult<A, O, { version?: boolean }, Subs> {
     this.version = version
-    if (findOption(this, 'version')) {
-      return this as never
-    }
-    return this.addBuiltinOption('-V, --version', 'Display semver version', ({ cmd }) => {
-      console.log(getCommandAndAncestors(cmd).find((c) => c.version)?.version)
-      process.exitCode = 0
-    }) as never
+    return findOption(this, 'version')
+      ? (this as never)
+      : (this.addBuiltinOption(
+          '-V, --version',
+          'Display semver version',
+          ({ cmd }) => console.log(getCommandAndAncestors(cmd).find((c) => c.version)?.version),
+          { ends: true }
+        ) as never)
   }
 
   /** sets the command summary */
@@ -431,7 +443,8 @@ export class Command<
   protected addBuiltinOption<Long extends string>(
     flags: `-${string}, --${Long}`,
     description: string,
-    action: HookActionHandler<Arguments, Options>
+    action: HookActionHandler<Arguments, Options>,
+    hook: { ends?: boolean; first?: boolean }
   ): this {
     const ins = createOption(flags, { description })
     ins.builtin = true
@@ -440,40 +453,59 @@ export class Command<
       ins.flags = `--${ins.long}`
     }
     this.options.push(ins)
-    return this.addOptionHook(ins.name as keyof O, action as HookActionHandler<Arguments, O>)
+    return this.addHook(ins.name, action, hook)
   }
 
   /**
-   * register an action to be invoked when an option is set to true or string value.
+   * register an action that runs when an option is named on the command line, and not negated with `--no-`. A default
+   * value or the value of an environment variable does not run it.
    *
-   * Hooks execute in addition to or instead of the main action handler,
-   * allowing for option-driven behavior. For example, `--help` and `--version`
-   * are implemented as hooks.
+   * A hook runs before the action, inside the middleware, and only when the command line is valid. With `ends` it runs
+   * in place of everything else, also when the command line is invalid, as `--help` and `--version` do. Its option is
+   * then listed under `Command Options:` in the help, unless it has a group.
    */
-  addOptionHook(optionName: keyof O, action: HookActionHandler<Arguments, O>): this {
+  addOptionHook(
+    optionName: keyof O,
+    action: HookActionHandler<Arguments, O>,
+    options: { ends?: boolean } = {}
+  ): this {
+    return this.addHook(optionName as string, action as HookActionHandler<Arguments, Options>, {
+      ends: options.ends,
+    })
+  }
+
+  /** keeps a hook with the option it is for */
+  protected addHook(
+    optionName: string,
+    action: HookActionHandler<Arguments, Options>,
+    hook: { ends?: boolean; first?: boolean }
+  ): this {
     // the option as it was added, not the copy without its short flag that a subcommand may be given of a built-in
     const def = resolveCommandOptions(this).find((resolved) => resolved.option.name === optionName)?.source
     if (!def) {
-      throw new Error(`Cannot add a hook for option "${String(optionName)}": ${this.name} has no such option`)
+      throw new Error(`Cannot add a hook for option "${optionName}": ${this.name} has no such option`)
     }
-    if (!def.group && /process\.exitCode ?= ?.+;?\s*}$/.test(action.toString())) {
-      def.group = 'Command Options'
+    if (hook.ends) {
+      def.group ??= 'Command Options:'
     }
     this.hooks.push({
       option: def,
       name: optionName,
-      predicate: setName(
-        `has${upperFirst(optionName as string)}`,
-        (({ opts }) =>
-          opts[optionName] !== undefined &&
-          opts[optionName] !== false &&
-          !(Array.isArray(opts[optionName]) && opts[optionName].length === 0)) as HookPredicate<
-          Arguments,
-          Options & O
-        >
-      ),
-      action: setName(optionName as string, action),
-    } as never)
+      action: setName(optionName, action),
+      ends: !!hook.ends,
+      first: hook.first,
+    })
+    return this
+  }
+
+  /**
+   * add a middleware: a function around the work of this command and of every command below it, also those added
+   * before it. The work is the option hooks and the action; a middleware does not run for a hook that ends the run
+   * (`--help`), nor when the command line is invalid. Those of the root run outermost, each command's in the order
+   * added. `next()` runs what is inside and resolves to what the action returned; not calling it ends the run.
+   */
+  use(fn: Middleware<O>): this {
+    this.middleware.push(fn as unknown as Middleware)
     return this
   }
 
@@ -490,8 +522,7 @@ export class Command<
 
     const resolved = resolveCommandOptions(this)
     const options = resolved.map((r) => r.option)
-    argv = normalizeArgv(argv, options)
-    const checked = checkOptionValues(argv, options)
+    const checked = checkOptionValues(normalizeArgv(argv, options), options)
 
     const parsed = parseArgs({
       args: checked.argv,
@@ -536,7 +567,9 @@ export class Command<
           : unexpected.map((word) => `Unexpected argument \`${word}\``)
       )
     const errors = errorList.length ? errorList : undefined
-    const path = getCommandAncestors(this).map((c) => c.name)
+    const path = getCommandAncestors(this)
+      .map((c) => c.name)
+      .reverse()
 
     const data = {
       path,
@@ -548,43 +581,60 @@ export class Command<
       cmd: this as Command<Arguments, Options & O>,
     }
 
-    const hooks = this.hooksFor(new Set(resolved.map((r) => r.source))).filter((t) => t.predicate(data as never))
+    // the hooks of the options named in argv, and not negated: a default or an environment value runs none
+    const given = new Set(parsed.tokens.flatMap((t) => (t.kind === 'option' ? [t.name] : [])))
+    const hooks = this.hooksFor(new Set(resolved.map((r) => r.source))).filter(
+      (hook) => given.has(hook.name) && data.opts[hook.name] !== false
+    )
 
-    // What the action returned comes back to the caller; a hook or an error that stops before it gives undefined
-    const execute = async () =>
-      await timer([[...path, this.name].join(' '), this.summary || this.description], async (logger) => {
-        for (const hook of hooks) {
-          await hook.action({
-            ...data,
-            get logger() {
-              return logger
-            },
-          } as never)
-          if (process.exitCode !== undefined) {
-            return
-          }
+    // What the action returned comes back to the caller; a hook, an error or a middleware that ends the run before it
+    // gives undefined
+    const execute = async () => {
+      const ctx = { ...data, logger: createLogger([...path, this.name].join(' ')) } as unknown as RunContext
+
+      for (const hook of hooks) {
+        if (hook.first) {
+          await hook.action(ctx)
         }
+      }
 
-        if (errors) {
-          errors.forEach((msg) => logger.error(colors.red(msg)))
-          process.exitCode = 1
-          return
+      const ending = hooks.find((hook) => hook.ends)
+      if (ending) {
+        await ending.action(ctx)
+        return
+      }
+
+      if (errors) {
+        errors.forEach((msg) => ctx.logger.error(colors.red(msg)))
+        process.exitCode = 1
+        return
+      }
+
+      return await runMiddleware(this.middlewareFor(), ctx, async () => {
+        for (const hook of hooks) {
+          if (!hook.first) {
+            await hook.action(ctx)
+          }
         }
         if (this.action) {
           return await this.action(...(args as A), opts as O, {
-            ...data,
+            ...ctx,
             args: args as A,
             opts: opts as O,
             cmd: this,
-            get logger() {
-              return logger
-            },
           })
         }
         console.log(this.renderHelp())
       })
+    }
 
-    return { ...data, hooks, execute } as unknown as Result
+    return {
+      ...data,
+      hooks: hooks.map(({ name, action, ends }) => {
+        return { name, action, ends }
+      }),
+      execute,
+    } as unknown as Result
   }
 
   /**
@@ -602,6 +652,11 @@ export class Command<
   protected hooksFor(options: Set<Option>): OwnHook[] {
     const inherited: OwnHook[] = this.parent ? this.parent.hooksFor(options) : []
     return inherited.concat(this.hooks.filter((hook) => options.has(hook.option)))
+  }
+
+  /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
+  protected middlewareFor(): Middleware[] {
+    return (this.parent ? this.parent.middlewareFor() : []).concat(this.middleware)
   }
 
   /** returns a new Command instance. Override this method in subclasses. */

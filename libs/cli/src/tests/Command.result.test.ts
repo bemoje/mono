@@ -9,7 +9,6 @@ import { vi } from 'vitest'
 
 describe(`${Command.name} action result`, () => {
   beforeEach(() => {
-    // the timer around an action says when it starts and ends
     vi.spyOn(console, 'info').mockImplementation(() => {})
     vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.spyOn(console, 'error').mockImplementation(() => {})

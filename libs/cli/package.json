@@ -63,11 +63,11 @@
     "./BooleanOptionOptions": "./src/types/BooleanOptionOptions.ts",
     "./HookActionHandler": "./src/types/HookActionHandler.ts",
     "./HookDefinition": "./src/types/HookDefinition.ts",
-    "./HookPredicate": "./src/types/HookPredicate.ts",
     "./ICommand": "./src/types/ICommand.ts",
     "./IHelp": "./src/types/IHelp.ts",
     "./InferAddOptionResult": "./src/types/InferAddOptionResult.ts",
     "./InferAddedArgumentType": "./src/types/InferAddedArgumentType.ts",
+    "./Middleware": "./src/types/Middleware.ts",
     "./Option": "./src/types/Option.ts",
     "./OptionOptions": "./src/types/OptionOptions.ts",
     "./OptionUsage": "./src/types/OptionUsage.ts",
@@ -86,6 +86,7 @@
     "./RequiredVariadicArgumentOptions": "./src/types/RequiredVariadicArgumentOptions.ts",
     "./RequiredVariadicArgumentUsage": "./src/types/RequiredVariadicArgumentUsage.ts",
     "./RequiredVariadicOptionOptions": "./src/types/RequiredVariadicOptionOptions.ts",
+    "./RunContext": "./src/types/RunContext.ts",
     "./SubCommands": "./src/types/SubCommands.ts"
   }
 }
