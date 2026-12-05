@@ -29,8 +29,8 @@ export const testCoverage = defineTask({
   outputFiles: ({ root }) => [`${repoGlobsOf(root).coverageReport}/**`],
   timeoutMs: 30 * 60_000,
   run: async ({ root, log, stopSignal }) => {
-    // Every test, and the output of the tests that fail only
-    const args = ['--cache', '--reporter=agent', '--silent=passed-only', '--coverage', '--run']
+    // Every test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
+    const args = ['--reporter=agent', '--coverage', '--run']
     log.log(`vitest ${args.join(' ')}`)
 
     const result = await runNpmBin('vitest', args, {

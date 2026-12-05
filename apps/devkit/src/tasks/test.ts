@@ -25,8 +25,8 @@ export const test = defineTask({
     if (!chosen) {
       return
     }
-    // A dot for each test, and the output of the tests that fail only
-    const args = ['--cache', '--reporter=dot', '--silent=passed-only', '--run']
+    // A dot for each test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
+    const args = ['--reporter=dot', '--run']
     log.log(`vitest ${args.join(' ')}${chosen.said}`)
 
     const result = await runNpmBin('vitest', [...args, ...chosen.paths], {

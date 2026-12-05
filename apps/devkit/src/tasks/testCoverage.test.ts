@@ -29,12 +29,13 @@ describe(testCoverage.name, () => {
   it('should start vitest itself on every test, with coverage, in the root, with the stop signal, its lines to the log', async () => {
     const ctx = context()
     await testCoverage.run!(ctx)
-    expect(runNpmBin).toHaveBeenCalledExactlyOnceWith(
-      'vitest',
-      ['--cache', '--reporter=agent', '--silent=passed-only', '--coverage', '--run'],
-      { cwd: '/repo', cancelSignal: ctx.stopSignal, reject: false, onLine: ctx.log.line }
-    )
-    expect(lines).toEqual(['vitest --cache --reporter=agent --silent=passed-only --coverage --run'])
+    expect(runNpmBin).toHaveBeenCalledExactlyOnceWith('vitest', ['--reporter=agent', '--coverage', '--run'], {
+      cwd: '/repo',
+      cancelSignal: ctx.stopSignal,
+      reject: false,
+      onLine: ctx.log.line,
+    })
+    expect(lines).toEqual(['vitest --reporter=agent --coverage --run'])
   })
 
   it('should fail as vitest does', async () => {

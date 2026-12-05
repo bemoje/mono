@@ -32,20 +32,15 @@ describe(test.name, () => {
     await test.run!(ctx)
     expect(runNpmBin).toHaveBeenCalledExactlyOnceWith(
       'vitest',
-      ['--cache', '--reporter=dot', '--silent=passed-only', '--run', 'a.test.ts'],
+      ['--reporter=dot', '--run', 'a.test.ts'],
       options(ctx)
     )
-    expect(lines).toEqual(['vitest --cache --reporter=dot --silent=passed-only --run <1 file>'])
+    expect(lines).toEqual(['vitest --reporter=dot --run <1 file>'])
   })
 
   it('should run every test with no path when everything is to be run, and nothing for no file', async () => {
     await test.run!(context({ isEverything: true }))
-    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([
-      '--cache',
-      '--reporter=dot',
-      '--silent=passed-only',
-      '--run',
-    ])
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--reporter=dot', '--run'])
     await test.run!(context({ files: [] }))
     expect(runNpmBin).not.toHaveBeenCalled()
   })
