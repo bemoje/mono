@@ -28,29 +28,21 @@ const startsDespiteTheNullByte = (waitFor?: string) =>
   }) as never)
 
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'settle-as-canceled-')))
-// A child that starts a grandchild, says both ids, and after a second both write that they ran on
+// A child that starts a grandchild, says it did, and after 2 s both write that they ran on. Not checked by their ids:
+// under load Windows gives the id of a process that ended to a new one within that time
 const startsGrandchildThatRunsOn = path.join(base, 'starts-grandchild.cjs')
 fs.writeFileSync(
   startsGrandchildThatRunsOn,
   [
     'const cp = require("child_process")',
     'const fs = require("fs")',
-    'const [pidsFile, marker] = process.argv.slice(2)',
-    'const runsOn = `setTimeout(() => require("fs").appendFileSync(${JSON.stringify(marker)}, "ran on"), 1000)`',
-    'const grandchild = cp.spawn(process.execPath, ["-e", runsOn], { stdio: "ignore", windowsHide: true })',
-    'fs.writeFileSync(`${pidsFile}.part`, `${process.pid} ${grandchild.pid}`)',
-    'fs.renameSync(`${pidsFile}.part`, pidsFile)',
+    'const [startedFile, marker] = process.argv.slice(2)',
+    'const runsOn = `setTimeout(() => require("fs").appendFileSync(${JSON.stringify(marker)}, "ran on"), 2000)`',
+    'cp.spawn(process.execPath, ["-e", runsOn], { stdio: "ignore", windowsHide: true })',
+    'fs.writeFileSync(startedFile, "started")',
     'eval(runsOn)',
   ].join('\n')
 )
-const isAlive = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
-}
 
 describe(settleAsCanceledWithoutStartingTheChild.name, () => {
   afterEach(() => vi.restoreAllMocks())
@@ -60,19 +52,17 @@ describe(settleAsCanceledWithoutStartingTheChild.name, () => {
     'should end at once, with its tree, a child that started despite the null byte',
     { timeout: 30_000 },
     async () => {
-      const [pidsFile, marker] = [path.join(base, 'pids.txt'), path.join(base, 'tree-marker.txt')]
-      startsDespiteTheNullByte(pidsFile)
+      const [startedFile, marker] = [path.join(base, 'started.txt'), path.join(base, 'tree-marker.txt')]
+      startsDespiteTheNullByte(startedFile)
       const subprocess = settleAsCanceledWithoutStartingTheChild(
         process.execPath,
-        [startsGrandchildThatRunsOn, pidsFile, marker],
+        [startsGrandchildThatRunsOn, startedFile, marker],
         { cancelSignal: AbortSignal.abort() }
       )
-      expect(subprocess.pid).toBeTypeOf('number')
-      const pids = fs.readFileSync(pidsFile, 'utf8').split(' ').map(Number)
+      expect([subprocess.pid, fs.existsSync(startedFile)]).toEqual([expect.any(Number), true])
       await expect(subprocess).rejects.toMatchObject({ isCanceled: true })
-      await new Promise((resolve) => setTimeout(resolve, 2000))
+      await new Promise((resolve) => setTimeout(resolve, 3000))
       expect(fs.existsSync(marker)).toBe(false)
-      expect(pids.filter(isAlive)).toEqual([])
     }
   )
 
@@ -89,6 +79,5 @@ describe(settleAsCanceledWithoutStartingTheChild.name, () => {
     expect(await subprocess).toBeInstanceOf(ExecaError)
     await new Promise((resolve) => setTimeout(resolve, 1500))
     expect(fs.existsSync(marker)).toBe(false)
-    expect(isAlive(subprocess.pid!)).toBe(false)
   })
 })

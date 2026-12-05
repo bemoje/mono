@@ -1,10 +1,13 @@
 import { ExecaError } from '../ExecaError'
+import type { RunOptions } from '../types/RunOptions'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import findProgramOnPathOfChild from '../internal/findProgramOnPathOfChild'
 import fs from 'node:fs'
+import getWindowsJobHelperOfThisProcess from '../internal/getWindowsJobHelperOfThisProcess'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
@@ -59,6 +62,10 @@ const pidsOfProcessesWhoseCommandLineHolds = async (marker: string) => {
   return stdout.split(/\r?\n/).filter(Boolean).map(Number)
 }
 const hasGitBash = isWindows && findProgramOnPathOfChild('git', {}) !== undefined
+// As the job helper found it: where an ancestor turned it off (Git Bash does), no Ctrl+C reaches a child on Windows
+const jobHelper = isWindows ? getWindowsJobHelperOfThisProcess() : undefined
+jobHelper?.waitWhileStarting(10_000)
+const isCtrlCTaken = jobHelper?.canAsk() ?? true
 const firstLineOf = (stdout: NodeJS.ReadableStream) =>
   new Promise<number[]>((resolve) =>
     stdout.once('data', (data) => resolve(String(data).trim().split(' ').map(Number)))
@@ -529,18 +536,22 @@ describe(run.name, () => {
       return { child: lines.includes('child got Ctrl+C'), parent: !lines.includes('parent survived'), childPid }
     }
 
-    it('should give it to the child only, to both, or to this process only', { timeout: 90_000 }, async () => {
-      const [child, both, parent] = await Promise.all([
-        ctrlCReaches('child', 'stdin'),
-        ctrlCReaches('default', 'stdout'),
-        ctrlCReaches('parent', 'none'),
-      ])
-      expect([child.child, child.parent]).toEqual([true, false])
-      expect([both.child, both.parent]).toEqual([true, true])
-      expect([parent.child, parent.parent]).toEqual([false, true])
-      // This process ended on it, and its exit ended the child
-      expect(await waitUntilGone([parent.childPid])).toEqual([])
-    })
+    it.runIf(isCtrlCTaken)(
+      'should give it to the child only, to both, or to this process only',
+      { timeout: 90_000 },
+      async () => {
+        const [child, both, parent] = await Promise.all([
+          ctrlCReaches('child', 'stdin'),
+          ctrlCReaches('default', 'stdout'),
+          ctrlCReaches('parent', 'none'),
+        ])
+        expect([child.child, child.parent]).toEqual([true, false])
+        expect([both.child, both.parent]).toEqual([true, true])
+        expect([parent.child, parent.parent]).toEqual([false, true])
+        // This process ended on it, and its exit ended the child
+        expect(await waitUntilGone([parent.childPid])).toEqual([])
+      }
+    )
   })
 
   describe('ending every process the child started', () => {
@@ -557,7 +568,8 @@ describe(run.name, () => {
             reject: false,
           })
           expect(result.timedOut).toBe(true)
-          expect(Date.now() - startedAt).toBeLessThan(10_000)
+          // Ended at once: msys ignores Ctrl+C of a console that is not its terminal
+          expect(Date.now() - startedAt).toBeLessThan(5000)
           expect(await pidsOfProcessesWhoseCommandLineHolds(marker)).toEqual([])
         } finally {
           ;(await pidsOfProcessesWhoseCommandLineHolds(marker)).forEach((pid) => process.kill(pid))
@@ -718,6 +730,154 @@ describe(run.name, () => {
         expect(await waitUntilGone(pids)).toEqual([])
         expect(isAlive(detachedPid)).toBe(true)
         process.kill(detachedPid)
+      }
+    )
+  })
+
+  describe('stopping it: a child of its own console (process group) is asked first, the same on every system', () => {
+    // On Windows a real Ctrl+C, which node tells as SIGINT
+    const onAsk = (then: string) =>
+      `for (const signal of ["SIGINT", "SIGTERM"]) process.on(signal, () => { ${then} })`
+    const plain = 'console.log("ready"); setTimeout(() => {}, 60000)'
+    const answers = `${onAsk('console.log("was asked"); process.exit(0)')}\n${plain}`
+    const stays = `${onAsk('console.log("was asked, stays")')}\n${plain}`
+    const start = (code: string, options: RunOptions = {}) =>
+      run({ node: code }, [], { reject: false, ...options })
+    const isReady = (subprocess: ReturnType<typeof start>) =>
+      new Promise((resolve) => subprocess.stdout!.once('data', resolve))
+    const outcomeOf = async (subprocess: PromiseLike<unknown>) => {
+      const { stdout, exitCode, signal, failed, isTerminated, isForcefullyTerminated, timedOut, isCanceled } =
+        (await subprocess) as ExecaError<{}>
+      return { stdout, exitCode, signal, failed, isTerminated, isForcefullyTerminated, timedOut, isCanceled }
+    }
+    const ended = { exitCode: undefined, failed: true, isTerminated: true, isForcefullyTerminated: false }
+    const neither = { timedOut: false, isCanceled: false }
+    const sigint = vi.fn()
+    beforeEach(() => process.on('SIGINT', sigint))
+    afterEach(() => process.off('SIGINT', sigint))
+
+    it.runIf(isCtrlCTaken)(
+      'should end it by kill(): as it answers, ended by the signal, or forcefully after forceKillAfterDelay',
+      { timeout: 30_000 },
+      async () => {
+        // Its tree is ended also when it answers by exiting with a code
+        const leavesGrandchild = [
+          'const cp = require("child_process")',
+          'const grandchild = cp.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", detached: true, windowsHide: true })',
+          onAsk('console.log("was asked"); process.exit(0)'),
+          'console.log(grandchild.pid)',
+          'setTimeout(() => {}, 60000)',
+        ].join('\n')
+        const subprocesses = [
+          start(leavesGrandchild),
+          start(plain),
+          start(plain),
+          start(stays, { forceKillAfterDelay: 1000 }),
+          start(plain),
+        ]
+        await Promise.all(subprocesses.map(isReady))
+        const [answered, terminated, interrupted, forced, killed] = subprocesses
+        answered.kill()
+        terminated.kill()
+        interrupted.kill('SIGINT')
+        forced.kill()
+        killed.kill('SIGKILL')
+        const [answer, ...rest] = await Promise.all(subprocesses.map(outcomeOf))
+        const grandchildPid = Number(answer.stdout!.split('\n')[0])
+        expect({ ...answer, stdout: answer.stdout!.split('\n')[1] }).toEqual({
+          stdout: 'was asked',
+          exitCode: 0,
+          signal: undefined,
+          failed: false,
+          isTerminated: false,
+          isForcefullyTerminated: false,
+          ...neither,
+        })
+        expect(rest).toEqual([
+          { stdout: 'ready', signal: 'SIGTERM', ...ended, ...neither },
+          { stdout: 'ready', signal: 'SIGINT', ...ended, ...neither },
+          {
+            stdout: 'ready\nwas asked, stays',
+            signal: 'SIGKILL',
+            ...ended,
+            isForcefullyTerminated: true,
+            ...neither,
+          },
+          { stdout: 'ready', signal: 'SIGKILL', ...ended, ...neither },
+        ])
+        expect(await waitUntilGone([grandchildPid])).toEqual([])
+        expect(sigint).not.toHaveBeenCalled()
+      }
+    )
+
+    it.runIf(isCtrlCTaken)(
+      'should end it by timeout and cancelSignal as by kill()',
+      { timeout: 30_000 },
+      async () => {
+        const controller = new AbortController()
+        const canceled = start(plain, { cancelSignal: controller.signal })
+        await isReady(canceled)
+        controller.abort()
+        // Long enough for node to start and listen
+        const [timedOut, answered] = [plain, answers].map((code) => start(code, { timeout: 3000 }))
+        expect(await Promise.all([canceled, timedOut, answered].map(outcomeOf))).toEqual([
+          { stdout: 'ready', signal: 'SIGTERM', ...ended, timedOut: false, isCanceled: true },
+          { stdout: 'ready', signal: 'SIGTERM', ...ended, timedOut: true, isCanceled: false },
+          {
+            stdout: 'ready\nwas asked',
+            exitCode: 0,
+            signal: undefined,
+            failed: true,
+            isTerminated: false,
+            isForcefullyTerminated: false,
+            timedOut: true,
+            isCanceled: false,
+          },
+        ])
+      }
+    )
+
+    it.runIf(isWindows)(
+      'should end at once on Windows a child that cmd.exe runs, which would ask "Terminate batch job (Y/N)?" and run on',
+      { timeout: 30_000 },
+      async () => {
+        const batch = write(
+          'asked.cmd',
+          `@echo off\r\n"${process.execPath}" -e "${answers.replaceAll('"', "'").replaceAll('\n', ';')}"\r\necho after node\r\n`
+        )
+        const subprocess = run({ file: batch }, [], { reject: false, all: true })
+        await new Promise((resolve) => subprocess.stdout.once('data', resolve))
+        subprocess.kill()
+        const { all, signal } = await subprocess
+        expect([all, signal]).toEqual(['ready', 'SIGTERM'])
+      }
+    )
+
+    it.runIf(isWindows)(
+      'should end at once on Windows a child in the console of this process: Ctrl+C would reach this process too',
+      { timeout: 40_000 },
+      async () => {
+        // In a hidden console of its own, it runs a child in its console and ends it
+        const harness = write(
+          'ask/shared-console.mts',
+          [
+            `import { run } from ${runTs}`,
+            `import fs from 'node:fs'`,
+            `const [log] = process.argv.slice(2)`,
+            `process.on('SIGINT', () => fs.appendFileSync(log, 'parent got Ctrl+C\\n'))`,
+            `const child = ${JSON.stringify(`${onAsk('require("fs").appendFileSync(process.argv[1], "child got Ctrl+C\\n"); process.exit(0)')}\nrequire("fs").appendFileSync(process.argv[1], "child ready\\n")\nsetTimeout(() => {}, 60000)`)}`,
+            `const subprocess = run({ node: child }, [log], { reject: false, stdout: 'inherit' })`,
+            `while (!fs.existsSync(log)) await new Promise((resolve) => setTimeout(resolve, 50))`,
+            `subprocess.kill()`,
+            `const { signal } = await subprocess`,
+            `await new Promise((resolve) => setTimeout(resolve, 500))`,
+            `fs.appendFileSync(log, 'ended by ' + signal + '\\n')`,
+            `process.exit(0)`,
+          ].join('\n')
+        )
+        const log = path.join(base, 'ask', 'shared-console.log')
+        await run({ file: harness }, [log], { timeout: 30_000 })
+        expect(fs.readFileSync(log, 'utf8').trim().split('\n')).toEqual(['child ready', 'ended by SIGTERM'])
       }
     )
   })

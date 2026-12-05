@@ -1,4 +1,3 @@
-import type { ChildProcess } from 'node:child_process'
 import type { Options } from 'execa'
 import crypto from 'node:crypto'
 import endEveryProcessWhoseEnvironmentHoldsVariable from './endEveryProcessWhoseEnvironmentHoldsVariable'
@@ -13,8 +12,8 @@ const PREFIX_OF_MARK = 'BEMOJE_RUN_TREE_'
  * what it starts inherits, also what leaves its process group. The marks of this process are kept with `extendEnv:
  * false` too, so that the tree of an outer run holds that of a run inside it.
  *
- * Ending the tree is SIGKILL of every process whose environment holds the mark: once the child is gone, which execa
- * asks first, and at once when this process exits (signal-exit) if `endsWithThisProcess`.
+ * Ending the tree is SIGKILL of every process whose environment holds the mark: when told, and when this process exits
+ * (signal-exit) if `endsWithThisProcess`.
  *
  * @param options - As the caller gave them.
  * @param endsWithThisProcess - Whether the tree is ended when this process ends.
@@ -27,7 +26,7 @@ export default function prepareMarkInEnvironmentToEndChildTree(
 ):
   | {
       options: Options
-      follow: (child: ChildProcess) => { end: () => void; release: () => void; stopFollowing: () => void }
+      follow: () => { end: () => void; release: () => void; stopFollowing: () => void }
     }
   | undefined {
   if (!fs.existsSync(procFolder)) {
@@ -41,15 +40,9 @@ export default function prepareMarkInEnvironmentToEndChildTree(
   const endTree = () => endEveryProcessWhoseEnvironmentHoldsVariable(mark, procFolder)
   return {
     options: { ...options, env: { ...marksOfThisProcess, ...options.env, [mark]: '1' } },
-    follow: (child) => {
+    follow: () => {
       return {
-        end: () => {
-          if (child.exitCode === null && child.signalCode === null) {
-            child.once('exit', endTree)
-          } else {
-            endTree()
-          }
-        },
+        end: endTree,
         release: () => {},
         stopFollowing: endsWithThisProcess ? onExit(endTree) : () => {},
       }

@@ -1,11 +1,9 @@
 import type { ChildProcess } from 'node:child_process'
 import type { Options } from 'execa'
 import endChildTreeWhenThisProcessExits from './endChildTreeWhenThisProcessExits'
-import startWindowsJobHelper from './startWindowsJobHelper'
+import getWindowsJobHelperOfThisProcess from './getWindowsJobHelperOfThisProcess'
 
-let helperOfThisProcess: ReturnType<typeof startWindowsJobHelper> | undefined
-
-// Ready in 0.4 s, 0.6 s with five starting at once: once out, what is sent still waits for it
+// Ready in 0.4 s (0.7 s where Ctrl+C is off), 0.6 s with five at once: once out, what is sent still waits for it
 const WAIT_FOR_HELPER_AT_MOST_MS = 2000
 
 /**
@@ -31,8 +29,7 @@ export default function prepareWindowsJobToEndChildTree(
   options: Options
   follow: (child: ChildProcess, pid: number) => { end: () => void; release: () => void; stopFollowing: () => void }
 } {
-  helperOfThisProcess ??= startWindowsJobHelper()
-  const helper = helperOfThisProcess
+  const helper = getWindowsJobHelperOfThisProcess()
   if (orphansWhatItStarts) {
     helper.waitWhileStarting(WAIT_FOR_HELPER_AT_MOST_MS)
   }

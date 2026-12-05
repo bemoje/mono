@@ -13,6 +13,7 @@ import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndi
 import prepareToEndChildTree from './internal/prepareToEndChildTree'
 import resolveRunTargetToExecaCall from './internal/resolveRunTargetToExecaCall'
 import settleAsCanceledWithoutStartingTheChild from './internal/settleAsCanceledWithoutStartingTheChild'
+import startChildAskingItToEndByCtrlCOnWindows from './internal/startChildAskingItToEndByCtrlCOnWindows'
 import tellEachLineOfPipedOutputToOnLine from './internal/tellEachLineOfPipedOutputToOnLine'
 import throwWhenCommandLineIsTooLongForWindows from './internal/throwWhenCommandLineIsTooLongForWindows'
 
@@ -35,6 +36,8 @@ type ExecaOptionsOfRun<OptionsType extends RunOptions> =
  *   bash or sh waits for it, at most 2 s, once. Where `/proc` is there (Linux), by a variable of its own in the
  *   child's environment, which also what leaves its process group inherits. Elsewhere (macOS) only by execa's
  *   `killDescendants`, which needs a process group of its own: only the child for a `ctrlC` of `'child'` or `'both'`.
+ * - On Windows SIGINT and SIGTERM ask a hidden child of its own console by a real Ctrl+C, as a signal does elsewhere,
+ *   where it can be asked (`startChildAskingItToEndByCtrlCOnWindows`); execa ends it at once.
  * - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
  *
  * @example
@@ -67,13 +70,14 @@ export function run(target: RunTarget, args: readonly string[] = [], options: Ru
     return settleAsCanceledWithoutStartingTheChild(call.file, call.fileArguments, call.options)
   }
   const stopKeepingThisProcess = ctrlC === 'child' ? keepThisProcessFromEndingOnCtrlC() : () => {}
-  const childTree = prepareToEndChildTree(call.options, call.orphansWhatItStarts === true)
-  const subprocess = execa(
-    fileThatMakesExecaStartProgram(call, program),
-    call.fileArguments,
-    endWholeTreeByDefault(childTree.options, ctrlC)
+  // Only msys code orphans what it starts
+  const isMsys = call.orphansWhatItStarts === true
+  const childTree = prepareToEndChildTree(call.options, isMsys)
+  const startOptions = endWholeTreeByDefault(childTree.options, ctrlC)
+  const subprocess = startChildAskingItToEndByCtrlCOnWindows(program, startOptions, isMsys, () =>
+    execa(fileThatMakesExecaStartProgram(call, program), call.fileArguments, startOptions)
   )
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
-  childTree.followChild(subprocess.nodeChildProcess)
+  childTree.followChild(subprocess)
   return subprocess
 }

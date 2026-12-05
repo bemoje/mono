@@ -96,6 +96,68 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     }
   )
 
+  it(
+    'should send ask only while ready and Ctrl+C is taken, as the helper found it',
+    { timeout: 30_000 },
+    async () => {
+      const lines = path.join(os.tmpdir(), `bemoje-run-ask-lines-${process.pid}-${Date.now()}`)
+      const writesLines = (ready: string) =>
+        `Set-Content -LiteralPath $env:BEMOJE_RUN_JOB_HELPER_STATUS -Value '${ready}'\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { Add-Content -LiteralPath '${lines}' -Value $line }`
+      try {
+        const notTaken = startWindowsJobHelper(writesLines('ready 0'))
+        expect(notTaken.ask(7, 100)).toBe(false)
+        expect(notTaken.waitWhileStarting(10_000)).toBe('ready')
+        expect([notTaken.canAsk(), notTaken.ask(7, 100)]).toEqual([false, false])
+        const taken = startWindowsJobHelper(writesLines('ready 1'))
+        expect(taken.waitWhileStarting(10_000)).toBe('ready')
+        expect([taken.canAsk(), taken.ask(7, 100)]).toEqual([true, true])
+        expect(
+          await waitUntil(() => fs.existsSync(lines) && fs.readFileSync(lines, 'utf8').trim() === 'ask 7 100')
+        ).toBe(true)
+      } finally {
+        fs.rmSync(lines, { force: true })
+      }
+    }
+  )
+
+  it(
+    'should ask a child by Ctrl+C, end one it cannot attach to as Ctrl+C does, and leave one started before the time given',
+    { timeout: 30_000 },
+    async (context) => {
+      const helper = startWindowsJobHelper()
+      helper.waitWhileStarting(10_000)
+      context.skip(!helper.canAsk(), 'Ctrl+C is ignored here')
+      const start = (options: cp.SpawnOptions) => {
+        const code =
+          'process.on("SIGINT", () => { console.log("was asked"); process.exit(0) }); console.log("ready"); setTimeout(() => {}, 60000)'
+        const child = cp.spawn(process.execPath, ['-e', code], { windowsHide: true, ...options })
+        started.push(child)
+        let stdout = ''
+        child.stdout!.on('data', (data) => (stdout += data))
+        const exited = new Promise<[number | null, string]>((resolve) =>
+          child.once('exit', (exitCode) => resolve([exitCode, stdout.trim().split(/\r?\n/).join(' ')]))
+        )
+        return { child, exited, ready: new Promise((resolve) => child.stdout!.once('data', resolve)) }
+      }
+      const startedAt = Date.now()
+      const [own, noConsole, earlier] = [
+        start({}),
+        start({ detached: true, stdio: ['ignore', 'pipe', 'ignore'] }),
+        start({}),
+      ]
+      await Promise.all([own.ready, noConsole.ready, earlier.ready])
+      helper.ask(own.child.pid!, startedAt)
+      helper.ask(noConsole.child.pid!, startedAt)
+      helper.ask(earlier.child.pid!, Date.now() + 60_000)
+      expect(await Promise.all([own.exited, noConsole.exited])).toEqual([
+        [0, 'ready was asked'],
+        [3_221_225_786, 'ready'],
+      ])
+      await new Promise((resolve) => setTimeout(resolve, 500))
+      expect(earlier.child.exitCode).toBeNull()
+    }
+  )
+
   it('should fail where Add-Type is not allowed, and send nothing then', () => {
     // Written by the helper, not the time running out
     const startedAt = Date.now()

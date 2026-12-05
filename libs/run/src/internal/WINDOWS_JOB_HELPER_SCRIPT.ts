@@ -1,13 +1,18 @@
 /**
- * The PowerShell script of the job helper: it writes `ready`, or `failed` where Add-Type is not allowed, to the file
- * that BEMOJE_RUN_JOB_HELPER_STATUS names, then keeps a Windows job object for each child it is told of, by lines on
- * its stdin, until this process ends:
+ * The PowerShell script of the job helper: it writes `ready 1`, or `ready 0` where Ctrl+C is not taken, or `failed`
+ * where Add-Type is not allowed, to the file that BEMOJE_RUN_JOB_HELPER_STATUS names, then keeps a Windows job object
+ * for each child it is told of, by lines on its stdin, until this process ends:
  *
  * - `add <pid> <startedAtMs> <1|0>`: a job with the child, and every living process whose chain of living parents
  *   leads to it (started before it was added); `1`: the job ends its processes when the helper ends (kill on close).
  *   A process created before `startedAtMs` is not the child: its id was taken again.
  * - `end <pid>`: ends every process of the job, whatever its parent ids say.
  * - `release <pid>`: closes the job without ending what is in it.
+ * - `ask <pid> <startedAtMs>`: a real Ctrl+C to the console of the child. One it cannot attach to is ended with the
+ *   exit code of Ctrl+C. Never Ctrl+Break: ignoring Ctrl+C does not cover it, and it would end the helper.
+ *
+ * Whether Ctrl+C is taken it finds once, by a Ctrl+C to its own hidden console: where an ancestor turned it off (Git
+ * Bash does), no child takes it either.
  */
 const WINDOWS_JOB_HELPER_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -22,6 +27,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Collections.Generic;
 using System.Runtime.InteropServices;
+using System.Threading;
 public static class RunJobs {
   [DllImport("kernel32.dll")] static extern IntPtr CreateJobObject(IntPtr attributes, string name);
   [DllImport("kernel32.dll")] static extern bool SetInformationJobObject(IntPtr job, int infoClass, ref ExtendedLimits info, int size);
@@ -33,6 +39,13 @@ public static class RunJobs {
   [DllImport("kernel32.dll")] static extern IntPtr CreateToolhelp32Snapshot(uint flags, uint pid);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32FirstW(IntPtr snapshot, ref Entry entry);
   [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern bool Process32NextW(IntPtr snapshot, ref Entry entry);
+  [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process, uint exitCode);
+  [DllImport("kernel32.dll")] static extern bool FreeConsole();
+  [DllImport("kernel32.dll")] static extern bool AttachConsole(int pid);
+  [DllImport("kernel32.dll")] static extern bool GenerateConsoleCtrlEvent(uint ctrlEvent, uint group);
+  [DllImport("kernel32.dll")] static extern bool SetConsoleCtrlHandler(CtrlHandler handler, bool add);
+  [DllImport("kernel32.dll")] static extern bool SetConsoleCtrlHandler(IntPtr handler, bool add);
+  delegate bool CtrlHandler(uint ctrlEvent);
 
   [StructLayout(LayoutKind.Sequential)] struct BasicLimits { public long a; public long b; public uint Flags; public UIntPtr c; public UIntPtr d; public uint e; public UIntPtr f; public uint g; public uint h; }
   [StructLayout(LayoutKind.Sequential)] struct IoCounters { public ulong a, b, c, d, e, f; }
@@ -43,7 +56,11 @@ public static class RunJobs {
   // Set quota, terminate, query limited information
   const uint Access = 0x0100 | 0x0001 | 0x1000;
   const long FileTimeOf1970 = 116444736000000000;
+  const uint ExitCodeOfCtrlC = 0xC000013A;
   static readonly Dictionary<int, IntPtr> jobs = new Dictionary<int, IntPtr>();
+  static readonly ManualResetEvent ctrlCCame = new ManualResetEvent(false);
+  static readonly CtrlHandler onCtrlC = delegate(uint ctrlEvent) { ctrlCCame.Set(); return true; };
+  static int selfTestStartedAt;
 
   static void LimitKillOnClose(IntPtr job, bool kill) {
     var info = new ExtendedLimits();
@@ -111,6 +128,32 @@ public static class RunJobs {
     CloseHandle(job);
   }
 
+  public static void Ask(int pid, long startedAtMs) {
+    IntPtr child = OpenProcess(Access, false, pid);
+    if (child == IntPtr.Zero) return;
+    if (CreatedAt(child) >= startedAtMs * 10000 + FileTimeOf1970) {
+      FreeConsole();
+      if (!(AttachConsole(pid) && GenerateConsoleCtrlEvent(0, 0))) TerminateProcess(child, ExitCodeOfCtrlC);
+      FreeConsole();
+    }
+    CloseHandle(child);
+  }
+
+  // Before the first FreeConsole: its own console, which only it is in
+  public static void StartSelfTestOfCtrlC() {
+    selfTestStartedAt = Environment.TickCount;
+    SetConsoleCtrlHandler(onCtrlC, true);
+    GenerateConsoleCtrlEvent(0, 0);
+  }
+
+  public static bool IsCtrlCTaken(int atMostMs) {
+    bool taken = ctrlCCame.WaitOne(Math.Max(0, atMostMs - (Environment.TickCount - selfTestStartedAt)));
+    // Ignored first: a Ctrl+C sent to the console of a child reaches the helper too
+    SetConsoleCtrlHandler(IntPtr.Zero, true);
+    SetConsoleCtrlHandler(onCtrlC, false);
+    return taken;
+  }
+
   // Every call compiled before the first child: a child is added in a race with what it starts
   public static void WarmUp(int ownPid) {
     IntPtr job = CreateJobObject(IntPtr.Zero, null);
@@ -134,14 +177,17 @@ function Invoke-Line([string] $line) {
       'add' { [RunJobs]::Add([int]$word[1], [long]$word[2], $word[3] -eq '1') }
       'end' { [RunJobs]::End([int]$word[1]) }
       'release' { [RunJobs]::Release([int]$word[1]) }
+      'ask' { [RunJobs]::Ask([int]$word[1], [long]$word[2]) }
     }
   } catch {}
 }
+[RunJobs]::StartSelfTestOfCtrlC()
 [RunJobs]::WarmUp($PID)
 Invoke-Line 'add 0 0 0'
 Invoke-Line 'end 0'
 Invoke-Line 'release 0'
-Write-Status ready
+Invoke-Line 'ask 0 0'
+Write-Status "ready $([int][RunJobs]::IsCtrlCTaken(300))"
 while ($null -ne ($line = [Console]::In.ReadLine())) {
   Invoke-Line $line
 }

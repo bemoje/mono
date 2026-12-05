@@ -1,5 +1,5 @@
-import type { ChildProcess } from 'node:child_process'
 import type { Options } from 'execa'
+import type { ResultPromise } from 'execa'
 import platform from './platform'
 import prepareMarkInEnvironmentToEndChildTree from './prepareMarkInEnvironmentToEndChildTree'
 import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
@@ -8,11 +8,12 @@ import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
  * Prepares, before the child is started, to end every process it starts, unless the caller set `killDescendants:
  * false`: on Windows by a job object (`prepareWindowsJobToEndChildTree`), elsewhere by a mark in the environment of the
  * child (`prepareMarkInEnvironmentToEndChildTree`), where there is no `/proc` not at all. It gives the options to start
- * the child with, and what follows the child once started, until the run has settled.
+ * the child with, and what follows the subprocess once started, until the run has settled.
  *
- * - The tree is ended when execa ended the child (`kill()`, `timeout`, `cancelSignal`, `maxBuffer`), and when `timeout`
- *   or `cancelSignal` comes after the child exited, before the subprocess settled: execa ends only the child, or its
- *   process group.
+ * - The tree is ended once the child is gone, not before: the child may answer the signal (on Windows a Ctrl+C), and
+ *   on Windows the job holds the child too. When the caller's `kill()`, `timeout` or `cancelSignal` came before the
+ *   subprocess settled, also when the child answered by exiting with a code, and when a signal ended the child (also
+ *   for `maxBuffer`): execa ends only the child, or its process group.
  * - It is ended when this process ends, unless the caller turned `cleanup` off or the child is `detached`.
  * - When the run settles otherwise, it is released: what the child left running lives on.
  *
@@ -22,7 +23,7 @@ import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
 export default function prepareToEndChildTree(
   options: Options,
   orphansWhatItStarts: boolean
-): { options: Options; followChild: (child: ChildProcess) => void } {
+): { options: Options; followChild: (subprocess: Pick<ResultPromise, 'nodeChildProcess' | 'kill'>) => void } {
   const endsWithThisProcess = options.cleanup !== false && !options.detached
   const way =
     options.killDescendants === false
@@ -35,7 +36,8 @@ export default function prepareToEndChildTree(
   }
   return {
     options: way.options,
-    followChild: (child) => {
+    followChild: (subprocess) => {
+      const child = subprocess.nodeChildProcess
       const pid = child.pid
       // It did not start: there is no tree
       if (pid === undefined) {
@@ -44,9 +46,16 @@ export default function prepareToEndChildTree(
       const tree = way.follow(child, pid)
       const stopEach = [tree.stopFollowing]
       let isEnded = false
-      const endTree = () => {
+      const endTreeOnceChildIsGone = () => {
+        if (isEnded) {
+          return
+        }
         isEnded = true
-        tree.end()
+        if (child.exitCode === null && child.signalCode === null) {
+          child.once('exit', () => tree.end())
+        } else {
+          tree.end()
+        }
       }
       // The subprocess settles once the child has exited and its output has ended, which can be before 'close'
       const endTreeUnlessSettled = () => {
@@ -54,15 +63,23 @@ export default function prepareToEndChildTree(
           (child.exitCode !== null || child.signalCode !== null) &&
           [child.stdout, child.stderr].every((output) => !output || output.readableEnded)
         if (!hasSettled) {
-          endTree()
+          endTreeOnceChildIsGone()
         }
       }
       child.once('exit', () => {
-        // Off Windows execa signals the process group of the child, which does not mark the child killed
-        if (child.killed || child.signalCode !== null) {
-          endTree()
+        if (child.signalCode !== null) {
+          endTreeOnceChildIsGone()
         }
       })
+      // The same on every system: off Windows execa signals the process group, which does not mark the child killed
+      const kill = subprocess.kill as (...args: unknown[]) => boolean
+      subprocess.kill = ((...args: unknown[]) => {
+        const isSent = kill(...args)
+        if (args[0] !== 0) {
+          endTreeUnlessSettled()
+        }
+        return isSent
+      }) as typeof subprocess.kill
       // A cancel that the child handles itself (`gracefulCancel`) is the child's to end on
       if (options.cancelSignal && !options.gracefulCancel) {
         const signal = options.cancelSignal

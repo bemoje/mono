@@ -13,7 +13,8 @@ type Status = 'starting' | 'ready' | 'failed'
  * jobs, and ends what is in those that end with it.
  *
  * Its status is read from the file it writes when asked while `'starting'`; `'failed'` where Windows PowerShell is
- * missing or in Constrained Language Mode, which does not allow Add-Type, and when the helper ends.
+ * missing or in Constrained Language Mode, which does not allow Add-Type, and when the helper ends. It `canAsk` a child
+ * to end by Ctrl+C while it is `'ready'` and found that Ctrl+C is taken; `ask` sends nothing and says `false` otherwise.
  *
  * @param script - Only for a test: what the helper runs.
  */
@@ -23,6 +24,8 @@ export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT
   add: (pid: number, startedAtMs: number, endsWithThisProcess: boolean) => void
   end: (pid: number) => void
   release: (pid: number) => void
+  canAsk: () => boolean
+  ask: (pid: number, startedAtMs: number) => boolean
 } {
   const statusFile = path.join(os.tmpdir(), `bemoje-run-job-helper-${process.pid}-${Date.now()}`)
   const { SystemRoot = 'C:\\Windows' } = process.env
@@ -39,14 +42,17 @@ export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT
   // Also when no status is read after it was written
   process.once('exit', () => fs.rmSync(statusFile, { force: true }))
   let status: Status = 'starting'
+  let isCtrlCTaken = false
   const readStatus = () => {
-    const written = status === 'starting' ? readStatusFile(statusFile) : ''
+    const [written, ctrlC] = (status === 'starting' ? readStatusFile(statusFile) : '').split(' ')
     if (written === 'ready' || written === 'failed') {
       status = written
+      isCtrlCTaken = ctrlC === '1'
       fs.rm(statusFile, { force: true }, () => {})
     }
     return status
   }
+  const canAsk = () => readStatus() === 'ready' && isCtrlCTaken
   const fail = () => {
     status = 'failed'
     fs.rm(statusFile, { force: true }, () => {})
@@ -73,6 +79,14 @@ export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT
       send(`add ${pid} ${startedAtMs} ${endsWithThisProcess ? 1 : 0}`),
     end: (pid) => send(`end ${pid}`),
     release: (pid) => send(`release ${pid}`),
+    canAsk,
+    ask: (pid, startedAtMs) => {
+      const can = canAsk()
+      if (can) {
+        send(`ask ${pid} ${startedAtMs}`)
+      }
+      return can
+    },
   }
 }
 

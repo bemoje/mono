@@ -1,5 +1,3 @@
-import type { ChildProcess } from 'node:child_process'
-import { EventEmitter } from 'node:events'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import endEveryProcessWhoseEnvironmentHoldsVariable from './endEveryProcessWhoseEnvironmentHoldsVariable'
@@ -24,13 +22,6 @@ vi.mock('./endEveryProcessWhoseEnvironmentHoldsVariable', () => {
 const procFolder = os.tmpdir()
 const markOf = (env: Record<string, string | undefined> = {}) =>
   Object.keys(env).find((name) => /^BEMOJE_RUN_TREE_[\da-f]{16}$/.test(name) && !(name in process.env))!
-const fakeChild = () =>
-  Object.assign(new EventEmitter(), {
-    exitCode: null as number | null,
-    signalCode: null,
-  }) as unknown as ChildProcess & {
-    exitCode: number | null
-  }
 
 describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
   afterEach(() => {
@@ -58,18 +49,14 @@ describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
     expect(marks).toContain('BEMOJE_RUN_TREE_0123456789abcdef')
   })
 
-  it('should end the tree once the child is gone', () => {
+  it('should end the tree when told: when is prepareToEndChildTree to say', () => {
     const prepared = prepareMarkInEnvironmentToEndChildTree({}, false, procFolder)!
-    const mark = markOf(prepared.options.env)
-    const child = fakeChild()
-    const tree = prepared.follow(child)
+    const tree = prepared.follow()
     tree.end()
-    expect(endEveryProcessWhoseEnvironmentHoldsVariable).not.toHaveBeenCalled()
-    child.exitCode = 1
-    child.emit('exit')
-    expect(endEveryProcessWhoseEnvironmentHoldsVariable).toHaveBeenCalledExactlyOnceWith(mark, procFolder)
-    tree.end()
-    expect(endEveryProcessWhoseEnvironmentHoldsVariable).toHaveBeenCalledTimes(2)
+    expect(endEveryProcessWhoseEnvironmentHoldsVariable).toHaveBeenCalledExactlyOnceWith(
+      markOf(prepared.options.env),
+      procFolder
+    )
     tree.release()
     tree.stopFollowing()
     expect(onExit).not.toHaveBeenCalled()
@@ -77,7 +64,7 @@ describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
 
   it('should end the tree when this process exits while it is followed, if it ends with this process', () => {
     const prepared = prepareMarkInEnvironmentToEndChildTree({}, true, procFolder)!
-    const tree = prepared.follow(fakeChild())
+    const tree = prepared.follow()
     vi.mocked(onExit).mock.calls[0][0](0, null)
     expect(endEveryProcessWhoseEnvironmentHoldsVariable).toHaveBeenCalledWith(
       markOf(prepared.options.env),
