@@ -1,0 +1,41 @@
+import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
+import { defineTask } from '@bemoje/tasks/defineTask'
+import { describeFailedRun } from '../lib/describeFailedRun'
+import { repoGlobsOf } from '../lib/repoGlobs'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
+import { withTaskCode } from '../lib/withTaskCode'
+
+/**
+ * knip, started as the program itself (its `bin`): unused files, exports and dependencies, and unlisted ones, in the
+ * whole repo. Every argument knip gets is here.
+ */
+export const knip = defineTask({
+  name: 'knip',
+  description: 'Find unused files, exports and dependencies with knip, in the whole repo.',
+  inputFiles: ({ root }) => repoGlobsOf(root).knip.files,
+  // Beside its own config, knip reads the configs of the tools it has plugins for
+  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).knip.config),
+  isSafeToKill: true,
+  timeoutMs: 10 * 60_000,
+  run: async ({ root, log, stopSignal }) => {
+    const args = [
+      '--config',
+      'knip.config.ts',
+      // knip's own cache, of what it read of each file
+      '--cache',
+      '--cache-location',
+      `${RepoFolder.cache}/knip`,
+    ]
+    log.log(`knip ${args.join(' ')}`)
+
+    const result = await runNpmBin('knip', args, {
+      cwd: root,
+      cancelSignal: stopSignal,
+      reject: false,
+      onLine: log.line,
+    })
+    if (result.failed) {
+      throw new Error(`knip ${describeFailedRun(result)}`)
+    }
+  },
+})

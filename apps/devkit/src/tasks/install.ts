@@ -1,12 +1,15 @@
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { describeFailedRun } from '../lib/describeFailedRun'
+import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runInstallForTask } from '../lib/runForTask'
+import { runInstall } from '@bemoje/monorepo/runInstall'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
- * `yarn install --immutable`: it installs from yarn.lock as it is, and fails when the package.json files ask for
- * something else. With fix, `yarn install`: it installs what they ask for, and may write yarn.lock.
+ * The install of the package manager of the repo (`runInstall`), frozen: it installs from the lock file as it is, and
+ * fails when the package.json files ask for something else (`yarn install --immutable`). With fix, it installs what
+ * they ask for, and may write the lock file (`yarn install`).
  */
 export const install = defineTask({
   name: 'install',
@@ -21,5 +24,20 @@ export const install = defineTask({
   fixable: {},
   timeoutMs: 5 * 60_000,
   granularity: 'whole',
-  run: (context) => runInstallForTask(context, { frozen: !context.isFix }),
+  run: async ({ root, log, stopSignal, isFix }) => {
+    const frozen = !isFix
+    const typed = getPackageManager(root).install({ frozen }).typed
+    log.log(typed)
+
+    const result = await runInstall({
+      frozen,
+      cwd: root,
+      cancelSignal: stopSignal,
+      reject: false,
+      onLine: log.line,
+    })
+    if (result.failed) {
+      throw new Error(`${typed} ${describeFailedRun(result)}`)
+    }
+  },
 })

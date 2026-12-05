@@ -1,20 +1,38 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { describeFailedRun } from '../lib/describeFailedRun'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runScriptForTask } from '../lib/runForTask'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
- * `yarn typecheck`: tsc on the whole program of the root tsconfig.json, and on the JavaScript configs that
- * tsconfig.configs.json takes in.
+ * tsc, started as the program itself (the `bin` of typescript): typechecks each project of repo.config.ts
+ * (`tools.typescript.projects`: the whole program of the root tsconfig.json, and the JavaScript configs that
+ * tsconfig.configs.json takes in), one after the other, and none after one that fails. Every argument tsc gets is here.
  */
 export const typecheck = defineTask({
   name: 'typecheck',
   description:
-    'Typecheck the repo (yarn typecheck), the whole program of the root tsconfig.json and the JavaScript configs.',
+    'Typecheck each project of repo.config.ts with tsc (tsc -p <project> --noEmit): the whole program of the root tsconfig.json and the JavaScript configs.',
   // What tsc takes in for each project of repo.config.ts
   inputFiles: ({ root }) => repoGlobsOf(root).typescript.files,
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
-  run: (context) => runScriptForTask(['typecheck'], context),
+  run: async ({ root, log, stopSignal }) => {
+    for (const project of repoGlobsOf(root).config.tools.typescript.projects) {
+      const args = ['-p', project, '--noEmit']
+      log.log(`tsc ${args.join(' ')}`)
+
+      const result = await runNpmBin('tsc', args, {
+        of: 'typescript',
+        cwd: root,
+        cancelSignal: stopSignal,
+        reject: false,
+        onLine: log.line,
+      })
+      if (result.failed) {
+        throw new Error(`tsc -p ${project} ${describeFailedRun(result)}`)
+      }
+    }
+  },
 })

@@ -50,7 +50,7 @@ describe('GATE_TASKS', () => {
   }
 
   it('should hold the task of each file of src/tasks, exported under the name of its file, and no other', async () => {
-    const files = globSync('apps/devkit/src/tasks/*.ts', { cwd: root, posix: true }).sort()
+    const files = globSync('apps/devkit/src/tasks/*.ts', { cwd: root, posix: true, ignore: '**/*.test.ts' }).sort()
     const fromFiles: Task[] = []
     for (const file of files) {
       const name = upath.basename(file, '.ts')
@@ -118,7 +118,7 @@ describe('GATE_TASKS', () => {
         'prettier',
         'missing-tsdoc-files',
         'typecheck',
-        'knip-check',
+        'knip',
         'platform-check',
         'test-coverage',
         'build-readme',
@@ -139,7 +139,7 @@ describe('GATE_TASKS', () => {
         'prettier',
         'typecheck',
         'platform-check',
-        'knip-check',
+        'knip',
         'build-readme',
         'test-coverage',
         'missing-coverage-files',

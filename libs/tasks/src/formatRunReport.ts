@@ -15,7 +15,7 @@ const STATES: readonly TaskEndState[] = ['passed', 'skipped', 'failed', 'stopped
  * skipped (1): install
  * failed (1): eslint-check
  *   eslint-check: Command failed with exit code 1
- * stopped (3): typecheck, knip-check, test
+ * stopped (3): typecheck, knip, test
  * ```
  */
 export function formatRunReport(report: RunReport): string[] {

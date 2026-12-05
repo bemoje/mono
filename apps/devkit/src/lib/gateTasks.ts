@@ -7,7 +7,7 @@ import { fixIndexTs } from '../tasks/fixIndexTs'
 import { fixMissingDependencies } from '../tasks/fixMissingDependencies'
 import { fixWorkspaceImports } from '../tasks/fixWorkspaceImports'
 import { install } from '../tasks/install'
-import { knipCheck } from '../tasks/knipCheck'
+import { knip } from '../tasks/knip'
 import { missingCoverageFiles } from '../tasks/missingCoverageFiles'
 import { missingTsdocFiles } from '../tasks/missingTsdocFiles'
 import { platformCheck } from '../tasks/platformCheck'
@@ -36,7 +36,7 @@ export const GATE_TASKS: readonly Task[] = Object.freeze([
   eslint,
   prettier,
   typecheck,
-  knipCheck,
+  knip,
   platformCheck,
   missingTsdocFiles,
   test,

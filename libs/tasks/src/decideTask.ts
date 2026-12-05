@@ -125,7 +125,10 @@ function configOrOutputChangeOf(
     const was = hashOf(entry.configFileHashes, file)
     const now = hashOf(configNow, file)
     if (was !== now) {
-      return `config file ${file} ${was === undefined ? 'is new' : now === undefined ? 'is gone' : 'changed'}`
+      // Not among them now: deleted, or the task no longer names or imports it
+      const what =
+        was === undefined ? 'is new' : now === undefined ? 'is gone, or no longer a config file' : 'changed'
+      return `config file ${file} ${what}`
     }
   }
   const isRead = (file: string) =>

@@ -8,7 +8,7 @@ import { fixIndexTs } from './fixIndexTs'
 import { fixMissingDependencies } from './fixMissingDependencies'
 import { fixWorkspaceImports } from './fixWorkspaceImports'
 import { install } from './install'
-import { knipCheck } from './knipCheck'
+import { knip } from './knip'
 import { missingCoverageFiles } from './missingCoverageFiles'
 import { missingTsdocFiles } from './missingTsdocFiles'
 import { platformCheck } from './platformCheck'
@@ -36,7 +36,7 @@ export const prepublish = defineTask({
     missingTsdocFiles,
     typecheck,
     platformCheck,
-    knipCheck,
+    knip,
     buildReadme,
     missingCoverageFiles,
   ],

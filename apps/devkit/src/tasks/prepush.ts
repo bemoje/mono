@@ -7,7 +7,7 @@ import { fixIndexTs } from './fixIndexTs'
 import { fixMissingDependencies } from './fixMissingDependencies'
 import { fixWorkspaceImports } from './fixWorkspaceImports'
 import { install } from './install'
-import { knipCheck } from './knipCheck'
+import { knip } from './knip'
 import { missingCoverageFiles } from './missingCoverageFiles'
 import { missingTsdocFiles } from './missingTsdocFiles'
 import { platformCheck } from './platformCheck'
@@ -22,7 +22,7 @@ import { typecheck } from './typecheck'
 export const prepush = defineTask({
   name: 'prepush',
   description: [
-    'The gate before a push: install, fixDashChars, fixEmptyFiles, fixIndexTs, fixMissingDependencies, fixWorkspaceImports, eslint, prettier, missingTsdocFiles, typecheck, knipCheck, platformCheck, testCoverage, buildReadme, missingCoverageFiles',
+    'The gate before a push: install, fixDashChars, fixEmptyFiles, fixIndexTs, fixMissingDependencies, fixWorkspaceImports, eslint, prettier, missingTsdocFiles, typecheck, knip, platformCheck, testCoverage, buildReadme, missingCoverageFiles',
   ].join('\n'),
 
   dependsOn: [
@@ -36,7 +36,7 @@ export const prepush = defineTask({
     prettier,
     missingTsdocFiles,
     typecheck,
-    knipCheck,
+    knip,
     platformCheck,
     testCoverage,
     buildReadme,

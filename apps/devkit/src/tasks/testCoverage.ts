@@ -1,12 +1,16 @@
 import { defineTask } from '@bemoje/tasks/defineTask'
+import { describeFailedRun } from '../lib/describeFailedRun'
 import { repoGlobsOf } from '../lib/repoGlobs'
-import { runScriptForTask } from '../lib/runForTask'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
 
-/** `yarn test-coverage`: all the tests, with coverage, which it writes to .dist/coverage. */
+/**
+ * vitest, started as the program itself (its `bin`): all the tests, with coverage, which it writes to .dist/coverage.
+ * Every argument vitest gets is here.
+ */
 export const testCoverage = defineTask({
   name: 'test-coverage',
-  description: 'Run all the tests with coverage (yarn test-coverage), and write the report to .dist/coverage.',
+  description: 'Run all the tests with vitest with coverage, and write the report to .dist/coverage.',
   // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)
   inputFiles: ({ root }) => {
     const { tests, coverage } = repoGlobsOf(root)
@@ -24,5 +28,19 @@ export const testCoverage = defineTask({
   }),
   outputFiles: ({ root }) => [`${repoGlobsOf(root).coverageReport}/**`],
   timeoutMs: 30 * 60_000,
-  run: (context) => runScriptForTask(['test-coverage'], context),
+  run: async ({ root, log, stopSignal }) => {
+    // Every test, and the output of the tests that fail only
+    const args = ['--cache', '--reporter=agent', '--silent=passed-only', '--coverage', '--run']
+    log.log(`vitest ${args.join(' ')}`)
+
+    const result = await runNpmBin('vitest', args, {
+      cwd: root,
+      cancelSignal: stopSignal,
+      reject: false,
+      onLine: log.line,
+    })
+    if (result.failed) {
+      throw new Error(`vitest ${describeFailedRun(result)}`)
+    }
+  },
 })

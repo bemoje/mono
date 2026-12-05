@@ -165,7 +165,7 @@ describe(decideTask.name, () => {
     it.each([
       [{ config: 'C' }, 'config file config changed'],
       [{ 'config': 'c', 'config.local': 'l' }, 'config file config.local is new'],
-      [{}, 'config file config is gone'],
+      [{}, 'config file config is gone, or no longer a config file'],
     ])('should run everything when the config files are %j', (config, reason) => {
       expect(decide({ granularity: 'file', now: { ...PASSED, configFileHashes: config } })).toMatchObject({
         kind: 'run',

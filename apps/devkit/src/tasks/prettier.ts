@@ -1,4 +1,5 @@
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
+import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { eslint } from './eslint'
@@ -30,13 +31,13 @@ export const prettier = defineTask({
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
   run: async ({ root, log, stopSignal, isFix, isEverything, files }) => {
-    // The command line of a process holds 32,767 characters on Windows: a list longer than that is every file
-    const paths = isEverything || files.join(' ').length > 30_000 ? ['.'] : files
-    if (paths.length === 0) {
+    // Given no path, Prettier formats nothing: `.` is every file
+    const chosen = choosePathsForToolCommandLine(files, isEverything, ['.'])
+    if (!chosen) {
       return
     }
     const mode = isFix ? ['--write', '--list-different'] : ['--check']
-    log.log(`prettier ${mode.join(' ')} ${paths === files ? `<${files.length} files>` : '.'}`)
+    log.log(`prettier ${mode.join(' ')}${chosen.said}`)
 
     const result = await runNpmBin(
       'prettier',
@@ -50,7 +51,7 @@ export const prettier = defineTask({
         // A file it has no parser for is no failure
         '--ignore-unknown',
         ...mode,
-        ...paths,
+        ...chosen.paths,
       ],
       { cwd: root, cancelSignal: stopSignal, reject: false, onLine: log.line }
     )
