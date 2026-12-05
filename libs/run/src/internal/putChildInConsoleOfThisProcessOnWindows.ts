@@ -1,0 +1,45 @@
+import type { Options } from 'execa'
+import type { RunOptions } from '../types/RunOptions'
+import type { SyncOptions } from 'execa'
+import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
+import fs from 'node:fs'
+import platform from './platform'
+
+const NAMES = ['stdin', 'stdout', 'stderr'] as const
+let handleOfNul: number | undefined
+
+/**
+ * The options with which a hidden child on Windows is in the console of this process, so that Ctrl+C of the terminal
+ * reaches it, where `ctrlC` asks for that (`'child'`, `'both'`) or `isPutWhateverCtrlCAsks` says: by a handle of NUL,
+ * opened once, that it inherits after the `stdio` entries given. Node gives a console of its own only to a hidden child
+ * that inherits no handle. No window opens, also where this process has no console. execa takes no `stdio` with
+ * `stdin`, `stdout` or `stderr`, so those go into it. A `detached` child, which has no console, is left as it is.
+ */
+export default function putChildInConsoleOfThisProcessOnWindows<OptionsType extends Options | SyncOptions>(
+  options: OptionsType,
+  asked: RunOptions['ctrlC'],
+  isPutWhateverCtrlCAsks: boolean
+): OptionsType {
+  if (
+    !platform.isWindows() ||
+    !(isPutWhateverCtrlCAsks || asked === 'child' || asked === 'both') ||
+    ('detached' in options && options.detached) ||
+    doesChildShareConsoleOnWindows(options)
+  ) {
+    return options
+  }
+  handleOfNul ??= fs.openSync('\\\\.\\NUL', 'r')
+  const { stdio } = options
+  const given: readonly unknown[] =
+    stdio === undefined
+      ? NAMES.map((name) => options[name])
+      : typeof stdio === 'string'
+        ? [stdio, stdio, stdio]
+        : stdio
+  const { stdin, stdout, stderr, ...others }: Options | SyncOptions = options
+  return {
+    // With `stdio` given, also `stdin`, `stdout` or `stderr` is execa's to throw for
+    ...(stdio === undefined ? others : options),
+    stdio: [...Array.from({ length: Math.max(3, given.length) }, (_, fd) => given[fd]), handleOfNul],
+  } as OptionsType
+}

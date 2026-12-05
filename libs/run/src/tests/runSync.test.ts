@@ -5,7 +5,6 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import platform from '../internal/platform'
 import { runSync } from '../runSync'
 import { vi } from 'vitest'
 
@@ -63,13 +62,31 @@ describe(runSync.name, () => {
     fs.rmSync(base, { recursive: true, force: true })
   })
 
-  it('should throw before the start as run does', () => {
+  it('should throw before the start as run does, and for ctrlC: parent, the same on every system', () => {
     expect(() => runSync('no-such-program-of-run', [], { reject: false })).toThrow('is not found on the PATH.')
-    vi.spyOn(platform, 'isWindows').mockReturnValue(false)
     expect(() => runSync(process.execPath, ['-e', ''], { ctrlC: 'parent' })).toThrow(
-      'runSync cannot start a child in a process group of its own'
+      "ctrlC: 'parent' cannot be kept: runSync starts the child in the process group of this process"
     )
   })
+
+  it.runIf(isWindows)(
+    'should keep on Windows a console of its own for cmd code, where its output is UTF-8, unless asked to share',
+    () => {
+      expect(runSync({ cmd: 'echo æøå €' }, [], { ctrlC: 'parent' }).stdout).toBe('æøå €')
+      expect(runSync({ cmd: 'echo æøå €' }).stdout).toBe('æøå €')
+      // Shared: no chcp, which would change the code page of this console
+      const codePage = () => runSync({ cmd: 'chcp' }, [], { ctrlC: 'both' }).stdout
+      const before = codePage()
+      expect(runSync({ cmd: 'echo "a & b" %OS% 100%' }, [], { ctrlC: 'child' }).stdout).toBe(
+        '"a & b" Windows_NT 100%'
+      )
+      expect(codePage()).toBe(before)
+      const base = fs.mkdtempSync(path.join(os.tmpdir(), 'run-sync-'))
+      fs.writeFileSync(path.join(base, 'echo.cmd'), '@echo off\r\necho %1\r\n')
+      expect(runSync({ file: path.join(base, 'echo.cmd') }, ['a & b']).stdout).toBe('"a & b"')
+      fs.rmSync(base, { recursive: true, force: true })
+    }
+  )
 
   it('should throw for onLine, which a run that is waited for cannot keep', () => {
     const options = { onLine: () => {} } as object

@@ -23,6 +23,7 @@ const write = (file: string, content: string, mode?: number) => {
   return path.join(base, file)
 }
 const runTs = JSON.stringify(new URL('../run.ts', import.meta.url).href)
+const runSyncTs = JSON.stringify(new URL('../runSync.ts', import.meta.url).href)
 // Each fixture writes what it got: its arguments, and the node flags it runs with
 const report = 'console.log(JSON.stringify({ args: process.argv.slice(2), execArgv: process.execArgv }))'
 const reported = (stdout: string) =>
@@ -32,29 +33,39 @@ const HOSTILE = ['a b', '"', "'", '$HOME', '%PATH%', '`', '\\', 'a\\"b', '&|<>^'
 const HOSTILE_WITH_LINE_BREAK = [...HOSTILE, 'line\nbreak']
 const splitByNul = (stdout: string) => stdout.split('\0').slice(0, -1)
 
-const isAlive = (pid: number) => {
-  try {
-    process.kill(pid, 0)
-    return true
-  } catch {
-    return false
-  }
-}
-const waitUntilGone = async (pids: number[]) => {
-  for (let tries = 0; pids.some(isAlive) && tries < 100; tries++) {
+// A process of a test proves it lives by touching a file of its own, its beat, at once and every 100 ms, until the file
+// with `.stop` added is there: never by its id, which Windows gives to a new process within a second
+fs.mkdirSync(path.join(base, 'beats'))
+let beatCount = 0
+const newBeats = (count: number) =>
+  Array.from({ length: count }, () => path.join(base, 'beats', String(beatCount++)))
+/** Code that lives by the beat that `beat`, a JavaScript expression, names. */
+const livesBy = (beat: string) =>
+  `{ const fs = require("fs"); const beat = ${beat}; const touch = () => fs.existsSync(beat + ".stop") ? process.exit() : fs.writeFileSync(beat, String(Date.now())); touch(); setInterval(touch, 100) }`
+const isLiving = (beat: string) => fs.existsSync(beat) && Date.now() - fs.statSync(beat).mtimeMs < 1000
+const stop = (beat: string) => fs.writeFileSync(`${beat}.stop`, '')
+/** The beats of those still living after 10 s, each then stopped. */
+const waitUntilGone = async (beats: string[]) => {
+  for (let tries = 0; beats.some(isLiving) && tries < 100; tries++) {
     await new Promise((resolve) => setTimeout(resolve, 100))
   }
-  const alive = pids.filter(isAlive)
-  alive.forEach((pid) => process.kill(pid))
-  return alive
+  const living = beats.filter(isLiving)
+  living.forEach(stop)
+  return living
 }
-/** A script that starts a node child that waits a minute and holds the output, and prints the ids of both. */
-const startsGrandchild = (detached = false) =>
+const waitsFor = (file: string) =>
+  `while (!process.getBuiltinModule("fs").existsSync(${JSON.stringify(file)})) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)`
+/** A script that starts a node child that lives by `beat` and holds the output, and prints a line once it lives. */
+const startsGrandchild = (beat: string, detached = false) =>
   [
     'const cp = require("child_process")',
-    `const grandchild = cp.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: ["ignore", "inherit", "inherit"], detached: ${detached}, windowsHide: true })`,
-    'console.log(process.pid, grandchild.pid)',
+    `cp.spawn(process.execPath, ["-e", ${JSON.stringify(livesBy(JSON.stringify(beat)))}], { stdio: ["ignore", "inherit", "inherit"], detached: ${detached}, windowsHide: true })`,
+    waitsFor(beat),
+    'console.log("up")',
   ].join('\n')
+/** A child that lives by the first beat and starts a grandchild that lives by the second. */
+const livesWithGrandchild = ([childBeat, grandchildBeat]: string[], detached = false) =>
+  `${livesBy(JSON.stringify(childBeat))}\n${startsGrandchild(grandchildBeat, detached)}`
 /** The ids of the processes whose command line holds a marker: found without parent ids. */
 const pidsOfProcessesWhoseCommandLineHolds = async (marker: string) => {
   const query = `Get-CimInstance Win32_Process | Where-Object { $_.CommandLine -like '*${marker}*' -and $_.Name -ne 'powershell.exe' } | ForEach-Object { $_.ProcessId }`
@@ -66,10 +77,7 @@ const hasGitBash = isWindows && findProgramOnPathOfChild('git', {}) !== undefine
 const jobHelper = isWindows ? getWindowsJobHelperOfThisProcess() : undefined
 jobHelper?.waitWhileStarting(10_000)
 const isCtrlCTaken = jobHelper?.canAsk() ?? true
-const firstLineOf = (stdout: NodeJS.ReadableStream) =>
-  new Promise<number[]>((resolve) =>
-    stdout.once('data', (data) => resolve(String(data).trim().split(' ').map(Number)))
-  )
+const isUp = (stdout: NodeJS.ReadableStream) => new Promise((resolve) => stdout.once('data', resolve))
 
 describe(run.name, () => {
   afterEach(() => {
@@ -238,20 +246,21 @@ describe(run.name, () => {
     })
 
     it('should let this process exit before a detached node child it unrefs', { timeout: 30_000 }, async () => {
+      const [beat] = newBeats(1)
       const parent = write(
         'detached-parent.mts',
         [
           `import { run } from ${runTs}`,
-          `const daemon = run({ node: 'setTimeout(() => {}, 15000)' }, [], { detached: true, stdio: 'ignore' })`,
+          `const daemon = run({ node: ${JSON.stringify(livesBy(JSON.stringify(beat)))} }, [], { detached: true, stdio: 'ignore' })`,
           'daemon.nodeChildProcess.unref()',
-          'console.log(daemon.pid)',
+          waitsFor(beat),
         ].join('\n')
       )
       const startedAt = Date.now()
-      const daemonPid = Number((await run({ file: parent }, [], { timeout: 20_000 })).stdout)
+      await run({ file: parent }, [], { timeout: 20_000 })
       expect(Date.now() - startedAt).toBeLessThan(10_000)
-      expect(isAlive(daemonPid)).toBe(true)
-      process.kill(daemonPid)
+      expect(isLiving(beat)).toBe(true)
+      stop(beat)
     })
 
     it('should run bash and sh code, on Windows by the bash of Git, strict', { timeout: 30_000 }, async () => {
@@ -504,36 +513,56 @@ describe(run.name, () => {
   })
 
   describe('Ctrl+C of the terminal, as a real one reaches a console on Windows and a process group elsewhere', () => {
-    // A process in a hidden console of its own (elsewhere: a process group of its own) starts a child, then sends
-    // Ctrl+C to that console (that group), and writes what came
-    const sendCtrlC = isWindows
-      ? [
-          `const send = "Add-Type -Namespace W -Name K -MemberDefinition '[DllImport(\\"kernel32.dll\\")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g); [DllImport(\\"kernel32.dll\\")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);'; [void][W.K]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true); [void][W.K]::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300"`,
-          `cp.spawnSync('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', send], { stdio: 'inherit', windowsHide: true })`,
-        ]
-      : [`process.kill(-process.pid, 'SIGINT')`]
+    // A process in a hidden console of its own (elsewhere: a process group of its own) starts a child by run or
+    // runSync, and another that sends Ctrl+C to that console (that group) once the child is up, and writes what came
+    const SEND_TO_CONSOLE =
+      'Add-Type -Namespace W -Name K -MemberDefinition \'[DllImport("kernel32.dll")] public static extern bool GenerateConsoleCtrlEvent(uint e, uint g); [DllImport("kernel32.dll")] public static extern bool SetConsoleCtrlHandler(System.IntPtr h, bool add);\'; [void][W.K]::SetConsoleCtrlHandler([System.IntPtr]::Zero, $true); [void][W.K]::GenerateConsoleCtrlEvent(0, 0); Start-Sleep -Milliseconds 300'
+    const sendsCtrlC = [
+      'const [log, group] = process.argv.slice(1)',
+      'while (!require("fs").existsSync(log)) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20)',
+      isWindows
+        ? `require("child_process").spawnSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", ${JSON.stringify(SEND_TO_CONSOLE)}], { stdio: "inherit", windowsHide: true })`
+        : 'process.kill(-Number(group), "SIGINT")',
+    ].join('\n')
+    const child = [
+      livesBy('process.argv[1] + ".beat"'),
+      'const fs = require("fs")',
+      'process.on("SIGINT", () => { fs.appendFileSync(process.argv[1], "child got Ctrl+C\\n"); process.exit(0) })',
+      'fs.appendFileSync(process.argv[1], "child up\\n")',
+      'setTimeout(() => process.exit(), 30000)',
+    ].join('\n')
     const harness = write(
       'ctrl-c/harness.mts',
       [
         `import { run } from ${runTs}`,
+        `import { runSync } from ${runSyncTs}`,
         `import cp from 'node:child_process'`,
         `import fs from 'node:fs'`,
-        `const [log, ctrlC, stream] = process.argv.slice(2)`,
-        `const child = 'const fs = require("fs"); fs.appendFileSync(process.argv[1], "child " + process.pid + "\\\\n"); process.on("SIGINT", () => { fs.appendFileSync(process.argv[1], "child got Ctrl+C\\\\n"); process.exit(0) }); setTimeout(() => {}, 30000)'`,
-        `run({ node: child }, [log], { reject: false, ...(stream === 'none' ? {} : { [stream]: 'inherit' }), ...(ctrlC === 'default' ? {} : { ctrlC }) })`,
-        `while (!fs.existsSync(log)) await new Promise((resolve) => setTimeout(resolve, 50))`,
-        ...sendCtrlC,
+        `const [log, by, ctrlC, stream] = process.argv.slice(2)`,
+        `const options = { reject: false, ...(stream === 'none' ? {} : { [stream]: 'inherit' }), ...(ctrlC === 'default' ? {} : { ctrlC }) }`,
+        `const sender = cp.spawn(process.execPath, ['-e', ${JSON.stringify(sendsCtrlC)}, log, String(process.pid)], { stdio: 'inherit', windowsHide: true })`,
+        `const sent = new Promise((resolve) => sender.once('exit', resolve))`,
+        `if (by === 'runSync') runSync({ node: ${JSON.stringify(child)} }, [log], options)`,
+        `else run({ node: ${JSON.stringify(child)} }, [log], options)`,
+        `await sent`,
         `await new Promise((resolve) => setTimeout(resolve, 1500))`,
         `fs.appendFileSync(log, 'parent survived\\n')`,
         `process.exit(0)`,
       ].join('\n')
     )
-    const ctrlCReaches = async (ctrlC: string, stream: string) => {
-      const log = path.join(base, 'ctrl-c', `${ctrlC}-${stream}.log`)
-      await run({ file: harness }, [log, ctrlC, stream], { reject: false, timeout: 40_000, detached: !isWindows })
+    const ctrlCReaches = async (by: 'run' | 'runSync', ctrlC: string, stream = 'none') => {
+      const log = path.join(base, 'ctrl-c', `${by}-${ctrlC}-${stream}.log`)
+      await run({ file: harness }, [log, by, ctrlC, stream], {
+        reject: false,
+        timeout: 40_000,
+        detached: !isWindows,
+      })
       const lines = fs.readFileSync(log, 'utf8').trim().split('\n')
-      const childPid = Number(lines[0].split(' ')[1])
-      return { child: lines.includes('child got Ctrl+C'), parent: !lines.includes('parent survived'), childPid }
+      return {
+        child: lines.includes('child got Ctrl+C'),
+        parent: !lines.includes('parent survived'),
+        beat: `${log}.beat`,
+      }
     }
 
     it.runIf(isCtrlCTaken)(
@@ -541,15 +570,86 @@ describe(run.name, () => {
       { timeout: 90_000 },
       async () => {
         const [child, both, parent] = await Promise.all([
-          ctrlCReaches('child', 'stdin'),
-          ctrlCReaches('default', 'stdout'),
-          ctrlCReaches('parent', 'none'),
+          ctrlCReaches('run', 'child', 'stdin'),
+          ctrlCReaches('run', 'default', 'stdout'),
+          ctrlCReaches('run', 'parent'),
         ])
         expect([child.child, child.parent]).toEqual([true, false])
         expect([both.child, both.parent]).toEqual([true, true])
         expect([parent.child, parent.parent]).toEqual([false, true])
-        // This process ended on it, and its exit ended the child
-        expect(await waitUntilGone([parent.childPid])).toEqual([])
+        // Where this process ended on it, its exit ended the child
+        expect(await waitUntilGone([child.beat, both.beat, parent.beat])).toEqual([])
+      }
+    )
+
+    it.runIf(isCtrlCTaken)(
+      'should give it to a child that does not touch the terminal only when asked, the same on every system',
+      { timeout: 90_000 },
+      async () => {
+        const [child, both, byDefault] = await Promise.all([
+          ctrlCReaches('run', 'child'),
+          ctrlCReaches('run', 'both'),
+          ctrlCReaches('run', 'default'),
+        ])
+        expect([child.child, child.parent]).toEqual([true, false])
+        expect([both.child, both.parent]).toEqual([true, true])
+        expect([byDefault.child, byDefault.parent]).toEqual([false, true])
+        expect(await waitUntilGone([child.beat, both.beat, byDefault.beat])).toEqual([])
+      }
+    )
+
+    it.runIf(isCtrlCTaken)(
+      'should give it by runSync to both by default, and to the child only when asked, the same on every system',
+      { timeout: 90_000 },
+      async () => {
+        const [byDefault, child] = await Promise.all([
+          ctrlCReaches('runSync', 'default'),
+          ctrlCReaches('runSync', 'child'),
+        ])
+        expect([byDefault.child, byDefault.parent]).toEqual([true, true])
+        expect([child.child, child.parent]).toEqual([true, false])
+        expect(await waitUntilGone([byDefault.beat, child.beat])).toEqual([])
+      }
+    )
+
+    it.runIf(isWindows)(
+      'should open no window on Windows for a child put in the console, also where this process has none',
+      { timeout: 60_000 },
+      async () => {
+        // One child of run and one of runSync, in the console of a process that has one (hidden) or none (detached)
+        const waits =
+          'while (!require("fs").existsSync(process.argv[1])) Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)'
+        const parent = write(
+          'ctrl-c/windows.mts',
+          [
+            `import { run } from ${runTs}`,
+            `import { runSync } from ${runSyncTs}`,
+            `import fs from 'node:fs'`,
+            `const [log] = process.argv.slice(2)`,
+            `const running = run({ node: ${JSON.stringify(waits)} }, [log + '.stop'], { ctrlC: 'both' })`,
+            `fs.writeFileSync(log, 'running')`,
+            `runSync({ node: ${JSON.stringify(waits)} }, [log + '.stop'])`,
+            `await running`,
+          ].join('\n')
+        )
+        const query =
+          "Get-Process | Where-Object { $_.MainWindowHandle -ne 0 -and $_.ProcessName -in 'node', 'powershell', 'pwsh', 'cmd', 'conhost', 'OpenConsole', 'WindowsTerminal' } | ForEach-Object { \"$($_.Id) $($_.ProcessName)\" }"
+        const windows = async () =>
+          (await run('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', query])).stdout.split(/\r?\n/)
+        for (const detached of [false, true]) {
+          const log = path.join(base, 'ctrl-c', `windows-${detached}.log`)
+          const before = await windows()
+          const ran = run({ file: parent }, [log], { detached, timeout: 40_000 })
+          while (!fs.existsSync(log)) {
+            await new Promise((resolve) => setTimeout(resolve, 50))
+          }
+          // The child of runSync is up
+          await new Promise((resolve) => setTimeout(resolve, 1500))
+          const opened = (await windows()).filter((window) => !before.includes(window))
+          fs.writeFileSync(`${log}.stop`, '')
+          await ran
+          expect(opened).toEqual([])
+        }
       }
     )
   })
@@ -579,14 +679,15 @@ describe(run.name, () => {
 
     it('should end them when the child is canceled', { timeout: 30_000 }, async () => {
       const controller = new AbortController()
-      const subprocess = run(process.execPath, ['-e', `${startsGrandchild()}\nsetTimeout(() => {}, 60000)`], {
+      const beats = newBeats(2)
+      const subprocess = run(process.execPath, ['-e', livesWithGrandchild(beats)], {
         cancelSignal: controller.signal,
         reject: false,
       })
-      const pids = await firstLineOf(subprocess.stdout)
+      await isUp(subprocess.stdout)
       controller.abort()
       expect((await subprocess).isCanceled).toBe(true)
-      expect(await waitUntilGone(pids)).toEqual([])
+      expect(await waitUntilGone(beats)).toEqual([])
     })
 
     it(
@@ -594,18 +695,15 @@ describe(run.name, () => {
       { timeout: 30_000 },
       async () => {
         const startedAt = Date.now()
-        const subprocess = run(
-          process.execPath,
-          ['-e', `${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`],
-          {
-            timeout: 1000,
-            reject: false,
-          }
-        )
-        const pids = await firstLineOf(subprocess.stdout)
+        const beats = newBeats(2)
+        const subprocess = run(process.execPath, ['-e', livesWithGrandchild(beats, true)], {
+          timeout: 1000,
+          reject: false,
+        })
+        await isUp(subprocess.stdout)
         expect((await subprocess).timedOut).toBe(true)
         expect(Date.now() - startedAt).toBeLessThan(6000)
-        expect(await waitUntilGone(pids)).toEqual([])
+        expect(await waitUntilGone(beats)).toEqual([])
       }
     )
 
@@ -613,14 +711,15 @@ describe(run.name, () => {
       'should end with a child that shares Ctrl+C (ctrlC: both) the processes in its group',
       { timeout: 30_000 },
       async () => {
-        const subprocess = run(process.execPath, ['-e', `${startsGrandchild()}\nsetTimeout(() => {}, 60000)`], {
+        const beats = newBeats(2)
+        const subprocess = run(process.execPath, ['-e', livesWithGrandchild(beats)], {
           ctrlC: 'both',
           timeout: 1000,
           reject: false,
         })
-        const pids = await firstLineOf(subprocess.stdout)
+        await isUp(subprocess.stdout)
         expect((await subprocess).timedOut).toBe(true)
-        expect(await waitUntilGone(pids)).toEqual([])
+        expect(await waitUntilGone(beats)).toEqual([])
       }
     )
 
@@ -630,62 +729,65 @@ describe(run.name, () => {
       async () => {
         // A detached grandchild: on Windows not in the job that ends what node started when the child ends, elsewhere
         // not in the process group of the child
-        const code = `${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`
-        const withTrue = run(process.execPath, ['-e', code], {
+        const beatsWithTrue = newBeats(2)
+        const withTrue = run(process.execPath, ['-e', livesWithGrandchild(beatsWithTrue, true)], {
           killDescendants: true,
           timeout: 1000,
           reject: false,
         })
-        const pids = await firstLineOf(withTrue.stdout)
+        await isUp(withTrue.stdout)
         await withTrue
-        expect(await waitUntilGone(pids)).toEqual([])
-        const withFalse = run(process.execPath, ['-e', code], {
+        expect(await waitUntilGone(beatsWithTrue)).toEqual([])
+        const [childBeat, grandchildBeat] = newBeats(2)
+        const withFalse = run(process.execPath, ['-e', livesWithGrandchild([childBeat, grandchildBeat], true)], {
           killDescendants: false,
           timeout: 1000,
           reject: false,
         })
-        const [childPid, grandchildPid] = await firstLineOf(withFalse.stdout)
+        await isUp(withFalse.stdout)
         await new Promise((resolve) => withFalse.nodeChildProcess.once('exit', resolve))
-        await new Promise((resolve) => setTimeout(resolve, 500))
-        expect([isAlive(childPid), isAlive(grandchildPid)]).toEqual([false, true])
-        process.kill(grandchildPid)
+        expect(await waitUntilGone([childBeat])).toEqual([])
+        expect(isLiving(grandchildBeat)).toBe(true)
+        stop(grandchildBeat)
         await withFalse
       }
     )
 
     it('should leave running what a run that settles by itself started', { timeout: 30_000 }, async () => {
+      const [beat] = newBeats(1)
       const startsDaemon = [
         'const cp = require("child_process")',
-        'const daemon = cp.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", detached: true, windowsHide: true })',
+        `const daemon = cp.spawn(process.execPath, ["-e", ${JSON.stringify(livesBy(JSON.stringify(beat)))}], { stdio: "ignore", detached: true, windowsHide: true })`,
         'daemon.unref()',
-        'console.log(daemon.pid)',
+        waitsFor(beat),
       ].join('\n')
       const controller = new AbortController()
-      const { stdout } = await run(process.execPath, ['-e', startsDaemon], { cancelSignal: controller.signal })
+      await run(process.execPath, ['-e', startsDaemon], { cancelSignal: controller.signal })
       controller.abort()
       await new Promise((resolve) => setTimeout(resolve, 1000))
-      expect(isAlive(Number(stdout))).toBe(true)
-      process.kill(Number(stdout))
+      expect(isLiving(beat)).toBe(true)
+      stop(beat)
     })
 
     it(
       'should end what a run inside the child started, also when the child is ended without a chance to end it',
       { timeout: 40_000 },
       async () => {
+        const beats = newBeats(2)
         const nested = write(
           'nested.mts',
           [
             `import { run } from ${runTs}`,
-            `const inner = run(process.execPath, ['-e', ${JSON.stringify(`${startsGrandchild(true)}\nsetTimeout(() => {}, 60000)`)}], { extendEnv: false })`,
+            `const inner = run(process.execPath, ['-e', ${JSON.stringify(livesWithGrandchild(beats, true))}], { extendEnv: false })`,
             'inner.stdout.once("data", (data) => console.log(String(data).trim()))',
             'await inner',
           ].join('\n')
         )
         const outer = run({ file: nested }, [], { reject: false })
-        const pids = await firstLineOf(outer.stdout)
+        await isUp(outer.stdout)
         outer.kill('SIGKILL')
         expect((await outer).isTerminated).toBe(true)
-        expect(await waitUntilGone(pids)).toEqual([])
+        expect(await waitUntilGone(beats)).toEqual([])
       }
     )
 
@@ -693,18 +795,23 @@ describe(run.name, () => {
       'should end what the child left running when it is canceled or times out after it exited',
       { timeout: 30_000 },
       async () => {
-        const exitsEarly = `${startsGrandchild(true)}\nsetTimeout(() => process.exit(0), 300)`
+        const beats = newBeats(4)
+        const exitsEarly = (childBeats: string[]) =>
+          `${livesWithGrandchild(childBeats, true)}\nsetTimeout(() => process.exit(0), 300)`
         const controller = new AbortController()
-        const canceled = run(process.execPath, ['-e', exitsEarly], {
+        const canceled = run(process.execPath, ['-e', exitsEarly(beats.slice(0, 2))], {
           cancelSignal: controller.signal,
           reject: false,
         })
-        const timedOut = run(process.execPath, ['-e', exitsEarly], { timeout: 1500, reject: false })
-        const pids = (await Promise.all([firstLineOf(canceled.stdout), firstLineOf(timedOut.stdout)])).flat()
+        const timedOut = run(process.execPath, ['-e', exitsEarly(beats.slice(2))], {
+          timeout: 1500,
+          reject: false,
+        })
+        await Promise.all([isUp(canceled.stdout), isUp(timedOut.stdout)])
         await new Promise((resolve) => setTimeout(resolve, 1000))
         controller.abort()
         await Promise.all([canceled, timedOut])
-        expect(await waitUntilGone(pids)).toEqual([])
+        expect(await waitUntilGone(beats)).toEqual([])
       }
     )
 
@@ -713,23 +820,24 @@ describe(run.name, () => {
       { timeout: 40_000 },
       async () => {
         // One grandchild in the group of the child, one detached
-        const codes = [false, true].map((detached) => `${startsGrandchild(detached)}\nsetTimeout(() => {}, 60000)`)
+        const [detachedBeat, ...beats] = newBeats(5)
+        const codes = [false, true].map((detached, index) =>
+          livesWithGrandchild(beats.slice(index * 2, index * 2 + 2), detached)
+        )
         const parent = write(
           'parent.mts',
           [
             `import { run } from ${runTs}`,
-            `const detached = run(process.execPath, ['-e', 'setTimeout(() => {}, 60000)'], { detached: true })`,
-            `const lines = await Promise.all(${JSON.stringify(codes)}.map((code) => new Promise((resolve) => run(process.execPath, ['-e', code]).stdout.once('data', (data) => resolve(String(data).trim())))))`,
-            'console.log(...lines, detached.pid)',
+            `run(process.execPath, ['-e', ${JSON.stringify(livesBy(JSON.stringify(detachedBeat)))}], { detached: true })`,
+            `await Promise.all(${JSON.stringify(codes)}.map((code) => new Promise((resolve) => run(process.execPath, ['-e', code]).stdout.once('data', resolve))))`,
+            waitsFor(detachedBeat),
             'process.exit(0)',
           ].join('\n')
         )
-        const { stdout } = await run({ file: parent }, [], { timeout: 30_000 })
-        const pids = stdout.trim().split(' ').map(Number)
-        const detachedPid = pids.pop()!
-        expect(await waitUntilGone(pids)).toEqual([])
-        expect(isAlive(detachedPid)).toBe(true)
-        process.kill(detachedPid)
+        await run({ file: parent }, [], { timeout: 30_000 })
+        expect(await waitUntilGone(beats)).toEqual([])
+        expect(isLiving(detachedBeat)).toBe(true)
+        stop(detachedBeat)
       }
     )
   })
@@ -761,11 +869,13 @@ describe(run.name, () => {
       { timeout: 30_000 },
       async () => {
         // Its tree is ended also when it answers by exiting with a code
+        const [grandchildBeat] = newBeats(1)
         const leavesGrandchild = [
           'const cp = require("child_process")',
-          'const grandchild = cp.spawn(process.execPath, ["-e", "setTimeout(() => {}, 60000)"], { stdio: "ignore", detached: true, windowsHide: true })',
+          `cp.spawn(process.execPath, ["-e", ${JSON.stringify(livesBy(JSON.stringify(grandchildBeat)))}], { stdio: "ignore", detached: true, windowsHide: true })`,
+          waitsFor(grandchildBeat),
           onAsk('console.log("was asked"); process.exit(0)'),
-          'console.log(grandchild.pid)',
+          'console.log("up")',
           'setTimeout(() => {}, 60000)',
         ].join('\n')
         const subprocesses = [
@@ -783,9 +893,8 @@ describe(run.name, () => {
         forced.kill()
         killed.kill('SIGKILL')
         const [answer, ...rest] = await Promise.all(subprocesses.map(outcomeOf))
-        const grandchildPid = Number(answer.stdout!.split('\n')[0])
-        expect({ ...answer, stdout: answer.stdout!.split('\n')[1] }).toEqual({
-          stdout: 'was asked',
+        expect(answer).toEqual({
+          stdout: 'up\nwas asked',
           exitCode: 0,
           signal: undefined,
           failed: false,
@@ -805,7 +914,7 @@ describe(run.name, () => {
           },
           { stdout: 'ready', signal: 'SIGKILL', ...ended, ...neither },
         ])
-        expect(await waitUntilGone([grandchildPid])).toEqual([])
+        expect(await waitUntilGone([grandchildBeat])).toEqual([])
         expect(sigint).not.toHaveBeenCalled()
       }
     )

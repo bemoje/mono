@@ -215,12 +215,13 @@ await run({ bin: 'vitest' }, [], { stdio: 'inherit' }) // 'child': vitest decide
 await run({ script: 'build' }, [], { stdout: 'inherit', ctrlC: 'both' })
 ```
 
-A value that cannot be kept throws with the reason. On Windows a child that shares the terminal always gets Ctrl+C, so `'parent'` is not possible for it, and a hidden child that shares nothing never gets it.
+A value that cannot be kept throws with the reason: a `detached` child never gets Ctrl+C, and on Windows a child that shares the terminal always does, so `'parent'` is not possible for it. A hidden child that shares nothing has a console of its own on Windows; for `'child'` or `'both'` it is put in the terminal's by a handle of NUL that it inherits after the `stdio` given, so `stdin`, `stdout` and `stderr` go into `stdio`, and `result.stdio` has one more entry.
 
 ## Modes
 
 ```ts
-// Synchronous: no subprocess, no streams, no tree ending
+// Synchronous: no subprocess, no streams, no tree ending; Ctrl+C reaches the child ('both' by default), on Windows
+// in the terminal's console, but cmd code there, which keeps its own for UTF-8 unless ctrlC asks for the child
 const { stdout: head } = runSync('git', ['rev-parse', 'HEAD'])
 
 // Detached: it outlives this process
@@ -259,7 +260,8 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - On macOS, which has no `/proc`, only execa ends the tree, by the child's process group: a child that shares the terminal (`ctrlC` of `'child'` or `'both'`) is ended without its tree, and a process that left the group is not ended; while it holds the output the run does not settle.
 - A `.ps1` or `.sh` file runs as it is: not strict, and on Windows a `.ps1` file's output is not UTF-8.
 - Where Windows does not allow the helper (PowerShell in Constrained Language Mode), a tree is ended only when this process ends.
-- On Windows a child is ended, not asked, where Ctrl+C would reach this process too (it shares the terminal), would not reach it (`detached`, an msys program such as Git's bash, which takes it from its terminal only, or under Git Bash, which turns it off), or would leave a batch running (cmd.exe, a `.cmd` file, `shell`); also while the helper is not ready, and always by `runSync`. A program that answers Ctrl+C by an exit code (git 130, PowerShell 1) fails with it, not with the signal. `gracefulCancel` asks a node child on every system.
+- When `maxBuffer` ends a child that answers by exiting with a code, its tree is not ended.
+- On Windows a child is ended, not asked, where Ctrl+C would reach this process too (it shares the terminal, also for a `ctrlC` of `'child'` or `'both'`), would not reach it (`detached`, an msys program such as Git's bash, which takes it from its terminal only, or under Git Bash, which turns it off), or would leave a batch running (cmd.exe, a `.cmd` file, `shell`); also while the helper is not ready, and always by `runSync`. A program that answers Ctrl+C by an exit code (git 130, PowerShell 1) fails with it, not with the signal. `gracefulCancel` asks a node child on every system.
 - Not covered: a pseudo-terminal, and running as administrator.
 
 ## Exports
@@ -271,6 +273,6 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 - [**PACKAGE_MANAGER_LOCKFILES**](./src/PACKAGE_MANAGER_LOCKFILES.ts): The lock file that each package manager writes in the root of a repo.
 - [**findPackageManagerOfFolder**](./src/findPackageManagerOfFolder.ts): The package manager of the repo that a folder is in, as the repo says it: from the folder up, the first folder whose package.json has a `packageManager` field that names one (`"yarn@4.19.0"`), or that has the lock file of one. npm, which comes with node, where nothing says.
 - [**run**](./src/run.ts): Starts a target with execa: the options (and `ctrlC`), the subprocess, the result and the error are execa's. Where it differs from execa, for an option the caller did not set: - `stdin` is `'ignore'` unless `stdin`, `stdio`, `input` or `inputFile` is given. - A node child gets `nodeOptions: []`, not this process's, and no IPC channel unless `ipc`, `ipcInput` or `gracefulCancel` asks for one. - Ending the child ends every process it started (`killDescendants`), also when this process ends and what the child left running after it exited. On Windows hidden, by a job object, which also holds what was started by a process that is gone (msys, launchers), by a helper, a Windows PowerShell that the first run starts; only Git's bash or sh waits for it, at most 2 s, once. Where `/proc` is there (Linux), by a variable of its own in the child's environment, which also what leaves its process group inherits. Elsewhere (macOS) only by execa's `killDescendants`, which needs a process group of its own: only the child for a `ctrlC` of `'child'` or `'both'`. - On Windows SIGINT and SIGTERM ask a hidden child of its own console by a real Ctrl+C, as a signal does elsewhere, where it can be asked (`startChildAskingItToEndByCtrlCOnWindows`); execa ends it at once. - A `cancelSignal` aborted already starts nothing: it settles as a canceled run (execa would start, then end it).
-- [**runSync**](./src/runSync.ts): Starts a target with `execaSync`, as `run` does with execa, where execa's synchronous methods have the option. The child is not ended with its tree, and off Windows it is always in the process group of this process: Ctrl+C reaches it (`'both'` by default, `'parent'` is an error).
+- [**runSync**](./src/runSync.ts): Starts a target with `execaSync`, as `run` does with execa, where execa's synchronous methods have the option. The child is not ended with its tree, and Ctrl+C reaches it: it is in the process group of this process, on Windows in its console (`'both'` by default, `'parent'` is an error). Except cmd code on Windows, which keeps a console of its own, where its output is UTF-8, unless `ctrlC` asks for the child.
 
 <!-- EXPORTS_END -->

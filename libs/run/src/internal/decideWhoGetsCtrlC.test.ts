@@ -8,6 +8,8 @@ import { vi } from 'vitest'
 
 const READS = { stdin: 'inherit' } as const
 const WRITES = { stdout: 'inherit' } as const
+// A handle past the standard three, as the one of NUL that puts a hidden child in the console of this process
+const INHERITS_OTHER = { stdio: ['ignore', 'pipe', 'pipe', 3] } as const
 
 describe(decideWhoGetsCtrlC.name, () => {
   afterEach(() => vi.restoreAllMocks())
@@ -25,6 +27,8 @@ describe(decideWhoGetsCtrlC.name, () => {
   it('should by default on Windows give it to a child in the console of this process', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(decideWhoGetsCtrlC(undefined, { windowsHide: false }, false)).toBe('both')
+    expect(decideWhoGetsCtrlC(undefined, INHERITS_OTHER, false)).toBe('both')
+    expect(decideWhoGetsCtrlC(undefined, INHERITS_OTHER, true)).toBe('both')
     expect(decideWhoGetsCtrlC(undefined, {}, true)).toBe('parent')
   })
 
@@ -40,6 +44,7 @@ describe(decideWhoGetsCtrlC.name, () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(decideWhoGetsCtrlC('parent', {}, false)).toBe('parent')
     expect(decideWhoGetsCtrlC('both', READS, false)).toBe('both')
+    expect(decideWhoGetsCtrlC('child', INHERITS_OTHER, true)).toBe('child')
     vi.mocked(platform.isWindows).mockReturnValue(false)
     expect(decideWhoGetsCtrlC('parent', WRITES, false)).toBe('parent')
     expect(decideWhoGetsCtrlC('child', {}, false)).toBe('child')
@@ -49,13 +54,18 @@ describe(decideWhoGetsCtrlC.name, () => {
   it('should throw for a value that cannot be kept, saying why', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(() => decideWhoGetsCtrlC('parent', WRITES, false)).toThrow(
-      "ctrlC: 'parent' cannot be kept: on Windows a child that inherits a standard stream or is not hidden is in the console of this process."
+      "ctrlC: 'parent' cannot be kept: on Windows a child that inherits a stream of this process or is not hidden is in its console."
     )
-    expect(() => decideWhoGetsCtrlC('child', {}, false)).toThrow(
-      "ctrlC: 'child' cannot be kept: on Windows a hidden child that inherits no standard stream, or a detached one, has no console of this process."
+    expect(() => decideWhoGetsCtrlC('child', { detached: true }, false)).toThrow(
+      "ctrlC: 'child' cannot be kept: on Windows a detached child has no console."
+    )
+    const RUN_SYNC =
+      "ctrlC: 'parent' cannot be kept: runSync starts the child in the process group of this process"
+    expect(() => decideWhoGetsCtrlC('parent', INHERITS_OTHER, true)).toThrow(
+      `${RUN_SYNC}, on Windows in its console.`
     )
     vi.mocked(platform.isWindows).mockReturnValue(false)
-    expect(() => decideWhoGetsCtrlC('parent', {}, true)).toThrow('runSync cannot start a child in a process group')
+    expect(() => decideWhoGetsCtrlC('parent', {}, true)).toThrow(RUN_SYNC)
     expect(() => decideWhoGetsCtrlC('parent', { killDescendants: false }, false)).toThrow(
       'killDescendants: false keeps the child in the process group of this process'
     )

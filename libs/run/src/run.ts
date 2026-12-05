@@ -11,6 +11,7 @@ import findProgramOfCallOrThrow from './internal/findProgramOfCallOrThrow'
 import ignoreStdinUnlessInputIsGiven from './internal/ignoreStdinUnlessInputIsGiven'
 import keepThisProcessFromEndingOnCtrlC from './internal/keepThisProcessFromEndingOnCtrlC'
 import prepareToEndChildTree from './internal/prepareToEndChildTree'
+import putChildInConsoleOfThisProcessOnWindows from './internal/putChildInConsoleOfThisProcessOnWindows'
 import resolveRunTargetToExecaCall from './internal/resolveRunTargetToExecaCall'
 import settleAsCanceledWithoutStartingTheChild from './internal/settleAsCanceledWithoutStartingTheChild'
 import startChildAskingItToEndByCtrlCOnWindows from './internal/startChildAskingItToEndByCtrlCOnWindows'
@@ -58,9 +59,11 @@ export function run<OptionsType extends RunOptions>(
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function run(target: RunTarget, args: readonly string[] = [], options: RunOptions = {}): unknown {
   const { ctrlC: askedCtrlC, onLine, ...callerOptions } = options
-  const execaOptions = tellEachLineOfPipedOutputToOnLine(
-    ignoreStdinUnlessInputIsGiven<Options>(callerOptions),
-    onLine
+  // Before the target: cmd code sets UTF-8 only in a console of its own
+  const execaOptions = putChildInConsoleOfThisProcessOnWindows(
+    tellEachLineOfPipedOutputToOnLine(ignoreStdinUnlessInputIsGiven<Options>(callerOptions), onLine),
+    askedCtrlC,
+    false
   )
   const call = resolveRunTargetToExecaCall(target, args, execaOptions)
   const program = findProgramOfCallOrThrow(call)

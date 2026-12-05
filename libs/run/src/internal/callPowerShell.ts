@@ -2,7 +2,7 @@ import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
 import encodePowerShellCodeWithArgumentsAndStrictMode from './encodePowerShellCodeWithArgumentsAndStrictMode'
 import findProgramOnPathOfChild from './findProgramOnPathOfChild'
-import findWhichStandardStreamsAreInherited from './findWhichStandardStreamsAreInherited'
+import findWhichStreamsAreInherited from './findWhichStreamsAreInherited'
 
 /**
  * The execa call that runs PowerShell 7 code, or a .ps1 file as it is (`-File`: setting strict mode or UTF-8 output
@@ -22,7 +22,7 @@ export default function callPowerShell<OptionsType extends Options | SyncOptions
   }
   const flags = [
     '-NoProfile',
-    ...(findWhichStandardStreamsAreInherited(options).input ? [] : ['-NonInteractive']),
+    ...(findWhichStreamsAreInherited(options).input ? [] : ['-NonInteractive']),
     '-OutputFormat',
     'Text',
   ]

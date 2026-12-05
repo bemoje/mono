@@ -50,6 +50,7 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
     fs.writeFileSync(path.join(msysFolder, 'msys-2.0.dll'), '')
     const notAsked: [string, Options, boolean][] = [
       [node, { stdout: 'inherit' }, false],
+      [node, { stdio: ['ignore', 'pipe', 'pipe', 3] }, false],
       [node, { detached: true }, false],
       [node, { shell: true }, false],
       ['C:\\tools\\a.cmd', {}, false],

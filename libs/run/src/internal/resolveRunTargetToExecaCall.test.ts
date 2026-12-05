@@ -351,9 +351,11 @@ describe(resolveRunTargetToExecaCall.name, () => {
       options: { windowsVerbatimArguments: true, env: { BEMOJE_RUN_CMD: 'echo %OS%' } },
     })
     // Not in the console of this process: chcp would change the terminal's
-    expect(resolveRunTargetToExecaCall({ cmd: 'echo' }, [], { stdout: 'inherit' }).fileArguments.at(-1)).toBe(
-      '""C:\\Windows\\system32\\cmd.exe" /d /v:off /s /c "!BEMOJE_RUN_CMD!""'
-    )
+    for (const shares of [{ stdout: 'inherit' }, { stdio: ['ignore', 'pipe', 'pipe', 3] }] as const) {
+      expect(resolveRunTargetToExecaCall({ cmd: 'echo' }, [], shares).fileArguments.at(-1)).toBe(
+        '""C:\\Windows\\system32\\cmd.exe" /d /v:off /s /c "!BEMOJE_RUN_CMD!""'
+      )
+    }
     vi.stubEnv('ComSpec', undefined)
     expect(resolveRunTargetToExecaCall({ cmd: 'echo' }, [], {}).file).toBe('cmd.exe')
     expect(() => resolveRunTargetToExecaCall({ cmd: 'echo' }, ['x'], {})).toThrow(

@@ -2,7 +2,7 @@ import type { Options } from 'execa'
 import type { RunOptions } from '../types/RunOptions'
 import type { SyncOptions } from 'execa'
 import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
-import findWhichStandardStreamsAreInherited from './findWhichStandardStreamsAreInherited'
+import findWhichStreamsAreInherited from './findWhichStreamsAreInherited'
 import platform from './platform'
 
 type CtrlC = NonNullable<RunOptions['ctrlC']>
@@ -12,10 +12,10 @@ type CtrlC = NonNullable<RunOptions['ctrlC']>
  * the options leave it free: `'child'` for a child that reads the terminal, `'both'` for one that only writes to it,
  * `'parent'` for one that does not touch it.
  *
- * What decides it: on Windows Ctrl+C reaches the processes of the console, and a hidden child that inherits no
- * standard stream has one of its own. Elsewhere it reaches the terminal's foreground process group, which `detached`
- * and `killDescendants: true` take the child out of, `killDescendants: false` keeps it in, and which `runSync` cannot
- * take it out of; otherwise it is left to this decision (`endWholeTreeByDefault`).
+ * What decides it: on Windows Ctrl+C reaches the processes of the console, and a hidden child that inherits no handle
+ * has one of its own (`putChildInConsoleOfThisProcessOnWindows`). Elsewhere it reaches the terminal's foreground
+ * process group, which `detached` and `killDescendants: true` take the child out of, `killDescendants: false` keeps it
+ * in, and which `runSync` cannot take it out of; otherwise it is left to this decision (`endWholeTreeByDefault`).
  *
  * @throws {Error} If the value asked for cannot be kept with these options on this system.
  */
@@ -24,7 +24,7 @@ export default function decideWhoGetsCtrlC(
   options: Options | SyncOptions,
   isSync: boolean
 ): CtrlC {
-  const inherited = findWhichStandardStreamsAreInherited(options)
+  const inherited = findWhichStreamsAreInherited(options)
   const place = placeOfChild(options, isSync)
   if (asked === undefined) {
     return decideByDefault(place, inherited)
@@ -49,7 +49,9 @@ function decideByDefault(place: Place, inherited: { input: boolean; output: bool
 
 function whyChildCannotBeLeftOut(place: Place, readsTerminal: boolean, isSync: boolean): string | undefined {
   if (place === 'together') {
-    return WHY_TOGETHER[platform.isWindows() ? 'windows' : isSync ? 'sync' : 'killDescendants']
+    return isSync
+      ? `${WHY_TOGETHER.sync}${platform.isWindows() ? ', on Windows in its console' : ''}`
+      : WHY_TOGETHER[platform.isWindows() ? 'windows' : 'killDescendants']
   }
   if (place === 'free' && readsTerminal) {
     return 'a child that reads the terminal from a process group of its own is stopped (SIGTTIN)'
@@ -62,14 +64,13 @@ function whyChildCannotGetIt(place: Place): string | undefined {
 }
 
 const WHY_TOGETHER = {
-  windows: 'on Windows a child that inherits a standard stream or is not hidden is in the console of this process',
-  sync: 'runSync cannot start a child in a process group of its own',
+  windows: 'on Windows a child that inherits a stream of this process or is not hidden is in its console',
+  sync: 'runSync starts the child in the process group of this process',
   killDescendants: 'killDescendants: false keeps the child in the process group of this process',
 }
 
 const WHY_APART = {
-  windows:
-    'on Windows a hidden child that inherits no standard stream, or a detached one, has no console of this process',
+  windows: 'on Windows a detached child has no console',
   elsewhere: 'the child is in a process group of its own (detached, or killDescendants: true)',
 }
 
