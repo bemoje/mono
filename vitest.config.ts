@@ -37,10 +37,10 @@ export default defineConfig({
   cacheDir: '.cache/vitest',
   // The path aliases of the tsconfig files (`@bemoje/string` to libs/string/src): vite reads them itself
   resolve: { tsconfigPaths: true },
-
   test: {
     isolate: true,
     passWithNoTests: true,
+    silent: 'passed-only',
     fileParallelism: true,
     maxConcurrency: 10,
     cache: true,
