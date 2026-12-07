@@ -1,5 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
-import { addCommandOfEachTask } from './addCommandOfEachTask'
+import { commandOfTask } from './commandOfTask'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -20,8 +20,13 @@ const cli = new Command('dk')
       .addOption('-c, --concurrency <n>', { description: 'concurrency' })
       .addOption('-l, --list', { description: 'list' })
   )
-  .addCommand('tasks', (cmd) => cmd.addAliases('t'))
-addCommandOfEachTask(cli.commands.tasks, tasks)
+  .addCommand('tasks', (cmd) =>
+    cmd
+      .addAliases('t')
+      .addCommand(lint.name, commandOfTask(lint))
+      .addCommand(format.name, commandOfTask(format))
+      .addCommand(readme.name, commandOfTask(readme))
+  )
 const insert = (argv: string[]) => insertDoubleDashBeforeToolArguments(cli, argv, tasks)
 
 describe(insertDoubleDashBeforeToolArguments.name, () => {

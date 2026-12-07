@@ -1,17 +1,37 @@
 import { Command } from '@bemoje/cli/Command'
-import { addCommandOfEachTask } from './lib/addCommandOfEachTask'
-import { commandLineNeedsTheTasks } from './lib/commandLineNeedsTheTasks'
+import { GATE_TASKS } from './lib/gateTasks'
+import { commandOfTask } from './lib/commandOfTask'
+import { dashChars } from './tasks/dashChars'
+import { emptyFiles } from './tasks/emptyFiles'
+import { eslint } from './tasks/eslint'
+import { indexTs } from './tasks/indexTs'
 import { insertDoubleDashBeforeToolArguments } from './lib/insertDoubleDashBeforeToolArguments'
+import { install } from './tasks/install'
+import { knip } from './tasks/knip'
+import { missingCoverageFiles } from './tasks/missingCoverageFiles'
+import { missingDependencies } from './tasks/missingDependencies'
+import { missingTsdocFiles } from './tasks/missingTsdocFiles'
 import pkg from '../package.json' with { type: 'json' }
+import { platformCheck } from './tasks/platformCheck'
+import { precommit } from './tasks/precommit'
+import { prepush } from './tasks/prepush'
+import { prettier } from './tasks/prettier'
 import { rawUsage } from './rawCommands'
+import { readme } from './tasks/readme'
+import { test } from './tasks/test'
+import { testCoverage } from './tasks/testCoverage'
+import { typecheck } from './tasks/typecheck'
+import { workspaceImports } from './tasks/workspaceImports'
 
 /**
- * The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it needs when it runs.
+ * The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it
+ * needs when it runs. The tasks are loaded with it: `tasks` has a command made from each.
  */
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
   .addOption('-i, --interactive', { description: 'Choose a command and what it takes in a prompt, and run it.' })
+  .addOptionHook('interactive', async () => await runCommandLineChosenInPrompt(), { ends: true })
 
   // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
   // that is wrong: a middleware runs around the work of a command only.
@@ -56,7 +76,7 @@ export const cli = new Command('devkit')
       )
   )
 
-  // tasks: `run`, and `tasks` below with a subcommand of each
+  // tasks: `run`, and `tasks` with a command of each
   .addCommand('run', (cmd) =>
     cmd
       .setGroup('Task Commands')
@@ -75,6 +95,32 @@ export const cli = new Command('devkit')
       .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
       .addOption('-l, --list', { description: 'List the tasks, with what each does.' })
       .setAction(async (names, opts, ctx) => await (await import('./commands/run')).runAction(names, opts, ctx))
+  )
+
+  // Each command is made from its task (`commandOfTask`): the tasks of `GATE_TASKS`, in their order
+  .addCommand('tasks', (cmd) =>
+    cmd
+      .addAliases('t')
+      .setGroup('Task Commands')
+      .setSummary('Dev tasks')
+      .addCommand(precommit.name, commandOfTask(precommit))
+      .addCommand(prepush.name, commandOfTask(prepush))
+      .addCommand(install.name, commandOfTask(install))
+      .addCommand(emptyFiles.name, commandOfTask(emptyFiles))
+      .addCommand(dashChars.name, commandOfTask(dashChars))
+      .addCommand(indexTs.name, commandOfTask(indexTs))
+      .addCommand(workspaceImports.name, commandOfTask(workspaceImports))
+      .addCommand(missingDependencies.name, commandOfTask(missingDependencies))
+      .addCommand(eslint.name, commandOfTask(eslint))
+      .addCommand(prettier.name, commandOfTask(prettier))
+      .addCommand(typecheck.name, commandOfTask(typecheck))
+      .addCommand(knip.name, commandOfTask(knip))
+      .addCommand(platformCheck.name, commandOfTask(platformCheck))
+      .addCommand(missingTsdocFiles.name, commandOfTask(missingTsdocFiles))
+      .addCommand(test.name, commandOfTask(test))
+      .addCommand(testCoverage.name, commandOfTask(testCoverage))
+      .addCommand(missingCoverageFiles.name, commandOfTask(missingCoverageFiles))
+      .addCommand(readme.name, commandOfTask(readme))
   )
 
   // reports
@@ -321,36 +367,25 @@ export const cli = new Command('devkit')
       )
   )
 
-  .addCommand('tasks', (cmd) => {
-    return cmd
-      .addAliases('t') //
-      .setGroup('Task Commands')
-      .setSummary('Dev tasks')
-  })
+/** The command line parsed. The arguments for a task's tool need no `--` (`insertDoubleDashBeforeToolArguments`). */
+function parseCommandLine(argv: readonly string[]) {
+  return cli.parseArgv(insertDoubleDashBeforeToolArguments(cli, argv, GATE_TASKS))
+}
+
+/** `--interactive`: asks for a command line in a prompt, and runs it when it is confirmed. */
+async function runCommandLineChosenInPrompt(): Promise<void> {
+  const argv = await (await import('./runInteractive2')).runInteractive2(cli)
+  if (argv) {
+    await parseCommandLine(argv).execute()
+  }
+}
 
 /**
- * Parses the command line and runs the command it names. With `--interactive` it asks for the command line in a
- * prompt, and runs that. Outside a repo (no `repoRoot`) only the help and the version are shown. `tasks` gets a subcommand for each task only where they are
- * needed (`commandLineNeedsTheTasks`), and the arguments for a task's tool need no `--`
- * (`insertDoubleDashBeforeToolArguments`).
+ * Parses the command line and runs the command it names. Outside a repo (no `repoRoot`) only the help and the
+ * version are shown.
  */
 export async function runCli(repoRoot: string | undefined): Promise<void> {
-  const argv = process.argv.slice(2)
-  const tasks = commandLineNeedsTheTasks(cli, argv) ? (await import('./lib/gateTasks')).GATE_TASKS : []
-  addCommandOfEachTask(cli.commands.tasks, tasks)
-  const parse = (words: readonly string[]) => cli.parseArgv(insertDoubleDashBeforeToolArguments(cli, words, tasks))
-  cli.addOptionHook(
-    'interactive',
-    async () => {
-      const words = await (await import('./runInteractive2')).runInteractive2(cli)
-      if (words) {
-        await parse(words).execute()
-      }
-    },
-    { ends: true }
-  )
-
-  const parsed = parse(argv)
+  const parsed = parseCommandLine(process.argv.slice(2))
   const hookNames = new Set(parsed.hooks.map((hook) => hook.name))
   const showsHelpOrVersion = hookNames.has('help') || hookNames.has('version')
   const worksOnTheRepo = parsed.path.length > 0 || hookNames.has('interactive')

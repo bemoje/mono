@@ -1,5 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
-import { addCommandOfEachTask } from './addCommandOfEachTask'
+import { commandOfTask } from './commandOfTask'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -22,14 +22,16 @@ const lint = defineTask({
 })
 const gate = defineTask({ name: 'gate', summary: 'All of it.', dependsOn: [lint, fixer] })
 
-describe(addCommandOfEachTask.name, () => {
+describe(commandOfTask.name, () => {
   const cli = new Command('dk')
   const tasksCommand = cli.command('tasks')
-  addCommandOfEachTask(tasksCommand, [gate, fixer, lint])
+  for (const task of [gate, fixer, lint]) {
+    tasksCommand.command(task.name, commandOfTask(task))
+  }
   const commandOf = (name: string) => (tasksCommand.commands as Record<string, Command>)[name]
   const optionsOf = (name: string) => commandOf(name).options.map(({ long }) => long)
 
-  it('should add a subcommand for each task, with its name, summary and description', () => {
+  it('should make the command of a task, with its summary and description', () => {
     expect(Object.keys(cli.commands)).toEqual(['tasks'])
     expect(Object.keys(tasksCommand.commands)).toEqual(['gate', 'fixer', 'lint'])
     expect(commandOf('lint')).toMatchObject({ summary: 'Lint it.', description: 'Errors only.' })

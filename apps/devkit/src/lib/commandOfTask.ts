@@ -2,44 +2,44 @@ import type { Command } from '@bemoje/cli/Command'
 import type { Task } from '@bemoje/tasks/Task'
 
 /**
- * Adds to the `tasks` command a subcommand for each task, with its name, alias, summary and description:
+ * Makes the command of a task under `tasks`, with its alias, summary and description:
  * `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, with the same options (`runAction`), and the words from
  * the first option that is none of these go to the task's tool (`insertDoubleDashBeforeToolArguments`).
  * `--fix` is offered only where the task, or one it reaches, can repair what it checks.
+ *
+ * @returns What `addCommand` takes after the name of the task: `.addCommand(eslint.name, commandOfTask(eslint))`.
  */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function addCommandOfEachTask(tasksCommand: Command<[], any, any, any>, tasks: readonly Task[]): void {
-  for (const task of tasks) {
-    const cmd = tasksCommand.command(task.name, (sub) =>
-      sub
-        .setSummary(task.summary)
-        .setDescription(task.description ?? '')
-        .addArgument('[globs...]', {
-          description: [
-            'Globs from the root that narrow the run to their files (a folder too).',
-            ...(task.takesToolArgs
-              ? [
-                  `The first option that is none of these, and every word after it, go to the tool of ${task.name}: dk tasks ${task.name} src <tool options>.`,
-                ]
-              : []),
-          ].join(' '),
-        })
-        .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
-        .addOption('-f, --force', {
-          description: 'Run in full: the record of what passed is not looked at.',
-        })
-    )
+export function commandOfTask(task: Task) {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return (cmd: Command<[], any, any>) => {
+    const withRunOptions = cmd
+      .setSummary(task.summary)
+      .setDescription(task.description ?? '')
+      .addArgument('[globs...]', {
+        description: [
+          'Globs from the root that narrow the run to their files (a folder too).',
+          ...(task.takesToolArgs
+            ? [
+                `The first option that is none of these, and every word after it, go to the tool of ${task.name}: dk tasks ${task.name} src <tool options>.`,
+              ]
+            : []),
+        ].join(' '),
+      })
+      .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
+      .addOption('-f, --force', {
+        description: 'Run in full: the record of what passed is not looked at.',
+      })
     // In place of the initials that the command line gave it
     if (task.alias !== undefined) {
-      cmd.setAliases(task.alias)
+      withRunOptions.setAliases(task.alias)
     }
     if (reachesFixableTask(task)) {
-      cmd.addOption('-x, --fix', {
+      withRunOptions.addOption('-x, --fix', {
         description:
           'Let each task of the run that can repair what it checks do so. Without it, each only checks.',
       })
     }
-    cmd
+    return withRunOptions
       .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
       .setAction(
         async (globs, opts, ctx) =>

@@ -11,8 +11,8 @@ import { findUnknownOptionIndex } from '@bemoje/cli/findUnknownOptionIndex'
  * is `dk tasks eslint --force -- --max-warnings 0`. Any other command line is given back as it is, and one with a `--`
  * too.
  *
- * @param cli - The command line of devkit, with `run` and `tasks`, which has a subcommand for each task
- * (`addCommandOfEachTask`).
+ * @param cli - The command line of devkit, with `run` and `tasks`, which has a command for each task
+ * (`commandOfTask`).
  * @param argv - The words after the program's name.
  * @param tasks - The tasks of the commands.
  */
