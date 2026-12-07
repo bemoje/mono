@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
 import type { RepoReport } from '../lib/repoReport'
 import colors from 'ansi-colors'
@@ -20,7 +20,7 @@ export interface RepoOptions {
   json?: boolean
 }
 
-type Context = { logger: Pick<Logger, 'error' | 'warn'> }
+type Context = { logger: Pick<ConsoleLike, 'error' | 'warn'> }
 
 /**
  * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of

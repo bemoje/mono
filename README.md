@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 6455  | 6455    | 100%       |
-| Functions | 2316  | 2316    | 100%       |
-| Branches  | 4268  | 4268    | 100%       |
+| Lines     | 6443  | 6443    | 100%       |
+| Functions | 2308  | 2308    | 100%       |
+| Branches  | 4271  | 4271    | 100%       |
 
 ## Table of Contents
 
@@ -82,9 +82,9 @@ The tags, with the number of files of the repo that have each, as the task `read
 
 | Tag | What it is | Definition | Files |
 | --- | --- | --- | --- |
-| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1986 |
+| `ts` |  | `**/*.{ts,tsx,mts,cts}` | 1984 |
 | `js` |  | `**/*.{js,mjs,cjs,jsx}` | 2 |
-| `code` |  | `any: ts js` | 1988 |
+| `code` |  | `any: ts js` | 1986 |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` | 0 |
 | `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` | 664 |
 | `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` | 30 |
@@ -92,15 +92,15 @@ The tags, with the number of files of the repo that have each, as the task `read
 | `temp` | can be deleted at any time with no harm; never in git | `**/*.temp.*` | 0 |
 | `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` | 748 |
 | `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/run/src/**` | 139 |
-| `source` |  | `<workspace>/src/**` | 1952 |
-| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1943 |
+| `source` |  | `<workspace>/src/**` | 1950 |
+| `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` | 1941 |
 | `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` | 1661 |
 | `libPackage` |  | `<lib>/package.json` | 33 |
-| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1284 |
+| `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1282 |
 | `playground` | tried out by hand | `apps/playground/**` | 121 |
-| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2244 |
-| `docs` | for a reader | `**/*.md LICENSE` | 170 |
-| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 66 |
+| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2243 |
+| `docs` | for a reader | `**/*.md LICENSE` | 171 |
+| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 67 |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` | 2 |
 | `schema` | a JSON schema | `**/*.schema.json` | 1 |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` | 1 |
@@ -121,12 +121,12 @@ The tags, with the number of files of the repo that have each, as the task `read
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` | 1 |
 | `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude` | 127 |
 | `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` | 118 |
-| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2157 |
-| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 96 |
+| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2155 |
+| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 97 |
 | `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1848 |
-| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 309 |
+| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 307 |
 | `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 273 |
-| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1884 |
+| `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1882 |
 
 ### Asking the tags
 

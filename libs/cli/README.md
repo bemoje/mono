@@ -32,12 +32,12 @@ npm install @bemoje/cli
 
 - **Full type inference** - Arguments, options, and parsed results are fully typed. The types update as you chain `.addArgument()` and `.addOption()` calls.
 - **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
-- **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, hooks, middleware and help settings of its ancestors, also those added after it.
+- **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, middleware, logger and help settings of its ancestors, also those added after it.
 - **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
 - **Built-in `--help`, `--debug`, and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
-- **Option hooks** - Register an action that runs when an option is given, before the action of the command or in place of it (as `--help` does).
+- **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
 - **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
-- **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `hooks`, and an `execute()` method. You control when and whether execution happens.
+- **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
 - **Validation** - Missing required arguments and options, options given without their value, unknown options and subcommands, arguments no definition takes, and invalid choices are reported as errors on the result.
 - **Variadic arguments and options** - Both arguments and options support variadic (`...`) syntax to collect multiple values into arrays.
 - **Environment variable defaults** - Options can fall back to environment variables via the `env` option.
@@ -263,23 +263,22 @@ result.argv // string[] - the words as they were written, without the names of t
 result.args // [string] - typed parsed arguments
 result.opts // { verbose: true } - typed parsed options
 result.errors // string[] | undefined - validation errors
-result.hooks // HookDefinition[] - { name, action, ends } of each hook whose option was given
+result.optionAction // { name, action } | undefined - the option given whose action runs in place of the command
 result.cmd // Command - the matched command instance
 
 // Run the command when you're ready. It gives back what the action returned:
 await result.execute()
 ```
 
-`execute()` is typed by the action: `Promise<R | undefined>` for an action that returns `R`, and for a command with subcommands the results of the actions of them all. A hook that ends the run and returns a value gives that value, which the type does not know of.
+`execute()` is typed by the action: `Promise<R | undefined>` for an action that returns `R`, and for a command with subcommands the results of the actions of them all. The action of an option that returns a value gives that value, which the type does not know of.
 
 `execute()` goes through these in order, and prints nothing of its own:
 
 1. The built-in `--debug`, when given, prints the command and what was parsed, and the run goes on.
-2. The first hook that ends the run and whose option was given (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
-3. Validation errors are printed on stderr, `process.exitCode` is set to 1, and the run is over.
-4. The middleware runs, of the root first and down to the command. Innermost:
-5. the other hooks whose option was given, then
-6. the action. A command without one prints its help.
+2. The action of the first option given that has one (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
+3. Validation errors are printed with `ctx.logger.error`, `process.exitCode` is set to 1, and the run is over.
+4. The middleware runs, of the root first and down to the command, around
+5. the action. A command without one prints its help.
 
 `process.exitCode` is never read, and set only in step 3.
 
@@ -295,26 +294,36 @@ if (result.errors) {
 }
 ```
 
-### Option Hooks
+### Options with an action
 
-A hook runs when its option is named on the command line and not negated (`--no-x`). A default or an `env` value does not run it. It runs before the action, and only when the command line is valid.
+An option with an `action` runs it in place of the action of the command when the option is named on the command line and not negated (`--no-x`), also when the command line is invalid, as `--help` and `--version` do. A default or an `env` value does not run it. What it returns is what `execute()` gives. It applies to the command it was added on and to the commands below it, until one of them replaces the option.
 
 ```ts
 const cli = new Command('tool')
-  .addOption('-c, --clean', { description: 'Clean before running' })
-  .addOption('-p, --print-config', { description: 'Print the config' })
-  .addOptionHook('clean', ({ logger }) => logger.info('Cleaning build artifacts...')) // then the action runs
-  .addOptionHook('printConfig', () => console.log(config), { ends: true }) // nothing runs after it
-  .setAction((opts) => {
-    console.log('Running tool...')
-  })
+  .addOption('-p, --print-config', { description: 'Print the config', action: ({ logger }) => logger.log(config) })
+  .setAction(() => console.log('Running tool...'))
 ```
 
-With `ends: true` a hook runs in place of everything else, also when the command line is invalid, as `--help` and `--version` do. A hook belongs to its option: it runs for the command it was added on and for the commands below it, until one of them replaces the option.
+An option that does some work before the action is read in a middleware:
+
+```ts
+cli.addOption('-c, --clean', { description: 'Clean before running' }).use(async (ctx, next) => {
+  if (ctx.opts.clean) await clean()
+  return next()
+})
+```
+
+### Logger
+
+`ctx.logger` is `cmd.logger`: `console`, or a logger of the same methods (`log`, `info`, `warn`, `error`, `debug`) set on the command or on an ancestor, with `setLogger` or `cmd.logger = ...`. The help, the version, `--debug` and the errors are printed with it too.
+
+```ts
+const cli = new Command('tool').setLogger(myLogger)
+```
 
 ### Middleware
 
-A middleware wraps the work of a command and of every command below it: the hooks and the action. `next()` runs what is inside and resolves to what the action returned. Not calling it ends the run.
+A middleware wraps the action of a command and of every command below it. `next()` runs what is inside and resolves to what the action returned. Not calling it ends the run.
 
 ```ts
 const cli = new Command('tool')
@@ -335,9 +344,9 @@ const cli = new Command('tool')
   })
 ```
 
-Middleware does not run for a hook that ends the run (`--help`), nor on an invalid command line: write what has to be around those around `execute()`. That of the root runs outermost, each command's in the order added. What a middleware throws leaves `execute()`.
+Middleware does not run for the action of an option (`--help`), nor on an invalid command line: write what has to be around those around `execute()`. That of the root runs outermost, each command's in the order added. What a middleware throws leaves `execute()`.
 
-**Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--debug`, `--version`) replaces it, its hook included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
+**Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--debug`, `--version`) replaces it, its action included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
 
 ```ts
 const cli = new Command('server')

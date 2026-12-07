@@ -1,11 +1,11 @@
 import type { Arguments } from './Arguments'
 import type { Command } from '../Command'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from './ConsoleLike'
 import type { Options } from './Options'
 import type { SubCommands } from './SubCommands'
 
 /**
- * What an action, an option hook and a middleware are given of the run they are part of: the command that matched,
+ * What an action, the action of an option and a middleware are given of the run they are part of: the command that matched,
  * what was parsed for it, and a logger.
  */
 export type RunContext<
@@ -23,10 +23,10 @@ export type RunContext<
   args: A
   /** the parsed options */
   opts: O
-  /** the validation errors. Only the built-in --debug and a hook that ends the run can be given any */
+  /** the validation errors. Only the built-in --debug and the action of an option can be given any */
   errors?: string[]
   /** the command that matched */
   cmd: Command<A, O, Subs>
-  /** a logger that prints the path and the name of the command in front of each line */
-  logger: Logger
+  /** what the command logs with: the logger of `setLogger` of it or of the nearest ancestor that has one, or `console` */
+  logger: ConsoleLike
 }

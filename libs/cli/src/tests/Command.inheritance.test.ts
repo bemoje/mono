@@ -41,16 +41,16 @@ describe(`${Command.name} inheritance`, () => {
       root.setVersion('1.2.3')
       const result = root.parseArgv(['sub', '-V'])
       expect(result.errors).toBeUndefined()
-      expect(result.hooks.map((h) => h.name)).toEqual(['version'])
+      expect(result.optionAction?.name).toBe('version')
     })
 
-    it('should run for the subcommand a hook added to the parent later', async () => {
-      const hook = vi.fn()
-      const root = new Command('c').addOption('-v, --verbose')
+    it('should run for the subcommand the action of an option added to the parent later', async () => {
+      const action = vi.fn()
+      const root = new Command('c')
       root.command('sub').setAction(() => {})
-      root.addOptionHook('verbose', hook)
+      root.addOption('-v, --verbose', { action })
       await root.parseArgv(['sub', '-v']).execute()
-      expect(hook).toHaveBeenCalledTimes(1)
+      expect(action).toHaveBeenCalledTimes(1)
     })
   })
 
@@ -69,20 +69,18 @@ describe(`${Command.name} inheritance`, () => {
     })
   })
 
-  describe('a hook', () => {
+  describe('the action of an option', () => {
     it('should run for the command it was added on and below, and not above', async () => {
-      const hook = vi.fn()
-      const root = new Command('c').addOption('-v, --verbose')
-      const sub = root.command('sub')
-      sub.addOptionHook('verbose', hook)
+      const action = vi.fn()
+      const root = new Command('c')
+      const sub = root.command('sub').addOption('-v, --verbose', { action })
       sub.command('leaf').setAction(() => {})
-      await root.parseArgv(['-v']).execute()
-      expect(hook).not.toHaveBeenCalled()
+      expect(root.parseArgv(['-v']).optionAction).toBeUndefined()
       await root.parseArgv(['sub', 'leaf', '-v']).execute()
-      expect(hook).toHaveBeenCalledTimes(1)
+      expect(action).toHaveBeenCalledTimes(1)
     })
 
-    it('should not run for a subcommand that replaces its option', async () => {
+    it('should not run the built-in --debug for a subcommand that replaces it', async () => {
       const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
       const root = new Command('c')
       root
@@ -90,7 +88,7 @@ describe(`${Command.name} inheritance`, () => {
         .addOption('-d, --debug')
         .setAction(() => {})
       const result = root.parseArgv(['sub', '--debug'])
-      expect(result.hooks).toEqual([])
+      expect(result.optionAction).toBeUndefined()
       await result.execute()
       expect(debugSpy).not.toHaveBeenCalled()
     })
@@ -125,7 +123,7 @@ describe(`${Command.name} inheritance`, () => {
       expect(getCommandOptions(root).find((o) => o.name === 'help')?.flags).toBe('-h, --help')
       expect(getCommandOptions(sub).find((o) => o.name === 'help')?.flags).toBe('--help')
       expect(root.parseArgv(['sub', '-h', 'example.org']).opts).toEqual({ host: 'example.org' })
-      expect(root.parseArgv(['sub', '--help']).hooks.map((h) => h.name)).toEqual(['help'])
+      expect(root.parseArgv(['sub', '--help']).optionAction?.name).toBe('help')
     })
 
     it('should give way to an option of the parent with its short flag, added before or after', () => {
@@ -147,7 +145,7 @@ describe(`${Command.name} inheritance`, () => {
       const versions = getCommandOptions(sub).filter((o) => o.name === 'version')
       expect(versions.map((o) => o.flags)).toEqual(['-n, --version <v>'])
       const result = root.parseArgv(['sub', '--version', '2'])
-      expect(result.hooks).toEqual([])
+      expect(result.optionAction).toBeUndefined()
       expect(result.opts).toEqual({ version: '2' })
     })
 

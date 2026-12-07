@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -19,7 +19,7 @@ import upath from 'upath'
  * When prettier fails, with the exit code that prettier gave, after it has printed what prettier wrote to stderr.
  * @throws {Error} When the READMEs cannot be rendered, e.g. when there is no coverage summary.
  */
-export async function buildReadme(log: Logger, { isFix }: { readonly isFix: boolean }): Promise<void> {
+export async function buildReadme(log: ConsoleLike, { isFix }: { readonly isFix: boolean }): Promise<void> {
   const root = getRepoRootDirpath()
   const stale: string[] = []
   for (const [file, rendered] of await renderReadmes(log.warn)) {
@@ -49,7 +49,7 @@ export async function buildReadme(log: Logger, { isFix }: { readonly isFix: bool
  *
  * @throws {CheckFailedError} When prettier fails, with its exit code, after printing what it wrote to stderr.
  */
-async function formatAsPrettierDoes(root: string, file: string, text: string, log: Logger): Promise<string> {
+async function formatAsPrettierDoes(root: string, file: string, text: string, log: ConsoleLike): Promise<string> {
   const result = await runRepoProgram('prettier', ['--stdin-filepath', file], {
     cwd: root,
     input: text,

@@ -1,5 +1,5 @@
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { GATE_TASKS } from '../lib/gateTasks'
-import type { Logger } from '@bemoje/node/Logger'
 import colors from 'ansi-colors'
 import { createImportGraph } from '../lib/createImportGraph'
 import { formatPlan } from '@bemoje/tasks/formatPlan'
@@ -44,7 +44,7 @@ const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
 export async function runAction(
   words: string[],
   opts: RunOptions,
-  { logger, argv }: { logger: Logger; argv: readonly string[] }
+  { logger, argv }: { logger: ConsoleLike; argv: readonly string[] }
 ): Promise<void> {
   const root = getRepoRootDirpath()
   const toolArgs = argv.includes('--') ? argv.slice(argv.indexOf('--') + 1) : []

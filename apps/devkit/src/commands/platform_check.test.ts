@@ -102,7 +102,7 @@ describe(`${checkPlatforms.name}: what it prints`, () => {
     return { output: lines.join('\n'), isFailed }
   }
 
-  it('should list the declared libs, and warn for each lib that declares nothing, with its reasons when tied', async () => {
+  it('should warn for each lib that declares nothing, with its reasons when tied, and list no lib when it passes', async () => {
     const { output, isFailed } = await run(
       [
         lib('fs', 'node'),
@@ -115,11 +115,6 @@ describe(`${checkPlatforms.name}: what it prints`, () => {
     )
     expect(output).toBe(
       [
-        'Declared node (1):',
-        '  @fix/fs',
-        '',
-        'Declared neutral (1):',
-        '  ✓ @fix/array',
         'WARN @fix/free declares no platform. It is eligible today and can be declared neutral.',
         'WARN @fix/tied declares no platform, and is tied to node (TODO: declare it node, or clean it up):',
         '  built-in fs: libs/tied/src/b.ts',
@@ -139,9 +134,9 @@ describe(`${checkPlatforms.name}: what it prints`, () => {
     expect(isFailed).toBe(false)
   })
 
-  it('should say when a group has no lib, and warn for none when every lib declares its platform', async () => {
+  it('should print nothing when it passes and every lib declares its platform', async () => {
     const { output, isFailed } = await run([lib('array', 'neutral')], { '@fix/array': [] })
-    expect(output).toBe(['Declared node (0):', '  none', '', 'Declared neutral (1):', '  ✓ @fix/array'].join('\n'))
+    expect(output).toBe('')
     expect(isFailed).toBe(false)
   })
 

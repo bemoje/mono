@@ -255,7 +255,7 @@ describe(Command.name, () => {
       expect(result.errors).toBeUndefined()
       expect(result.args).toEqual(['string', ['add', '-D', '--force', '--help']])
       expect(result.opts).toEqual({ force: true, concurrency: '2' })
-      expect(result.hooks).toEqual([])
+      expect(result.optionAction).toBeUndefined()
       expect(result.argv).toEqual(['--force', '-c', '2', '--', 'string', 'add', '-D', '--force', '--help'])
     })
 
@@ -263,7 +263,7 @@ describe(Command.name, () => {
       const cmd = ws().setFirstArgumentEndsOptions()
       const help = cmd.parseArgv(['--help'])
       expect(help.argv).toEqual(['--help'])
-      expect(help.hooks.map((hook) => hook.name)).toEqual(['help'])
+      expect(help.optionAction?.name).toBe('help')
       expect(cmd.parseArgv(['--', 'string', '-D']).argv).toEqual(['--', 'string', '-D'])
     })
 
@@ -286,7 +286,7 @@ describe(Command.name, () => {
       const result = root.parseArgv(['--debug', 'ws', 'string', 'run', '--debug'])
       expect(result.errors).toBeUndefined()
       expect(result.args).toEqual([['string', 'run', '--debug']])
-      expect(result.hooks.map((hook) => hook.name)).toEqual(['debug'])
+      expect(result.opts.debug).toBe(true)
       expect(result.argv).toEqual(['--debug', '--', 'string', 'run', '--debug'])
     })
   })

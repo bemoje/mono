@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
@@ -34,7 +34,7 @@ export interface CreateWorkspaceOptions {
 export async function createLibsWorkspaceAction(
   workspaceName: string,
   options: CreateWorkspaceOptions = {},
-  ctx: { logger: Logger }
+  ctx: { logger: ConsoleLike }
 ) {
   ctx.logger.info(`Creating workspace: ${workspaceName}`)
 

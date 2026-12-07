@@ -8,14 +8,14 @@ import type { ArgumentUsage } from './types/ArgumentUsage'
 import type { Arguments } from './types/Arguments'
 import type { BooleanOptionOptions } from './types/BooleanOptionOptions'
 import type { CamelCase } from 'type-fest'
+import type { ConsoleLike } from './types/ConsoleLike'
 import { Help } from './Help'
-import type { HookActionHandler } from './types/HookActionHandler'
-import type { HookDefinition } from './types/HookDefinition'
 import type { ICommand } from './types/ICommand'
 import type { InferAddOptionResult } from './types/InferAddOptionResult'
 import type { InferAddedArgumentType } from './types/InferAddedArgumentType'
 import type { Middleware } from './types/Middleware'
 import type { Option } from './types/Option'
+import type { OptionActionHandler } from './types/OptionActionHandler'
 import type { OptionOptions } from './types/OptionOptions'
 import type { OptionUsage } from './types/OptionUsage'
 import type { OptionalArgumentOptions } from './types/OptionalArgumentOptions'
@@ -37,7 +37,6 @@ import type { SubCommands } from './types/SubCommands'
 import { checkOptionValues } from './lib/internal/checkOptionValues'
 import { collectVariadicOptionValues } from './lib/internal/collectVariadicOptionValues'
 import colors from 'ansi-colors'
-import { createLogger } from '@bemoje/node/createLogger'
 import { createOption } from './lib/internal/createOption'
 import { filterObject } from '@bemoje/object/filterObject'
 import { findCommand } from './findCommand'
@@ -66,12 +65,6 @@ import { valuesOf } from '@bemoje/object/valuesOf'
 /** a command of any arguments, options and subcommands */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any>
-
-/**
- * a hook as a command keeps it: with the option it was added for, which says the commands it runs for. `first` is the
- * built-in --debug, which runs before everything else. `builtin` is the hook that a built-in option came with.
- */
-type OwnHook = HookDefinition<Arguments, Options> & { option: Option; first?: boolean; builtin?: boolean }
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -111,8 +104,8 @@ export class Command<
   commands: Subs
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, R>
-  /** the option hooks (e.g., --help, --version) added to this command; a subcommand runs those of its ancestors too */
-  protected hooks: OwnHook[]
+  /** the logger set on this command, if any */
+  #logger?: ConsoleLike
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware[]
   /** the callbacks of `helpConfiguration` of this command */
@@ -127,7 +120,6 @@ export class Command<
     this.arguments = []
     this.options = []
     this.commands = {} as Subs
-    this.hooks = []
     this.middleware = []
     this.helpSettings = []
 
@@ -135,19 +127,10 @@ export class Command<
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false, writable: true })
 
     if (!parent) {
-      this.addBuiltinOption(
-        '-D, --debug',
-        'Display debug information',
-        ({ cmd, ...data }) => {
-          data.logger.debug(inspect(cmd, { depth: 3, colors: true }))
-          data.logger.debug(inspect(data, { depth: 1, colors: true }))
-        },
-        { first: true }
+      this.addBuiltinOption('-D, --debug', 'Display debug information')
+      this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd, logger }) =>
+        logger.log(cmd.renderHelp())
       )
-
-      this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd }) => console.log(cmd.renderHelp()), {
-        ends: true,
-      })
     }
   }
 
@@ -230,11 +213,8 @@ export class Command<
     this.version = version
     return findOption(this, 'version')
       ? (this as never)
-      : (this.addBuiltinOption(
-          '-V, --version',
-          'Display semver version',
-          ({ cmd }) => console.log(getCommandAndAncestors(cmd).find((c) => c.version)?.version),
-          { ends: true }
+      : (this.addBuiltinOption('-V, --version', 'Display semver version', ({ cmd, logger }) =>
+          logger.log(getCommandAndAncestors(cmd).find((c) => c.version)?.version)
         ) as never)
   }
 
@@ -352,8 +332,7 @@ export class Command<
 
   /**
    * makes a command that was made elsewhere a subcommand of this one, as one made here: under the name given, and
-   * without the --debug and --help of a root, which it inherits from here on. A hook that was added to it for one of
-   * the two is kept, for the option it inherits.
+   * without the --debug and --help of a root, which it inherits from here on.
    */
   protected adoptAsSubcommand(name: string, made: AnyCommand): void {
     const refuse = (why: string): never => {
@@ -382,15 +361,10 @@ export class Command<
     const builtinsOfARoot = new Set(
       made.options.filter((o) => o.builtin && (o.name === 'debug' || o.name === 'help'))
     )
-    const hooksOfThose = made.hooks.filter((hook) => builtinsOfARoot.has(hook.option))
     made.options = made.options.filter((o) => !builtinsOfARoot.has(o))
-    made.hooks = made.hooks.filter((hook) => !builtinsOfARoot.has(hook.option))
     made.aliases = made.aliases.filter((alias) => alias !== name)
     made.name = name
     made.parent = this as never
-    for (const hook of hooksOfThose.filter((one) => !one.builtin)) {
-      made.addHook(hook.name, hook.action, hook)
-    }
   }
 
   /** add required variadic argument, eg.: `<name...>` */
@@ -525,13 +499,12 @@ export class Command<
       }
     }
 
-    // a built-in of this command gives way: the option replaces one of its long name, hooks included, and takes the
-    // short flag of one, which then keeps only its long name. For a built-in of an ancestor, `getCommandOptions` does
-    // the same when the options of this command are asked for.
+    // a built-in of this command gives way: the option replaces one of its long name, its action included, and takes
+    // the short flag of one, which then keeps only its long name. For a built-in of an ancestor, `getCommandOptions`
+    // does the same when the options of this command are asked for.
     for (const opt of this.options) {
       if (opt.long === ins.long) {
         this.options = this.options.filter((o) => o !== opt)
-        this.hooks = this.hooks.filter((h) => h.option !== opt)
       } else if (opt.short === ins.short) {
         opt.short = undefined
         opt.flags = `--${opt.long}`
@@ -547,68 +520,45 @@ export class Command<
     return Object.values(this.commands).flatMap((sub) => [...sub.options, ...sub.optionsBelow()])
   }
 
-  /** adds a built-in option with its hook; it goes without its short flag when an option already has that */
+  /** adds a built-in option, with its action if any; it goes without its short flag when an option already has that */
   protected addBuiltinOption<Long extends string>(
     flags: `-${string}, --${Long}`,
     description: string,
-    action: HookActionHandler<Arguments, Options>,
-    hook: { ends?: boolean; first?: boolean }
+    action?: OptionActionHandler
   ): this {
-    const ins = createOption(flags, { description })
+    const ins = createOption(flags, { description, action })
     ins.builtin = true
     if (this.options.some((o) => o.short === ins.short)) {
       ins.short = undefined
       ins.flags = `--${ins.long}`
     }
     this.options.push(ins)
-    return this.addHook(ins.name, action, { ...hook, builtin: true })
-  }
-
-  /**
-   * register an action that runs when an option is named on the command line, and not negated with `--no-`. A default
-   * value or the value of an environment variable does not run it.
-   *
-   * A hook runs before the action, inside the middleware, and only when the command line is valid. With `ends` it runs
-   * in place of everything else, also when the command line is invalid, as `--help` and `--version` do, and what it
-   * returns is what `execute()` gives.
-   */
-  addOptionHook(
-    optionName: keyof O,
-    action: HookActionHandler<Arguments, O>,
-    options: { ends?: boolean } = {}
-  ): this {
-    return this.addHook(optionName as string, action as unknown as HookActionHandler<Arguments, Options>, {
-      ends: options.ends,
-    })
-  }
-
-  /** keeps a hook with the option it is for */
-  protected addHook(
-    optionName: string,
-    action: HookActionHandler<Arguments, Options>,
-    hook: { ends?: boolean; first?: boolean; builtin?: boolean }
-  ): this {
-    // the option as it was added, not the copy without its short flag that a subcommand may be given of a built-in
-    const def = resolveCommandOptions(this).find((resolved) => resolved.option.name === optionName)?.source
-    if (!def) {
-      throw new Error(`Cannot add a hook for option "${optionName}": ${this.name} has no such option`)
-    }
-    this.hooks.push({
-      option: def,
-      name: optionName,
-      action: setName(optionName, action),
-      ends: !!hook.ends,
-      first: hook.first,
-      builtin: hook.builtin,
-    })
     return this
   }
 
   /**
-   * add a middleware: a function around the work of this command and of every command below it, also those added
-   * before it. The work is the option hooks and the action; a middleware does not run for a hook that ends the run
-   * (`--help`), nor when the command line is invalid. Those of the root run outermost, each command's in the order
-   * added. `next()` runs what is inside and resolves to what the action returned; not calling it ends the run.
+   * what this command logs with (`ctx.logger`): the logger set on it, or that of its parent, and `console` when none
+   * is set. Setting it reaches the commands below this one.
+   */
+  get logger(): ConsoleLike {
+    return this.#logger ?? this.parent?.logger ?? console
+  }
+
+  set logger(logger: ConsoleLike) {
+    this.#logger = logger
+  }
+
+  /** sets the logger of this command and those below it (`logger`) */
+  setLogger(logger: ConsoleLike): this {
+    this.logger = logger
+    return this
+  }
+
+  /**
+   * add a middleware: a function around the action of this command and of every command below it, also those added
+   * before it. It does not run for the action of an option (`--help`), nor when the command line is invalid. Those of
+   * the root run outermost, each command's in the order added. `next()` runs what is inside and resolves to what the
+   * action returned; not calling it ends the run.
    */
   use(fn: Middleware<O>): this {
     this.middleware.push(fn as unknown as Middleware)
@@ -698,25 +648,26 @@ export class Command<
       cmd: this as Command<Arguments, Options & O>,
     }
 
-    // the hooks of the options named in argv, and not negated: a default or an environment value runs none
-    const hooks = this.hooksFor(new Set(resolved.map((r) => r.source))).filter(
-      (hook) => given.has(hook.name) && data.opts[hook.name] !== false
-    )
+    // an option counts as given when it is named in argv and not negated: a default or an environment value is not
+    const isGiven = (option: Option) => given.has(option.name) && data.opts[option.name] !== false
+    const isDebug = resolved.some((r) => r.source.builtin && r.source.name === 'debug' && isGiven(r.option))
+    const withAction = options.find((option) => option.action && isGiven(option))
+    const optionAction = withAction && { name: withAction.name, action: withAction.action! }
 
-    // What the action returned comes back to the caller, or what the hook that ended the run returned; an error or a
-    // middleware that ends the run before the action gives undefined
+    // What the action returned comes back to the caller, or what the action of the option given returned; an error or
+    // a middleware that ends the run before the action gives undefined
     const execute = async () => {
-      const ctx = { ...data, logger: createLogger([...path, this.name].join(' ')) } as unknown as RunContext
+      const ctx: RunContext = { ...data, logger: this.logger } as unknown as RunContext
 
-      for (const hook of hooks) {
-        if (hook.first) {
-          await hook.action(ctx)
-        }
+      if (isDebug) {
+        const { cmd, ...rest } = ctx
+        ctx.logger.debug(inspect(cmd, { depth: 3, colors: true }))
+        ctx.logger.debug(inspect(rest, { depth: 1, colors: true }))
       }
 
-      const ending = hooks.find((hook) => hook.ends)
-      if (ending) {
-        return await ending.action(ctx)
+      // an option with an action (--help) runs in place of the command, also for an invalid command line
+      if (optionAction) {
+        return await optionAction.action(ctx)
       }
 
       if (errors) {
@@ -725,35 +676,20 @@ export class Command<
         return
       }
 
-      return await runMiddleware(this.middlewareFor(), ctx, async () => {
-        for (const hook of hooks) {
-          if (!hook.first) {
-            await hook.action(ctx)
-          }
+      return await runMiddleware(ctx.cmd.middlewareFor(), ctx, async () => {
+        if (!ctx.cmd.action) {
+          ctx.logger.log(ctx.cmd.renderHelp())
+          return
         }
-        if (this.action) {
-          return await this.action(...(args as A), opts as O, {
-            ...ctx,
-            args: args as A,
-            opts: opts as O,
-            cmd: this,
-          })
-        }
-        console.log(this.renderHelp())
+        return await ctx.cmd.action(...ctx.args, ctx.opts as never, ctx as never)
       })
     }
 
-    return {
-      ...data,
-      hooks: hooks.map(({ name, action, ends }) => {
-        return { name, action, ends }
-      }),
-      execute,
-    } as unknown as Result
+    return { ...data, optionAction, execute } as unknown as Result
   }
 
   /**
-   * sets the main action handler for this command, which is executed after any matching option hooks when the command is invoked.
+   * sets the main action handler for this command, which is executed inside the middleware when the command is invoked.
    * The handler receives parsed arguments and options with correct typings. It may return a value (or a promise of one):
    * `execute()` of the parse result gives it back, typed.
    */
@@ -764,12 +700,6 @@ export class Command<
     const typed = this as unknown as Command<A, O, Subs, Awaited<Result>>
     typed.action = setName(this.name, fn as never)
     return typed
-  }
-
-  /** the hooks that run for this command: its own and those of its ancestors, the root's first, of the options given */
-  protected hooksFor(options: Set<Option>): OwnHook[] {
-    const inherited: OwnHook[] = this.parent ? this.parent.hooksFor(options) : []
-    return inherited.concat(this.hooks.filter((hook) => options.has(hook.option)))
   }
 
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */

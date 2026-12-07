@@ -155,14 +155,14 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should still run --help', async () => {
       const result = wowCool().parseArgv(['-h'])
-      expect(result.hooks.map((h) => h.name)).toEqual(['help'])
+      expect(result.optionAction?.name).toBe('help')
       await result.execute()
       expect(process.exitCode).toBeUndefined()
     })
   })
 
   describe('a built-in option replaced by an option of the same long name', () => {
-    it('should let a user option --debug replace the built-in -D, --debug and its hook', async () => {
+    it('should let a user option --debug replace the built-in -D, --debug and its action', async () => {
       const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
       const cmd = new Command('x')
         .addOption('-d, --debug', { description: 'mine' })
@@ -170,7 +170,7 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(cmd.options.filter((o) => o.long === 'debug')).toHaveLength(1)
       const result = cmd.parseArgv(['-d'])
       expect(result.errors).toBeUndefined()
-      expect(result.hooks).toEqual([])
+      expect(result.optionAction).toBeUndefined()
       expect(await result.execute()).toBe(true)
       expect(debugSpy).not.toHaveBeenCalled()
       expect(cmd.parseArgv(['-D']).errors).toEqual(['Unknown option -D'])
@@ -186,7 +186,7 @@ describe(`${Command.name} parsing fixes`, () => {
       const cmd = new Command('x').setVersion('1.0.0').addOption('-v, --version <v>').addOption('-H, --help')
       const result = cmd.parseArgv(['--version', '2', '--help'])
       expect(result.errors).toBeUndefined()
-      expect(result.hooks).toEqual([])
+      expect(result.optionAction).toBeUndefined()
       expect(result.opts).toEqual({ version: '2', help: true })
     })
 
@@ -196,7 +196,7 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(help.short).toBeUndefined()
       expect(help.flags).toBe('--help')
       expect(cmd.parseArgv(['-h', 'example.org']).opts).toEqual({ host: 'example.org' })
-      expect(cmd.parseArgv(['--help']).hooks.map((h) => h.name)).toEqual(['help'])
+      expect(cmd.parseArgv(['--help']).optionAction?.name).toBe('help')
       expect(cmd.renderHelp({ noColor: true })).toContain('--help')
     })
 
@@ -204,28 +204,19 @@ describe(`${Command.name} parsing fixes`, () => {
       const root = new Command('x')
       root.command('sub').addOption('-d, --debug')
       expect(root.options.find((o) => o.long === 'debug')?.short).toBe('D')
-      expect(root.parseArgv(['-D']).hooks.map((h) => h.name)).toEqual(['debug'])
+      expect(root.parseArgv(['-D']).opts.debug).toBe(true)
     })
 
     it('should give --version no short flag when -V is taken', () => {
       const cmd = new Command('x').addOption('-V, --verbose').setVersion('1.0.0')
       expect(cmd.parseArgv(['-V']).opts).toEqual({ verbose: true })
-      expect(cmd.parseArgv(['--version']).hooks.map((h) => h.name)).toEqual(['version'])
+      expect(cmd.parseArgv(['--version']).optionAction?.name).toBe('version')
     })
 
     it('should still refuse two user options of the same name', () => {
       const cmd = new Command('x').addOption('-a, --all')
       expect(() => cmd.addOption('-b, --all')).toThrow('Option long name, --all already in use by: -a, --all')
       expect(() => cmd.addOption('-a, --any')).toThrow('Option short name, -a already in use by: -a, --all')
-    })
-  })
-
-  describe('a hook for an option the command does not have', () => {
-    it('should throw an error that names the option', () => {
-      const cmd = new Command('x')
-      expect(() => cmd.addOptionHook('nope' as never, () => {})).toThrow(
-        'Cannot add a hook for option "nope": x has no such option'
-      )
     })
   })
 

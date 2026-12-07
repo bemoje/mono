@@ -392,23 +392,6 @@ describe(`${Command.name} type inference`, () => {
     })
   })
 
-  describe('addOptionHook type constraint', () => {
-    it('should accept valid option names', () => {
-      const cmd = new Command('test').addOption('-v, --verbose', { description: 'verbose' })
-      cmd.addOptionHook('verbose', () => {})
-      cmd.addOptionHook('help', () => {})
-      cmd.addOptionHook('debug', () => {})
-    })
-
-    it('should reject invalid option names', () => {
-      const cmd = new Command('test').addOption('-v, --verbose', { description: 'verbose' })
-      expect(() => {
-        // @ts-expect-error - 'nonexistent' is not a valid option name
-        cmd.addOptionHook('nonexistent', () => {})
-      }).toThrow()
-    })
-  })
-
   describe('empty command defaults', () => {
     it('should have empty args tuple', () => {
       const cmd = new Command('test')

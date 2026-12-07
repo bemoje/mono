@@ -1,6 +1,6 @@
 import type { Arguments } from './Arguments'
 import type { Command } from '../Command'
-import type { HookDefinition } from './HookDefinition'
+import type { OptionActionHandler } from './OptionActionHandler'
 import type { Options } from './Options'
 import type { SubCommands } from './SubCommands'
 
@@ -29,8 +29,8 @@ export type ParseArgvResult<
   opts: O
   /** Error messages if parsing failed, otherwise undefined */
   errors?: string[]
-  /** Names of all triggered hooks whose predicate returned true */
-  hooks: HookDefinition<A, O, Subs>[]
+  /** The option given whose action runs in place of the action of the command (`--help`), if any */
+  optionAction?: { name: keyof O & string; action: OptionActionHandler<A, O, Subs> }
 
   /** Calls the action handler with its expected args, and gives back what it returned (see `ActionResult`) */
   execute: () => Promise<R>

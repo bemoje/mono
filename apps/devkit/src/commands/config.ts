@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
@@ -15,7 +15,7 @@ import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
  */
 export async function configAction(
   _opts: unknown,
-  { logger }: { logger: Pick<Logger, 'log' | 'warn' | 'error'> }
+  { logger }: { logger: Pick<ConsoleLike, 'log' | 'warn' | 'error'> }
 ) {
   const root = getRepoRootDirpath()
   const filepath = getRepoConfigFilepath(root)

@@ -17,7 +17,7 @@
  */
 import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'
 import type { ChangesetStatusRow } from '@bemoje/monorepo/ChangesetStatusRow'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
@@ -29,7 +29,7 @@ import { runProgram } from '@bemoje/run/runProgram'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 
-type Ctx = { logger: Logger }
+type Ctx = { logger: ConsoleLike }
 type Bump = 'patch' | 'minor' | 'major'
 
 const BUMPS: Bump[] = ['patch', 'minor', 'major']
@@ -247,7 +247,7 @@ function indented(names: string[]) {
   return names.map((name) => `  ${name}`).join('\n')
 }
 
-function fail(logger: Logger, message: string) {
+function fail(logger: ConsoleLike, message: string) {
   logger.error(message)
   process.exitCode = 1
 }

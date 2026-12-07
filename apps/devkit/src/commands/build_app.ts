@@ -4,7 +4,7 @@ import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import type { WorkspaceLog } from '../lib/workspaceLog'
@@ -32,7 +32,7 @@ import { withBuildTsconfig } from '../lib/withBuildTsconfig'
 export async function buildAppAction(
   selectors: string[],
   opts: BuildWorkspacesOptions,
-  ctx: { logger: Logger }
+  ctx: { logger: ConsoleLike }
 ): Promise<void> {
   await buildWorkspacesAction('app', selectors, opts, buildApp, ctx)
 }

@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
@@ -111,7 +111,7 @@ export async function buildWorkspacesAction(
   selectors: string[],
   opts: BuildWorkspacesOptions,
   build: BuildWorkspace,
-  { logger }: { logger: Logger }
+  { logger }: { logger: ConsoleLike }
 ): Promise<void> {
   const rootDirpath = getRepoRootDirpath()
   const workspaces = getWorkspaces(rootDirpath)

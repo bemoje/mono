@@ -10,10 +10,8 @@ async function main() {
   // is started
   const repoRoot = enterRepoRoot()
   const parsed = cli.parseArgv(process.argv.slice(2))
-  const hookNames = new Set(parsed.hooks.map((hook) => hook.name))
-  const showsHelpOrVersion = hookNames.has('help') || hookNames.has('version')
-  const worksOnTheRepo = parsed.path.length > 0 || hookNames.has('interactive')
-  if (!repoRoot && worksOnTheRepo && !showsHelpOrVersion) {
+  // the action of an option (--help, --version) needs no repo
+  if (!repoRoot && !parsed.optionAction) {
     console.error(
       `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
     )

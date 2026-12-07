@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { WorkspaceSelfImport } from '@bemoje/monorepo/WorkspaceSelfImport'
 import fs from 'fs-extra'
 import { getWorkspaceSelfImports } from '@bemoje/monorepo/getWorkspaceSelfImports'
@@ -16,7 +16,7 @@ import upath from 'upath'
  */
 export async function fixWorkspaceImports(
   { isFix }: { readonly isFix: boolean },
-  { logger: log }: { logger: Logger }
+  { logger: log }: { logger: ConsoleLike }
 ) {
   const found: string[] = []
   const fixed = { count: 0 }

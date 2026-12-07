@@ -1,7 +1,7 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import fse from 'fs-extra'
 
-export async function importStatementsAction(_opts: object, { logger }: { logger: Logger }) {
+export async function importStatementsAction(_opts: object, { logger }: { logger: ConsoleLike }) {
   const lines = fse
     .globSync('libs/*/package.json')
     .sort()

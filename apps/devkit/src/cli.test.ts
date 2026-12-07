@@ -24,7 +24,7 @@ describe('cli', () => {
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
     const parsed = cli.parseArgv(['for', 'ws', 'string', 'add', '-D', 'vitest', '--help'])
     expect(parsed.errors).toBeUndefined()
-    expect(parsed.hooks).toEqual([])
+    expect(parsed.optionAction).toBeUndefined()
     await parsed.execute()
     expect(wsAction).toHaveBeenLastCalledWith('string', ['add', '-D', 'vitest', '--help'])
     await cli.parseArgv(['for', 'wsp', 'string,array', 'run', 'test', '--version']).execute()
@@ -35,7 +35,7 @@ describe('cli', () => {
   })
 
   it('should show the help of a workspace runner for --help before the workspace, and fail without one', () => {
-    expect(cli.parseArgv(['for', 'ws', '--help']).hooks.map((hook) => hook.name)).toEqual(['help'])
+    expect(cli.parseArgv(['for', 'ws', '--help']).optionAction?.name).toBe('help')
     expect(cli.parseArgv(['for', 'ws']).errors).toHaveLength(1)
   })
 

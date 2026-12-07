@@ -1,7 +1,7 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
-import type { Logger } from '@bemoje/node/Logger'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
@@ -15,8 +15,8 @@ import { loadRepoGlobs } from '../lib/repoGlobs'
 
 /**
  * Checks the platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against
- * what ties it to node (`getLibNodeTies`): the task `platform-check`. It prints the libs declared node and the libs
- * declared neutral (each with its reasons when it is tied to node). For each lib that declares nothing it warns: that
+ * what ties it to node (`getLibNodeTies`): the task `platform-check`. When the check fails it prints the libs declared
+ * node and the libs declared neutral (each with its reasons when it is tied to node). For each lib that declares nothing it warns: that
  * it can be declared neutral today, or what ties it to node.
  *
  * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
@@ -29,7 +29,7 @@ import { loadRepoGlobs } from '../lib/repoGlobs'
  * @throws {CheckFailedError} When a lib declared neutral is tied to node, the config has a problem, or a file of the
  * repo has one by its tags, after it has printed each of them. A lib that declares nothing is not there yet, and never fails the check.
  */
-export async function checkPlatforms(log: Logger): Promise<void> {
+export async function checkPlatforms(log: ConsoleLike): Promise<void> {
   const root = getRepoRootDirpath()
   const workspaces = getWorkspaces(root)
   const tiesOf = await getLibNodeTies({ root, workspaces })
@@ -59,18 +59,25 @@ export async function checkPlatforms(log: Logger): Promise<void> {
     ...reasonsOf(tiesOf.get(lib)!).map((line) => `  ${line}`),
   ]
 
+  // TODO: every lib is to declare its platform, and the undeclared ones are to be cleaned up or declared. Until then a
+  // lib that declares nothing counts as node.
+  const platformOf = (lib: string): LibPlatform => declared.get(lib) ?? 'node'
+  const failing = [...declared.keys()].filter((lib) => platformOf(lib) === 'neutral' && tiesOf.get(lib)!.length)
+
   const node = libsWhere('node')
   const neutral = libsWhere('neutral')
-  log.log(
-    [
-      ...section(`Declared node (${node.length}):`, node),
-      '',
-      ...section(
-        `Declared neutral (${neutral.length}):`,
-        neutral.flatMap((lib) => (tiesOf.get(lib)!.length ? withReasons(lib, `✗ ${lib}`) : [`✓ ${lib}`]))
-      ),
-    ].join('\n')
-  )
+  if (invalid.length || ofFiles.length || failing.length) {
+    log.log(
+      [
+        ...section(`Declared node (${node.length}):`, node),
+        '',
+        ...section(
+          `Declared neutral (${neutral.length}):`,
+          neutral.flatMap((lib) => (tiesOf.get(lib)!.length ? withReasons(lib, `✗ ${lib}`) : [`✓ ${lib}`]))
+        ),
+      ].join('\n')
+    )
+  }
 
   // A lib that declares nothing is not there yet: a warning, never a failure
   for (const lib of libsWhere(undefined, false)) {
@@ -84,11 +91,6 @@ export async function checkPlatforms(log: Logger): Promise<void> {
       ).join('\n')
     )
   }
-
-  // TODO: every lib is to declare its platform, and the undeclared ones are to be cleaned up or declared. Until then a
-  // lib that declares nothing counts as node.
-  const platformOf = (lib: string): LibPlatform => declared.get(lib) ?? 'node'
-  const failing = [...declared.keys()].filter((lib) => platformOf(lib) === 'neutral' && tiesOf.get(lib)!.length)
 
   for (const message of invalid) {
     log.error(message)

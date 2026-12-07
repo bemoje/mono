@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 
 /**
@@ -9,7 +9,7 @@ import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
  * @param log - Where it prints: its `info` and `error`.
  * @throws {CheckFailedError} When a named export is missing TSDoc or has no file of its own, after it has printed each.
  */
-export async function checkTsdoc(log: Logger): Promise<void> {
+export async function checkTsdoc(log: ConsoleLike): Promise<void> {
   const { exports, notDocumented, notInDedicatedFile } = checkLibsTsDoc()
 
   if (notDocumented.length) {

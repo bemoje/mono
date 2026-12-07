@@ -196,9 +196,8 @@ describe(Command.name, () => {
       expect(action.mock.calls[0][0]).toEqual({ own: true, force: true })
     })
 
-    it('should print its help once, and keep a hook and a version it was given', async () => {
-      const hook = vi.fn()
-      const made = new Command('made').setVersion('2.0.0').addOptionHook('debug', hook)
+    it('should print its help once, and keep a version it was given', async () => {
+      const made = new Command('made').setVersion('2.0.0')
       const parent = new Command('parent').setVersion('1.0.0').addCommand('sub', made)
 
       vi.mocked(console.log).mockClear()
@@ -206,10 +205,6 @@ describe(Command.name, () => {
       expect(console.log).toHaveBeenCalledTimes(1)
       await parent.parseArgv(['sub', '--version']).execute()
       expect(console.log).toHaveBeenLastCalledWith('2.0.0')
-      const parsed = parent.parseArgv(['sub', '--debug'])
-      expect(parsed.hooks.map((h) => h.name)).toEqual(['debug', 'debug'])
-      await parsed.execute()
-      expect(hook).toHaveBeenCalledTimes(1)
     })
 
     it('should keep its aliases, but not one that is its new name', () => {

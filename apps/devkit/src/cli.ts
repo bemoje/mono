@@ -1,4 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
+import colors from 'ansi-colors'
 import { commandOfTask } from './lib/commandOfTask'
 import { dashChars } from './tasks/dashChars'
 import { emptyFiles } from './tasks/emptyFiles'
@@ -30,13 +31,20 @@ export const cli = new Command('devkit')
     help.recursive = true
   })
 
-  // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
-  // that is wrong: a middleware runs around the work of a command only.
+  // Every command says when it starts and how long it took. Not the help, the version or a command line that is
+  // wrong: a middleware runs around the action of a command only. With `error`, so the lines go to stderr and stay
+  // out of what the output of a command is piped into.
   .use(async (ctx, next) => {
-    const prefix = [...ctx.path, ctx.name].join(' ')
-    const description = ctx.cmd.summary || ''
-    const { timer } = await import('@bemoje/node/timer')
-    await timer([prefix, description], () => next())
+    const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
+    const started = performance.now()
+    if (ctx.cmd.summary) {
+      ctx.logger.error(name, colors.dim.gray('[START]'), ctx.cmd.summary)
+    }
+    await next()
+    if (!process.exitCode) {
+      const seconds = ((performance.now() - started) / 1000).toFixed(1)
+      ctx.logger.error(name, colors.dim.green('[DONE] '), colors.dim(`${seconds} s`))
+    }
   })
 
   // config
@@ -316,7 +324,7 @@ export const cli = new Command('devkit')
             async (workspace, command) => await (await import('./commands/ws')).wsAction(workspace, command)
           )
       )
-      .addCommand('workspacesParallel', (cmd) =>
+      .addCommand('workspaces-parallel', (cmd) =>
         cmd
           .addAliases(['wsp'])
           .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
@@ -334,7 +342,7 @@ export const cli = new Command('devkit')
               await (await import('./commands/ws')).wsForeachAction(workspaces, command, true)
           )
       )
-      .addCommand('workspacesSequential', (cmd) =>
+      .addCommand('workspaces-sequential', (cmd) =>
         cmd
           .addAliases(['wss'])
           .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')

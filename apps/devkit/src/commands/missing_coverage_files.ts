@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import fs from 'fs-extra'
 import { getCoverageSummaryFilepath } from '../lib/getCoverageSummaryFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -21,7 +21,7 @@ type CoverageEntry = {
  * @throws {CheckFailedError} When the config (vitest.config.ts) or the coverage summary is missing, or a file is not
  * covered in full. It has printed the reason by then.
  */
-export async function checkCoverage(log: Logger): Promise<void> {
+export async function checkCoverage(log: ConsoleLike): Promise<void> {
   const fail = (message: string, error = message): never => {
     log.error(message)
     throw new CheckFailedError(error)

@@ -1,5 +1,5 @@
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -15,7 +15,7 @@ import upath from 'upath'
  */
 export async function removeEmptyFiles(
   files: readonly string[],
-  log: Logger,
+  log: ConsoleLike,
   cwd: string,
   { isFix }: { readonly isFix: boolean }
 ): Promise<string[]> {

@@ -2,8 +2,8 @@ import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
-import type { Logger } from '@bemoje/node/Logger'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
@@ -36,7 +36,7 @@ import { withBuildTsconfig } from '../lib/withBuildTsconfig'
 export async function buildLibAction(
   selectors: string[],
   opts: BuildWorkspacesOptions,
-  ctx: { logger: Logger }
+  ctx: { logger: ConsoleLike }
 ): Promise<void> {
   await buildWorkspacesAction('lib', selectors, opts, buildLib, ctx)
 }

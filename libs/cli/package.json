@@ -30,7 +30,6 @@
   ],
   "dependencies": {
     "@bemoje/fn": "workspace:^",
-    "@bemoje/node": "workspace:^",
     "@bemoje/object": "workspace:^",
     "ansi-colors": "^4.1.3",
     "es-toolkit": "^1.53.2"
@@ -61,8 +60,7 @@
     "./ArgumentUsage": "./src/types/ArgumentUsage.ts",
     "./Arguments": "./src/types/Arguments.ts",
     "./BooleanOptionOptions": "./src/types/BooleanOptionOptions.ts",
-    "./HookActionHandler": "./src/types/HookActionHandler.ts",
-    "./HookDefinition": "./src/types/HookDefinition.ts",
+    "./ConsoleLike": "./src/types/ConsoleLike.ts",
     "./ICommand": "./src/types/ICommand.ts",
     "./IHelp": "./src/types/IHelp.ts",
     "./InferActionArgs": "./src/types/InferActionArgs.ts",
@@ -71,6 +69,7 @@
     "./InferAddedArgumentType": "./src/types/InferAddedArgumentType.ts",
     "./Middleware": "./src/types/Middleware.ts",
     "./Option": "./src/types/Option.ts",
+    "./OptionActionHandler": "./src/types/OptionActionHandler.ts",
     "./OptionOptions": "./src/types/OptionOptions.ts",
     "./OptionUsage": "./src/types/OptionUsage.ts",
     "./OptionalArgumentOptions": "./src/types/OptionalArgumentOptions.ts",

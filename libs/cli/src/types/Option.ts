@@ -1,3 +1,5 @@
+import type { OptionActionHandler } from './OptionActionHandler'
+
 /** Base descriptor for command-line options with shared properties */
 export interface Option {
   type: 'boolean' | 'string'
@@ -16,6 +18,11 @@ export interface Option {
   hidden?: boolean
   choices?: string[]
   group?: string
+  /**
+   * runs in place of the action of the command when the option is given and not negated, also when the command line
+   * is invalid, as `--help` does. A default or an `env` value does not run it.
+   */
+  action?: OptionActionHandler
   /** set on --help, --debug and --version as the command adds them: such an option gives way to one of the user's */
   builtin?: boolean
 }

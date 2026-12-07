@@ -1,6 +1,6 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import { CheckFailedError } from '../lib/CheckFailedError'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
@@ -31,7 +31,7 @@ import { toError } from '@bemoje/node/toError'
  */
 export async function fixMissingDependencies(
   { signal, isFix }: { readonly signal?: AbortSignal; readonly isFix: boolean },
-  { logger }: { logger: Logger }
+  { logger }: { logger: ConsoleLike }
 ) {
   const commands: ProgramCall[] = []
   const addCommand = (command: ProgramCall) => {
@@ -73,7 +73,7 @@ async function runCommands(
   commands: readonly ProgramCall[],
   root: string,
   signal: AbortSignal | undefined,
-  logger: Logger
+  logger: ConsoleLike
 ) {
   // A command that fails does not stop the ones after it, but it fails the whole: a dependency is still missing
   const failed: string[] = []

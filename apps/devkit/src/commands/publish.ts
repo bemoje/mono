@@ -1,5 +1,5 @@
 import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
@@ -44,7 +44,7 @@ type Plan = { status: 'private' } | { status: 'already on npm' } | { status: 'pu
 export async function publishAction(
   selectors: string[],
   opts: { dryRun?: boolean; concurrency?: string },
-  { logger }: { logger: Logger }
+  { logger }: { logger: ConsoleLike }
 ): Promise<void> {
   const root = getRepoRootDirpath()
   const workspaces = getWorkspaces(root)

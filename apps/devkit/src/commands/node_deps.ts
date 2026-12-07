@@ -1,8 +1,8 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
 
-export async function nodeDepsAction(_opts: object, { logger: log }: { logger: Logger }) {
+export async function nodeDepsAction(_opts: object, { logger: log }: { logger: ConsoleLike }) {
   const withNodeDeps = [] as [string, string[]][]
   const withoutNodeDeps = [] as [string, string[]][]
 
