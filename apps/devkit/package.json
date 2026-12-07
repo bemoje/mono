@@ -43,7 +43,7 @@
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",
     "@types/strip-comments": "^2.0.4",
-    "published-stacktrace": "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz",
+    "published-stacktrace": "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-4.0.0.tgz",
     "tsup": "^8.5.1"
   }
 }

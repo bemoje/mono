@@ -179,7 +179,7 @@ __metadata:
     dependency-cruiser: "npm:^18.9.0"
     fs-extra: "npm:^11.4.1"
     glob: "npm:^15.0.0"
-    published-stacktrace: "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz"
+    published-stacktrace: "https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-4.0.0.tgz"
     strip-comments: "npm:^2.0.1"
     tsup: "npm:^8.5.1"
     typescript: "npm:^6.0.3"
@@ -286,23 +286,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/node@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "@bemoje/node@npm:3.0.0"
-  dependencies:
-    "@bemoje/number": "npm:^4.0.0"
-    "@types/cli-table": "npm:^0.3.4"
-    "@types/humanize-duration": "npm:^3.27.4"
-    ansi-colors: "npm:^4.1.3"
-    cli-table: "npm:^0.3.11"
-    es-toolkit: "npm:^1.53.2"
-    humanize-duration: "npm:^3.36.1"
-    upath: "npm:^3.0.8"
-  checksum: 10c0/5394a124ceae2b0203804a386a1eeef7b8f667987329044960e6e714516ec00501cf0a1d24252d134ca6172d8e8bb7fbc6578b20f03f2ed65529df6d5d520e8e
-  languageName: node
-  linkType: hard
-
-"@bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
+"@bemoje/node@npm:^4.0.0, @bemoje/node@workspace:^, @bemoje/node@workspace:libs/node":
   version: 0.0.0-use.local
   resolution: "@bemoje/node@workspace:libs/node"
   dependencies:
@@ -317,7 +301,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/number@npm:^4.0.0, @bemoje/number@workspace:^, @bemoje/number@workspace:libs/number":
+"@bemoje/number@workspace:^, @bemoje/number@workspace:libs/number":
   version: 0.0.0-use.local
   resolution: "@bemoje/number@workspace:libs/number"
   dependencies:
@@ -6181,15 +6165,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"published-stacktrace@https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz":
-  version: 3.0.0
-  resolution: "published-stacktrace@https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-3.0.0.tgz"
+"published-stacktrace@https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-4.0.0.tgz":
+  version: 4.0.0
+  resolution: "published-stacktrace@https://registry.npmjs.org/@bemoje/stacktrace/-/stacktrace-4.0.0.tgz"
   dependencies:
-    "@bemoje/node": "npm:^3.0.0"
+    "@bemoje/node": "npm:^4.0.0"
     ansi-colors: "npm:^4.1.3"
     stacktrace-parser: "npm:^0.1.11"
     upath: "npm:^3.0.8"
-  checksum: 10c0/fcfc20d67ccd758e56150217189b4c65f5cc1f39bfde78ae41af3637b59a4d6a436ff5b8f03cff29b90ec665174f67336aac97a1f8b7617dba9f99dd241b8d23
+  checksum: 10c0/b59c9f512a10ee434df53c926c70100628ca4ce7855b687ddfa3f2fdaf10ba83123db42b30e75bbf2bfd7295ce8b4de08e829e32ccfc4591c29a130be55d6045
   languageName: node
   linkType: hard
 
