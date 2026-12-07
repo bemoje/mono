@@ -570,8 +570,7 @@ export class Command<
    *
    * A hook runs before the action, inside the middleware, and only when the command line is valid. With `ends` it runs
    * in place of everything else, also when the command line is invalid, as `--help` and `--version` do, and what it
-   * returns is what `execute()` gives. Its option is then listed under `Command Options:` in the help, unless it has
-   * a group.
+   * returns is what `execute()` gives.
    */
   addOptionHook(
     optionName: keyof O,
@@ -593,9 +592,6 @@ export class Command<
     const def = resolveCommandOptions(this).find((resolved) => resolved.option.name === optionName)?.source
     if (!def) {
       throw new Error(`Cannot add a hook for option "${optionName}": ${this.name} has no such option`)
-    }
-    if (hook.ends) {
-      def.group ??= 'Command Options:'
     }
     this.hooks.push({
       option: def,

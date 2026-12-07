@@ -11,10 +11,37 @@ export interface IHelp {
   sortOptions: boolean
   usageDisplayOptionsAs: string
   usageDisplaySubcommandAs: string
+  /** list the whole subcommand tree, each by its path */
+  recursive: boolean
   /**
    * Get an array of the visible subcommands. Includes a placeholder for the implicit help command, if there is one.
    */
-  visibleCommands(): ICommand[]
+  visibleCommands(cmd?: ICommand): ICommand[]
+  /**
+   * Get the help group heading of a subcommand.
+   */
+  commandGroup(sub: ICommand): string
+  /**
+   * Get the subcommand, followed by its visible descendants depth first when `recursive`.
+   */
+  withDescendants(sub: ICommand): ICommand[]
+  /**
+   * Get the visible subcommands, and their descendants when `recursive`.
+   */
+  commandTree(): ICommand[]
+  /**
+   * Get the commands from a subcommand of this command down to `sub`.
+   */
+  commandPath(sub: ICommand): ICommand[]
+  /**
+   * Get the alias to show for a subcommand: the path of its ancestors' aliases, or their names where they have none.
+   * Empty when the subcommand has no alias.
+   */
+  subcommandAlias(sub: ICommand): string
+  /**
+   * Join the segments of a command path, the ancestors styled by `style`.
+   */
+  styleAncestorPath(segments: string[], style: (str: string) => string): string
   /**
    * Compare options for sort.
    */

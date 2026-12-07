@@ -195,7 +195,7 @@ describe(`${Command.name} run`, () => {
       expect(String(log.mock.calls[0][0])).toContain('Usage:')
     })
 
-    it('should group its option under Command Options: unless the option has a group', () => {
+    it('should list its option under Options: unless the option has a group', () => {
       const cmd = new Command('h')
         .addOption('-p, --print')
         .addOption('-q, --query')
@@ -210,9 +210,9 @@ describe(`${Command.name} run`, () => {
       const groups = Object.fromEntries(cmd.options.map((o) => [o.name, o.group]))
       expect(groups).toEqual({
         debug: undefined,
-        help: 'Command Options:',
-        print: 'Command Options:',
-        query: 'Command Options:',
+        help: undefined,
+        print: undefined,
+        query: undefined,
         raw: 'Mine:',
         setsExitCode: undefined,
       })
@@ -220,7 +220,7 @@ describe(`${Command.name} run`, () => {
         .renderHelp({ noColor: true })
         .split('\n')
         .filter((line) => /^\S/.test(line))
-      expect(headings).toEqual(['Usage: h [opts]', 'Options:', 'Command Options:', 'Mine:'])
+      expect(headings).toEqual(['Usage: h [opts]', 'Options:', 'Mine:'])
     })
   })
 

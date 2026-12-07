@@ -26,16 +26,9 @@ import { workspaceImports } from './tasks/workspaceImports'
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
-  .addOption('-i, --interactive', { description: 'Choose a command and what it takes in a prompt, and run it.' })
-  .addOptionHook(
-    'interactive',
-    // The return type is written out: without it, the type of `cli` would depend on itself
-    async ({ cmd }): Promise<unknown> => {
-      const argv = await (await import('./runInteractive2')).runInteractive2(cmd)
-      return argv ? await cli.parseArgv(argv).execute() : undefined
-    },
-    { ends: true }
-  )
+  .helpConfiguration((help) => {
+    help.recursive = true
+  })
 
   // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
   // that is wrong: a middleware runs around the work of a command only.
@@ -49,7 +42,7 @@ export const cli = new Command('devkit')
   // config
   .addCommand('config', (cmd) =>
     cmd
-      .addAliases(['cfg'])
+      .addAliases('cfg')
       .setSummary('Open repo.config.ts in the editor.')
       .setDescription('It holds the config of the repo, and names the editor (programs.editor).')
       .setAction(async (opts, ctx) => await (await import('./commands/config')).configAction(opts, ctx))
@@ -58,7 +51,8 @@ export const cli = new Command('devkit')
   // dev
   .addCommand('create-libs-workspace', (cmd) =>
     cmd
-      .addAliases(['clw'])
+      .addAliases('clw')
+      .setGroup('Action Commands')
       .setSummary('Create a new library in the libs folder.')
       .addArgument('<workspace>', { description: 'The name of the library to create.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
@@ -73,7 +67,8 @@ export const cli = new Command('devkit')
 
   .addCommand('clear-node-modules', (cmd) =>
     cmd
-      .addAliases(['cnm'])
+      .addAliases('cnm')
+      .setGroup('Action Commands')
       .setSummary('Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.')
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .setAction(
@@ -85,6 +80,7 @@ export const cli = new Command('devkit')
   // tasks: `run`, and `tasks` with a command of each
   .addCommand('run', (cmd) =>
     cmd
+      .addAliases('r')
       .setGroup('Task Commands')
       .setSummary('Run tasks, eg. precommit, prepush, ... or single tasks.')
       // The first option that is none of these begins the arguments for the tool of the one task named
@@ -132,12 +128,14 @@ export const cli = new Command('devkit')
   )
 
   // reports
-  .addCommand('reports', (reports) =>
+  .addCommand('report', (reports) =>
     reports
+      .addAliases('rp')
+      .setGroup('Report Commands')
       .setSummary('Print a report on the repo: its config, files, imports, exports or lines of code.')
       .addCommand('repo-details', (cmd) =>
         cmd
-          .setAliases(['repo'])
+          .addAliases(['repo'])
           .setSummary('Print what repo.config.ts declares and what follows from it.')
           .setDescription(
             'As the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
@@ -150,6 +148,7 @@ export const cli = new Command('devkit')
       )
       .addCommand('tags', (cmd) =>
         cmd
+          .addAliases('t')
           .setSummary('Print the tags of each file, a path from the repo root.')
           .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
           .addOption('-j, --json', { description: 'Print it as JSON.' })
@@ -159,6 +158,7 @@ export const cli = new Command('devkit')
       )
       .addCommand('files', (cmd) =>
         cmd
+          .addAliases('f')
           .setSummary('Print the files of the repo that a query of tags selects.')
           .setDescription('ts !test lib, and source+config for either.')
           .addArgument('<query...>', {
@@ -172,6 +172,7 @@ export const cli = new Command('devkit')
 
       .addCommand('import-statements', (cmd) =>
         cmd
+          .addAliases('is')
           .setSummary('Print an import statement for each value export of every lib, by its package name.')
           .setAction(
             async (opts, ctx) =>
@@ -181,6 +182,7 @@ export const cli = new Command('devkit')
 
       .addCommand('imported-files', (cmd) =>
         cmd
+          .addAliases('if')
           .setSummary('List the most imported files across the repo.')
           .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
           .setAction(
@@ -190,6 +192,7 @@ export const cli = new Command('devkit')
       )
       .addCommand('deps-for', (cmd) =>
         cmd
+          .addAliases('df')
           .setSummary('List imports recursively for specified entry points.')
           .addArgument('[paths...]', { description: 'Entry points to analyze' })
           .setAction(
@@ -200,19 +203,21 @@ export const cli = new Command('devkit')
 
       .addCommand('deps', (cmd) =>
         cmd
+          .addAliases('d')
           .setSummary('List all imported internal and external dependencies for each workspace.')
           .setAction(async (opts, ctx) => await (await import('./commands/deps')).depsAction(opts, ctx))
       )
 
       .addCommand('node-deps', (cmd) =>
         cmd
+          .addAliases('nd')
           .setSummary('List all imported built-in node dependencies for each workspace.')
           .setAction(async (opts, ctx) => await (await import('./commands/node_deps')).nodeDepsAction(opts, ctx))
       )
 
       .addCommand('count-lines', (cmd) =>
         cmd
-          .addAliases(['cl'])
+          .addAliases('cl')
           .setSummary('Count lines of code in the repo.')
           .setAction(
             async (opts, ctx) => await (await import('./commands/count_lines')).countLinesAction(opts, ctx)
@@ -221,6 +226,7 @@ export const cli = new Command('devkit')
 
       .addCommand('lib-exports', (cmd) =>
         cmd
+          .addAliases('le')
           .setSummary('List all available modules and their exports from the libs directory.')
           .setAction(
             async (opts, ctx) => await (await import('./commands/lib_exports')).libExportsAction(opts, ctx)
@@ -231,6 +237,8 @@ export const cli = new Command('devkit')
   // build and publish
   .addCommand('build-lib', (cmd) =>
     cmd
+      .addAliases('bl')
+      .setGroup('Action Commands')
       .setSummary('Build each selected lib in its dist folder.')
       .setDescription('A build that passes its checks is moved to .dist/libs.')
       .addArgument('<workspaces...>', {
@@ -250,6 +258,8 @@ export const cli = new Command('devkit')
 
   .addCommand('build-app', (cmd) =>
     cmd
+      .addAliases('ba')
+      .setGroup('Action Commands')
       .setSummary('Build each selected app into one bundle in its dist folder.')
       .setDescription(
         'As the "devkit": { "build": ... } field of its package.json says. A build that passes its checks is moved to .dist/apps.'
@@ -271,6 +281,8 @@ export const cli = new Command('devkit')
 
   .addCommand('publish', (cmd) =>
     cmd
+      .addAliases('pub')
+      .setGroup('Action Commands')
       .setSummary('Publish each selected workspace to npm, each after those it depends on.')
       .setDescription('A version that npm has is left alone.')
       .addArgument('<workspaces...>', {
@@ -286,65 +298,76 @@ export const cli = new Command('devkit')
 
   // workspace runners: the words after the workspace go to the package manager of the repo as they are, also an option
   // that devkit knows (`ws string add -D vitest`)
-  .addCommand('forWorkspace', (cmd) =>
+  .addCommand('for', (cmd) =>
     cmd
-      .setAliases(['ws'])
-      .setSummary('Run a command of the package manager in one workspace.')
-      .addArgument('<workspace>', { description: 'Its directory name, its path or its package name.' })
-      .addArgument('[command...]', {
-        description: 'The command of the package manager and its arguments, which go to it as they are.',
-      })
-      .setFirstArgumentEndsOptions()
-      .setAction(async (workspace, command) => await (await import('./commands/ws')).wsAction(workspace, command))
-  )
-  .addCommand('forWorkspacesParallel', (cmd) =>
-    cmd
-      .setAliases(['wsp'])
-      .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
-      .setDescription('Up to 10 at a time, in topological order.')
-      .addArgument('<workspaces>', {
-        description:
-          "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
-      })
-      .addArgument('[command...]', {
-        description: 'The command of the package manager and its arguments, which go to it as they are.',
-      })
-      .setFirstArgumentEndsOptions()
-      .setAction(
-        async (workspaces, command) =>
-          await (await import('./commands/ws')).wsForeachAction(workspaces, command, true)
+      .addAliases('f') //
+      .setGroup('Workspace Commands')
+      .setSummary('Workspace actions')
+      .addCommand('workspace', (cmd) =>
+        cmd
+          .addAliases(['ws'])
+          .setSummary('Run a command of the package manager in one workspace.')
+          .addArgument('<workspace>', { description: 'Its directory name, its path or its package name.' })
+          .addArgument('[command...]', {
+            description: 'The command of the package manager and its arguments, which go to it as they are.',
+          })
+          .setFirstArgumentEndsOptions()
+          .setAction(
+            async (workspace, command) => await (await import('./commands/ws')).wsAction(workspace, command)
+          )
       )
-  )
-  .addCommand('forWorkspacesSequential', (cmd) =>
-    cmd
-      .setAliases(['wss'])
-      .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
-      .setDescription('In topological order.')
-      .addArgument('<workspaces>', {
-        description:
-          "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
-      })
-      .addArgument('[command...]', {
-        description: 'The command of the package manager and its arguments, which go to it as they are.',
-      })
-      .setFirstArgumentEndsOptions()
-      .setAction(
-        async (workspaces, command) =>
-          await (await import('./commands/ws')).wsForeachAction(workspaces, command, false)
+      .addCommand('workspacesParallel', (cmd) =>
+        cmd
+          .addAliases(['wsp'])
+          .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
+          .setDescription('Up to 10 at a time, in topological order.')
+          .addArgument('<workspaces>', {
+            description:
+              "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
+          })
+          .addArgument('[command...]', {
+            description: 'The command of the package manager and its arguments, which go to it as they are.',
+          })
+          .setFirstArgumentEndsOptions()
+          .setAction(
+            async (workspaces, command) =>
+              await (await import('./commands/ws')).wsForeachAction(workspaces, command, true)
+          )
+      )
+      .addCommand('workspacesSequential', (cmd) =>
+        cmd
+          .addAliases(['wss'])
+          .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
+          .setDescription('In topological order.')
+          .addArgument('<workspaces>', {
+            description:
+              "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
+          })
+          .addArgument('[command...]', {
+            description: 'The command of the package manager and its arguments, which go to it as they are.',
+          })
+          .setFirstArgumentEndsOptions()
+          .setAction(
+            async (workspaces, command) =>
+              await (await import('./commands/ws')).wsForeachAction(workspaces, command, false)
+          )
       )
   )
 
   .addCommand('changeset', (cmd) =>
     cmd
-      .setAliases(['chs'])
+      .addAliases('ch')
+      .setGroup('Changeset Commands')
       .setSummary('From a change to a new version on npm, one step per command.')
       .addCommand('status', (sub) =>
         sub
+          .addAliases('s')
           .setSummary('1. What is unreleased, what has a changeset, what would go wrong.')
           .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetStatusAction(opts, ctx))
       )
       .addCommand('rebundle', (sub) =>
         sub
+          .addAliases('rb')
           .setSummary('2. Write the changeset for the apps that only carry a changed lib.')
           .setAction(async (opts, ctx) =>
             (await import('./commands/changeset')).changesetRebundleAction(opts, ctx)
@@ -352,6 +375,7 @@ export const cli = new Command('devkit')
       )
       .addCommand('add', (sub) =>
         sub
+          .addAliases('a')
           .setSummary('3. Write a changeset.')
           .setDescription('With --all: one for every workspace that needs one, then stage and commit everything.')
           .addOption('-a, --all', {
@@ -368,11 +392,13 @@ export const cli = new Command('devkit')
       )
       .addCommand('plan', (sub) =>
         sub
+          .addAliases('p')
           .setSummary('4. The versions that the changesets add up to.')
           .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetPlanAction(opts, ctx))
       )
       .addCommand('version', (sub) =>
         sub
+          .addAliases('v')
           .setSummary('5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.')
           .setDescription('Refuses on a DOUBLE BUMP.')
           .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetVersionAction(opts, ctx))
@@ -381,6 +407,7 @@ export const cli = new Command('devkit')
 
   .addCommand('wow', (cmd) =>
     cmd
+      .addAliases('w')
       .setSummary('Wow!')
       .setHidden(true)
       .addCommand('such-command', (cmd) =>

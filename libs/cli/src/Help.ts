@@ -19,6 +19,7 @@ export class Help implements IHelp {
   sortOptions: boolean = true
   usageDisplayOptionsAs: string = '[opts]'
   usageDisplaySubcommandAs: string = '[cmd]'
+  recursive: boolean = false
 
   constructor(cmd: ICommand) {
     this.cmd = cmd
@@ -28,12 +29,63 @@ export class Help implements IHelp {
   /**
    * Get an array of the visible subcommands. Includes a placeholder for the implicit help command, if there is one.
    */
-  visibleCommands(): ICommand[] {
-    const res = Object.values(this.cmd.commands).filter((c) => !c.hidden)
+  visibleCommands(cmd: ICommand = this.cmd): ICommand[] {
+    const res = Object.values(cmd.commands).filter((c) => !c.hidden)
     if (this.sortSubcommands) {
-      res.sort((a: ICommand, b: ICommand) => a.name.localeCompare(b.name))
+      res.sort(
+        (a: ICommand, b: ICommand) =>
+          Number(!!a.group) - Number(!!b.group) ||
+          this.commandGroup(a).localeCompare(this.commandGroup(b)) ||
+          a.name.localeCompare(b.name)
+      )
     }
     return res
+  }
+
+  /**
+   * Get the help group heading of a subcommand.
+   */
+  commandGroup(sub: ICommand): string {
+    return sub.group || 'Commands:'
+  }
+
+  /**
+   * Get the subcommand, followed by its visible descendants depth first when `recursive`.
+   */
+  withDescendants(sub: ICommand): ICommand[] {
+    return [sub, ...(this.recursive ? this.visibleCommands(sub).flatMap((c) => this.withDescendants(c)) : [])]
+  }
+
+  /**
+   * Get the commands from a subcommand of this command down to `sub`.
+   */
+  commandPath(sub: ICommand): ICommand[] {
+    const path: ICommand[] = []
+    for (let c: ICommand | undefined = sub; c && c !== this.cmd; c = c.parent) {
+      path.unshift(c)
+    }
+    return path
+  }
+
+  /**
+   * Get the alias to show for a subcommand: the path of its ancestors' aliases, or their names where they have none.
+   * Empty when the subcommand has no alias.
+   */
+  subcommandAlias(sub: ICommand): string {
+    return sub.aliases[0]
+      ? this.styleAncestorPath(
+          this.commandPath(sub).map((c) => c.aliases[0] || c.name),
+          C.green.dim
+        )
+      : ''
+  }
+
+  /**
+   * Join the segments of a command path, the ancestors styled by `style`.
+   */
+  styleAncestorPath(segments: string[], style: (str: string) => string): string {
+    const last = segments.pop()!
+    return segments.length ? `${style(segments.join(' '))} ${last}` : last
   }
 
   /**
@@ -73,8 +125,10 @@ export class Help implements IHelp {
     // The aliases are a column of their own, also for a subcommand without one, so that the names line up. When no
     // subcommand has an alias there is no column.
     const aliasWidth = this.longestSubcommandAliasLength()
-    const alias = aliasWidth ? `${(sub.aliases[0] || '').padEnd(aliasWidth, ' ')} | ` : ''
-    return `${alias}${sub.name}${
+    const subAlias = this.subcommandAlias(sub)
+    const alias = aliasWidth ? `${subAlias}${' '.repeat(aliasWidth - this.displayWidth(subAlias))} | ` : ''
+    const name = '  '.repeat(this.commandPath(sub).length - 1) + sub.name
+    return `${alias}${name}${
       getCommandOptions(sub).length ? ` ${this.usageDisplayOptionsAs}` : '' // simplistic check for non-help option
     }${args ? ` ${args}` : ''}`
   }
@@ -97,18 +151,25 @@ export class Help implements IHelp {
    * Get the longest subcommand primary alias length.
    */
   longestSubcommandAliasLength(): number {
-    return Math.max(0, ...this.visibleCommands().map((c) => c.aliases[0]?.length || 0))
+    return Math.max(0, ...this.commandTree().map((c) => this.displayWidth(this.subcommandAlias(c))))
   }
 
   /**
    * Get the longest subcommand term length.
    */
   longestSubcommandTermLength(): number {
-    return this.visibleCommands().reduce(
+    return this.commandTree().reduce(
       (max: number, command) =>
         Math.max(max, this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(command)))),
       0
     )
+  }
+
+  /**
+   * Get the visible subcommands, and their descendants when `recursive`.
+   */
+  commandTree(): ICommand[] {
+    return this.visibleCommands().flatMap((c) => this.withDescendants(c))
   }
 
   /**
@@ -556,20 +617,22 @@ export class Help implements IHelp {
     })
 
     // Commands
+    const visibleCommands = this.visibleCommands()
     const commandGroups = this.groupItems(
-      Object.values(this.cmd.commands),
-      this.visibleCommands(),
-
-      (sub: ICommand) => sub.group || 'Commands:'
+      this.sortSubcommands ? visibleCommands : Object.values(this.cmd.commands),
+      visibleCommands,
+      (sub: ICommand) => this.commandGroup(sub)
     )
     commandGroups.forEach((commands, group) => {
-      const commandList = commands.map((sub: ICommand) =>
-        this.formatItem(
-          this.styleSubcommandTerm(this.subcommandTerm(sub)),
-          this.padWidth(),
-          this.styleSubcommandDescription(this.subcommandDescription(sub))
+      const commandList = commands
+        .flatMap((c) => this.withDescendants(c))
+        .map((sub) =>
+          this.formatItem(
+            this.styleSubcommandTerm(this.subcommandTerm(sub)),
+            this.padWidth(),
+            this.styleSubcommandDescription(this.subcommandDescription(sub))
+          )
         )
-      )
       output = output.concat(this.formatItemList(group, commandList))
     })
 

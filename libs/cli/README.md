@@ -310,7 +310,7 @@ const cli = new Command('tool')
   })
 ```
 
-With `ends: true` a hook runs in place of everything else, also when the command line is invalid, as `--help` and `--version` do. Its option is listed under `Command Options:` in the help, unless it has a group. A hook belongs to its option: it runs for the command it was added on and for the commands below it, until one of them replaces the option.
+With `ends: true` a hook runs in place of everything else, also when the command line is invalid, as `--help` and `--version` do. A hook belongs to its option: it runs for the command it was added on and for the commands below it, until one of them replaces the option.
 
 ### Middleware
 
@@ -370,8 +370,11 @@ cli.helpConfiguration((help) => {
   help.sortSubcommands = false
   help.sortOptions = false
   help.helpWidth = 120
+  help.recursive = true // list every subcommand below, indented, with the alias path
 })
 ```
+
+With `sortSubcommands`, the commands without a group come first, then the groups by name, each sorted by name.
 
 The callback is called with the `Help` of each render, and the settings of a command reach the commands below it. For more than settings, render with a `Help` of your own:
 

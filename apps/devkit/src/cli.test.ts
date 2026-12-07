@@ -22,21 +22,21 @@ describe('cli', () => {
 
   it('should give a workspace runner the words after the workspace as they are, also an option of devkit', async () => {
     vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
-    const parsed = cli.parseArgv(['ws', 'string', 'add', '-D', 'vitest', '--help'])
+    const parsed = cli.parseArgv(['for', 'ws', 'string', 'add', '-D', 'vitest', '--help'])
     expect(parsed.errors).toBeUndefined()
     expect(parsed.hooks).toEqual([])
     await parsed.execute()
     expect(wsAction).toHaveBeenLastCalledWith('string', ['add', '-D', 'vitest', '--help'])
-    await cli.parseArgv(['wsp', 'string,array', 'run', 'test', '--version']).execute()
+    await cli.parseArgv(['for', 'wsp', 'string,array', 'run', 'test', '--version']).execute()
     expect(wsForeachAction).toHaveBeenLastCalledWith('string,array', ['run', 'test', '--version'], true)
-    await cli.parseArgv(['wss', 'libs/*']).execute()
+    await cli.parseArgv(['for', 'wss', 'libs/*']).execute()
     expect(wsForeachAction).toHaveBeenLastCalledWith('libs/*', [], false)
     vi.restoreAllMocks()
   })
 
   it('should show the help of a workspace runner for --help before the workspace, and fail without one', () => {
-    expect(cli.parseArgv(['ws', '--help']).hooks.map((hook) => hook.name)).toEqual(['help'])
-    expect(cli.parseArgv(['ws']).errors).toHaveLength(1)
+    expect(cli.parseArgv(['for', 'ws', '--help']).hooks.map((hook) => hook.name)).toEqual(['help'])
+    expect(cli.parseArgv(['for', 'ws']).errors).toHaveLength(1)
   })
 
   it('should have a command under tasks for each task of GATE_TASKS, in their order, and no other', () => {

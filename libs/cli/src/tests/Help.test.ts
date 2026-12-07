@@ -1,4 +1,5 @@
 import type { Argument } from '../types/Argument'
+import { Command } from '../Command'
 import { Help } from '../Help'
 import type { ICommand } from '../types/ICommand'
 import type { IHelp } from '../types/IHelp'
@@ -97,6 +98,60 @@ describe(Help.name, () => {
       help.sortSubcommands = false
       const result = help.visibleCommands()
       expect(result[0].name).toBe('beta')
+    })
+
+    it('should sort the commands without a group first, then by group, then by name', () => {
+      const cmd = mockCmd({
+        commands: {
+          d: mockCmd({ name: 'd', group: 'B' }),
+          c: mockCmd({ name: 'c', group: 'A' }),
+          b: mockCmd({ name: 'b' }),
+          a: mockCmd({ name: 'a', group: 'A' }),
+        },
+      })
+      expect(new Help(cmd).visibleCommands().map((c) => c.name)).toEqual(['b', 'a', 'c', 'd'])
+    })
+  })
+
+  describe('recursive', () => {
+    function tree() {
+      const root = new Command('root')
+      root.command('zed').setGroup('Z').setSummary('zed')
+      const sub = root.command('sub').setAliases('s').setSummary('sub') as Command
+      sub.command('deep').setAliases('d').setSummary('deep').command('deeper').setSummary('deeper')
+      root.command('beta').setSummary('beta')
+      return root
+    }
+
+    it('should list every subcommand, indented, with the alias path of its ancestors', () => {
+      const root = tree().helpConfiguration((help) => (help.recursive = true))
+      const commands = root.renderHelp({ noColor: true }).split('Commands:\n')[1].split('\n').slice(0, 4)
+      expect(commands).toEqual([
+        '      | beta [opts]        beta',
+        '  s   | sub [opts]         sub',
+        '  s d |   deep [opts]      deep',
+        '      |     deeper [opts]  deeper',
+      ])
+    })
+
+    it('should put the name of an ancestor without an alias in the alias path', () => {
+      const root = new Command('root').helpConfiguration((help) => (help.recursive = true))
+      ;(root.command('beta') as Command).command('kid').setAliases('k').setSummary('kid')
+      expect(root.renderHelp({ noColor: true })).toContain('  beta k |   kid')
+    })
+
+    it('should list only the direct subcommands when not recursive', () => {
+      const text = tree().renderHelp({ noColor: true })
+      expect(text).not.toContain('deep')
+    })
+
+    it('should list the groups in the order of the commands when sortSubcommands is false', () => {
+      const root = tree().helpConfiguration((help) => (help.sortSubcommands = false))
+      const headings = root
+        .renderHelp({ noColor: true })
+        .split('\n')
+        .filter((line) => /^\S/.test(line))
+      expect(headings.slice(-2)).toEqual(['Z', 'Commands:'])
     })
   })
 

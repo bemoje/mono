@@ -12,4 +12,4 @@ export type HookActionHandler<
   A extends Arguments = Arguments,
   O extends Options = Options,
   Subs extends SubCommands = SubCommands,
-> = (data: RunContext<A, O, Subs>) => unknown
+> = (data: RunContext<A, O, Subs>) => unknown | Promise<unknown>
