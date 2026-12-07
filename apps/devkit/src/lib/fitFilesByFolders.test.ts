@@ -56,6 +56,14 @@ describe(fitFilesByFolders.name, () => {
     expect(fitFilesByFolders(files, charsOf(['libs/a/src/']))).toEqual(['libs/a/src/'])
   })
 
+  it('should count a folder that the list names once, when its files are replaced by it', () => {
+    const files = ['libs/a/', 'libs/a/one.ts', 'libs/a/two.ts', 'libs/b/three.ts']
+    expect(fitFilesByFolders(files, charsOf(['libs/a/', 'libs/b/three.ts']))).toEqual([
+      'libs/a/',
+      'libs/b/three.ts',
+    ])
+  })
+
   it('should give undefined, the whole repo, when not even the top folders fit', () => {
     expect(fitFilesByFolders(['libs/a/one.ts', 'apps/b/two.ts', 'README.md'], 10)).toBeUndefined()
   })

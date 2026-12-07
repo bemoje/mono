@@ -21,42 +21,48 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
   if (chars <= maxChars) {
     return [...files]
   }
-  let paths = new Set(files)
-  while (chars > maxChars) {
-    const folder = folderToReplace(paths)
-    if (folder === undefined) {
+  // The paths by the folder each is in, in the order of the list, and the folders by their depth
+  const atTop = new Set<string>()
+  const pathsByFolder = new Map<string, Set<string>>()
+  const foldersByDepth = new Map<number, string[]>()
+  /** Puts a path in its folder, and says whether it was not there yet. */
+  const put = (path: string): boolean => {
+    const folder = folderOf(path)
+    let siblings = folder === undefined ? atTop : pathsByFolder.get(folder)
+    if (folder !== undefined && siblings === undefined) {
+      siblings = new Set()
+      pathsByFolder.set(folder, siblings)
+      const depth = folder.split('/').length
+      foldersByDepth.set(depth, (foldersByDepth.get(depth) ?? []).concat(folder))
+    }
+    const isNew = !siblings!.has(path)
+    siblings!.add(path)
+    return isNew
+  }
+  files.forEach(put)
+  // A folder that is replaced is a path of its parent, one level up: no folder of the level it was on changes
+  for (let depth = Math.max(...foldersByDepth.keys()); chars > maxChars; depth--) {
+    const folders = foldersByDepth.get(depth)
+    if (folders === undefined) {
       return undefined
     }
-    const inside = [...paths].filter((path) => path.startsWith(folder))
-    paths = new Set([...[...paths].filter((path) => !path.startsWith(folder)), folder])
-    chars += folder.length + 3 - inside.reduce((sum, path) => sum + path.length + 3, 0)
+    const sizeOf = (folder: string) => pathsByFolder.get(folder)!.size
+    for (const folder of folders.toSorted((a, b) => sizeOf(b) - sizeOf(a))) {
+      if (chars <= maxChars) {
+        break
+      }
+      for (const path of pathsByFolder.get(folder)!) {
+        chars -= path.length + 3
+      }
+      pathsByFolder.delete(folder)
+      chars += put(folder) ? folder.length + 3 : 0
+    }
   }
-  return [...paths].sort()
+  return [...atTop, ...[...pathsByFolder.values()].flatMap((paths) => [...paths])].sort()
 }
 
-/**
- * The folder whose paths are replaced next: of the folders that hold a path of the list, the deepest, and of those the
- * one that holds the most of them. Undefined when every path is at the top.
- */
-function folderToReplace(paths: ReadonlySet<string>): string | undefined {
-  const counts = new Map<string, number>()
-  for (const path of paths) {
-    const segments = path.replace(/\/$/, '').split('/')
-    if (segments.length > 1) {
-      const folder = `${segments.slice(0, -1).join('/')}/`
-      counts.set(folder, (counts.get(folder) ?? 0) + 1)
-    }
-  }
-  const depthOf = (folder: string) => folder.split('/').length
-  let best: string | undefined
-  for (const [folder, count] of counts) {
-    if (
-      best === undefined ||
-      depthOf(folder) > depthOf(best) ||
-      (depthOf(folder) === depthOf(best) && count > counts.get(best)!)
-    ) {
-      best = folder
-    }
-  }
-  return best
+/** The folder a path is in, with a `/` at the end. Undefined for a path at the top. */
+function folderOf(path: string): string | undefined {
+  const at = path.lastIndexOf('/', path.length - 2)
+  return at === -1 ? undefined : path.slice(0, at + 1)
 }
