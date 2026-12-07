@@ -11,7 +11,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
 | Lines     | 6409  | 6409    | 100%       |
-| Functions | 2294  | 2294    | 100%       |
+| Functions | 2295  | 2295    | 100%       |
 | Branches  | 4237  | 4237    | 100%       |
 
 ## Table of Contents
@@ -98,9 +98,9 @@ The tags, with the number of files of the repo that have each, as the task `read
 | `libPackage` |  | `<lib>/package.json` | 33 |
 | `shipped` | what the build of a workspace publishes | `all: source not: test example benchmark temp config` | 1284 |
 | `playground` | tried out by hand | `apps/playground/**` | 121 |
-| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2233 |
-| `docs` | for a reader | `**/*.md LICENSE` | 157 |
-| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 53 |
+| `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` | 2235 |
+| `docs` | for a reader | `**/*.md LICENSE` | 159 |
+| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` | 55 |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` | 2 |
 | `schema` | a JSON schema | `**/*.schema.json` | 1 |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` | 1 |
@@ -122,7 +122,7 @@ The tags, with the number of files of the repo that have each, as the task `read
 | `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets husky vscode claude` | 128 |
 | `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` | 118 |
 | `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 2158 |
-| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 84 |
+| `root` | (devkit, from `package.json`) in no workspace | `not: workspace` | 86 |
 | `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` | 1847 |
 | `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` | 311 |
 | `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tags,libs/tasks}/**` | 273 |

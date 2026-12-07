@@ -522,8 +522,9 @@ export class Command<
    * value or the value of an environment variable does not run it.
    *
    * A hook runs before the action, inside the middleware, and only when the command line is valid. With `ends` it runs
-   * in place of everything else, also when the command line is invalid, as `--help` and `--version` do. Its option is
-   * then listed under `Command Options:` in the help, unless it has a group.
+   * in place of everything else, also when the command line is invalid, as `--help` and `--version` do, and what it
+   * returns is what `execute()` gives. Its option is then listed under `Command Options:` in the help, unless it has
+   * a group.
    */
   addOptionHook(
     optionName: keyof O,
@@ -653,8 +654,8 @@ export class Command<
       (hook) => given.has(hook.name) && data.opts[hook.name] !== false
     )
 
-    // What the action returned comes back to the caller; a hook, an error or a middleware that ends the run before it
-    // gives undefined
+    // What the action returned comes back to the caller, or what the hook that ended the run returned; an error or a
+    // middleware that ends the run before the action gives undefined
     const execute = async () => {
       const ctx = { ...data, logger: createLogger([...path, this.name].join(' ')) } as unknown as RunContext
 
@@ -666,8 +667,7 @@ export class Command<
 
       const ending = hooks.find((hook) => hook.ends)
       if (ending) {
-        await ending.action(ctx)
-        return
+        return await ending.action(ctx)
       }
 
       if (errors) {

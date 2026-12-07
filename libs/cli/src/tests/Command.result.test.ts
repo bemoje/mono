@@ -75,6 +75,26 @@ describe(`${Command.name} action result`, () => {
     expect(action).not.toHaveBeenCalled()
   })
 
+  it('should give back what a hook that ends the run returns, also when the words are invalid', async () => {
+    const action = vi.fn(() => 'ran')
+    const cmd = new Command('tool')
+      .addArgument('<input>')
+      .addOption('-p, --pick')
+      .addOptionHook('pick', async () => 'picked', { ends: true })
+      .setAction(action)
+    expect(await cmd.parseArgv(['in.txt', '--pick']).execute()).toBe('picked')
+    expect(await cmd.parseArgv(['--pick']).execute()).toBe('picked')
+    expect(action).not.toHaveBeenCalled()
+  })
+
+  it('should ignore what a hook that does not end the run returns', async () => {
+    const cmd = new Command('tool')
+      .addOption('-p, --pick')
+      .addOptionHook('pick', () => 'picked')
+      .setAction(() => 'ran')
+    expect(await cmd.parseArgv(['--pick']).execute()).toBe('ran')
+  })
+
   it('should give undefined, and not run the action, when the words are invalid', async () => {
     const action = vi.fn((input: string) => input)
     const cmd = new Command('tool').addArgument('<input>').setAction(action)

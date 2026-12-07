@@ -31,11 +31,10 @@ export const cli = new Command('devkit')
   .addOption('-i, --interactive', { description: 'Choose a command and what it takes in a prompt, and run it.' })
   .addOptionHook(
     'interactive',
-    async ({ cmd }) => {
+    // The return type is written out: without it, the type of `cli` would depend on itself
+    async ({ cmd }): Promise<unknown> => {
       const argv = await (await import('./runInteractive2')).runInteractive2(cmd)
-      if (argv) {
-        await cli.parseArgv(argv).execute()
-      }
+      return argv ? await cli.parseArgv(argv).execute() : undefined
     },
     { ends: true }
   )
@@ -379,8 +378,10 @@ export const cli = new Command('devkit')
 /**
  * Parses the command line and runs the command it names. Outside a repo (no `repoRoot`) only the help and the
  * version are shown.
+ *
+ * @returns What the action of the command returned, also of the one chosen with `--interactive`.
  */
-export async function runCli(repoRoot: string | undefined): Promise<void> {
+export async function runCli(repoRoot: string | undefined): Promise<unknown> {
   const parsed = cli.parseArgv(process.argv.slice(2))
   const hookNames = new Set(parsed.hooks.map((hook) => hook.name))
   const showsHelpOrVersion = hookNames.has('help') || hookNames.has('version')
@@ -393,5 +394,5 @@ export async function runCli(repoRoot: string | undefined): Promise<void> {
     return
   }
 
-  await parsed.execute()
+  return await parsed.execute()
 }
