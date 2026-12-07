@@ -110,18 +110,13 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
 
 /**
  * The table of the tags: those of repo.config.ts, then those devkit provides, each with what it means, its definition
- * (as written, or the globs devkit made, with the files it made them from) and the number of files of the repo that
- * have it.
+ * (as written, or the globs devkit made, with the files it made them from). No count of files: the README would change
+ * with every file added.
  */
 function renderTags(tags: ReportedTag[]): string {
   return arrTableToMarkdown([
-    ['Tag', 'What it is', 'Definition', 'Files'],
-    ...tags.map((tag) => [
-      `\`${tag.name}\``,
-      `${byDevkit(tag)}${tag.what ?? ''}`,
-      `\`${tag.definition}\``,
-      String(tag.files.length),
-    ]),
+    ['Tag', 'What it is', 'Definition'],
+    ...tags.map((tag) => [`\`${tag.name}\``, `${byDevkit(tag)}${tag.what ?? ''}`, `\`${tag.definition}\``]),
   ])
 }
 

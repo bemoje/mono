@@ -42,7 +42,7 @@ A tag is a glob, a list of globs, or an object of `files` (a glob or a list of t
 - A test is `*.test.ts` or `*.spec.ts`: the tag `test`.
 - A temp file is `*.temp.*`: it can be deleted at any time with no harm, and is never in git.
 
-The tags, with the number of files of the repo that have each, as the task `readme` found them. Those marked (devkit) are not written in `repo.config.ts`: devkit makes their globs from the files named, and they can be named as any other:
+The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit makes their globs from the files named, and they can be named as any other:
 
 <!-- TAGS_TABLE -->
 

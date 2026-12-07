@@ -46,7 +46,7 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
     expect(await renderRoot()).toBe(await renderRoot())
   })
 
-  it('should fill the table of the tags: each with what it is, its definition and its number of files', async () => {
+  it('should fill the table of the tags: each with what it is, its definition, and no count of files', async () => {
     const tags = await getReportedTags(getRepoRootDirpath())
     const readme = await renderRoot()
     expect(readme).not.toContain('<!-- TAGS_TABLE -->')
@@ -55,10 +55,8 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
         `\`${tag.name}\``,
         `${tag.isProvided ? `(devkit${tag.readFrom.length ? `, from ${tag.readFrom.map((file) => `\`${file}\``).join(' and ')}` : ''}) ` : ''}${tag.what ?? ''}`,
         `\`${tag.definition}\``,
-        String(tag.files.length),
       ])
     )
-    expect(tags.find((tag) => tag.name === 'test')?.files.length).toBeGreaterThan(100)
   })
   it('should list the apps, each with the description of its package.json', async () => {
     const readme = await renderRoot()
