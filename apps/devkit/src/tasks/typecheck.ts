@@ -12,6 +12,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const typecheck = defineTask({
   name: 'typecheck',
+  alias: 'tc',
   summary: 'Typecheck each project of repo.config.ts with tsc.',
   description:
     'Runs tsc -p <project> --noEmit: the whole program of the root tsconfig.json and the JavaScript configs.',

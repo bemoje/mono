@@ -13,6 +13,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const workspaceImports = defineTask({
   name: 'workspace-imports',
+  alias: 'wsi',
   summary: 'Fail on an import of a workspace by its own package name.',
   description: 'With --fix, replace each with a relative import.',
   // The source files of every lib and app, as `Workspace.files` finds them (the playground too)

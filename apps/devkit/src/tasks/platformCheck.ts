@@ -9,6 +9,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const platformCheck = defineTask({
   name: 'platform-check',
+  alias: 'pfc',
   summary: 'Check that the platform-neutral libs reach nothing of node.',
   description: 'Warns for each lib that declares no platform.',
   inputFiles: ({ root }) => [

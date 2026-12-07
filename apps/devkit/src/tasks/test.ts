@@ -12,6 +12,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const test = defineTask({
   name: 'test',
+  alias: 't',
   summary: 'Run the tests that a change affects, with vitest.',
   description: 'The changed tests and those that import a changed file.',
   inputFiles: ({ root }) => repoGlobsOf(root).tests.files,

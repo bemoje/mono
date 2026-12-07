@@ -18,6 +18,7 @@ const workspaceFilesOf = (root: string) => [
  */
 export const emptyFiles = defineTask({
   name: 'empty-files',
+  alias: 'ef',
   summary: 'Fail on the empty files of the workspaces.',
   description: 'With --fix, delete them.',
   inputFiles: ({ root }) => workspaceFilesOf(root),

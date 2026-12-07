@@ -11,6 +11,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const knip = defineTask({
   name: 'knip',
+  alias: 'k',
   summary: 'Find unused files, exports and dependencies with knip.',
   description: 'Always in the whole repo.',
   inputFiles: ({ root }) => repoGlobsOf(root).knip.files,

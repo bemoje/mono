@@ -16,6 +16,7 @@ import { workspaceImports } from './workspaceImports'
  */
 export const missingDependencies = defineTask({
   name: 'missing-dependencies',
+  alias: 'md',
   summary: 'Fail on an imported package that package.json does not list.',
   description: [
     'In the code of each lib and app, against its own package.json.',

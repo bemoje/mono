@@ -21,6 +21,7 @@ import { workspaceImports } from './workspaceImports'
  */
 export const prettier = defineTask({
   name: 'prettier',
+  alias: 'prt',
   summary: 'Check that the changed files are formatted with Prettier.',
   description: 'With --fix, format them.',
   inputFiles: ({ root }) => repoGlobsOf(root).prettier.files,

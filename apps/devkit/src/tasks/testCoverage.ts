@@ -10,6 +10,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const testCoverage = defineTask({
   name: 'test-coverage',
+  alias: 'cov',
   summary: 'Run all the tests with coverage, with vitest.',
   description: 'Writes the report to .dist/coverage.',
   // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)

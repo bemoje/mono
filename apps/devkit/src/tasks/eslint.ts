@@ -20,6 +20,7 @@ import { workspaceImports } from './workspaceImports'
  */
 export const eslint = defineTask({
   name: 'eslint',
+  alias: 'l',
   summary: 'Lint with ESLint, errors only.',
   description: [
     'Runs eslint --quiet on the changed files and what imports them.',

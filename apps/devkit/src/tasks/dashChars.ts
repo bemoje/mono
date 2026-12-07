@@ -18,6 +18,7 @@ const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, 
  */
 export const dashChars = defineTask({
   name: 'dash-chars',
+  alias: 'dc',
   summary: 'Fail on an em dash in the files of the repo.',
   description: 'With --fix, replace each with a hyphen.',
   inputFiles: ({ root }) => repoFilesOf(root),

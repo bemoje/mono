@@ -7,6 +7,7 @@ import { withTaskCode } from '../lib/withTaskCode'
 /** `checkCoverage`: every file that the coverage run covers is covered in full. After the coverage run. */
 export const missingCoverageFiles = defineTask({
   name: 'missing-coverage-files',
+  alias: 'mcf',
   summary: 'Check that the last coverage run covered every file in full.',
   dependsOn: [testCoverage],
   inputFiles: ({ root }) => [repoGlobsOf(root).coverageSummary],

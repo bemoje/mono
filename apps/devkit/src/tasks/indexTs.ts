@@ -14,6 +14,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const indexTs = defineTask({
   name: 'index-ts',
+  alias: 'its',
   summary: 'Fail when the index.ts or the exports of a lib are out of date.',
   description: [
     'The index.ts, its test and the package.json exports of a lib are as its src/ and src/types/ make them.',

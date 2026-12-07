@@ -14,6 +14,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const readme = defineTask({
   name: 'readme',
+  alias: 'r',
   summary: 'Fail on a README that is out of date.',
   description: ['Each is written from its template and the exports of the libs.', 'With --fix, write it.'],
   dependsOn: [testCoverage],

@@ -13,6 +13,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const install = defineTask({
   name: 'install',
+  alias: 'i',
   summary: 'Install the packages from yarn.lock as it is.',
   description: ['Runs yarn install --immutable.', 'With --fix, update yarn.lock (yarn install).'],
   inputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile],
