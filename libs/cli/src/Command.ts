@@ -43,6 +43,7 @@ import { filterObject } from '@bemoje/object/filterObject'
 import { findCommand } from './findCommand'
 import { findOption } from './findOption'
 import { findSubcommandIndex } from './lib/internal/findSubcommandIndex'
+import { findUnknownOptionIndex } from './findUnknownOptionIndex'
 import { getCommandAncestors } from './getCommandAncestors'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
@@ -96,6 +97,8 @@ export class Command<
   hidden?: boolean
   /** category for organizing related commands in help output */
   group?: string
+  /** whether the first option this command does not know begins its arguments (`setUnknownOptionsAsArguments`) */
+  unknownOptionsAsArguments?: boolean
   /** positional arguments this command accepts */
   arguments: Argument[]
   /** the options (flags) added to this command; `getCommandOptions` gives these and the ones it inherits */
@@ -268,6 +271,16 @@ export class Command<
   /** sets the command group for help organization */
   setGroup(group?: string): this {
     this.group = group
+    return this
+  }
+
+  /**
+   * take the first option that this command does not know, and every word after it, as arguments, as if `--` came
+   * before them: for a command that hands them on to another program. `argv` of the parse result has that `--`.
+   * Without it, such an option is an error.
+   */
+  setUnknownOptionsAsArguments(enabled: boolean | undefined = true): this {
+    this.unknownOptionsAsArguments = enabled
     return this
   }
 
@@ -559,14 +572,16 @@ export class Command<
 
   /** parses command-line arguments with subcommand support and type-safe validation. */
   parseArgv(
-    argv: string[] = process.argv.slice(2)
+    words: string[] = process.argv.slice(2)
   ): ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>> {
     type Result = ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>>
-    const subIndex = findSubcommandIndex(this, argv)
+    const subIndex = findSubcommandIndex(this, words)
     if (subIndex !== -1) {
-      const sub = findCommand(this, argv[subIndex])!
-      return sub.parseArgv(argv.filter((_, i) => i !== subIndex)) as unknown as Result
+      const sub = findCommand(this, words[subIndex])!
+      return sub.parseArgv(words.filter((_, i) => i !== subIndex)) as unknown as Result
     }
+    const unknownAt = this.unknownOptionsAsArguments ? findUnknownOptionIndex(this, words) : -1
+    const argv = unknownAt === -1 ? words : [...words.slice(0, unknownAt), '--', ...words.slice(unknownAt)]
 
     const resolved = resolveCommandOptions(this)
     const options = resolved.map((r) => r.option)

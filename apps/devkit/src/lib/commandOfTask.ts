@@ -4,7 +4,8 @@ import type { Task } from '@bemoje/tasks/Task'
 /**
  * Makes the command of a task under `tasks`, with its alias, summary and description:
  * `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, with the same options (`runAction`), and the words from
- * the first option that is none of these go to the task's tool (`insertDoubleDashBeforeToolArguments`).
+ * the first option that is none of these go to the task's tool, where it takes them (`takesToolArgs`): they need
+ * no `--`, which yarn.ps1 drops in PowerShell before devkit sees it.
  * `--fix` is offered only where the task, or one it reaches, can repair what it checks.
  *
  * @returns What `addCommand` takes after the name of the task: `.addCommand(eslint.name, commandOfTask(eslint))`.
@@ -32,6 +33,9 @@ export function commandOfTask(task: Task) {
     // In place of the initials that the command line gave it
     if (task.alias !== undefined) {
       withRunOptions.setAliases(task.alias)
+    }
+    if (task.takesToolArgs) {
+      withRunOptions.setUnknownOptionsAsArguments()
     }
     if (reachesFixableTask(task)) {
       withRunOptions.addOption('-x, --fix', {

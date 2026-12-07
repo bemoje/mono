@@ -203,6 +203,43 @@ describe(Command.name, () => {
     })
   })
 
+  describe(Command.prototype.setUnknownOptionsAsArguments.name, () => {
+    const lint = () =>
+      new Command('lint').addArgument('[globs...]').addOption('-f, --force').addOption('-c, --concurrency <n>')
+
+    it('should take the first option the command does not know, and every word after it, as arguments', () => {
+      const result = lint()
+        .setUnknownOptionsAsArguments()
+        .parseArgv(['src', '-c', '2', '--max-warnings', '0', '--force'])
+      expect(result.errors).toBeUndefined()
+      expect(result.args).toEqual([['src', '--max-warnings', '0', '--force']])
+      expect(result.opts).toEqual({ concurrency: '2' })
+      expect(result.argv).toEqual(['src', '-c', '2', '--', '--max-warnings', '0', '--force'])
+    })
+
+    it('should leave a command line as it is when it knows every option, or has a -- before the first it does not', () => {
+      const cmd = lint().setUnknownOptionsAsArguments()
+      expect(cmd.parseArgv(['src', '--force']).argv).toEqual(['src', '--force'])
+      expect(cmd.parseArgv(['--', '--max-warnings']).argv).toEqual(['--', '--max-warnings'])
+    })
+
+    it('should fail on an option the command does not know without it, and when it is turned off', () => {
+      expect(lint().parseArgv(['--max-warnings']).errors).toBeDefined()
+      const off = lint().setUnknownOptionsAsArguments().setUnknownOptionsAsArguments(false)
+      expect(off.parseArgv(['--max-warnings']).errors).toBeDefined()
+    })
+
+    it('should apply to the subcommand that has it, with the options of its parent before its name', () => {
+      const root = new Command('dk').addCommand('lint', (cmd) =>
+        cmd.addArgument('[globs...]').setUnknownOptionsAsArguments()
+      )
+      const result = root.parseArgv(['--debug', 'lint', 'src', '-t', 'a name'])
+      expect(result.errors).toBeUndefined()
+      expect(result.args).toEqual([['src', '-t', 'a name']])
+      expect(result.argv).toEqual(['--debug', 'src', '--', '-t', 'a name'])
+    })
+  })
+
   describe('subcommand parsing', () => {
     it('should parse subcommand when present', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })

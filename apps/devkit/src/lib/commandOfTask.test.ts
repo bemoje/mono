@@ -66,4 +66,18 @@ describe(commandOfTask.name, () => {
     expect(opts).toMatchObject({ force: true, concurrency: '4' })
     expect(ctx.argv).toEqual(['src', '--force', '--', '--max-warnings', '0'])
   })
+
+  it('should take the first option that is none of the command for its tool, without --, where the task takes them', async () => {
+    await cli.parseArgv(['tasks', 'lint', 'src', '--force', '-t', 'a name', '--plan']).execute()
+    const [args, opts, ctx] = vi.mocked(runAction).mock.lastCall!
+    expect(args).toEqual(['lint', 'src', '-t', 'a name', '--plan'])
+    expect(opts).toMatchObject({ force: true })
+    expect(opts).not.toHaveProperty('plan')
+    expect(ctx.argv).toEqual(['src', '--force', '--', '-t', 'a name', '--plan'])
+    // fixer takes none: the option is an error, and the task is not run
+    vi.mocked(runAction).mockClear()
+    const parsed = cli.parseArgv(['tasks', 'fixer', '--max-warnings', '0'])
+    expect(parsed.errors).toBeDefined()
+    expect(runAction).not.toHaveBeenCalled()
+  })
 })

@@ -1,11 +1,9 @@
 import { Command } from '@bemoje/cli/Command'
-import { GATE_TASKS } from './lib/gateTasks'
 import { commandOfTask } from './lib/commandOfTask'
 import { dashChars } from './tasks/dashChars'
 import { emptyFiles } from './tasks/emptyFiles'
 import { eslint } from './tasks/eslint'
 import { indexTs } from './tasks/indexTs'
-import { insertDoubleDashBeforeToolArguments } from './lib/insertDoubleDashBeforeToolArguments'
 import { install } from './tasks/install'
 import { knip } from './tasks/knip'
 import { missingCoverageFiles } from './tasks/missingCoverageFiles'
@@ -31,7 +29,16 @@ export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
   .addOption('-i, --interactive', { description: 'Choose a command and what it takes in a prompt, and run it.' })
-  .addOptionHook('interactive', async () => await runCommandLineChosenInPrompt(), { ends: true })
+  .addOptionHook(
+    'interactive',
+    async () => {
+      const argv = await (await import('./runInteractive2')).runInteractive2(cli)
+      if (argv) {
+        await cli.parseArgv(argv).execute()
+      }
+    },
+    { ends: true }
+  )
 
   // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
   // that is wrong: a middleware runs around the work of a command only.
@@ -81,6 +88,8 @@ export const cli = new Command('devkit')
     cmd
       .setGroup('Task Commands')
       .setSummary('Run tasks, eg. precommit, prepush, ... or single tasks.')
+      // The first option that is none of these begins the arguments for the tool of the one task named
+      .setUnknownOptionsAsArguments()
       .addArgument('[names...]', {
         description:
           "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'.",
@@ -367,25 +376,12 @@ export const cli = new Command('devkit')
       )
   )
 
-/** The command line parsed. The arguments for a task's tool need no `--` (`insertDoubleDashBeforeToolArguments`). */
-function parseCommandLine(argv: readonly string[]) {
-  return cli.parseArgv(insertDoubleDashBeforeToolArguments(cli, argv, GATE_TASKS))
-}
-
-/** `--interactive`: asks for a command line in a prompt, and runs it when it is confirmed. */
-async function runCommandLineChosenInPrompt(): Promise<void> {
-  const argv = await (await import('./runInteractive2')).runInteractive2(cli)
-  if (argv) {
-    await parseCommandLine(argv).execute()
-  }
-}
-
 /**
  * Parses the command line and runs the command it names. Outside a repo (no `repoRoot`) only the help and the
  * version are shown.
  */
 export async function runCli(repoRoot: string | undefined): Promise<void> {
-  const parsed = parseCommandLine(process.argv.slice(2))
+  const parsed = cli.parseArgv(process.argv.slice(2))
   const hookNames = new Set(parsed.hooks.map((hook) => hook.name))
   const showsHelpOrVersion = hookNames.has('help') || hookNames.has('version')
   const worksOnTheRepo = parsed.path.length > 0 || hookNames.has('interactive')
