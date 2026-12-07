@@ -31,8 +31,9 @@ export const cli = new Command('devkit')
   .addOption('-i, --interactive', { description: 'Choose a command and what it takes in a prompt, and run it.' })
   .addOptionHook(
     'interactive',
-    async () => {
-      const argv = await (await import('./runInteractive2')).runInteractive2(cli)
+    // The prompt offers the commands below the one named: all of them for `dk -i`, the tasks for `dk tasks -i`
+    async ({ cmd }) => {
+      const argv = await (await import('./runInteractive2')).runInteractive2(cmd)
       if (argv) {
         await cli.parseArgv(argv).execute()
       }

@@ -80,9 +80,11 @@ async function promptOptionValue(opt: Option, argv: string[]) {
 }
 
 /**
- * Asks for a command of `cli`, then for its arguments and options.
+ * Asks for a command, then for its arguments and options.
  *
- * @returns The words of the command line to run. Undefined when it is not confirmed.
+ * @param cli - The command to choose below: the root for every command, a command such as `tasks` for its
+ * subcommands only. A command without subcommands is not asked for: the prompt starts at its arguments.
+ * @returns The words of the command line to run, from the root. Undefined when it is not confirmed.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export async function runInteractive2<T extends Command<any, any, any>>(cli: T): Promise<string[] | undefined> {
@@ -91,7 +93,8 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T):
   const cmds = new Map<string, T>()
   function rec(cli: T) {
     const commands = Object.values(cli.commands) as T[]
-    if (commands.length === 0) {
+    // A command that does something itself is a choice, also when it has subcommands (`reports repo-details`)
+    if (commands.length === 0 || (cli.parent && Reflect.get(cli, 'action'))) {
       cmds.set(
         getCommandAndAncestors(cli)
           .reverse()
@@ -100,19 +103,24 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T):
           .join(' '),
         cli
       )
-    } else {
-      commands.forEach((c: T) => rec(c))
     }
+    commands.forEach((c: T) => rec(c))
   }
   rec(cli)
   const keys = Array.from(cmds.keys()).sort()
 
   const padLen = Math.max(...keys.map((k) => k.length)) + 2
 
-  console.log('Command: ', colors.magenta(cli.name))
+  // From the root down to the command the prompt starts at
+  const names = getCommandAndAncestors(cli)
+    .reverse()
+    .map((c) => c.name)
+  const rootName = names[0]
+
+  console.log('Command: ', colors.magenta(names.join(' ')))
 
   const p = prompt
-    .search(cli.name) //
+    .search(names.join(' ')) //
     .choices(keys)
     .filtering({ includes: true, startsWith: true, caseSensitive: true })
     .clearFirst(true)
@@ -125,14 +133,17 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T):
         return cmd ? part.padEnd(padLen, ' ') + cmd : part
       })
     )
-  const res = await p.run()
-  // const metadata = res.metadata
-  const selected = res.selected
+  // A command without subcommands is the only choice
+  const selected = keys.length === 1 ? keys[0] : (await p.run()).selected
   const argv = selected
     .split(' ')
     .map((a) => a.trim())
     .filter(Boolean)
-  const selectedCmd = cmds.get(selected)!
+  // Enter on the search line chooses no command
+  const selectedCmd = cmds.get(selected)
+  if (!selectedCmd) {
+    return undefined
+  }
 
   /////////// OPTIONS AND ARGUMENTS ///////////
 
@@ -193,8 +204,8 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T):
   ///////////////////////////////////////////
 
   console.log()
-  console.log(cli.name, argv)
-  const confirmed = await prompt.confirm(`Run ${cli.name} with these arguments?`).initial(true).run()
+  console.log(rootName, argv)
+  const confirmed = await prompt.confirm(`Run ${rootName} with these arguments?`).initial(true).run()
   console.log()
 
   return confirmed ? argv : undefined
