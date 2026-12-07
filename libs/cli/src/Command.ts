@@ -41,6 +41,7 @@ import { createLogger } from '@bemoje/node/createLogger'
 import { createOption } from './lib/internal/createOption'
 import { filterObject } from '@bemoje/object/filterObject'
 import { findCommand } from './findCommand'
+import { findFirstArgumentIndex } from './lib/internal/findFirstArgumentIndex'
 import { findOption } from './findOption'
 import { findSubcommandIndex } from './lib/internal/findSubcommandIndex'
 import { findUnknownOptionIndex } from './findUnknownOptionIndex'
@@ -100,6 +101,8 @@ export class Command<
   group?: string
   /** whether the first option this command does not know begins its arguments (`setUnknownOptionsAsArguments`) */
   unknownOptionsAsArguments?: boolean
+  /** whether the first argument ends the options of this command (`setFirstArgumentEndsOptions`) */
+  firstArgumentEndsOptions?: boolean
   /** positional arguments this command accepts */
   arguments: Argument[]
   /** the options (flags) added to this command; `getCommandOptions` gives these and the ones it inherits */
@@ -266,6 +269,16 @@ export class Command<
    */
   setUnknownOptionsAsArguments(enabled: boolean | undefined = true): this {
     this.unknownOptionsAsArguments = enabled
+    return this
+  }
+
+  /**
+   * take the first argument, and every word after it, as arguments, as if `--` came before it: for a command whose
+   * words after the first argument go to another program as they are, also an option that this command knows.
+   * `argv` of the parse result has that `--`. Options are given before the first argument.
+   */
+  setFirstArgumentEndsOptions(enabled: boolean | undefined = true): this {
+    this.firstArgumentEndsOptions = enabled
     return this
   }
 
@@ -616,8 +629,13 @@ export class Command<
       const sub = findCommand(this, words[subIndex])!
       return sub.parseArgv(words.filter((_, i) => i !== subIndex)) as unknown as Result
     }
-    const unknownAt = this.unknownOptionsAsArguments ? findUnknownOptionIndex(this, words) : -1
-    const argv = unknownAt === -1 ? words : [...words.slice(0, unknownAt), '--', ...words.slice(unknownAt)]
+    // where the options end, without a `--` there: at the first option the command does not know, or its first argument
+    const endsAt = [
+      this.unknownOptionsAsArguments ? findUnknownOptionIndex(this, words) : -1,
+      this.firstArgumentEndsOptions ? findFirstArgumentIndex(this, words) : -1,
+    ].filter((index) => index !== -1)
+    const endAt = Math.min(...endsAt)
+    const argv = endsAt.length ? [...words.slice(0, endAt), '--', ...words.slice(endAt)] : words
 
     const resolved = resolveCommandOptions(this)
     const options = resolved.map((r) => r.option)

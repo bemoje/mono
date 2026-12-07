@@ -240,6 +240,57 @@ describe(Command.name, () => {
     })
   })
 
+  describe(Command.prototype.setFirstArgumentEndsOptions.name, () => {
+    const ws = () =>
+      new Command('ws')
+        .addArgument('<workspace>')
+        .addArgument('[command...]')
+        .addOption('-f, --force')
+        .addOption('-c, --concurrency <n>')
+
+    it('should take the first argument, and every word after it, as arguments', () => {
+      const result = ws()
+        .setFirstArgumentEndsOptions()
+        .parseArgv(['--force', '-c', '2', 'string', 'add', '-D', '--force', '--help'])
+      expect(result.errors).toBeUndefined()
+      expect(result.args).toEqual(['string', ['add', '-D', '--force', '--help']])
+      expect(result.opts).toEqual({ force: true, concurrency: '2' })
+      expect(result.hooks).toEqual([])
+      expect(result.argv).toEqual(['--force', '-c', '2', '--', 'string', 'add', '-D', '--force', '--help'])
+    })
+
+    it('should leave a command line without an argument, or with a -- before the first, as it is', () => {
+      const cmd = ws().setFirstArgumentEndsOptions()
+      const help = cmd.parseArgv(['--help'])
+      expect(help.argv).toEqual(['--help'])
+      expect(help.hooks.map((hook) => hook.name)).toEqual(['help'])
+      expect(cmd.parseArgv(['--', 'string', '-D']).argv).toEqual(['--', 'string', '-D'])
+    })
+
+    it('should fail on an option after an argument without it, and when it is turned off', () => {
+      expect(ws().parseArgv(['string', '-x']).errors).toBeDefined()
+      const off = ws().setFirstArgumentEndsOptions().setFirstArgumentEndsOptions(false)
+      expect(off.parseArgv(['string', '-x']).errors).toBeDefined()
+    })
+
+    it('should end the options at whichever comes first with setUnknownOptionsAsArguments', () => {
+      const cmd = ws().setFirstArgumentEndsOptions().setUnknownOptionsAsArguments()
+      expect(cmd.parseArgv(['--force', '--other', 'string']).argv).toEqual(['--force', '--', '--other', 'string'])
+      expect(cmd.parseArgv(['string', '--other']).argv).toEqual(['--', 'string', '--other'])
+    })
+
+    it('should apply to the subcommand that has it, with the options of its parent before its name', () => {
+      const root = new Command('dk').addCommand('ws', (cmd) =>
+        cmd.addArgument('[words...]').setFirstArgumentEndsOptions()
+      )
+      const result = root.parseArgv(['--debug', 'ws', 'string', 'run', '--debug'])
+      expect(result.errors).toBeUndefined()
+      expect(result.args).toEqual([['string', 'run', '--debug']])
+      expect(result.hooks.map((hook) => hook.name)).toEqual(['debug'])
+      expect(result.argv).toEqual(['--debug', '--', 'string', 'run', '--debug'])
+    })
+  })
+
   describe('subcommand parsing', () => {
     it('should parse subcommand when present', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })

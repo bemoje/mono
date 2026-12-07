@@ -14,7 +14,6 @@ import { platformCheck } from './tasks/platformCheck'
 import { precommit } from './tasks/precommit'
 import { prepush } from './tasks/prepush'
 import { prettier } from './tasks/prettier'
-import { rawUsage } from './rawCommands'
 import { readme } from './tasks/readme'
 import { test } from './tasks/test'
 import { testCoverage } from './tasks/testCoverage'
@@ -22,8 +21,7 @@ import { typecheck } from './tasks/typecheck'
 import { workspaceImports } from './tasks/workspaceImports'
 
 /**
- * The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it
- * needs when it runs. The tasks are loaded with it: `tasks` has a command made from each.
+ * The command line of devkit. Each command loads what it needs when it runs. The tasks are loaded with it: `tasks` has a command made from each.
  */
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
@@ -284,28 +282,54 @@ export const cli = new Command('devkit')
       )
   )
 
-  // workspace runners: their words go to the package manager of the repo as they are (RAW_COMMANDS). main.ts runs one
-  // by its short name, before this file is loaded: here is its help, under the alias of that name.
+  // workspace runners: the words after the workspace go to the package manager of the repo as they are, also an option
+  // that devkit knows (`ws string add -D vitest`)
   .addCommand('forWorkspace', (cmd) =>
     cmd
       .setAliases(['ws'])
       .setSummary('Run a command of the package manager in one workspace.')
-      .setDescription('ws <workspace> <command> [...args]')
-      .setAction(rawUsage('ws'))
+      .addArgument('<workspace>', { description: 'Its directory name, its path or its package name.' })
+      .addArgument('[command...]', {
+        description: 'The command of the package manager and its arguments, which go to it as they are.',
+      })
+      .setFirstArgumentEndsOptions()
+      .setAction(async (workspace, command) => await (await import('./commands/ws')).wsAction(workspace, command))
   )
   .addCommand('forWorkspacesParallel', (cmd) =>
     cmd
       .setAliases(['wsp'])
       .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
       .setDescription('Up to 10 at a time, in topological order.')
-      .setAction(rawUsage('wsp'))
+      .addArgument('<workspaces>', {
+        description:
+          "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
+      })
+      .addArgument('[command...]', {
+        description: 'The command of the package manager and its arguments, which go to it as they are.',
+      })
+      .setFirstArgumentEndsOptions()
+      .setAction(
+        async (workspaces, command) =>
+          await (await import('./commands/ws')).wsForeachAction(workspaces, command, true)
+      )
   )
   .addCommand('forWorkspacesSequential', (cmd) =>
     cmd
       .setAliases(['wss'])
       .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
       .setDescription('In topological order.')
-      .setAction(rawUsage('wss'))
+      .addArgument('<workspaces>', {
+        description:
+          "Directory names, paths, package names or globs over them, comma-separated: string,array, 'libs/*'.",
+      })
+      .addArgument('[command...]', {
+        description: 'The command of the package manager and its arguments, which go to it as they are.',
+      })
+      .setFirstArgumentEndsOptions()
+      .setAction(
+        async (workspaces, command) =>
+          await (await import('./commands/ws')).wsForeachAction(workspaces, command, false)
+      )
   )
 
   .addCommand('changeset', (cmd) =>

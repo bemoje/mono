@@ -3,6 +3,14 @@ import { cli } from './cli'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { vi } from 'vitest'
+import { wsAction } from './commands/ws'
+import { wsForeachAction } from './commands/ws'
+
+// The package manager is not started here: what is tested is the words each workspace runner gives it
+vi.mock('./commands/ws', () => {
+  return { wsAction: vi.fn(), wsForeachAction: vi.fn() }
+})
 
 describe('cli', () => {
   it('should take the first option that is none of run for the tool of the task named, without --', () => {
@@ -10,6 +18,25 @@ describe('cli', () => {
     expect(parsed.errors).toBeUndefined()
     expect(parsed.args).toEqual([['eslint', 'src', '--max-warnings', '0']])
     expect(parsed.argv).toEqual(['eslint', 'src', '--plan', '--', '--max-warnings', '0'])
+  })
+
+  it('should give a workspace runner the words after the workspace as they are, also an option of devkit', async () => {
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    const parsed = cli.parseArgv(['ws', 'string', 'add', '-D', 'vitest', '--help'])
+    expect(parsed.errors).toBeUndefined()
+    expect(parsed.hooks).toEqual([])
+    await parsed.execute()
+    expect(wsAction).toHaveBeenLastCalledWith('string', ['add', '-D', 'vitest', '--help'])
+    await cli.parseArgv(['wsp', 'string,array', 'run', 'test', '--version']).execute()
+    expect(wsForeachAction).toHaveBeenLastCalledWith('string,array', ['run', 'test', '--version'], true)
+    await cli.parseArgv(['wss', 'libs/*']).execute()
+    expect(wsForeachAction).toHaveBeenLastCalledWith('libs/*', [], false)
+    vi.restoreAllMocks()
+  })
+
+  it('should show the help of a workspace runner for --help before the workspace, and fail without one', () => {
+    expect(cli.parseArgv(['ws', '--help']).hooks.map((hook) => hook.name)).toEqual(['help'])
+    expect(cli.parseArgv(['ws']).errors).toHaveLength(1)
   })
 
   it('should have a command under tasks for each task of GATE_TASKS, in their order, and no other', () => {

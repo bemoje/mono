@@ -11,13 +11,7 @@ import { toWorkspaceName } from '@bemoje/monorepo/toWorkspaceName'
  * workspace, named by its directory name, its path or its package name, on the terminal of this process. The process
  * exits with the exit code of the package manager.
  */
-export async function wsAction(argv: string[]) {
-  const [name, ...args] = argv
-  if (!name) {
-    console.error('Usage: yarn ws <workspace> <command> [...args]')
-    process.exitCode = 1
-    return
-  }
+export async function wsAction(name: string, args: string[]) {
   const root = getRepoRootDirpath()
   const call = getPackageManager(root).inWorkspace(toWorkspaceName(name, getWorkspaces(root)), args)
   process.exitCode = exitCodeOfRun(
@@ -38,13 +32,7 @@ export async function wsAction(argv: string[]) {
  *
  * @param parallel - Up to 10 workspaces at a time. One at a time without.
  */
-export async function wsForeachAction(scriptName: string, argv: string[], parallel: boolean) {
-  const [selectors, ...args] = argv
-  if (!selectors) {
-    console.error(`Usage: yarn ${scriptName} <workspace>[,<workspace>...] <command> [...args]`)
-    process.exitCode = 1
-    return
-  }
+export async function wsForeachAction(selectors: string, args: string[], parallel: boolean) {
   const root = getRepoRootDirpath()
   let names: string[]
   try {

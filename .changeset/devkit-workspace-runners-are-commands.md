@@ -1,0 +1,5 @@
+---
+'@bemoje/devkit': minor
+---
+
+`ws`, `wsp` and `wss` are commands like the others: `devkit ws --help` shows its help, an option of devkit goes before the workspace (`devkit ws --debug string run test`), and they print the `[START]` and `[DONE]` lines on stderr. Every word after the workspace goes to the package manager as it is, as before. Without a workspace they fail with `Missing argument`, where they printed their usage.
