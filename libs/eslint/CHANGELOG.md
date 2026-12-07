@@ -1,5 +1,22 @@
 # @bemoje/eslint
 
+## 4.0.0
+
+### Major Changes
+
+- f5cc6dd: - The plugin and its config entries are typed with ESLint's own types: `bemojePlugin` and what `eslintPluginBemoje()` returns are an `ESLint.Plugin`, and `enforceNoBlankLineBetweenCommentAndDeclaration`, `enforceNoIndexImports` and `enforceSplitImports` are a `Linter.Config`. The package's own copies of those types are gone: `RuleForEslint`, `PluginForEslint`, `ConfigForEslint`, the helper `ruleForEslint` and the subpath `@bemoje/eslint/ruleForEslint` are removed. With ESLint 8, which ships no types, `@types/eslint` is needed for them.
+  - `no-index-imports` follows a re-export as TypeScript resolves it: `export * from './x.js'` finds `x.ts`, and `./x.mjs` finds `x.mts`. In a project that writes its imports that way the rule said nothing for those names, and now reports them. Three rare cases changed with it: a path with no extension no longer finds a file that is there only as `.mts`, `.cts`, `.mjs` or `.cjs`; where both `x.ts` and `x.js` are there, `./x.js` leads to `x.ts`; and a path written as `./x.d.ts` is not followed.
+  - `no-index-imports` notices a file that appears where a re-export pointed and found nothing. In a long-lived ESLint process, as in an editor, it only noticed once another file changed.
+
+### Minor Changes
+
+- 7992897: Two new rules, for a project where a file exports one name and is named as it (`src/foo.ts` exports `foo`).
+
+  - `one-named-export` reports a file that exports more than one name, on each name after the first. Names are counted, not statements: the overloads of a function are one name, and so are a value and a type of the same name. `export * from` is not counted, so an index of re-exports is left alone. A default export is allowed only as the file's named export under a second name (`export function foo` and `export default foo`), so the export has one name everywhere; any other default export is reported. With `{ matchFilename: true }` the one name is also the name of the file.
+  - `unique-export-names` reports a file whose name another file has, in another folder, among the files that the globs of its option `files` name (from ESLint's cwd; a glob that starts with `!` leaves files out): `['libs/*/src/*.ts', 'libs/*/src/types/*.ts']` makes sure that no two libs export the same name. An index and a file with a semantic extname prefix (`.test.`, `.spec.`, `.example.`, `.benchmark.`, `.temp.`, `.wip.`, `.d.`) are never counted. The rule reads file names only, lists the files once per lint run, and lists them again after five seconds in an editor. It lists them with Node's own `fs.globSync`, so it needs Node 22.14 or newer.
+
+  Neither is in the recommended config of `eslintPluginBemoje()`: both are for the files a project chooses. Turn them on in a config block with `files`.
+
 ## 3.0.0
 
 ### Major Changes

@@ -1,5 +1,23 @@
 # @bemoje/object
 
+## 4.1.0
+
+### Minor Changes
+
+- 7992897: Every export of the package is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. The index exports each one by name, and what the package exports is the same as before.
+
+  For the packages with a minor bump (`fn`, `fs`, `object`, `regex`, `table`, `template`, `terminal`), the types that were declared beside a function are now importable by a subpath of their own, as every export is: `import type { FunctionSpyOptions } from '@bemoje/fn/FunctionSpyOptions'`.
+
+- 7992897: There is one `filterObject`, in `@bemoje/object`. An export name is now unique across the packages, and both had one.
+
+  - `@bemoje/object`: `filterObject` narrows the result when the predicate is a type guard: `filterObject(obj, (value): value is string => typeof value === 'string')` returns `Partial<Record<keyof T, string>>`. A predicate that returns a boolean gives what it gave before.
+  - `@bemoje/iter`: **removed** `filterObject` and the subpath `@bemoje/iter/filterObject`. Import it from `@bemoje/object/filterObject`: its predicate takes `(value, key, obj)`.
+
+### Patch Changes
+
+- Updated dependencies [7992897]
+  - @bemoje/types@4.0.0
+
 ## 4.0.0
 
 ### Major Changes

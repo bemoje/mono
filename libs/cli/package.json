@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/cli",
-  "version": "6.0.0",
+  "version": "7.0.0",
   "description": "A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.",
   "packageManager": "yarn@4.19.0",
   "type": "module",

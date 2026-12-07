@@ -1,5 +1,28 @@
 # @bemoje/prompt
 
+## 4.0.0
+
+### Major Changes
+
+- 7c5d6e8: `@bemoje/prompt` is built on `@inquirer/core`, and keeps only what `@inquirer/prompts` does not have. For the other prompts, use `@inquirer/prompts`.
+
+  - Removed: `prompt` and every prompt class (`TextPrompt`, `SelectPrompt`, `AutocompleteMultiselectPrompt`, `SearchPrompt` and the others), `AbstractUserPrompt`, `runSearchPrompt`, `createSearchPromptObject`, `getSearchPromptMetaData`, `PROMPT_META_DATA`, `initChoices`, `suggestDefault`, `regExact`, `regStartsWith`, `regIncludes`, and their types. It no longer depends on `prompts`.
+  - New: `searchCheckbox({ message, choices, pageSize, required })`, a checkbox narrowed by typing: tab checks, enter submits, and it resolves to the values checked. Its config is the type `SearchCheckboxConfig`.
+  - New: `keywordSource(choices)`, a `source` for the `search` prompt of `@inquirer/prompts` that ranks and highlights by keywords, as `suggestDefault` did.
+  - New: `rankByKeywords(term, names)`, that ranking: a whole word first, then the start of one, then anywhere, with the flags `!C` and `!R`.
+
+- 7992897: Every export is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. The index exports each one by name.
+
+  - **Removed:** the subpaths `@bemoje/prompt/PromptTypes`, `@bemoje/prompt/types` and `@bemoje/prompt/common`. Each type and function of theirs has a subpath of its own: `import type { TStyle } from '@bemoje/prompt/TStyle'`. Importing from `@bemoje/prompt` is as before.
+  - **Renamed:** the function `searchPrompt` is `runSearchPrompt`. It differed from the class `SearchPrompt` by case alone, which no two files of one folder can do on Windows and macOS. `prompt.search()` and `SearchPrompt` are as before.
+  - **Removed:** the re-exports of the `Locale*` types of `@bemoje/types` (`LocalesMonths`, `LocalesWeeks`, `LocaleMonthNames` and the other five). An export name is now unique across the packages: import them from `@bemoje/types`.
+
+### Minor Changes
+
+- 11ca701: The types of the inspector and of the prompts can be imported by themselves: `@bemoje/composition/InspectorTypes` and `@bemoje/prompt/PromptTypes`.
+
+  Each lib had two files named `types.ts`, and only one of them could be the `./types` entry of the package. The file that lost is renamed: `inspector/types.ts` is `inspector/InspectorTypes.ts`, and `prompt/core/types.ts` is `prompt/core/PromptTypes.ts`. `@bemoje/composition/types` and `@bemoje/prompt/types` are what they were (the types of parenting, and of suggest), and what the index of each lib exports is unchanged.
+
 ## 3.0.0
 
 ### Major Changes

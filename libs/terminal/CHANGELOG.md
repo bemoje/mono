@@ -1,5 +1,41 @@
 # @bemoje/terminal
 
+## 3.1.0
+
+### Minor Changes
+
+- 7992897: Every export of the package is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. The index exports each one by name, and what the package exports is the same as before.
+
+  For the packages with a minor bump (`fn`, `fs`, `object`, `regex`, `table`, `template`, `terminal`), the types that were declared beside a function are now importable by a subpath of their own, as every export is: `import type { FunctionSpyOptions } from '@bemoje/fn/FunctionSpyOptions'`.
+
+### Patch Changes
+
+- f99d7c7: For `@bemoje/node`:
+
+  - **The lib no longer starts processes.** Removed: `execute`, `execOutput`, `shellSpawnProgram`, `spawnChildProcess`, `spawnNodeProcess` and `startPowerShellScript`. Use `runProgram` and `runProgramSync` of the new `@bemoje/run`, with the arguments as a list instead of a command line.
+
+  For `@bemoje/os`:
+
+  - `winExplorerOpenDirectory` resolves when Explorer has been started (it never did), and opens the folder that a path with forward slashes names.
+  - `isLinuxProgramInstalled` no longer hands the name to a shell, which a name with shell syntax could misuse.
+  - `getDefaultBrowserWindows` reads the registry without a shell, and throws the `ExecaSyncError` of `@bemoje/run` when reg fails.
+
+  For `@bemoje/terminal`:
+
+  - `clearTerminal` works on every system: it writes the escape sequences that clear a terminal, where it started `cls`, which only Windows has. It writes nothing when the output is not a terminal.
+
+  For `pkg-runner`:
+
+  - A script that fails gives its own exit code, where every failure gave 1, and an argument with a space reaches the script as one argument.
+
+  For `linkedin-resume`:
+
+  - The config file opens in the editor also when its path has a space in it.
+
+- Updated dependencies [7992897]
+  - @bemoje/decorators@3.0.1
+  - @bemoje/number@4.0.1
+
 ## 3.0.0
 
 ### Major Changes

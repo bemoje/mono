@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/tags",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "description": "Typed tags for paths: each tag a glob, a list of globs, or made of other tags; a list of paths tagged once, asked by small queries, and said as globs where a tool needs patterns.",
   "keywords": [
     "tags",

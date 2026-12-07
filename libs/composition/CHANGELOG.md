@@ -1,5 +1,30 @@
 # @bemoje/composition
 
+## 5.0.0
+
+### Major Changes
+
+- 7992897: Every export is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. The index exports each one by name.
+
+  - **Removed:** `ignoreValuesDefaults`, `inspectDefaults` and `inspectorDefaults`, which are now inside `Inspector`, and the subpaths `@bemoje/composition/InspectorTypes` and `@bemoje/composition/types`.
+  - The types of those two files have subpaths of their own: `ClassInspectorMixin`, `IgnoreValueFilter`, `IgnoreValuesOptions`, `InspectFilter`, `InspectorOptions`, `InspectorTarget`, `ParentingTarget` and `ParentingTargetConstructor` (`import type { InspectorOptions } from '@bemoje/composition/InspectorOptions'`).
+
+### Minor Changes
+
+- 11ca701: The types of the inspector and of the prompts can be imported by themselves: `@bemoje/composition/InspectorTypes` and `@bemoje/prompt/PromptTypes`.
+
+  Each lib had two files named `types.ts`, and only one of them could be the `./types` entry of the package. The file that lost is renamed: `inspector/types.ts` is `inspector/InspectorTypes.ts`, and `prompt/core/types.ts` is `prompt/core/PromptTypes.ts`. `@bemoje/composition/types` and `@bemoje/prompt/types` are what they were (the types of parenting, and of suggest), and what the index of each lib exports is unchanged.
+
+### Patch Changes
+
+- Updated dependencies [7992897]
+- Updated dependencies [7992897]
+- Updated dependencies [7992897]
+  - @bemoje/is@4.0.1
+  - @bemoje/tschema@3.0.1
+  - @bemoje/object@4.1.0
+  - @bemoje/types@4.0.0
+
 ## 4.0.0
 
 ### Major Changes

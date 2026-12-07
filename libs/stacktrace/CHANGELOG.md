@@ -1,5 +1,19 @@
 # @bemoje/stacktrace
 
+## 4.0.0
+
+### Major Changes
+
+- 7992897: **Removed:** the subpath `@bemoje/stacktrace/main`, a module that exported nothing and called `enablePrettyStackTrace()` when it was imported. In the published package it pointed at the index, so importing it did nothing. Call it yourself: `import { enablePrettyStackTrace } from '@bemoje/stacktrace/enablePrettyStackTrace'`, then `enablePrettyStackTrace()`.
+
+### Patch Changes
+
+- 1444744: `enablePrettyStackTrace` ends the process with exit code 1 once the stack trace is written. Before, a program that crashed printed the stack trace, went on, and ended with exit code 0.
+- Updated dependencies [2a14f7c]
+- Updated dependencies [f99d7c7]
+- Updated dependencies [7992897]
+  - @bemoje/node@4.0.0
+
 ## 3.0.0
 
 ### Major Changes

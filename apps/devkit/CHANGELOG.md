@@ -1,5 +1,214 @@
 # @bemoje/devkit
 
+## 6.0.0
+
+### Major Changes
+
+- fbf41a4: - A command has only the aliases that its help lists. Those made from its initials are gone: `ba` (`build-app`), `bl` (`build-lib`), `c` (`config`, which keeps `cfg`), `p` (`publish`), and those of the commands of `changeset`.
+  - `repo tags` is `report tags` and `repo files` is `report files`, each with its own `--json`.
+- 3a5530d: The help lists every command below the root, grouped, each with its alias path (`rp t | tags`).
+
+  - `reports` is `report` (alias `rp`).
+  - `ws`, `wsp` and `wss` are commands of `for` (alias `f`): `dk for ws <workspace> ...`, `dk for wsp ...`, `dk for wss ...`.
+  - The alias of `changeset` is `ch`, where it was `chs`.
+  - New aliases: `r` (`run`), `ba` (`build-app`), `bl` (`build-lib`), `pub` (`publish`), one for each command of `report` and `changeset`, and the alias of each task under `tasks`.
+
+- 6091b1e: Every task of `run` is a command of its own under `tasks` (alias `t`): `devkit tasks eslint [globs...]` is `devkit run eslint [globs...]`, with `--plan`, `--force`, `--concurrency`, and `--fix` where the task can repair what it checks.
+
+  - Removed, each replaced by the task of that purpose: `fix-empty-files` (`tasks empty-files --fix`), `fix-dash-chars` (`tasks dash-chars --fix`), `fix-index-ts` (`tasks index-ts --fix`), `fix-workspace-imports` (`tasks workspace-imports --fix`), `fix-missing-dependencies` (`tasks missing-dependencies --fix`), `fix-all` (`run empty-files dash-chars index-ts workspace-imports missing-dependencies --fix`) and `build-readme` (`tasks readme --fix`). Without `--fix` each only checks. `missing-tsdoc-files`, `missing-coverage-files` and `platform-check` keep their names under `tasks` and are tasks: skipped when nothing they read changed, unless `--force`.
+  - Gone with them: the arguments `[dirnames...]` and `[wsPaths...]`, and the options `--yes`, `--add-to-staged`, `--ignore`, `--dryRun` (the run without `--fix` lists the same), `--quiet`, `--silent`, `--workspaces`, `--fixes` and `--check` (`missing-coverage-files` always fails on a file that is not covered).
+  - The first option that is none of the command's, and every word after it, go to the tool of the task, for `eslint`, `prettier`, `knip`, `typecheck`, `test` and `test-coverage`: `devkit tasks eslint --max-warnings 0`, `devkit tasks test libs/array -t 'a name'`. A `--` before them does the same (`devkit tasks eslint -- --max-warnings 0`), but PowerShell drops a bare `--` before yarn sees it. Such a run is never skipped and is not recorded as a pass. It is refused for a task that starts no tool, and when more than one task is named.
+
+- 2b17460: `devkit` without words prints its help; it opened the prompt where a command was chosen and its arguments and options filled in. The prompt is removed.
+- 280cefc: The help of devkit lists each command with a summary of one line. The rest is in the help of the command itself (`devkit tasks eslint --help`), and `run --list` shows the summaries.
+
+  - The commands that print a report are commands of `report`, under a shorter name: `repo` is `report repo-details` (alias `repo`), `count-lines-of-code` is `report count-lines`, `list-imported-dependencies` is `report deps`, `list-imported-node-dependencies` is `report node-deps`, `list-imports-recursively-for` is `report deps-for`, `list-lib-module-exports` is `report lib-exports`, `list-import-statements` is `report import-statements` and `list-imported-files` is `report imported-files`.
+  - Removed: the options `--filepath` and `--dirpath` of `config`.
+  - New aliases: `cfg` (`config`) and `cl` (`report count-lines`).
+  - `report import-statements` prints one import for each file a lib exports, by its subpath (`import { arrFindIndices } from '@bemoje/array/arrFindIndices'`), as `import type` for a type.
+
+- c8a2b61: For `@bemoje/devkit`:
+
+  - **`devkit.config.json` is not read any more**, and no command writes one: delete it and `devkit.config.schema.json`. Its templates are gone with it. `create-libs-workspace` writes the files of a new lib as devkit has them, and the tsup config it writes spreads `tsup.config.base.ts` of the root. The editor of `config` is `programs.editor` of `repo.config.ts`.
+  - New command `repo`: prints what `repo.config.ts` declares and what follows from it, as the tasks of `run` have it: every config file by what it configures, the workspaces with their kind, what the ignore files leave out, and for each tool how many files it works on and how many decide its result. `--files` lists the files, `--json` prints all of it as JSON.
+  - `build-readme` fills three more placeholders of the root template: `<!-- APPS_LIST -->` (the apps with their description), `<!-- CONFIG_FILES_TABLE -->` (the config files of repo.config.ts) and `<!-- WORKSPACES_TABLE -->` (the patterns of `workspaces` with the workspaces each one matches).
+  - `create-libs-workspace --dryRun` prints the content of each file it would write.
+
+  For `@bemoje/monorepo`:
+
+  - New `findRepoConfig(root)`: the repo.config.ts of a root where there is one, with the problems found in it. New `getRepoConfigFilepath(root)`, and `getConfigFileNamesByKey(config)`: the names of the config files by what they configure, those of the root and those of a workspace.
+
+- e2af5c2: The tsup config of a lib is `tsup.config.ts`, where it was `tsup.config.mjs`: `build-lib` builds with it, `create-libs-workspace` writes it, and the changeset status counts a change of it (`WorkspaceBuildFile.tsupConfig`). Rename the config of each lib; as TypeScript it is typechecked with the rest of the repo.
+
+### Minor Changes
+
+- c8a2b61: Reading config never ends a command. An older published devkit is the backup for when the repo's own is broken, so it has to work in a repo whose config it does not fully understand: a key it does not know, and a value of the wrong form, are left out with a warning, and the command goes on.
+
+  For `@bemoje/monorepo`:
+
+  - New `getDevkitSettings(workspace)`: the `devkit` field of a workspace's package.json, checked, as `{ settings, problems }` (`DevkitSettings`, `ConfigProblem`). It never throws.
+  - **Changed, and no longer throwing:** `getLibPlatform` returns `{ platform, problems }`, `getAppBuildOptions` returns `{ options, problems }`, `getAppBundleExternals` has `problems` in what it returns, and `ChangesetStatus` has `problems`.
+  - **`Workspace.packageJson` is a `WorkspacePackageJson`:** the `PackageJson` of `@bemoje/types` with the typed `devkit` field, so a wrong platform or an unknown build setting does not compile.
+  - **Removed:** `findWorkspacePackageName` (it is `findWorkspace(name)?.name`) and `getAllWorkspacePaths` (it is `getWorkspaceDirpaths`).
+  - `getWorkspaceDirpaths` leaves out the repo root where a pattern of `workspaces` names it, under any spelling, and the new `getWorkspaceProblems` names that pattern. The root is the repo, not one of its workspaces.
+  - New `getWorkspaceSrcDirpath(workspace, from?)` and `getWorkspaceSrcDirpaths`: the src folder of a workspace, which everything that needs it asks. New `getWorkspaceBuildDirpath`: the folder a workspace is built in.
+  - New, beside `LibBuiltFile`: `AppBuiltFile` (the bundle, its source map and the bin of a built app), `BuiltPackageFile` (package.json and README.md of every build) and `WorkspaceBuildFile` (the files of a workspace that a build reads).
+  - New `getYarnCommand`: how yarn is started, which `runYarn` uses. `runYarn` always starts it through cross-spawn.
+  - Fixed: `getMissingDependencyCommands` added a workspace with no scope that is imported by a subpath (`plain/sub`) under the name `plain/sub`.
+  - `getLibBundleExternals` no longer leaves out `type-fest` and the `@types/` packages by their names. It changed no build: they are devDependencies wherever they are used.
+
+  For `@bemoje/devkit`:
+
+  - `platform-check` is the strict check of the config: it fails on every problem in the `devkit` field of a workspace's package.json and in the `workspaces` patterns, and names each.
+  - `changeset status` and `build-app` print such a problem as a warning and go on.
+  - `fix-missing-dependencies` adds a workspace with no scope that is imported by a subpath under its own name.
+
+- b506f62: - `run` takes `--fix` (`-x`): each task that can repair what it checks does so. Without it, every task only checks: `empty-files`, `dash-chars`, `index-ts`, `workspace-imports` and `missing-dependencies` fail and name what they would fix, `readme` fails and names each README that is not as it would be written, and `install` installs from the lockfile as it is. No task has `fix-` or `build-` in its name: what a task does depends on `--fix`.
+  - One task where there were two: `eslint` (was `eslint-check` and `eslint-fix`), `prettier` (was `prettier-check` and `prettier-fix`) and `install` (was `install` and `install-frozen`).
+- 90d116e: - devkit has a command `run <names and globs...>` that runs tasks of the repo: the two gates (`precommit`, `prepush`) and each fixer and check they are made of (`run --list` names them). A task is skipped when nothing it reads changed since it last passed, by a record of file hashes in `.cache/tasks/record.json`, and works on the changed files where it can: Prettier on the changed files, ESLint and the tests on the changed files and what imports them. Tasks that have no order between them run side by side (`--concurrency`, 4 by default). `--plan` prints what would run and why, `--force` ignores the record, and a glob after the names narrows the run to those files.
+  - `fix-missing-dependencies` prints what its `yarn add` commands write through its logger, and no longer holds the process while one runs.
+  - `missing-coverage-files` finds the vitest config whichever of vitest's own file names it has (`vitest.config.ts`, `.mts`, `.js`, `.mjs` and so on), not only `vitest.config.js`.
+  - `fix-empty-files` deletes only what is in the repo it is run for: it resolved the files against the current folder.
+  - `runChild` takes a `signal`: when it is aborted the child is ended, with every process it started.
+- 4f50a9b: `dk run --select` (`-s`) picks the tasks to run in a checkbox of them all, where the tasks named are checked already: typing narrows the tasks, tab checks one, and enter runs them. The globs given still narrow the run, and checking none, or Ctrl+C, runs nothing.
+- 39ee88c: Each task that a run starts prints a line when it starts and when it ends, with how long it took: `[eslint]: started`, then `[eslint]: passed in 4.2 s`, or on stderr `failed after 4.2 s` or `stopped after 4.2 s`.
+- 2087d13: `ws`, `wsp` and `wss` are commands like the others: `devkit for ws --help` shows its help, an option of devkit goes before the workspace (`devkit for ws --debug string run test`), and they print the `[START]` and `[DONE]` lines with `--debug`. Every word after the workspace goes to the package manager as it is, as before. Without a workspace they fail with `Missing argument`, where they printed their usage.
+- 9a81639: devkit and `@bemoje/monorepo` start every process through the functions of the new `@bemoje/run`, by what is to be started and not by which package manager the repo uses.
+
+  - New `runInstall({ frozen?, ...options })` in `@bemoje/monorepo`: installs by the package manager of the repo. Its options, result and error are those of `runYarn` of `@bemoje/run`.
+  - `getPackageManager(dirpath?)` gives the package manager of a repo (yarn, pnpm or npm), from the `packageManager` field of the root package.json, then from the lock file, and how it does each thing (`PackageManager`: `install`, `add`, `remove`, `inWorkspace`, `inWorkspaces`, `clearCache`, `lockfile`, `workspaceRange`).
+  - `repo.config.ts` has a `programs` section: for each program devkit starts by name, how it is started (`{ run: 'program' | 'bin' | 'package' | 'ts', ... }`). devkit has a built-in way for each (`BuiltInRepoPrograms`: npm, prettier, tsup, changeset, publint, attw, editor), so a repo declares only what differs. `runRepoProgram(name, args?, options?)` starts one, with the options, result and error of `runPkgScript` of `@bemoje/run`, and `getRepoPrograms` gives the table. A wrong entry is a problem and the built-in way is used.
+  - Removed from `@bemoje/monorepo`: `runChild`, `ChildResult`, `RunChildOptions`, `runYarn`, `getYarnCommand`, `getWorkspacesForeachArgs`, `DevkitCommandTemplates` and `findPackageBin`. Use `@bemoje/run`: `runPkgScript` for a script of the package.json, `runNpmBin` for the bin of an installed package, `runDlx` for a package that is not installed, `runYarn` for yarn itself. `getMissingDependencyCommands(workspace, imports, packageManager)` takes the package manager and returns each command as the package manager and its arguments (`ProgramCall`), which `RUN_FUNCTION_OF_PACKAGE_MANAGER[packageManager]` starts.
+  - devkit: `dk config` opens the file with `programs.editor`. `dk for ws`, `dk for wsp` and `dk for wss` work with yarn, pnpm and npm. `dk report repo` shows the programs, also with `--json`. `create-libs-workspace` installs once, in the root.
+
+- 7992897: The exports of a lib are the files directly in its `src/` and `src/types/` folders, one export a file, named as the file.
+
+  - `createLibIndexFiles` reads only the files directly in `src/` and in `src/types/` (which may be missing). A file in any other folder of `src/` is internal to the lib, and no longer in its index or its `exports`. A folder with an `index.ts` of its own is no longer exported as that folder, and a folder or file named `internal` is no longer a special case: `src/foo.internal.ts` is a file of `src/` like any other.
+  - The index re-exports each file of `src/`, then of `src/types/`, each folder sorted, by its own name and nothing else of it, so that no other name of a file can get out of the lib: `export { foo } from './foo'`, and `export type { Foo } from './types/Foo'` for a name the file exports as a type only. It no longer writes `export * from`. The `exports` of the package.json have `"./foo": "./src/foo.ts"` for a file of `src/` and `"./Foo": "./src/types/Foo.ts"` for a file of `src/types/`.
+  - Each of those files exports one name, the name of the file: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. It may also be the default export of the file (`export default foo`). `createLibIndexFiles` returns a problem for a file that exports nothing, more than one name, a name other than its own, another default export or `export * from`; for a type in `src/` and a value in `src/types/`; and for a name that is a file in both folders, which is one entry of the `exports`. A file with a problem is still in the index when it exports its own name, as the kind it exports it as (so that the index of a misplaced file still loads), and is not in the index when it does not. What a file exports is read with the TypeScript parser alone, without a type checker.
+  - The test of the index is `src/tests/index.test.ts`, and imports `'../index'`. `fix-index-ts` writes it there, and removes the old `src/index.test.ts` (with `--add-to-staged`, it stages the removal).
+  - `fix-index-ts` fails for every problem, after it wrote everything else, with each problem printed and what to do about it.
+
+- 7992897: The imports of a file are read by TypeScript's parser. They were found with regular expressions, which missed an indented import and the second of two imports on one line, threw on an import with attributes (`with { type: 'json' }`), and counted a comment inside a multi-line import as a name.
+
+  For `@bemoje/monorepo`:
+
+  - **Changed:** `getFileImports` returns a `FileImport` for each `import`, `export ... from`, `import()` and `require()` of a string, in the order they are in the file: `kind`, `specifier`, `specifierType` (`builtin`, `package`, `relative` or `absolute`), `defaultName`, `namespaceName`, `named` (each with `name`, `propertyName` when aliased, and `isTypeOnly`), `isTypeOnly` of the statement, `code` as it is written, and where the statement (`start`, `end`) and the specifier (`specifierStart`, `specifierEnd`) are in the file. It replaces the `statement` of `@bemoje/tscode`, and the type is `@bemoje/monorepo/FileImport`. `@bemoje/monorepo` no longer depends on `@bemoje/tscode`.
+  - **Changed:** `WorkspaceSelfImport` is a `FileImport` with `withValue`, the relative specifier to put where the package name is. `statement`, `fixedStatement` and `replaceValue` are gone: replace the text from `specifierStart` to `specifierEnd`. `getWorkspaceSelfImports` also finds `export ... from`, `import()` and `require()` of the workspace's own name, and points a namespace import at the index file, not at a file named like the namespace.
+  - **Removed:** `getTopImports` and `getAllImports`. They were for one report, which is gone: map `getFileImports` over the source files of the workspaces instead.
+  - Fixed: `getLocalImportClosure` followed an import in a comment or in a string, did not follow `require()`, and left out an import of `type` names alone in braces (`import { type A } from './a'`), which with `verbatimModuleSyntax` still loads the module.
+
+  For `@bemoje/devkit`:
+
+  - `fix-workspace-imports` rewrites only the module name of each import, where the parser found it, so the layout, the comments and the attributes of the statement stay as they are. It also fixes an `export ... from`, an `import()` and a `require()` of the workspace's own name, two imports on one line and an indented one. When a file has changed since it was read, nothing in that file is rewritten.
+  - The code of a task that runs from source includes a module imported for `type` names alone in braces, as that module still runs, and no longer a file named in a comment.
+  - **Removed:** the commands `fix-vitest-imports` and `list-top-import-statements`. Neither was needed any longer.
+  - The description of `list-import-statements` says what it prints: an import statement for each value export of every lib.
+
+- 36e7c97: `platform-check` fails on a glob of a tag that names a place where no file is: after a folder is moved or removed, the tag would take nothing and say nothing. A glob is of a place when it has a wildcard or a placeholder and no `**/` in front (`libs/node/src/internal/**`, `<lib>/src/*/**`, also with `!`). A glob of a name anywhere (`**/*.benchmark.*`) is not checked. The files are those git holds or does not ignore.
+
+  For `@bemoje/monorepo`: **Changed:** the third argument of `getRepoFileProblems` is what `getRepoTags` returns (`tags` and `placeholders`), not its `tags` alone.
+
+- 61ea46c: For `@bemoje/monorepo`:
+
+  - **An ignore file is a config file of its tool** (`git: ['.gitattributes', '.gitignore']`), and a tool names the ignore files it honours by file name: `ignoredBy: ['.gitignore']`. A name that is no root config file does not compile, and is a problem of the config. `RepoConfig` and `defineRepoConfig` have a second type parameter for the names of the root files.
+  - **A config file that is code decides a tool's result together with every file of the repo it imports, which the import graph finds.** Nothing has to declare it. `createDependencyGraph` has the option `includeConfigs`. It leaves out the build folders (`dist`, `.dist`), no longer `dist|coverage`.
+  - **The readers of the repo config never throw over what it says:** `findRepoConfig` and `loadRepoConfig` return `{ config, problems }`, `readIgnoreFileGlobs(root, file)` and `parseReadsComments(code, file)` return `{ globs, problems }`. New `parseRepoConfig`: an unknown key is left out, a wrong value gets its default, each with a problem. `loadRepoConfig` still throws where there is no repo.config.ts at all.
+  - **`semanticExtnamePrefixes` is partial:** a prefix with no description is not in the table. `SemanticExtnamePrefix.examples` is renamed to `example`: an example file is `*.example.*`, and `examples` is only the name of the folder in the root of a workspace (new `getWorkspaceExamplesDirpath`).
+  - `readWorkspace` returns undefined for a workspace whose package.json has no name, and `getWorkspaces` leaves it out. `getWorkspaceProblems` names such a workspace too.
+  - New `RepoRootFile`, `RepoFolder`, `WorkspaceFolder`, `WorkspaceEntryFile` and `getWorkspacePackageJsonPath`: the names of the files and folders of a repo and of a workspace, each defined once. `createLibIndexFiles` no longer leaves out a folder named `old` or `examples` in src.
+  - New `isTypesPackageName`. `summarizeDependencies`, `getImportsRecursively` and `getWorkspaceDependencies` say whether a package is imported for its types only (`typeOnly`), and `getMissingDependencyCommands` makes such a package a devDependency by that fact, no longer by the names `type-fest` and `@types/`.
+  - **Removed, since nothing used them:** `getAllWorkspacePackageJsonPaths`, `getAllWorkspacePackageJsons`, `getAllWorkspacePackageNames`, `getLibDirnames`, `getWorkspaceDependencyProblems`, `resolveModuleImportPath`, `semverVersionBump`, `getTsconfigPaths` and `getWorkspaceTestFiles`.
+
+  For `@bemoje/devkit`:
+
+  - `run` runs a tool again when a file that the tool's config imports has changed: a rule of the repo's own ESLint plugin, or a helper that eslint.config.ts imports. The record of the runs has a new format, so the first run after the update runs every task once.
+  - `run`, `repo`, `config`, `create-libs-workspace`, `build-readme` and `fix-vitest-imports` print a problem of repo.config.ts, of .gitignore or of a `// @reads` line as a warning and go on. `platform-check` fails on each of them, on a missing repo.config.ts, and on a workspace with no name.
+  - `repo` prints the ignore files by the tools that honour them, and what .gitignore leaves out. Its JSON has `problems`.
+  - `build-readme` formats the README of every workspace, wherever the workspace is. `clear-node-modules` finds the `node_modules` and `dist` folders from the workspaces patterns.
+  - `fix-missing-dependencies` adds a package as a devDependency when it is imported for its types only. `type-fest` imported as a value now goes to `dependencies`.
+  - `lines-of-code` counts as examples the `examples` folder in the root of a workspace and the `.example.` and `.benchmark.` files.
+  - `build-lib` prints the line for a version that is already published in green, as `build-app` does.
+
+- dfdd823: For `@bemoje/monorepo`:
+
+  - New `defineRepoConfig`, with the type `RepoConfig`: the `repo.config.ts` in the root of a repo, which says what no file of a tool's own says: the config files by tool (an ignore file is one of its tool's), what each semantic extname prefix means, and for each tool the files it works on and the ignore files it honours. `loadRepoConfig(root)` loads it, `getConfigFileNamesByKey(config)` gives the names of the config files by what they configure, and `getRepoConfigFiles(root, config)` their paths, those of a workspace for every workspace.
+  - New `readIgnoreFileGlobs(root, file)`: the patterns of a file written as .gitignore is, as globs, read as ESLint reads them. New `parseReadsComments(code, file)`: the globs of the `// @reads` lines at the top of a test file, for a test that reads files it does not import.
+  - `SemanticExtnamePrefix` has `spec` and `config`, and no `wip` any more: a file that used `.wip.` is a `.temp.` file. A `.spec.` file is a test as a `.test.` file is (`TestExtnamePrefixes`): `isTestFile` and the `includeTests` option of `createDependencyGraph` take both.
+  - `SemanticExtnamePrefixDescriptions` is removed: what a prefix means is in the repo.config.ts of the repo.
+
+  For `@bemoje/devkit`:
+
+  - The tasks of `run` take what they know of the repo from the `repo.config.ts` in its root, and `run` says in one line that it needs one where there is none. What git leaves out is read from .gitignore.
+  - A test says what it reads without importing it in `// @reads <glob>` lines at its top, and the test task runs it again when one of those files changes.
+  - `build-readme` writes the table of the semantic extname prefixes from repo.config.ts.
+
+- 6ac6033: `repo.config.ts` says what each file of the repo is with tags, and the tools name tags where they wrote globs.
+
+  - A `tags` section replaces `configFiles` and `semanticExtnamePrefixes`. A tag is a glob, a list of globs, or `{ files, any, all, not, what }`. A list is read in order as a .gitignore is: a later glob decides over an earlier one, and a glob with `!` in front takes a path out again. In a glob, `<workspace>`, `<lib>` and `<app>` stand for the folders of the workspaces.
+  - A tool names tags: `files: ['code', '!ignored']` and `configuredBy: ['eslint', 'typescript']`. `ignoredBy` is gone: what .gitignore leaves out is the tag `ignored`. vitest's `tests` and `coverage` are queries too, and no longer `{ include, exclude }`.
+  - devkit provides `ignored`, `root`, `workspace`, `lib`, `app`, `private` and `published` to every repo (`RepoProvidedTag`), made from the .gitignore of the root and the package.json files.
+  - A repo.config.ts of the old shape gives one problem for each old key, and the command goes on with the defaults.
+  - `@bemoje/monorepo`: `getRepoTags`, `getRepoFileProblems`, `listRepoFiles` and `RepoProvidedTag` are new. `getConfigFileNamesByKey` and `getRepoConfigFiles` are removed: ask the files of a tag instead. `RepoConfig` and `RepoToolFiles` take the names of the tags as their type parameter, and `RepoVitestGlobs` is removed.
+  - `dk repo` prints the tags with the number of files each has. `dk repo tags <file...>` prints the tags of each file, and `dk repo files <query...>` the files a query selects (`ts !test lib`, `source+config` for either).
+  - `platform-check` fails for a file in git that has the tag `temp`, for a file in git that has no tag, and for a tag of config files that names a file which is not there and which git does not ignore.
+  - The README has a table of the tags (`build-readme`).
+
+### Patch Changes
+
+- ae2e48d: `--version` and the description are built into the bundle, and no longer read from a package.json that is looked up from the path the command was started by.
+- e0a5237: - `report count-lines` names its last column `lines`.
+  - A command without a summary prints no `[START]` line.
+- 3b33daf: - `fix-workspace-imports` rewrites only the import statement it reports. It replaced the package name everywhere in the file, so a second import of the workspace got the first one's target, and a subpath import or a plain string holding the name was changed too. It now exits with an error when an import could not be fixed.
+  - `fix-missing-dependencies` exits with an error when one of its `yarn add` commands fails. It exited with 0.
+  - `fix-dash-chars` fixes the files git tracks and the new ones it does not ignore, dot folders such as `.changeset` included, and leaves alone what git ignores. A file that is not UTF-8 text is never rewritten. It needs a git repo now.
+  - `fix-index-ts` writes `export {}` as the index of a lib that exports nothing, so `fix-empty-files` no longer deletes an index that `fix-index-ts` then writes again.
+  - `create-libs-workspace` formats the files it writes with prettier (`tsconfig.paths.json` failed `prettier-check` after it), and the README of a new lib has the markers that `build-readme` writes the lib's exports between.
+- a6b03a7: The stdout of a command holds only what the command prints: `devkit --version` prints the version alone, and `devkit repo --json` is JSON. The `[START]` and `[DONE]` lines are printed only with `--debug`, and not for the help, the version or a command line that is wrong. The log lines of a command two levels down name it in order (`devkit repo tags`, it was `repo devkit tags`).
+- 4cc2cb7: A command logs with `console`: its lines no longer start with the name of the command and a tag such as `[INFO]` or `[WARN]`.
+- 4cc2cb7: `platform-check` lists the libs declared node and neutral only when the check fails. The warnings for a lib that declares no platform are printed as before.
+- 43942ea: The `prettier` task starts Prettier itself, with its arguments in the task. It no longer runs the scripts `prettier-check:files` and `prettier-fix:files` of the root package.json, so a repo needs neither.
+- 0a73b4b: `build-app` and `build-lib` pack the build with `npm pack` themselves and give publint the tarball. publint started npm before, and with tinyexec 1.5.0 that fails on Windows (`Cannot find module ...\node_modules\npm\bin\npm-cli.js`), so every build failed its publint check.
+- 4f50a9b: The root README.md that the task `readme` writes no longer shows the test coverage, so the task no longer waits for `test-coverage`: it runs with the fixers, after Prettier.
+- 1927a87: `dk run` plans a run in about a third of the time: `dk run precommit --plan` took 14 s in this repo and takes 5 s. To test a glob of a task against one of its files, the path was resolved against the root and made relative again, for every glob and every file. A path that is in the form the runner keeps already is now taken as it is. What is planned and run is unchanged.
+
+  A task with more files than fit on one command line finds the folders to give in their place in milliseconds: with a thousand folders it took over half a second.
+
+- 6c6fe20: `dk run` no longer makes a task wait for one that writes into a folder the first leaves out. Where the folder a task writes in is not there yet, every task whose globs could match a file in it waits for the writer. A task that leaves that folder out as a whole (`'!out/**'`) could not read from it, and waited all the same, because only the globs that take files were looked at.
+- a85cb95: The tasks `eslint`, `test`, `test-coverage`, `typecheck` and `knip` of `dk run` start their tool themselves, with every argument in the task, as `prettier` does. They no longer run the scripts `eslint-check:no-cache`, `eslint-fix:no-cache`, `test`, `test-coverage`, `typecheck` and `knip-check` of the root package.json, so a repo needs none of them. The task `knip-check` is named `knip`. A list of files may take 30,000 characters before folders stand in for files (it was 7,000).
+- 11ca701: Two things that went wrong silently now fail and say what to do.
+
+  - `fix-index-ts` fails for two files of a lib that have the same name (`src/one/types.ts` and `src/two/types.ts`). An entry of a lib's `exports` is the name of a file without its folders, so the two were one entry, which stood for the last of them, and the other could not be imported by itself. It still writes everything else first. `createLibIndexFiles` returns them as `problems`.
+  - `publish` refuses a build that depends on a workspace that is private (in its dependencies or peer dependencies): npm does not have that workspace, so the published package could not be installed. It fails before anything is published, and not for a version that npm already has. `getPrivateWorkspaceDependencies` is new in `@bemoje/monorepo`.
+
+- 7992897: Every export of `@bemoje/monorepo` is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. So the types that were declared beside a function have subpaths of their own (`import type { ChangesetStatus } from '@bemoje/monorepo/ChangesetStatus'`), and the index exports each one by name. **Removed:** the subpath `@bemoje/monorepo/SemanticExtnamePrefixes`, a file internal to the package that no index exported.
+- 9bffefa: For `@bemoje/monorepo`:
+
+  - New `findWorkspaceContaining(path)`: the workspace that a path is in, the innermost one where workspaces are nested. New `findImportedWorkspace(specifier)`: the workspace that a package name, or a name with a subpath, names. `findWorkspace` also takes an absolute path.
+  - New `getWorkspaceKind(workspace)` and `WorkspaceKind`: whether a workspace is a lib or an app, by the folder it is directly in. `getLibWorkspaces`, `getLibNodeTies`, `getWorkspaceEntryPoint`, `getMissingDependencyCommands` and `getChangesetStatus` decide by it. They went by `origin`, which is the name of the checkout folder for a workspace that lies in the repo root, so such a workspace counted as a lib in a checkout folder named `libs`.
+  - New `LibBuiltFile`: the files of a built lib by what they are (`code`, `types`, `sourceMap`).
+  - `getWorkspaceDirpaths` takes the repo root, leaves out a folder with no package.json, and gives its paths sorted. `getWorkspaces` is built on it.
+
+  For `@bemoje/devkit`:
+
+  - The tsup config that `create-libs-workspace` writes from the built-in template no longer has `dtsResolve`, which is no option of tsup.
+  - `publish` reads NPM_TOKEN from the .env file with node's own parser: a line that starts with `export`, a comment after a value and spaces around the `=` are understood.
+
+- 8c87e04: `Workspace` is a class: `Workspace.read(dirpath, root?)` (undefined for a package.json without a name) or `new Workspace({ path, root, packageJson })`. Getters read no file; `files()` and `sourceFiles()` read the disk at each call. Every path it gives is from the repo root; `root` is absolute, and `ws.absolute(path)` makes a path absolute.
+
+  **Removed**, each replaced by a member:
+
+  - `readWorkspace(dir, root)`: `Workspace.read(dir, root)`
+  - `getWorkspaceKind(ws)`: `ws.kind`
+  - `getWorkspaceSrcDirpath`, `getWorkspaceExamplesDirpath`, `getWorkspacePackageJsonPath`, `getWorkspaceBuildDirpath`, `getWorkspaceDistDirpath`, `getWorkspaceEntryPoint`: `ws.srcDir`, `ws.examplesDir`, `ws.packageJsonPath`, `ws.buildDir`, `ws.distDir`, `ws.entryPoint`
+  - `ws.relativePath`: `ws.path` (it was absolute)
+  - `getDevkitSettings(ws)`, `getLibPlatform(ws)`, `getAppBuildOptions(ws)`: `ws.devkitSettings`, `ws.platform`, `ws.buildOptions`
+  - `getWorkspaceFiles(ws)`, `getWorkspaceSourceFiles(ws)`: `ws.files()`, `ws.sourceFiles()`, paths from the repo root
+
+  New: `ws.isPrivate`; `TS_EXTENSIONS`, `JS_EXTENSIONS` and `braceOfExtnames`. `moveWorkspaceBuild` resolves with, and `getWorkspaceSrcDirpaths` returns, paths from the repo root.
+
+- e4a4ef9: A TSDoc comment written on one line (`/** text */`) counts: `tsDocExtractAllComments` did not find it, so `getNamedExportTsDocSummary`, `checkLibsTsDoc` and `missing-tsdoc-files` reported the export as having no TSDoc. A plain `/* ... */` block before a TSDoc comment no longer shifts where that comment ends.
+
 ## 5.3.0
 
 ### Minor Changes

@@ -1,5 +1,42 @@
 # @bemoje/node
 
+## 4.0.0
+
+### Major Changes
+
+- f99d7c7: For `@bemoje/node`:
+
+  - **The lib no longer starts processes.** Removed: `execute`, `execOutput`, `shellSpawnProgram`, `spawnChildProcess`, `spawnNodeProcess` and `startPowerShellScript`. Use `runProgram` and `runProgramSync` of the new `@bemoje/run`, with the arguments as a list instead of a command line.
+
+  For `@bemoje/os`:
+
+  - `winExplorerOpenDirectory` resolves when Explorer has been started (it never did), and opens the folder that a path with forward slashes names.
+  - `isLinuxProgramInstalled` no longer hands the name to a shell, which a name with shell syntax could misuse.
+  - `getDefaultBrowserWindows` reads the registry without a shell, and throws the `ExecaSyncError` of `@bemoje/run` when reg fails.
+
+  For `@bemoje/terminal`:
+
+  - `clearTerminal` works on every system: it writes the escape sequences that clear a terminal, where it started `cls`, which only Windows has. It writes nothing when the output is not a terminal.
+
+  For `pkg-runner`:
+
+  - A script that fails gives its own exit code, where every failure gave 1, and an argument with a space reaches the script as one argument.
+
+  For `linkedin-resume`:
+
+  - The config file opens in the editor also when its path has a space in it.
+
+- 7992897: Every export is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. The index exports each one by name.
+
+  - **Renamed:** the function `prompt` is `promptInput`, and its subpath `@bemoje/node/promptInput`. An export name is now unique across the packages, and `@bemoje/prompt` exports a `prompt` too.
+  - The type `Logger` has a subpath of its own: `import type { Logger } from '@bemoje/node/Logger'`.
+
+### Patch Changes
+
+- 2a14f7c: `start` and `done` of `createLogger` (the lines `timer` prints) go to stderr. On stdout they ended up in what the output of a command was piped into.
+- Updated dependencies [7992897]
+  - @bemoje/number@4.0.1
+
 ## 3.0.0
 
 ### Major Changes

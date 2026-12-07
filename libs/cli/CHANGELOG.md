@@ -1,5 +1,69 @@
 # @bemoje/cli
 
+## 7.0.0
+
+### Major Changes
+
+- 4cc2cb7: The run of a command is rebuilt: an option can carry an action, and a command can be extended with middleware.
+
+  - Removed: the built-in `--debug` (`-D`), which printed the command and what was parsed. Add an option of your own where you want one.
+  - Removed: `addOptionHook`, and the types `HookActionHandler`, `HookDefinition` and `HookPredicate`.
+  - New: `addOption(flags, { action })`. The action of an option runs in place of the action of the command when the option is named on the command line and not negated, also when the command line is invalid, as `--help` and `--version` do. A default or an environment value does not run it. What it returns is what `execute()` gives. Its type is `OptionActionHandler`.
+  - New: `cmd.use((ctx, next) => ...)` adds a middleware around the action of a command and of every command below it. Not calling `next()` ends the run. It does not run for the action of an option or an invalid command line. Work that an option switches on before the action goes in a middleware: `if (ctx.opts.clean) await clean()`.
+  - `optionAction` of the parse result is `{ name, action }` of the option given whose action will run, if any. It replaces `hooks`.
+  - New: `cmd.logger`, which `ctx.logger` gives: `console`, unless a logger is set on the command or on an ancestor (`setLogger`, or `cmd.logger = ...`). A logger is any object with `log`, `info`, `warn`, `error` and `debug`, the new type `ConsoleLike`. The help, the version and the errors are printed with it. It was a logger of `@bemoje/node` named by the command, and `@bemoje/cli` no longer depends on `@bemoje/node`.
+  - `execute()` prints nothing of its own: the `[START]` and `[DONE]` lines are gone, so `--version` prints the version alone. To get them back: `cmd.use((ctx, next) => timer(ctx.name, () => next()))` with `timer` of `@bemoje/node`.
+  - `process.exitCode` is never read, and set only to 1 after validation errors. `--help` and `--version` no longer set it to 0.
+  - `path` of the parse result and of the context holds the root first (it was reversed from two levels down), and `argv` holds the words as they were written.
+  - The new types `RunContext`, `Middleware`, `OptionActionHandler` and `ConsoleLike` are exported.
+
+- fbf41a4: - A command has an action or subcommands, not both: `setAction()` on a command with subcommands throws, and so does `command()` or `addCommand()` on a command with an action.
+  - No alias is generated from the name of a subcommand (`build-project` got `bp`): a command has the aliases it is given with `setAliases()` or `addAliases()`. One that is the name or an alias of a sibling is an error.
+- ed62acf: - The environment variable of an option (`env`) is read when argv is parsed, not when the option is defined, and no longer rewrites the option's flags. A value comes from argv, then from the variable, then from `defaultValue`: the variable now wins over the default.
+  - `setName` is removed: a command is named by the constructor or by `command()`.
+  - The protected `createSubcommand` is removed. Subclassing `Command` is not supported; extend a command with middleware, options with an action and `setHelp`.
+- 9530c4c: The help is made anew for each render, and its settings are inherited.
+
+  - `renderHelp()` no longer shows the help as it was at the first render: an option, a subcommand or a setting added later is in it. The methods of `Help` compute each time.
+  - `helpConfiguration(cb)` keeps the callback and calls it with the `Help` of each render, of the root first, so a setting of a parent reaches its subcommands. It used to be called once, right away.
+  - New: `setHelp((cmd) => new MyHelp(cmd))` renders a command and the commands below it with a `Help` of your own.
+  - `@bemoje/decorators` is no longer a dependency.
+
+- a6b03a7: A subcommand looks up what it inherits when it is needed, so an option, a middleware or `setVersion` added to a parent after `command()` reaches it too. It used to be copied when the subcommand was created.
+
+  - `cmd.options` now holds only the options added to that command. `getCommandOptions(cmd)`, a new export, gives these and the inherited ones, and `findOption` and the help search them.
+  - `addOption` now also throws for a long name or a short flag in use by an option of a descendant.
+  - `Option` has `builtin`, set on `--help` and `--version`.
+
+- 7992897: Every export is declared in a file of its own, named as the export: a value in `src/<name>.ts`, a type in `src/types/<Name>.ts`. The index exports each one by name.
+
+  - **Removed:** the subpath `@bemoje/cli/types`. Each of its types has a subpath of its own: `import type { ActionHandler } from '@bemoje/cli/ActionHandler'`. Importing from `@bemoje/cli` is as before.
+  - **Removed:** the type `Logger`. It was the same interface as the one of `@bemoje/node`, and an export name is now unique across the packages: `import type { Logger } from '@bemoje/node/Logger'`.
+  - **Removed:** the subpath `@bemoje/cli/helpers`, a second index of five functions that each have a subpath of their own (`@bemoje/cli/parseOptionFlags` and so on).
+
+### Minor Changes
+
+- 9cf9545: The `action` of a `Command` is public: `cmd.action` is the handler given to `setAction`, undefined for a command without one. It was protected.
+- dc9033e: New: `command()` and `addCommand()` take a command that was made elsewhere (`new Command(name)`) where the callback goes, and add that one in place of a new one. It gets the name given and inherits `--help` in place of its own. It is refused when it is a subcommand already, or when an option or an alias of it is taken there.
+- fbf41a4: `execute()` of a command with subcommands is typed as the results of the actions of them all, where it was `unknown`. A subcommand without an action gives `undefined`. `addOption()`, `addArgument()` and `setVersion()` after `setAction()` keep the result type.
+- 543e3fc: New `findUnknownOptionIndex(cmd, argv)`: the index of the first word that reads as an option and is none of the command's (its own and those it inherits), or -1. The value of an option that takes one is skipped, and nothing after `--` is looked at. A caller can end the options there to hand the rest on to another program.
+- 2087d13: New: `setFirstArgumentEndsOptions()` on a command. Its first argument, and every word after it, are arguments, as if `--` came before it, also an option that the command knows: for a command whose words go to another program as they are. `argv` of the parse result has that `--`.
+- 280cefc: The help of a command starts with its summary (`setSummary`) and goes on with its description (`setDescription`), which now says only what the summary does not. A command with both printed the description alone.
+
+  The help prints the `|` between the alias and the name of a command dimmed.
+
+- 3a5530d: - New: `help.recursive` lists every subcommand below the command, each indented under its parent, with the path of its ancestors' aliases in the alias column (`s s | sub`).
+  - With `sortSubcommands`, the commands without a group come first, then the groups by name, each sorted by name.
+- 2b17460: New types `InferActionArgs` and `InferActionOptions`: the arguments and the options that the action of a command is given, from the type of the command. Each has a subpath of its own (`@bemoje/cli/InferActionArgs`).
+- fbfa394: New: `setUnknownOptionsAsArguments()` on a command. The first option the command does not know, and every word after it, are arguments, as if `--` came before them: for a command that hands them on to another program. `argv` of the parse result has that `--`. Without it, such an option is an error, as before.
+
+### Patch Changes
+
+- Updated dependencies [7992897]
+- Updated dependencies [7992897]
+  - @bemoje/fn@3.1.0
+  - @bemoje/object@4.1.0
+
 ## 6.0.0
 
 ### Major Changes
