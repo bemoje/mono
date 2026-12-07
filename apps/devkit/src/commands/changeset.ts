@@ -23,10 +23,11 @@ import { getBuildCommandFiles } from '../lib/getBuildSharedInputs'
 import { getBuildRootConfigs } from '../lib/getBuildSharedInputs'
 import { getChangesetStatus } from '@bemoje/monorepo/getChangesetStatus'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { prompt } from '@bemoje/prompt/prompt'
+import { input } from '@inquirer/prompts'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runProgram } from '@bemoje/run/runProgram'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { unlessCancelled } from '../lib/unlessCancelled'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 
 type Ctx = { logger: ConsoleLike }
@@ -119,9 +120,8 @@ export async function changesetAddAction(
         'Give the summary with -m "<summary>": it goes into the changelogs and is the commit message.'
       )
     }
-    message = String(
-      (await prompt.text('Summary (it goes into the changelogs and is the commit message):').run()) ?? ''
-    ).trim()
+    const answer = input({ message: 'Summary (it goes into the changelogs and is the commit message):' })
+    message = ((await unlessCancelled(answer)) ?? '').trim()
     if (!message) {
       return fail(logger, 'No summary given. Nothing written, nothing committed.')
     }

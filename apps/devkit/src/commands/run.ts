@@ -10,6 +10,7 @@ import { parseConcurrency } from '../lib/buildWorkspaces'
 import { planRun } from '@bemoje/tasks/planRun'
 import { runTasks } from '@bemoje/tasks/runTasks'
 import { sortRunArguments } from '../lib/sortRunArguments'
+import { unlessCancelled } from '../lib/unlessCancelled'
 
 /** The options of `dk run`. */
 export interface RunOptions {
@@ -147,23 +148,21 @@ export async function runAction(
 
 /**
  * The words of `dk run` with the tasks among them replaced by those picked in a prompt of every task, where the tasks
- * given are picked already. Undefined when none is picked.
+ * given are picked already. Undefined when none is picked, or the prompt is cancelled.
  */
 async function selectTasks(words: string[]): Promise<string[] | undefined> {
   const isTask = (word: string) => GATE_TASKS.some(({ name }) => name === word)
-
-  const picked = await new (
-    await import('@bemoje/prompt/AutocompleteMultiselectPrompt')
-  ).AutocompleteMultiselectPrompt('The tasks to run:')
-    .choices(
-      GATE_TASKS.map(({ name, summary }) => ({
-        title: name,
-        description: summary,
-        selected: words.includes(name),
-      }))
-    )
-    .limit(50)
-    .run()
+  const { searchCheckbox } = await import('@bemoje/prompt/searchCheckbox')
+  const answer = searchCheckbox({
+    message: 'The tasks to run:',
+    choices: GATE_TASKS.map(({ name, summary }) => ({
+      value: name,
+      description: summary,
+      checked: words.includes(name),
+    })),
+    pageSize: 50,
+  })
+  const picked = await unlessCancelled(answer)
   return picked?.length ? [...picked, ...words.filter((word) => !isTask(word))] : undefined
 }
 

@@ -55,9 +55,9 @@ describe(`${Command.name} run`, () => {
       const action = vi.fn()
       const cmd = new Command('t').setAction(action)
       process.exitCode = 0
-      await cmd.parseArgv(['-D']).execute()
+      await cmd.parseArgv([]).execute()
       process.exitCode = 3
-      await cmd.parseArgv(['-D']).execute()
+      await cmd.parseArgv([]).execute()
       expect(action).toHaveBeenCalledTimes(2)
     })
 

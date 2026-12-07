@@ -8,20 +8,11 @@ import { it } from 'vitest'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import { runAction } from './run'
 import { runTasks } from '@bemoje/tasks/runTasks'
+import { searchCheckbox } from '@bemoje/prompt/searchCheckbox'
 import { vi } from 'vitest'
 
-const picker = vi.hoisted(() => {
-  const picker = { choices: vi.fn(), limit: vi.fn(), run: vi.fn() }
-  picker.choices.mockReturnValue(picker)
-  picker.limit.mockReturnValue(picker)
-  return picker
-})
-vi.mock('@bemoje/prompt/AutocompleteMultiselectPrompt', () => {
-  return {
-    AutocompleteMultiselectPrompt: function () {
-      return picker
-    },
-  }
+vi.mock('@bemoje/prompt/searchCheckbox', () => {
+  return { searchCheckbox: vi.fn() }
 })
 vi.mock('@bemoje/tasks/runTasks', () => {
   return { runTasks: vi.fn() }
@@ -113,17 +104,24 @@ describe(runAction.name, () => {
   })
 
   it('should run the tasks picked with select, where those named are picked already, and keep the globs', async () => {
-    picker.run.mockResolvedValueOnce(['eslint', 'typecheck'])
+    vi.mocked(searchCheckbox).mockResolvedValueOnce(['eslint', 'typecheck'])
     const options = await runOnce(['typecheck', 'libs'], ['typecheck', 'libs'], { select: true })
-    const choices = picker.choices.mock.lastCall![0] as { title: string; selected: boolean }[]
-    expect(choices.filter((choice) => choice.selected).map(({ title }) => title)).toEqual(['typecheck'])
+    const { choices } = vi.mocked(searchCheckbox).mock.lastCall![0] as {
+      choices: readonly { value: string; checked: boolean }[]
+    }
+    expect(choices.filter((choice) => choice.checked).map(({ value }) => value)).toEqual(['typecheck'])
     expect(options!.tasks.map(({ name }) => name)).toEqual(['eslint', 'typecheck'])
     expect(options!.selection).toEqual(['libs'])
   })
 
-  it('should run nothing when select picks no task', async () => {
-    picker.run.mockResolvedValueOnce([])
+  it('should run nothing when select picks no task, or is cancelled', async () => {
+    vi.mocked(searchCheckbox).mockResolvedValueOnce([])
     expect(await runOnce(['typecheck'], ['typecheck'], { select: true })).toBeUndefined()
-    expect(logger.log).toHaveBeenCalledWith('No task selected. Nothing run.')
+    const cancelled = Object.assign(new Error('User force closed the prompt'), { name: 'ExitPromptError' })
+    vi.mocked(searchCheckbox).mockRejectedValueOnce(cancelled)
+    expect(await runOnce(['typecheck'], ['typecheck'], { select: true })).toBeUndefined()
+    expect(
+      vi.mocked(logger.log).mock.calls.filter(([line]) => line === 'No task selected. Nothing run.')
+    ).toHaveLength(2)
   })
 })

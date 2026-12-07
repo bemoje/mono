@@ -22,7 +22,7 @@ describe(findUnknownOptionIndex.name, () => {
 
   it('should give -1 when every option is the command, its own or inherited, long, short or negated', () => {
     expect(
-      findUnknownOptionIndex(lint, ['--plan', '-f', '--no-force', '--dry-run', '--dryRun', '--help', '-D'])
+      findUnknownOptionIndex(lint, ['--plan', '-f', '--no-force', '--dry-run', '--dryRun', '--help', '-h'])
     ).toBe(-1)
     expect(findUnknownOptionIndex(lint, [])).toBe(-1)
   })
