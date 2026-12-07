@@ -1,4 +1,3 @@
-import type { DevkitConfig } from './DevkitConfig'
 import type { RepoPrograms } from './RepoPrograms'
 import type { RepoProvidedTag } from '../RepoProvidedTag'
 import type { RepoToolFiles } from './RepoToolFiles'
@@ -54,6 +53,4 @@ export type RepoConfig<Tag extends string = string> = {
    * the run, or a TypeScript file. A program is started by its name (`runRepoProgram`), never by a command line.
    */
   readonly programs?: RepoPrograms
-  /** devkit's settings, where they differ from its built-in ones (`DevkitConfig`). */
-  readonly devkit?: DevkitConfig
 }

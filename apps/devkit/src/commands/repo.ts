@@ -26,7 +26,7 @@ type Context = { logger: Pick<Logger, 'error' | 'warn'> }
  * `dk reports repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
  * `dk run` have it (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
- * the config of each tool, the programs devkit starts and how, devkit's settings, the workspaces with their kind; and the files of each tool and those
+ * the config of each tool, the programs devkit starts and how, the workspaces with their kind; and the files of each tool and those
  * that decide its result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
  * Each problem of the config it read is a warning first, and the report is printed all the same. A repo without a
  * repo.config.ts is told so, with exit code 1.
@@ -110,16 +110,6 @@ async function orExit<T>(step: () => Promise<T>, logger: Context['logger']): Pro
 
 /** What repo.config.ts declares, and what devkit provides. */
 function declared({ root, config, tags, placeholders, programs }: RepoReport, isListed: boolean): string[] {
-  const settings = Object.entries(config.devkit?.templates ?? {}).flatMap(([kind, templates]) =>
-    Object.entries(templates ?? {}).map(([name, value]) => [
-      `templates.${kind}.${name}`,
-      Array.isArray(value)
-        ? count(value.length, 'line')
-        : typeof value === 'string'
-          ? value
-          : JSON.stringify(value),
-    ])
-  )
   const tagRows = (isProvided: boolean) => {
     const of = tags.filter((tag) => tag.isProvided === isProvided)
     return isListed
@@ -161,8 +151,6 @@ function declared({ root, config, tags, placeholders, programs }: RepoReport, is
         isDeclared ? 'declared' : 'built-in',
       ])
     ),
-    'devkit, where it differs from its built-in settings',
-    ...(settings.length ? columns(settings) : ['  nothing: every setting is the built-in one']),
   ]
 }
 

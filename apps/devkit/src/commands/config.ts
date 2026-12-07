@@ -1,14 +1,14 @@
 import type { Logger } from '@bemoje/node/Logger'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
+import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
 import fs from 'node:fs'
 import { getRepoConfigFilepath } from '@bemoje/monorepo/getRepoConfigFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { loadDevkitConfig } from '../core/config/config'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 
 /**
- * `dk config`: opens the repo.config.ts of the repo, where devkit's settings are (its devkit part), in the editor: the
+ * `dk config`: opens the repo.config.ts of the repo in the editor: the
  * program `editor` as the repo declares it (`runRepoProgram`), given the file last, on the terminal of this process.
  * Each problem of the config is a warning first. A repo without one is told so, with exit code 1, and an editor that
  * fails sets its exit code.
@@ -21,12 +21,14 @@ export async function configAction(
   const filepath = getRepoConfigFilepath(root)
   if (!fs.existsSync(filepath)) {
     logger.error(
-      `There is no repo.config.ts in ${root}: devkit's settings are its devkit part (defineRepoConfig of @bemoje/monorepo).`
+      `There is no repo.config.ts in ${root}: it is the config of the repo (defineRepoConfig of @bemoje/monorepo).`
     )
     process.exitCode = 1
     return
   }
-  await loadDevkitConfig(root, logger.warn)
+  for (const { message } of (await findRepoConfig(root))?.problems ?? []) {
+    logger.warn(message)
+  }
   const result = await runRepoProgram('editor', [filepath], { cwd: root, stdio: 'inherit', reject: false })
   if (result.failed) {
     logger.error(`The editor could not open ${filepath}: it ${describeFailedRun(result)}.`)

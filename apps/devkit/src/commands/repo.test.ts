@@ -66,7 +66,6 @@ const REPORT = {
       editor: { run: 'program', command: 'idea', args: ['--wait'] },
       npm: { run: 'ts', file: 'npm.ts' },
     },
-    devkit: { templates: { files: { tsup: ['a', 'b', ''] } } },
   },
   programs: [
     { name: 'npm', program: { run: 'ts', file: 'npm.ts', args: ['-q'] }, isDeclared: true },
@@ -142,8 +141,6 @@ describe(repoAction.name, () => {
       '  publint     bin publint of publint, fetched    built-in',
       '  editor      program idea --wait                declared',
       '  tsup        program tsup                       declared',
-      'devkit, where it differs from its built-in settings',
-      '  templates.files.tsup   3 lines',
       '',
       'Files that git holds and no tag takes: 1',
       '  LICENSE',
@@ -174,14 +171,12 @@ describe(repoAction.name, () => {
     expect(process.exitCode).toBeUndefined()
   })
 
-  it('should say so when devkit has only its built-in settings, and print no row of a table with none', async () => {
+  it('should print no row of a table with none', async () => {
     vi.mocked(createRepoReport).mockResolvedValue({
       ...REPORT,
       tags: REPORT.tags.filter((one) => !one.isProvided),
-      config: { ...REPORT.config, devkit: undefined },
     })
     await repoAction({}, { logger })
-    expect(printed).toContain('  nothing: every setting is the built-in one')
     expect(printed[printed.indexOf('Tags that devkit provides') + 1]).toBe('Placeholders of a glob')
   })
 

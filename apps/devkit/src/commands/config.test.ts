@@ -54,6 +54,15 @@ describe('config', () => {
       expect(process.exitCode).toBeUndefined()
     })
 
+    it('should warn of each problem of repo.config.ts before it opens it', async () => {
+      repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
+      await configAction({}, { logger })
+      expect(logger.warn).toHaveBeenCalledWith(
+        'repo.config.ts: tags has to be an object. devkit takes it as empty.'
+      )
+      expect(runRepoProgram).toHaveBeenCalledOnce()
+    })
+
     it('should say so, and exit with the exit code of the editor, when it fails', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
       vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: true, exitCode: 2 } as never)
@@ -69,7 +78,7 @@ describe('config', () => {
       await configAction({}, { logger })
       expect(runRepoProgram).not.toHaveBeenCalled()
       expect(logger.error).toHaveBeenCalledWith(
-        `There is no repo.config.ts in ${root}: devkit's settings are its devkit part (defineRepoConfig of @bemoje/monorepo).`
+        `There is no repo.config.ts in ${root}: it is the config of the repo (defineRepoConfig of @bemoje/monorepo).`
       )
       expect(process.exitCode).toBe(1)
     })

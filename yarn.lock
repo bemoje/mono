@@ -171,9 +171,7 @@ __metadata:
     "@bemoje/run": "workspace:^"
     "@bemoje/tags": "workspace:^"
     "@bemoje/tasks": "workspace:^"
-    "@bemoje/template": "workspace:^"
     "@bemoje/types": "workspace:^"
-    "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.19.4"
     "@types/prompts": "npm:^2.4.9"
@@ -462,7 +460,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/template@workspace:^, @bemoje/template@workspace:libs/template":
+"@bemoje/template@workspace:libs/template":
   version: 0.0.0-use.local
   resolution: "@bemoje/template@workspace:libs/template"
   dependencies:

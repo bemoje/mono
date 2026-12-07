@@ -11,7 +11,6 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import { parseRepoConfig } from '@bemoje/monorepo/parseRepoConfig'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { spliceReadmeExports } from '../lib/spliceReadmeExports'
 import upath from 'upath'
@@ -133,33 +132,22 @@ describe(createLibsWorkspaceAction.name, () => {
       expect(installs).toEqual([[{ cwd: root, stdio: 'inherit' }]])
     })
 
+    it('should give the lib a package.json with its name in the scope of the libs, and the package manager of the repo', () => {
+      expect(fs.readJsonSync(upath.join(root, 'libs/new/package.json'))).toMatchObject({
+        name: '@fix/new',
+        packageManager: 'pnpm@9.15.0',
+        private: true,
+      })
+    })
+
+    it('should give the lib a tsup config that spreads the base of the repo', () => {
+      expect(fs.readFileSync(upath.join(root, 'libs/new/tsup.config.mjs'), 'utf8')).toContain(
+        'export default defineConfig({ ...base })'
+      )
+    })
+
     it('should give the lib an index that is a module, which the task empty-files does not delete', () => {
       expect(fs.readFileSync(upath.join(root, 'libs/new/src/index.ts'), 'utf8')).toBe('export {}\n')
     })
-  })
-
-  // The repo above has no repo.config.ts: it gets the built-in templates
-  it('should write the templates that the devkit part of repo.config.ts sets, and say where those of a devkit.config.json go now', async () => {
-    const other = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-workspace-')))
-    fs.copySync(upath.join(root, 'package.json'), upath.join(other, 'package.json'))
-    fs.copySync(upath.join(root, 'tsconfig.paths.json'), upath.join(other, 'tsconfig.paths.json'))
-    fs.copySync(upath.join(root, 'libs/a'), upath.join(other, 'libs/a'))
-    fs.outputFileSync(
-      upath.join(other, 'repo.config.ts'),
-      `export default ${JSON.stringify({ ...parseRepoConfig({}).config, devkit: { templates: { files: { tsup: ['export default {}', ''] } } } })}\n`
-    )
-    fs.outputJsonSync(upath.join(other, 'devkit.config.json'), { templates: {} })
-    vi.mocked(getRepoRootDirpath).mockReturnValue(other)
-    const lines = { info: vi.fn(), log: vi.fn(), debug: vi.fn(), warn: vi.fn() } as unknown as Logger
-    try {
-      await createLibsWorkspaceAction('new', { dryRun: true }, { logger: lines })
-      expect(lines.info).toHaveBeenCalledWith('dryRun. Not written: libs/new/tsup.config.mjs')
-      expect(lines.log).toHaveBeenCalledWith('export default {}\n')
-      expect(lines.warn).toHaveBeenCalledTimes(1)
-      expect(lines.warn).toHaveBeenCalledWith(expect.stringContaining('devkit.config.json is not read any more'))
-    } finally {
-      vi.mocked(getRepoRootDirpath).mockReturnValue(root)
-      fs.removeSync(other)
-    }
   })
 })

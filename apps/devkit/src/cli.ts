@@ -8,7 +8,7 @@ import { rawUsage } from './rawCommands'
 /**
  * The command line of devkit, loaded by main.ts only for a command that is not a raw one. Each command loads what it needs when it runs.
  */
-const cli = new Command('devkit')
+export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
 
@@ -24,9 +24,7 @@ const cli = new Command('devkit')
     cmd
       .addAliases(['cfg'])
       .setSummary('Open repo.config.ts in the editor.')
-      .setDescription(
-        "It holds the config of the repo and devkit's settings (its devkit part), and names the editor (programs.editor)."
-      )
+      .setDescription('It holds the config of the repo, and names the editor (programs.editor).')
       .setAction(async (opts, ctx) => await (await import('./commands/config')).configAction(opts, ctx))
   )
 

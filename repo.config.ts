@@ -110,18 +110,4 @@ export default defineRepoConfig({
     publint: { run: 'package' },
     editor: { run: 'program', command: 'code', args: ['-w'] },
   },
-  devkit: {
-    templates: {
-      files: {
-        tsup: [
-          "import base from '../../tsup.config.base.mjs'",
-          "import { defineConfig } from 'tsup'",
-          '',
-          "// @type {import('tsup').defineConfig}",
-          'export default defineConfig({ ...base })',
-          '',
-        ],
-      },
-    },
-  },
 })

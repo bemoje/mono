@@ -150,8 +150,6 @@
     "./DependencyGraph": "./src/types/DependencyGraph.ts",
     "./DependencyKind": "./src/types/DependencyKind.ts",
     "./DependencySummary": "./src/types/DependencySummary.ts",
-    "./DevkitConfig": "./src/types/DevkitConfig.ts",
-    "./DevkitFileTemplates": "./src/types/DevkitFileTemplates.ts",
     "./DevkitSettings": "./src/types/DevkitSettings.ts",
     "./FileImport": "./src/types/FileImport.ts",
     "./GetLibNodeTiesOptions": "./src/types/GetLibNodeTiesOptions.ts",

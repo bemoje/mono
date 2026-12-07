@@ -8,7 +8,6 @@ import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { buildLib } from './build_lib'
 import { createBuildRecord } from '@bemoje/monorepo/createBuildRecord'
-import { createFileTemplates } from '../core/templates/lib/files'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -93,10 +92,6 @@ describe('the outDir of the tsup configs', () => {
     expect(outDirOf(fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.mjs'), 'utf8'))).toBe(
       workspaceRelativeOutDir
     )
-  })
-
-  it("should be the folder of LibBuiltFile in devkit's built-in template of a lib's tsup config", () => {
-    expect(outDirOf(createFileTemplates().tsup.renderString())).toBe(workspaceRelativeOutDir)
   })
 })
 

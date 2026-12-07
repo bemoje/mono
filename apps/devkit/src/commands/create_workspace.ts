@@ -1,15 +1,19 @@
 import type { Logger } from '@bemoje/node/Logger'
+import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
-import { createFileTemplates } from '../core/templates/lib/files'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
-import { loadDevkitConfig } from '../core/config/config'
+import { renderIndexTsOfNewLib } from '../lib/newLibFiles'
+import { renderPackageJsonOfNewLib } from '../lib/newLibFiles'
+import { renderReadmeOfNewLib } from '../lib/newLibFiles'
+import { renderTsconfigJsonOfNewLib } from '../lib/newLibFiles'
+import { renderTsupConfigOfNewLib } from '../lib/newLibFiles'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
@@ -46,8 +50,7 @@ export async function createLibsWorkspaceAction(
   const tsconfigJsonPath = upath.join(lib.path, WorkspaceBuildFile.tsconfig)
   const indexTsPath = upath.join(lib.srcDir, WorkspaceEntryFile.lib)
 
-  // The built-in templates, with those the repo sets in the devkit part of its repo.config.ts in their place
-  const files = createFileTemplates((await loadDevkitConfig(repoRootPath, ctx.logger.warn)).templates?.files)
+  const { packageManager } = fs.readJsonSync(upath.join(repoRootPath, RepoRootFile.packageJson))
 
   // The path of the lib in tsconfig.paths.json, and its files
   const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
@@ -58,11 +61,11 @@ export async function createLibsWorkspaceAction(
       upath.relative(repoRootPath, tsconfigBasePathsJsonPath),
       `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`,
     ],
-    [tsupConfigMjsPath, files.tsup.renderString()],
-    [packageJsonPath, files.packageJson.renderString({ libraryName: scopedLibraryName })],
-    [readmeMdPath, files.readmeMd.renderString({ libraryName: scopedLibraryName })],
-    [tsconfigJsonPath, files.tsconfigJson.renderString()],
-    [indexTsPath, files.indexTs.renderString()],
+    [tsupConfigMjsPath, renderTsupConfigOfNewLib()],
+    [packageJsonPath, renderPackageJsonOfNewLib(scopedLibraryName, packageManager)],
+    [readmeMdPath, renderReadmeOfNewLib(scopedLibraryName)],
+    [tsconfigJsonPath, renderTsconfigJsonOfNewLib()],
+    [indexTsPath, renderIndexTsOfNewLib()],
   ]
 
   // A dry run says what it would write into each file, and writes nothing
@@ -76,8 +79,8 @@ export async function createLibsWorkspaceAction(
       fs.outputFileSync(lib.absolute(filepath), content)
     }
   }
-  // JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line), and a template
-  // may not either: what is written is laid out as prettier-check wants it.
+  // JSON.stringify does not lay out JSON the way prettier does (an array of one path on one line): what is written is
+  // laid out as prettier-check wants it.
   if (!options.dryRun) {
     await formatWithPrettier(
       outputs.map(([filepath]) => filepath),
