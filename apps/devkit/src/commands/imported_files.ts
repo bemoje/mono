@@ -2,7 +2,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import { countUniques } from '@bemoje/map/countUniques'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 
-export async function listImportedFilesAction(n = '5000', _opts: unknown, { logger: log }: { logger: Logger }) {
+export async function importedFilesAction(n = '5000', _opts: unknown, { logger: log }: { logger: Logger }) {
   const graph = await createDependencyGraph()
   const resolved = [...graph.modules.values()].flatMap((module) =>
     module.dependencies

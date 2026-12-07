@@ -30,36 +30,6 @@ const cli = new Command('devkit')
       .setAction(async (opts, ctx) => await (await import('./commands/config')).configAction(opts, ctx))
   )
 
-  .addCommand('repo-details', (cmd) =>
-    cmd
-      .addAliases(['repo'])
-      .setGroup('Report Commands')
-      .setSummary('Print what repo.config.ts declares and what follows from it.')
-      .setDescription(
-        'As the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
-      )
-      .addOption('-f, --files', { description: 'List the files, where only their number is printed without it.' })
-      .addOption('-j, --json', { description: 'Print it as JSON.' })
-      .setAction(async (opts, ctx) => await (await import('./commands/repo')).repoAction(opts, ctx))
-      .addCommand('tags', (sub) =>
-        sub
-          .setSummary('Print the tags of each file, a path from the repo root.')
-          .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
-          .setAction(
-            async (files, opts, ctx) => await (await import('./commands/repo')).repoTagsAction(files, opts, ctx)
-          )
-      )
-      .addCommand('files', (sub) =>
-        sub
-          .setSummary('Print the files of the repo that a query of tags selects.')
-          .setDescription('ts !test lib, and source+config for either.')
-          .addArgument('<query...>', { description: 'Each word a tag or !tag; tags joined by + for any of them.' })
-          .setAction(
-            async (words, opts, ctx) => await (await import('./commands/repo')).repoFilesAction(words, opts, ctx)
-          )
-      )
-  )
-
   // dev
   .addCommand('create-libs-workspace', (cmd) =>
     cmd
@@ -108,74 +78,100 @@ const cli = new Command('devkit')
       .setAction(async (names, opts, ctx) => await (await import('./commands/run')).runAction(names, opts, ctx))
   )
 
-  // insights
-  .addCommand('list-import-statements', (cmd) =>
-    cmd
-      .addAliases(['lis'])
-      .setGroup('Report Commands')
-      .setSummary('Print an import statement for each value export of every lib, by its package name.')
-      .setAction(
-        async (opts, ctx) =>
-          await (await import('./commands/list_import_statements')).listImportStatementsAction(opts, ctx)
+  // reports
+  .addCommand('reports', (reports) =>
+    reports
+      .setSummary('Print a report on the repo: its config, files, imports, exports or lines of code.')
+      .addCommand('repo-details', (cmd) =>
+        cmd
+          .setAliases(['repo'])
+          .setSummary('Print what repo.config.ts declares and what follows from it.')
+          .setDescription(
+            'As the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
+          )
+          .addOption('-f, --files', {
+            description: 'List the files, where only their number is printed without it.',
+          })
+          .addOption('-j, --json', { description: 'Print it as JSON.' })
+          .setAction(async (opts, ctx) => await (await import('./commands/repo')).repoAction(opts, ctx))
+          .addCommand('tags', (sub) =>
+            sub
+              .setSummary('Print the tags of each file, a path from the repo root.')
+              .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
+              .setAction(
+                async (files, opts, ctx) =>
+                  await (await import('./commands/repo')).repoTagsAction(files, opts, ctx)
+              )
+          )
+          .addCommand('files', (sub) =>
+            sub
+              .setSummary('Print the files of the repo that a query of tags selects.')
+              .setDescription('ts !test lib, and source+config for either.')
+              .addArgument('<query...>', {
+                description: 'Each word a tag or !tag; tags joined by + for any of them.',
+              })
+              .setAction(
+                async (words, opts, ctx) =>
+                  await (await import('./commands/repo')).repoFilesAction(words, opts, ctx)
+              )
+          )
       )
-  )
 
-  .addCommand('list-imported-files', (cmd) =>
-    cmd
-      .addAliases(['lif'])
-      .setGroup('Report Commands')
-      .setSummary('List the most imported files across the repo.')
-      .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
-      .setAction(
-        async (n, opts, ctx) =>
-          await (await import('./commands/list_imported_files')).listImportedFilesAction(n, opts, ctx)
+      .addCommand('import-statements', (cmd) =>
+        cmd
+          .setSummary('Print an import statement for each value export of every lib, by its package name.')
+          .setAction(
+            async (opts, ctx) =>
+              await (await import('./commands/import_statements')).importStatementsAction(opts, ctx)
+          )
       )
-  )
-  .addCommand('list-deps-for', (cmd) =>
-    cmd
-      .addAliases(['ldf'])
-      .setGroup('Report Commands')
-      .setSummary('List imports recursively for specified entry points.')
-      .addArgument('[paths...]', { description: 'Entry points to analyze' })
-      .setAction(
-        async (entryPoints, opts, ctx) =>
-          await (await import('./commands/list_deps_for')).listDepsForAction(entryPoints, opts, ctx)
+
+      .addCommand('imported-files', (cmd) =>
+        cmd
+          .setSummary('List the most imported files across the repo.')
+          .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
+          .setAction(
+            async (n, opts, ctx) =>
+              await (await import('./commands/imported_files')).importedFilesAction(n, opts, ctx)
+          )
       )
-  )
-
-  .addCommand('list-deps', (cmd) =>
-    cmd
-      .addAliases(['ld'])
-      .setGroup('Report Commands')
-      .setSummary('List all imported internal and external dependencies for each workspace.')
-      .setAction(async (opts, ctx) => await (await import('./commands/list_deps')).listDepsAction(opts, ctx))
-  )
-
-  .addCommand('list-node-deps', (cmd) =>
-    cmd
-      .addAliases(['lnd'])
-      .setGroup('Report Commands')
-      .setSummary('List all imported built-in node dependencies for each workspace.')
-      .setAction(
-        async (opts, ctx) => await (await import('./commands/list_node_deps')).listNodeDepsAction(opts, ctx)
+      .addCommand('deps-for', (cmd) =>
+        cmd
+          .setSummary('List imports recursively for specified entry points.')
+          .addArgument('[paths...]', { description: 'Entry points to analyze' })
+          .setAction(
+            async (entryPoints, opts, ctx) =>
+              await (await import('./commands/deps_for')).depsForAction(entryPoints, opts, ctx)
+          )
       )
-  )
 
-  .addCommand('count-lines', (cmd) =>
-    cmd
-      .addAliases(['cl'])
-      .setGroup('Report Commands')
-      .setSummary('Count lines of code in the repo.')
-      .setAction(async (opts, ctx) => await (await import('./commands/count_lines')).countLinesAction(opts, ctx))
-  )
+      .addCommand('deps', (cmd) =>
+        cmd
+          .setSummary('List all imported internal and external dependencies for each workspace.')
+          .setAction(async (opts, ctx) => await (await import('./commands/deps')).depsAction(opts, ctx))
+      )
 
-  .addCommand('list-lib-exports', (cmd) =>
-    cmd
-      .addAliases(['lle'])
-      .setGroup('Report Commands')
-      .setSummary('List all available modules and their exports from the libs directory.')
-      .setAction(
-        async (opts, ctx) => await (await import('./commands/list_lib_exports')).listLibExportsAction(opts, ctx)
+      .addCommand('node-deps', (cmd) =>
+        cmd
+          .setSummary('List all imported built-in node dependencies for each workspace.')
+          .setAction(async (opts, ctx) => await (await import('./commands/node_deps')).nodeDepsAction(opts, ctx))
+      )
+
+      .addCommand('count-lines', (cmd) =>
+        cmd
+          .addAliases(['cl'])
+          .setSummary('Count lines of code in the repo.')
+          .setAction(
+            async (opts, ctx) => await (await import('./commands/count_lines')).countLinesAction(opts, ctx)
+          )
+      )
+
+      .addCommand('lib-exports', (cmd) =>
+        cmd
+          .setSummary('List all available modules and their exports from the libs directory.')
+          .setAction(
+            async (opts, ctx) => await (await import('./commands/lib_exports')).libExportsAction(opts, ctx)
+          )
       )
   )
 
@@ -236,25 +232,24 @@ const cli = new Command('devkit')
   )
 
   // workspace runners: their words go to the package manager of the repo as they are (RAW_COMMANDS). main.ts runs one
-  // by its name, before this file is loaded. They have no alias: an alias would be found here only, and its words taken
-  // for devkit's.
+  // by its short name, before this file is loaded: here is its help, under the alias of that name.
   .addCommand('forWorkspace', (cmd) =>
     cmd
-      .addAliases(['ws'])
+      .setAliases(['ws'])
       .setSummary('Run a command of the package manager in one workspace.')
       .setDescription('ws <workspace> <command> [...args]')
       .setAction(rawUsage('ws'))
   )
   .addCommand('forWorkspacesParallel', (cmd) =>
     cmd
-      .addAliases(['wsp'])
+      .setAliases(['wsp'])
       .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
       .setDescription('Up to 10 at a time, in topological order.')
       .setAction(rawUsage('wsp'))
   )
   .addCommand('forWorkspacesSequential', (cmd) =>
     cmd
-      .addAliases(['wss'])
+      .setAliases(['wss'])
       .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
       .setDescription('In topological order.')
       .setAction(rawUsage('wss'))

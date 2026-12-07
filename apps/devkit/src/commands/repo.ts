@@ -12,7 +12,7 @@ import { loadRepoIndex } from '../lib/repoReport'
 import { parseTagQuery } from '@bemoje/tags/parseTagQuery'
 import upath from 'upath'
 
-/** The options of `dk repo`. */
+/** The options of `dk reports repo`. */
 export interface RepoOptions {
   /** List the files, where only their number is printed without it. */
   files?: boolean
@@ -23,7 +23,7 @@ export interface RepoOptions {
 type Context = { logger: Pick<Logger, 'error' | 'warn'> }
 
 /**
- * `dk repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
+ * `dk reports repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
  * `dk run` have it (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
  * the config of each tool, the programs devkit starts and how, devkit's settings, the workspaces with their kind; and the files of each tool and those
@@ -49,7 +49,7 @@ export async function repoAction(opts: RepoOptions, { logger }: Context): Promis
 }
 
 /**
- * `dk repo tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
+ * `dk reports repo tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
  * there: the tags are asked of its path. With `json`, an object of each file and its tags.
  */
 export async function repoTagsAction(files: string[], opts: RepoOptions, { logger }: Context): Promise<void> {
@@ -79,7 +79,7 @@ export async function repoTagsAction(files: string[], opts: RepoOptions, { logge
 }
 
 /**
- * `dk repo files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag
+ * `dk reports repo files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag
  * or `!tag`, and words joined by `+` the files of any of them (`parseTagQuery`), so nothing needs quotes. A name that
  * is no tag is a warning, and selects nothing. With `json`, the list as JSON.
  */

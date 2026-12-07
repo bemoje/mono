@@ -61,7 +61,7 @@ export interface ReportedTool {
 
 /**
  * What a repo says of itself in its repo.config.ts, and what follows from it, each made where the tasks of `dk run`
- * make it: what `dk repo` prints.
+ * make it: what `dk reports repo` prints.
  */
 export interface RepoReport {
   root: string
@@ -84,12 +84,12 @@ export interface RepoReport {
   problems: ConfigProblem[]
 }
 
-/** The files of the repo tagged (`listRepoFiles`), made once in a process for a root: what `dk repo` asks. */
+/** The files of the repo tagged (`listRepoFiles`), made once in a process for a root: what `dk reports repo` asks. */
 const indexes = new Map<string, TagIndex>()
 
 /**
  * The files of the repo as git sees them, each tagged with the tags of the repo (`getRepoTags`, `indexTags`), once for
- * a root: what `dk repo` and its `tags` and `files` ask.
+ * a root: what `dk reports repo` and its `tags` and `files` ask.
  *
  * @throws {Error} When the root has no repo.config.ts, with what it is for.
  */

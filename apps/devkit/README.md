@@ -38,20 +38,11 @@ Commands:
   cnm | clear-node-modules [opts]                 Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
   c   | config [opts]                             Open repo.config.ts in the editor.
   clw | create-libs-workspace [opts] <workspace>  Create a new library in the libs folder.
-  fw  | forWorkspace [opts]                       Run a command of the package manager in one workspace.
-  fwp | forWorkspacesParallel [opts]              Run a command of the package manager in the selected workspaces, in parallel.
-  fws | forWorkspacesSequential [opts]            Run a command of the package manager in the selected workspaces, one at a time.
+  ws  | forWorkspace [opts]                       Run a command of the package manager in one workspace.
+  wsp | forWorkspacesParallel [opts]              Run a command of the package manager in the selected workspaces, in parallel.
+  wss | forWorkspacesSequential [opts]            Run a command of the package manager in the selected workspaces, one at a time.
   p   | publish [opts] <workspaces...>            Publish each selected workspace to npm, each after those it depends on.
-
-Report Commands
-  cl  | count-lines [opts]                        Count lines of code in the repo.
-  ld  | list-deps [opts]                          List all imported internal and external dependencies for each workspace.
-  ldf | list-deps-for [opts] [paths...]           List imports recursively for specified entry points.
-  lis | list-import-statements [opts]             Print an import statement for each value export of every lib, by its package name.
-  lif | list-imported-files [opts] [n]            List the most imported files across the repo.
-  lle | list-lib-exports [opts]                   List all available modules and their exports from the libs directory.
-  lnd | list-node-deps [opts]                     List all imported built-in node dependencies for each workspace.
-  rd  | repo-details [opts]                       Print what repo.config.ts declares and what follows from it.
+  r   | reports [opts]                            Print a report on the repo: its config, files, imports, exports or lines of code.
 
 Task Commands
       | run [opts] [names...]                     Run tasks, eg. precommit, prepush, ... or single tasks.

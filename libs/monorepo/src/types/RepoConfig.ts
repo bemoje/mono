@@ -9,7 +9,7 @@ import type { TagQuery } from '@bemoje/tags/TagQuery'
  * The structure of a repo, as the repo.config.ts in its root declares it: what each file is, by tags; for each tool the
  * files it works on and what decides its result, by tags; how each program is started; and devkit's own settings. It is the one place of the repo's
  * own config: the configs of the tools that are TypeScript import it, the tasks of devkit (`dk run`) take their globs
- * from it, and `dk repo` prints it and what follows from it. What the files of a tool hold stays in them: what
+ * from it, and `dk reports repo` prints it and what follows from it. What the files of a tool hold stays in them: what
  * .gitignore leaves out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what
  * tsc takes in (the tsconfig projects). What a single test reads while it runs is a dependency of that test, and is
  * declared in the test (`parseReadsComments`). devkit reads it with `findRepoConfig`, which checks it

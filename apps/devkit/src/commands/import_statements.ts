@@ -1,7 +1,7 @@
 import type { Logger } from '@bemoje/node/Logger'
 import fse from 'fs-extra'
 
-export async function listImportStatementsAction(_opts: object, { logger }: { logger: Logger }) {
+export async function importStatementsAction(_opts: object, { logger }: { logger: Logger }) {
   const lines = fse
     .globSync('libs/*/package.json')
     .sort()

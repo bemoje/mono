@@ -6,7 +6,7 @@ import upath from 'upath'
  * The files of a repo as git sees them, as paths from the root, sorted: those it holds and those it does not hold yet
  * and does not ignore (`git ls-files --cached --others --exclude-standard`), each that is there on disk. A file that git
  * holds and .gitignore names is among them; one only on disk that git ignores is not. Empty outside a git repository.
- * What the tags of a repo are asked of when every file is needed (`dk repo`, `platform-check`).
+ * What the tags of a repo are asked of when every file is needed (`dk reports repo`, `platform-check`).
  *
  * @param root - The repo root.
  * @param options.isHeld - Only the files git holds (`--cached`): whether git holds a file is a question of this list.

@@ -47,13 +47,13 @@
     "fix-index-ts": "yarn dk tasks index-ts --fix",
     "fix-missing-dependencies": "yarn dk tasks missing-dependencies --fix",
     "fix-workspace-imports": "yarn dk tasks workspace-imports --fix",
-    "count-lines": "yarn dk count-lines",
-    "list-import-statements": "yarn dk list-import-statements",
-    "list-deps": "yarn dk list-deps",
-    "list-imported-files": "yarn dk list-imported-files",
-    "list-node-deps": "yarn dk list-node-deps",
-    "list-deps-for": "yarn dk list-deps-for",
-    "list-lib-exports": "yarn dk list-lib-exports"
+    "count-lines": "yarn dk reports count-lines",
+    "list-import-statements": "yarn dk reports import-statements",
+    "list-deps": "yarn dk reports deps",
+    "list-imported-files": "yarn dk reports imported-files",
+    "list-node-deps": "yarn dk reports node-deps",
+    "list-deps-for": "yarn dk reports deps-for",
+    "list-lib-exports": "yarn dk reports lib-exports"
   },
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",
