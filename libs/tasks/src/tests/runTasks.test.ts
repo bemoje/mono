@@ -59,6 +59,9 @@ describe(runTasks.name, () => {
   const recordFile = () => upath.join(root, '.cache/tasks/record.json')
   const run = (options: Omit<Parameters<typeof runTasks>[0], 'root'>) =>
     runTasks({ root, print: (line, stream) => lines.push(`${stream} ${line}`), ...options })
+  /** The lines without those the run prints when a task starts and ends. */
+  const linesOfTasks = () =>
+    lines.filter((line) => !/ (started|(passed in|(failed|stopped) after) \S+ m?s)$/.test(line))
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-tasks-')))
@@ -85,13 +88,13 @@ describe(runTasks.name, () => {
     const first = await run({ tasks: [gate] })
     assert.strictEqual(first.isPassed, true)
     assert.deepStrictEqual(statesOf(first), { lint: 'passed', gate: 'passed' })
-    assert.deepStrictEqual(lines, ['stdout [lint]: linted src/a.ts, src/b.ts'])
+    assert.deepStrictEqual(linesOfTasks(), ['stdout [lint]: linted src/a.ts, src/b.ts'])
 
     // Nothing it reads changed: skipped. One file changed: it works on that one alone
     assert.strictEqual(stateOf(await run({ tasks: [gate] }), 'lint').reason, 'nothing it reads changed')
     write('src/b.ts', 'changed')
     await run({ tasks: [gate] })
-    assert.strictEqual(lines.at(-1), 'stdout [lint]: linted src/b.ts')
+    assert.strictEqual(linesOfTasks().at(-1), 'stdout [lint]: linted src/b.ts')
   })
 
   describe('a task at its turn', () => {
@@ -198,13 +201,48 @@ describe(runTasks.name, () => {
         },
       })
       await run({ tasks: [task] })
-      expect(lines).toEqual([
+      expect(linesOfTasks()).toEqual([
         'stdout [talk]: one',
         'stdout [talk]: two',
         'stderr [talk]: bad',
         'stdout [talk]: out',
         'stderr [talk]: err',
       ])
+    })
+
+    it('should print when the run of a task starts, and when it ends with how long it took', async () => {
+      const outside = new AbortController()
+      const pass = defineTask({ name: 'pass', run: ({ log }) => log.log('working') })
+      const fail = defineTask({
+        name: 'fail',
+        after: [pass],
+        run: () => {
+          throw new Error('no')
+        },
+      })
+      const group = defineTask({ name: 'group', dependsOn: [pass] })
+      await run({ tasks: [group, fail] })
+      expect(lines.map((line) => line.replace(/\d+(\.\d)? m?s$/, '<time>'))).toEqual([
+        'stdout [pass]: started',
+        'stdout [pass]: working',
+        'stdout [pass]: passed in <time>',
+        'stdout [fail]: started',
+        'stderr [fail]: failed after <time>',
+      ])
+
+      // One that is asked to stop while it runs
+      lines = []
+      const stopped = defineTask({
+        name: 'stopped',
+        isSafeToKill: true,
+        run: async ({ stopSignal }) => {
+          outside.abort()
+          await abortOf(stopSignal)
+        },
+      })
+      await run({ tasks: [stopped], stopSignal: outside.signal })
+      expect(lines[0]).toBe('stdout [stopped]: started')
+      expect(lines[1]).toMatch(/^stderr \[stopped\]: stopped after \d+(\.\d)? m?s$/)
     })
 
     it('should put before each line what formatPrefix gives for the task, to style the name', async () => {
@@ -216,7 +254,8 @@ describe(runTasks.name, () => {
         },
       })
       await run({ tasks: [task], formatPrefix: (name) => `<${name}>` })
-      expect(lines).toEqual(['stdout <talk> one', 'stdout <talk> two', 'stderr <talk> err'])
+      expect(linesOfTasks()).toEqual(['stdout <talk> one', 'stdout <talk> two', 'stderr <talk> err'])
+      expect(lines[0]).toBe('stdout <talk> started')
     })
 
     it('should print to the console when it is given nowhere else', async () => {

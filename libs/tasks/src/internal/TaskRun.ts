@@ -18,6 +18,7 @@ import type { TaskReport } from '@bemoje/queue/TaskReport'
 import createTaskLog from './createTaskLog'
 import { decideTask } from '../decideTask'
 import { entryAfterPass } from '../entryAfterPass'
+import formatDuration from './formatDuration'
 import globMatcher from './globMatcher'
 import hashOf from './hashOf'
 import { hashTaskFiles } from '../hashTaskFiles'
@@ -242,6 +243,9 @@ export default class TaskRun {
   /**
    * A task's run in the queue. A task that was invalidated is not asked `decideAtTurn`: it is decided here. When it
    * passed, its entry is written, and the tasks that read what it wrote are run again.
+   *
+   * Its log says when its `run` starts, and when it ends with how long it took: `started`, then `passed in 1.5 s`,
+   * or on stderr `failed after 1.5 s`, `stopped after 1.5 s` when the run was stopping.
    */
   private async runTask(name: string, control: RunControl): Promise<void> {
     const decided = this.decided.get(name) ?? (await this.decide(name))
@@ -257,6 +261,10 @@ export default class TaskRun {
     const { task } = this.plannedOf.get(name)!
     const { plan, ignore } = this.options
     const inMode = taskInMode(task, plan.isFix)
+    const log = createTaskLog(name, this.options.print, this.options.formatPrefix)
+    const startedAtMs = Date.now()
+    const took = () => formatDuration(Date.now() - startedAtMs)
+    log.log('started')
     try {
       await runHandler({
         run: task.run!,
@@ -269,12 +277,17 @@ export default class TaskRun {
           root: plan.root,
           isFix: inMode.isFix,
           toolArgs: this.hasToolArgs(name) ? plan.toolArgs : [],
-          log: createTaskLog(name, this.options.print, this.options.formatPrefix),
+          log,
         },
         control,
         timeoutMs: task.timeoutMs,
         track: (handler) => void this.track(name, handler),
       })
+      log.log(`passed in ${took()}`)
+    } catch (error) {
+      const isStopped = control.stopSignal.aborted || control.killSignal.aborted
+      log.error(`${isStopped ? 'stopped' : 'failed'} after ${took()}`)
+      throw error
     } finally {
       // Its run may have written any file, also one it does not name: what is hashed after it is hashed again
       this.options.hashCache.clear()

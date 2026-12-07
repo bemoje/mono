@@ -58,7 +58,7 @@ Globs are always from the root of the run. A path outside the root is absolute. 
 - `changedFiles`: its input files that are new or changed since its last pass (for a `'related'` task: of which the file or something it imports changed). `removedFiles`: its input files of the last pass that are gone.
 - `isFix`: the run has `isFix` and the task is fixable: it repairs instead of checking.
 - `selection`, `root`, `stopSignal` (aborted when the run stops or the task takes longer than its `timeoutMs`).
-- `log`: `log.log(message)`, `log.error(message)` and `log.line(line, stream)`, each line printed with `[<task name>]:` in front. The run's `formatPrefix(name)` option gives that prefix instead, for one that is styled (a coloured name).
+- `log`: `log.log(message)`, `log.error(message)` and `log.line(line, stream)`, each line printed with `[<task name>]:` in front. The run's `formatPrefix(name)` option gives that prefix instead, for one that is styled (a coloured name). The run prints two lines of its own for each task it runs, with the same prefix: `started`, then `passed in 1.5 s`, or on stderr `failed after 1.5 s` or `stopped after 1.5 s`.
 
 ## The record
 

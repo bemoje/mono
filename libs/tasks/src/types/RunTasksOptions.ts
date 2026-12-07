@@ -32,7 +32,11 @@ export type RunTasksOptions = {
    * a task wrote files. Without it, a `'related'` task is run as a `'whole'` one.
    */
   readonly getImportGraph?: () => ImportGraph | Promise<ImportGraph>
-  /** Where the lines that tasks print go. Default: `console.log` for stdout, `console.error` for stderr. */
+  /**
+   * Where the lines that tasks print go, and the two that the run prints for each task it runs: `started`, then
+   * `passed in 1.5 s`, or on stderr `failed after 1.5 s` or `stopped after 1.5 s`. Default: `console.log` for
+   * stdout, `console.error` for stderr.
+   */
   readonly print?: (line: string, stream: 'stdout' | 'stderr') => void
   /**
    * What goes before each line that a task prints, given the task's name: to style it (colour the name). A space
