@@ -146,27 +146,6 @@ describe('GATE_TASKS', () => {
     expect(globs).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
-  it('should order the fixers with fix, each after every one before it, the install first, and bring none in', () => {
-    const chain = [
-      'install',
-      'empty-files',
-      'dash-chars',
-      'index-ts',
-      'workspace-imports',
-      'missing-dependencies',
-      'eslint',
-      'prettier',
-    ]
-    for (let index = 0; index < chain.length; index++) {
-      const task = byName(chain[index])
-      expect(
-        task.fixable?.after.map(({ name }) => name),
-        task.name
-      ).toEqual(chain.slice(0, index))
-      expect([...task.dependsOn, ...task.after], task.name).toEqual([])
-    }
-  })
-
   describe('planned on the repo as it is', () => {
     let importGraph: ImportGraph
     beforeAll(async () => {

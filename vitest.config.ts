@@ -52,6 +52,13 @@ export default defineConfig({
     reporters: [],
     coverage: {
       enabled: false,
+      thresholds: {
+        functions: 100,
+        branches: 100,
+        statements: 100,
+        lines: 100,
+      },
+
       // In a watch session (`yarn test-watch --coverage`) the coverage of the tests that are not run again is kept,
       // so the report stays whole when only the tests of a changed file run. A run that is not a watch session
       // always starts from nothing.

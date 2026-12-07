@@ -1,5 +1,6 @@
+import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { prettier } from './prettier'
+import { emptyFiles } from './emptyFiles'
 import { readmeTemplateFilepath } from '../core/constants/paths'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
@@ -25,8 +26,7 @@ export const readme = defineTask({
   }),
   fixable: {
     outputFiles: ({ root }) => repoGlobsOf(root).readmes,
-    // After the last of the fixers: each writes what the other reads
-    after: [prettier],
+    after: [emptyFiles, dashChars],
   },
   isSafeToKill: true,
   run: async ({ log, isFix }) => {

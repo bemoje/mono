@@ -6,6 +6,7 @@ import { emptyFiles } from './emptyFiles'
 import { indexTs } from './indexTs'
 import { install } from './install'
 import { missingDependencies } from './missingDependencies'
+import { readme } from './readme'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -30,7 +31,7 @@ export const eslint = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).eslint.config),
   fixable: {
     outputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
-    after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies],
+    after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, readme],
   },
   granularity: 'related',
   isSafeToKill: true,
