@@ -16,7 +16,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**getCommandAncestors**](./src/getCommandAncestors.ts): Returns all ancestor commands excluding this command
 - [**getCommandAndAncestors**](./src/getCommandAndAncestors.ts): Returns command and all ancestor commands in hierarchy
 - [**getCommandAndSiblings**](./src/getCommandAndSiblings.ts): Returns all sibling commands of the given command, including the command itself if it has a parent
-- [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own (`cmd.options`) and those it inherits, the options of the root first. A built-in option (--help, --debug, --version) gives way to an option with its long name or its short flag.
+- [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own (`cmd.options`) and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components
 
@@ -34,7 +34,7 @@ npm install @bemoje/cli
 - **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
 - **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, middleware, logger and help settings of its ancestors, also those added after it.
 - **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
-- **Built-in `--help`, `--debug`, and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
+- **Built-in `--help` and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
 - **Options with an action** - An option can carry an action that runs in place of the action of the command when it is given, as `--help` does.
 - **Middleware** - Wrap the work of a command and of every command below it: timing, setup and teardown, a guard.
 - **Parse-only design** - `parseArgv()` returns a result object with `args`, `opts`, `errors`, `optionAction`, and an `execute()` method. You control when and whether execution happens.
@@ -236,7 +236,7 @@ const cli = new Command('app')
 cli.command('install').setAliases('i', 'add')
 ```
 
-**A command made elsewhere** can be given to `.command()` and `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` and `--debug` in place of its own.
+**A command made elsewhere** can be given to `.command()` and `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` in place of its own.
 
 ```ts
 const install = new Command('install').addArgument('<name>')
@@ -274,11 +274,10 @@ await result.execute()
 
 `execute()` goes through these in order, and prints nothing of its own:
 
-1. The built-in `--debug`, when given, prints the command and what was parsed, and the run goes on.
-2. The action of the first option given that has one (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
-3. Validation errors are printed with `ctx.logger.error`, `process.exitCode` is set to 1, and the run is over.
-4. The middleware runs, of the root first and down to the command, around
-5. the action. A command without one prints its help.
+1. The action of the first option given that has one (`--help`, `--version`) runs, and the run is over. Errors do not prevent it.
+2. Validation errors are printed with `ctx.logger.error`, `process.exitCode` is set to 1, and the run is over.
+3. The middleware runs, of the root first and down to the command, around
+4. the action. A command without one prints its help.
 
 `process.exitCode` is never read, and set only in step 3.
 
@@ -315,7 +314,7 @@ cli.addOption('-c, --clean', { description: 'Clean before running' }).use(async 
 
 ### Logger
 
-`ctx.logger` is `cmd.logger`: `console`, or a logger of the same methods (`log`, `info`, `warn`, `error`, `debug`) set on the command or on an ancestor, with `setLogger` or `cmd.logger = ...`. The help, the version, `--debug` and the errors are printed with it too.
+`ctx.logger` is `cmd.logger`: `console`, or a logger of the same methods (`log`, `info`, `warn`, `error`, `debug`) set on the command or on an ancestor, with `setLogger` or `cmd.logger = ...`. The help, the version and the errors are printed with it too.
 
 ```ts
 const cli = new Command('tool').setLogger(myLogger)
@@ -346,11 +345,11 @@ const cli = new Command('tool')
 
 Middleware does not run for the action of an option (`--help`), nor on an invalid command line: write what has to be around those around `execute()`. That of the root runs outermost, each command's in the order added. What a middleware throws leaves `execute()`.
 
-**Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--debug`, `--version`) replaces it, its action included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
+**Replacing a built-in** - an option of your own with the long name of a built-in (`--help`, `--version`) replaces it, its action included, and its type replaces the built-in's. An option of your own may also take a built-in's short flag; the built-in then keeps only its long name:
 
 ```ts
 const cli = new Command('server')
-  .addOption('-d, --debug', { description: 'Run in debug mode' }) // replaces -D, --debug
+  .addOption('-v, --version <v>', { description: 'The version to deploy' }) // replaces -V, --version
   .addOption('-h, --host <addr>', { defaultValue: 'localhost' }) // --help keeps working, without -h
 ```
 

@@ -19,13 +19,13 @@ describe(`${Command.name} type inference`, () => {
     it('should infer required argument as [string]', () => {
       const cmd = new Command('test').addArgument('<input>')
       type _A = AssertExtends<CmdArgs<typeof cmd>, [string]>
-      expectTypeOf(cmd).toEqualTypeOf<Command<[string], { help?: boolean; debug?: boolean }>>()
+      expectTypeOf(cmd).toEqualTypeOf<Command<[string], { help?: boolean }>>()
     })
 
     it('should infer optional argument as [string | undefined]', () => {
       const cmd = new Command('test').addArgument('[output]')
       type _A = AssertExtends<CmdArgs<typeof cmd>, [string | undefined]>
-      expectTypeOf(cmd).toEqualTypeOf<Command<[string | undefined], { help?: boolean; debug?: boolean }>>()
+      expectTypeOf(cmd).toEqualTypeOf<Command<[string | undefined], { help?: boolean }>>()
     })
 
     it('should infer optional argument with defaultValue as [string]', () => {
@@ -291,7 +291,7 @@ describe(`${Command.name} type inference`, () => {
   describe('setVersion and helpConfiguration', () => {
     it('should include help option type', () => {
       const cmd = new Command('test').helpConfiguration()
-      type _O = AssertExtends<CmdOpts<typeof cmd>, { help?: boolean; debug?: boolean }>
+      type _O = AssertExtends<CmdOpts<typeof cmd>, { help?: boolean }>
     })
 
     it('should include version option type', () => {
@@ -398,9 +398,9 @@ describe(`${Command.name} type inference`, () => {
       type _A = AssertExtends<CmdArgs<typeof cmd>, []>
     })
 
-    it('should have default help and debug options only', () => {
+    it('should have the default help option only', () => {
       const cmd = new Command('test')
-      expectTypeOf(cmd).toEqualTypeOf<Command<[], { help?: boolean; debug?: boolean }>>()
+      expectTypeOf(cmd).toEqualTypeOf<Command<[], { help?: boolean }>>()
     })
   })
 })

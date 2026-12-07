@@ -245,7 +245,7 @@ describe(Command.name, () => {
       )
       expect(made.parent).toBeUndefined()
       expect(made.name).toBe('made')
-      expect(made.options.map((o) => o.name)).toEqual(['debug', 'help'])
+      expect(made.options.map((o) => o.name)).toEqual(['help'])
       expect(Object.keys(parent.commands)).toEqual(['other', 'sub'])
     })
   })

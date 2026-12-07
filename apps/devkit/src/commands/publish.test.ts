@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
@@ -36,8 +36,8 @@ fs.outputJsonSync(upath.join(root, 'libs/a/package.json'), { name: '@fix/a', ver
 vi.mocked(getRepoRootDirpath).mockReturnValue(root)
 
 describe(publishAction.name, () => {
-  const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
-  const errors = () => vi.mocked(console.error).mock.calls.flat().map(String).join('\n')
+  const logger = { log: vi.fn(), error: vi.fn() } as unknown as ConsoleLike
+  const errors = () => vi.mocked(logger.error).mock.calls.flat().map(String).join('\n')
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -109,7 +109,6 @@ describe(publishAction.name, () => {
   })
 
   it('should not publish a build that depends on a workspace that is private, which npm does not have', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
     fs.outputJsonSync(upath.join(root, 'libs/held/package.json'), { name: '@fix/held', private: true })
     fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), {
       name: '@fix/a',
@@ -140,7 +139,6 @@ describe(publishAction.name, () => {
   })
 
   it("should not take a build that is left in the workspace's own dist folder, and say to build first", async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => {})
     fs.outputJsonSync(upath.join(root, 'libs/a/dist/package.json'), { name: '@fix/a', version: '2.0.0' })
     await publishAction(['a'], {}, { logger })
     expect(errors()).toContain('.dist/libs/a/package.json is not there: build it first')

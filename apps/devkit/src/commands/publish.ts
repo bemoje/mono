@@ -97,7 +97,7 @@ export async function publishAction(
   )
   for (const report of plans) {
     if (report.state === 'failed') {
-      createWorkspaceLog(report.workspace.name).error(colors.red(String((report.error as Error).message)))
+      createWorkspaceLog(report.workspace.name, logger).error(colors.red(String((report.error as Error).message)))
     }
   }
 
@@ -170,7 +170,7 @@ export async function publishAction(
     const published = await runWorkspaceTasks(
       toPublish,
       async (workspace) => {
-        const log = createWorkspaceLog(workspace.name)
+        const log = createWorkspaceLog(workspace.name, logger)
         const spec = (planOf(workspace) as { spec: string }).spec
         log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
         const result = await runRepoProgram(

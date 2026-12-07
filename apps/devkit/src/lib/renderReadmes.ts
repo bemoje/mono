@@ -6,7 +6,6 @@ import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
-import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
 import { getInstalledPackageDescription } from './getInstalledPackageDescription'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
@@ -32,14 +31,11 @@ export async function renderReadmes(warn: (line: string) => void): Promise<Map<s
   let md = await fs.readFile(readmeTemplateFilepath, 'utf8')
   const rootPackageJson = await getRootPackageJson()
 
-  // First the part that can fail: a missing coverage summary stops it before the README of a lib is read
-  const coverageSummary = await renderCoverageSummary()
   const libReadmes = new Map<string, string>()
   const libsExportedModules = await renderLibsExportedModules(libReadmes)
 
   md = md.replace('<!-- REPO_NAME -->', rootPackageJson.name)
   md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
-  md = md.replace('<!-- LIBS_COVERAGE_SUMMARY_TABLE -->', coverageSummary)
   md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
   const { problems } = await loadRepoGlobs(getRepoRootDirpath())
   for (const { message } of problems) {
@@ -110,22 +106,6 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
     )
   }
   return lines.join('\n')
-}
-
-async function renderCoverageSummary(): Promise<string> {
-  const coverageJsonPath = getCoverageSummaryFilepath(getRepoRootDirpath())
-  if (!fs.existsSync(coverageJsonPath)) {
-    throw new Error('Coverage summary not found. Please run "yarn test-coverage" first.')
-  }
-  const coverageData = await fs.readJson(coverageJsonPath)
-  const { total } = coverageData
-
-  return arrTableToMarkdown([
-    ['Metric', 'Total', 'Covered', 'Percentage'],
-    ['Lines', total.lines.total, total.lines.covered, `${total.lines.pct}%`].map(String),
-    ['Functions', total.functions.total, total.functions.covered, `${total.functions.pct}%`].map(String),
-    ['Branches', total.branches.total, total.branches.covered, `${total.branches.pct}%`].map(String),
-  ])
 }
 
 /**

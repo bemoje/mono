@@ -18,6 +18,7 @@ export interface RunOptions {
   fix?: boolean
   concurrency?: string
   list?: boolean
+  select?: boolean
 }
 
 /** A line of the summary that is red: what did not pass, and why the run ended. */
@@ -36,7 +37,8 @@ const PROBLEM = /^(failed|stopped|not run|ended|left running|refused)\b/
  * without a repo.config.ts is told so, as a refused command line.
  *
  * With `list`, it prints the tasks and what each does; with `plan`, the plan, and runs nothing. With `fix`, the
- * tasks that can repair what they check do so (`isFix` of `runTasks`); without it, they only check.
+ * tasks that can repair what they check do so (`isFix` of `runTasks`); without it, they only check. With `select`, the
+ * tasks are picked in a prompt of them all, where those named are picked already; picking none runs nothing.
  *
  * The words after `--` of the command line (`argv`) go to the tool of the one task named (`toolArgs` of `runTasks`):
  * they are among the words given last, and are taken for no task or glob.
@@ -48,10 +50,18 @@ export async function runAction(
 ): Promise<void> {
   const root = getRepoRootDirpath()
   const toolArgs = argv.includes('--') ? argv.slice(argv.indexOf('--') + 1) : []
-  const names = words.slice(0, words.length - toolArgs.length)
+  const given = words.slice(0, words.length - toolArgs.length)
+  const names = opts.select ? await selectTasks(given) : given
+  if (!names) {
+    logger.log('No task selected. Nothing run.')
+    return
+  }
   if (opts.list) {
     const width = Math.max(...GATE_TASKS.map(({ name }) => name.length)) + 3
-    printLines(GATE_TASKS.map(({ name, summary }) => `${name.padEnd(width)}${summary ?? ''}`))
+    printLines(
+      GATE_TASKS.map(({ name, summary }) => `${name.padEnd(width)}${summary ?? ''}`),
+      logger
+    )
     return
   }
 
@@ -83,7 +93,7 @@ export async function runAction(
       toolArgs,
       importGraph: await createImportGraph(root),
     })
-    printLines(formatPlan(plan))
+    printLines(formatPlan(plan), logger)
     process.exitCode = plan.refusals.length > 0 ? 1 : 0
     return
   }
@@ -94,7 +104,7 @@ export async function runAction(
     if (++interrupts > 1) {
       process.exit(130)
     }
-    console.error(colors.yellow('Stopping the run. Ctrl+C again ends it at once.'))
+    logger.error(colors.yellow('Stopping the run. Ctrl+C again ends it at once.'))
     controller.abort()
   }
   process.on('SIGINT', onSigint)
@@ -111,23 +121,23 @@ export async function runAction(
       concurrency,
       stopSignal: controller.signal,
       getImportGraph: () => createImportGraph(root),
-      onPlan: (plan) => printLines([...formatPlan(plan), '']),
+      onPlan: (plan) => printLines([...formatPlan(plan), ''], logger),
       // The task's name in cyan in front of each line, as `createWorkspaceLog` prints it
       formatPrefix: (name) => colors.cyan(`[${name}]:`),
-      print: (line, stream) => (stream === 'stdout' ? console.log : console.error)(line),
+      print: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
     })
   } finally {
     process.off('SIGINT', onSigint)
   }
 
   if (report.plan.refusals.length === 0) {
-    console.log('')
+    logger.log('')
     let isProblem = false
     for (const line of formatRunReport(report)) {
       isProblem = line.startsWith(' ') ? isProblem : PROBLEM.test(line)
-      console.log(isProblem ? colors.red(line) : line)
+      logger.log(isProblem ? colors.red(line) : line)
     }
-    console.log(`in ${((Date.now() - started) / 1000).toFixed(1)} s`)
+    logger.log(`in ${((Date.now() - started) / 1000).toFixed(1)} s`)
   }
   process.exitCode = report.isPassed ? 0 : 1
   if (report.leftRunning.length > 0) {
@@ -135,8 +145,30 @@ export async function runAction(
   }
 }
 
-function printLines(lines: readonly string[]): void {
+/**
+ * The words of `dk run` with the tasks among them replaced by those picked in a prompt of every task, where the tasks
+ * given are picked already. Undefined when none is picked.
+ */
+async function selectTasks(words: string[]): Promise<string[] | undefined> {
+  const isTask = (word: string) => GATE_TASKS.some(({ name }) => name === word)
+
+  const picked = await new (
+    await import('@bemoje/prompt/AutocompleteMultiselectPrompt')
+  ).AutocompleteMultiselectPrompt('The tasks to run:')
+    .choices(
+      GATE_TASKS.map(({ name, summary }) => ({
+        title: name,
+        description: summary,
+        selected: words.includes(name),
+      }))
+    )
+    .limit(50)
+    .run()
+  return picked?.length ? [...picked, ...words.filter((word) => !isTask(word))] : undefined
+}
+
+function printLines(lines: readonly string[], logger: ConsoleLike): void {
   for (const line of lines) {
-    console.log(line)
+    logger.log(line)
   }
 }

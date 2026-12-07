@@ -59,7 +59,7 @@ describe(`${Command.name} inheritance`, () => {
       const root = new Command('c').addOption('-v, --verbose')
       const sub = root.command('sub').addOption('-f, --force')
       expect(sub.options.map((o) => o.name)).toEqual(['force'])
-      expect(getCommandOptions(sub).map((o) => o.name)).toEqual(['debug', 'help', 'verbose', 'force'])
+      expect(getCommandOptions(sub).map((o) => o.name)).toEqual(['help', 'verbose', 'force'])
     })
 
     it('should list the inherited options in the help of a subcommand', () => {
@@ -78,19 +78,6 @@ describe(`${Command.name} inheritance`, () => {
       expect(root.parseArgv(['-v']).optionAction).toBeUndefined()
       await root.parseArgv(['sub', 'leaf', '-v']).execute()
       expect(action).toHaveBeenCalledTimes(1)
-    })
-
-    it('should not run the built-in --debug for a subcommand that replaces it', async () => {
-      const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
-      const root = new Command('c')
-      root
-        .command('sub')
-        .addOption('-d, --debug')
-        .setAction(() => {})
-      const result = root.parseArgv(['sub', '--debug'])
-      expect(result.optionAction).toBeUndefined()
-      await result.execute()
-      expect(debugSpy).not.toHaveBeenCalled()
     })
   })
 

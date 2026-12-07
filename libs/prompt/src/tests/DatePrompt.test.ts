@@ -69,6 +69,11 @@ describe(DatePrompt.name, () => {
     expect(await new DatePrompt('When?').name('birthday').run()).toEqual(answer)
   })
 
+  it('should return undefined when the prompt is cancelled, not a date that is not valid', async () => {
+    prompts.inject([new Error('cancelled')])
+    expect(await new DatePrompt('When?').run()).toBeUndefined()
+  })
+
   it('should make a date of an answer that is not one', async () => {
     prompts.inject(['2024-01-02T03:04:05Z'])
     expect(await new DatePrompt('When?').run()).toEqual(new Date('2024-01-02T03:04:05Z'))

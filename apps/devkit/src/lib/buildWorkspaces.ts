@@ -140,7 +140,7 @@ export async function buildWorkspacesAction(
   const reports = await runWorkspaceTasks(
     selected,
     async (workspace) => {
-      const log = createWorkspaceLog(workspace.name)
+      const log = createWorkspaceLog(workspace.name, logger)
       try {
         return await build(workspace, context, log)
       } catch (error) {

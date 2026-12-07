@@ -58,4 +58,24 @@ describe(initChoices.name, () => {
     // The meta data is made once for a prompt, not on every call.
     expect(second.meta).toBe(meta)
   })
+
+  it('should keep the titles first given when the choices go to a prompt again, as on a second run', () => {
+    const choices: Choice[] = [{ title: 'apple pie' }]
+    initChoices<ChoiceMeta>(createPrompt(), choices)[0].title = 'highlighted'
+    const [again] = initChoices<ChoiceMeta>(createPrompt(), choices)
+    expect(again.title).toBe('apple pie')
+    expect(again.meta.origTitle).toBe('apple pie')
+  })
+
+  it('should give a choice added later its meta data too', () => {
+    const prompt = createPrompt()
+    const choices: Choice[] = [{ title: 'apple pie' }]
+    initChoices<ChoiceMeta>(prompt, choices)
+    choices.push({ title: 'cherry' })
+    expect(initChoices<ChoiceMeta>(prompt, choices)[1].meta).toEqual({
+      index: 1,
+      words: ['cherry'],
+      origTitle: 'cherry',
+    })
+  })
 })

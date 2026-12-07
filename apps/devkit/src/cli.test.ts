@@ -28,9 +28,14 @@ describe('cli', () => {
     await parsed.execute()
     expect(wsAction).toHaveBeenLastCalledWith('string', ['add', '-D', 'vitest', '--help'])
     await cli.parseArgv(['for', 'wsp', 'string,array', 'run', 'test', '--version']).execute()
-    expect(wsForeachAction).toHaveBeenLastCalledWith('string,array', ['run', 'test', '--version'], true)
+    expect(wsForeachAction).toHaveBeenLastCalledWith(
+      'string,array',
+      ['run', 'test', '--version'],
+      true,
+      expect.anything()
+    )
     await cli.parseArgv(['for', 'wss', 'libs/*']).execute()
-    expect(wsForeachAction).toHaveBeenLastCalledWith('libs/*', [], false)
+    expect(wsForeachAction).toHaveBeenLastCalledWith('libs/*', [], false, expect.anything())
     vi.restoreAllMocks()
   })
 

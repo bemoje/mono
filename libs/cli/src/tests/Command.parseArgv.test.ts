@@ -233,10 +233,10 @@ describe(Command.name, () => {
       const root = new Command('dk').addCommand('lint', (cmd) =>
         cmd.addArgument('[globs...]').setUnknownOptionsAsArguments()
       )
-      const result = root.parseArgv(['--debug', 'lint', 'src', '-t', 'a name'])
+      const result = root.parseArgv(['--help', 'lint', 'src', '-t', 'a name'])
       expect(result.errors).toBeUndefined()
       expect(result.args).toEqual([['src', '-t', 'a name']])
-      expect(result.argv).toEqual(['--debug', 'src', '--', '-t', 'a name'])
+      expect(result.argv).toEqual(['--help', 'src', '--', '-t', 'a name'])
     })
   })
 
@@ -283,11 +283,11 @@ describe(Command.name, () => {
       const root = new Command('dk').addCommand('ws', (cmd) =>
         cmd.addArgument('[words...]').setFirstArgumentEndsOptions()
       )
-      const result = root.parseArgv(['--debug', 'ws', 'string', 'run', '--debug'])
+      const result = root.parseArgv(['--help', 'ws', 'string', 'run', '--help'])
       expect(result.errors).toBeUndefined()
-      expect(result.args).toEqual([['string', 'run', '--debug']])
-      expect(result.opts.debug).toBe(true)
-      expect(result.argv).toEqual(['--debug', '--', 'string', 'run', '--debug'])
+      expect(result.args).toEqual([['string', 'run', '--help']])
+      expect(result.opts.help).toBe(true)
+      expect(result.argv).toEqual(['--help', '--', 'string', 'run', '--help'])
     })
   })
 

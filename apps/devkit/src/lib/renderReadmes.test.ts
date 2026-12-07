@@ -26,17 +26,6 @@ vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => {
 describe(renderReadmes.name, { timeout: 60_000 }, () => {
   afterEach(() => vi.restoreAllMocks())
 
-  it('should fail before it reads the README of a lib when the coverage summary is missing', async () => {
-    const existsSync = fs.existsSync
-    vi.spyOn(fs, 'existsSync').mockImplementation(
-      (path) => !String(path).endsWith('coverage-summary.json') && existsSync(path)
-    )
-    await expect(renderReadmes(vi.fn())).rejects.toThrow(
-      'Coverage summary not found. Please run "yarn test-coverage" first.'
-    )
-    expect(checkLibsTsDoc).not.toHaveBeenCalled()
-  })
-
   it('should give the README of each lib that exports something with the list of its exports, after the root README, and write none', async () => {
     const readmeOfArray = fs.readFileSync(upath.join(getRepoRootDirpath(), 'libs/array/README.md'), 'utf8')
     vi.mocked(checkLibsTsDoc).mockReturnValueOnce({
@@ -44,7 +33,7 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
     } as never)
     const outputFile = vi.spyOn(fs, 'outputFile')
     const writeFile = vi.spyOn(fs, 'writeFile')
-    const readmes = await renderReadmesWithCoverage()
+    const readmes = await renderAll()
     expect([...readmes.keys()]).toEqual(['README.md', 'libs/array/README.md'])
     expect(readmes.get('libs/array/README.md')).toContain('\n- [**arrSwap**](./src/arrSwap.ts): Swaps.\n')
     expect(readmes.get('README.md')).toContain('- [**libs/array**](/libs/array/README.md)')
@@ -54,16 +43,12 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
   })
 
   it('should render the same twice in a repo that did not change: nothing in it differs from run to run', async () => {
-    expect(await renderWithCoverage()).toBe(await renderWithCoverage())
-  })
-
-  it('should read the coverage summary from .dist/coverage, where vitest writes the report', async () => {
-    expect(await renderWithCoverage()).toContain('| Lines     | 10    | 5       | 50%        |')
+    expect(await renderRoot()).toBe(await renderRoot())
   })
 
   it('should fill the table of the tags: each with what it is, its definition and its number of files', async () => {
     const tags = await getReportedTags(getRepoRootDirpath())
-    const readme = await renderWithCoverage()
+    const readme = await renderRoot()
     expect(readme).not.toContain('<!-- TAGS_TABLE -->')
     expect(rowsOf(readme, 'Tag')).toEqual(
       tags.map((tag) => [
@@ -76,7 +61,7 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
     expect(tags.find((tag) => tag.name === 'test')?.files.length).toBeGreaterThan(100)
   })
   it('should list the apps, each with the description of its package.json', async () => {
-    const readme = await renderWithCoverage()
+    const readme = await renderRoot()
     const apps = getWorkspaces().filter((workspace) => workspace.kind === 'app')
     expect(apps.length).toBeGreaterThan(1)
     expect(readme).not.toContain('<!-- APPS_LIST -->')
@@ -87,7 +72,7 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
   })
 
   it('should fill the table of the workspaces by their kind', async () => {
-    const readme = await renderWithCoverage()
+    const readme = await renderRoot()
     const workspaces = getWorkspaces()
     const named = (kind: string | undefined) =>
       workspaces
@@ -104,25 +89,13 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
   })
 })
 
-/** Renders the root README with a coverage summary, which a fresh checkout does not have. */
-async function renderWithCoverage(): Promise<string> {
-  return (await renderReadmesWithCoverage()).get('README.md')!
+/** Renders the root README. */
+async function renderRoot(): Promise<string> {
+  return (await renderAll()).get('README.md')!
 }
 
-// As they are before a test spies on them
-const { existsSync, readJson } = fs
-
-/** Renders the READMEs with a coverage summary, which a fresh checkout does not have. */
-async function renderReadmesWithCoverage(): Promise<Map<string, string>> {
-  const summaryPath = upath.join(getRepoRootDirpath(), '.dist/coverage/coverage-summary.json')
-  const metric = { total: 10, covered: 5, pct: 50 }
-  vi.spyOn(fs, 'existsSync').mockImplementation((path) => path === summaryPath || existsSync(path))
-  vi.spyOn(fs, 'readJson').mockImplementation(async (path, options) =>
-    path === summaryPath
-      ? { total: { lines: metric, functions: metric, branches: metric } }
-      : readJson(path, options)
-  )
-  // repo.config.ts of this repo has no problem to warn of
+/** Renders the READMEs, where repo.config.ts of this repo has no problem to warn of. */
+async function renderAll(): Promise<Map<string, string>> {
   const warn = vi.fn()
   const readmes = await renderReadmes(warn)
   expect(warn).not.toHaveBeenCalled()

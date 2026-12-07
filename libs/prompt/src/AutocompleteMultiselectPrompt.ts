@@ -3,22 +3,20 @@ import type { IAutocompleteMultiselectPrompt } from './types/IAutocompleteMultis
 import type { IChoice } from './types/IChoice'
 import type { Options as PromptsOptions } from 'prompts'
 import type { TOnRender } from './types/TOnRender'
-import type { TSuggest } from './types/TSuggest'
-import { suggestDefault } from './suggestDefault'
 
 /**
  * Interactive multiselect user prompts in the terminal.
  */
-export class AutocompleteMultiselectPrompt<
-  T extends string | number | boolean = number,
-> extends AbstractUserPrompt<IAutocompleteMultiselectPrompt<string>, string[]> {
+export class AutocompleteMultiselectPrompt extends AbstractUserPrompt<
+  IAutocompleteMultiselectPrompt<string>,
+  string[]
+> {
   /**
    * @param type - The type of prompt
    * @param message - The message to display to the user
    */
   constructor(message: string) {
     super('autocompleteMultiselect', message)
-    this.suggest(suggestDefault)
     this.limit(40)
   }
 
@@ -31,14 +29,6 @@ export class AutocompleteMultiselectPrompt<
   }
 
   /**
-   * Default value
-   */
-  initial(initial: T) {
-    this.data.initial = initial
-    return this
-  }
-
-  /**
    * Prompt instructions to display
    */
   instructions(instructions: string) {
@@ -47,11 +37,10 @@ export class AutocompleteMultiselectPrompt<
   }
 
   /**
-   * Max number of results to show. Defaults to 10
+   * Max number of choices shown at once: the same as `optionsPerPage`, which prompts reads. Defaults to 40
    */
   limit(limit: number) {
-    this.data.limit = limit
-    return this
+    return this.optionsPerPage(limit)
   }
 
   /**
@@ -84,7 +73,6 @@ export class AutocompleteMultiselectPrompt<
         return res
       }
     })
-    this.data.choices.unshift({ title: '>>', value: '' })
     return this
   }
 
@@ -113,19 +101,9 @@ export class AutocompleteMultiselectPrompt<
   }
 
   /**
-   * Filter function. Defaults to sort by title property. suggest should always return a promise. Filters using title by default
-   */
-  suggest(suggest: TSuggest<string>) {
-    this.data.suggest = suggest
-    return this
-  }
-
-  /**
-   * Prompt user and receive user input. Returns the values of the selected choices, without the first choice: it
-   * selects nothing.
+   * Prompt user and receive user input. Returns the values of the selected choices.
    */
   override async run(options?: PromptsOptions) {
-    const values = (await this.ask(options)) as string[] | undefined
-    return values?.filter((value) => value !== '') as string[]
+    return (await this.ask(options)) as string[]
   }
 }

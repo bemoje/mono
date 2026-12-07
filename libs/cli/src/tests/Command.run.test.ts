@@ -11,13 +11,11 @@ describe(`${Command.name} run`, () => {
   let info: ReturnType<typeof vi.spyOn>
   let log: ReturnType<typeof vi.spyOn>
   let error: ReturnType<typeof vi.spyOn>
-  let debug: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     info = vi.spyOn(console, 'info').mockImplementation(() => {})
     log = vi.spyOn(console, 'log').mockImplementation(() => {})
     error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    debug = vi.spyOn(console, 'debug').mockImplementation(() => {})
   })
 
   afterEach(() => {
@@ -139,18 +137,6 @@ describe(`${Command.name} run`, () => {
       await cmd.parseArgv(['--version', '--help']).execute()
       expect(log).toHaveBeenCalledTimes(1)
       expect(String(log.mock.calls[0][0])).toContain('Usage:')
-    })
-  })
-
-  describe('the built-in --debug', () => {
-    it('should print before the action of an option, and before the errors', async () => {
-      const cmd = new Command('d').addArgument('<file>')
-      await cmd.parseArgv(['-D']).execute()
-      expect(debug).toHaveBeenCalledTimes(2)
-      expect(error).toHaveBeenCalledTimes(1)
-      await cmd.parseArgv(['-D', '--help']).execute()
-      expect(debug).toHaveBeenCalledTimes(4)
-      expect(log).toHaveBeenCalledTimes(1)
     })
   })
 

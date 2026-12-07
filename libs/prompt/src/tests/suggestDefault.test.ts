@@ -99,6 +99,17 @@ describe(suggestDefault.name, () => {
     expect((await suggest('!C apple')).titles).toEqual(['>>', 'apple pie', 'pineapple', 'Apple', 'cherry'])
   })
 
+  it('should take spaces only as what separates the keywords: more of them, or one at the end, change nothing', async () => {
+    const expected = (await suggest('apple')).titles
+    expect((await suggest('apple ')).titles).toEqual(expected)
+    expect((await suggest('  apple   ')).titles).toEqual(expected)
+  })
+
+  it('should return every choice, dimmed, for flags without a keyword', async () => {
+    const { suggestions } = await suggest('!C')
+    expect(suggestions.map((choice) => choice.title)).toEqual(TITLES.map((title) => colors.gray.dim(title)))
+  })
+
   it('should combine the flags of the first keyword', async () => {
     // As a regular expression that matches letter casing, only 'Apple' matches.
     expect((await suggest('!CR ^A.+e$')).titles).toEqual(['>>', 'Apple', 'apple pie', 'pineapple', 'cherry'])

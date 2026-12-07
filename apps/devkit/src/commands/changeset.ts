@@ -50,8 +50,8 @@ function status(root: string): ChangesetStatus {
 }
 
 /** Step 1: print the table. Exits with 1 on a DOUBLE BUMP. */
-export async function changesetStatusAction(_opts: unknown, _ctx: Ctx) {
-  if (!printStatus(status(getRepoRootDirpath()))) {
+export async function changesetStatusAction(_opts: unknown, { logger }: Ctx) {
+  if (!printStatus(status(getRepoRootDirpath()), logger)) {
     process.exitCode = 1
   }
 }
@@ -156,7 +156,7 @@ export async function changesetPlanAction(_opts: unknown, _ctx: Ctx) {
  */
 export async function changesetVersionAction(_opts: unknown, { logger }: Ctx) {
   const root = getRepoRootDirpath()
-  if (!printStatus(status(root))) {
+  if (!printStatus(status(root), logger)) {
     process.exitCode = 1
     return
   }
@@ -181,25 +181,25 @@ function needingChangeset({ rows }: ChangesetStatus) {
 }
 
 /** Prints the table of step 1. False when it holds a DOUBLE BUMP. */
-function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus): boolean {
+function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, logger: ConsoleLike): boolean {
   // What could not be read of the build settings is left out, as the build leaves it out: a warning, not a failure
   for (const problem of problems) {
-    console.warn(`warning: ${problem.message}`)
+    logger.warn(`warning: ${problem.message}`)
   }
   for (const row of rows) {
-    console.log(`${row.name.padEnd(22)} ${row.version.padEnd(7)} ${row.verdict.padEnd(19)} ${detailOf(row)}`)
+    logger.log(`${row.name.padEnd(22)} ${row.version.padEnd(7)} ${row.verdict.padEnd(19)} ${detailOf(row)}`)
   }
-  console.log(`\n${unchanged} more published workspace${unchanged === 1 ? ' has' : 's have'} nothing unreleased.`)
+  logger.log(`\n${unchanged} more published workspace${unchanged === 1 ? ' has' : 's have'} nothing unreleased.`)
 
   if (shared) {
     const commit = shared.commit.slice(0, 7)
-    console.log(
+    logger.log(
       `\nChanged since the last release (${commit}) and counted for no workspace:\n${indented(shared.changed)}\nEvery build reads these, so the table cannot tell which packages such a change alters. Where it alters what is\nbuilt, the workspaces it alters need a changeset. To see the change: git diff ${commit} -- <file>`
     )
   }
 
   if (rows.some((row) => row.verdict === 'DOUBLE BUMP')) {
-    console.log(
+    logger.log(
       '\nDOUBLE BUMP: `changeset version` would bump these once more. Take the package out of the changeset it is named\nin (delete the file if that leaves it empty), or set its version back and let the changeset bump it.'
     )
     return false

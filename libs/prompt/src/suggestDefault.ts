@@ -22,15 +22,16 @@ import { regStartsWith } from './regStartsWith'
  */
 export async function suggestDefault(this: PromptObject, input: string, choices: IChoice<string>[]) {
   const opts: SuggestOptions = { caseInsensitive: true, regexMode: false }
-  const keywords = input.split(' ')
-  if (keywords[0].startsWith('!')) {
+  // Spaces only separate the keywords: an empty one would match no word exactly, and the start of every word
+  const keywords = input.split(' ').filter(Boolean)
+  if (keywords[0]?.startsWith('!')) {
     opts.caseInsensitive = !keywords[0].includes('C')
     opts.regexMode = keywords[0].includes('R')
     keywords.shift()
   }
   const data = initChoices<ChoiceMeta>(this, choices)
 
-  if (!input.trim()) {
+  if (!keywords.length) {
     return data.slice(0, 100).map((choice) => {
       choice.title = colors.gray.dim(choice.title)
       return choice

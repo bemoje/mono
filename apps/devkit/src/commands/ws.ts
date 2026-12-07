@@ -1,3 +1,4 @@
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_OF_PACKAGE_MANAGER'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
@@ -31,14 +32,15 @@ export async function wsAction(name: string, args: string[]) {
  * package manager.
  *
  * @param parallel - Up to 10 workspaces at a time. One at a time without.
+ * @param logger - Where it prints a selection that is not valid.
  */
-export async function wsForeachAction(selectors: string, args: string[], parallel: boolean) {
+export async function wsForeachAction(selectors: string, args: string[], parallel: boolean, logger: ConsoleLike) {
   const root = getRepoRootDirpath()
   let names: string[]
   try {
     names = selectWorkspaces([selectors], getWorkspaces(root)).map((ws) => ws.name)
   } catch (error) {
-    console.error((error as Error).message)
+    logger.error((error as Error).message)
     process.exitCode = 1
     return
   }

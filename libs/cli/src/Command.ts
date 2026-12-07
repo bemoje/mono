@@ -48,7 +48,6 @@ import { getCommandAncestors } from './getCommandAncestors'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
-import { inspect } from 'util'
 import { mergeOptionDefaults } from './lib/internal/mergeOptionDefaults'
 import { mergeOptionEnv } from './lib/internal/mergeOptionEnv'
 import { normalizeArgv } from './lib/internal/normalizeArgv'
@@ -71,7 +70,7 @@ type AnyCommand = Command<any, any, any>
  */
 export class Command<
   A extends Arguments = [],
-  O extends Options = { help?: boolean; debug?: boolean },
+  O extends Options = { help?: boolean },
   Subs extends SubCommands = SubCommands,
   /** what the action returns (see `setAction`), which `execute()` gives back; undefined for a subcommand without one */
   R = unknown,
@@ -127,7 +126,6 @@ export class Command<
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false, writable: true })
 
     if (!parent) {
-      this.addBuiltinOption('-D, --debug', 'Display debug information')
       this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd, logger }) =>
         logger.log(cmd.renderHelp())
       )
@@ -274,7 +272,7 @@ export class Command<
 
   /**
    * add a command that was made elsewhere (`new Command(name)`) as a subcommand, and return it. It is then as one made
-   * here: it gets the name given, and inherits --debug and --help in place of its own.
+   * here: it gets the name given, and inherits --help in place of its own.
    */
   command<Name extends string, Made extends AnyCommand>(name: AllowedSubcommandName<A, Name>, command: Made): Made
 
@@ -332,7 +330,7 @@ export class Command<
 
   /**
    * makes a command that was made elsewhere a subcommand of this one, as one made here: under the name given, and
-   * without the --debug and --help of a root, which it inherits from here on.
+   * without the --help of a root, which it inherits from here on.
    */
   protected adoptAsSubcommand(name: string, made: AnyCommand): void {
     const refuse = (why: string): never => {
@@ -358,10 +356,7 @@ export class Command<
       }
     }
 
-    const builtinsOfARoot = new Set(
-      made.options.filter((o) => o.builtin && (o.name === 'debug' || o.name === 'help'))
-    )
-    made.options = made.options.filter((o) => !builtinsOfARoot.has(o))
+    made.options = made.options.filter((o) => !(o.builtin && o.name === 'help'))
     made.aliases = made.aliases.filter((alias) => alias !== name)
     made.name = name
     made.parent = this as never
@@ -650,20 +645,14 @@ export class Command<
 
     // an option counts as given when it is named in argv and not negated: a default or an environment value is not
     const isGiven = (option: Option) => given.has(option.name) && data.opts[option.name] !== false
-    const isDebug = resolved.some((r) => r.source.builtin && r.source.name === 'debug' && isGiven(r.option))
     const withAction = options.find((option) => option.action && isGiven(option))
     const optionAction = withAction && { name: withAction.name, action: withAction.action! }
+    const logger = this.logger
 
     // What the action returned comes back to the caller, or what the action of the option given returned; an error or
     // a middleware that ends the run before the action gives undefined
     const execute = async () => {
-      const ctx: RunContext = { ...data, logger: this.logger } as unknown as RunContext
-
-      if (isDebug) {
-        const { cmd, ...rest } = ctx
-        ctx.logger.debug(inspect(cmd, { depth: 3, colors: true }))
-        ctx.logger.debug(inspect(rest, { depth: 1, colors: true }))
-      }
+      const ctx: RunContext = { ...data, logger } as unknown as RunContext
 
       // an option with an action (--help) runs in place of the command, also for an invalid command line
       if (optionAction) {

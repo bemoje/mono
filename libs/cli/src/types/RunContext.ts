@@ -23,7 +23,7 @@ export type RunContext<
   args: A
   /** the parsed options */
   opts: O
-  /** the validation errors. Only the built-in --debug and the action of an option can be given any */
+  /** the validation errors. Only the action of an option can be given any */
   errors?: string[]
   /** the command that matched */
   cmd: Command<A, O, Subs>

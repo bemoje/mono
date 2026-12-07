@@ -25,7 +25,7 @@ Usage: devkit [cmd] [opts]
 Development utilities for the monorepo.
 
 Options:
-  -D, --debug                                                         Display debug information
+  -D, --debug                                                         Say when each command starts and how long it took.
   -h, --help                                                          Display help information
   -V, --version                                                       Display semver version
 

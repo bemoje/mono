@@ -1,3 +1,4 @@
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import colors from 'ansi-colors'
 
 /** Prints for one workspace of a run that handles several at once: each line with the workspace's name in front. */
@@ -10,9 +11,9 @@ export interface WorkspaceLog {
 
 /**
  * Prints each line with `[<name>]: ` in front, as `yarn workspaces foreach` does, so that the lines of builds that run
- * at the same time stay readable.
+ * at the same time stay readable. It prints with `logger`.
  */
-export function createWorkspaceLog(name: string): WorkspaceLog {
+export function createWorkspaceLog(name: string, logger: ConsoleLike): WorkspaceLog {
   const prefix = colors.cyan(`[${name}]:`)
   const print = (write: (text: string) => void, message: string) => {
     for (const line of message.split(/\r?\n/)) {
@@ -20,8 +21,8 @@ export function createWorkspaceLog(name: string): WorkspaceLog {
     }
   }
   return {
-    log: (message) => print(console.log, message),
-    error: (message) => print(console.error, message),
-    line: (line, stream) => print(stream === 'stdout' ? console.log : console.error, line),
+    log: (message) => print((text) => logger.log(text), message),
+    error: (message) => print((text) => logger.error(text), message),
+    line: (line, stream) => print((text) => (stream === 'stdout' ? logger.log(text) : logger.error(text)), line),
   }
 }

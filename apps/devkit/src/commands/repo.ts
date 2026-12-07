@@ -20,7 +20,7 @@ export interface RepoOptions {
   json?: boolean
 }
 
-type Context = { logger: Pick<ConsoleLike, 'error' | 'warn'> }
+type Context = { logger: ConsoleLike }
 
 /**
  * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
@@ -44,7 +44,7 @@ export async function repoAction(opts: RepoOptions, { logger }: Context): Promis
     ? [JSON.stringify(isListed ? report : counted(report), null, 2)]
     : [...declared(report, isListed), '', ...derived(report), '', ...ofTools(report, isListed)]
   for (const line of lines) {
-    console.log(line)
+    logger.log(line)
   }
 }
 
@@ -78,7 +78,7 @@ export async function repoTagsAction(
         { indent: '' }
       )
   for (const line of lines) {
-    console.log(line)
+    logger.log(line)
   }
 }
 
@@ -102,7 +102,7 @@ export async function repoFilesAction(
     logger.warn(problem)
   }
   const files = filesTagged(index, ...query)
-  console.log(opts.json ? JSON.stringify(files, null, 2) : files.join('\n'))
+  logger.log(opts.json ? JSON.stringify(files, null, 2) : files.join('\n'))
 }
 
 /** What a step gives, or undefined after it has printed why it failed, with exit code 1 (no repo.config.ts). */

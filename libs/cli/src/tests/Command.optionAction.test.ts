@@ -42,14 +42,6 @@ describe(Command.name, () => {
       vi.restoreAllMocks()
     })
 
-    it('should print the debug information for --debug', async () => {
-      const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
-      const cmd = new Command('test')
-      const parsed = cmd.parseArgv(['-D'])
-      await parsed.execute()
-      expect(debugSpy).toHaveBeenCalledTimes(2)
-    })
-
     it('should print the help for --help', async () => {
       const logSpy = vi.spyOn(console, 'log').mockImplementation(() => {})
       const cmd = new Command('test')

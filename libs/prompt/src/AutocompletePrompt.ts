@@ -63,22 +63,6 @@ export class AutocompletePrompt extends AbstractUserPrompt<IAutocompletePrompt<s
   }
 
   /**
-   * Hint to display to the user
-   */
-  hint(hint: string) {
-    this.data.hint = hint
-    return this
-  }
-
-  /**
-   * Message to display when selecting a disabled option
-   */
-  warn(warn: string) {
-    this.data.warn = warn
-    return this
-  }
-
-  /**
    * An array of options/choices for the user to select.
    */
   choices(choices: string[]): this
@@ -93,22 +77,6 @@ export class AutocompletePrompt extends AbstractUserPrompt<IAutocompletePrompt<s
       }
     })
     this.data.choices.unshift({ title: '>>', value: '' })
-    return this
-  }
-
-  /**
-   * Minimum number of choices to select - will display error.
-   */
-  min(min: number) {
-    this.data.min = min
-    return this
-  }
-
-  /**
-   * Maximum number of choices to select
-   */
-  max(max: number) {
-    this.data.max = max
     return this
   }
 

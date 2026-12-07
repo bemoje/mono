@@ -1,4 +1,4 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { RepoReport } from '../lib/repoReport'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -97,13 +97,16 @@ const REPORT = {
   problems: [],
 } as unknown as RepoReport
 
-const logger = { error: vi.fn(), warn: vi.fn() } as unknown as Logger
+const logger = {
+  log: (line: string) => void printed.push(line),
+  error: vi.fn(),
+  warn: vi.fn(),
+} as unknown as ConsoleLike
 let printed: string[]
 beforeEach(() => {
   printed = []
   vi.mocked(logger.warn).mockClear()
   vi.mocked(logger.error).mockClear()
-  vi.spyOn(console, 'log').mockImplementation((line: string) => void printed.push(line))
   vi.mocked(createRepoReport).mockResolvedValue(REPORT)
 })
 afterEach(() => {

@@ -17,7 +17,6 @@ import upath from 'upath'
  * written.
  * @throws {CheckFailedError} Without fix, naming each README that is not as it would be written, and how to write it.
  * When prettier fails, with the exit code that prettier gave, after it has printed what prettier wrote to stderr.
- * @throws {Error} When the READMEs cannot be rendered, e.g. when there is no coverage summary.
  */
 export async function buildReadme(log: ConsoleLike, { isFix }: { readonly isFix: boolean }): Promise<void> {
   const root = getRepoRootDirpath()

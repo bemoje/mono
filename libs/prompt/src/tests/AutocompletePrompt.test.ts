@@ -27,10 +27,6 @@ describe(AutocompletePrompt.name, () => {
       .clearFirst(true)
       .limit(5)
       .fallback('Nothing found')
-      .hint('Type to filter')
-      .warn('Not that one')
-      .min(1)
-      .max(2)
       .suggest(suggest)
       .format(format)
       .style('emoji')
@@ -43,10 +39,6 @@ describe(AutocompletePrompt.name, () => {
       clearFirst: true,
       limit: 5,
       fallback: 'Nothing found',
-      hint: 'Type to filter',
-      warn: 'Not that one',
-      min: 1,
-      max: 2,
       suggest,
       format,
       style: 'emoji',

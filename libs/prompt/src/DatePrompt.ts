@@ -63,9 +63,10 @@ export class DatePrompt<T extends Date = Date> extends AbstractUserPrompt<IDateP
   }
 
   /**
-   * Prompt user and receive user input. The returned value will be added to the response object
+   * Prompt user and receive user input. Returns the date given, and undefined when the prompt is cancelled.
    */
   override async run(options?: PromptsOptions): Promise<T> {
-    return new Date((await this.ask(options)) as Date) as T
+    const answer = await this.ask(options)
+    return (answer === undefined ? undefined : new Date(answer as Date)) as T
   }
 }

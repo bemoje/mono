@@ -30,20 +30,20 @@ export const cli = new Command('devkit')
   .helpConfiguration((help) => {
     help.recursive = true
   })
+  .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
 
-  // Every command says when it starts and how long it took. Not the help, the version or a command line that is
-  // wrong: a middleware runs around the action of a command only. With `error`, so the lines go to stderr and stay
-  // out of what the output of a command is piped into.
+  // With --debug, every command says when it starts and how long it took. Not the help, the version or a command line
+  // that is wrong: a middleware runs around the action of a command only.
   .use(async (ctx, next) => {
     const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
     const started = performance.now()
-    if (ctx.cmd.summary) {
-      ctx.logger.info(name, colors.dim.gray('[START]'))
+    if (ctx.opts.debug && ctx.cmd.summary) {
+      ctx.logger.debug(name, colors.dim.gray('[START]'))
     }
     await next()
-    if (!process.exitCode) {
+    if (ctx.opts.debug && !process.exitCode) {
       const seconds = ((performance.now() - started) / 1000).toFixed(1)
-      ctx.logger.info(name, colors.dim.green('[DONE]'), colors.dim(`${seconds} s`))
+      ctx.logger.debug(name, colors.dim.green('[DONE]'), colors.dim(`${seconds} s`))
     }
   })
 
@@ -106,6 +106,9 @@ export const cli = new Command('devkit')
       })
       .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
       .addOption('-l, --list', { description: 'List the tasks, with what each does.' })
+      .addOption('-s, --select', {
+        description: 'Pick the tasks to run in a prompt, with those named picked already.',
+      })
       .setAction(async (names, opts, ctx) => await (await import('./commands/run')).runAction(names, opts, ctx))
   )
 
@@ -338,8 +341,8 @@ export const cli = new Command('devkit')
           })
           .setFirstArgumentEndsOptions()
           .setAction(
-            async (workspaces, command) =>
-              await (await import('./commands/ws')).wsForeachAction(workspaces, command, true)
+            async (workspaces, command, _opts, ctx) =>
+              await (await import('./commands/ws')).wsForeachAction(workspaces, command, true, ctx.logger)
           )
       )
       .addCommand('workspaces-sequential', (cmd) =>
@@ -356,8 +359,8 @@ export const cli = new Command('devkit')
           })
           .setFirstArgumentEndsOptions()
           .setAction(
-            async (workspaces, command) =>
-              await (await import('./commands/ws')).wsForeachAction(workspaces, command, false)
+            async (workspaces, command, _opts, ctx) =>
+              await (await import('./commands/ws')).wsForeachAction(workspaces, command, false, ctx.logger)
           )
       )
   )

@@ -162,26 +162,6 @@ describe(`${Command.name} parsing fixes`, () => {
   })
 
   describe('a built-in option replaced by an option of the same long name', () => {
-    it('should let a user option --debug replace the built-in -D, --debug and its action', async () => {
-      const debugSpy = vi.spyOn(console, 'debug').mockImplementation(() => {})
-      const cmd = new Command('x')
-        .addOption('-d, --debug', { description: 'mine' })
-        .setAction((opts) => opts.debug)
-      expect(cmd.options.filter((o) => o.long === 'debug')).toHaveLength(1)
-      const result = cmd.parseArgv(['-d'])
-      expect(result.errors).toBeUndefined()
-      expect(result.optionAction).toBeUndefined()
-      expect(await result.execute()).toBe(true)
-      expect(debugSpy).not.toHaveBeenCalled()
-      expect(cmd.parseArgv(['-D']).errors).toEqual(['Unknown option -D'])
-    })
-
-    it('should type a replacing non-boolean --debug as its own type', () => {
-      const cmd = new Command('x').addOption('-l, --debug <level>')
-      expectTypeOf(cmd.parseArgv([]).opts.debug).toEqualTypeOf<string>()
-      expect(cmd.parseArgv(['--debug', 'trace']).opts.debug).toBe('trace')
-    })
-
     it('should let --help and --version be replaced too', () => {
       const cmd = new Command('x').setVersion('1.0.0').addOption('-v, --version <v>').addOption('-H, --help')
       const result = cmd.parseArgv(['--version', '2', '--help'])
@@ -202,9 +182,9 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should not change the built-in of the parent when a subcommand replaces it', () => {
       const root = new Command('x')
-      root.command('sub').addOption('-d, --debug')
-      expect(root.options.find((o) => o.long === 'debug')?.short).toBe('D')
-      expect(root.parseArgv(['-D']).opts.debug).toBe(true)
+      root.command('sub').addOption('-H, --help')
+      expect(root.options.find((o) => o.long === 'help')?.short).toBe('h')
+      expect(root.parseArgv(['-h']).optionAction?.name).toBe('help')
     })
 
     it('should give --version no short flag when -V is taken', () => {
@@ -217,14 +197,6 @@ describe(`${Command.name} parsing fixes`, () => {
       const cmd = new Command('x').addOption('-a, --all')
       expect(() => cmd.addOption('-b, --all')).toThrow('Option long name, --all already in use by: -a, --all')
       expect(() => cmd.addOption('-a, --any')).toThrow('Option short name, -a already in use by: -a, --all')
-    })
-  })
-
-  describe('console.debug', () => {
-    it('should not be replaced by constructing a command', () => {
-      const before = console.debug
-      new Command('x')
-      expect(console.debug).toBe(before)
     })
   })
 

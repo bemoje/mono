@@ -3,31 +3,25 @@ import { prettier } from './prettier'
 import { readmeTemplateFilepath } from '../core/constants/paths'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
-import { testCoverage } from './testCoverage'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
  * The READMEs as devkit writes them (`buildReadme`): the root README.md from its template (`readmeTemplateFilepath`),
- * with the coverage of the last coverage run and the exports of the libs, and the list of its exports in the README of
- * each lib, as Prettier formats them. Fails naming each README that is not so; with fix, writes them. After the
- * coverage run, whose summary it shows.
+ * with the exports of the libs, and the list of its exports in the README of each lib, as Prettier formats them. Fails
+ * naming each README that is not so; with fix, writes them.
  */
 export const readme = defineTask({
   name: 'readme',
   alias: 'r',
   summary: 'Fail on a README that is out of date.',
   description: ['Each is written from its template and the exports of the libs.', 'With --fix, write it.'],
-  dependsOn: [testCoverage],
   inputFiles: ({ root }) => {
     const { libPackageJsons, readmes, libSourceFiles, gitIgnored } = repoGlobsOf(root)
     return [readmeTemplateFilepath, ...readmes, ...libPackageJsons, ...libSourceFiles, ...gitIgnored]
   },
-  // The coverage summary, which git ignores, so not among the input files (it is a 'whole' task: the same); the
-  // config of vitest says where the summary is; Prettier formats the READMEs; yarn.lock gives the packages whose
-  // descriptions it shows
+  // Prettier formats the READMEs
   configFiles: withTaskCode(import.meta.url, (root) => {
-    const { coverageSummary, prettier, tests } = repoGlobsOf(root)
-    return [coverageSummary, ...prettier.config, ...tests.config]
+    return repoGlobsOf(root).prettier.config
   }),
   fixable: {
     outputFiles: ({ root }) => repoGlobsOf(root).readmes,

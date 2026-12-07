@@ -1,4 +1,5 @@
-import type { Logger } from '@bemoje/node/Logger'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import type { RunOptions } from './run'
 import { afterEach } from 'vitest'
 import colors from 'ansi-colors'
 import { describe } from 'vitest'
@@ -9,6 +10,19 @@ import { runAction } from './run'
 import { runTasks } from '@bemoje/tasks/runTasks'
 import { vi } from 'vitest'
 
+const picker = vi.hoisted(() => {
+  const picker = { choices: vi.fn(), limit: vi.fn(), run: vi.fn() }
+  picker.choices.mockReturnValue(picker)
+  picker.limit.mockReturnValue(picker)
+  return picker
+})
+vi.mock('@bemoje/prompt/AutocompleteMultiselectPrompt', () => {
+  return {
+    AutocompleteMultiselectPrompt: function () {
+      return picker
+    },
+  }
+})
 vi.mock('@bemoje/tasks/runTasks', () => {
   return { runTasks: vi.fn() }
 })
@@ -24,14 +38,13 @@ vi.mock('../lib/repoGlobs', () => {
 })
 
 describe(runAction.name, () => {
-  const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn() } as unknown as Logger
+  const logger = { log: vi.fn(), error: vi.fn(), warn: vi.fn() } as unknown as ConsoleLike
   afterEach(() => {
     vi.restoreAllMocks()
     process.exitCode = undefined
   })
-  const runOnce = async (args = ['typecheck'], argv = args) => {
+  const runOnce = async (args = ['typecheck'], argv = args, opts: RunOptions = {}) => {
     vi.mocked(runTasks).mockClear()
-    vi.spyOn(console, 'log').mockImplementation(() => {})
     vi.mocked(runTasks).mockResolvedValue({
       plan: {
         root: '',
@@ -48,8 +61,8 @@ describe(runAction.name, () => {
       leftRunning: [],
       notes: [],
     } as never)
-    await runAction(args, {}, { logger, argv })
-    return vi.mocked(runTasks).mock.calls[0][0]
+    await runAction(args, opts, { logger, argv })
+    return vi.mocked(runTasks).mock.calls[0]?.[0]
   }
 
   it('should give the words after -- to the tool of the task, and take them for no task or glob', async () => {
@@ -65,11 +78,10 @@ describe(runAction.name, () => {
 
   it('should print the lines of the tasks as the run gives them, to the stream they are for', async () => {
     const { print } = await runOnce()
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     print!('[a]: out', 'stdout')
     print!('[a]: err', 'stderr')
-    expect(console.log).toHaveBeenCalledWith('[a]: out')
-    expect(error).toHaveBeenCalledWith('[a]: err')
+    expect(logger.log).toHaveBeenCalledWith('[a]: out')
+    expect(logger.error).toHaveBeenCalledWith('[a]: err')
   })
 
   it('should run the tasks named with the concurrency asked for, 4 by default, and pass when the run passed', async () => {
@@ -98,5 +110,20 @@ describe(runAction.name, () => {
     expect(logger.error).toHaveBeenCalledWith(colors.red('There is no repo.config.ts in the root of the repo'))
     expect(process.exitCode).toBe(1)
     expect(runTasks).not.toHaveBeenCalled()
+  })
+
+  it('should run the tasks picked with select, where those named are picked already, and keep the globs', async () => {
+    picker.run.mockResolvedValueOnce(['eslint', 'typecheck'])
+    const options = await runOnce(['typecheck', 'libs'], ['typecheck', 'libs'], { select: true })
+    const choices = picker.choices.mock.lastCall![0] as { title: string; selected: boolean }[]
+    expect(choices.filter((choice) => choice.selected).map(({ title }) => title)).toEqual(['typecheck'])
+    expect(options!.tasks.map(({ name }) => name)).toEqual(['eslint', 'typecheck'])
+    expect(options!.selection).toEqual(['libs'])
+  })
+
+  it('should run nothing when select picks no task', async () => {
+    picker.run.mockResolvedValueOnce([])
+    expect(await runOnce(['typecheck'], ['typecheck'], { select: true })).toBeUndefined()
+    expect(logger.log).toHaveBeenCalledWith('No task selected. Nothing run.')
   })
 })
