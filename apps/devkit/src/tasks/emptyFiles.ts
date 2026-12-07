@@ -18,7 +18,8 @@ const workspaceFilesOf = (root: string) => [
  */
 export const emptyFiles = defineTask({
   name: 'empty-files',
-  description: 'Fail on the empty files of the workspaces; with --fix, delete them.',
+  summary: 'Fail on the empty files of the workspaces.',
+  description: 'With --fix, delete them.',
   inputFiles: ({ root }) => workspaceFilesOf(root),
   // The workspaces of the root package.json
   configFiles: withTaskCode(import.meta.url, [RepoRootFile.packageJson]),

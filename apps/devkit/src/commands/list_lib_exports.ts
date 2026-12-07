@@ -2,7 +2,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import colors from 'ansi-colors'
 import { getLibsExports } from '@bemoje/monorepo/getLibsExports'
 
-export async function listLibModuleExportsAction(_opts: unknown, { logger: log }: { logger: Logger }) {
+export async function listLibExportsAction(_opts: unknown, { logger: log }: { logger: Logger }) {
   log.log(
     Array.from(getLibsExports().entries())
       .map(

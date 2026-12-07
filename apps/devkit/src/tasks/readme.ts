@@ -14,8 +14,8 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const readme = defineTask({
   name: 'readme',
-  description:
-    'Fail on a README that is not as it is written from its template and the exports of the libs; with --fix, write it.',
+  summary: 'Fail on a README that is out of date.',
+  description: ['Each is written from its template and the exports of the libs.', 'With --fix, write it.'],
   dependsOn: [testCoverage],
   inputFiles: ({ root }) => {
     const { libPackageJsons, readmes, libSourceFiles, gitIgnored } = repoGlobsOf(root)

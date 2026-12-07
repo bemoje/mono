@@ -9,7 +9,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const missingTsdocFiles = defineTask({
   name: 'missing-tsdoc-files',
-  description: 'Check that every export of the libs has TSDoc and a file of its own.',
+  summary: 'Check that every export of the libs has TSDoc and a file of its own.',
   inputFiles: ({ root }) => [
     ...repoGlobsOf(root).libSourceFiles,
     ...repoGlobsOf(root).libPackageJsons,

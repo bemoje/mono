@@ -51,7 +51,7 @@ export async function runAction(
   const names = words.slice(0, words.length - toolArgs.length)
   if (opts.list) {
     const width = Math.max(...GATE_TASKS.map(({ name }) => name.length)) + 3
-    printLines(GATE_TASKS.map(({ name, description }) => `${name.padEnd(width)}${description ?? ''}`))
+    printLines(GATE_TASKS.map(({ name, summary }) => `${name.padEnd(width)}${summary ?? ''}`))
     return
   }
 

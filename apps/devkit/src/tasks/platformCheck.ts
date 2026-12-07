@@ -9,8 +9,8 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const platformCheck = defineTask({
   name: 'platform-check',
-  description:
-    'Check that the libs declared platform-neutral reach nothing of node, and warn for each lib that declares no platform.',
+  summary: 'Check that the platform-neutral libs reach nothing of node.',
+  description: 'Warns for each lib that declares no platform.',
   inputFiles: ({ root }) => [
     ...repoGlobsOf(root).libSourceFiles,
     ...repoGlobsOf(root).libPackageJsons,

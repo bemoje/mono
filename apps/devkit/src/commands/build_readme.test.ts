@@ -81,7 +81,7 @@ describe(buildReadme.name, () => {
     const result = buildReadme(logger as unknown as Logger, { isFix: false })
     await expect(result).rejects.toThrow(CheckFailedError)
     await expect(result).rejects.toThrow(
-      'These READMEs are not as they are written from the template and the exports of the libs:\nREADME.md\nlibs/a/README.md\nWrite them with `yarn dk readme --fix`, or `yarn prepush`.'
+      'These READMEs are not as they are written from the template and the exports of the libs:\nREADME.md\nlibs/a/README.md\nWrite them with `yarn dk tasks readme --fix`, or `yarn prepush`.'
     )
     expect(read('README.md')).toBe('# old')
     expect(logger.log).not.toHaveBeenCalled()

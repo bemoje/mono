@@ -2,8 +2,6 @@ import type { Logger } from '@bemoje/node/Logger'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { configAction } from './config'
-import { configDirpathHook } from './config'
-import { configFilepathHook } from './config'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
@@ -74,19 +72,6 @@ describe('config', () => {
         `There is no repo.config.ts in ${root}: devkit's settings are its devkit part (defineRepoConfig of @bemoje/monorepo).`
       )
       expect(process.exitCode).toBe(1)
-    })
-  })
-
-  describe('the paths it prints', () => {
-    it('should print the path of repo.config.ts, and the folder it is in', () => {
-      const root = repoWith({})
-      configFilepathHook({ logger })
-      configDirpathHook({ logger })
-      expect(vi.mocked(logger.log).mock.calls).toEqual([
-        ['config file:', upath.join(root, 'repo.config.ts')],
-        ['config dir:', root],
-      ])
-      expect(process.exitCode).toBeUndefined()
     })
   })
 })

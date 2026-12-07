@@ -6,7 +6,9 @@ import type { TaskContext } from './TaskContext'
 /** What {@link defineTask} takes. Each option is described on {@link Task}. */
 export type TaskOptions = {
   readonly name: string
-  readonly description?: string
+  readonly summary?: string
+  /** One line, or the lines. */
+  readonly description?: string | readonly string[]
   readonly run?: (context: TaskContext) => void | Promise<void>
   readonly dependsOn?: readonly Task[]
   readonly teardown?: readonly Task[]

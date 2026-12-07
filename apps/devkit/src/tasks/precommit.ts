@@ -16,7 +16,7 @@ import { workspaceImports } from './workspaceImports'
  */
 export const precommit = defineTask({
   name: 'precommit',
-  description: 'The gate before a commit: install, the fixers, typecheck and tests.',
+  summary: 'The gate before a commit: install, the fixers, typecheck and tests.',
   dependsOn: [
     install,
     emptyFiles,

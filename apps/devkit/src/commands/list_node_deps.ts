@@ -2,7 +2,7 @@ import type { Logger } from '@bemoje/node/Logger'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { getWorkspaceDependencies } from '@bemoje/monorepo/getWorkspaceDependencies'
 
-export async function listImportedBuiltinNodeDependencies(_opts: object, { logger: log }: { logger: Logger }) {
+export async function listNodeDepsAction(_opts: object, { logger: log }: { logger: Logger }) {
   const withNodeDeps = [] as [string, string[]][]
   const withoutNodeDeps = [] as [string, string[]][]
 

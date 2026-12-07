@@ -158,7 +158,7 @@ export class Help implements IHelp {
   }
 
   /**
-   * Get the description for the command.
+   * Get the description for the command: its summary, then its description, which says the rest.
    */
   commandDescription(): string {
     let res = ''
@@ -166,7 +166,7 @@ export class Help implements IHelp {
       res += `Aliases: ${this.cmd.aliases.join(', ')}`
       res += '\n\n'
     }
-    res += this.cmd.description
+    res += [this.cmd.summary, this.cmd.description].filter(Boolean).join('\n')
     return res
   }
 
@@ -379,7 +379,7 @@ export class Help implements IHelp {
       return res
     }
     split[0] = C.green(split[0])
-    return split.join('|')
+    return split.join(C.dim.gray('|'))
   }
 
   /**

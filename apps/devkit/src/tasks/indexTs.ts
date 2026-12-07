@@ -14,8 +14,11 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const indexTs = defineTask({
   name: 'index-ts',
-  description:
-    'Fail when the index.ts, its test or the package.json exports of a lib are not as its src/ and src/types/ make them; with --fix, write them.',
+  summary: 'Fail when the index.ts or the exports of a lib are out of date.',
+  description: [
+    'The index.ts, its test and the package.json exports of a lib are as its src/ and src/types/ make them.',
+    'With --fix, write them.',
+  ],
   inputFiles: ({ root }) => [...repoGlobsOf(root).libExportFiles, ...repoGlobsOf(root).libPackageJsons],
   configFiles: withTaskCode(import.meta.url, []),
   // Without fix it only reads

@@ -25,6 +25,7 @@ const tasksOfPrepush = [
  */
 export const prepush = defineTask({
   name: 'prepush',
-  description: `The gate before a push: ${tasksOfPrepush.map(({ name }) => name).join(', ')}.`,
+  summary: 'The gate before a push.',
+  description: `Runs ${tasksOfPrepush.map(({ name }) => name).join(', ')}.`,
   dependsOn: tasksOfPrepush,
 })

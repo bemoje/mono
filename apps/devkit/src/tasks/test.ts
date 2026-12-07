@@ -12,8 +12,8 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const test = defineTask({
   name: 'test',
-  description:
-    'Run the tests with vitest that a change affects: the changed tests and those that import a changed file.',
+  summary: 'Run the tests that a change affects, with vitest.',
+  description: 'The changed tests and those that import a changed file.',
   inputFiles: ({ root }) => repoGlobsOf(root).tests.files,
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).tests.config),
   granularity: 'related',

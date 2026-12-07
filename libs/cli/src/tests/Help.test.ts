@@ -283,6 +283,13 @@ describe(Help.name, () => {
       expect(help.commandDescription()).toBe('My command')
     })
 
+    it('should start with the summary, and go on with the description, which says the rest', () => {
+      const both = mockCmd({ summary: 'Lint the code.', description: 'Errors only.\nWith --fix, repair.' })
+      expect(new Help(both).commandDescription()).toBe('Lint the code.\nErrors only.\nWith --fix, repair.')
+      const alone = mockCmd({ summary: 'Lint the code.', description: '' })
+      expect(new Help(alone).commandDescription()).toBe('Lint the code.')
+    })
+
     it('should include aliases when present', () => {
       const cmd = mockCmd({ description: 'My command', aliases: ['mc', 'm'] })
       const help = new Help(cmd)

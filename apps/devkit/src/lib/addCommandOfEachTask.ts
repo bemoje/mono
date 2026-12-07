@@ -2,24 +2,24 @@ import type { Command } from '@bemoje/cli/Command'
 import type { Task } from '@bemoje/tasks/Task'
 
 /**
- * Adds to the command line a command for each task, named and described as the task: `dk <task> [globs...]` is
- * `dk run <task> [globs...]`, with the same options (`runAction`), and the words from the first option that is none of
- * these go to the task's tool (`insertDoubleDashBeforeToolArguments`).
+ * Adds to the `tasks` command a subcommand for each task, with its name, summary and description:
+ * `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, with the same options (`runAction`), and the words from
+ * the first option that is none of these go to the task's tool (`insertDoubleDashBeforeToolArguments`).
  * `--fix` is offered only where the task, or one it reaches, can repair what it checks.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export function addCommandOfEachTask(cli: Command<[], any, any, any>, tasks: readonly Task[]): void {
+export function addCommandOfEachTask(tasksCommand: Command<[], any, any, any>, tasks: readonly Task[]): void {
   for (const task of tasks) {
-    const cmd = cli.command(task.name, (sub) =>
+    const cmd = tasksCommand.command(task.name, (sub) =>
       sub
-        .setGroup('Task Commands')
+        .setSummary(task.summary)
         .setDescription(task.description ?? '')
         .addArgument('[globs...]', {
           description: [
             'Globs from the root that narrow the run to their files (a folder too).',
             ...(task.takesToolArgs
               ? [
-                  `The first option that is none of these, and every word after it, go to the tool of ${task.name}: dk ${task.name} src <tool options>.`,
+                  `The first option that is none of these, and every word after it, go to the tool of ${task.name}: dk tasks ${task.name} src <tool options>.`,
                 ]
               : []),
           ].join(' '),

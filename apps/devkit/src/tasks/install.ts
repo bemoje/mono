@@ -13,8 +13,8 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const install = defineTask({
   name: 'install',
-  description:
-    'Install the packages from yarn.lock as it is (yarn install --immutable); with --fix, update yarn.lock (yarn install).',
+  summary: 'Install the packages from yarn.lock as it is.',
+  description: ['Runs yarn install --immutable.', 'With --fix, update yarn.lock (yarn install).'],
   inputFiles: ({ root }) => [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile],
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).globsOf('yarn')),
   // yarn.lock is named also without fix, when it is left as it is: it stands for what is installed, so every task that

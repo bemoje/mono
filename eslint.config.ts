@@ -126,7 +126,7 @@ export default defineConfig([
       'bemoje/split-imports': 'error',
       'split-and-sort-imports/sort-imports': 'error',
       'unused-imports/no-unused-imports': 'off',
-      'arrow-body-style': ['error', 'as-needed', { requireReturnForObjectLiteral: true }],
+      'arrow-body-style': ['off'],
       'no-useless-assignment': 'off',
       '@typescript-eslint/no-empty-object-type': 'off',
       '@typescript-eslint/ban-ts-comment': 'off',

@@ -9,7 +9,9 @@ import type { TaskContext } from './TaskContext'
 export type Task = {
   /** Unique in a run: the key of its record entry, and what the plan and the log show. */
   readonly name: string
-  /** One line, for the plan and help. */
+  /** One line, for a list of tasks and help. */
+  readonly summary?: string
+  /** What more there is to say, for the help of the task alone. Its lines are joined by a newline. */
   readonly description?: string
   /** The work. It fails by throwing. A task without it is a group: it passes when what it depends on passed. */
   readonly run?: (context: TaskContext) => void | Promise<void>

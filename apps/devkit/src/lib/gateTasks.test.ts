@@ -66,10 +66,10 @@ describe('GATE_TASKS', () => {
     expect(fromFiles.length).toBe(GATE_TASKS.length)
   })
 
-  it('should give each task a name of its own and a description', () => {
+  it('should give each task a name of its own and a summary', () => {
     expect(new Set(GATE_TASKS.map(({ name }) => name)).size).toBe(GATE_TASKS.length)
     for (const task of GATE_TASKS) {
-      expect(task.description, task.name).toMatch(/\S/)
+      expect(task.summary, task.name).toMatch(/\S/)
     }
   })
 

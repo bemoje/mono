@@ -132,13 +132,31 @@ describe(defineTask.name, () => {
       )
     })
 
-    it('should refuse a description that is not one line of text', () => {
-      expect(() => defineTask({ name: 'a', run, description: 1 } as never)).toThrow(
-        'defineTask(a): `description` must be a string of one line'
-      )
-      expect(() => defineTask({ name: 'a', run, description: 'a\nb' })).toThrow(
-        'defineTask(a): `description` must be a string of one line'
-      )
+    it('should take a summary of one line, and a description of one line or several, which it joins', () => {
+      const task = defineTask({
+        name: 'a',
+        run,
+        summary: 'Does a.',
+        description: ['Reads b.', 'With --fix, repairs a.'],
+      })
+      expect(task).toMatchObject({ summary: 'Does a.', description: 'Reads b.\nWith --fix, repairs a.' })
+      expect(defineTask({ name: 'a', run, description: 'Reads b.' }).description).toBe('Reads b.')
+    })
+
+    it('should refuse a summary that is not one line of text', () => {
+      for (const summary of [1, 'a\nb', ['a']]) {
+        expect(() => defineTask({ name: 'a', run, summary } as never)).toThrow(
+          'defineTask(a): `summary` must be a string of one line'
+        )
+      }
+    })
+
+    it('should refuse a description that is not a line of text, or a list of them', () => {
+      for (const description of [1, 'a\nb', [], ['a', 2], ['a', 'b\nc']]) {
+        expect(() => defineTask({ name: 'a', run, description } as never)).toThrow(
+          'defineTask(a): `description` must be a line of text, or a list of them'
+        )
+      }
     })
 
     it('should refuse a run that is not a function', () => {

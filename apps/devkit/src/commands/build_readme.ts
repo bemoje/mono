@@ -38,7 +38,7 @@ export async function buildReadme(log: Logger, { isFix }: { readonly isFix: bool
   if (!isFix && stale.length) {
     stale.forEach((file) => log.error(file))
     throw new CheckFailedError(
-      `These READMEs are not as they are written from the template and the exports of the libs:\n${stale.join('\n')}\nWrite them with \`yarn dk readme --fix\`, or \`yarn prepush\`.`
+      `These READMEs are not as they are written from the template and the exports of the libs:\n${stale.join('\n')}\nWrite them with \`yarn dk tasks readme --fix\`, or \`yarn prepush\`.`
     )
   }
 }

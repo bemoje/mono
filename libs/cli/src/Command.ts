@@ -88,9 +88,9 @@ export class Command<
   aliases: string[]
   /** the aliases that were generated from the name of this command, and give way to a name or an alias given by hand */
   protected generatedAliases: Set<string>
-  /** brief one-line description shown in command lists */
+  /** one line: shown in command lists, and first in the help of the command */
   summary?: string
-  /** full description displayed in help text */
+  /** what more there is to say, shown after the summary in the help of the command */
   description: string
   /** whether to exclude from help listings */
   hidden?: boolean

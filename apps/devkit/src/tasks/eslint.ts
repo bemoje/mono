@@ -20,8 +20,11 @@ import { workspaceImports } from './workspaceImports'
  */
 export const eslint = defineTask({
   name: 'eslint',
-  description:
-    'Lint with ESLint, errors only (eslint --quiet), the changed files and what imports them; with --fix, fix what it can (eslint --fix).',
+  summary: 'Lint with ESLint, errors only.',
+  description: [
+    'Runs eslint --quiet on the changed files and what imports them.',
+    'With --fix, fix what it can (eslint --fix).',
+  ],
   inputFiles: ({ root }) => repoGlobsOf(root).eslint.files,
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).eslint.config),
   fixable: {

@@ -6,7 +6,6 @@ import { getRepoConfigFilepath } from '@bemoje/monorepo/getRepoConfigFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { loadDevkitConfig } from '../core/config/config'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
-import upath from 'upath'
 
 /**
  * `dk config`: opens the repo.config.ts of the repo, where devkit's settings are (its devkit part), in the editor: the
@@ -35,14 +34,4 @@ export async function configAction(
     return
   }
   logger.log('Opened config file in IDE')
-}
-
-/** `dk config --filepath`: the path of the repo.config.ts of the repo. A hook that ends the run. */
-export function configFilepathHook({ logger }: { logger: Pick<Logger, 'log'> }) {
-  logger.log('config file:', getRepoConfigFilepath(getRepoRootDirpath()))
-}
-
-/** `dk config --dirpath`: the folder of the repo.config.ts of the repo, its root. A hook that ends the run. */
-export function configDirpathHook({ logger }: { logger: Pick<Logger, 'log'> }) {
-  logger.log('config dir:', upath.dirname(getRepoConfigFilepath(getRepoRootDirpath())))
 }

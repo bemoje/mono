@@ -11,7 +11,8 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const knip = defineTask({
   name: 'knip',
-  description: 'Find unused files, exports and dependencies with knip, in the whole repo.',
+  summary: 'Find unused files, exports and dependencies with knip.',
+  description: 'Always in the whole repo.',
   inputFiles: ({ root }) => repoGlobsOf(root).knip.files,
   // Beside its own config, knip reads the configs of the tools it has plugins for
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).knip.config),

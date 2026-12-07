@@ -17,6 +17,7 @@ import upath from 'upath'
 export const getLibsExports = memoize(
   (root: string = getRepoRootDirpath()): Map<string, WorkspaceExport[]> => {
     const libs = getLibWorkspaces(root)
+
     const dirnameOf = (workspace: { path: string }) => upath.basename(workspace.path)
     const exportsByLib = new Map(libs.map((lib) => [dirnameOf(lib), [] as WorkspaceExport[]]))
     for (const exported of getWorkspaceExports(libs, root)) {

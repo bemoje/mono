@@ -5,6 +5,7 @@ import type { TaskOptions } from './types/TaskOptions'
 
 const OPTION_NAMES: ReadonlySet<string> = new Set<keyof TaskOptions>([
   'name',
+  'summary',
   'description',
   'run',
   'dependsOn',
@@ -27,9 +28,10 @@ const GRANULARITIES: ReadonlySet<unknown> = new Set<Granularity>(['file', 'relat
 
 /** For each option that is checked alone: whether a value given is valid, and what is said when it is not. */
 const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolean, string]>> = {
+  summary: [isOneLine, '`summary` must be a string of one line'],
   description: [
-    (value) => typeof value === 'string' && !/[\r\n]/.test(value),
-    '`description` must be a string of one line',
+    (value) => isOneLine(value) || (Array.isArray(value) && value.length > 0 && value.every(isOneLine)),
+    '`description` must be a line of text, or a list of them',
   ],
   run: [(value) => typeof value === 'function', '`run` must be a function'],
   granularity: [(value) => GRANULARITIES.has(value), "`granularity` must be 'file', 'related' or 'whole'"],
@@ -43,6 +45,10 @@ const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolea
     (value) => Array.isArray(value) && value.every((one) => typeof one === 'string' && one !== ''),
     '`emptyBeforeRun` must be a list of folders from the root',
   ],
+}
+
+function isOneLine(value: unknown): boolean {
+  return typeof value === 'string' && !/[\r\n]/.test(value)
 }
 
 /** The tasks that this function made: what `dependsOn`, `teardown`, `after` and `fixable.after` may name. */
@@ -75,7 +81,7 @@ export function defineTask(options: TaskOptions): Task {
       refuse(check[1])
     }
   }
-  const { description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
+  const { summary, description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
   if (run === undefined && options.takesToolArgs) {
     refuse('a group (a task without `run`) starts no tool: it cannot have `takesToolArgs`')
   }
@@ -88,7 +94,8 @@ export function defineTask(options: TaskOptions): Task {
 
   const task: Task = Object.freeze({
     name,
-    ...(description === undefined ? {} : { description }),
+    ...(summary === undefined ? {} : { summary }),
+    ...(description === undefined ? {} : { description: [description].flat().join('\n') }),
     ...(run === undefined ? {} : { run }),
     dependsOn,
     teardown,

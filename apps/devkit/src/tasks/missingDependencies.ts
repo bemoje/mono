@@ -16,8 +16,11 @@ import { workspaceImports } from './workspaceImports'
  */
 export const missingDependencies = defineTask({
   name: 'missing-dependencies',
-  description:
-    'Fail on a package that the code of a lib or app imports and its package.json does not list; with --fix, add it (yarn add).',
+  summary: 'Fail on an imported package that package.json does not list.',
+  description: [
+    'In the code of each lib and app, against its own package.json.',
+    'With --fix, add it (yarn add).',
+  ],
   inputFiles: ({ root }) => [
     ...repoGlobsOf(root).sourceFiles,
     ...repoGlobsOf(root).packageJsons,

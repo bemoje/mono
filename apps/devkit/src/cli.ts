@@ -1,5 +1,4 @@
 import { Command } from '@bemoje/cli/Command'
-import type { RawCommandName } from './rawCommands'
 import { addCommandOfEachTask } from './lib/addCommandOfEachTask'
 import { commandLineNeedsTheTasks } from './lib/commandLineNeedsTheTasks'
 import { insertDoubleDashBeforeToolArguments } from './lib/insertDoubleDashBeforeToolArguments'
@@ -11,7 +10,7 @@ import { rawUsage } from './rawCommands'
  */
 const cli = new Command('devkit')
   .setVersion(pkg.version)
-  .setDescription(pkg.description)
+  .setSummary(pkg.description)
 
   // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
   // that is wrong: a middleware runs around the work of a command only.
@@ -23,37 +22,28 @@ const cli = new Command('devkit')
   // config
   .addCommand('config', (cmd) =>
     cmd
+      .addAliases(['cfg'])
+      .setSummary('Open repo.config.ts in the editor.')
       .setDescription(
-        "Open repo.config.ts, the config of the repo and devkit's settings (its devkit part), in the editor it names (programs.editor)."
+        "It holds the config of the repo and devkit's settings (its devkit part), and names the editor (programs.editor)."
       )
-
-      .addOption('-f, --filepath', { description: 'Print the path of repo.config.ts.' })
-      .addOption('-d, --dirpath', {
-        description: 'Print the path of the folder of repo.config.ts, the repo root.',
-      })
-
-      .addOptionHook('filepath', async (ctx) => (await import('./commands/config')).configFilepathHook(ctx), {
-        ends: true,
-      })
-      .addOptionHook('dirpath', async (ctx) => (await import('./commands/config')).configDirpathHook(ctx), {
-        ends: true,
-      })
-
       .setAction(async (opts, ctx) => await (await import('./commands/config')).configAction(opts, ctx))
   )
 
-  .addCommand('repo', (cmd) =>
+  .addCommand('repo-details', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
+      .addAliases(['repo'])
+      .setGroup('Report Commands')
+      .setSummary('Print what repo.config.ts declares and what follows from it.')
       .setDescription(
-        'Print what repo.config.ts declares and what follows from it, as the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
+        'As the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
       )
       .addOption('-f, --files', { description: 'List the files, where only their number is printed without it.' })
       .addOption('-j, --json', { description: 'Print it as JSON.' })
       .setAction(async (opts, ctx) => await (await import('./commands/repo')).repoAction(opts, ctx))
       .addCommand('tags', (sub) =>
         sub
-          .setDescription('Print the tags of each file, a path from the repo root.')
+          .setSummary('Print the tags of each file, a path from the repo root.')
           .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
           .setAction(
             async (files, opts, ctx) => await (await import('./commands/repo')).repoTagsAction(files, opts, ctx)
@@ -61,9 +51,8 @@ const cli = new Command('devkit')
       )
       .addCommand('files', (sub) =>
         sub
-          .setDescription(
-            'Print the files of the repo that a query of tags selects: ts !test lib, and source+config for either.'
-          )
+          .setSummary('Print the files of the repo that a query of tags selects.')
+          .setDescription('ts !test lib, and source+config for either.')
           .addArgument('<query...>', { description: 'Each word a tag or !tag; tags joined by + for any of them.' })
           .setAction(
             async (words, opts, ctx) => await (await import('./commands/repo')).repoFilesAction(words, opts, ctx)
@@ -74,7 +63,8 @@ const cli = new Command('devkit')
   // dev
   .addCommand('create-libs-workspace', (cmd) =>
     cmd
-      .setDescription('Create a new library in the libs folder.')
+      .addAliases(['clw'])
+      .setSummary('Create a new library in the libs folder.')
       .addArgument('<workspace>', { description: 'The name of the library to create.' })
       .addOption('-y, --yes', { description: 'Skip confirmation.' })
       .addOption('-d, --dryRun', { description: 'Dry run. No changes made.' })
@@ -88,9 +78,8 @@ const cli = new Command('devkit')
 
   .addCommand('clear-node-modules', (cmd) =>
     cmd
-      .setDescription(
-        'Removes every node_modules folder, the lock file, .dist (the builds and the coverage report), a dist folder that a failed build left in a workspace, and the caches, clears the yarn cache, and installs again.'
-      )
+      .addAliases(['cnm'])
+      .setSummary('Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.')
       .addOption('-d, --dry-run', { description: 'Only list what would be removed.' })
       .setAction(
         async (opts, ctx) =>
@@ -98,11 +87,11 @@ const cli = new Command('devkit')
       )
   )
 
-  // tasks: `run`, and a command of each task below
+  // tasks: `run`, and `tasks` below with a subcommand of each
   .addCommand('run', (cmd) =>
     cmd
       .setGroup('Task Commands')
-      .setDescription(['Run tasks, eg. precommit, prepush, ... or single tasks.'].join(', '))
+      .setSummary('Run tasks, eg. precommit, prepush, ... or single tasks.')
       .addArgument('[names...]', {
         description:
           "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'.",
@@ -122,8 +111,9 @@ const cli = new Command('devkit')
   // insights
   .addCommand('list-import-statements', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
-      .setDescription('Print an import statement for each value export of every lib, by its package name.')
+      .addAliases(['lis'])
+      .setGroup('Report Commands')
+      .setSummary('Print an import statement for each value export of every lib, by its package name.')
       .setAction(
         async (opts, ctx) =>
           await (await import('./commands/list_import_statements')).listImportStatementsAction(opts, ctx)
@@ -132,75 +122,68 @@ const cli = new Command('devkit')
 
   .addCommand('list-imported-files', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
-      .setDescription('List the most imported files across the repo.')
+      .addAliases(['lif'])
+      .setGroup('Report Commands')
+      .setSummary('List the most imported files across the repo.')
       .addArgument('[n]', { description: 'Print top n most frequent import statements', defaultValue: '5000' })
       .setAction(
         async (n, opts, ctx) =>
           await (await import('./commands/list_imported_files')).listImportedFilesAction(n, opts, ctx)
       )
   )
-  .addCommand('list-imports-recursively-for', (cmd) =>
+  .addCommand('list-deps-for', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
-      .setDescription('List imports recursively for specified entry points.')
-      .addArgument('[entryPoints...]', { description: 'Entry points to analyze' })
+      .addAliases(['ldf'])
+      .setGroup('Report Commands')
+      .setSummary('List imports recursively for specified entry points.')
+      .addArgument('[paths...]', { description: 'Entry points to analyze' })
       .setAction(
         async (entryPoints, opts, ctx) =>
-          await (
-            await import('./commands/list_imports_recursively_for')
-          ).listImportsRecursivelyForAction(entryPoints, opts, ctx)
+          await (await import('./commands/list_deps_for')).listDepsForAction(entryPoints, opts, ctx)
       )
   )
 
-  .addCommand('list-imported-dependencies', (cmd) =>
+  .addCommand('list-deps', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
-      .setDescription('List all imported internal and external dependencies for each workspace.')
+      .addAliases(['ld'])
+      .setGroup('Report Commands')
+      .setSummary('List all imported internal and external dependencies for each workspace.')
+      .setAction(async (opts, ctx) => await (await import('./commands/list_deps')).listDepsAction(opts, ctx))
+  )
+
+  .addCommand('list-node-deps', (cmd) =>
+    cmd
+      .addAliases(['lnd'])
+      .setGroup('Report Commands')
+      .setSummary('List all imported built-in node dependencies for each workspace.')
       .setAction(
-        async (opts, ctx) =>
-          await (await import('./commands/list_imported_dependencies')).listImportedDependenciesAction(opts, ctx)
+        async (opts, ctx) => await (await import('./commands/list_node_deps')).listNodeDepsAction(opts, ctx)
       )
   )
 
-  .addCommand('list-imported-node-dependencies', (cmd) =>
+  .addCommand('count-lines', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
-      .setDescription('List all imported built-in node dependencies for each workspace.')
-      .setAction(
-        async (opts, ctx) =>
-          await (
-            await import('./commands/listImportedBuiltinNodeDependencies')
-          ).listImportedBuiltinNodeDependencies(opts, ctx)
-      )
+      .addAliases(['cl'])
+      .setGroup('Report Commands')
+      .setSummary('Count lines of code in the repo.')
+      .setAction(async (opts, ctx) => await (await import('./commands/count_lines')).countLinesAction(opts, ctx))
   )
 
-  .addCommand('count-lines-of-code', (cmd) =>
+  .addCommand('list-lib-exports', (cmd) =>
     cmd
-      .setGroup('Insight Commands')
-      .setDescription('Count lines of code in the repo.')
+      .addAliases(['lle'])
+      .setGroup('Report Commands')
+      .setSummary('List all available modules and their exports from the libs directory.')
       .setAction(
-        async (opts, ctx) => await (await import('./commands/lines_of_code')).linesOfCodeAction(opts, ctx)
-      )
-  )
-
-  .addCommand('list-lib-module-exports', (cmd) =>
-    cmd
-      .setGroup('Insight Commands')
-      .setDescription('List all available modules and their exports from the libs directory.')
-      .setAction(
-        async (opts, ctx) =>
-          await (await import('./commands/list_lib_module_exports')).listLibModuleExportsAction(opts, ctx)
+        async (opts, ctx) => await (await import('./commands/list_lib_exports')).listLibExportsAction(opts, ctx)
       )
   )
 
   // build and publish
   .addCommand('build-lib', (cmd) =>
     cmd
-      .setGroup('Build Commands')
-      .setDescription(
-        'Build the selected libs, each in its dist folder, move each build that passes its checks to .dist/libs, up to --concurrency at a time, and end with a summary.'
-      )
+      .setSummary('Build each selected lib in its dist folder.')
+      .setDescription('A build that passes its checks is moved to .dist/libs.')
       .addArgument('<workspaces...>', {
         description:
           "Directory names, paths, package names or globs over them, also comma-separated: string, libs/string, @bemoje/string, 'libs/*'.",
@@ -218,9 +201,9 @@ const cli = new Command('devkit')
 
   .addCommand('build-app', (cmd) =>
     cmd
-      .setGroup('Build Commands')
+      .setSummary('Build each selected app into one bundle in its dist folder.')
       .setDescription(
-        'Build each selected app into one bundle in its dist folder, as the "devkit": { "build": ... } field of its package.json says, move each build that passes its checks to .dist/apps, up to --concurrency at a time, and end with a summary.'
+        'As the "devkit": { "build": ... } field of its package.json says. A build that passes its checks is moved to .dist/apps.'
       )
       .addArgument('<workspaces...>', {
         description:
@@ -239,10 +222,8 @@ const cli = new Command('devkit')
 
   .addCommand('publish', (cmd) =>
     cmd
-      .setGroup('Build Commands')
-      .setDescription(
-        'Publish the build of each selected workspace in .dist to npm, each after the selected ones it depends on, and end with a summary. A version that npm has is left alone.'
-      )
+      .setSummary('Publish each selected workspace to npm, each after those it depends on.')
+      .setDescription('A version that npm has is left alone.')
       .addArgument('<workspaces...>', {
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
       })
@@ -257,53 +238,48 @@ const cli = new Command('devkit')
   // workspace runners: their words go to the package manager of the repo as they are (RAW_COMMANDS). main.ts runs one
   // by its name, before this file is loaded. They have no alias: an alias would be found here only, and its words taken
   // for devkit's.
-  .addCommand('ws', (cmd) =>
+  .addCommand('forWorkspace', (cmd) =>
     cmd
-      .setGroup('Workspace Commands')
-      .setDescription(
-        'Run a command of the package manager in one workspace: `ws <workspace> <command> [...args]`.'
-      )
+      .addAliases(['ws'])
+      .setSummary('Run a command of the package manager in one workspace.')
+      .setDescription('ws <workspace> <command> [...args]')
       .setAction(rawUsage('ws'))
   )
-  .addCommand('wsp', (cmd) =>
+  .addCommand('forWorkspacesParallel', (cmd) =>
     cmd
-      .setGroup('Workspace Commands')
-      .setDescription(
-        'Run a command of the package manager in the selected workspaces, up to 10 at a time, in topological order.'
-      )
+      .addAliases(['wsp'])
+      .setSummary('Run a command of the package manager in the selected workspaces, in parallel.')
+      .setDescription('Up to 10 at a time, in topological order.')
       .setAction(rawUsage('wsp'))
   )
-  .addCommand('wss', (cmd) =>
+  .addCommand('forWorkspacesSequential', (cmd) =>
     cmd
-      .setGroup('Workspace Commands')
-      .setDescription(
-        'Run a command of the package manager in the selected workspaces, one at a time, in topological order.'
-      )
+      .addAliases(['wss'])
+      .setSummary('Run a command of the package manager in the selected workspaces, one at a time.')
+      .setDescription('In topological order.')
       .setAction(rawUsage('wss'))
   )
 
   .addCommand('changeset', (cmd) =>
     cmd
       .setAliases(['chs'])
-      .setGroup('Build Commands')
-      .setDescription('From a change to a new version on npm, one step per command.')
+      .setSummary('From a change to a new version on npm, one step per command.')
       .addCommand('status', (sub) =>
         sub
-          .setDescription('1. What is unreleased, what has a changeset, what would go wrong.')
+          .setSummary('1. What is unreleased, what has a changeset, what would go wrong.')
           .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetStatusAction(opts, ctx))
       )
       .addCommand('rebundle', (sub) =>
         sub
-          .setDescription('2. Write the changeset for the apps that only carry a changed lib.')
+          .setSummary('2. Write the changeset for the apps that only carry a changed lib.')
           .setAction(async (opts, ctx) =>
             (await import('./commands/changeset')).changesetRebundleAction(opts, ctx)
           )
       )
       .addCommand('add', (sub) =>
         sub
-          .setDescription(
-            '3. Write a changeset. With --all: one for every workspace that needs one, then stage and commit everything.'
-          )
+          .setSummary('3. Write a changeset.')
+          .setDescription('With --all: one for every workspace that needs one, then stage and commit everything.')
           .addOption('-a, --all', {
             description: 'Every workspace that step 1 marks NEEDS A CHANGESET, and commit.',
           })
@@ -318,53 +294,57 @@ const cli = new Command('devkit')
       )
       .addCommand('plan', (sub) =>
         sub
-          .setDescription('4. The versions that the changesets add up to.')
+          .setSummary('4. The versions that the changesets add up to.')
           .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetPlanAction(opts, ctx))
       )
       .addCommand('version', (sub) =>
         sub
-          .setDescription(
-            '5. Apply them: bump versions, write CHANGELOG.md, delete the changesets. Refuses on a DOUBLE BUMP.'
-          )
+          .setSummary('5. Apply them: bump versions, write CHANGELOG.md, delete the changesets.')
+          .setDescription('Refuses on a DOUBLE BUMP.')
           .setAction(async (opts, ctx) => (await import('./commands/changeset')).changesetVersionAction(opts, ctx))
       )
   )
 
   .addCommand('wow', (cmd) =>
     cmd
-      .setDescription('Wow!')
+      .setSummary('Wow!')
+      .setHidden(true)
       .addCommand('such-command', (cmd) =>
         cmd
           .addArgument('<name>', { description: 'Your name' })
           .addArgument('[city]', { description: 'City name', choices: ['Herning', 'Ikast', 'Aarhus'] })
           .addOption('-a, --age [int]', { description: 'The persons age' })
           .addOption('-f, --friends [names...]', { description: 'Names of friends' })
-          .setDescription('Such command!')
+          .setSummary('Such command!')
           .setAction((arg1, arg, opts, ctx) => {
             ctx.logger.log('Wow such command!', { arg1, arg2: arg, opts })
           })
       )
       .addCommand('many-commands', (cmd) =>
-        cmd.setDescription('Many commands!').setAction((opts, ctx) => {
+        cmd.setSummary('Many commands!').setAction((opts, ctx) => {
           ctx.logger.log('Wow many commands!')
         })
       )
   )
 
-// Every raw command has its help above: one that has none is a type error here, which names it
-type RawCommandWithoutHelp = Exclude<RawCommandName, keyof typeof cli.commands>
-null as unknown as RawCommandWithoutHelp satisfies never
+  .addCommand('tasks', (cmd) => {
+    return cmd
+      .addAliases('t') //
+      .setGroup('Task Commands')
+      .setSummary('Dev tasks')
+  })
 
 /**
  * Parses the command line and runs the command it names. Without words it asks for a command. Outside a repo (no
- * `repoRoot`) only the help and the version are shown. The commands of the tasks are added only where they are needed
- * (`commandLineNeedsTheTasks`), and the arguments for a task's tool need no `--` (`insertDoubleDashBeforeToolArguments`).
+ * `repoRoot`) only the help and the version are shown. `tasks` gets a subcommand for each task only where they are
+ * needed (`commandLineNeedsTheTasks`), and the arguments for a task's tool need no `--`
+ * (`insertDoubleDashBeforeToolArguments`).
  */
 export async function runCli(repoRoot: string | undefined): Promise<void> {
   const tasks = commandLineNeedsTheTasks(cli, process.argv.slice(2))
     ? (await import('./lib/gateTasks')).GATE_TASKS
     : []
-  addCommandOfEachTask(cli, tasks)
+  addCommandOfEachTask(cli.commands.tasks, tasks)
   if (process.argv.length === 2) {
     await (await import('./runInteractive2')).runInteractive2(cli)
   }

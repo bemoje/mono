@@ -10,7 +10,8 @@ import { withTaskCode } from '../lib/withTaskCode'
  */
 export const testCoverage = defineTask({
   name: 'test-coverage',
-  description: 'Run all the tests with vitest with coverage, and write the report to .dist/coverage.',
+  summary: 'Run all the tests with coverage, with vitest.',
+  description: 'Writes the report to .dist/coverage.',
   // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)
   inputFiles: ({ root }) => {
     const { tests, coverage } = repoGlobsOf(root)
