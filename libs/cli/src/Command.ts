@@ -106,7 +106,7 @@ export class Command<
   /** subcommands registered with this command */
   commands: Subs
   /** main action handler executed when command is invoked */
-  protected action?: ActionHandler<A, O, Subs, R>
+  action?: ActionHandler<A, O, Subs, R>
   /** the option hooks (e.g., --help, --version) added to this command; a subcommand runs those of its ancestors too */
   protected hooks: OwnHook[]
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
@@ -530,7 +530,7 @@ export class Command<
     action: HookActionHandler<Arguments, O>,
     options: { ends?: boolean } = {}
   ): this {
-    return this.addHook(optionName as string, action as HookActionHandler<Arguments, Options>, {
+    return this.addHook(optionName as string, action as unknown as HookActionHandler<Arguments, Options>, {
       ends: options.ends,
     })
   }
