@@ -77,15 +77,7 @@ export function defineTask(options: TaskOptions): Task {
   const refuse = (message: string): never => {
     throw new TypeError(`defineTask(${name}): ${message}`)
   }
-  for (const [key, value] of Object.entries(options)) {
-    if (!OPTION_NAMES.has(key)) {
-      refuse(`unknown option \`${key}\``)
-    }
-    const check = VALUE_CHECKS[key]
-    if (check && value !== undefined && !check[0](value)) {
-      refuse(check[1])
-    }
-  }
+  refuseUnknownOptionsAndInvalidValues(options, refuse)
   const { alias, summary, description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
   if (run === undefined && options.takesToolArgs) {
     refuse('a group (a task without `run`) starts no tool: it cannot have `takesToolArgs`')
@@ -116,6 +108,19 @@ export function defineTask(options: TaskOptions): Task {
   })
   definedTasks.add(task)
   return task
+}
+
+/** An option that {@link defineTask} does not know, or a value that fails the check of its option. */
+function refuseUnknownOptionsAndInvalidValues(options: TaskOptions, refuse: (message: string) => never): void {
+  for (const [key, value] of Object.entries(options)) {
+    if (!OPTION_NAMES.has(key)) {
+      refuse(`unknown option \`${key}\``)
+    }
+    const check = VALUE_CHECKS[key]
+    if (check && value !== undefined && !check[0](value)) {
+      refuse(check[1])
+    }
+  }
 }
 
 /** The file options that are given, checked: not on a group, and `granularity` only with `inputFiles`. */
