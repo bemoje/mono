@@ -1,5 +1,11 @@
 # @bemoje/devkit
 
+## 6.0.1
+
+### Patch Changes
+
+- 3a27c94: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 6.0.0
 
 ### Major Changes

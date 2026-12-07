@@ -1,5 +1,11 @@
 # @bemoje/prompt
 
+## 4.0.1
+
+### Patch Changes
+
+- 3a27c94: The declarations of `searchCheckbox` import its `context` type from `@inquirer/type`, a dependency now, so they resolve when installed.
+
 ## 4.0.0
 
 ### Major Changes
