@@ -1,4 +1,4 @@
-// @reads tsup.config.base.mjs
+// @reads tsup.config.base.ts
 
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -37,15 +37,15 @@ describe('the files of a new lib', () => {
     it('should spread the base of the repo, which builds ESM only', () => {
       expect(renderTsupConfigOfNewLib()).toBe(
         [
-          `import base from '../../tsup.config.base.mjs'`,
+          `import base from '../../tsup.config.base.ts'`,
           `import { defineConfig } from 'tsup'`,
           '',
-          `// @type {import('tsup').defineConfig}`,
+          '// What this lib builds differently from the base goes after it',
           'export default defineConfig({ ...base })',
           '',
         ].join('\n')
       )
-      const base = fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.mjs'), 'utf8')
+      const base = fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.ts'), 'utf8')
       expect(base).toContain(`  format: ['esm'],\n`)
       expect(base).not.toContain('cjs')
     })

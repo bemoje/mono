@@ -12,5 +12,5 @@ export type WorkspaceBuildFile = (typeof WorkspaceBuildFile)[keyof typeof Worksp
 export const WorkspaceBuildFile = {
   readme: BuiltPackageFile.readme,
   tsconfig: RepoRootFile.tsconfig,
-  tsupConfig: 'tsup.config.mjs',
+  tsupConfig: 'tsup.config.ts',
 } as const

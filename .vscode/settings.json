@@ -35,9 +35,6 @@
   "workbench.settings.showAISearchToggle": true,
   "prettier.prettierPath": ".yarn/sdks/prettier/index.cjs",
   "eslint.nodePath": ".yarn/sdks",
-  // The JavaScript files that no tsconfig of the editor takes in, as a lib's tsup.config.mjs: checked by their JSDoc
-  // types, as `yarn typecheck` checks them (tsconfig.configs.json)
-  "js/ts.implicitProjectConfig.checkJs": true,
   "types-autoinstaller.useYarn": true,
   "markdown-preview-enhanced.previewTheme": "github-light.css",
   "json.schemas": [

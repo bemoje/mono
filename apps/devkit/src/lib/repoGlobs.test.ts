@@ -53,13 +53,8 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
       '!**/dist/',
       '!**/.dist/',
       '!**/apps/playground/',
-      'tsup.config.base.mjs',
-      'libs/*/tsup.config.mjs',
-      'apps/*/tsup.config.mjs',
     ])
-    expect(typescript.config).toEqual(
-      expect.arrayContaining(['tsconfig.json', 'tsconfig.configs.json', 'repo.config.ts', 'yarn.lock'])
-    )
+    expect(typescript.config).toEqual(expect.arrayContaining(['tsconfig.json', 'repo.config.ts', 'yarn.lock']))
   })
 
   it('should give the tests, the coverage, the package.json of every workspace and of every lib, and the report', async () => {

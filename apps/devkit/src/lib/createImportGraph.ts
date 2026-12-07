@@ -14,7 +14,7 @@ const CODE = /\.[cm]?[jt]sx?$/
  * files of code of every task: a map from a file to the files it imports directly, in its own workspace and in others,
  * imports of types too (ESLint reads the types), as paths from the root with forward slashes. Made with
  * `createDependencyGraph`, the tests and the config files included, from the `src` folder of every workspace and from
- * each config file of code that repo.config.ts declares (eslint.config.ts, repo.config.ts, a tsup.config.mjs): the
+ * each config file of code that repo.config.ts declares (eslint.config.ts, repo.config.ts, a tsup.config.ts): the
  * runner fingerprints such a config file by all it reaches, so that a change in a file it imports runs its tasks again.
  * A package, a built-in or an import that does not resolve is left out.
  *

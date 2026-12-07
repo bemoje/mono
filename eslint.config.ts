@@ -52,7 +52,7 @@ const PLAYGROUND_FILES = filesOf('playground')
 
 /**
  * The files that the rules for source files are not for: the tests, the playground, and the config files (this file,
- * vitest.config.ts, a tsup.config.mjs).
+ * vitest.config.ts, a tsup.config.ts).
  */
 const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
 

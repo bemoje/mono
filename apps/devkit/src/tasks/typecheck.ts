@@ -6,16 +6,15 @@ import { withTaskCode } from '../lib/withTaskCode'
 
 /**
  * tsc, started as the program itself (the `bin` of typescript): typechecks each project of repo.config.ts
- * (`tools.typescript.projects`: the whole program of the root tsconfig.json, and the JavaScript configs that
- * tsconfig.configs.json takes in), one after the other, and none after one that fails. Every argument tsc gets is here,
+ * (`tools.typescript.projects`: here the whole program of the root tsconfig.json), one after the other, and none after
+ * one that fails. Every argument tsc gets is here,
  * but those given after `--` (`toolArgs`), which each project gets.
  */
 export const typecheck = defineTask({
   name: 'typecheck',
   alias: 'tc',
   summary: 'Typecheck each project of repo.config.ts with tsc.',
-  description:
-    'Runs tsc -p <project> --noEmit: the whole program of the root tsconfig.json and the JavaScript configs.',
+  description: 'Runs tsc -p <project> --noEmit: the whole program of the root tsconfig.json.',
   // What tsc takes in for each project of repo.config.ts
   inputFiles: ({ root }) => repoGlobsOf(root).typescript.files,
   configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),

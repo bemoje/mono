@@ -29,7 +29,7 @@ A clean working tree is not the end: step 2 may still find workspaces that earli
 It counts what the workspace's build reads and that differs from the commit that last changed its version:
 
 - the files in its `src` folder that a build publishes (not tests, examples, benchmarks, temp or wip files),
-- its `README.md`, `tsconfig.json` and `tsup.config.mjs`, and the files that an app's build settings publish as they are (`"devkit": { "build": { "copy": [...] } }` in its package.json),
+- its `README.md`, `tsconfig.json` and `tsup.config.ts`, and the files that an app's build settings publish as they are (`"devkit": { "build": { "copy": [...] } }` in its package.json),
 - the fields of its package.json that reach the published one, and an app's build settings (`devkit.build`),
 - of an app, of every lib it carries in its bundle: the `src` folder and the dependencies. A lib carries no other lib: it depends on them, and a change in one reaches the libs above it through the range of their dependency.
 

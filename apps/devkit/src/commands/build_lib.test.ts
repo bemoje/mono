@@ -1,5 +1,5 @@
 // The tsup config that every lib of the repo spreads, which says where the built code goes
-// @reads tsup.config.base.mjs
+// @reads tsup.config.base.ts
 
 import type { BuildContext } from '../lib/buildWorkspaces'
 import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
@@ -79,8 +79,8 @@ vi.mock('@bemoje/monorepo/moveWorkspaceBuild', async (importOriginal) => {
 })
 
 describe('the outDir of the tsup configs', () => {
-  // tsup writes the code where the config says, and the build looks for it where LibBuiltFile says. A config that is
-  // .mjs cannot import that constant, so the two are held together here.
+  // tsup writes the code where the config says, and the build looks for it where LibBuiltFile says. tsup loads its
+  // config without the paths of the repo, so the config cannot import that constant: the two are held together here.
   const lib = new Workspace({ path: 'libs/a', root: '/repo', packageJson: { name: '@fix/a' } })
   const workspaceRelativeOutDir = upath.relative(
     lib.path,
@@ -88,8 +88,8 @@ describe('the outDir of the tsup configs', () => {
   )
   const outDirOf = (config: string) => /^\s*outDir: '([^']*)',$/m.exec(config)?.[1]
 
-  it('should be the folder of LibBuiltFile in the base that every lib of the repo spreads (tsup.config.base.mjs)', () => {
-    expect(outDirOf(fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.mjs'), 'utf8'))).toBe(
+  it('should be the folder of LibBuiltFile in the base that every lib of the repo spreads (tsup.config.base.ts)', () => {
+    expect(outDirOf(fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.ts'), 'utf8'))).toBe(
       workspaceRelativeOutDir
     )
   })

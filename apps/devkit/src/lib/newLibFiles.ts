@@ -29,13 +29,13 @@ export function renderPackageJsonOfNewLib(libraryName: string, packageManager: s
   })
 }
 
-/** The tsup.config.mjs of a new lib: the base that every lib of the repo spreads (tsup.config.base.mjs). */
+/** The tsup.config.ts of a new lib: the base that every lib of the repo spreads (tsup.config.base.ts). */
 export function renderTsupConfigOfNewLib(): string {
   return renderLines([
-    `import base from '../../tsup.config.base.mjs'`,
+    `import base from '../../tsup.config.base.ts'`,
     `import { defineConfig } from 'tsup'`,
     '',
-    `// @type {import('tsup').defineConfig}`,
+    '// What this lib builds differently from the base goes after it',
     'export default defineConfig({ ...base })',
   ])
 }

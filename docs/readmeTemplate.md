@@ -103,7 +103,7 @@ libs/<package-name>/
 ├── package.json          # Package metadata, without scripts: devkit builds and publishes it
 ├── README.md             # Package documentation
 ├── tsconfig.json         # Extends ../../tsconfig.json
-├── tsup.config.mjs       # Spreads ../../tsup.config.base.mjs, and adds only what the lib builds differently
+├── tsup.config.ts        # Spreads ../../tsup.config.base.ts, and adds only what the lib builds differently
 ├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
 └── src/
     ├── index.ts          # Barrel export file (auto-generated)

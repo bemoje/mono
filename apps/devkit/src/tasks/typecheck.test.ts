@@ -17,7 +17,7 @@ vi.mock('@bemoje/run/runNpmBin', () => {
 vi.mock('../lib/repoGlobs', () => {
   return {
     repoGlobsOf: () => {
-      return { config: { tools: { typescript: { projects: ['tsconfig.json', 'tsconfig.configs.json'] } } } }
+      return { config: { tools: { typescript: { projects: ['tsconfig.json', 'tsconfig.other.json'] } } } }
     },
   }
 })
@@ -43,9 +43,9 @@ describe(typecheck.name, () => {
     }
     expect(vi.mocked(runNpmBin).mock.calls).toEqual([
       ['tsc', ['-p', 'tsconfig.json', '--noEmit'], options],
-      ['tsc', ['-p', 'tsconfig.configs.json', '--noEmit'], options],
+      ['tsc', ['-p', 'tsconfig.other.json', '--noEmit'], options],
     ])
-    expect(lines).toEqual(['tsc -p tsconfig.json --noEmit', 'tsc -p tsconfig.configs.json --noEmit'])
+    expect(lines).toEqual(['tsc -p tsconfig.json --noEmit', 'tsc -p tsconfig.other.json --noEmit'])
   })
 
   it('should take arguments for tsc, after its own, for each project, and show them', async () => {
@@ -53,11 +53,11 @@ describe(typecheck.name, () => {
     await typecheck.run!(context(['--extendedDiagnostics']))
     expect(vi.mocked(runNpmBin).mock.calls.map(([, args]) => args)).toEqual([
       ['-p', 'tsconfig.json', '--noEmit', '--extendedDiagnostics'],
-      ['-p', 'tsconfig.configs.json', '--noEmit', '--extendedDiagnostics'],
+      ['-p', 'tsconfig.other.json', '--noEmit', '--extendedDiagnostics'],
     ])
     expect(lines).toEqual([
       'tsc -p tsconfig.json --noEmit --extendedDiagnostics',
-      'tsc -p tsconfig.configs.json --noEmit --extendedDiagnostics',
+      'tsc -p tsconfig.other.json --noEmit --extendedDiagnostics',
     ])
   })
 

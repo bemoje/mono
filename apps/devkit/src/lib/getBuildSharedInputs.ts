@@ -26,7 +26,7 @@ export function getBuildCommandFiles(root: string): string[] {
  * The config files outside the workspaces that the builds read, as paths from the repo root, sorted: what the
  * tsconfig.json of each lib and app extends, however deep, and what the tsup config of each lib imports
  * (`WorkspaceBuildFile`). It follows from those files, so it is what they say: in this repo the tsconfig.json and
- * tsconfig.paths.json of the root, and the tsup.config.base.mjs that every lib spreads. A config that is extended by
+ * tsconfig.paths.json of the root, and the tsup.config.base.ts that every lib spreads. A config that is extended by
  * the name of a package is not followed: which version of it is installed is decided by the lockfile.
  *
  * @param root - The repo root.

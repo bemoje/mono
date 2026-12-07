@@ -36,7 +36,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * Unreleased is what its build reads and that differs from the commit that last changed its version: the files of its
  * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
- * tsup.config.mjs (`WorkspaceBuildFile`), the files its build settings publish as they are (`devkit.build.copy`), the
+ * tsup.config.ts (`WorkspaceBuildFile`), the files its build settings publish as they are (`devkit.build.copy`), the
  * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
  * build settings (`devkit.build`, `Workspace.buildOptions`). And of an app, of every lib it carries in its bundle, the src
  * files and the dependencies. A lib carries no other lib: a change in a lib that other libs depend on reaches them

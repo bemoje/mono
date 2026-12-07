@@ -44,7 +44,7 @@ export async function createLibsWorkspaceAction(
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
   const lib = new Workspace({ path, root: repoRootPath, packageJson: { name: scopedLibraryName } })
-  const tsupConfigMjsPath = upath.join(lib.path, WorkspaceBuildFile.tsupConfig)
+  const tsupConfigPath = upath.join(lib.path, WorkspaceBuildFile.tsupConfig)
   const packageJsonPath = lib.packageJsonPath
   const readmeMdPath = upath.join(lib.path, WorkspaceBuildFile.readme)
   const tsconfigJsonPath = upath.join(lib.path, WorkspaceBuildFile.tsconfig)
@@ -61,7 +61,7 @@ export async function createLibsWorkspaceAction(
       upath.relative(repoRootPath, tsconfigBasePathsJsonPath),
       `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`,
     ],
-    [tsupConfigMjsPath, renderTsupConfigOfNewLib()],
+    [tsupConfigPath, renderTsupConfigOfNewLib()],
     [packageJsonPath, renderPackageJsonOfNewLib(scopedLibraryName, packageManager)],
     [readmeMdPath, renderReadmeOfNewLib(scopedLibraryName)],
     [tsconfigJsonPath, renderTsconfigJsonOfNewLib()],

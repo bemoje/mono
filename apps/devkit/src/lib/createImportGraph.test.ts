@@ -113,16 +113,16 @@ describe(createImportGraph.name, () => {
   it('should start from the src folder of every workspace and from the config files of code that are there', async () => {
     const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'create-import-graph-')))
     try {
-      for (const file of ['libs/a/src/a.ts', 'eslint.config.ts', 'tsup.config.base.mjs', 'package.json']) {
+      for (const file of ['libs/a/src/a.ts', 'eslint.config.ts', 'tsup.config.base.ts', 'package.json']) {
         fs.outputFileSync(upath.join(root, file), '')
       }
       vi.mocked(createDependencyGraph).mockClear()
       vi.mocked(createDependencyGraph).mockResolvedValue({ root, workspaces: [], modules: new Map() })
       const workspace = new Workspace({ path: 'libs/a', root, packageJson: { name: '@x/a' } })
-      const configFiles = ['eslint.config.ts', 'tsup.config.base.mjs', 'package.json', 'gone.config.ts']
+      const configFiles = ['eslint.config.ts', 'tsup.config.base.ts', 'package.json', 'gone.config.ts']
       await createImportGraph(root, {}, configFiles, [workspace])
       expect(vi.mocked(createDependencyGraph).mock.calls[0][0]).toMatchObject({
-        entries: ['libs/a/src', 'eslint.config.ts', 'tsup.config.base.mjs'],
+        entries: ['libs/a/src', 'eslint.config.ts', 'tsup.config.base.ts'],
         includeConfigs: true,
       })
     } finally {

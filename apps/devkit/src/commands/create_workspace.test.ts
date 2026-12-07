@@ -89,7 +89,7 @@ describe(createLibsWorkspaceAction.name, () => {
     await createLibsWorkspaceAction('new', { dryRun: true }, { logger })
     expect(logger.info).toHaveBeenCalledWith('dryRun. Not written: libs/new/src/index.ts')
     expect(logger.log).toHaveBeenCalledWith('export {}\n')
-    // tsconfig.paths.json, tsup.config.mjs, package.json, README.md, tsconfig.json and src/index.ts
+    // tsconfig.paths.json, tsup.config.ts, package.json, README.md, tsconfig.json and src/index.ts
     expect(logger.log).toHaveBeenCalledTimes(6)
   })
 
@@ -141,7 +141,7 @@ describe(createLibsWorkspaceAction.name, () => {
     })
 
     it('should give the lib a tsup config that spreads the base of the repo', () => {
-      expect(fs.readFileSync(upath.join(root, 'libs/new/tsup.config.mjs'), 'utf8')).toContain(
+      expect(fs.readFileSync(upath.join(root, 'libs/new/tsup.config.ts'), 'utf8')).toContain(
         'export default defineConfig({ ...base })'
       )
     })

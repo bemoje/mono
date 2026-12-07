@@ -1,5 +1,5 @@
 // The files that the build commands load, which it follows from their source, and the configs the builds read
-// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json **/tsconfig*.json **/tsup.config*.mjs repo.config.ts .gitignore
+// @reads apps/devkit/src/**/*.ts libs/*/src/**/*.ts **/package.json **/tsconfig*.json **/tsup.config*.ts repo.config.ts .gitignore
 
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -32,11 +32,11 @@ describe(getBuildSharedInputs.name, () => {
 })
 
 describe(getBuildRootConfigs.name, () => {
-  it('should be, in this repo, the root tsconfig files and the base that every lib spreads (tsup.config.base.mjs)', () => {
+  it('should be, in this repo, the root tsconfig files and the base that every lib spreads (tsup.config.base.ts)', () => {
     expect(getBuildRootConfigs(getRepoRootDirpath())).toEqual([
       'tsconfig.json',
       'tsconfig.paths.json',
-      'tsup.config.base.mjs',
+      'tsup.config.base.ts',
     ])
   })
 
@@ -57,10 +57,10 @@ describe(getBuildRootConfigs.name, () => {
         'configs/strict.json': { extends: './base.json' },
         'configs/base.json': {},
         'tsconfig.unread.json': {},
-        'tsup.config.base.mjs': 'export default {}\n',
+        'tsup.config.base.ts': 'export default {}\n',
         'libs/a/package.json': { name: '@fix/a' },
         'libs/a/tsconfig.json': { extends: '../../tsconfig.json' },
-        'libs/a/tsup.config.mjs': "import base from '../../tsup.config.base.mjs'\nexport default base\n",
+        'libs/a/tsup.config.ts': "import base from '../../tsup.config.base.ts'\nexport default base\n",
         'apps/b/package.json': { name: 'b' },
         'apps/b/tsconfig.json': { extends: './tsconfig.own.json' },
         'apps/b/tsconfig.own.json': { extends: '../../configs/base.json' },
@@ -80,7 +80,7 @@ describe(getBuildRootConfigs.name, () => {
         'configs/base.json',
         'configs/strict.json',
         'tsconfig.json',
-        'tsup.config.base.mjs',
+        'tsup.config.base.ts',
       ])
     } finally {
       fs.removeSync(root)
