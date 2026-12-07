@@ -29,6 +29,7 @@ Options:
 
 Command Options:
   -h, --help                                      Display help information
+  -i, --interactive                               Choose a command and what it takes in a prompt, and run it.
   -V, --version                                   Display semver version
 
 Commands:

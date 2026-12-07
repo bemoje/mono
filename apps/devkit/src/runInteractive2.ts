@@ -79,8 +79,13 @@ async function promptOptionValue(opt: Option, argv: string[]) {
   }
 }
 
+/**
+ * Asks for a command of `cli`, then for its arguments and options.
+ *
+ * @returns The words of the command line to run. Undefined when it is not confirmed.
+ */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export async function runInteractive2<T extends Command<any, any, any>>(cli: T) {
+export async function runInteractive2<T extends Command<any, any, any>>(cli: T): Promise<string[] | undefined> {
   const pkg = await getRootPackageJson()
 
   const cmds = new Map<string, T>()
@@ -131,7 +136,8 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
 
   /////////// OPTIONS AND ARGUMENTS ///////////
 
-  const userOptions = getCommandOptions(selectedCmd).filter((opt) => !opt.hidden)
+  // Not --interactive: it is what started this prompt
+  const userOptions = getCommandOptions(selectedCmd).filter((opt) => !opt.hidden && opt.name !== 'interactive')
 
   const availableOptions = [...userOptions]
   let argIndex = 0
@@ -191,7 +197,5 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T) 
   const confirmed = await prompt.confirm(`Run ${cli.name} with these arguments?`).initial(true).run()
   console.log()
 
-  if (confirmed) {
-    process.argv.push(...argv)
-  }
+  return confirmed ? argv : undefined
 }

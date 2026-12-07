@@ -65,6 +65,8 @@
     "./HookDefinition": "./src/types/HookDefinition.ts",
     "./ICommand": "./src/types/ICommand.ts",
     "./IHelp": "./src/types/IHelp.ts",
+    "./InferActionArgs": "./src/types/InferActionArgs.ts",
+    "./InferActionOptions": "./src/types/InferActionOptions.ts",
     "./InferAddOptionResult": "./src/types/InferAddOptionResult.ts",
     "./InferAddedArgumentType": "./src/types/InferAddedArgumentType.ts",
     "./Middleware": "./src/types/Middleware.ts",

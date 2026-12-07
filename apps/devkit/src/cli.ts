@@ -11,6 +11,7 @@ import { rawUsage } from './rawCommands'
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
+  .addOption('-i, --interactive', { description: 'Choose a command and what it takes in a prompt, and run it.' })
 
   // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
   // that is wrong: a middleware runs around the work of a command only.
@@ -328,23 +329,32 @@ export const cli = new Command('devkit')
   })
 
 /**
- * Parses the command line and runs the command it names. Without words it asks for a command. Outside a repo (no
- * `repoRoot`) only the help and the version are shown. `tasks` gets a subcommand for each task only where they are
+ * Parses the command line and runs the command it names. With `--interactive` it asks for the command line in a
+ * prompt, and runs that. Outside a repo (no `repoRoot`) only the help and the version are shown. `tasks` gets a subcommand for each task only where they are
  * needed (`commandLineNeedsTheTasks`), and the arguments for a task's tool need no `--`
  * (`insertDoubleDashBeforeToolArguments`).
  */
 export async function runCli(repoRoot: string | undefined): Promise<void> {
-  const tasks = commandLineNeedsTheTasks(cli, process.argv.slice(2))
-    ? (await import('./lib/gateTasks')).GATE_TASKS
-    : []
+  const argv = process.argv.slice(2)
+  const tasks = commandLineNeedsTheTasks(cli, argv) ? (await import('./lib/gateTasks')).GATE_TASKS : []
   addCommandOfEachTask(cli.commands.tasks, tasks)
-  if (process.argv.length === 2) {
-    await (await import('./runInteractive2')).runInteractive2(cli)
-  }
+  const parse = (words: readonly string[]) => cli.parseArgv(insertDoubleDashBeforeToolArguments(cli, words, tasks))
+  cli.addOptionHook(
+    'interactive',
+    async () => {
+      const words = await (await import('./runInteractive2')).runInteractive2(cli)
+      if (words) {
+        await parse(words).execute()
+      }
+    },
+    { ends: true }
+  )
 
-  const parsed = cli.parseArgv(insertDoubleDashBeforeToolArguments(cli, process.argv.slice(2), tasks))
-  const showsHelpOrVersion = parsed.hooks.some((hook) => hook.name === 'help' || hook.name === 'version')
-  if (!repoRoot && parsed.path.length && !showsHelpOrVersion) {
+  const parsed = parse(argv)
+  const hookNames = new Set(parsed.hooks.map((hook) => hook.name))
+  const showsHelpOrVersion = hookNames.has('help') || hookNames.has('version')
+  const worksOnTheRepo = parsed.path.length > 0 || hookNames.has('interactive')
+  if (!repoRoot && worksOnTheRepo && !showsHelpOrVersion) {
     console.error(
       `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
     )
