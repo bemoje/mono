@@ -63,11 +63,15 @@ import { uniq } from 'es-toolkit/array/uniq'
 import { validateParsed } from './lib/internal/validateParsed'
 import { valuesOf } from '@bemoje/object/valuesOf'
 
+/** a command of any arguments, options and subcommands */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type AnyCommand = Command<any, any, any>
+
 /**
  * a hook as a command keeps it: with the option it was added for, which says the commands it runs for. `first` is the
- * built-in --debug, which runs before everything else.
+ * built-in --debug, which runs before everything else. `builtin` is the hook that a built-in option came with.
  */
-type OwnHook = HookDefinition<Arguments, Options> & { option: Option; first?: boolean }
+type OwnHook = HookDefinition<Arguments, Options> & { option: Option; first?: boolean; builtin?: boolean }
 
 /**
  * a type-safe CLI composer that can parse argv and generate help without execution coupling.
@@ -129,7 +133,7 @@ export class Command<
     this.helpSettings = []
 
     // make parent non-enumerable to avoid circular references for toJSON compatibility
-    Object.defineProperty(this, 'parent', { value: parent, enumerable: false })
+    Object.defineProperty(this, 'parent', { value: parent, enumerable: false, writable: true })
 
     if (!parent) {
       this.addBuiltinOption(
@@ -294,12 +298,18 @@ export class Command<
     cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
   ): Sub
 
+  /**
+   * add a command that was made elsewhere (`new Command(name)`) as a subcommand, and return it. It is then as one made
+   * here: it gets the name given, and inherits --debug and --help in place of its own.
+   */
+  command<Name extends string, Made extends AnyCommand, Sub extends AnyCommand = Made>(
+    name: AllowedSubcommandName<A, Name>,
+    cb: ((cmd: Made, parent: this) => Sub) | undefined,
+    command: Made
+  ): Sub
+
   // implementation
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  command<Sub extends Command<any, any, any>>(
-    name: string,
-    cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
-  ): Sub {
+  command<Sub extends AnyCommand>(name: string, cb?: (cmd: never, parent: this) => Sub, made?: AnyCommand): Sub {
     // A word after the name of the command would be a subcommand or an argument, and nothing tells which
     if (this.arguments.length) {
       throw new Error(
@@ -319,21 +329,24 @@ export class Command<
       )
     }
 
-    const sub = new Command<[], O, {}>(name, this)
+    const sub: Command<[], O, {}> = made ?? new Command<[], O, {}>(name, this)
+    if (made) {
+      this.adoptAsSubcommand(name, made)
+    }
     const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
     const kebab = kebabCase(name)
     const words = kebab.split('-')
     const initials = words.map((s) => s[0]).join('')
     // A name of one word and at most three characters gets no alias: it would save a letter or two, and take that
     // letter from a longer command (`ts` would take `t` from `typecheck`)
-    if (!taken.includes(initials) && (initials.length > 1 || name.length > 3)) {
+    if (![...taken, ...sub.aliases].includes(initials) && (initials.length > 1 || name.length > 3)) {
       sub.addAliases(initials)
       sub.generatedAliases.add(initials)
     }
 
     ;(this.commands as Record<string, unknown>)[name] = sub
 
-    return (cb ? cb(sub, this) : sub) as never
+    return (cb ? cb(sub as never, this) : sub) as never
   }
 
   /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
@@ -341,9 +354,68 @@ export class Command<
   addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
     name: AllowedSubcommandName<A, Name>,
     cb: (cmd: Command<[], O, {}>, parent: this) => Sub
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }> {
-    this.command(name as never, cb)
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }>
+
+  /** add a command that was made elsewhere as a subcommand (see `command`), and return this command */
+  addCommand<Name extends string, Made extends AnyCommand, Sub extends AnyCommand = Made>(
+    name: AllowedSubcommandName<A, Name>,
+    cb: ((cmd: Made, parent: this) => Sub) | undefined,
+    command: Made
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }>
+
+  // implementation
+  addCommand(name: string, cb?: (cmd: never, parent: this) => AnyCommand, made?: AnyCommand) {
+    this.command(name as never, cb as never, made as never)
     return this as never
+  }
+
+  /**
+   * makes a command that was made elsewhere a subcommand of this one, as one made here: under the name given, and
+   * without the --debug and --help of a root, which it inherits from here on. A hook that was added to it for one of
+   * the two is kept, for the option it inherits.
+   */
+  protected adoptAsSubcommand(name: string, made: AnyCommand): void {
+    const refuse = (why: string): never => {
+      throw new Error(`Cannot add the command "${made.name}" as subcommand "${name}" of "${this.name}": ${why}`)
+    }
+    if (made.parent) {
+      refuse(`it is a subcommand of "${made.parent.name}"`)
+    }
+    if (getCommandAndAncestors(this.asICommand()).includes(made)) {
+      refuse(`"${this.name}" is below it`)
+    }
+    const inherited = getCommandOptions(this).filter((o) => !o.builtin)
+    for (const own of [...made.options, ...made.optionsBelow()].filter((o) => !o.builtin)) {
+      const other = inherited.find((o) => o.long === own.long || o.short === own.short)
+      if (other) {
+        refuse(`its option ${own.flags} has the long name or the short flag of ${other.flags}`)
+      }
+    }
+    // an alias generated for a sibling gives way; its name, or an alias it was given by hand, does not
+    const siblingsWith = (alias: string) =>
+      valuesOf(this.commands).filter((c) => c.name === alias || c.aliases.includes(alias))
+    for (const alias of made.aliases) {
+      const owner = siblingsWith(alias).find((c) => !c.generatedAliases.has(alias))
+      if (owner) {
+        refuse(`its alias "${alias}" is used by the command "${owner.name}"`)
+      }
+    }
+    for (const alias of made.aliases) {
+      siblingsWith(alias).forEach((c) => c.giveUpGeneratedAlias(alias))
+    }
+
+    const builtinsOfARoot = new Set(
+      made.options.filter((o) => o.builtin && (o.name === 'debug' || o.name === 'help'))
+    )
+    const hooksOfThose = made.hooks.filter((hook) => builtinsOfARoot.has(hook.option))
+    made.options = made.options.filter((o) => !builtinsOfARoot.has(o))
+    made.hooks = made.hooks.filter((hook) => !builtinsOfARoot.has(hook.option))
+    made.aliases = made.aliases.filter((alias) => alias !== name)
+    made.name = name
+    made.parent = this as never
+    for (const hook of hooksOfThose.filter((one) => !one.builtin)) {
+      made.addHook(hook.name, hook.action, hook)
+    }
   }
 
   /** add required variadic argument, eg.: `<name...>` */
@@ -514,7 +586,7 @@ export class Command<
       ins.flags = `--${ins.long}`
     }
     this.options.push(ins)
-    return this.addHook(ins.name, action, hook)
+    return this.addHook(ins.name, action, { ...hook, builtin: true })
   }
 
   /**
@@ -540,7 +612,7 @@ export class Command<
   protected addHook(
     optionName: string,
     action: HookActionHandler<Arguments, Options>,
-    hook: { ends?: boolean; first?: boolean }
+    hook: { ends?: boolean; first?: boolean; builtin?: boolean }
   ): this {
     // the option as it was added, not the copy without its short flag that a subcommand may be given of a built-in
     const def = resolveCommandOptions(this).find((resolved) => resolved.option.name === optionName)?.source
@@ -556,6 +628,7 @@ export class Command<
       action: setName(optionName, action),
       ends: !!hook.ends,
       first: hook.first,
+      builtin: hook.builtin,
     })
     return this
   }

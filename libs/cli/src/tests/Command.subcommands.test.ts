@@ -2,6 +2,7 @@ import { Command } from '../Command'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { findCommand } from '../findCommand'
 import { it } from 'vitest'
 import { vi } from 'vitest'
@@ -205,6 +206,115 @@ describe(Command.name, () => {
         return cmd
       })
       expect(child.description).toBe('from callback')
+    })
+  })
+
+  describe('a command made elsewhere', () => {
+    it('should be the subcommand, under the name given', () => {
+      const parent = new Command('parent')
+      const made = new Command('made')
+      const child = parent.command('child', undefined, made)
+
+      expect(child).toBe(made)
+      expect(made.name).toBe('child')
+      expect(made.parent).toBe(parent)
+      expect(parent.commands).toEqual({ child: made })
+      expect(made.aliases).toEqual(['c'])
+      expect(Object.keys(made)).not.toContain('parent')
+    })
+
+    it('should be what the callback is called with', () => {
+      const parent = new Command('parent')
+      const made = new Command('made').addOption('-o, --own')
+      const sub = parent.command('sub', (cmd) => cmd.addArgument('<input>'), made)
+
+      expectTypeOf(sub).toEqualTypeOf<Command<[string], { help?: boolean; debug?: boolean; own?: boolean }>>()
+      expect(sub).toBe(made)
+      expect(made.arguments.map((a) => a.name)).toEqual(['input'])
+    })
+
+    it('should be added by addCommand, which returns the parent', () => {
+      const made = new Command('made').addArgument('<input>')
+      const parent = new Command('parent').addCommand('sub', undefined, made)
+
+      const sub: typeof made = parent.commands.sub
+      expect(sub).toBe(made)
+    })
+
+    it('should work as one that was made there: inherited options, its own, its action and its subcommands', async () => {
+      const action = vi.fn()
+      const made = new Command('made').addOption('-o, --own').setAction(action)
+      const below = made.command('below')
+      const parent = new Command('parent').addOption('-f, --force').addCommand('sub', undefined, made)
+
+      expect(made.options.map((o) => o.name)).toEqual(['own'])
+      const parsed = parent.parseArgv(['--force', 'sub', '--own'])
+      expect(parsed.errors).toBeUndefined()
+      expect(parsed.path).toEqual(['parent'])
+      await parsed.execute()
+      expect(action.mock.calls[0][0]).toEqual({ own: true, force: true })
+      expect(parent.parseArgv(['sub', 'below', '-f']).cmd).toBe(below)
+    })
+
+    it('should print its help once, and keep a hook and a version it was given', async () => {
+      const hook = vi.fn()
+      const made = new Command('made').setVersion('2.0.0').addOptionHook('debug', hook)
+      const parent = new Command('parent').setVersion('1.0.0').addCommand('sub', undefined, made)
+
+      vi.mocked(console.log).mockClear()
+      await parent.parseArgv(['sub', '--help']).execute()
+      expect(console.log).toHaveBeenCalledTimes(1)
+      await parent.parseArgv(['sub', '--version']).execute()
+      expect(console.log).toHaveBeenLastCalledWith('2.0.0')
+      const parsed = parent.parseArgv(['sub', '--debug'])
+      expect(parsed.hooks.map((h) => h.name)).toEqual(['debug', 'debug'])
+      await parsed.execute()
+      expect(hook).toHaveBeenCalledTimes(1)
+    })
+
+    it('should keep its aliases, which a generated alias of a sibling gives way to', () => {
+      const parent = new Command('parent')
+      const build = parent.command('build')
+      const made = new Command('made').setAliases('b', 'bp', 'build-project')
+      parent.command('build-project', undefined, made)
+
+      expect(build.aliases).toEqual([])
+      expect(made.aliases).toEqual(['b', 'bp'])
+      // `bp` was given by hand: it does not give way
+      expect(() => parent.command('bp')).toThrow(/already used/)
+    })
+
+    it('should be refused, and left as it was, when it cannot be a subcommand there', () => {
+      const parent = new Command('parent').addOption('-f, --force')
+      parent.command('other').setAliases('o')
+      const sub = parent.command('sub')
+      const refused = (made: unknown) => {
+        try {
+          sub.command('new', undefined, made as Command)
+        } catch (error) {
+          return (error as Error).message
+        }
+      }
+
+      const says = (why: string) => `Cannot add the command "made" as subcommand "new" of "sub": ${why}`
+      expect(refused(new Command('x').command('made'))).toBe(says('it is a subcommand of "x"'))
+      expect(refused(parent)).toBe(
+        'Cannot add the command "parent" as subcommand "new" of "sub": "sub" is below it'
+      )
+      const long = new Command('made')
+      long.command('below').addOption('-x, --force')
+      expect(refused(long)).toBe(says('its option -x, --force has the long name or the short flag of -f, --force'))
+      const short = new Command('made').addOption('-f, --fast')
+      expect(refused(short)).toBe(says('its option -f, --fast has the long name or the short flag of -f, --force'))
+
+      const made = new Command('made').setAliases('o')
+      expect(() => parent.command('new', undefined, made)).toThrow(
+        'Cannot add the command "made" as subcommand "new" of "parent": its alias "o" is used by the command "other"'
+      )
+      expect(made.parent).toBeUndefined()
+      expect(made.name).toBe('made')
+      expect(made.options.map((o) => o.name)).toEqual(['debug', 'help'])
+      expect(Object.keys(parent.commands)).toEqual(['other', 'sub'])
     })
   })
 
