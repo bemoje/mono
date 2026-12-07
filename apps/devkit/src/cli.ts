@@ -38,12 +38,12 @@ export const cli = new Command('devkit')
     const name = colors.dim.cyan([...ctx.path, ctx.name].join(' '))
     const started = performance.now()
     if (ctx.cmd.summary) {
-      ctx.logger.error(name, colors.dim.gray('[START]'), ctx.cmd.summary)
+      ctx.logger.info(name, colors.dim.gray('[START]'))
     }
     await next()
     if (!process.exitCode) {
       const seconds = ((performance.now() - started) / 1000).toFixed(1)
-      ctx.logger.error(name, colors.dim.green('[DONE] '), colors.dim(`${seconds} s`))
+      ctx.logger.info(name, colors.dim.green('[DONE]'), colors.dim(`${seconds} s`))
     }
   })
 
