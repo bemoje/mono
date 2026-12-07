@@ -85,38 +85,20 @@ describe(Command.name, () => {
     })
   })
 
-  describe('no generated alias for a short name', () => {
-    it('should give no alias to a name of one word and at most three characters', () => {
+  describe('aliases', () => {
+    it('should be none, unless they are given by hand', () => {
       const parent = new Command('parent')
-      for (const name of ['a', 'ts', 'ws', 'wow', 'add']) {
+      for (const name of ['a', 'ts', 'knip', 'typecheck', 'build-project']) {
         expect(parent.command(name).aliases, name).toEqual([])
       }
-    })
-
-    it('should not fall back to two letters for a short name either', () => {
-      const parent = new Command('parent')
-      // 'w' is taken, and 'wo' would be the two letters of 'wow'
-      parent.command('watch')
-      expect(parent.command('wow').aliases).toEqual([])
-    })
-
-    it('should leave the letter of a short name for a longer command', () => {
-      const parent = new Command('parent')
-      parent.command('ts')
-      expect(parent.command('typecheck').aliases).toEqual(['t'])
-    })
-
-    it('should give an alias to a name of four characters, and to a short name of more than one word', () => {
-      const parent = new Command('parent')
-      expect(parent.command('knip').aliases).toEqual(['k'])
-      expect(parent.command('a-b').aliases).toEqual(['ab'])
-    })
-
-    it('should keep the aliases a short name is given by hand', () => {
-      const parent = new Command('parent')
       const sub = parent.command('ws').setAliases('w')
       expect(sub.aliases).toEqual(['w'])
       expect(parent.parseArgv(['w']).cmd).toBe(sub)
+    })
+
+    it('should not be added twice, nor be the name of the command', () => {
+      const sub = new Command('parent').command('ws').setAliases('w')
+      expect(sub.addAliases('w', 'ws', 'x').aliases).toEqual(['w', 'x'])
     })
   })
 
@@ -140,8 +122,8 @@ describe(Command.name, () => {
         new Error(
           [
             `Could not add alias for the command, 'other'. Alias, "bd" is already used by a sibling command, 'build'.`,
-            `build: b, bd`,
-            `other: o`,
+            `build: bd`,
+            `other: `,
           ].join('\n')
         )
       )
@@ -161,39 +143,9 @@ describe(Command.name, () => {
       const sub = new Command('g').command('sub')
       sub.command('child').addAliases('kid')
       expect(() => sub.command('kid')).toThrow(
-        'Command name "g sub kid" is already used by a sibling command or its aliases: child, c, kid'
+        'Command name "g sub kid" is already used by a sibling command or its aliases: child, kid'
       )
       expect(Object.keys(sub.commands)).toEqual(['child'])
-    })
-  })
-
-  describe('a generated alias', () => {
-    it('should give way to a command of that name added later', () => {
-      const parent = new Command('g')
-      const buildProject = parent.command('build-project')
-      expect(buildProject.aliases).toEqual(['bp'])
-      const bp = parent.command('bp')
-      expect(buildProject.aliases).toEqual([])
-      expect(parent.parseArgv(['bp']).cmd).toBe(bp)
-      expect(parent.parseArgv(['build-project']).cmd).toBe(buildProject)
-    })
-
-    it('should give way to an alias given by hand to a sibling', () => {
-      const parent = new Command('g')
-      const build = parent.command('build')
-      const other = parent.command('other').addAliases('b')
-      expect(build.aliases).toEqual([])
-      expect(other.aliases).toEqual(['o', 'b'])
-      expect(parent.parseArgv(['b']).cmd).toBe(other)
-    })
-
-    it('should not give way once it is given by hand too', () => {
-      const parent = new Command('g')
-      parent.command('build-project').addAliases('bp')
-      expect(() => parent.command('bp')).toThrow(/already used/)
-      const kept = parent.command('knip-check').setAliases('kc')
-      expect(() => parent.command('kc')).toThrow(/already used/)
-      expect(kept.aliases).toEqual(['kc'])
     })
   })
 
@@ -218,7 +170,6 @@ describe(Command.name, () => {
       expect(made.name).toBe('child')
       expect(made.parent).toBe(parent)
       expect(parent.commands).toEqual({ child: made })
-      expect(made.aliases).toEqual(['c'])
       expect(Object.keys(made)).not.toContain('parent')
     })
 
@@ -232,17 +183,17 @@ describe(Command.name, () => {
 
     it('should work as one that was made there: inherited options, its own, its action and its subcommands', async () => {
       const action = vi.fn()
-      const made = new Command('made').addOption('-o, --own').setAction(action)
-      const below = made.command('below')
+      const made = new Command('made').addOption('-o, --own')
+      const below = made.command('below').setAction(action)
       const parent = new Command('parent').addOption('-f, --force').addCommand('sub', made)
 
       expect(made.options.map((o) => o.name)).toEqual(['own'])
-      const parsed = parent.parseArgv(['--force', 'sub', '--own'])
+      const parsed = parent.parseArgv(['--force', 'sub', '--own', 'below'])
       expect(parsed.errors).toBeUndefined()
-      expect(parsed.path).toEqual(['parent'])
+      expect(parsed.cmd).toBe(below)
+      expect(parsed.path).toEqual(['parent', 'sub'])
       await parsed.execute()
       expect(action.mock.calls[0][0]).toEqual({ own: true, force: true })
-      expect(parent.parseArgv(['sub', 'below', '-f']).cmd).toBe(below)
     })
 
     it('should print its help once, and keep a hook and a version it was given', async () => {
@@ -261,15 +212,12 @@ describe(Command.name, () => {
       expect(hook).toHaveBeenCalledTimes(1)
     })
 
-    it('should keep its aliases, which a generated alias of a sibling gives way to', () => {
+    it('should keep its aliases, but not one that is its new name', () => {
       const parent = new Command('parent')
-      const build = parent.command('build')
       const made = new Command('made').setAliases('b', 'bp', 'build-project')
       parent.command('build-project', made)
 
-      expect(build.aliases).toEqual([])
       expect(made.aliases).toEqual(['b', 'bp'])
-      // `bp` was given by hand: it does not give way
       expect(() => parent.command('bp')).toThrow(/already used/)
     })
 
@@ -327,17 +275,33 @@ describe(Command.name, () => {
       expect(parent.arguments).toEqual([])
     })
 
-    it('should still take options and an action on a command with subcommands', async () => {
-      const action = vi.fn()
+    it('should still take options on a command with subcommands', () => {
       const parent = new Command('parent')
       const child = parent.command('child')
-      parent.addOption('-f, --force').setAction(action)
+      parent.addOption('-f, --force')
 
       expect(parent.parseArgv(['child']).cmd).toBe(child)
-      const parsed = parent.parseArgv(['--force'])
-      expect(parsed.errors).toBeUndefined()
-      await parsed.execute()
-      expect(action).toHaveBeenCalledTimes(1)
+      expect(parent.parseArgv(['--force']).errors).toBeUndefined()
+    })
+  })
+
+  describe('an action and subcommands', () => {
+    it('should throw when an action is set on a command with subcommands', () => {
+      const parent = new Command('parent')
+      parent.command('child')
+      expect(() => parent.setAction(() => {})).toThrow(
+        'Cannot set an action on "parent" because it has subcommands defined.'
+      )
+      expect(parent.action).toBeUndefined()
+    })
+
+    it('should throw when a subcommand is added to a command with an action', () => {
+      const parent = new Command('parent').setAction(() => {})
+      expect(() => parent.command('child')).toThrow(
+        'Cannot add subcommand "child" to "parent" because it has an action.'
+      )
+      expect(() => parent.command('child', new Command('made'))).toThrow(/because it has an action/)
+      expect(parent.commands).toEqual({})
     })
   })
 })

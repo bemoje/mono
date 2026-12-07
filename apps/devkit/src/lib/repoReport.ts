@@ -89,7 +89,7 @@ const indexes = new Map<string, TagIndex>()
 
 /**
  * The files of the repo as git sees them, each tagged with the tags of the repo (`getRepoTags`, `indexTags`), once for
- * a root: what `dk reports repo` and its `tags` and `files` ask.
+ * a root: what `dk reports repo`, `tags` and `files` ask.
  *
  * @throws {Error} When the root has no repo.config.ts, with what it is for.
  */

@@ -30,7 +30,6 @@ export function commandOfTask(task: Task) {
       .addOption('-f, --force', {
         description: 'Run in full: the record of what passed is not looked at.',
       })
-    // In place of the initials that the command line gave it
     if (task.alias !== undefined) {
       withRunOptions.setAliases(task.alias)
     }

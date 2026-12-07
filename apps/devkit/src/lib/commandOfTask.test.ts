@@ -38,9 +38,9 @@ describe(commandOfTask.name, () => {
     expect(commandOf('fixer')).toMatchObject({ summary: 'Fix it.', description: '' })
   })
 
-  it('should give the command the alias of its task, in place of the initials it has without one', async () => {
+  it('should give the command the alias of its task, and none without one', async () => {
     expect(commandOf('fixer').aliases).toEqual(['fx'])
-    expect(commandOf('lint').aliases).toEqual(['l'])
+    expect(commandOf('lint').aliases).toEqual([])
     await cli.parseArgv(['tasks', 'fx', '--plan']).execute()
     expect(vi.mocked(runAction).mock.lastCall![0]).toEqual(['fixer'])
   })

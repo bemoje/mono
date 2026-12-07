@@ -105,20 +105,39 @@ describe(`${Command.name} action result`, () => {
     expect(process.exitCode).toBe(1)
   })
 
-  it("should give the matched subcommand's result, typed unknown at the parent", async () => {
-    const cli = new Command('app').addCommand('add', (sub) =>
-      sub
-        .addArgument('<a>')
-        .addArgument('<b>')
-        .setAction((a, b) => Number(a) + Number(b))
-    )
+  it("should give the matched subcommand's result, typed at the parent as the results of them all", async () => {
+    const cli = new Command('app')
+      .addCommand('add', (sub) =>
+        sub
+          .addArgument('<a>')
+          .addArgument('<b>')
+          .setAction((a, b) => Number(a) + Number(b))
+      )
+      .addCommand('name', (sub) => sub.setAction(async () => 'app'))
+      .addCommand('bare', (sub) => sub.setSummary('No action'))
+      .addCommand(
+        'made',
+        new Command('made').setAction(() => true)
+      )
+      .addCommand('group', (group) =>
+        group
+          .addCommand('list', (sub) => sub.setAction(() => ['a']))
+          .addCommand('quiet', (sub) => sub.setAction(() => {}))
+      )
     const execute = cli.parseArgv(['add', '2', '3']).execute
-    expectTypeOf(execute).returns.toEqualTypeOf<Promise<unknown>>()
+    expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | string | boolean | string[] | void | undefined>>()
     expect(await execute()).toBe(5)
+    expect(await cli.parseArgv(['group', 'list']).execute()).toEqual(['a'])
+    expectTypeOf(cli.commands.group.parseArgv([]).execute).returns.toEqualTypeOf<
+      Promise<string[] | void | undefined>
+    >()
+    expectTypeOf(cli.commands.bare.parseArgv([]).execute).returns.toEqualTypeOf<Promise<undefined>>()
   })
 
-  it('should keep the result type through the methods that return the same command', () => {
+  it('should keep the result type through the methods that are called after the action is set', () => {
     const cmd = new Command('tool').setAction(() => 42).setDescription('answers')
     expectTypeOf(cmd.parseArgv([]).execute).returns.toEqualTypeOf<Promise<number | undefined>>()
+    const more = cmd.addOption('-f, --force').addArgument('[input]').setVersion('1.0.0')
+    expectTypeOf(more.parseArgv([]).execute).returns.toEqualTypeOf<Promise<number | undefined>>()
   })
 })

@@ -49,7 +49,6 @@ import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
 import { inspect } from 'util'
-import { kebabCase } from 'es-toolkit/string/kebabCase'
 import { mergeOptionDefaults } from './lib/internal/mergeOptionDefaults'
 import { mergeOptionEnv } from './lib/internal/mergeOptionEnv'
 import { normalizeArgv } from './lib/internal/normalizeArgv'
@@ -80,7 +79,7 @@ export class Command<
   A extends Arguments = [],
   O extends Options = { help?: boolean; debug?: boolean },
   Subs extends SubCommands = SubCommands,
-  /** what the action returns (see `setAction`), which `execute()` gives back */
+  /** what the action returns (see `setAction`), which `execute()` gives back; undefined for a subcommand without one */
   R = unknown,
 > implements ICommand {
   /** parent command in the hierarchy, undefined for root command */
@@ -91,8 +90,6 @@ export class Command<
   version?: string
   /** alternative names for invoking this command */
   aliases: string[]
-  /** the aliases that were generated from the name of this command, and give way to a name or an alias given by hand */
-  protected generatedAliases: Set<string>
   /** one line: shown in command lists, and first in the help of the command */
   summary?: string
   /** what more there is to say, shown after the summary in the help of the command */
@@ -123,7 +120,6 @@ export class Command<
   constructor(name: string, parent?: ICommand) {
     this.name = name
     this.aliases = []
-    this.generatedAliases = new Set()
     this.description = ''
     this.arguments = []
     this.options = []
@@ -196,7 +192,6 @@ export class Command<
   /** sets command aliases, flattening nested arrays */
   setAliases(...aliases: (string | string[])[]): this {
     this.aliases = []
-    this.generatedAliases.clear()
     this.addAliases(...aliases)
     return this
   }
@@ -205,20 +200,15 @@ export class Command<
     return this
   }
 
-  /**
-   * adds aliases to existing ones. An alias that was generated for a sibling command gives way; one that is the name of
-   * a sibling, or was given to it by hand, is an error.
-   */
+  /** adds aliases to existing ones. One that is the name or an alias of a sibling command is an error. */
   addAliases(...aliases: (string | string[])[]): this {
     const siblings = this.parent ? valuesOf(this.parent.commands).filter((c) => c !== this.asICommand()) : []
     for (const a of uniq(aliases.flat())) {
-      // given by hand from here on, also when it was generated for this command
-      this.generatedAliases.delete(a)
       if (this.aliases.includes(a) || a === this.name) {
         continue
       }
       const owner = siblings.find((c) => c.name === a || c.aliases.includes(a))
-      if (owner && !owner.giveUpGeneratedAlias(a)) {
+      if (owner) {
         const siblingAliases = getCommandAndSiblings(this.asICommand())
           .map((c) => `${c.name}: ${c.aliases.join(', ')}`)
           .join('\n')
@@ -232,17 +222,8 @@ export class Command<
     return this
   }
 
-  /** drops an alias when it was generated from the name of this command, and says whether it was */
-  protected giveUpGeneratedAlias(alias: string): boolean {
-    if (!this.generatedAliases.delete(alias)) {
-      return false
-    }
-    this.aliases = this.aliases.filter((a) => a !== alias)
-    return true
-  }
-
   /** sets the command version */
-  setVersion(version: string): InferAddOptionResult<A, O, { version?: boolean }, Subs> {
+  setVersion(version: string): InferAddOptionResult<A, O, { version?: boolean }, Subs, R> {
     this.version = version
     return findOption(this, 'version')
       ? (this as never)
@@ -293,9 +274,9 @@ export class Command<
    * also those added after it.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
+  command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
     name: AllowedSubcommandName<A, Name>,
-    cb?: (cmd: Command<[], O, {}>, parent: this) => Sub
+    cb?: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
   ): Sub
 
   /**
@@ -313,14 +294,16 @@ export class Command<
         `Cannot add subcommand "${name}" to "${this.name}" because it already has arguments defined.`
       )
     }
-    // a name in use by a sibling: its name, or an alias it was given by hand. An alias generated for it gives way
-    const owner = valuesOf(this.commands).find((c) => c.name === name || c.aliases.includes(name))
-    if (owner && !owner.giveUpGeneratedAlias(name)) {
+    // A word after the name of the command would run its action or name a subcommand, and it could not do both
+    if (this.action) {
+      throw new Error(`Cannot add subcommand "${name}" to "${this.name}" because it has an action.`)
+    }
+    const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
+    if (taken.includes(name)) {
       const path = getCommandAndAncestors(this.asICommand())
         .map((c) => c.name)
         .reverse()
         .concat(name)
-      const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
       throw new Error(
         `Command name "${path.join(' ')}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
       )
@@ -330,17 +313,6 @@ export class Command<
     if (made) {
       this.adoptAsSubcommand(name, made)
     }
-    const taken = valuesOf(this.commands).flatMap((c) => [c.name, ...c.aliases])
-    const kebab = kebabCase(name)
-    const words = kebab.split('-')
-    const initials = words.map((s) => s[0]).join('')
-    // A name of one word and at most three characters gets no alias: it would save a letter or two, and take that
-    // letter from a longer command (`ts` would take `t` from `typecheck`)
-    if (![...taken, ...sub.aliases].includes(initials) && (initials.length > 1 || name.length > 3)) {
-      sub.addAliases(initials)
-      sub.generatedAliases.add(initials)
-    }
-
     ;(this.commands as Record<string, unknown>)[name] = sub
 
     return cb ? cb(sub as never, this) : sub
@@ -348,16 +320,16 @@ export class Command<
 
   /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}>>(
+  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
     name: AllowedSubcommandName<A, Name>,
-    cb: (cmd: Command<[], O, {}>, parent: this) => Sub
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }>
+    cb: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }, R>
 
   /** add a command that was made elsewhere as a subcommand (see `command`), and return this command */
   addCommand<Name extends string, Made extends AnyCommand>(
     name: AllowedSubcommandName<A, Name>,
     command: Made
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }>
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }, R>
 
   // implementation
   addCommand(name: string, cbOrMade: ((cmd: never, parent: this) => AnyCommand) | AnyCommand) {
@@ -387,17 +359,11 @@ export class Command<
         refuse(`its option ${own.flags} has the long name or the short flag of ${other.flags}`)
       }
     }
-    // an alias generated for a sibling gives way; its name, or an alias it was given by hand, does not
-    const siblingsWith = (alias: string) =>
-      valuesOf(this.commands).filter((c) => c.name === alias || c.aliases.includes(alias))
     for (const alias of made.aliases) {
-      const owner = siblingsWith(alias).find((c) => !c.generatedAliases.has(alias))
+      const owner = valuesOf(this.commands).find((c) => c.name === alias || c.aliases.includes(alias))
       if (owner) {
         refuse(`its alias "${alias}" is used by the command "${owner.name}"`)
       }
-    }
-    for (const alias of made.aliases) {
-      siblingsWith(alias).forEach((c) => c.giveUpGeneratedAlias(alias))
     }
 
     const builtinsOfARoot = new Set(
@@ -418,31 +384,31 @@ export class Command<
   addArgument<const Opts extends RequiredVariadicArgumentOptions>(
     usage: AllowedArgumentUsage<this, `<${string}...>`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs, R>
 
   /** add required argument, eg.: `<name>` */
   addArgument<const Opts extends RequiredArgumentOptions>(
     usage: AllowedArgumentUsage<this, `<${string}>`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs, R>
 
   /** add optional variadic argument with defaults, eg.: `[name...]` */
   addArgument<const Opts extends OptionalVariadicArgumentOptions>(
     usage: AllowedArgumentUsage<this, `[${string}...]`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>[]], O, Subs, R>
 
   /** add optional argument with default, eg.: `[name]` */
   addArgument<const Opts extends OptionalArgumentOptionsWithDefaultValue>(
     usage: AllowedArgumentUsage<this, `[${string}]`>,
     options: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts>], O, Subs, R>
 
   /** add optional argument, eg.: `[name]` */
   addArgument<const Opts extends OptionalArgumentOptions>(
     usage: AllowedArgumentUsage<this, `[${string}]`>,
     options?: Opts
-  ): Command<[...A, InferAddedArgumentType<Opts> | undefined], O, Subs>
+  ): Command<[...A, InferAddedArgumentType<Opts> | undefined], O, Subs, R>
 
   // implementation
   addArgument(usage: ArgumentUsage, options: ArgumentOptions = {}) {
@@ -489,37 +455,37 @@ export class Command<
   addOption<Long extends string>(
     flags: `-${string}, --${Long} [${string}...]`,
     options?: OptionalVariadicOptionOptions
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add optional string option, eg.: `-o, --output [path]` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} [${string}]`,
     options?: SetFieldType<OptionalOptionOptions, 'defaultValue', undefined | never>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add optional string option with default, eg.: `-o, --output [path]` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} [${string}]`,
     options: SetFieldType<SetRequired<OptionalOptionOptions, 'defaultValue'>, 'defaultValue', string>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add required variadic option, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} <${string}...>`,
     options?: RequiredVariadicOptionOptions
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add required string option, eg.: `-f, --file <path>` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long} <${string}>`,
     options?: RequiredOptionOptions
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add boolean flag option with default, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long}`,
     options: SetFieldType<SetRequired<BooleanOptionOptions, 'defaultValue'>, 'defaultValue', boolean>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add boolean flag option, eg.: `-v, --verbose` */
   addOption<Long extends string>(
     flags: `-${string}, --${Long}`,
     options?: SetFieldType<BooleanOptionOptions, 'defaultValue', undefined | never>
-  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs>
+  ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs, R>
 
   /**
    * adds command-line option with type inference. Parses format: `-s, --long [<value>|[value]|<value...>|[value...]]`
@@ -778,6 +744,9 @@ export class Command<
    * `execute()` of the parse result gives it back, typed.
    */
   setAction<Result>(fn: ActionHandler<A, O, Subs, Result>): Command<A, O, Subs, Awaited<Result>> {
+    if (Object.keys(this.commands).length) {
+      throw new Error(`Cannot set an action on "${this.name}" because it has subcommands defined.`)
+    }
     const typed = this as unknown as Command<A, O, Subs, Awaited<Result>>
     typed.action = setName(this.name, fn as never)
     return typed

@@ -49,10 +49,14 @@ export async function repoAction(opts: RepoOptions, { logger }: Context): Promis
 }
 
 /**
- * `dk reports repo tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
+ * `dk reports tags <file...>`: prints the tags of each file, a path from the repo root, one line each. A file need not be
  * there: the tags are asked of its path. With `json`, an object of each file and its tags.
  */
-export async function repoTagsAction(files: string[], opts: RepoOptions, { logger }: Context): Promise<void> {
+export async function repoTagsAction(
+  files: string[],
+  opts: Pick<RepoOptions, 'json'>,
+  { logger }: Context
+): Promise<void> {
   const globs = await orExit(() => loadRepoGlobs(getRepoRootDirpath()), logger)
   if (!globs) {
     return
@@ -79,11 +83,15 @@ export async function repoTagsAction(files: string[], opts: RepoOptions, { logge
 }
 
 /**
- * `dk reports repo files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag
+ * `dk reports files <query...>`: prints the files of the repo that a query of tags selects, one a line: each word a tag
  * or `!tag`, and words joined by `+` the files of any of them (`parseTagQuery`), so nothing needs quotes. A name that
  * is no tag is a warning, and selects nothing. With `json`, the list as JSON.
  */
-export async function repoFilesAction(words: string[], opts: RepoOptions, { logger }: Context): Promise<void> {
+export async function repoFilesAction(
+  words: string[],
+  opts: Pick<RepoOptions, 'json'>,
+  { logger }: Context
+): Promise<void> {
   const root = getRepoRootDirpath()
   const index = await orExit(() => loadRepoIndex(root), logger)
   if (!index) {

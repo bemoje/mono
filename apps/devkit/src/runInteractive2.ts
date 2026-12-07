@@ -93,8 +93,7 @@ export async function runInteractive2<T extends Command<any, any, any>>(cli: T):
   const cmds = new Map<string, T>()
   function rec(cli: T) {
     const commands = Object.values(cli.commands) as T[]
-    // A command that does something itself is a choice, also when it has subcommands (`reports repo-details`)
-    if (commands.length === 0 || (cli.parent && cli.action)) {
+    if (commands.length === 0) {
       cmds.set(
         getCommandAndAncestors(cli)
           .reverse()

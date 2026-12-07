@@ -147,26 +147,26 @@ export const cli = new Command('devkit')
           })
           .addOption('-j, --json', { description: 'Print it as JSON.' })
           .setAction(async (opts, ctx) => await (await import('./commands/repo')).repoAction(opts, ctx))
-          .addCommand('tags', (sub) =>
-            sub
-              .setSummary('Print the tags of each file, a path from the repo root.')
-              .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
-              .setAction(
-                async (files, opts, ctx) =>
-                  await (await import('./commands/repo')).repoTagsAction(files, opts, ctx)
-              )
+      )
+      .addCommand('tags', (cmd) =>
+        cmd
+          .setSummary('Print the tags of each file, a path from the repo root.')
+          .addArgument('<files...>', { description: 'Paths from the repo root. A file need not be there.' })
+          .addOption('-j, --json', { description: 'Print it as JSON.' })
+          .setAction(
+            async (files, opts, ctx) => await (await import('./commands/repo')).repoTagsAction(files, opts, ctx)
           )
-          .addCommand('files', (sub) =>
-            sub
-              .setSummary('Print the files of the repo that a query of tags selects.')
-              .setDescription('ts !test lib, and source+config for either.')
-              .addArgument('<query...>', {
-                description: 'Each word a tag or !tag; tags joined by + for any of them.',
-              })
-              .setAction(
-                async (words, opts, ctx) =>
-                  await (await import('./commands/repo')).repoFilesAction(words, opts, ctx)
-              )
+      )
+      .addCommand('files', (cmd) =>
+        cmd
+          .setSummary('Print the files of the repo that a query of tags selects.')
+          .setDescription('ts !test lib, and source+config for either.')
+          .addArgument('<query...>', {
+            description: 'Each word a tag or !tag; tags joined by + for any of them.',
+          })
+          .addOption('-j, --json', { description: 'Print it as JSON.' })
+          .setAction(
+            async (words, opts, ctx) => await (await import('./commands/repo')).repoFilesAction(words, opts, ctx)
           )
       )
 

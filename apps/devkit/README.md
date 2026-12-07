@@ -33,17 +33,17 @@ Command Options:
   -V, --version                                   Display semver version
 
 Commands:
-  ba  | build-app [opts] <workspaces...>          Build each selected app into one bundle in its dist folder.
-  bl  | build-lib [opts] <workspaces...>          Build each selected lib in its dist folder.
+      | build-app [opts] <workspaces...>          Build each selected app into one bundle in its dist folder.
+      | build-lib [opts] <workspaces...>          Build each selected lib in its dist folder.
   chs | changeset [opts]                          From a change to a new version on npm, one step per command.
   cnm | clear-node-modules [opts]                 Remove node_modules, lock file, .dist, coverage, .cache, yarn cache. Then installs again.
-  c   | config [opts]                             Open repo.config.ts in the editor.
+  cfg | config [opts]                             Open repo.config.ts in the editor.
   clw | create-libs-workspace [opts] <workspace>  Create a new library in the libs folder.
   ws  | forWorkspace [opts]                       Run a command of the package manager in one workspace.
   wsp | forWorkspacesParallel [opts]              Run a command of the package manager in the selected workspaces, in parallel.
   wss | forWorkspacesSequential [opts]            Run a command of the package manager in the selected workspaces, one at a time.
-  p   | publish [opts] <workspaces...>            Publish each selected workspace to npm, each after those it depends on.
-  r   | reports [opts]                            Print a report on the repo: its config, files, imports, exports or lines of code.
+      | publish [opts] <workspaces...>            Publish each selected workspace to npm, each after those it depends on.
+      | reports [opts]                            Print a report on the repo: its config, files, imports, exports or lines of code.
 
 Task Commands
       | run [opts] [names...]                     Run tasks, eg. precommit, prepush, ... or single tasks.

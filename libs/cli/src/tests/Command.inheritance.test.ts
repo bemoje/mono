@@ -72,8 +72,8 @@ describe(`${Command.name} inheritance`, () => {
   describe('a hook', () => {
     it('should run for the command it was added on and below, and not above', async () => {
       const hook = vi.fn()
-      const root = new Command('c').addOption('-v, --verbose').setAction(() => {})
-      const sub = root.command('sub').setAction(() => {})
+      const root = new Command('c').addOption('-v, --verbose')
+      const sub = root.command('sub')
       sub.addOptionHook('verbose', hook)
       sub.command('leaf').setAction(() => {})
       await root.parseArgv(['-v']).execute()

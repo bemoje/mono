@@ -32,7 +32,7 @@ npm install @bemoje/cli
 
 - **Full type inference** - Arguments, options, and parsed results are fully typed. The types update as you chain `.addArgument()` and `.addOption()` calls.
 - **Declarative, chainable API** - Build commands fluently with method chaining; each call returns a narrowed type.
-- **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, hooks, middleware and help settings of its ancestors, also those added after it. Aliases are auto-generated.
+- **Subcommand hierarchies** - Nest commands arbitrarily deep. A subcommand inherits the options, hooks, middleware and help settings of its ancestors, also those added after it.
 - **Auto-generated help** - Colorized, grouped, and wrapped help output from your command definitions. Fully customizable via the `Help` class.
 - **Built-in `--help`, `--debug`, and `--version` flags** - Automatically added to root commands. An option of your own with the same long name replaces one, and one of your own may take its short flag.
 - **Option hooks** - Register an action that runs when an option is given, before the action of the command or in place of it (as `--help` does).
@@ -199,7 +199,7 @@ Use `.command()` to create a subcommand and get it back, or `.addCommand()` to a
 
 Options defined on the parent are inherited by subcommands, also those added to the parent after the subcommand, and may be given before the subcommand's name (`git -v clone url`). `cmd.options` holds the options added to that command; `getCommandOptions(cmd)` gives these and the inherited ones. An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`.
 
-Aliases are auto-generated from subcommand name initials (e.g., `build-project` gets alias `bp`). A subcommand whose initials are taken gets none, and neither does a name of one word and at most three characters (`ts`, `add`): give it one with `.setAliases()` if it should have one. A generated alias gives way to a name or an alias given by hand: a later `command('bp')` takes `bp`. The help lists the aliases in a column before the names.
+A command has an action or subcommands, not both: `setAction()` on a command with subcommands throws, and so does adding a subcommand to a command with an action. A command without an action prints its help.
 
 ```ts
 const cli = new Command('git')
@@ -229,7 +229,7 @@ const cli = new Command('git')
 cli.parseArgv(['clone', 'https://github.com/user/repo', '-d', '1'])
 ```
 
-**Aliases** can also be set manually:
+**Aliases** are those a command is given. The help lists them in a column before the names.
 
 ```ts
 const cli = new Command('app')
@@ -269,6 +269,8 @@ result.cmd // Command - the matched command instance
 // Run the command when you're ready. It gives back what the action returned:
 await result.execute()
 ```
+
+`execute()` is typed by the action: `Promise<R | undefined>` for an action that returns `R`, and for a command with subcommands the results of the actions of them all. A hook that ends the run and returns a value gives that value, which the type does not know of.
 
 `execute()` goes through these in order, and prints nothing of its own:
 
@@ -426,7 +428,7 @@ import {
 
 // Find a subcommand by name or alias
 const sub = findCommand(cli, 'clone') // Command | undefined
-const sub2 = findCommand(cli, 'c') // also works with aliases
+const sub2 = findCommand(cli, 'cl') // also by an alias the command was given
 
 // Find an option by name, short flag, or long flag
 const opt = findOption(cli, 'verbose') // Option | undefined
