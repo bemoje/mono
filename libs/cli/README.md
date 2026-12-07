@@ -236,11 +236,11 @@ const cli = new Command('app')
 cli.command('install').setAliases('i', 'add')
 ```
 
-**A command made elsewhere** is added as the third parameter of `.command()` and `.addCommand()`, after the callback, which may be `undefined`. It gets the name given, and is then as one made there: it inherits `--help` and `--debug` in place of its own.
+**A command made elsewhere** can be given to `.command()` and `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` and `--debug` in place of its own.
 
 ```ts
 const install = new Command('install').addArgument('<name>')
-const cli = new Command('app').addCommand('install', undefined, install)
+const cli = new Command('app').addCommand('install', install)
 ```
 
 ### Parsing and Execution

@@ -10,9 +10,9 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 | Metric    | Total | Covered | Percentage |
 | --------- | ----- | ------- | ---------- |
-| Lines     | 6448  | 6448    | 100%       |
+| Lines     | 6449  | 6449    | 100%       |
 | Functions | 2311  | 2311    | 100%       |
-| Branches  | 4260  | 4260    | 100%       |
+| Branches  | 4262  | 4262    | 100%       |
 
 ## Table of Contents
 

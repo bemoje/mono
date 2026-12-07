@@ -302,14 +302,11 @@ export class Command<
    * add a command that was made elsewhere (`new Command(name)`) as a subcommand, and return it. It is then as one made
    * here: it gets the name given, and inherits --debug and --help in place of its own.
    */
-  command<Name extends string, Made extends AnyCommand, Sub extends AnyCommand = Made>(
-    name: AllowedSubcommandName<A, Name>,
-    cb: ((cmd: Made, parent: this) => Sub) | undefined,
-    command: Made
-  ): Sub
+  command<Name extends string, Made extends AnyCommand>(name: AllowedSubcommandName<A, Name>, command: Made): Made
 
   // implementation
-  command<Sub extends AnyCommand>(name: string, cb?: (cmd: never, parent: this) => Sub, made?: AnyCommand): Sub {
+  command(name: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): AnyCommand {
+    const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
     // A word after the name of the command would be a subcommand or an argument, and nothing tells which
     if (this.arguments.length) {
       throw new Error(
@@ -346,7 +343,7 @@ export class Command<
 
     ;(this.commands as Record<string, unknown>)[name] = sub
 
-    return (cb ? cb(sub as never, this) : sub) as never
+    return cb ? cb(sub as never, this) : sub
   }
 
   /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
@@ -357,15 +354,14 @@ export class Command<
   ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }>
 
   /** add a command that was made elsewhere as a subcommand (see `command`), and return this command */
-  addCommand<Name extends string, Made extends AnyCommand, Sub extends AnyCommand = Made>(
+  addCommand<Name extends string, Made extends AnyCommand>(
     name: AllowedSubcommandName<A, Name>,
-    cb: ((cmd: Made, parent: this) => Sub) | undefined,
     command: Made
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }>
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }>
 
   // implementation
-  addCommand(name: string, cb?: (cmd: never, parent: this) => AnyCommand, made?: AnyCommand) {
-    this.command(name as never, cb as never, made as never)
+  addCommand(name: string, cbOrMade: ((cmd: never, parent: this) => AnyCommand) | AnyCommand) {
+    this.command(name as never, cbOrMade as never)
     return this as never
   }
 
