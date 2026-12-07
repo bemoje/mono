@@ -1,4 +1,5 @@
 import type { Choice } from '@inquirer/core/list'
+import type { Context } from '@inquirer/type'
 import type { SearchCheckboxConfig } from './types/SearchCheckboxConfig'
 import { asChoice } from './internal/asChoice'
 import { createPrompt } from '@inquirer/core'
@@ -133,5 +134,5 @@ const prompt = createPrompt((config: SearchCheckboxConfig<unknown>, done: (value
  */
 export const searchCheckbox = prompt as <Value>(
   config: SearchCheckboxConfig<Value>,
-  context?: Parameters<typeof prompt>[1]
+  context?: Context
 ) => Promise<Value[]>
