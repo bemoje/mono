@@ -4,9 +4,13 @@
   "version": "2.0.1",
   "packageManager": "yarn@4.19.0",
   "private": true,
-  "sideEffects": false,
+  "sideEffects": true,
   "type": "module",
-  "dependencies": {
+  "devDependencies": {
+    "@types/command-exists": "^1.2.3",
+    "@types/node": "^24.19.4",
+    "es-toolkit": "^1.53.2",
+    "typescript": "^6.0.3",
     "@bemoje/array": "workspace:^",
     "@bemoje/cli": "workspace:^",
     "@google/genai": "^3.6.1",
@@ -23,11 +27,5 @@
     "playwright": "^1.65.1",
     "reflect-metadata": "^0.2.2",
     "string-argv": "^0.4.0"
-  },
-  "devDependencies": {
-    "@types/command-exists": "^1.2.3",
-    "@types/node": "^24.19.4",
-    "es-toolkit": "^1.53.2",
-    "typescript": "^6.0.3"
   }
 }
