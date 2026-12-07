@@ -5,6 +5,7 @@ import type { TaskOptions } from './types/TaskOptions'
 
 const OPTION_NAMES: ReadonlySet<string> = new Set<keyof TaskOptions>([
   'name',
+  'alias',
   'summary',
   'description',
   'run',
@@ -28,6 +29,10 @@ const GRANULARITIES: ReadonlySet<unknown> = new Set<Granularity>(['file', 'relat
 
 /** For each option that is checked alone: whether a value given is valid, and what is said when it is not. */
 const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolean, string]>> = {
+  alias: [
+    (value) => typeof value === 'string' && /^\S+$/.test(value),
+    '`alias` must be a non-empty string without whitespace',
+  ],
   summary: [isOneLine, '`summary` must be a string of one line'],
   description: [
     (value) => isOneLine(value) || (Array.isArray(value) && value.length > 0 && value.every(isOneLine)),
@@ -81,7 +86,7 @@ export function defineTask(options: TaskOptions): Task {
       refuse(check[1])
     }
   }
-  const { summary, description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
+  const { alias, summary, description, run, granularity, isSafeToKill, timeoutMs, emptyBeforeRun = [] } = options
   if (run === undefined && options.takesToolArgs) {
     refuse('a group (a task without `run`) starts no tool: it cannot have `takesToolArgs`')
   }
@@ -94,6 +99,7 @@ export function defineTask(options: TaskOptions): Task {
 
   const task: Task = Object.freeze({
     name,
+    ...(alias === undefined ? {} : { alias }),
     ...(summary === undefined ? {} : { summary }),
     ...(description === undefined ? {} : { description: [description].flat().join('\n') }),
     ...(run === undefined ? {} : { run }),

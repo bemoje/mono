@@ -12,7 +12,7 @@ vi.mock('../commands/run', () => {
 })
 
 const run = () => {}
-const fixer = defineTask({ name: 'fixer', summary: 'Fix it.', run, fixable: {} })
+const fixer = defineTask({ name: 'fixer', alias: 'fx', summary: 'Fix it.', run, fixable: {} })
 const lint = defineTask({
   name: 'lint',
   summary: 'Lint it.',
@@ -34,6 +34,13 @@ describe(addCommandOfEachTask.name, () => {
     expect(Object.keys(tasksCommand.commands)).toEqual(['gate', 'fixer', 'lint'])
     expect(commandOf('lint')).toMatchObject({ summary: 'Lint it.', description: 'Errors only.' })
     expect(commandOf('fixer')).toMatchObject({ summary: 'Fix it.', description: '' })
+  })
+
+  it('should give the command the alias of its task, in place of the initials it has without one', async () => {
+    expect(commandOf('fixer').aliases).toEqual(['fx'])
+    expect(commandOf('lint').aliases).toEqual(['l'])
+    await cli.parseArgv(['tasks', 'fx', '--plan']).execute()
+    expect(vi.mocked(runAction).mock.lastCall![0]).toEqual(['fixer'])
   })
 
   it('should offer --fix only where the task, or one it reaches, can repair what it checks', () => {

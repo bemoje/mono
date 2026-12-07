@@ -143,6 +143,16 @@ describe(defineTask.name, () => {
       expect(defineTask({ name: 'a', run, description: 'Reads b.' }).description).toBe('Reads b.')
     })
 
+    it('should take an alias, and refuse one that is empty, has whitespace or is no string', () => {
+      expect(defineTask({ name: 'a', run, alias: 'x' }).alias).toBe('x')
+      expect(defineTask({ name: 'a', run })).not.toHaveProperty('alias')
+      for (const alias of [1, '', 'a b', ['x']]) {
+        expect(() => defineTask({ name: 'a', run, alias } as never)).toThrow(
+          'defineTask(a): `alias` must be a non-empty string without whitespace'
+        )
+      }
+    })
+
     it('should refuse a summary that is not one line of text', () => {
       for (const summary of [1, 'a\nb', ['a']]) {
         expect(() => defineTask({ name: 'a', run, summary } as never)).toThrow(

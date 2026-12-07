@@ -6,6 +6,7 @@ import type { TaskContext } from './TaskContext'
 /** What {@link defineTask} takes. Each option is described on {@link Task}. */
 export type TaskOptions = {
   readonly name: string
+  readonly alias?: string
   readonly summary?: string
   /** One line, or the lines. */
   readonly description?: string | readonly string[]

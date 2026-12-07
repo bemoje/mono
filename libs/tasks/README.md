@@ -33,6 +33,7 @@ A small task runner. Each task says which files it reads and writes. The runner 
 | Option | Meaning | Default |
 | --- | --- | --- |
 | `name` | Unique in a run, without whitespace: the key of its record entry, and what the plan and the log show. | required |
+| `alias` | A shorter name, for a command line that has a command for the task. | none |
 | `summary` | One line, for a list of tasks and help. | none |
 | `description` | What more there is to say: one line, or a list of them. | none |
 | `run(context)` | The work. It fails by throwing. A task without `run` is a group: it passes when what it depends on passed. | none |

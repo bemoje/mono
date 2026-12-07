@@ -2,7 +2,7 @@ import type { Command } from '@bemoje/cli/Command'
 import type { Task } from '@bemoje/tasks/Task'
 
 /**
- * Adds to the `tasks` command a subcommand for each task, with its name, summary and description:
+ * Adds to the `tasks` command a subcommand for each task, with its name, alias, summary and description:
  * `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, with the same options (`runAction`), and the words from
  * the first option that is none of these go to the task's tool (`insertDoubleDashBeforeToolArguments`).
  * `--fix` is offered only where the task, or one it reaches, can repair what it checks.
@@ -29,6 +29,10 @@ export function addCommandOfEachTask(tasksCommand: Command<[], any, any, any>, t
           description: 'Run in full: the record of what passed is not looked at.',
         })
     )
+    // In place of the initials that the command line gave it
+    if (task.alias !== undefined) {
+      cmd.setAliases(task.alias)
+    }
     if (reachesFixableTask(task)) {
       cmd.addOption('-x, --fix', {
         description:

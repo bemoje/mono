@@ -9,6 +9,8 @@ import type { TaskContext } from './TaskContext'
 export type Task = {
   /** Unique in a run: the key of its record entry, and what the plan and the log show. */
   readonly name: string
+  /** A shorter name, for a command line that has a command for the task. The runner does not read it. */
+  readonly alias?: string
   /** One line, for a list of tasks and help. */
   readonly summary?: string
   /** What more there is to say, for the help of the task alone. Its lines are joined by a newline. */
