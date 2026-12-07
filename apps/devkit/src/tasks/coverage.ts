@@ -2,16 +2,18 @@ import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
+import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /**
  * vitest, started as the program itself (its `bin`): all the tests, with coverage, which it writes to .dist/coverage.
- * Every argument vitest gets is here, but those given after `--` (`toolArgs`).
+ * Then `checkCoverage`: every file that the run covers is covered in full. Every argument vitest gets is here, but
+ * those given after `--` (`toolArgs`): a run given them covers only what they leave in, so it is not checked.
  */
-export const testCoverage = defineTask({
-  name: 'test-coverage',
+export const coverage = defineTask({
+  name: 'coverage',
   alias: 'cov',
-  summary: 'Run all the tests with coverage, with vitest.',
+  summary: 'Run all the tests with coverage, and check that every file is covered in full.',
   description: 'Writes the report to .dist/coverage.',
   // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)
   inputFiles: ({ root }) => {
@@ -45,5 +47,11 @@ export const testCoverage = defineTask({
     if (result.failed) {
       throw new Error(`vitest ${describeFailedRun(result)}`)
     }
+    if (toolArgs.length > 0) {
+      log.log('Not checked: arguments for vitest were given.')
+      return
+    }
+    const { checkCoverage } = await import('../commands/missing_coverage_files')
+    await checkCoverage(taskLogger(log))
   },
 })

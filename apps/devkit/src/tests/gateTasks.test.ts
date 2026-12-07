@@ -120,9 +120,8 @@ describe('GATE_TASKS', () => {
         'typecheck',
         'knip',
         'platform-check',
-        'test-coverage',
+        'coverage',
         'readme',
-        'missing-coverage-files',
       ].sort()
     )
   })
@@ -134,7 +133,7 @@ describe('GATE_TASKS', () => {
     for (const glob of declared.filter((one) => !tests.config.includes(one))) {
       expect(globsOf(byName('test'), 'configFiles'), glob).not.toContain(glob)
     }
-    const coverage = byName('test-coverage')
+    const coverage = byName('coverage')
     for (const glob of declared) {
       expect([...globsOf(coverage, 'configFiles'), ...globsOf(coverage, 'inputFiles')], glob).toContain(glob)
     }

@@ -41,7 +41,7 @@ export type RepoConfig<Tag extends string = string> = {
       /** The test files, which vitest.config.ts hands to vitest and the test task works on, as a query of tags. */
       readonly tests: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
       /**
-       * What a run with coverage counts, which vitest.config.ts hands to vitest; `missing-coverage-files` fails for a
+       * What a run with coverage counts, which vitest.config.ts hands to vitest; the `coverage` task of devkit fails for a
        * file of them that is not covered in full.
        */
       readonly coverage: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]

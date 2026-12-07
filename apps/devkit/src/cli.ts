@@ -1,13 +1,13 @@
 import { Command } from '@bemoje/cli/Command'
 import colors from 'ansi-colors'
 import { commandOfTask } from './lib/commandOfTask'
+import { coverage } from './tasks/coverage'
 import { dashChars } from './tasks/dashChars'
 import { emptyFiles } from './tasks/emptyFiles'
 import { eslint } from './tasks/eslint'
 import { indexTs } from './tasks/indexTs'
 import { install } from './tasks/install'
 import { knip } from './tasks/knip'
-import { missingCoverageFiles } from './tasks/missingCoverageFiles'
 import { missingDependencies } from './tasks/missingDependencies'
 import { missingTsdocFiles } from './tasks/missingTsdocFiles'
 import pkg from '../package.json' with { type: 'json' }
@@ -17,7 +17,6 @@ import { prepush } from './tasks/prepush'
 import { prettier } from './tasks/prettier'
 import { readme } from './tasks/readme'
 import { test } from './tasks/test'
-import { testCoverage } from './tasks/testCoverage'
 import { typecheck } from './tasks/typecheck'
 import { workspaceImports } from './tasks/workspaceImports'
 
@@ -133,8 +132,7 @@ export const cli = new Command('devkit')
       .addCommand(platformCheck.name, commandOfTask(platformCheck))
       .addCommand(missingTsdocFiles.name, commandOfTask(missingTsdocFiles))
       .addCommand(test.name, commandOfTask(test))
-      .addCommand(testCoverage.name, commandOfTask(testCoverage))
-      .addCommand(missingCoverageFiles.name, commandOfTask(missingCoverageFiles))
+      .addCommand(coverage.name, commandOfTask(coverage))
       .addCommand(readme.name, commandOfTask(readme))
   )
 

@@ -63,13 +63,13 @@ Report Commands
 Task Commands
   r       | run [opts] [names...]                                     Run tasks, eg. precommit, prepush, ... or single tasks.
   t       | tasks [opts]                                              Dev tasks
+  t cov   |   coverage [opts] [globs...]                              Run all the tests with coverage, and check that every file is covered in full.
   t dc    |   dash-chars [opts] [globs...]                            Fail on an em dash in the files of the repo.
   t ef    |   empty-files [opts] [globs...]                           Fail on the empty files of the workspaces.
   t l     |   eslint [opts] [globs...]                                Lint with ESLint, errors only.
   t its   |   index-ts [opts] [globs...]                              Fail when the index.ts or the exports of a lib are out of date.
   t i     |   install [opts] [globs...]                               Install the packages from yarn.lock as it is.
   t k     |   knip [opts] [globs...]                                  Find unused files, exports and dependencies with knip.
-  t mcf   |   missing-coverage-files [opts] [globs...]                Check that the last coverage run covered every file in full.
   t md    |   missing-dependencies [opts] [globs...]                  Fail on an imported package that package.json does not list.
   t mtf   |   missing-tsdoc-files [opts] [globs...]                   Check that every export of the libs has TSDoc and a file of its own.
   t pfc   |   platform-check [opts] [globs...]                        Check that the platform-neutral libs reach nothing of node.
@@ -78,7 +78,6 @@ Task Commands
   t prt   |   prettier [opts] [globs...]                              Check that the changed files are formatted with Prettier.
   t r     |   readme [opts] [globs...]                                Fail on a README that is out of date.
   t t     |   test [opts] [globs...]                                  Run the tests that a change affects, with vitest.
-  t cov   |   test-coverage [opts] [globs...]                         Run all the tests with coverage, with vitest.
   t tc    |   typecheck [opts] [globs...]                             Typecheck each project of repo.config.ts with tsc.
   t wsi   |   workspace-imports [opts] [globs...]                     Fail on an import of a workspace by its own package name.
 

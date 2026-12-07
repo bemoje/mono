@@ -14,8 +14,8 @@ type CoverageEntry = {
 }
 
 /**
- * Prints each file that the last coverage run did not cover in full, as a path from the repo root: the task
- * `missing-coverage-files`.
+ * Prints each file that the last coverage run did not cover in full, as a path from the repo root: the check of the
+ * task `coverage`.
  *
  * @param log - Where it prints: its `log` and `error`.
  * @throws {CheckFailedError} When the config (vitest.config.ts) or the coverage summary is missing, or a file is not
