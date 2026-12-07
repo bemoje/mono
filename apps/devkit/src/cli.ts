@@ -40,8 +40,10 @@ export const cli = new Command('devkit')
   // Every command says when it starts and how long it took, on stderr. Not the help, the version or a command line
   // that is wrong: a middleware runs around the work of a command only.
   .use(async (ctx, next) => {
+    const prefix = [...ctx.path, ctx.name].join(' ')
+    const description = ctx.cmd.summary || ''
     const { timer } = await import('@bemoje/node/timer')
-    await timer([[...ctx.path, ctx.name].join(' '), ctx.cmd.summary || ctx.cmd.description], () => next())
+    await timer([prefix, description], () => next())
   })
 
   // config
@@ -398,25 +400,3 @@ export const cli = new Command('devkit')
         })
       )
   )
-
-/**
- * Parses the command line and runs the command it names. Outside a repo (no `repoRoot`) only the help and the
- * version are shown.
- *
- * @returns What the action of the command returned, also of the one chosen with `--interactive`.
- */
-export async function runCli(repoRoot: string | undefined): Promise<unknown> {
-  const parsed = cli.parseArgv(process.argv.slice(2))
-  const hookNames = new Set(parsed.hooks.map((hook) => hook.name))
-  const showsHelpOrVersion = hookNames.has('help') || hookNames.has('version')
-  const worksOnTheRepo = parsed.path.length > 0 || hookNames.has('interactive')
-  if (!repoRoot && worksOnTheRepo && !showsHelpOrVersion) {
-    console.error(
-      `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
-    )
-    process.exitCode = 1
-    return
-  }
-
-  return await parsed.execute()
-}

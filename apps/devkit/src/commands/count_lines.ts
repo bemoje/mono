@@ -4,10 +4,10 @@ import { getLinesOfCode } from '../lib/getLinesOfCode'
 
 export async function countLinesAction(_opts: unknown, { logger: log }: { logger: Logger }) {
   const counts = await getLinesOfCode()
-  log.info(
+  log.log(
     `\n${formatTableForTerminal(
       Object.entries(counts).map(([k, v]) => [k, String(v.files), String(v.lines)]),
-      ['file type', 'files', 'lines of code']
+      ['file type', 'files', 'lines']
     )}`
   )
 }
