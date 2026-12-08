@@ -37,12 +37,14 @@ const cli = new Command('bfind')
       .setSummary('Search files, in a prompt that searches as you type: the options fill in what it starts with.')
       .setDescription(
         'Examples:',
-        '  bfind search                         Open the prompt.',
-        "  bfind search -p src index.ts         Open it with 'src index.ts' typed: files with both in their path.",
-        "  bfind search -p index.ts -f useMemo  ... and with 'useMemo' in them: 'index.ts -f useMemo' typed."
+        '  bfind search                      Open the prompt.',
+        "  bfind search src index.ts         Open it with 'src index.ts' typed: files with both in their path.",
+        "  bfind search index.ts -f useMemo  ... and with 'useMemo' in them.",
+        '  bfind search -f useMemo -p src    -p adds terms of the path after other options: there is no need to go back.'
       )
+      .addArgument('[terms...]', { description: 'Search terms that each must match file path.', defaultValue: [] })
       .addOption('-p, --path [terms...]', {
-        description: 'Search terms that each must match file path.',
+        description: 'More search terms of the path, after other options. Combined with the arguments.',
       })
       .addOption('-f, --file [terms...]', {
         description: 'Search terms that each must match file content.',
@@ -51,7 +53,7 @@ const cli = new Command('bfind')
       .addOption('-R, --relative', {
         description: 'Search only the current working directory, and show the paths relative to it.',
       })
-      .setAction(async (_opts, ctx) => {
+      .setAction(async (_terms, _opts, ctx) => {
         // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
         // Without the options of bfind itself (--debug), which are no options of the prompt.
         const options = ctx.cmd.options.filter((option) => !option.builtin)
