@@ -40,7 +40,7 @@ const cli = new Command('bfind')
         "  bfind search index.ts        Return a list of paths to all 'index.ts' files.",
         "  bfind search src index.ts    Search for all paths that have 'src' and 'index.ts' somewhere in them."
       )
-      .addArgument('<searchTerms...>', {
+      .addArgument('[searchTerms...]', {
         description:
           'Each argument is a search term where all terms must match somewhere in a path to be included in the result.',
       })
