@@ -18,12 +18,11 @@ const ConfigSchema = Type.Object(
     ignoreDirpaths: Type.Array(Type.String(), {
       description: 'Directory path regex to ignore when indexing.',
       default: [
-        String.raw`\/\.`,
+        String.raw`\/\.git`,
         String.raw`\/node_modules$`,
         String.raw`\/\.?coverage$`,
         String.raw`\/\.?cache$`,
         String.raw`\/\.?dist$`,
-        String.raw`\/\.?temp$`,
         ...(isWindows()
           ? [
               String.raw`^\w:\/\$Recycle\.Bin$`,
