@@ -4,10 +4,9 @@ import { createIndexSearch } from './createIndexSearch'
 import { filterByFileContents } from './filter/filterByFileContents'
 import { interactiveSearch } from './interactiveSearch'
 import { printResults } from './printResults/printResults'
-import { withoutEmptyLists } from './withoutEmptyLists'
 
 /**
- * `parseInput` parses what is typed in the interactive search as the command line of `bfind search`, so that its
+ * `o` holds the options given, not their defaults. `parseInput` parses what is typed in the interactive search as the command line of `bfind search`, so that its
  * options can be typed there too.
  */
 export async function search(
@@ -16,7 +15,6 @@ export async function search(
   parseInput: (words: string[]) => { keys: string[]; o: SearchOptions }
 ): Promise<void> {
   const config = configFile.load()
-  o = withoutEmptyLists(o)
 
   // print options
   if (!o.pipe && Object.keys(o).length) {
@@ -29,7 +27,7 @@ export async function search(
     return await interactiveSearch(searchIndex, (words) => {
       const input = parseInput(words)
       // What is typed adds to the options of the command line
-      return { keys: input.keys, o: { ...o, ...withoutEmptyLists(input.o) } }
+      return { keys: input.keys, o: { ...o, ...input.o } }
     })
   }
   let results = searchIndex(keys, o)

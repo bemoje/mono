@@ -4,6 +4,7 @@ import colors from 'ansi-colors'
 import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { isEqual } from 'es-toolkit'
 import pkg from '../package.json' with { type: 'json' }
 import { runProgram } from '@bemoje/run/runProgram'
 import { search } from './actions/search/search'
@@ -53,8 +54,11 @@ const cli = new Command('bfind')
         description: 'Search only the current working directory, and show the paths relative to it.',
       })
       .addOption('-p, --pipe', { description: 'Output only filepaths, no colors or other information.' })
-      .addOption('--no-files', { description: 'Show no paths of files: only those of directories.' })
-      .addOption('--no-dirs', { description: 'Show no paths of directories: only those of files.' })
+      .addOption('-O, --only [f,d,fd]', {
+        description: 'Output filepaths, dirpaths or both.',
+        choices: ['f', 'd', 'fd'],
+        defaultValue: 'fd',
+      })
       .setAction(async (searchTerms, opts, ctx) => {
         // What is typed in the interactive search is read as the command line of this command
         // A word is an option only when it is one whole, as ` -f `: any other word that starts with `-` is a search term
@@ -65,11 +69,16 @@ const cli = new Command('bfind')
             ...(o.type === 'boolean' ? [`--no-${o.long}`] : []),
           ])
         )
-        await search(searchTerms, opts, (words) => {
+        // Only the options given, not their defaults: what is typed adds to the command line, and only what it gives
+        const defaults: Record<string, unknown> = ctx.cmd.parseArgv([]).opts
+        const given = (o: object) => {
+          return Object.fromEntries(Object.entries(o).filter(([key, value]) => !isEqual(value, defaults[key])))
+        }
+        await search(searchTerms, given(opts), (words) => {
           const terms = words.filter((word) => word.startsWith('-') && !flags.has(word))
           const rest = words.filter((word) => !terms.includes(word))
           const { args, opts: o } = ctx.cmd.parseArgv(terms.length ? [...rest, '--', ...terms] : rest)
-          return { keys: (args[0] as string[] | undefined) ?? [], o }
+          return { keys: (args[0] as string[] | undefined) ?? [], o: given(o) }
         })
       })
   )

@@ -23,9 +23,10 @@ export function createIndexSearch(config: Config): (keys: string[], o: SearchOpt
     const normalized = normalizeSearchKeys(config, keys)
     const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
     let include: ((index: number) => boolean) | undefined
-    if (o.noFiles || o.noDirs) {
+    if (o.only === 'f' || o.only === 'd') {
       DIRS ??= loadDirs()
-      include = (index) => (DIRS!.has(index) ? !o.noDirs : !o.noFiles)
+      const dirs = o.only === 'd'
+      include = (index) => DIRS!.has(index) === dirs
     }
     let results = lookupFilepaths(config, keys, indices, FILEPATHS, include)
     if (o.cwd || o.relative) {

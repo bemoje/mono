@@ -12,7 +12,7 @@ Moved from the tsmono repo, and built on the libs of this repo:
 - Every path has forward slashes, also those of the results on Windows.
 - `--cwd` no longer takes in a sibling that starts with the same name (`/a/bc` for `/a/b`), and on Windows ignores case.
 - `-R, --relative` searches only the current working directory, and shows the paths relative to it.
-- `-d, --dir` and `-e, --extensions` are removed. `--no-files` and `--no-dirs` leave out the paths of files or of directories; they need an index built by this version.
+- `-d, --dir` and `-e, --extensions` are removed. `-O, --only f` shows only the paths of files, and `-O d` only those of directories; they need an index built by this version.
 - `bfind search` without search terms opens a prompt that searches as you type, where any number of paths can be selected, and which says how many paths match. What is typed takes the options of a search too: `key1 key2 -f someMethodName`. An option is a word of its own: `-fname` is a search term. Those selected are printed and copied to the clipboard, one a line.
 - An error shows only its message. `-D, --debug` shows its stack trace too.
 - The drives indexed by default on Windows are found without `wmic`, which newer Windows no longer has.
