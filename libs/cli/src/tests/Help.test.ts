@@ -630,6 +630,14 @@ describe(Help.name, () => {
       const result = help.boxWrap(longText, 40)
       expect(result).toContain('\n')
     })
+
+    it('should go on at the indent of a line that is wrapped', () => {
+      const help = new Help(mockCmd())
+      // 7 words of 5 fit in 40 after the indent
+      expect(help.boxWrap(`  ${'word '.repeat(8)}last`, 40)).toBe(`  ${'word '.repeat(6)}word\n  word last`)
+      const styled = `\u001B[90m  ${'word '.repeat(8)}last\u001B[39m`
+      expect(help.boxWrap(styled, 40)).toBe(`\u001B[90m  ${'word '.repeat(6)}word\n  word last\u001B[39m`)
+    })
   })
 
   describe(Help.prototype.styleUsage.name, () => {

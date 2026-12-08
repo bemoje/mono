@@ -97,6 +97,7 @@ __metadata:
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
     typescript: "npm:^6.0.3"
+    upath: "npm:^3.0.8"
     walkdir: "npm:^0.4.1"
   languageName: unknown
   linkType: soft

@@ -554,6 +554,9 @@ export class Help implements IHelp {
         return
       }
 
+      // a line that is wrapped goes on at the indent of the line, which a style may come before
+      // eslint-disable-next-line no-control-regex
+      const indent = /^(?:\u001b\[\d*(?:;\d*)*m)*(\s*)/.exec(line)![1]
       let sumChunks = [chunks.shift()!]
       let sumWidth = this.displayWidth(sumChunks[0])
       chunks.forEach((chunk: string) => {
@@ -566,7 +569,7 @@ export class Help implements IHelp {
         }
         wrappedLines.push(sumChunks.join(''))
 
-        const nextChunk = chunk.trimStart() // trim space at line break
+        const nextChunk = indent + chunk.trimStart() // trim space at line break
         sumChunks = [nextChunk]
         sumWidth = this.displayWidth(nextChunk)
       })

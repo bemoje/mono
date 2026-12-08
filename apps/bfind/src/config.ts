@@ -6,8 +6,8 @@ import fs from 'fs-extra'
 import { isLinux } from '@bemoje/os/isLinux'
 import { isOSX } from '@bemoje/os/isOSX'
 import { isWindows } from '@bemoje/os/isWindows'
-import path from 'node:path'
 import { pick } from 'es-toolkit'
+import upath from 'upath'
 
 const ConfigSchema = Type.Object(
   {
@@ -20,11 +20,10 @@ const ConfigSchema = Type.Object(
       default: [
         String.raw`\/\.`,
         String.raw`\/node_modules$`,
-        String.raw`\/coverage$`,
-        String.raw`\/docs$`,
-        String.raw`\/doc$`,
-        String.raw`\/cache$`,
-        String.raw`\/dist$`,
+        String.raw`\/\.?coverage$`,
+        String.raw`\/\.?cache$`,
+        String.raw`\/\.?dist$`,
+        String.raw`\/\.?temp$`,
         ...(isWindows()
           ? [
               String.raw`^\w:\/\$Recycle\.Bin$`,
@@ -136,8 +135,8 @@ const INDEX_CONFIG_KEYS = [
 
 function defaultRootdirs(): string[] {
   if (isWindows()) {
-    // The drives that exist: A:\ to Z:\
-    return Array.from({ length: 26 }, (_, i) => `${String.fromCodePoint(65 + i)}:\\`).filter((drive) => {
+    // The drives that exist: A:/ to Z:/
+    return Array.from({ length: 26 }, (_, i) => `${String.fromCodePoint(65 + i)}:/`).filter((drive) => {
       return fs.existsSync(drive)
     })
   }
@@ -147,5 +146,5 @@ function defaultRootdirs(): string[] {
   if (isOSX()) {
     return ['/Users', '/Applications']
   }
-  return [path.parse(process.cwd()).root]
+  return [upath.parse(process.cwd()).root]
 }

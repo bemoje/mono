@@ -4,14 +4,10 @@ import type { PathFilter } from '../../util/PathFilter'
 import type { TrieMap } from '../../util/TrieMap'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
-import { isWindows } from '@bemoje/os/isWindows'
 import { normalizeKeys } from '../../util/normalizeKeys'
-import path from 'node:path'
 import { round } from 'es-toolkit'
+import upath from 'upath'
 import walkdir from 'walkdir'
-
-const isWin = isWindows()
-const regexReplace = /\\+/g
 
 export function walkDirectory(
   config: Config,
@@ -22,17 +18,12 @@ export function walkDirectory(
   TRIE: TrieMap<Set<number>>
 ): Promise<void> {
   return new Promise((resolve) => {
-    if (isWin) {
-      dirpath = dirpath.replaceAll(regexReplace, '/')
-    }
-    const walker = walkdir(dirpath, {
+    const walker = walkdir(upath.toUnix(dirpath), {
       find_links: true,
       no_return: true,
       return_object: false,
       filter: (dpath: string, files: string[]) => {
-        if (isWin) {
-          dpath = dpath.replaceAll(regexReplace, '/')
-        }
+        dpath = upath.toUnix(dpath)
         if (!filter.validate('dirpath', dpath)) {
           return []
         }
@@ -45,11 +36,9 @@ export function walkDirectory(
     })
 
     walker.on('path', (fspath, stat) => {
-      if (isWin) {
-        fspath = fspath.replaceAll(regexReplace, '/')
-      }
+      fspath = upath.toUnix(fspath)
       if (stat.isFile()) {
-        const ext = path.extname(fspath).toLowerCase()
+        const ext = upath.extname(fspath).toLowerCase()
         if (!ext) {
           return
         }
@@ -57,7 +46,7 @@ export function walkDirectory(
       }
       const index = stats.filesIndexed++
       PATHS[index] = fspath
-      const normalized = normalizeKeys(config, path.basename(fspath), stat.isDirectory())
+      const normalized = normalizeKeys(config, upath.basename(fspath), stat.isDirectory())
       for (const word of normalized) {
         stats.keywordsIndexed++
         for (let j = 0; j < word.length - 1; j++) {

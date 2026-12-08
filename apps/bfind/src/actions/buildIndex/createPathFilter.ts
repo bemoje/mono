@@ -1,7 +1,6 @@
 import type { Config } from '../../config'
 import { PathFilter } from '../../util/PathFilter'
 import { normalizeFileExtension } from '../../util/normalizeFileExtension'
-import { normalizePathSep } from '../../util/normalizePathSep'
 
 export function createPathFilter(config: Config): PathFilter {
   const filter = new PathFilter()
@@ -21,12 +20,12 @@ export function createPathFilter(config: Config): PathFilter {
     .map((ext) => ext.slice(1))
     .sort()
   if (extensions.length) {
-    filter.ignore('filename', new RegExp(`${String.raw`\.(` + extensions.join('|')})$`, 'i'))
+    filter.ignore('filename', new RegExp(String.raw`\.(${extensions.join('|')})$`, 'i'))
   }
 
   if (config.printScanIgnored) {
     filter.on('invalid', (kind, fspath) => {
-      console.log(`Ignored ${kind}: ${normalizePathSep(fspath)}`)
+      console.log(`Ignored ${kind}: ${fspath}`)
     })
   }
   return filter
