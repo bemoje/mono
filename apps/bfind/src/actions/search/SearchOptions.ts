@@ -1,7 +1,7 @@
 export type SearchOptions = {
   pipe?: boolean
   cwd?: boolean
-  dir?: string
-  extensions?: string[]
+  noFiles?: boolean
+  noDirs?: boolean
   fileSearchTerms?: string[]
 }

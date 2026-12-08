@@ -1,8 +1,9 @@
 import type { Config } from '../../config'
+import { DIR_LIST_FILEPATH } from '../../constants'
 import type { SearchOptions } from './SearchOptions'
 import { TrieMap } from '../../util/TrieMap'
 import { filterByDirectory } from './filter/filterByDirectory'
-import { filterByExtension } from './filter/filterByExtension'
+import fs from 'fs-extra'
 import { loadIndexPaths } from './loadIndexPaths'
 import { loadIndexTrie } from './loadIndexTrie'
 import { lookupFilepaths } from './lookupFilepaths'
@@ -16,16 +17,27 @@ import { normalizeSearchKeys } from './normalizeSearchKeys'
 export function createIndexSearch(config: Config): (keys: string[], o: SearchOptions) => string[] {
   const TRIE = new TrieMap<number[]>()
   const FILEPATHS = loadIndexPaths()
+  let DIRS: Set<number> | undefined
   return (keys, o) => {
     const normalized = normalizeSearchKeys(config, keys)
     const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
-    let results = lookupFilepaths(config, keys, indices, FILEPATHS)
-    if (o.extensions) {
-      results = filterByExtension(results, o)
+    let include: ((index: number) => boolean) | undefined
+    if (o.noFiles || o.noDirs) {
+      DIRS ??= loadDirs()
+      include = (index) => (DIRS!.has(index) ? !o.noDirs : !o.noFiles)
     }
-    if (o.dir || o.cwd) {
-      results = filterByDirectory(results, o)
+    let results = lookupFilepaths(config, keys, indices, FILEPATHS, include)
+    if (o.cwd) {
+      results = filterByDirectory(results, process.cwd())
     }
     return results
   }
+}
+
+/** The indices of the paths of the index that are directories. */
+function loadDirs(): Set<number> {
+  if (!fs.existsSync(DIR_LIST_FILEPATH)) {
+    throw new Error('The index does not say which paths are directories. Run `bfind index` to build it anew.')
+  }
+  return new Set(fs.readJsonSync(DIR_LIST_FILEPATH) as number[])
 }

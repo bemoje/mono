@@ -15,6 +15,7 @@ export function walkDirectory(
   filter: PathFilter,
   stats: BuildIndexStats,
   PATHS: string[],
+  DIRS: number[],
   TRIE: TrieMap<Set<number>>
 ): Promise<void> {
   return new Promise((resolve) => {
@@ -46,6 +47,9 @@ export function walkDirectory(
       }
       const index = stats.filesIndexed++
       PATHS[index] = fspath
+      if (stat.isDirectory()) {
+        DIRS.push(index)
+      }
       const normalized = normalizeKeys(config, upath.basename(fspath), stat.isDirectory())
       for (const word of normalized) {
         stats.keywordsIndexed++

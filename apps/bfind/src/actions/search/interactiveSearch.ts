@@ -26,7 +26,7 @@ export async function interactiveSearch(
   let found: { matches: number; contentSearched?: number } | undefined
   const prompt = new AutocompleteMultiselectPrompt<string>({
     message: 'Search the filesystem',
-    placeholder: 'Type to search... (the options of bfind search work too: -f, -e, -d, -c)',
+    placeholder: 'Type to search... (the options of bfind search work too: -f, -c, --no-files, --no-dirs)',
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
     options() {

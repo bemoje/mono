@@ -3,6 +3,7 @@ import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
+import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import pkg from '../package.json' with { type: 'json' }
 import { runProgram } from '@bemoje/run/runProgram'
 import { search } from './actions/search/search'
@@ -47,18 +48,24 @@ const cli = new Command('bfind')
       .addOption('-f, --fileSearchTerms [terms...]', {
         description: 'Search inside every file in the search result.',
       })
-      .addOption('-d, --dir [dir]', {
-        description: 'Limit search to a given directory. Overrides the --cwd option.',
-      })
       .addOption('-c, --cwd', { description: 'Search only the current working directory.' })
       .addOption('-p, --pipe', { description: 'Output only filepaths, no colors or other information.' })
-      .addOption('-e, --extensions [exts...]', {
-        description: 'Include only files with provided file-extensions.',
-      })
+      .addOption('--no-files', { description: 'Show no paths of files: only those of directories.' })
+      .addOption('--no-dirs', { description: 'Show no paths of directories: only those of files.' })
       .setAction(async (searchTerms, opts, ctx) => {
         // What is typed in the interactive search is read as the command line of this command
+        // A word is an option only when it is one whole, as ` -f `: any other word that starts with `-` is a search term
+        const flags = new Set(
+          getCommandOptions(ctx.cmd).flatMap((o) => [
+            `--${o.long}`,
+            ...(o.short ? [`-${o.short}`] : []),
+            ...(o.type === 'boolean' ? [`--no-${o.long}`] : []),
+          ])
+        )
         await search(searchTerms, opts, (words) => {
-          const { args, opts: o } = ctx.cmd.parseArgv(words)
+          const terms = words.filter((word) => word.startsWith('-') && !flags.has(word))
+          const rest = words.filter((word) => !terms.includes(word))
+          const { args, opts: o } = ctx.cmd.parseArgv(terms.length ? [...rest, '--', ...terms] : rest)
           return { keys: (args[0] as string[] | undefined) ?? [], o }
         })
       })
@@ -77,7 +84,7 @@ const cli = new Command('bfind')
     cmd
       .addAliases('c')
       .setSummary('Edit the config file in a text editor.')
-      .addOption('-p, --path', { description: 'Print the path to the config file and exit.' })
+      .addOption('--path', { description: 'Print the path to the config file and exit.' })
       .addOption('-R, --reset', { description: 'Reset config to defaults.' })
       .setAction(async (opts) => {
         if (opts.path) {
