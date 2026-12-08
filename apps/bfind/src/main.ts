@@ -55,7 +55,13 @@ const cli = new Command('bfind')
       .addOption('-e, --extensions [exts...]', {
         description: 'Include only files with provided file-extensions.',
       })
-      .setAction(async (searchTerms, opts) => await search(searchTerms, opts))
+      .setAction(async (searchTerms, opts, ctx) => {
+        // What is typed in the interactive search is read as the command line of this command
+        await search(searchTerms, opts, (words) => {
+          const { args, opts: o } = ctx.cmd.parseArgv(words)
+          return { keys: (args[0] as string[] | undefined) ?? [], o }
+        })
+      })
   )
 
   .addCommand('index', (cmd) =>

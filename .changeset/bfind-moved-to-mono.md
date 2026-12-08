@@ -11,6 +11,6 @@ Moved from the tsmono repo, and built on the libs of this repo:
 - An error during `bfind index` is no longer ignored: one that is not about reading a path ends the run.
 - Every path has forward slashes, also those of the results on Windows.
 - `--dir` and `--cwd` no longer take in a sibling that starts with the same name (`/a/bc` for `/a/b`), and on Windows ignore case.
-- `bfind search` without search terms opens a prompt that searches as you type, where any number of paths can be selected, and which says how many paths match. Those selected are printed and copied to the clipboard, one a line.
+- `bfind search` without search terms opens a prompt that searches as you type, where any number of paths can be selected, and which says how many paths match. What is typed takes the options of a search too: `key1 key2 -f someMethodName`. Those selected are printed and copied to the clipboard, one a line.
 - An error shows only its message. `-D, --debug` shows its stack trace too.
 - The drives indexed by default on Windows are found without `wmic`, which newer Windows no longer has.

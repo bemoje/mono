@@ -13,10 +13,10 @@ import { normalizeSearchKeys } from './normalizeSearchKeys'
  * Searches the index: the paths that have every key, narrowed by the options of the search, but not by the contents
  * of the files (`fileSearchTerms`). The parts of the index that it loads stay loaded for the next search.
  */
-export function createIndexSearch(config: Config, o: SearchOptions): (keys: string[]) => string[] {
+export function createIndexSearch(config: Config): (keys: string[], o: SearchOptions) => string[] {
   const TRIE = new TrieMap<number[]>()
   const FILEPATHS = loadIndexPaths()
-  return (keys) => {
+  return (keys, o) => {
     const normalized = normalizeSearchKeys(config, keys)
     const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
     let results = lookupFilepaths(config, keys, indices, FILEPATHS)
