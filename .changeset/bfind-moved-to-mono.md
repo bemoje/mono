@@ -11,7 +11,7 @@ Moved from the tsmono repo, and built on the libs of this repo:
 - `maxResults` is how many paths the prompt shows (`0` for all).
 - An error during `bfind index` is no longer ignored: one that is not about reading a path ends the run.
 - Every path has forward slashes, also on Windows.
-- `-c, --cwd` no longer takes in a sibling that starts with the same name (`/a/bc` for `/a/b`), and on Windows ignores case. `-R, --relative` searches the current working directory too, and shows the paths relative to it.
+- `-c, --cwd` no longer takes in a sibling that starts with the same name (`/a/bc` for `/a/b`), and on Windows ignores case. `-R, --relative` searches the current working directory too, and shows the paths relative to it. With either, a term of the path is found only in the part of a path below the current working directory.
 - `-d, --dir` and `--pipe` are removed, and `-e, --extensions` is `-e, --ext`. The index records which paths are directories: build it anew with this version.
 - An error shows only its message. `-D, --debug` shows its stack trace too.
 - The drives indexed by default on Windows are found without `wmic`, which newer Windows no longer has.

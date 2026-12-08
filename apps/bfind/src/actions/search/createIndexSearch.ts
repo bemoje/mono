@@ -3,6 +3,7 @@ import { DIR_LIST_FILEPATH } from '../../constants'
 import type { SearchOptions } from './SearchOptions'
 import { TrieMap } from '../../util/TrieMap'
 import { alternatives } from '../../util/alternatives'
+import { createTermsMatcher } from './createTermsMatcher'
 import { filterByDirectory } from './filter/filterByDirectory'
 import fs from 'fs-extra'
 import { loadIndexPaths } from './loadIndexPaths'
@@ -45,6 +46,11 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
     }
     if (o.cwd || o.relative) {
       results = filterByDirectory(results, process.cwd())
+      // Of a path in the current working directory, only the part below it has the terms: not the directory itself
+      if (keys.length) {
+        const matches = createTermsMatcher(config, keys)
+        results = results.filter((fspath) => matches(upath.relative(process.cwd(), fspath)))
+      }
     }
     if (o.relative) {
       results = results.map((fspath) => upath.relative(process.cwd(), fspath))
