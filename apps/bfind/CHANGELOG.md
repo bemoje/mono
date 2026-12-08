@@ -1,5 +1,11 @@
 # @bemoje/bfind
 
+## 2.0.0
+
+### Major Changes
+
+- Released as 2.0.0: 1.0.0 was taken on npm by an earlier bfind. The changes are those of 1.0.0.
+
 ## 1.0.0
 
 ### Major Changes
