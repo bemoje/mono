@@ -1,6 +1,7 @@
 import { CONFIG_FILEPATH } from './constants'
 import { Command } from '@bemoje/cli/Command'
 import { buildIndex } from './actions/buildIndex/buildIndex'
+import colors from 'ansi-colors'
 import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import pkg from '../package.json' with { type: 'json' }
@@ -16,6 +17,20 @@ const cli = new Command('bfind')
     'Regex ignore patterns are configurable in the JSON config file (bfind config).',
     'Contents of files are not indexed/searchable - only the paths to the files.'
   )
+  .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
+
+  // An error shows only its message, unless --debug
+  .use(async (ctx, next) => {
+    try {
+      await next()
+    } catch (error) {
+      if (ctx.opts.debug) {
+        throw error
+      }
+      console.error(colors.red(error instanceof Error ? error.message : String(error)))
+      process.exitCode = 1
+    }
+  })
 
   .addCommand('search', (cmd) =>
     cmd
