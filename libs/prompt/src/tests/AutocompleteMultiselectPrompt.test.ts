@@ -159,7 +159,7 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(screen()).toMatch(/apple\n.*3 matches\n.*navigate/)
     shown.footer = '3 matches\n.ts 2'
     await press('p')
-    expect(screen()).toMatch(/3 matches\n│ {2}\.ts 2\n.*navigate/)
+    expect(screen()).toMatch(/3 matches\n. {2}\.ts 2\n.*navigate/)
     await press(KEY.ctrlC)
   })
 

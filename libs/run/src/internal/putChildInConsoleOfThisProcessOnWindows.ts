@@ -37,10 +37,11 @@ export default function putChildInConsoleOfThisProcessOnWindows<OptionsType exte
         ? [stdio, stdio, stdio]
         : stdio
   // As a record: the rest of the union of execa's options is too complex for TypeScript to represent
-  const { stdin, stdout, stderr, ...others }: Record<string, unknown> = options
+  const record: Record<string, unknown> = options
+  const { stdin, stdout, stderr, ...others } = record
   return {
     // With `stdio` given, also `stdin`, `stdout` or `stderr` is execa's to throw for
-    ...(stdio === undefined ? others : options),
+    ...(stdio === undefined ? others : record),
     stdio: [...Array.from({ length: Math.max(3, given.length) }, (_, fd) => given[fd]), handleOfNul],
-  } as OptionsType
+  } as unknown as OptionsType
 }

@@ -295,6 +295,23 @@ describe(ConfigFile.name, () => {
     })
   })
 
+  describe(ConfigFile.prototype.reset.name, () => {
+    it('should save and return the defaults in place of the config', () => {
+      fs.outputJsonSync(testConfigPath, { appName: 'Existing App', port: 8080 })
+      const configFile = new ConfigFile(appConfigSchema, testConfigPath)
+
+      const config = configFile.reset()
+
+      expect(config).toEqual({
+        appName: 'My App',
+        version: '1.0.0',
+        port: 3000,
+        features: { auth: true, logging: true, debug: false },
+      })
+      expect(fs.readJsonSync(testConfigPath)).toEqual(config)
+    })
+  })
+
   describe('singleton behavior', () => {
     it('should maintain singleton instances across operations', () => {
       const configFile1 = new ConfigFile(appConfigSchema, testConfigPath)

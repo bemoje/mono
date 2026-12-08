@@ -1,5 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import figures from '@inquirer/figures'
 import { it } from 'vitest'
 import { render } from '@inquirer/testing'
 import { searchCheckbox } from '../searchCheckbox'
@@ -18,10 +19,10 @@ describe('searchCheckbox', () => {
     const { getScreen } = await render(searchCheckbox, { message: 'Tasks?', choices: TASKS })
     const screen = getScreen()
     expect(screen).toContain('? Tasks?')
-    expect(screen).toContain('❯◯ eslint')
-    expect(screen).toContain(' ◉ typecheck')
-    expect(screen).toContain(' ◯ off not now')
-    expect(screen).toContain(' ◯ gone (disabled)')
+    expect(screen).toContain(`${figures.pointer}${figures.circle} eslint`)
+    expect(screen).toContain(` ${figures.circleFilled} typecheck`)
+    expect(screen).toContain(` ${figures.circle} off not now`)
+    expect(screen).toContain(` ${figures.circle} gone (disabled)`)
     expect(screen).toContain('Lint the code')
     expect(screen).toContain('tab check')
   })
@@ -33,12 +34,12 @@ describe('searchCheckbox', () => {
     expect(getScreen()).not.toContain('eslint')
     events.keypress('down')
     events.keypress('tab')
-    expect(getScreen()).toContain('❯◉ test coverage')
+    expect(getScreen()).toContain(`${figures.pointer}${figures.circleFilled} test coverage`)
     events.keypress('up')
-    expect(getScreen()).toContain('❯◯ test')
+    expect(getScreen()).toContain(`${figures.pointer}${figures.circle} test`)
     events.keypress('enter')
     expect(await answer).toEqual(['typecheck', 'test-coverage'])
-    expect(getScreen()).toBe('✔ Tasks? typecheck, coverage')
+    expect(getScreen()).toBe(`${figures.tick} Tasks? typecheck, coverage`)
   })
 
   it('should uncheck with tab a choice that is checked, and leave a disabled one alone', async () => {
@@ -88,7 +89,7 @@ describe('searchCheckbox', () => {
     }
     // A key that changes nothing typed leaves the cursor where it is
     events.keypress('right')
-    expect(getScreen()).toContain('❯◯ choice 10')
+    expect(getScreen()).toContain(`${figures.pointer}${figures.circle} choice 10`)
     expect(getScreen()).not.toContain('choice 7')
     expect(getScreen()).not.toContain('choice 13')
   })
