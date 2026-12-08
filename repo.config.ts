@@ -70,7 +70,6 @@ export default defineRepoConfig({
     knip: 'knip.config.ts',
     tsup: ['tsup.config.base.ts', '<workspace>/tsup.config.ts'],
     changesets: '.changeset/config.json',
-    husky: '.husky/pre-commit',
     vscode: ['.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json'],
     claude: ['.claude/settings.json', '.claude/settings.local.json'],
     config: {
@@ -88,7 +87,6 @@ export default defineRepoConfig({
         'knip',
         'tsup',
         'changesets',
-        'husky',
         'vscode',
         'claude',
       ],
