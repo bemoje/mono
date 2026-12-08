@@ -3,7 +3,7 @@ import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
-import { formatSearchInput } from './actions/search/formatSearchInput'
+import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { parseSearchInput } from './actions/search/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
 import { runProgram } from '@bemoje/run/runProgram'
@@ -51,10 +51,15 @@ const cli = new Command('bfind')
       .addOption('-R, --relative', {
         description: 'Search only the current working directory, and show the paths relative to it.',
       })
-      .setAction(async (opts, ctx) => {
-        // The options of the command line are what the prompt starts with, and what is typed is read the same way
+      .setAction(async (_opts, ctx) => {
+        // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
+        // Without the options of bfind itself (--debug), which are no options of the prompt.
         const options = ctx.cmd.options.filter((option) => !option.builtin)
-        await search(formatSearchInput(options, opts), (words) => parseSearchInput(options, words))
+        const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
+        const words = ctx.argv.filter(
+          (word) => !others.some((o) => word === `--${o.long}` || word === `-${o.short}`)
+        )
+        await search(words.length ? `${words.join(' ')} ` : '', (typed) => parseSearchInput(options, typed))
       })
   )
 

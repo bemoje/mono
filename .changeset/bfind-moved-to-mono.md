@@ -6,7 +6,7 @@ Moved from the tsmono repo, and built on the libs of this repo:
 
 - `bfind config` opens the config file in a text editor (`--path` prints where it is), in place of the config commands of the old CLI. Settings of the old CLI are not carried over.
 - A search warns when the config of what is indexed changed since the index was built, in place of deleting the index.
-- `bfind search` finds files only, and is a prompt that searches as you type, where any number of paths can be selected and which says how many paths match. Those selected are printed and copied to the clipboard, one a line. The search terms are given with `-p, --path` and those of the content with `-f, --file`, and the options of the command line are what the prompt starts with typed. In the prompt the words typed are terms of the path, and an option works as a word of its own: `key1 key2 -f someMethodName`, where `-fname` is a search term.
+- `bfind search` finds files only, and is a prompt that searches as you type, where any number of paths can be selected and which says how many paths match. Those selected are printed and copied to the clipboard, one a line. The search terms are given with `-p, --path` and those of the content with `-f, --file`, and the command line, as it is written, is what the prompt starts with typed. In the prompt the words typed are terms of the path, and an option works as a word of its own: `key1 key2 -f someMethodName`, where `-fname` is a search term.
 - `maxResults` is how many paths the prompt shows (`0` for all).
 - An error during `bfind index` is no longer ignored: one that is not about reading a path ends the run.
 - Every path has forward slashes, also on Windows.
