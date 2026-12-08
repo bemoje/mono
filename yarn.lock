@@ -81,6 +81,26 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@bemoje/bfind@workspace:apps/bfind":
+  version: 0.0.0-use.local
+  resolution: "@bemoje/bfind@workspace:apps/bfind"
+  dependencies:
+    "@bemoje/config": "workspace:^"
+    "@bemoje/number": "workspace:^"
+    "@bemoje/os": "workspace:^"
+    "@bemoje/run": "workspace:^"
+    "@sinclair/typebox": "npm:^0.34.52"
+    "@types/fs-extra": "npm:^11.0.4"
+    "@types/node": "npm:^24.19.4"
+    ansi-colors: "npm:^4.1.3"
+    commander: "npm:^15.1.0"
+    es-toolkit: "npm:^1.53.2"
+    fs-extra: "npm:^11.4.1"
+    typescript: "npm:^6.0.3"
+    walkdir: "npm:^0.4.1"
+  languageName: unknown
+  linkType: soft
+
 "@bemoje/cli@workspace:^, @bemoje/cli@workspace:libs/cli":
   version: 0.0.0-use.local
   resolution: "@bemoje/cli@workspace:libs/cli"

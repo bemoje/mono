@@ -1,0 +1,36 @@
+{
+  "name": "@bemoje/bfind",
+  "description": "Fast (instantaneous) file search anywhere in your system, by an index of the paths of the files.",
+  "version": "0.3.13",
+  "packageManager": "yarn@4.19.0",
+  "type": "module",
+  "preferGlobal": true,
+  "keywords": [
+    "find",
+    "search",
+    "file",
+    "filesystem",
+    "index",
+    "cli"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "dependencies": {
+    "@sinclair/typebox": "^0.34.52",
+    "ansi-colors": "^4.1.3",
+    "commander": "^15.1.0",
+    "es-toolkit": "^1.53.2",
+    "fs-extra": "^11.4.1",
+    "walkdir": "^0.4.1"
+  },
+  "devDependencies": {
+    "@bemoje/config": "workspace:^",
+    "@bemoje/number": "workspace:^",
+    "@bemoje/os": "workspace:^",
+    "@bemoje/run": "workspace:^",
+    "@types/fs-extra": "^11.0.4",
+    "@types/node": "^24.19.4",
+    "typescript": "^6.0.3"
+  }
+}
