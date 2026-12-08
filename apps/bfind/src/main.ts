@@ -38,9 +38,9 @@ const cli = new Command('bfind')
       .setDescription(
         'Examples:',
         '  bfind search                      Open the prompt.',
-        "  bfind search src index.ts         Open it with 'src index.ts' typed: files with both in their path.",
+        "  bfind search src index.ts         Open it with 'src index.ts' typed.",
         "  bfind search index.ts -f useMemo  ... and with 'useMemo' in them.",
-        '  bfind search -f useMemo -p src    -p adds terms of the path after other options: there is no need to go back.'
+        '  bfind search -f useMemo -p src    -p adds path terms after other options.'
       )
       .addArgument('[terms...]', { description: 'Search terms that each must match file path.', defaultValue: [] })
       .addOption('-p, --path [terms...]', {
