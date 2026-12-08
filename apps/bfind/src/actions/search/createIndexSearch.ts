@@ -9,6 +9,7 @@ import { loadIndexPaths } from './loadIndexPaths'
 import { loadIndexTrie } from './loadIndexTrie'
 import { lookupFilepaths } from './lookupFilepaths'
 import { lookupIndices } from './lookupIndices'
+import { normalizeFileExtension } from '../../util/normalizeFileExtension'
 import { normalizeSearchKeys } from './normalizeSearchKeys'
 import upath from 'upath'
 
@@ -37,6 +38,10 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
       results = lookupFilepaths(config, keys, indices, FILEPATHS, isFile)
     } else {
       results = FILEPATHS.filter((_, index) => isFile(index))
+    }
+    const exts = new Set((o.ext ?? []).flatMap(alternatives).map(normalizeFileExtension).filter(Boolean))
+    if (exts.size) {
+      results = results.filter((fspath) => exts.has(upath.extname(fspath).toLowerCase()))
     }
     if (o.cwd || o.relative) {
       results = filterByDirectory(results, process.cwd())

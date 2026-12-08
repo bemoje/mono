@@ -53,6 +53,9 @@ const cli = new Command('bfind')
       .addOption('-R, --relative', {
         description: 'Search only the current working directory, and show the paths relative to it.',
       })
+      .addOption('-e, --ext [exts...]', {
+        description: 'Search only files with these extensions, eg. ts json, or ts|json. All when not given.',
+      })
       .setAction(async (_terms, _opts, ctx) => {
         // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
         // Without the options of bfind itself (--debug), which are no options of the prompt.

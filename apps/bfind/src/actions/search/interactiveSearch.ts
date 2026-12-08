@@ -5,6 +5,7 @@ import { alternatives } from '../../util/alternatives'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
 import { createContentSearch } from './createContentSearch'
+import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
 import { splitWords } from '../../util/splitWords'
 
@@ -29,9 +30,9 @@ export async function interactiveSearch(
     const o = parseInput(splitWords(input))
     const keys = o.path ?? []
     contentSearch.stop()
-    // One character of the path finds too much, and nothing typed finds everything. Only terms of the content search
-    // every path.
-    if (keys.length ? keys.flatMap(alternatives).join('').length < 2 : !o.file?.length) {
+    // One character of the path finds too much, and nothing typed finds everything. Without terms of the path, those of
+    // the content or extensions search every path.
+    if (keys.length ? keys.flatMap(alternatives).join('').length < 2 : !o.file?.length && !o.ext?.length) {
       return { input, keys }
     }
     const paths = searchIndex(o)
@@ -40,7 +41,7 @@ export async function interactiveSearch(
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
-    placeholder: 'Type to search... (the options of bfind search work too: -f, -c, -R)',
+    placeholder: 'Type to search... (the options of bfind search work too: -f, -e, -c, -R)',
     initialUserInput: initialInput,
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
@@ -73,7 +74,10 @@ export async function interactiveSearch(
       const shown = matches > MAX_OPTIONS ? `, the first ${MAX_OPTIONS} shown` : ''
       const searching =
         content && !content.done ? `, ${content.searched} of ${content.total} files searched...` : ''
-      return `${matches} ${matches === 1 ? 'match' : 'matches'}${shown}${searching}`
+      // The extensions of the matches, the most first, as many as fit in a line beside the bar of the prompt
+      const exts = formatExtensionCounts(content?.matches ?? paths, (process.stdout.columns || 80) - 3)
+      const counts = `${matches} ${matches === 1 ? 'match' : 'matches'}${shown}${searching}`
+      return exts ? `${counts}\n${exts}` : counts
     },
   })
 
