@@ -36,6 +36,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
         return
       },
       initialValue: opts.initialValues,
+      initialUserInput: opts.initialUserInput,
       signal: opts.signal,
       input: opts.input,
       output: opts.output,

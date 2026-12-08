@@ -119,6 +119,12 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(await answer).toEqual(['found'])
   })
 
+  it('should start with the input it is given typed', async () => {
+    const { answer, press } = start({ initialUserInput: 'yel' })
+    await press(KEY.enter)
+    expect(await answer).toEqual(['banana'])
+  })
+
   it('should show the footer under the options, when it gives a line', async () => {
     let footer: string | undefined
     const { press, screen } = start({ footer: () => footer })
