@@ -186,7 +186,9 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
         ]
         const footer = opts.footer?.()
         const footerLines = [
-          ...(footer ? [`${styleText(barStyle, S_BAR)}  ${styleText('dim', footer)}`] : []),
+          ...(footer
+            ? footer.split('\n').map((line) => `${styleText(barStyle, S_BAR)}  ${styleText('dim', line)}`)
+            : []),
           `${styleText(barStyle, S_BAR)}  ${instructions.join(' | ')}`,
           styleText(barStyle, S_BAR_END),
         ]
