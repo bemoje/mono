@@ -108,7 +108,7 @@ const ConfigSchema = Type.Object(
     }),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
-      default: 25,
+      default: 40,
     }),
   },
   { default: {} }

@@ -42,4 +42,10 @@ export class ConfigFile<Schema extends TSchema> {
     this.data.save(merged)
     return merged
   }
+
+  reset() {
+    const merged = this.validation.applyDefaults({})
+    this.data.save(merged)
+    return merged
+  }
 }

@@ -1,4 +1,3 @@
-import { CONFIG_FILEPATH } from './constants'
 import { Command } from '@bemoje/cli/Command'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
@@ -73,16 +72,21 @@ const cli = new Command('bfind')
       .addAliases('c')
       .setSummary('Edit the config file in a text editor.')
       .addOption('-p, --path', { description: 'Print the path to the config file and exit.' })
+      .addOption('-R, --reset', { description: 'Reset config to defaults.' })
       .setAction(async (opts) => {
-        // Writes the file with its defaults, where there is none yet
-        configFile.load()
         if (opts.path) {
-          console.log(CONFIG_FILEPATH)
+          console.log(configFile.filepath)
           return
         }
+
+        if (opts.reset) {
+          configFile.reset()
+        } else {
+          configFile.load()
+        }
+
         const [program, ...args] = defaultOpenInEditorCommand().split(' ')
-        // The path is an argument of its own: no shell reads it, whatever it holds
-        await runProgram(program, [...args, CONFIG_FILEPATH], { stdio: 'inherit' })
+        await runProgram(program, [...args, configFile.filepath], { stdio: 'inherit' })
       })
   )
 
