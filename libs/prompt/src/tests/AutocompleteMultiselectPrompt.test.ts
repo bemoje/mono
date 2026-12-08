@@ -1,0 +1,128 @@
+import type { AutocompleteMultiSelectOptions } from '@clack/prompts'
+import { AutocompleteMultiselectPrompt } from '../AutocompleteMultiselectPrompt'
+import { PassThrough } from 'node:stream'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { isCancel } from '@clack/prompts'
+import { it } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
+
+const KEY = { down: '\u001B[B', up: '\u001B[A', enter: '\r', tab: '\t', ctrlA: '\u0001', ctrlC: '\u0003' }
+
+const FRUITS = [
+  { value: 'apple' },
+  { value: 'banana', hint: 'yellow' },
+  { value: 'cherry', label: 'Red cherry' },
+  { value: 'plum', disabled: true },
+]
+
+/** Starts the prompt on streams of its own: `press` types keys, `screen` is the frame it drew last. */
+function start(opts: Partial<AutocompleteMultiSelectOptions<string>> = {}) {
+  const input = new PassThrough()
+  // Wide enough that no line is wrapped
+  const output = Object.assign(new PassThrough(), { columns: 200 })
+  const prompt = new AutocompleteMultiselectPrompt<string>({
+    message: 'Fruits?',
+    options: FRUITS,
+    input: input as never,
+    output: output as never,
+    ...opts,
+  })
+  const answer = prompt.start()
+  return {
+    prompt,
+    answer,
+    async press(...keys: string[]) {
+      for (const key of keys) {
+        input.write(key)
+        await new Promise((resolve) => setTimeout(resolve, 5))
+      }
+    },
+    screen() {
+      return stripVTControlCharacters((prompt as unknown as { _prevFrame: string })._prevFrame)
+    },
+  }
+}
+
+describe(AutocompleteMultiselectPrompt.name, () => {
+  it('should show every option, the placeholder, and what enter does', async () => {
+    const { press, screen } = start({ placeholder: 'Type to search...' })
+    await press('')
+    expect(screen()).toContain('Type to search...')
+    expect(screen()).toContain('apple')
+    expect(screen()).toContain('banana yellow')
+    expect(screen()).toContain('Red cherry')
+    expect(screen()).toContain('plum')
+    expect(screen()).toContain('Enter: select all and confirm')
+    await press(KEY.ctrlC)
+  })
+
+  it('should narrow the options to what is typed, by label, hint and value, and select all of them on enter', async () => {
+    const { answer, press, screen } = start()
+    await press('yel')
+    expect(screen()).toContain('banana')
+    expect(screen()).not.toContain('apple')
+    await press(KEY.enter)
+    expect(await answer).toEqual(['banana'])
+    expect(screen()).toContain('1 items selected')
+  })
+
+  it('should select the option at the cursor on enter while navigating', async () => {
+    const { answer, press, screen } = start()
+    await press(KEY.down)
+    expect(screen()).toContain('Enter: select and confirm')
+    await press(KEY.enter)
+    expect(await answer).toEqual(['banana'])
+  })
+
+  it('should submit what is selected on enter', async () => {
+    const { answer, press, screen } = start()
+    await press(KEY.down, KEY.tab, KEY.down, KEY.tab)
+    expect(screen()).toContain('Enter: confirm')
+    await press(KEY.enter)
+    expect(await answer).toEqual(['banana', 'cherry'])
+  })
+
+  it('should select every option shown with ctrl+a, and deselect all with it when all are', async () => {
+    const { answer, press } = start({ options: FRUITS.slice(0, 3) })
+    await press(KEY.down, KEY.tab, KEY.ctrlA)
+    await press(KEY.ctrlA, KEY.down, KEY.tab, KEY.enter)
+    expect(await answer).toEqual(['cherry'])
+  })
+
+  it('should say when nothing matches, and refuse to submit nothing when required', async () => {
+    const { prompt, press, screen } = start({ required: true })
+    await press('kiwi')
+    expect(screen()).toContain('No matches')
+    await press(KEY.down, KEY.enter)
+    expect(prompt.state).toBe('error')
+    expect(screen()).toContain('Please select at least one item')
+    await press(KEY.ctrlC)
+  })
+
+  it('should run the validation it is given', async () => {
+    const { answer, press, screen } = start({
+      validate: (values) => (values?.includes('apple') ? 'No apples' : undefined),
+    })
+    await press(KEY.down, KEY.up, KEY.tab, KEY.enter)
+    expect(screen()).toContain('No apples')
+    await press(KEY.tab, KEY.down, KEY.tab, KEY.enter)
+    expect(await answer).toEqual(['banana'])
+  })
+
+  it('should take options from a function and a filter of its own', async () => {
+    const { answer, press } = start({
+      options: () => [{ value: 'found' }],
+      filter: () => true,
+    })
+    await press('x', KEY.enter)
+    expect(await answer).toEqual(['found'])
+  })
+
+  it('should resolve to the cancel symbol on ctrl+c, and show what was typed struck out', async () => {
+    const { answer, press, screen } = start()
+    await press('ap', KEY.ctrlC)
+    expect(isCancel(await answer)).toBe(true)
+    expect(screen()).toContain('ap')
+  })
+})

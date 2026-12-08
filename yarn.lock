@@ -89,8 +89,8 @@ __metadata:
     "@bemoje/config": "workspace:^"
     "@bemoje/number": "workspace:^"
     "@bemoje/os": "workspace:^"
+    "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"
-    "@clack/core": "npm:^1.6.0"
     "@clack/prompts": "npm:^1.9.0"
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"
@@ -388,6 +388,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/prompt@workspace:libs/prompt"
   dependencies:
+    "@clack/core": "npm:^1.6.0"
+    "@clack/prompts": "npm:^1.9.0"
     "@inquirer/core": "npm:^13.0.0"
     "@inquirer/figures": "npm:^3.0.0"
     "@inquirer/testing": "npm:^4.0.0"
@@ -6159,8 +6161,8 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "pkg-runner@workspace:apps/pkg-runner"
   dependencies:
+    "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"
-    "@clack/core": "npm:^1.6.0"
     "@clack/prompts": "npm:^1.9.0"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/memoizee": "npm:^0.4.12"

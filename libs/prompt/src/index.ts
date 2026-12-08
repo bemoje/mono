@@ -1,3 +1,4 @@
+export { AutocompleteMultiselectPrompt } from './AutocompleteMultiselectPrompt'
 export { keywordSource } from './keywordSource'
 export { rankByKeywords } from './rankByKeywords'
 export { searchCheckbox } from './searchCheckbox'

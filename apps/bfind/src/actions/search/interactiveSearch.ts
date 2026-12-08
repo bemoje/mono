@@ -1,4 +1,4 @@
-import { AutocompleteMultiselectPrompt } from '../../lib/AutocompleteMultiselectPrompt'
+import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import { colorMatchingParts } from './printResults/colorMatchingParts'
 import colors from 'ansi-colors'
 import { isCancel } from '@clack/prompts'

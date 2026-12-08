@@ -1,4 +1,4 @@
-import { AutocompleteMultiselectPrompt } from '../lib/AutocompleteMultiselectPrompt'
+import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Option } from '@clack/prompts'
 import { clearTerminal } from '../util/clearTerminal'
 import colors from 'ansi-colors'

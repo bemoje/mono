@@ -1,4 +1,4 @@
-import type { AutocompleteMultiselectPrompt } from '../lib/AutocompleteMultiselectPrompt'
+import type { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import { runFile } from '@bemoje/run/runFile'
 import { runProgram } from '@bemoje/run/runProgram'
 

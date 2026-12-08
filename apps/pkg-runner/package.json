@@ -8,7 +8,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@clack/core": "^1.6.0",
     "@clack/prompts": "^1.9.0",
     "ansi-colors": "^4.1.3",
     "es-toolkit": "^1.53.2",
@@ -33,6 +32,7 @@
   ],
   "preferGlobal": true,
   "devDependencies": {
+    "@bemoje/prompt": "workspace:^",
     "@bemoje/run": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/memoizee": "^0.4.12",

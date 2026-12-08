@@ -12,6 +12,8 @@
     "platform": "node"
   },
   "dependencies": {
+    "@clack/core": "^1.6.0",
+    "@clack/prompts": "^1.9.0",
     "@inquirer/core": "^13.0.0",
     "@inquirer/figures": "^3.0.0",
     "@inquirer/type": "^5.0.0",
@@ -35,6 +37,7 @@
   "description": "Terminal prompts that @inquirer/prompts does not have: a checkbox narrowed by typing, and keyword search for its search prompt.",
   "exports": {
     ".": "./src/index.ts",
+    "./AutocompleteMultiselectPrompt": "./src/AutocompleteMultiselectPrompt.ts",
     "./keywordSource": "./src/keywordSource.ts",
     "./rankByKeywords": "./src/rankByKeywords.ts",
     "./searchCheckbox": "./src/searchCheckbox.ts",

@@ -1,7 +1,7 @@
 import type { AutocompleteMultiSelectOptions } from '@clack/prompts'
 import { AutocompletePrompt } from '@clack/core'
 import type { CANCEL_SYMBOL } from '@clack/core'
-import type { Key } from 'readline'
+import type { Key } from 'node:readline'
 import type { Option } from '@clack/prompts'
 import { S_BAR } from '@clack/prompts'
 import { S_BAR_END } from '@clack/prompts'
@@ -10,9 +10,15 @@ import { S_CHECKBOX_SELECTED } from '@clack/prompts'
 import colors from 'ansi-colors'
 import { limitOptions } from '@clack/prompts'
 import { runValidation } from '@clack/core'
-import { styleText } from 'util'
+import { styleText } from 'node:util'
 import { symbol } from '@clack/prompts'
 
+/**
+ * The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space
+ * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected selects
+ * the one at the cursor, or every option shown when typing, and submits. `options` may be a function, called with the
+ * prompt as `this` each time what is typed changes, to find the options for it.
+ */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   constructor(opts: AutocompleteMultiSelectOptions<Value>) {
     super({
@@ -37,12 +43,11 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     })
   }
 
-  start() {
+  /** Shows the prompt: resolves to the values selected, or the cancel symbol (`isCancel` of `@clack/prompts`). */
+  start(): Promise<Value[] | typeof CANCEL_SYMBOL> {
     this.addReturnKeypressListener()
     this.addCtrlAKeypressListener()
-
-    const result = this.prompt() as Promise<typeof CANCEL_SYMBOL | string[]>
-    return Array.isArray(result) ? result.map((v) => v.trim()).filter((v): v is string => !!v) : result
+    return this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
   }
 
   protected addCtrlAKeypressListener() {
@@ -67,16 +72,10 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   protected addReturnKeypressListener() {
     this.input.on('keypress', (_, key: Key) => {
       if (key.name === 'return' && this.selectedValues.length === 0) {
-        if (this.isNavigating) {
-          if (this.focusedValue) {
-            this.toggleSelected(this.focusedValue)
-          }
-        } else {
-          this.filteredOptions.forEach((option) => {
-            if (!this.selectedValues.includes(option.value)) {
-              this.toggleSelected(option.value)
-            }
-          })
+        if (!this.isNavigating) {
+          this.selectedValues = this.filteredOptions.map((option) => option.value)
+        } else if (this.focusedValue !== undefined) {
+          this.toggleSelected(this.focusedValue)
         }
       }
     })
@@ -84,10 +83,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
 }
 
 function getFilteredOption<T>(searchText: string, option: Option<T>): boolean {
-  if (!searchText) {
-    return true
-  }
-  const label = (option.label ?? String(option.value ?? '')).toLowerCase()
+  const label = (option.label ?? String(option.value)).toLowerCase()
   const hint = (option.hint ?? '').toLowerCase()
   const value = String(option.value).toLowerCase()
   const term = searchText.toLowerCase()
@@ -97,8 +93,7 @@ function getFilteredOption<T>(searchText: string, option: Option<T>): boolean {
 
 function formatOptionDefault<Value>(option: Option<Value>, active: boolean, selectedValues: Value[]) {
   const isSelected = selectedValues.includes(option.value)
-  const label = option.label ?? String(option.value ?? '')
-  // const hint = option.hint && focusedValue !== undefined && option.value === focusedValue ? ` ${option.hint}` : ''
+  const label = option.label ?? String(option.value)
   const hint = option.hint ? ` ${option.hint}` : ''
   const checkbox = isSelected ? styleText('green', S_CHECKBOX_SELECTED) : styleText('dim', S_CHECKBOX_INACTIVE)
 
@@ -116,7 +111,6 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
     // Title and symbol
     const title = `${styleText('gray', S_BAR)}\n${symbol(this.state)}  ${opts.message}\n`
 
-    // Selection counter
     const userInput = this.userInput
     const placeholder = opts.placeholder
     const showPlaceholder = userInput === '' && placeholder !== undefined
@@ -143,9 +137,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
         const instructions = [
           `${styleText('magenta', '↑/↓')} navigate`,
           `${styleText('magenta', 'Space')} (de)select`,
-
           `${styleText('magenta', 'Ctrl + A:')} (de)select all`,
-
           `${styleText('magenta', 'Enter:')} ${
             this.selectedValues.length > 0
               ? 'confirm'
@@ -153,7 +145,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
                 ? 'select and confirm'
                 : 'select all and confirm'
           }`,
-        ].filter((s) => s !== undefined)
+        ]
 
         // No results message
         const noResults =

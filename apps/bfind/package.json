@@ -17,7 +17,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@clack/core": "^1.6.0",
     "@clack/prompts": "^1.9.0",
     "@sinclair/typebox": "^0.34.52",
     "ansi-colors": "^4.1.3",
@@ -32,6 +31,7 @@
     "@bemoje/config": "workspace:^",
     "@bemoje/number": "workspace:^",
     "@bemoje/os": "workspace:^",
+    "@bemoje/prompt": "workspace:^",
     "@bemoje/run": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",
