@@ -1,4 +1,4 @@
-import { FILE_LIST_FILEPATH } from '../../../constants'
+import { FILE_LIST_FILEPATH } from '../../constants'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
 

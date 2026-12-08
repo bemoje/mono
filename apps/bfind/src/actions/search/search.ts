@@ -1,46 +1,18 @@
 import type { SearchOptions } from './SearchOptions'
 import { configFile } from '../../config'
 import { createIndexSearch } from './createIndexSearch'
-import { filterByFileContents } from './filter/filterByFileContents'
 import { interactiveSearch } from './interactiveSearch'
-import { printResults } from './printResults/printResults'
+import { printIndexAge } from './printIndexAge'
+import { printIndexConfigChanged } from './printIndexConfigChanged'
 
 /**
- * `o` holds the options given, not their defaults. `parseInput` parses what is typed in the interactive search as the command line of `bfind search`, so that its
- * options can be typed there too.
+ * Opens the prompt of the search, with `input` typed in it. `parseInput` reads what is typed as the options of the
+ * search.
  */
-export async function search(
-  keys: string[],
-  o: SearchOptions,
-  parseInput: (words: string[]) => { keys: string[]; o: SearchOptions }
-): Promise<void> {
+export async function search(input: string, parseInput: (words: string[]) => SearchOptions): Promise<void> {
   const config = configFile.load()
-
-  // print options
-  if (!o.pipe && Object.keys(o).length) {
-    console.log(o)
-  }
-
-  // search index
   const searchIndex = createIndexSearch(config)
-  if (!keys.length) {
-    return await interactiveSearch(searchIndex, (words) => {
-      const input = parseInput(words)
-      // What is typed adds to the options of the command line
-      return { keys: input.keys, o: { ...o, ...input.o } }
-    })
-  }
-  let results = searchIndex(keys, o)
-  if (o.fileSearchTerms) {
-    results = await filterByFileContents(results, o)
-  }
-
-  // print result
-  if (o.pipe) {
-    for (const fspath of results) {
-      console.log(fspath)
-    }
-    return
-  }
-  await printResults(config, results, keys)
+  printIndexAge()
+  printIndexConfigChanged(config)
+  await interactiveSearch(searchIndex, parseInput, input, config.maxResults)
 }

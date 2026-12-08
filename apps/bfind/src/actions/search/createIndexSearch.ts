@@ -12,28 +12,24 @@ import { normalizeSearchKeys } from './normalizeSearchKeys'
 import upath from 'upath'
 
 /**
- * Searches the index: the paths that have every key, narrowed by the options of the search, but not by the contents
- * of the files (`fileSearchTerms`). The parts of the index that it loads stay loaded for the next search.
+ * Searches the index: the paths of the files that have every term of `path`, narrowed by the options of the search,
+ * but not by the contents of the files (`file`). The parts of the index that it loads stay loaded for the next search.
  */
-export function createIndexSearch(config: Config): (keys: string[], o: SearchOptions) => string[] {
+export function createIndexSearch(config: Config): (o: SearchOptions) => string[] {
   const TRIE = new TrieMap<number[]>()
   const FILEPATHS = loadIndexPaths()
-  let DIRS: Set<number> | undefined
-  return (keys, o) => {
+  const DIRS = loadDirs()
+  return (o) => {
+    const keys = o.path ?? []
     const normalized = normalizeSearchKeys(config, keys)
     const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
-    let include: ((index: number) => boolean) | undefined
-    if (o.only === 'f' || o.only === 'd') {
-      DIRS ??= loadDirs()
-      const dirs = o.only === 'd'
-      include = (index) => DIRS!.has(index) === dirs
-    }
-    let results = lookupFilepaths(config, keys, indices, FILEPATHS, include)
+    // Files only: a search of directories is for a command of its own
+    let results = lookupFilepaths(config, keys, indices, FILEPATHS, (index) => !DIRS.has(index))
     if (o.cwd || o.relative) {
       results = filterByDirectory(results, process.cwd())
     }
     if (o.relative) {
-      results = results.map((fspath) => upath.relative(process.cwd(), fspath) || '.')
+      results = results.map((fspath) => upath.relative(process.cwd(), fspath))
     }
     return results
   }

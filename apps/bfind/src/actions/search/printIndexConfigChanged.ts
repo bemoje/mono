@@ -1,8 +1,8 @@
-import type { Config } from '../../../config'
-import { INDEX_CONFIG_FILEPATH } from '../../../constants'
+import type { Config } from '../../config'
+import { INDEX_CONFIG_FILEPATH } from '../../constants'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
-import { indexedConfig } from '../../../config'
+import { indexedConfig } from '../../config'
 import { isEqual } from 'es-toolkit'
 
 export function printIndexConfigChanged(config: Config): void {

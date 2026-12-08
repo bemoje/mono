@@ -2,8 +2,8 @@
 
 Fast (instantaneous) file search anywhere in your system, by an index of the paths of the files.
 
-- The results are sorted by their last modified date, and directories are shown in cyan.
-- Only the paths are indexed, not the contents of the files.
+- The search is a prompt that searches as you type. The paths you select are printed and copied to the clipboard.
+- Only the paths are indexed. The contents of the files are searched as they are read (`-f`).
 
 ## Installation
 
@@ -14,11 +14,10 @@ npm install -g @bemoje/bfind
 ## Usage
 
 ```sh
-bfind index                 # build the index of the configured directories
-bfind search src index.ts   # paths that have both 'src' and 'index.ts' in them (alias: bfind s)
-bfind search                # search as you type, select paths: they are printed and copied to the clipboard
-                            # what is typed takes the options of a search too: key1 key2 -f someMethodName
-bfind config                # edit the config file: what is indexed, ignored, and how many results are shown
+bfind index                          # build the index of the configured directories
+bfind search                         # open the prompt (alias: bfind s)
+bfind search -p src index.ts -f foo  # open it with 'src index.ts -f foo' typed: files with 'src' and 'index.ts' in the path and 'foo' in the content
+bfind config                         # edit the config file: what is indexed, ignored, and how many results are shown
 ```
 
-`bfind search --help` lists the options of a search: within the current directory (`-R` with paths relative to it), by the contents of the files, only files (`-O f`) or only directories (`-O d`), and plain output for a pipe.
+In the prompt, the words typed are the terms of the path, and the options of `bfind search` work too, each as a word of its own: `-f` for the content, `-c` for the current directory only, `-R` for that with paths relative to it.

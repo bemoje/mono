@@ -1,42 +1,45 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { SearchOptions } from './SearchOptions'
-import { colorMatchingParts } from './printResults/colorMatchingParts'
+import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
 import { escapeRegExp } from 'es-toolkit'
 import fs from 'fs-extra'
 import { isCancel } from '@clack/prompts'
-
-/** The most paths the prompt shows for what is typed. */
-const MAX_OPTIONS = 1000
 
 /** The most paths whose files are searched for `-f`, as each is read while typing. */
 const MAX_CONTENT_SEARCH = 1000
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
- * and copies them to the clipboard, one a line. What is typed is read as the command line of `bfind search`
- * (`parseInput`), so that its options can be typed too: `key1 key2 -f someMethodName`.
+ * and copies them to the clipboard, one a line. What is typed is read as the options of `bfind search` (`parseInput`):
+ * `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most `maxOptions` paths (all
+ * when it is zero).
  */
 export async function interactiveSearch(
-  searchIndex: (keys: string[], o: SearchOptions) => string[],
-  parseInput: (words: string[]) => { keys: string[]; o: SearchOptions }
+  searchIndex: (o: SearchOptions) => string[],
+  parseInput: (words: string[]) => SearchOptions,
+  initialInput: string,
+  maxOptions: number
 ): Promise<void> {
+  const MAX_OPTIONS = maxOptions || Infinity
   const hasTerms = createContentSearch()
   // What was found for what is typed, for the footer: nothing while too little is typed
   let found: { matches: number; contentSearched?: number } | undefined
   const prompt = new AutocompleteMultiselectPrompt<string>({
-    message: 'Search the filesystem',
-    placeholder: 'Type to search... (the options of bfind search work too: -f, -c, -R, -O)',
+    message: 'Search files',
+    placeholder: 'Type to search... (the options of bfind search work too: -f, -c, -R)',
+    initialUserInput: initialInput,
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
     options() {
-      const { keys, o } = parseInput(this.userInput.trim().split(/\s+/).filter(Boolean))
+      const o = parseInput(this.userInput.trim().split(/\s+/).filter(Boolean))
+      const keys = o.path ?? []
       // One character finds too much
-      let paths = keys.join('').length < 2 ? [] : searchIndex(keys, o)
+      let paths = keys.join('').length < 2 ? [] : searchIndex(o)
       found = keys.join('').length < 2 ? undefined : { matches: paths.length }
-      if (found && o.fileSearchTerms) {
+      if (found && o.file?.length) {
         found.contentSearched = Math.min(paths.length, MAX_CONTENT_SEARCH)
-        paths = paths.slice(0, MAX_CONTENT_SEARCH).filter((fspath) => hasTerms(fspath, o.fileSearchTerms!))
+        paths = paths.slice(0, MAX_CONTENT_SEARCH).filter((fspath) => hasTerms(fspath, o.file!))
         found.matches = paths.length
       }
       // What is selected stays, at the top
@@ -82,7 +85,7 @@ export async function interactiveSearch(
 }
 
 /**
- * Whether a file has every term in it, ignoring case, as `filterByFileContents` does. Each file is read once, and
+ * Whether a file has every term in it, ignoring case. Each file is read once, and
  * at once, as the prompt asks for its options while typing.
  */
 function createContentSearch(): (fspath: string, terms: string[]) => boolean {
