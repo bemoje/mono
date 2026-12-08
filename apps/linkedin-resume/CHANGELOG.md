@@ -1,5 +1,11 @@
 # linkedin-resume
 
+## 1.2.3
+
+### Patch Changes
+
+- 1785941: A config file that is not valid JSON gives an error that names the file, where it was saved over with the defaults.
+
 ## 1.2.2
 
 ### Patch Changes

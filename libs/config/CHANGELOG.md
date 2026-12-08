@@ -1,5 +1,15 @@
 # @bemoje/config
 
+## 4.0.0
+
+### Major Changes
+
+- 1785941: `JsonFileStrategy.load()`, and with it `ConfigFile.load()` and `ConfigFile.update()`, throw for a file that is not valid JSON, naming the file. They returned `undefined` and the defaults, and saved those over the file. Without a file they still return `undefined` and the defaults.
+
+### Minor Changes
+
+- bd2d0df: `ConfigFile.reset()` saves the defaults in place of the config, and returns them.
+
 ## 3.0.1
 
 ### Patch Changes

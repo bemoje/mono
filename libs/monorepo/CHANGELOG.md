@@ -1,5 +1,13 @@
 # @bemoje/monorepo
 
+## 5.0.1
+
+### Patch Changes
+
+- 84bdb1b: The TSDoc of `RepoConfig`'s `coverage` names devkit's `coverage` task.
+- Updated dependencies [bd2d0df]
+  - @bemoje/run@0.1.1
+
 ## 5.0.0
 
 ### Major Changes

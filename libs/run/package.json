@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/run",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Execa with targets: a program, a file by its extension, the bin of a package, a script, or bash, sh, PowerShell, cmd or node code, with args never escaped by hand, hidden, its whole tree ended when it is stopped, and Ctrl+C given to whom it is asked.",
   "keywords": [
     "process",

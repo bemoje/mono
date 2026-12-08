@@ -1,5 +1,11 @@
 # pkg-runner
 
+## 1.1.7
+
+### Patch Changes
+
+- aaf7bc5: The prompt comes from `@bemoje/prompt`. Nothing changes in use.
+
 ## 1.1.6
 
 ### Patch Changes

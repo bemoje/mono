@@ -1,5 +1,18 @@
 # @bemoje/devkit
 
+## 7.0.0
+
+### Major Changes
+
+- 84bdb1b: The tasks `test-coverage` and `missing-coverage-files` are one task, `coverage` (alias `cov`): it runs every test with coverage, then fails for a file that is not covered in full. A run given arguments for vitest is not checked.
+
+### Patch Changes
+
+- 3d43758: In the help, a line of a description that is wrapped goes on at the indent of that line, not at the start of the line.
+- 017fe36: An option may be written without a short flag: `addOption('--dry-run')`, `addOption('--path [p]')`. `parseOptionFlags` gives `short: undefined` for one.
+- 9a6150b: With `fix`, the `readme` task runs after `empty-files` and `dash-chars` and before `eslint` and `prettier`, so the README it writes is formatted in the same run.
+- a31d2de: The table of tags in the README has no count of files, which changed with every file added and left the README out of date.
+
 ## 6.0.1
 
 ### Patch Changes

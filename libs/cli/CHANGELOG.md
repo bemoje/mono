@@ -1,5 +1,16 @@
 # @bemoje/cli
 
+## 7.1.0
+
+### Minor Changes
+
+- c7e9c08: An option written `[value]` may have an `implicitValue`: given without a value (`--cwd`), it then has that one, in place of the error `Option --cwd requires a value`.
+- 017fe36: An option may be written without a short flag: `addOption('--dry-run')`, `addOption('--path [p]')`. `parseOptionFlags` gives `short: undefined` for one.
+
+### Patch Changes
+
+- 3d43758: In the help, a line of a description that is wrapped goes on at the indent of that line, not at the start of the line.
+
 ## 7.0.0
 
 ### Major Changes
