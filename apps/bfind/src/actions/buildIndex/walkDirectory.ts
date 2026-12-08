@@ -21,7 +21,7 @@ export function walkDirectory(
   PATHS: string[],
   TRIE: TrieMap<Set<number>>
 ): Promise<void> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve) => {
     if (isWin) {
       dirpath = dirpath.replaceAll(regexReplace, '/')
     }
@@ -87,10 +87,19 @@ export function walkDirectory(
       }
     })
 
-    if (config.printScanErrors) {
-      walker.on('error', reject)
-      walker.on('fail', (fspath) => console.log(`Failed to read path: ${fspath}`))
-    }
+    // Always listened to: an 'error' that nothing listens to is thrown, and would end the run
+    walker.on('error', (error: Error) => {
+      // The root directory could not be read: the other roots go on
+      if (config.printScanErrors) {
+        console.log(error.message)
+      }
+      resolve()
+    })
+    walker.on('fail', (fspath) => {
+      if (config.printScanErrors) {
+        console.log(`Failed to read path: ${fspath}`)
+      }
+    })
 
     walker.on('end', () => {
       resolve()

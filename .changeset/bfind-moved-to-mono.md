@@ -4,5 +4,9 @@
 
 Moved from the tsmono repo, and built on the libs of this repo and commander:
 
-- `bfind config` opens the config file in a text editor (`--path` prints where it is), in place of the config commands of the old CLI. A change to what is indexed deletes the index. Settings of the old CLI are not carried over.
+- `bfind config` opens the config file in a text editor (`--path` prints where it is), in place of the config commands of the old CLI. Settings of the old CLI are not carried over.
+- A search warns when the config of what is indexed changed since the index was built, in place of deleting the index.
+- `maxResults: 0` shows every result, where it showed none.
+- The results shown are the most recently modified of all of them, not of the first 5000.
+- An error during `bfind index` is no longer ignored: one that is not about reading a path ends the run.
 - The drives indexed by default on Windows are found without `wmic`, which newer Windows no longer has.

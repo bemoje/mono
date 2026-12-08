@@ -3,7 +3,7 @@ import colors from 'ansi-colors'
 
 export function printTrimAmount(config: Config, filepaths: string[]): void {
   const trimAmount = filepaths.length - config.maxResults
-  if (trimAmount <= 0) {
+  if (!config.maxResults || trimAmount <= 0) {
     return
   }
   console.log(colors.yellow(`${trimAmount.toString()} results not shown.`))

@@ -3,7 +3,6 @@ import { TrieMap } from '../../util/TrieMap'
 import { configFile } from '../../config'
 import { createPathFilter } from './createPathFilter'
 import fs from 'fs-extra'
-import { gracefulProcessExit } from '../../util/gracefulProcessExit'
 import { limitAsync } from 'es-toolkit'
 import { printStats } from './printStats'
 import { saveIndex } from './saveIndex'
@@ -11,13 +10,6 @@ import { walkDirectory } from './walkDirectory'
 
 export async function buildIndex(): Promise<void> {
   const config = configFile.load()
-
-  // graceful exit on error
-  process.on('uncaughtException', (error: Error) => {
-    if (config.printScanErrors) {
-      gracefulProcessExit(error.message ? error.message : error)
-    }
-  })
 
   // data
   const t0 = Date.now()
@@ -39,7 +31,7 @@ export async function buildIndex(): Promise<void> {
   await Promise.all(rootdirs.map(walk))
 
   // write to disk
-  await saveIndex(FILEPATHS, TRIE)
+  await saveIndex(config, FILEPATHS, TRIE)
 
   // print stats
   await printStats(t0, stats)

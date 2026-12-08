@@ -7,6 +7,7 @@ import { isLinux } from '@bemoje/os/isLinux'
 import { isOSX } from '@bemoje/os/isOSX'
 import { isWindows } from '@bemoje/os/isWindows'
 import path from 'node:path'
+import { pick } from 'es-toolkit'
 
 const ConfigSchema = Type.Object(
   {
@@ -121,7 +122,11 @@ export type Config = Static<typeof ConfigSchema>
 export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH)
 
 /** The settings that decide what the index holds: when one changes, the index is out of date. */
-export const INDEX_CONFIG_KEYS = [
+export function indexedConfig(config: Config): Pick<Config, (typeof INDEX_CONFIG_KEYS)[number]> {
+  return pick(config, INDEX_CONFIG_KEYS)
+}
+
+const INDEX_CONFIG_KEYS = [
   'rootdirs',
   'ignoreDirpaths',
   'ignoreFilepaths',

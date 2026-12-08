@@ -1,15 +1,11 @@
 import { CONFIG_FILEPATH } from './constants'
 import { Command } from 'commander'
-import { INDEX_CONFIG_KEYS } from './config'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
-import { isEqual } from 'es-toolkit'
-import { pick } from 'es-toolkit'
 import pkg from '../package.json' with { type: 'json' }
 import { runProgram } from '@bemoje/run/runProgram'
 import { search } from './actions/search/search'
-import { wipeIndex } from './util/wipeIndex'
 
 const cli = new Command('bfind')
   .version(pkg.version)
@@ -55,10 +51,11 @@ cli
 
 cli
   .command('config')
-  .description('Edit the config file in a text editor. A change to what is indexed deletes the index.')
+  .description('Edit the config file in a text editor.')
   .option('--path', 'print the path to the config file and exit')
   .action(async (options: { path?: boolean }) => {
-    const before = configFile.load()
+    // Writes the file with its defaults, where there is none yet
+    configFile.load()
     if (options.path) {
       console.log(CONFIG_FILEPATH)
       return
@@ -66,10 +63,6 @@ cli
     const [program, ...args] = defaultOpenInEditorCommand().split(' ')
     // The path is an argument of its own: no shell reads it, whatever it holds
     await runProgram(program, [...args, CONFIG_FILEPATH], { stdio: 'inherit' })
-    if (!isEqual(pick(before, INDEX_CONFIG_KEYS), pick(configFile.load(), INDEX_CONFIG_KEYS))) {
-      wipeIndex()
-      console.log('The index was deleted, as what it holds changed. Run `bfind index` to build it.')
-    }
   })
 
 void cli.parseAsync()
