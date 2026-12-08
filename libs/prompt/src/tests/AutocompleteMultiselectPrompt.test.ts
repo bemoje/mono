@@ -125,12 +125,36 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(await answer).toEqual(['banana'])
   })
 
+  it('should show the options found after they were asked for, on refresh, and not once it is closed', async () => {
+    const found = [{ value: 'first' }]
+    const { answer, prompt, press, screen } = start({ options: () => found, filter: () => true })
+    await press('x')
+    found.push({ value: 'later' })
+    expect(screen()).not.toContain('later')
+    prompt.refresh()
+    expect(screen()).toContain('later')
+    await press(KEY.down, KEY.enter)
+    expect(await answer).toEqual(['later'])
+    found.push({ value: 'after' })
+    prompt.refresh()
+    expect(screen()).not.toContain('after')
+  })
+
+  it('should apply its filter on refresh to what is typed', async () => {
+    const { prompt, press, screen } = start()
+    await press('yel')
+    prompt.refresh()
+    expect(screen()).toContain('banana')
+    expect(screen()).not.toContain('apple')
+    await press(KEY.ctrlC)
+  })
+
   it('should show the footer under the options, when it gives a line', async () => {
-    let footer: string | undefined
-    const { press, screen } = start({ footer: () => footer })
+    const shown: { footer?: string } = {}
+    const { press, screen } = start({ footer: () => shown.footer })
     await press('a')
     expect(screen()).not.toContain('matches')
-    footer = '3 matches'
+    shown.footer = '3 matches'
     await press('p')
     expect(screen()).toMatch(/apple\n.*3 matches\n.*navigate/)
     await press(KEY.ctrlC)

@@ -20,11 +20,14 @@ import { symbol } from '@clack/prompts'
  * prompt as `this` each time what is typed changes, to find the options for it.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
+  protected readonly filter: (search: string, option: Option<Value>) => boolean
+
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
+    const filter = opts.filter ?? ((search: string, opt: Option<Value>) => getFilteredOption(search, opt))
     super({
       options: opts.options,
       multiple: true,
-      filter: opts.filter ?? ((search, opt) => getFilteredOption(search, opt)),
+      filter,
       validate: () => {
         if (opts.required && this.selectedValues.length === 0) {
           return 'Please select at least one item'
@@ -42,6 +45,23 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       output: opts.output,
       render: renderAutocompleteMultiselect(opts),
     })
+    this.filter = filter
+  }
+
+  /**
+   * Finds the options for what is typed anew, and draws the prompt again: for options that are found after `options`
+   * returned, as by a search that runs in the background. The cursor stays at its place in the list, so options found
+   * later go after those shown, to keep the one at the cursor there. Once the prompt is closed, it does nothing.
+   */
+  refresh(): void {
+    if (this.state === 'submit' || this.state === 'cancel') {
+      return
+    }
+    const search = this.userInput
+    this.filteredOptions = this.options.filter((option) => !search || this.filter(search, option))
+    this.focusedValue = this.filteredOptions[this.cursor]?.value
+    // A private method to TypeScript only: the prompt draws itself with it
+    ;(this as unknown as { render(): void }).render()
   }
 
   /** Shows the prompt: resolves to the values selected, or the cancel symbol (`isCancel` of `@clack/prompts`). */
