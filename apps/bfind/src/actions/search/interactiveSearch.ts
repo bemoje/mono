@@ -1,5 +1,6 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { ContentSearchProgress } from './createContentSearch'
+import type { LiveIndex } from './LiveIndex'
 import type { SearchOptions } from './SearchOptions'
 import { alternatives } from '../../util/alternatives'
 import { colorMatchingParts } from './colorMatchingParts'
@@ -14,16 +15,20 @@ import { splitWords } from '../../util/splitWords'
  * and copies them to the clipboard, one a line. What is typed is read as the options of `bfind search` (`parseInput`):
  * `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most `maxOptions` paths (all
  * when it is zero). The contents of the files (`-f`) are searched in the background: the matches show as they are
- * found.
+ * found. The index (`openIndex`) may change while the prompt is open: what is typed is then searched anew.
  */
 export async function interactiveSearch(
-  searchIndex: (o: SearchOptions) => string[],
+  openIndex: (onChange: () => void) => LiveIndex,
   parseInput: (words: string[]) => SearchOptions,
   initialInput: string,
   maxOptions: number
 ): Promise<void> {
   const MAX_OPTIONS = maxOptions || Infinity
   const contentSearch = createContentSearch(() => prompt.refresh())
+  const index = openIndex(() => {
+    found = undefined
+    prompt.refresh()
+  })
   // What was found for what is typed: the prompt asks again for the same input when the contents search goes on
   let found: { input: string; keys: string[]; paths?: string[]; content?: ContentSearchProgress } | undefined
   const find = (input: string): NonNullable<typeof found> => {
@@ -35,13 +40,16 @@ export async function interactiveSearch(
     if (keys.length ? keys.flatMap(alternatives).join('').length < 2 : !o.file?.length && !o.ext?.length) {
       return { input, keys }
     }
-    const paths = searchIndex(o)
+    const paths = index.search(o)
+    if (!paths) {
+      return { input, keys }
+    }
     return { input, keys, paths, content: o.file?.length ? contentSearch.start(paths, o.file) : undefined }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
-    placeholder: 'Type to search... (the options of bfind search work too: -f, -e, -c, -R)',
+    placeholder: 'Type to search... (the options of bfind search work too: -f, -e, -c [dir], -R)',
     initialUserInput: initialInput,
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
@@ -66,8 +74,9 @@ export async function interactiveSearch(
     // The options are what is found for what is typed
     filter: () => true,
     footer: () => {
+      const status = index.status()
       if (!found?.paths) {
-        return
+        return status
       }
       const { paths, content } = found
       const matches = content?.matches.length ?? paths.length
@@ -77,11 +86,11 @@ export async function interactiveSearch(
       // The extensions of the matches, the most first, as many as fit in a line beside the bar of the prompt
       const exts = formatExtensionCounts(content?.matches ?? paths, (process.stdout.columns || 80) - 3)
       const counts = `${matches} ${matches === 1 ? 'match' : 'matches'}${shown}${searching}`
-      return exts ? `${counts}\n${exts}` : counts
+      return [counts, exts, status].filter(Boolean).join('\n')
     },
   })
 
-  const selected = await prompt.start()
+  const selected = await prompt.start().finally(() => index.close())
   contentSearch.stop()
   if (isCancel(selected)) {
     return

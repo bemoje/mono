@@ -3,8 +3,16 @@ import upath from 'upath'
 
 export const APPDATA_DIRPATH = getAppDataPath('bemoje', 'bfind')
 export const CONFIG_FILEPATH = upath.join(APPDATA_DIRPATH, 'config.json')
+/** Holds a directory for each build of the index, named by the time the build started. */
 export const INDEX_DATA_DIRPATH = upath.join(APPDATA_DIRPATH, 'index')
-export const FILE_LIST_FILEPATH = upath.join(INDEX_DATA_DIRPATH, 'files.txt')
-export const WORD_TRIE_DIRPATH = upath.join(INDEX_DATA_DIRPATH, 'split')
-export const DIR_LIST_FILEPATH = upath.join(INDEX_DATA_DIRPATH, 'dirs.json')
-export const INDEX_CONFIG_FILEPATH = upath.join(INDEX_DATA_DIRPATH, 'config.json')
+/** Exists while the index is being built, and holds the id of the process that builds it. */
+export const INDEX_LOCK_FILEPATH = upath.join(APPDATA_DIRPATH, 'index.lock')
+/** What the last build in the background printed. */
+export const INDEX_LOG_FILEPATH = upath.join(APPDATA_DIRPATH, 'index.log')
+export const FILE_LIST_FILENAME = 'files.txt'
+export const WORD_TRIE_DIRNAME = 'split'
+export const DIR_LIST_FILENAME = 'dirs.json'
+/** Written last: an index that has it is complete. */
+export const INDEX_CONFIG_FILENAME = 'config.json'
+/** A build that has taken longer is taken for one that ended without saying so. */
+export const INDEX_BUILD_ABANDONED_AFTER_MS = 60 * 60 * 1000

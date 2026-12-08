@@ -106,6 +106,12 @@ const ConfigSchema = Type.Object(
       description: 'Whether to print when files or directories are skipped during scan.',
       default: false,
     }),
+    reindexAfterMinutes: Type.Integer({
+      description:
+        'A search builds the index anew in the background when it is older than this many minutes. Zero: at every search.',
+      default: 10,
+      minimum: 0,
+    }),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
       default: 40,

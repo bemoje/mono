@@ -1,10 +1,8 @@
-import { FILE_LIST_FILEPATH } from '../../constants'
+import { FILE_LIST_FILENAME } from '../../constants'
 import fs from 'fs-extra'
-import { gracefulProcessExit } from '../../util/gracefulProcessExit'
+import upath from 'upath'
 
-export function loadIndexPaths(): string[] {
-  if (!fs.existsSync(FILE_LIST_FILEPATH)) {
-    gracefulProcessExit('Index not found. Run `bfind index` to build the index.')
-  }
-  return fs.readJsonSync(FILE_LIST_FILEPATH) as string[]
+/** The paths of the index in `indexDirpath`. */
+export function loadIndexPaths(indexDirpath: string): string[] {
+  return fs.readJsonSync(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
 }

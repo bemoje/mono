@@ -96,6 +96,19 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(result.opts).toEqual({})
     })
 
+    it('should give an optional [value] option its implicitValue instead', () => {
+      const cmd = () =>
+        new Command('x').addOption('-c, --cwd [dir]', { implicitValue: '.' }).addOption('-f, --force')
+      expect(cmd().parseArgv(['--cwd']).opts).toEqual({ cwd: '.' })
+      expect(cmd().parseArgv(['--cwd', '-f']).opts).toEqual({ cwd: '.', force: true })
+      expect(cmd().parseArgv(['-c']).opts).toEqual({ cwd: '.' })
+      expect(cmd().parseArgv(['-fc']).opts).toEqual({ cwd: '.', force: true })
+      expect(cmd().parseArgv(['-c', 'src', '-f']).opts).toEqual({ cwd: 'src', force: true })
+      expect(cmd().parseArgv(['--cwd=src']).opts).toEqual({ cwd: 'src' })
+      expect(cmd().parseArgv(['-f']).opts).toEqual({ force: true })
+      expect(cmd().parseArgv(['-fc']).errors).toBeUndefined()
+    })
+
     it('should report it for a required variadic option', () => {
       const result = new Command('x').addOption('-i, --include <globs...>').parseArgv(['-i'])
       expect(result.errors).toEqual(['Option --include requires a value'])

@@ -1,5 +1,5 @@
 import type { Config } from '../../config'
-import { DIR_LIST_FILEPATH } from '../../constants'
+import { DIR_LIST_FILENAME } from '../../constants'
 import type { SearchOptions } from './SearchOptions'
 import { TrieMap } from '../../util/TrieMap'
 import { alternatives } from '../../util/alternatives'
@@ -15,14 +15,15 @@ import { normalizeSearchKeys } from './normalizeSearchKeys'
 import upath from 'upath'
 
 /**
- * Searches the index: the paths of the files that have every term of `path` anywhere in them (every file, without
+ * Searches the index in `indexDirpath`: the paths of the files that have every term of `path` anywhere in them (every file, without
  * one), narrowed by the options of the search, but not by the contents of the files (`file`). The parts of the index
  * that it loads stay loaded for the next search.
  */
-export function createIndexSearch(config: Config): (o: SearchOptions) => string[] {
+export function createIndexSearch(config: Config, indexDirpath: string): (o: SearchOptions) => string[] {
   const TRIE = new TrieMap<number[]>()
-  const FILEPATHS = loadIndexPaths()
-  const DIRS = loadDirs()
+  const FILEPATHS = loadIndexPaths(indexDirpath)
+  // The indices of the paths that are directories
+  const DIRS = new Set(fs.readJsonSync(upath.join(indexDirpath, DIR_LIST_FILENAME)) as number[])
   const withPathsBelow = createPathsBelow(FILEPATHS, DIRS, config.caseInsensitive)
   return (o) => {
     const keys = o.path ?? []
@@ -33,7 +34,7 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
       // The index is asked for every alternative of a term: the paths of each are found
       const normalized = normalizeSearchKeys(config, keys.flatMap(alternatives))
       const keyList = [...normalized]
-      const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE)).map((found, i) => {
+      const indices = lookupIndices(normalized, loadIndexTrie(indexDirpath, normalized, TRIE)).map((found, i) => {
         return withPathsBelow(found, keyList[i])
       })
       results = lookupFilepaths(config, keys, indices, FILEPATHS, isFile)
@@ -44,12 +45,13 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
     if (exts.size) {
       results = results.filter((fspath) => exts.has(upath.extname(fspath).toLowerCase()))
     }
-    if (o.cwd || o.relative) {
-      results = filterByDirectory(results, process.cwd())
-      // Of a path in the current working directory, only the part below it has the terms: not the directory itself
+    if (o.cwd !== undefined || o.relative) {
+      const dirpath = upath.resolve(o.cwd ?? '.')
+      results = filterByDirectory(results, dirpath)
+      // Of a path in the directory searched, only the part below it has the terms: not the directory itself
       if (keys.length) {
         const matches = createTermsMatcher(config, keys)
-        results = results.filter((fspath) => matches(upath.relative(process.cwd(), fspath)))
+        results = results.filter((fspath) => matches(upath.relative(dirpath, fspath)))
       }
     }
     if (o.relative) {
@@ -112,12 +114,4 @@ function createPathsBelow(
     }
     return result
   }
-}
-
-/** The indices of the paths of the index that are directories. */
-function loadDirs(): Set<number> {
-  if (!fs.existsSync(DIR_LIST_FILEPATH)) {
-    throw new Error('The index does not say which paths are directories. Run `bfind index` to build it anew.')
-  }
-  return new Set(fs.readJsonSync(DIR_LIST_FILEPATH) as number[])
 }

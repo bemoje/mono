@@ -4,16 +4,19 @@ import colors from 'ansi-colors'
 import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { isOptionWord } from './util/isOptionWord'
 import { parseSearchInput } from './actions/search/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
 import { runProgram } from '@bemoje/run/runProgram'
 import { search } from './actions/search/search'
+import { writeImplicitValues } from './actions/search/writeImplicitValues'
 
 const cli = new Command('bfind')
   .setVersion(pkg.version)
   .setSummary('Fast (instantaneous) file search anywhere in your system.')
   .setDescription(
-    'The paths of the files are indexed (bfind index), not their contents: those are searched as they are read.',
+    'The paths of the files are indexed, not their contents: those are searched as they are read.',
+    'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
     'Regex ignore patterns are configurable in the JSON config file (bfind config).'
   )
   .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
@@ -49,9 +52,13 @@ const cli = new Command('bfind')
       .addOption('-f, --file [terms...]', {
         description: 'Search terms that each must match file content.',
       })
-      .addOption('-c, --cwd', { description: 'Search only the current working directory.' })
+      .addOption('-c, --cwd [dir]', {
+        description: 'Search only this directory: the current working directory when none is given.',
+        implicitValue: '.',
+      })
       .addOption('-R, --relative', {
-        description: 'Search only the current working directory, and show the paths relative to it.',
+        description:
+          'Show the paths relative to the current working directory, and search only it unless -c gives another.',
       })
       .addOption('-e, --ext [exts...]', {
         description: 'Search only files with these extensions, eg. ts json, or ts|json. All when not given.',
@@ -61,19 +68,16 @@ const cli = new Command('bfind')
         // Without the options of bfind itself (--debug), which are no options of the prompt.
         const options = ctx.cmd.options.filter((option) => !option.builtin)
         const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
-        const words = ctx.argv.filter(
-          (word) => !others.some((o) => word === `--${o.long}` || word === `-${o.short}`)
-        )
-        await search(words.length ? `${words.join(' ')} ` : '', (typed) => parseSearchInput(options, typed))
+        const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
+        const input = writeImplicitValues(written, options).join(' ')
+        await search(input && `${input} `, (typed) => parseSearchInput(options, typed))
       })
   )
 
   .addCommand('index', (cmd) =>
     cmd
       .addAliases('i')
-      .setSummary(
-        'Update the search index of the filesystem: scan and index all configured directories and files.'
-      )
+      .setSummary('Build the search index anew, now: scan all configured directories. A search does so by itself.')
       .setAction(buildIndex)
   )
 

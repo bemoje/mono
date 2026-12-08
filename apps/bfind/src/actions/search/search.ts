@@ -1,18 +1,13 @@
 import type { SearchOptions } from './SearchOptions'
 import { configFile } from '../../config'
-import { createIndexSearch } from './createIndexSearch'
 import { interactiveSearch } from './interactiveSearch'
-import { printIndexAge } from './printIndexAge'
-import { printIndexConfigChanged } from './printIndexConfigChanged'
+import { openLiveIndex } from './openLiveIndex'
 
 /**
  * Opens the prompt of the search, with `input` typed in it. `parseInput` reads what is typed as the options of the
- * search.
+ * search. The index is built in the background when there is none or it is outdated.
  */
 export async function search(input: string, parseInput: (words: string[]) => SearchOptions): Promise<void> {
   const config = configFile.load()
-  const searchIndex = createIndexSearch(config)
-  printIndexAge()
-  printIndexConfigChanged(config)
-  await interactiveSearch(searchIndex, parseInput, input, config.maxResults)
+  await interactiveSearch((onChange) => openLiveIndex(config, onChange), parseInput, input, config.maxResults)
 }

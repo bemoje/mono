@@ -14,7 +14,8 @@ type Report = { errors: string[]; invalid: Set<string> }
  *
  * - an option that takes a value, given without one (at the end, or followed by another option or `--`), is an
  *   error, where parseArgs would make it `true` or take the next option as its value; an optional variadic option
- *   (`[values...]`) may be given without values and is then an empty array
+ *   (`[values...]`) may be given without values and is then an empty array, and so may an option with an
+ *   `implicitValue`, which is then its value
  * - a boolean flag given a value with `=` is an error, where parseArgs would make it that string
  * - `--no-<name>` of an option that takes a value is an error, where parseArgs would make it `false`
  * - `-s=value` of a short option that takes a value gives it `value`, where parseArgs would give it `=value`
@@ -44,9 +45,14 @@ export function checkOptionValues(
   return { argv: out, ...report }
 }
 
-/** Whether an option must be given a value: any that takes one, but an optional variadic one */
+/** Whether an option must be given a value: any that takes one, but an optional variadic one and one with an implicit value */
 function needsValue(def: Option): boolean {
-  return def.type === 'string' && !(def.variadic && !def.required)
+  return def.type === 'string' && !(def.variadic && !def.required) && def.implicitValue === undefined
+}
+
+/** The word that gives an option its implicit value */
+function withImplicitValue(def: Option): string {
+  return `--${def.name}=${def.implicitValue}`
 }
 
 /** Whether the word after an option is no value for it */
@@ -87,7 +93,7 @@ function checkLong(word: string, next: string | undefined, options: Option[], re
     reportMissingValue(def, report)
     return { keep: [], read: 1 }
   }
-  return { keep: [word], read: 1 }
+  return { keep: [def.implicitValue === undefined ? word : withImplicitValue(def)], read: 1 }
 }
 
 /** Check a short flag, or a cluster of them: the first that takes a value takes the rest of the word, or the next one */
@@ -110,7 +116,7 @@ function checkShort(word: string, next: string | undefined, options: Option[], r
       reportMissingValue(def, report)
       return { keep: before, read: 1 }
     }
-    break
+    return { keep: def.implicitValue === undefined ? [word] : [...before, withImplicitValue(def)], read: 1 }
   }
   return { keep: [word], read: 1 }
 }

@@ -14,6 +14,8 @@ export interface Option {
   negate?: boolean
   defaultValue?: boolean | string | string[]
   defaultValueDescription?: string
+  /** the value of an option written `[value]` when it is given without one (`--cwd`), which is an error without it */
+  implicitValue?: string
   env?: string
   hidden?: boolean
   choices?: string[]

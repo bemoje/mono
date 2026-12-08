@@ -4,7 +4,9 @@ export type SearchOptions = {
   path?: string[]
   /** each must be in the content of a file */
   file?: string[]
-  cwd?: boolean
+  /** the directory to search, as written: `.` is the current working directory */
+  cwd?: string
+  /** show the paths relative to the current working directory, and search only it when `cwd` is not given */
   relative?: boolean
   /** the extensions of the files to search: all when not given */
   ext?: string[]
