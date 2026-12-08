@@ -9,6 +9,7 @@ import { loadIndexTrie } from './loadIndexTrie'
 import { lookupFilepaths } from './lookupFilepaths'
 import { lookupIndices } from './lookupIndices'
 import { normalizeSearchKeys } from './normalizeSearchKeys'
+import upath from 'upath'
 
 /**
  * Searches the index: the paths that have every key, narrowed by the options of the search, but not by the contents
@@ -27,8 +28,11 @@ export function createIndexSearch(config: Config): (keys: string[], o: SearchOpt
       include = (index) => (DIRS!.has(index) ? !o.noDirs : !o.noFiles)
     }
     let results = lookupFilepaths(config, keys, indices, FILEPATHS, include)
-    if (o.cwd) {
+    if (o.cwd || o.relative) {
       results = filterByDirectory(results, process.cwd())
+    }
+    if (o.relative) {
+      results = results.map((fspath) => upath.relative(process.cwd(), fspath) || '.')
     }
     return results
   }

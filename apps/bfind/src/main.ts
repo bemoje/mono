@@ -49,6 +49,9 @@ const cli = new Command('bfind')
         description: 'Search inside every file in the search result.',
       })
       .addOption('-c, --cwd', { description: 'Search only the current working directory.' })
+      .addOption('-R, --relative', {
+        description: 'Search only the current working directory, and show the paths relative to it.',
+      })
       .addOption('-p, --pipe', { description: 'Output only filepaths, no colors or other information.' })
       .addOption('--no-files', { description: 'Show no paths of files: only those of directories.' })
       .addOption('--no-dirs', { description: 'Show no paths of directories: only those of files.' })

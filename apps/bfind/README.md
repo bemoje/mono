@@ -21,4 +21,4 @@ bfind search                # search as you type, select paths: they are printed
 bfind config                # edit the config file: what is indexed, ignored, and how many results are shown
 ```
 
-`bfind search --help` lists the options of a search: within the current directory, by the contents of the files, only files (`--no-dirs`) or only directories (`--no-files`), and plain output for a pipe.
+`bfind search --help` lists the options of a search: within the current directory (`-R` with paths relative to it), by the contents of the files, only files (`--no-dirs`) or only directories (`--no-files`), and plain output for a pipe.
