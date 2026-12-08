@@ -1,4 +1,4 @@
-import type { AutocompleteMultiSelectOptions } from '@clack/prompts'
+import type { AutocompleteMultiselectPromptOptions } from './types/AutocompleteMultiselectPromptOptions'
 import { AutocompletePrompt } from '@clack/core'
 import type { CANCEL_SYMBOL } from '@clack/core'
 import type { Key } from 'node:readline'
@@ -20,7 +20,7 @@ import { symbol } from '@clack/prompts'
  * prompt as `this` each time what is typed changes, to find the options for it.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
-  constructor(opts: AutocompleteMultiSelectOptions<Value>) {
+  constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
     super({
       options: opts.options,
       multiple: true,
@@ -106,7 +106,7 @@ function formatOptionDefault<Value>(option: Option<Value>, active: boolean, sele
   return `${checkbox} ${styleText('gray', label)}${colors.dim.gray(hint)}`
 }
 
-function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptions<Value>) {
+function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromptOptions<Value>) {
   return function render(this: AutocompleteMultiselectPrompt<Value>) {
     // Title and symbol
     const title = `${styleText('gray', S_BAR)}\n${symbol(this.state)}  ${opts.message}\n`
@@ -163,7 +163,9 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiSelectOptio
           ...noResults,
           ...errorMessage,
         ]
+        const footer = opts.footer?.()
         const footerLines = [
+          ...(footer ? [`${styleText(barStyle, S_BAR)}  ${styleText('dim', footer)}`] : []),
           `${styleText(barStyle, S_BAR)}  ${instructions.join(' | ')}`,
           styleText(barStyle, S_BAR_END),
         ]

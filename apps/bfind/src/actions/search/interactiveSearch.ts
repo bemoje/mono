@@ -11,6 +11,8 @@ const MAX_OPTIONS = 1000
  * and copies them to the clipboard, one a line.
  */
 export async function interactiveSearch(searchIndex: (keys: string[]) => string[]): Promise<void> {
+  // How many paths were found for what is typed: none while nothing is
+  let matches: number | undefined
   const prompt = new AutocompleteMultiselectPrompt<string>({
     message: 'Search the filesystem',
     placeholder: 'Type to search...',
@@ -20,6 +22,7 @@ export async function interactiveSearch(searchIndex: (keys: string[]) => string[
       const keys = this.userInput.trim().split(/\s+/).filter(Boolean)
       // One character finds too much
       const found = keys.join('').length < 2 ? [] : searchIndex(keys)
+      matches = keys.join('').length < 2 ? undefined : found.length
       // What is selected stays, at the top
       const selected = new Set(this.selectedValues)
       return [...selected, ...found.filter((fspath) => !selected.has(fspath)).slice(0, MAX_OPTIONS)].map(
@@ -33,6 +36,13 @@ export async function interactiveSearch(searchIndex: (keys: string[]) => string[
     },
     // The options are what is found for what is typed
     filter: () => true,
+    footer: () => {
+      if (matches === undefined) {
+        return
+      }
+      const shown = matches > MAX_OPTIONS ? `, the first ${MAX_OPTIONS} shown` : ''
+      return `${matches} ${matches === 1 ? 'match' : 'matches'}${shown}`
+    },
   })
 
   const selected = await prompt.start()

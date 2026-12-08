@@ -1,5 +1,5 @@
-import type { AutocompleteMultiSelectOptions } from '@clack/prompts'
 import { AutocompleteMultiselectPrompt } from '../AutocompleteMultiselectPrompt'
+import type { AutocompleteMultiselectPromptOptions } from '../types/AutocompleteMultiselectPromptOptions'
 import { PassThrough } from 'node:stream'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -17,7 +17,7 @@ const FRUITS = [
 ]
 
 /** Starts the prompt on streams of its own: `press` types keys, `screen` is the frame it drew last. */
-function start(opts: Partial<AutocompleteMultiSelectOptions<string>> = {}) {
+function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {}) {
   const input = new PassThrough()
   // Wide enough that no line is wrapped
   const output = Object.assign(new PassThrough(), { columns: 200 })
@@ -117,6 +117,17 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     })
     await press('x', KEY.enter)
     expect(await answer).toEqual(['found'])
+  })
+
+  it('should show the footer under the options, when it gives a line', async () => {
+    let footer: string | undefined
+    const { press, screen } = start({ footer: () => footer })
+    await press('a')
+    expect(screen()).not.toContain('matches')
+    footer = '3 matches'
+    await press('p')
+    expect(screen()).toMatch(/apple\n.*3 matches\n.*navigate/)
+    await press(KEY.ctrlC)
   })
 
   it('should resolve to the cancel symbol on ctrl+c, and show what was typed struck out', async () => {

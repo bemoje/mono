@@ -41,6 +41,7 @@
     "./keywordSource": "./src/keywordSource.ts",
     "./rankByKeywords": "./src/rankByKeywords.ts",
     "./searchCheckbox": "./src/searchCheckbox.ts",
+    "./AutocompleteMultiselectPromptOptions": "./src/types/AutocompleteMultiselectPromptOptions.ts",
     "./SearchCheckboxConfig": "./src/types/SearchCheckboxConfig.ts"
   }
 }
