@@ -12,7 +12,7 @@ import { normalizeSearchKeys } from './normalizeSearchKeys'
 import upath from 'upath'
 
 /**
- * Searches the index: the paths of the files that have every term of `path`, narrowed by the options of the search,
+ * Searches the index: the paths of the files that have every term of `path` (every file, without one), narrowed by the options of the search,
  * but not by the contents of the files (`file`). The parts of the index that it loads stay loaded for the next search.
  */
 export function createIndexSearch(config: Config): (o: SearchOptions) => string[] {
@@ -21,10 +21,16 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
   const DIRS = loadDirs()
   return (o) => {
     const keys = o.path ?? []
-    const normalized = normalizeSearchKeys(config, keys)
-    const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
     // Files only: a search of directories is for a command of its own
-    let results = lookupFilepaths(config, keys, indices, FILEPATHS, (index) => !DIRS.has(index))
+    const isFile = (index: number) => !DIRS.has(index)
+    let results: string[]
+    if (keys.length) {
+      const normalized = normalizeSearchKeys(config, keys)
+      const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
+      results = lookupFilepaths(config, keys, indices, FILEPATHS, isFile)
+    } else {
+      results = FILEPATHS.filter((_, index) => isFile(index))
+    }
     if (o.cwd || o.relative) {
       results = filterByDirectory(results, process.cwd())
     }

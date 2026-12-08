@@ -34,9 +34,11 @@ export async function interactiveSearch(
     options() {
       const o = parseInput(this.userInput.trim().split(/\s+/).filter(Boolean))
       const keys = o.path ?? []
-      // One character finds too much
-      let paths = keys.join('').length < 2 ? [] : searchIndex(o)
-      found = keys.join('').length < 2 ? undefined : { matches: paths.length }
+      // One character of the path finds too much, and nothing typed finds everything. Only terms of the content search
+      // every path.
+      const searches = keys.length ? keys.join('').length >= 2 : !!o.file?.length
+      let paths = searches ? searchIndex(o) : []
+      found = searches ? { matches: paths.length } : undefined
       if (found && o.file?.length) {
         found.contentSearched = Math.min(paths.length, MAX_CONTENT_SEARCH)
         paths = paths.slice(0, MAX_CONTENT_SEARCH).filter((fspath) => hasTerms(fspath, o.file!))

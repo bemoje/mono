@@ -42,7 +42,7 @@ const cli = new Command('bfind')
         "  bfind search index.ts -f useMemo  ... and with 'useMemo' in them.",
         '  bfind search -f useMemo -p src    -p adds path terms after other options.'
       )
-      .addArgument('[terms...]', { description: 'Search terms that each must match file path.', defaultValue: [] })
+      .addArgument('[terms...]', { description: 'Search terms that each must match file path.' })
       .addOption('-p, --path [terms...]', {
         description: 'More search terms of the path, after other options. Combined with the arguments.',
       })
