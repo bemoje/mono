@@ -2,7 +2,6 @@ import { CONFIG_FILEPATH } from './constants'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
-import fs from 'fs-extra'
 import { isLinux } from '@bemoje/os/isLinux'
 import { isOSX } from '@bemoje/os/isOSX'
 import { isWindows } from '@bemoje/os/isWindows'
@@ -135,9 +134,7 @@ const INDEX_CONFIG_KEYS = [
 function defaultRootdirs(): string[] {
   if (isWindows()) {
     // The drives that exist: A:/ to Z:/
-    return Array.from({ length: 26 }, (_, i) => `${String.fromCodePoint(65 + i)}:/`).filter((drive) => {
-      return fs.existsSync(drive)
-    })
+    return [upath.normalizeSafe('C:/')]
   }
   if (isLinux()) {
     return ['/media', '/usr', '/home']
