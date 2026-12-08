@@ -55,6 +55,7 @@ const cli = new Command('bfind')
 
   .addCommand('config', (cmd) =>
     cmd
+      .addAliases('c')
       .setSummary('Edit the config file in a text editor.')
       .addOption('-p, --path', { description: 'Print the path to the config file and exit.' })
       .setAction(async (opts) => {

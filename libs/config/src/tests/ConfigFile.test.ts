@@ -168,13 +168,13 @@ describe(ConfigFile.name, () => {
       expect(config1).toEqual(config2)
     })
 
-    it('should handle corrupted file by applying defaults', () => {
+    it('should throw for a file that is not valid JSON, and leave it as it is', () => {
       fs.writeFileSync(testConfigPath, 'invalid json')
 
       const configFile = new ConfigFile(appConfigSchema, testConfigPath)
 
-      // Should throw since JSON parsing fails
-      expect(() => configFile.load()).not.toThrow()
+      expect(() => configFile.load()).toThrow(testConfigPath)
+      expect(fs.readFileSync(testConfigPath, 'utf8')).toBe('invalid json')
     })
   })
 

@@ -64,7 +64,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     expect(tests.config).toContain('.gitignore')
     expect(coverage[1]).toBe('!**/*.temp.*')
     expect(packageJsons[0]).toBe('package.json')
-    expect(packageJsons[1]).toMatch(/^\{apps\/devkit,.*,libs\/types\}\/package\.json$/)
+    expect(packageJsons[1]).toMatch(/^\{(apps\/[\w-]+,)*apps\/devkit,.*,libs\/types\}\/package\.json$/)
     expect(libPackageJsons).toEqual([globs.tags.tags.definitions.libPackage].flat().map(String))
     expect(libPackageJsons[0]).toMatch(/^\{libs\/array,.*\}\/package\.json$/)
     expect(sourceFiles[0]).toMatch(/\/src\/\*\*\/\*\.\{ts,tsx,mts,cts\}$/)

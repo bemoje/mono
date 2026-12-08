@@ -80,11 +80,11 @@ describe(JsonFileStrategy.name, () => {
       expect(result).toEqual(testData)
     })
 
-    it('should return undefined for invalid JSON', () => {
+    it('should throw for invalid JSON, naming the file', () => {
       fs.writeFileSync(testFilePath, 'invalid json content')
 
       const strategy = new JsonFileStrategy(testFilePath)
-      expect(strategy.load()).toBeUndefined()
+      expect(() => strategy.load()).toThrow(testFilePath)
     })
   })
 

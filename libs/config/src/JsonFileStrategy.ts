@@ -7,12 +7,12 @@ import fs from 'fs-extra'
 export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
   constructor(readonly filepath: string) {}
 
+  /**
+   * The data of the file, or undefined when there is no file. Throws for a file that is not valid JSON, naming the
+   * file, so that it is not saved over with defaults.
+   */
   load(): T | undefined {
-    try {
-      return fs.readJsonSync(this.filepath)
-    } catch (_) {
-      return undefined
-    }
+    return fs.existsSync(this.filepath) ? (fs.readJsonSync(this.filepath) as T) : undefined
   }
 
   save(config: T): void {

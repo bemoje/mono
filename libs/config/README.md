@@ -61,7 +61,7 @@ import { JsonFileStrategy } from '@bemoje/config'
 
 // JSON file strategy handles read/write
 const dataStrategy = new JsonFileStrategy<MyConfig>('./config.json')
-dataStrategy.load() // => parsed JSON or undefined
+dataStrategy.load() // => parsed JSON, undefined without a file, throws for invalid JSON
 dataStrategy.save({ port: 3000 })
 ```
 
