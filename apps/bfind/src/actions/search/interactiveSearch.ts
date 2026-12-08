@@ -1,6 +1,7 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { ContentSearchProgress } from './createContentSearch'
 import type { SearchOptions } from './SearchOptions'
+import { alternatives } from '../../util/alternatives'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
 import { createContentSearch } from './createContentSearch'
@@ -30,7 +31,7 @@ export async function interactiveSearch(
     contentSearch.stop()
     // One character of the path finds too much, and nothing typed finds everything. Only terms of the content search
     // every path.
-    if (keys.length ? keys.join('').length < 2 : !o.file?.length) {
+    if (keys.length ? keys.flatMap(alternatives).join('').length < 2 : !o.file?.length) {
       return { input, keys }
     }
     const paths = searchIndex(o)
@@ -54,7 +55,9 @@ export async function interactiveSearch(
         (fspath) => {
           return {
             value: fspath,
-            label: selected.has(fspath) ? colors.green(fspath) : colorMatchingParts(fspath, found!.keys),
+            label: selected.has(fspath)
+              ? colors.green(fspath)
+              : colorMatchingParts(fspath, found!.keys.flatMap(alternatives)),
           }
         }
       )

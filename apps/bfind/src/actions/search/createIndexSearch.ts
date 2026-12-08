@@ -2,6 +2,7 @@ import type { Config } from '../../config'
 import { DIR_LIST_FILEPATH } from '../../constants'
 import type { SearchOptions } from './SearchOptions'
 import { TrieMap } from '../../util/TrieMap'
+import { alternatives } from '../../util/alternatives'
 import { filterByDirectory } from './filter/filterByDirectory'
 import fs from 'fs-extra'
 import { loadIndexPaths } from './loadIndexPaths'
@@ -27,7 +28,8 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
     const isFile = (index: number) => !DIRS.has(index)
     let results: string[]
     if (keys.length) {
-      const normalized = normalizeSearchKeys(config, keys)
+      // The index is asked for every alternative of a term: the paths of each are found
+      const normalized = normalizeSearchKeys(config, keys.flatMap(alternatives))
       const keyList = [...normalized]
       const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE)).map((found, i) => {
         return withPathsBelow(found, keyList[i])

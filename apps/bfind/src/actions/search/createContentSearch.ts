@@ -1,3 +1,4 @@
+import { alternatives } from '../../util/alternatives'
 import fs from 'node:fs/promises'
 import { limitAsync } from 'es-toolkit'
 import { splitWords } from '../../util/splitWords'
@@ -43,12 +44,13 @@ export function createContentSearch(onProgress: () => void): {
   return {
     start(paths, terms) {
       const search = ++current
-      const lowered = terms.map((term) => term.toLowerCase())
+      // Each term is found when one of its alternatives is (`class|abstract`)
+      const lowered = terms.map((term) => alternatives(term.toLowerCase())).filter((alts) => alts.length)
       const progress: ContentSearchProgress = { matches: [], searched: 0, total: paths.length, done: false }
       const check = (fspath: string) => {
         const words = wordsOf.get(fspath)
         progress.searched++
-        if (words && lowered.every((term) => words.includes(term))) {
+        if (words && lowered.every((alts) => alts.some((alt) => words.includes(alt)))) {
           progress.matches.push(fspath)
         }
       }

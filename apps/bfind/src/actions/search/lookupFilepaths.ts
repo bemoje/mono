@@ -1,4 +1,5 @@
 import type { Config } from '../../config'
+import { alternatives } from '../../util/alternatives'
 
 export function lookupFilepaths(
   config: Config,
@@ -9,7 +10,8 @@ export function lookupFilepaths(
 ): string[] {
   const isInsensitive = config.caseInsensitive
   const cased = (s: string) => (isInsensitive ? s.toLowerCase() : s)
-  const casedKeywords = keywords.map(cased)
+  // Each keyword is found when one of its alternatives is (`.ts|.mjs`)
+  const casedKeywords = keywords.map((kw) => alternatives(cased(kw))).filter((alts) => alts.length)
   const filepaths: string[] = []
   for (const i of new Set(indices.flatMap((set) => [...set]))) {
     if (!include(i)) {
@@ -17,7 +19,7 @@ export function lookupFilepaths(
     }
     const filepath = PATHS[i]
     const casedFilepath = cased(filepath)
-    if (casedKeywords.every((kw) => casedFilepath.includes(kw))) {
+    if (casedKeywords.every((alts) => alts.some((alt) => casedFilepath.includes(alt)))) {
       filepaths.push(filepath)
     }
   }
