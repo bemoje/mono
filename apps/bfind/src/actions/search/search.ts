@@ -12,6 +12,8 @@ import { printResults } from './printResults/printResults'
 
 export async function search(keys: string[], o: SearchOptions = {}): Promise<void> {
   const config = configFile.load()
+  // A list option that is not given comes as an empty list: left out, as any option that is not given
+  o = Object.fromEntries(Object.entries(o).filter(([, value]) => !Array.isArray(value) || value.length))
 
   // print options
   if (!o.pipe && Object.keys(o).length) {
