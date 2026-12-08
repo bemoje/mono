@@ -6,8 +6,11 @@ import { escapeRegExp } from 'es-toolkit'
 import fs from 'fs-extra'
 import { isCancel } from '@clack/prompts'
 
-/** The most paths whose files are searched for `-f`, as each is read while typing. */
-const MAX_CONTENT_SEARCH = 1000
+/** The most paths whose files are searched for `-f`, as each is read while typing (once: it is kept). */
+const MAX_CONTENT_SEARCH = 10_000
+
+/** A file larger than this is not searched for `-f`: most often it is no text, or made by a program. */
+const MAX_CONTENT_BYTES = 1_000_000
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
@@ -95,7 +98,10 @@ function createContentSearch(): (fspath: string, terms: string[]) => boolean {
   return (fspath, terms) => {
     if (!contents.has(fspath)) {
       try {
-        contents.set(fspath, fs.readFileSync(fspath, 'utf8'))
+        contents.set(
+          fspath,
+          fs.statSync(fspath).size > MAX_CONTENT_BYTES ? undefined : fs.readFileSync(fspath, 'utf8')
+        )
       } catch {
         contents.set(fspath, undefined)
       }

@@ -12,13 +12,15 @@ import { normalizeSearchKeys } from './normalizeSearchKeys'
 import upath from 'upath'
 
 /**
- * Searches the index: the paths of the files that have every term of `path` (every file, without one), narrowed by the options of the search,
- * but not by the contents of the files (`file`). The parts of the index that it loads stay loaded for the next search.
+ * Searches the index: the paths of the files that have every term of `path` anywhere in them (every file, without
+ * one), narrowed by the options of the search, but not by the contents of the files (`file`). The parts of the index
+ * that it loads stay loaded for the next search.
  */
 export function createIndexSearch(config: Config): (o: SearchOptions) => string[] {
   const TRIE = new TrieMap<number[]>()
   const FILEPATHS = loadIndexPaths()
   const DIRS = loadDirs()
+  const withPathsBelow = createPathsBelow(FILEPATHS, DIRS, config.caseInsensitive)
   return (o) => {
     const keys = o.path ?? []
     // Files only: a search of directories is for a command of its own
@@ -26,7 +28,10 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
     let results: string[]
     if (keys.length) {
       const normalized = normalizeSearchKeys(config, keys)
-      const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE))
+      const keyList = [...normalized]
+      const indices = lookupIndices(normalized, loadIndexTrie(normalized, TRIE)).map((found, i) => {
+        return withPathsBelow(found, keyList[i])
+      })
       results = lookupFilepaths(config, keys, indices, FILEPATHS, isFile)
     } else {
       results = FILEPATHS.filter((_, index) => isFile(index))
@@ -38,6 +43,61 @@ export function createIndexSearch(config: Config): (o: SearchOptions) => string[
       results = results.map((fspath) => upath.relative(process.cwd(), fspath))
     }
     return results
+  }
+}
+
+/**
+ * The index holds the words of the name of each path, not of the directories above it. Yet a term is in a path when
+ * it is in the name of any directory above it: so a directory found for a term brings every path below it, and so does
+ * a directory above those indexed (a root directory, and those above it) when its path has the term.
+ */
+function createPathsBelow(
+  FILEPATHS: string[],
+  DIRS: Set<number>,
+  caseInsensitive: boolean
+): (found: Set<number>, key: string) => Set<number> {
+  const indexOfDir = new Map([...DIRS].map((index) => [FILEPATHS[index], index]))
+  const children = new Map<number, number[]>()
+  // The paths whose directory is not indexed, by the path of that directory
+  const tops = new Map<string, number[]>()
+  FILEPATHS.forEach((fspath, index) => {
+    const dirpath = upath.dirname(fspath)
+    const parent = indexOfDir.get(dirpath)
+    if (parent === undefined) {
+      tops
+        .set(dirpath, tops.get(dirpath) ?? [])
+        .get(dirpath)!
+        .push(index)
+    } else {
+      children
+        .set(parent, children.get(parent) ?? [])
+        .get(parent)!
+        .push(index)
+    }
+  })
+  const addWithPathsBelow = (index: number, into: Set<number>) => {
+    const stack = [index]
+    while (stack.length) {
+      const next = stack.pop()!
+      into.add(next)
+      for (const child of children.get(next) ?? []) {
+        stack.push(child)
+      }
+    }
+  }
+  return (found, key) => {
+    const result = new Set<number>()
+    for (const index of found) {
+      addWithPathsBelow(index, result)
+    }
+    for (const [dirpath, indices] of tops) {
+      if ((caseInsensitive ? dirpath.toLowerCase() : dirpath).includes(key)) {
+        for (const index of indices) {
+          addWithPathsBelow(index, result)
+        }
+      }
+    }
+    return result
   }
 }
 
