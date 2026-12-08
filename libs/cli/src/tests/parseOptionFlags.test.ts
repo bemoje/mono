@@ -9,6 +9,21 @@ describe(parseOptionFlags.name, () => {
     expect(result).toEqual({ short: 'v', long: 'verbose', name: 'verbose', argName: undefined })
   })
 
+  it('should parse an option without a short flag', () => {
+    expect(parseOptionFlags('--no-files')).toEqual({
+      short: undefined,
+      long: 'no-files',
+      name: 'noFiles',
+      argName: undefined,
+    })
+    expect(parseOptionFlags('--dir [path]')).toEqual({
+      short: undefined,
+      long: 'dir',
+      name: 'dir',
+      argName: 'path',
+    })
+  })
+
   it('should parse a required string option', () => {
     const result = parseOptionFlags('-f, --file <path>')
     expect(result).toEqual({ short: 'f', long: 'file', name: 'file', argName: 'path' })
@@ -40,7 +55,7 @@ describe(parseOptionFlags.name, () => {
   })
 
   it('should throw for invalid option format', () => {
-    expect(() => parseOptionFlags('--verbose' as never)).toThrow('Invalid option format')
+    expect(() => parseOptionFlags('-v --verbose' as never)).toThrow('Invalid option format')
     expect(() => parseOptionFlags('invalid' as never)).toThrow('Invalid option format')
   })
 })

@@ -108,7 +108,7 @@ const cmd = new Command('deploy').addArgument('<env>', { choices: ['dev', 'stagi
 
 ### Options
 
-Options are named flags parsed from `argv`. The format is always `-<short>, --<long> [value-syntax]`.
+Options are named flags parsed from `argv`. The format is `-<short>, --<long> [value-syntax]`, or `--<long> [value-syntax]` for an option without a short flag.
 
 An option written with `<value>` is required: when it is not given and has no `defaultValue` and no `env` value, `parseArgv()` reports `Missing option ...` in `errors`. Write it `[value]` when it may be left out. Either way, an option that takes a value must be given one: `--output` at the end of argv, or followed by another option, is the error `Option --output requires a value`. A value is given as `--output dist`, `--output=dist`, `-o dist`, `-odist` or `-o=dist`; a negative number or a lone `-` is taken as a value, and any value that starts with `-` can be given with `=` (`--output=-x`).
 

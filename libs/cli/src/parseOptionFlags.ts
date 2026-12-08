@@ -6,14 +6,14 @@ import type { OptionUsage } from './types/OptionUsage'
  */
 export function parseOptionFlags<Long extends string>(
   flags: OptionUsage<Long>
-): { short: string; long: Long; name: CamelCase<Long>; argName: string | undefined } {
-  const match = flags.match(/^-(.+?), --([A-Za-z][\w-]*)(?:\s*(<(.+?)>|\[(.+?)]))?$/)
+): { short: string | undefined; long: Long; name: CamelCase<Long>; argName: string | undefined } {
+  const match = flags.match(/^(?:-(.+?), )?--([A-Za-z][\w-]*)(?:\s*(<(.+?)>|\[(.+?)]))?$/)
   if (!match) {
     throw new Error(`Invalid option format: ${flags}`)
   }
 
   const short = match[1]
-  if (short.length !== 1) {
+  if (short !== undefined && short.length !== 1) {
     throw new Error(`Expected short name to be a single character. Got: -${short}`)
   }
 

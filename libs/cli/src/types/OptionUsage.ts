@@ -1,12 +1,15 @@
-/** Union of all option usage pattern types */
+/** Union of all option usage pattern types. The short flag may be left out: `--long` */
 export type OptionUsage<Long extends string> =
   // boolean flag
-  | `-${string}, --${Long}`
+  | `${OptionShortFlag}--${Long}`
   // required string option
-  | `-${string}, --${Long} <${string}>`
+  | `${OptionShortFlag}--${Long} <${string}>`
   // optional string option
-  | `-${string}, --${Long} [${string}]`
+  | `${OptionShortFlag}--${Long} [${string}]`
   // required variadic option
-  | `-${string}, --${Long} <${string}...>`
+  | `${OptionShortFlag}--${Long} <${string}...>`
   // optional variadic option
-  | `-${string}, --${Long} [${string}...]`
+  | `${OptionShortFlag}--${Long} [${string}...]`
+
+/** what comes before the long name of an option: its short flag, or nothing */
+type OptionShortFlag = '' | `-${string}, `

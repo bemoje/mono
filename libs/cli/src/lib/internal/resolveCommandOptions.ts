@@ -24,7 +24,9 @@ export function resolveCommandOptions(cmd: ICommand): ResolvedOption[] {
         resolved.push({ option: taken ? withoutShort(source) : source, source })
       } else {
         resolved = resolved.map((r) =>
-          r.option.short === source.short ? { option: withoutShort(r.option), source: r.source } : r
+          source.short !== undefined && r.option.short === source.short
+            ? { option: withoutShort(r.option), source: r.source }
+            : r
         )
         resolved.push({ option: source, source })
       }

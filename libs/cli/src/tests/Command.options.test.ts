@@ -32,6 +32,28 @@ describe(Command.name, () => {
       })
     })
 
+    describe('options without a short flag', () => {
+      it('should take any number of them, by their long names', () => {
+        const cmd = new Command('test')
+          .addOption('--no-files', { description: 'no files' })
+          .addOption('--path [p]')
+          .addOption('-v, --verbose')
+        const { opts, errors } = cmd.parseArgv(['--no-files', '--path', 'q'])
+        expect(errors).toBeUndefined()
+        expect(opts).toEqual({ noFiles: true, path: 'q' })
+        expect(cmd.renderHelp({ noColor: true })).toMatch(/ {2}--no-files +no files/)
+      })
+
+      it('should keep them as they are beside the options of a parent and of a subcommand', () => {
+        const sub = new Command('sub').addOption('--dirs [d]').addOption('-x, --extra')
+        const cmd = new Command('test').addOption('--files [f]').addOption('-y, --why')
+        cmd.addCommand('sub', sub)
+        const { opts } = cmd.parseArgv(['sub', '--files', 'a', '--dirs', 'b'])
+        expect(opts).toMatchObject({ files: 'a', dirs: 'b' })
+        expect(sub.renderHelp({ noColor: true })).toContain('--files [f]')
+      })
+    })
+
     describe('string options', () => {
       it('should add required string option', () => {
         const cmd = new Command('test').addOption('-f, --format <type>', { description: 'output format' })

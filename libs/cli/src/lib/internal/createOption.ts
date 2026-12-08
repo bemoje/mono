@@ -3,7 +3,7 @@ import type { OptionOptions } from '../../types/OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
-/** Create an option descriptor from its flags (`-s, --long [<value>|[value]|<value...>|[value...]]`) and options */
+/** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */
 export function createOption<Long extends string>(
   flags: OptionUsage<Long>,
   opts: Partial<OptionOptions> = {}

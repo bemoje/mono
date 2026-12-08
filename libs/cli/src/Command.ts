@@ -344,7 +344,9 @@ export class Command<
     }
     const inherited = getCommandOptions(this).filter((o) => !o.builtin)
     for (const own of [...made.options, ...made.optionsBelow()].filter((o) => !o.builtin)) {
-      const other = inherited.find((o) => o.long === own.long || o.short === own.short)
+      const other = inherited.find(
+        (o) => o.long === own.long || (own.short !== undefined && o.short === own.short)
+      )
       if (other) {
         refuse(`its option ${own.flags} has the long name or the short flag of ${other.flags}`)
       }
@@ -435,42 +437,42 @@ export class Command<
 
   /** add optional variadic option with defaults (before the optional string option, whose `[path]` also matches `[patterns...]`), eg.: `-e, --exclude [patterns...]` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long} [${string}...]`,
+    flags: `${'' | `-${string}, `}--${Long} [${string}...]`,
     options?: OptionalVariadicOptionOptions
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add optional string option, eg.: `-o, --output [path]` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long} [${string}]`,
+    flags: `${'' | `-${string}, `}--${Long} [${string}]`,
     options?: SetFieldType<OptionalOptionOptions, 'defaultValue', undefined | never>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]?: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add optional string option with default, eg.: `-o, --output [path]` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long} [${string}]`,
+    flags: `${'' | `-${string}, `}--${Long} [${string}]`,
     options: SetFieldType<SetRequired<OptionalOptionOptions, 'defaultValue'>, 'defaultValue', string>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add required variadic option, eg.: `-i, --include <patterns...>` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long} <${string}...>`,
+    flags: `${'' | `-${string}, `}--${Long} <${string}...>`,
     options?: RequiredVariadicOptionOptions
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string[] } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add required string option, eg.: `-f, --file <path>` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long} <${string}>`,
+    flags: `${'' | `-${string}, `}--${Long} <${string}>`,
     options?: RequiredOptionOptions
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: string } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add boolean flag option with default, eg.: `-v, --verbose` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long}`,
+    flags: `${'' | `-${string}, `}--${Long}`,
     options: SetFieldType<SetRequired<BooleanOptionOptions, 'defaultValue'>, 'defaultValue', boolean>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]: boolean } & Omit<O, CamelCase<Long>>>, Subs, R>
   /** add boolean flag option, eg.: `-v, --verbose` */
   addOption<Long extends string>(
-    flags: `-${string}, --${Long}`,
+    flags: `${'' | `-${string}, `}--${Long}`,
     options?: SetFieldType<BooleanOptionOptions, 'defaultValue', undefined | never>
   ): Command<A, Simplify<{ [K in CamelCase<Long>]?: boolean } & Omit<O, CamelCase<Long>>>, Subs, R>
 
   /**
-   * adds command-line option with type inference. Parses format: `-s, --long [<value>|[value]|<value...>|[value...]]`
+   * adds command-line option with type inference. Parses format: `[-s, ]--long [<value>|[value]|<value...>|[value...]]`
    */
   addOption<Long extends string>(flags: OptionUsage<Long>, opts: Partial<OptionOptions> = {}) {
     const ins = createOption(flags, opts)
@@ -489,7 +491,7 @@ export class Command<
       if (opt.long === ins.long) {
         throw new Error(`Option long name, --${ins.long} already in use by: ${opt.flags}`)
       }
-      if (opt.short === ins.short) {
+      if (ins.short !== undefined && opt.short === ins.short) {
         throw new Error(`Option short name, -${ins.short} already in use by: ${opt.flags}`)
       }
     }
@@ -500,7 +502,7 @@ export class Command<
     for (const opt of this.options) {
       if (opt.long === ins.long) {
         this.options = this.options.filter((o) => o !== opt)
-      } else if (opt.short === ins.short) {
+      } else if (ins.short !== undefined && opt.short === ins.short) {
         opt.short = undefined
         opt.flags = `--${opt.long}`
       }
@@ -517,7 +519,7 @@ export class Command<
 
   /** adds a built-in option, with its action if any; it goes without its short flag when an option already has that */
   protected addBuiltinOption<Long extends string>(
-    flags: `-${string}, --${Long}`,
+    flags: `${'' | `-${string}, `}--${Long}`,
     description: string,
     action?: OptionActionHandler
   ): this {
