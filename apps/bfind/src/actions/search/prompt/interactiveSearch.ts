@@ -15,6 +15,11 @@ import { splitWords } from '../../../util/splitWords'
 
 const MAX_OPEN = 25
 
+/** Whether what is typed ends with a `?` as a word of its own, which asks for the help of the options. */
+function asksForHelp(input: string): boolean {
+  return input !== withoutHelp(input)
+}
+
 /** What is typed without a `?` last, as a word of its own, which asks for the help of the options. */
 function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
@@ -61,6 +66,10 @@ export async function interactiveSearch(
       when: (values) => values.length > 0 && values.length < MAX_OPEN,
     },
     options() {
+      // The help of the options shows in place of the paths
+      if (asksForHelp(this.userInput)) {
+        return []
+      }
       if (found?.input !== this.userInput) {
         found = find(this.userInput)
       }
@@ -80,9 +89,10 @@ export async function interactiveSearch(
     },
     // The options are what is found for what is typed
     filter: () => true,
+    noMatches: () => (asksForHelp(prompt.userInput) ? undefined : 'No matches'),
     footer: () => {
       const status = index.status()
-      if (prompt.userInput !== withoutHelp(prompt.userInput)) {
+      if (asksForHelp(prompt.userInput)) {
         return [optionsHelp((process.stdout.columns || 80) - 3), status].filter(Boolean).join('\n')
       }
       if (!found?.paths) {

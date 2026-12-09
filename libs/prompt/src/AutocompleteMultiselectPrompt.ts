@@ -255,10 +255,9 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
         ]
 
         // No results message
-        const noResults =
-          this.filteredOptions.length === 0 && userInput
-            ? [`${styleText(barStyle, S_BAR)}  ${styleText('yellow', 'No matches')}`]
-            : []
+        const noMatches =
+          this.filteredOptions.length === 0 && userInput ? (opts.noMatches ?? (() => 'No matches'))() : ''
+        const noResults = noMatches ? [`${styleText(barStyle, S_BAR)}  ${styleText('yellow', noMatches)}`] : []
 
         const errorMessage =
           this.state === 'error' ? [`${styleText(barStyle, S_BAR)}  ${styleText('yellow', this.error)}`] : []

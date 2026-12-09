@@ -212,6 +212,18 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(await answer).toEqual(['banana'])
   })
 
+  it('should say what noMatches gives when nothing matches, and nothing when it gives nothing', async () => {
+    const said: { noMatches?: string } = { noMatches: 'Nothing here' }
+    const { press, screen } = start({ noMatches: () => said.noMatches })
+    await press('kiwi')
+    expect(screen()).toContain('Nothing here')
+    said.noMatches = undefined
+    await press('s')
+    expect(screen()).not.toContain('Nothing here')
+    expect(screen()).not.toContain('No matches')
+    await press(KEY.ctrlC)
+  })
+
   it('should resolve to the cancel symbol on ctrl+c, and show what was typed struck out', async () => {
     const { answer, press, screen } = start()
     await press('ap', KEY.ctrlC)
