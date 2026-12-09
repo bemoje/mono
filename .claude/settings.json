@@ -1,5 +1,56 @@
 {
+  "advisorModel": "fable",
+  "agentPushNotifEnabled": true,
+  "allowAllClaudeAiMcps": true,
+  "allowClaudeInChromeWithManagedMcp": true,
+  "attribution": {
+    "commit": "",
+    "pr": ""
+  },
+  "autoCompactEnabled": true,
+  "autoMemoryEnabled": false,
+  "awaySummaryEnabled": true,
   "cleanupPeriodDays": 90,
+  "extraKnownMarketplaces": {
+    "claude-plugins-official": {
+      "source": {
+        "repo": "anthropics/claude-plugins-official",
+        "source": "github"
+      }
+    },
+    "knowledge-work-plugins": {
+      "source": {
+        "repo": "anthropics/knowledge-work-plugins",
+        "source": "github"
+      }
+    },
+    "neon": {
+      "source": {
+        "repo": "neondatabase/agent-skills",
+        "source": "github"
+      }
+    }
+  },
+  "includeCoAuthoredBy": false,
+  "inputNeededNotifEnabled": true,
+  "modelSettings": {
+    "claude-fable-5-2": {
+      "autoCompactWindow": "auto",
+      "effortLevel": "high"
+    },
+    "claude-haiku-5-5": {
+      "autoCompactWindow": 1000000,
+      "effortLevel": "medium"
+    },
+    "claude-opus-5-5": {
+      "autoCompactWindow": 1000000,
+      "effortLevel": "high"
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 1000000,
+      "effortLevel": "high"
+    }
+  },
   "permissions": {
     "allow": [
       "ClaudeInChromeDomain",
@@ -11,9 +62,26 @@
       "mcp__claude-in-chrome__tabs_context_mcp",
       "mcp__claude-in-chrome__tabs_create_mcp",
       "ClaudeInChromeDomain(127.0.0.1:3000)"
-    ]
+    ],
+    "defaultMode": "auto"
   },
-  "allowAllClaudeAiMcps": true,
-  "allowClaudeInChromeWithManagedMcp": true,
-  "autoCompactEnabled": true
+  "plansDirectory": ".claude/plans",
+  "pluginConfigs": {
+    "agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-or-agents-md"
+      }
+    }
+  },
+  "prefersReducedMotion": true,
+  "remoteControlAtStartup": false,
+  "showTurnDuration": true,
+  "skipDangerousModePermissionPrompt": true,
+  "skipWorkflowUsageWarning": false,
+  "terminalProgressBarEnabled": true,
+  "timeFormat": "24-hour",
+  "useAutoModeDuringPlan": true,
+  "worktree": {
+    "baseRef": "fresh"
+  }
 }
