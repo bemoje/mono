@@ -5,17 +5,12 @@ import { JsonFileStrategy } from './JsonFileStrategy'
 import { SchemaConfigStrategy } from './SchemaConfigStrategy'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
-import fs from 'fs-extra'
-import upath from 'upath'
 
 /**
  * Configuration file manager that provides schema validation and file I/O using the Strategy pattern.
  * Ensures that only one instance of ConfigFile exists per file path, and allows for loading and updating configuration data with validation and default values applied.
  * With `history`, every config it loads or saves is kept as a copy, when it differs from the newest one.
- *
- * The schema is saved with the config, as JSON Schema in `schemaFilepath`, which the config names by its `$schema`:
- * an editor that reads it, as VS Code, describes, completes and checks the config as it is written. A config that
- * is loaded or restored is without `$schema`.
+ * The schema is saved beside the config, which names it, for an editor to check the config by (`JsonFileStrategy`).
  */
 export class ConfigFile<Schema extends TSchema> {
   protected static instances = new Map<string, ConfigFile<TSchema>>()
@@ -23,8 +18,6 @@ export class ConfigFile<Schema extends TSchema> {
   protected readonly validation!: ConfigValidationStrategy<Static<Schema>>
 
   readonly filepath!: string
-  /** where the schema is saved, as JSON Schema: beside the config, `config.json` has `config.schema.json` */
-  readonly schemaFilepath!: string
   readonly schema!: Schema
   readonly history?: ConfigHistory
 
@@ -37,16 +30,13 @@ export class ConfigFile<Schema extends TSchema> {
 
     this.schema = schema
     this.filepath = filepath
-    this.schemaFilepath = `${filepath.replace(/\.json$/i, '')}.schema.json`
-    this.data = new JsonFileStrategy<Static<Schema>>(filepath)
+    this.data = new JsonFileStrategy<Static<Schema>>(filepath, schema)
     this.validation = new SchemaConfigStrategy(schema)
     this.history = options.history
   }
 
   load() {
-    // First: also a config that is not valid is written with the schema it has to keep to
-    this.saveSchema()
-    const config = withoutSchemaKey(this.data.load())
+    const config = this.data.load()
     const merged = this.validation.applyDefaults(config)
     this.save(merged)
     return merged
@@ -71,37 +61,18 @@ export class ConfigFile<Schema extends TSchema> {
    * replaces is kept as a copy, even one that is not valid.
    */
   restore(filepath: string) {
-    const merged = this.validation.applyDefaults(withoutSchemaKey(fs.readJsonSync(filepath)))
+    const config = this.data.load(filepath)
+    if (config === undefined) {
+      throw new Error(`There is no config file to restore: ${filepath}`)
+    }
+    const merged = this.validation.applyDefaults(config)
     this.history?.add(this.filepath)
     this.save(merged)
     return merged
   }
 
   protected save(config: Static<Schema>): void {
-    this.saveSchema()
-    const $schema = `./${upath.basename(this.schemaFilepath)}`
-    this.data.save({ $schema, ...(config as object) } as Static<Schema>)
+    this.data.save(config)
     this.history?.add(this.filepath)
   }
-
-  /** Saves the schema, when it differs from the one saved: with `$schema` of the config, which it may have. */
-  protected saveSchema(): void {
-    const properties = {
-      $schema: { type: 'string', description: 'The JSON Schema of this file.' },
-      ...this.schema.properties,
-    }
-    const text = `${JSON.stringify({ ...this.schema, properties }, null, 2)}\n`
-    if (!fs.existsSync(this.schemaFilepath) || fs.readFileSync(this.schemaFilepath, 'utf8') !== text) {
-      fs.outputFileSync(this.schemaFilepath, text)
-    }
-  }
-}
-
-/** The config without `$schema`, which names its schema for an editor and is no setting. */
-function withoutSchemaKey<T>(config: T): T {
-  if (config === null || typeof config !== 'object' || !('$schema' in config)) {
-    return config
-  }
-  const { $schema: _, ...rest } = config
-  return rest as T
 }

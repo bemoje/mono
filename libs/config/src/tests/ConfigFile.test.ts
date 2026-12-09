@@ -402,44 +402,31 @@ describe(ConfigFile.name, () => {
 
   describe('schema', () => {
     const strictSchema = Type.Object({ name: Type.String({ default: 'x' }) }, { additionalProperties: false })
+    const schemaPath = upath.join(testDir, 'test-config.schema.json')
 
     it('should save the schema beside the config, which names it by $schema, and load the config without it', () => {
       const configFile = new ConfigFile(strictSchema, testConfigPath)
-      expect(configFile.schemaFilepath).toBe(upath.join(testDir, 'test-config.schema.json'))
       expect(configFile.load()).toEqual({ name: 'x' })
-      expect(fs.readFileSync(testConfigPath, 'utf8').split('\n')[1]).toBe(
-        '  "$schema": "./test-config.schema.json",'
-      )
-      const saved = fs.readJsonSync(configFile.schemaFilepath)
-      expect(saved.additionalProperties).toBe(false)
-      expect(Object.keys(saved.properties)).toEqual(['$schema', 'name'])
+      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', name: 'x' })
+      expect(fs.readJsonSync(schemaPath).additionalProperties).toBe(false)
       expect(configFile.load()).toEqual({ name: 'x' })
-    })
-
-    it('should save the schema anew only when it differs', () => {
-      const configFile = new ConfigFile(strictSchema, testConfigPath)
-      configFile.load()
-      fs.writeFileSync(configFile.schemaFilepath, '{}')
-      configFile.load()
-      expect(fs.readJsonSync(configFile.schemaFilepath).properties.name.default).toBe('x')
-      const time = new Date(2000, 0, 1)
-      fs.utimesSync(configFile.schemaFilepath, time, time)
-      configFile.load()
-      expect(fs.statSync(configFile.schemaFilepath).mtime).toEqual(time)
     })
 
     it('should save the schema also when the config is not valid', () => {
       const configFile = new ConfigFile(strictSchema, testConfigPath)
       fs.writeJsonSync(testConfigPath, { name: 1 })
       expect(() => configFile.load()).toThrow()
-      expect(fs.readJsonSync(configFile.schemaFilepath).properties.name.default).toBe('x')
+      expect(fs.readJsonSync(schemaPath).properties.name.default).toBe('x')
     })
 
-    it('should restore a copy with $schema', () => {
+    it('should restore a copy with $schema, and no file that is not there', () => {
       const configFile = new ConfigFile(strictSchema, testConfigPath)
       const copy = upath.join(testDir, 'copy.json')
       fs.writeJsonSync(copy, { $schema: './elsewhere.json', name: 'y' })
       expect(configFile.restore(copy)).toEqual({ name: 'y' })
+      const missing = upath.join(testDir, 'missing.json')
+      expect(() => configFile.restore(missing)).toThrow(missing)
+      expect(configFile.load()).toEqual({ name: 'y' })
     })
   })
 

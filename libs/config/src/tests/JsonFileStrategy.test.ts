@@ -147,4 +147,61 @@ describe(JsonFileStrategy.name, () => {
       expect(loaded).toEqual(arrayData)
     })
   })
+
+  describe('schema', () => {
+    const schema = { type: 'object', properties: { name: { type: 'string' } }, additionalProperties: false }
+    const schemaPath = upath.join(testDir, 'test-config.schema.json')
+
+    it('should save the schema beside the file, which names it by $schema, and load the data without it', () => {
+      const strategy = new JsonFileStrategy<{ name: string }>(testFilePath, schema)
+      expect(strategy.schemaFilepath).toBe(schemaPath)
+      strategy.save({ name: 'x' })
+      expect(fs.readFileSync(testFilePath, 'utf8').split('\n')[1]).toBe(
+        '  "$schema": "./test-config.schema.json",'
+      )
+      expect(fs.readJsonSync(schemaPath)).toEqual({
+        ...schema,
+        properties: {
+          $schema: { type: 'string', description: 'The JSON Schema of this file.' },
+          ...schema.properties,
+        },
+      })
+      expect(strategy.load()).toEqual({ name: 'x' })
+    })
+
+    it('should save the schema when the file is loaded, and anew only when it differs', () => {
+      const strategy = new JsonFileStrategy(testFilePath, schema)
+      expect(strategy.load()).toBeUndefined()
+      fs.writeFileSync(schemaPath, '{}')
+      strategy.load()
+      expect(fs.readJsonSync(schemaPath).additionalProperties).toBe(false)
+      const time = new Date(2000, 0, 1)
+      fs.utimesSync(schemaPath, time, time)
+      strategy.load()
+      expect(fs.statSync(schemaPath).mtime).toEqual(time)
+    })
+
+    it('should load data that has no $schema as it is', () => {
+      const strategy = new JsonFileStrategy<unknown>(testFilePath, schema)
+      for (const data of [{ name: 'x' }, 1, null]) {
+        fs.writeJsonSync(testFilePath, data)
+        expect(strategy.load()).toEqual(data)
+      }
+    })
+
+    it('should load another file of the kind, without its $schema', () => {
+      const strategy = new JsonFileStrategy(testFilePath, schema)
+      const other = upath.join(testDir, 'other.json')
+      fs.writeJsonSync(other, { $schema: './elsewhere.json', name: 'y' })
+      expect(strategy.load(other)).toEqual({ name: 'y' })
+      expect(strategy.load(upath.join(testDir, 'missing.json'))).toBeUndefined()
+    })
+
+    it('should save no schema and keep $schema as data when it has none', () => {
+      const strategy = new JsonFileStrategy(testFilePath)
+      strategy.save({ $schema: './mine.json' })
+      expect(strategy.load()).toEqual({ $schema: './mine.json' })
+      expect(fs.existsSync(schemaPath)).toBe(false)
+    })
+  })
 })

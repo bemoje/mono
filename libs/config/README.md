@@ -8,9 +8,9 @@ Configuration file management with JSON persistence and TypeBox schema validatio
 
 <!-- EXPORTS_START -->
 
-- [**ConfigFile**](./src/ConfigFile.ts): Configuration file manager that provides schema validation and file I/O using the Strategy pattern. Ensures that only one instance of ConfigFile exists per file path, and allows for loading and updating configuration data with validation and default values applied. With `history`, every config it loads or saves is kept as a copy, when it differs from the newest one. The schema is saved with the config, as JSON Schema in `schemaFilepath`, which the config names by its `$schema`: an editor that reads it, as VS Code, describes, completes and checks the config as it is written. A config that is loaded or restored is without `$schema`.
+- [**ConfigFile**](./src/ConfigFile.ts): Configuration file manager that provides schema validation and file I/O using the Strategy pattern. Ensures that only one instance of ConfigFile exists per file path, and allows for loading and updating configuration data with validation and default values applied. With `history`, every config it loads or saves is kept as a copy, when it differs from the newest one. The schema is saved beside the config, which names it, for an editor to check the config by (`JsonFileStrategy`).
 - [**ConfigHistory**](./src/ConfigHistory.ts): Copies of a config file in a directory, each named by the local time it was taken, as `2026-12-09_19-30-02.json`. The newest `max` are kept.
-- [**JsonFileStrategy**](./src/JsonFileStrategy.ts): Strategy for loading and saving configuration data as JSON files.
+- [**JsonFileStrategy**](./src/JsonFileStrategy.ts): Strategy for loading and saving configuration data as JSON files. With `schema`, a JSON Schema of the data, the schema is saved beside the file, in `schemaFilepath`, and the file names it by its `$schema`: an editor that reads it, as VS Code, describes, completes and checks the file as it is written. What is loaded is then without `$schema`.
 - [**SchemaConfigStrategy**](./src/SchemaConfigStrategy.ts): Strategy for validating configuration data against a TypeBox schema and applying default values.
 
 <!-- EXPORTS_END -->
