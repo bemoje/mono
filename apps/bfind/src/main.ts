@@ -11,10 +11,12 @@ import pkg from '../package.json' with { type: 'json' }
 import { printConfigHistory } from './actions/config/printConfigHistory'
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printFileTypes } from './actions/config/printFileTypes'
+import { printSearch } from './actions/search/printSearch'
 import { readSearchHistory } from './actions/search/prompt/searchHistory'
 import { resetConfig } from './actions/config/resetConfig'
 import { restoreConfig } from './actions/config/restoreConfig'
 import { search } from './actions/search/search'
+import { splitWords } from './util/splitWords'
 import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
 const cli = new Command('bfind')
@@ -82,14 +84,22 @@ const cli = new Command('bfind')
       .addOption('-l, --last', {
         description: 'Start with what was searched last typed, and what else is given after it.',
       })
+      .addOption('-I, --no-interactive', {
+        description: 'Print the paths found, a line each, without the prompt: for a pipe. Exit code 1 when none.',
+      })
       .setAction(async (_terms, opts, ctx) => {
         // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
-        // Without the options of bfind itself (--debug) and --last, which are no options of the prompt.
-        const options = ctx.cmd.options.filter((option) => !option.builtin && option.name !== 'last')
+        // Without the options of bfind itself (--debug), --last and --no-interactive, which are no options of the prompt.
+        const options = ctx.cmd.options.filter((option) => {
+          return !option.builtin && option.name !== 'last' && option.name !== 'noInteractive'
+        })
         const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
         const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
         const last = opts.last ? readSearchHistory().at(-1) : undefined
         const input = [last, ...writeImplicitValues(written, options)].filter(Boolean).join(' ')
+        if (opts.noInteractive) {
+          return await printSearch(configFile.load(), parseSearchInput(options, splitWords(input)))
+        }
         await search(
           input && `${input} `,
           (typed) => parseSearchInput(options, typed),

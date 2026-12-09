@@ -6,6 +6,8 @@ export type LiveIndex = {
   search(o: SearchOptions): string[] | undefined
   /** What to tell the user about the index: that it is being built, or could not be. */
   status(): string | undefined
+  /** Whether the last build of the index failed. */
+  failed(): boolean
   /** Stops looking for a newer index. */
   close(): void
 }

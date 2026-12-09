@@ -62,6 +62,7 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
       }
       return isBuilding ? 'Updating the index...' : undefined
     },
+    failed: () => failed,
     close: () => clearInterval(timer),
   }
 }

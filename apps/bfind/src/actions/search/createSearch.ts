@@ -16,6 +16,16 @@ export type Found = {
 }
 
 /**
+ * Whether the options would find too much to search: one character of the path, or nothing typed. Without terms of
+ * the path, those of the content, a glob, extensions or types search every path.
+ */
+export function searchesTooMuch(o: SearchOptions): boolean {
+  const terms = o.path ?? []
+  const narrowed = o.file?.length || o.glob || o.ext?.length || o.type?.length
+  return terms.length ? terms.flatMap(alternatives).join('').length < 2 : !narrowed
+}
+
+/**
  * A search of files, in its two steps:
  *
  * 1. The paths. The index finds the files whose path has the terms of the path, of the extensions and in the
@@ -35,10 +45,7 @@ export function createSearch(
       contentSearch.stop()
       // The paths have forward slashes: a term may be written with either
       const terms = (o.path ?? []).map((term) => upath.toUnix(term))
-      // One character of the path finds too much, and nothing typed finds everything. Without terms of the path, those
-      // of the content, a glob, extensions or types search every path.
-      const narrowed = o.file?.length || o.glob || o.ext?.length || o.type?.length
-      if (terms.length ? terms.flatMap(alternatives).join('').length < 2 : !narrowed) {
+      if (searchesTooMuch(o)) {
         return { terms }
       }
       const paths = index.search({ ...o, path: terms })
