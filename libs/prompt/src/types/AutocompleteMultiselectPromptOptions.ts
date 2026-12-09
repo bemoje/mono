@@ -9,7 +9,7 @@ export type AutocompleteMultiselectPromptOptions<Value> = AutocompleteMultiSelec
   /** another key that submits, ctrl and the letter `key`, when `when` gives true for what it would submit; `label` says what it does */
   /** what to say when no option matches what is typed: 'No matches' when not given, nothing when it gives nothing */
   noMatches?: () => string | undefined
-  /** what was typed before, the last last: alt+up/down or page up/down type it */
+  /** what was typed before, the last last: page up/down type it */
   history?: string[]
   secondConfirm?: { key: string; label: string; when?: (values: Value[]) => boolean }
 }

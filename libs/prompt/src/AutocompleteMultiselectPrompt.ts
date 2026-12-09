@@ -21,8 +21,7 @@ import { symbol } from '@clack/prompts'
  * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected selects
  * the one at the cursor, or every option shown when typing, and submits. `options` may be a function, called with the
  * prompt as `this` each time what is typed changes, to find the options for it. `secondConfirm` adds a key that submits
- * as enter does: `confirmedWithSecond` tells which one did. Alt+up/down or page up/down go through `history`,
- * as what is typed.
+ * as enter does: `confirmedWithSecond` tells which one did. Page up/down go through `history`, as what is typed.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
@@ -62,21 +61,6 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.secondConfirm = opts.secondConfirm
     this.history = opts.history ?? []
     this.historyIndex = this.history.length
-    // Alt+up/down would reach the prompt as up/down, which move the cursor: kept from it. A private method to TypeScript.
-    const self = this as unknown as { onKeypress(char: string | undefined, key: Key): unknown }
-    const onKeypress = self.onKeypress
-    self.onKeypress = (char, key) => {
-      // Alt is told by meta, or, as some terminals send it, an escape first, which readline does not read as meta
-      const alt = key?.meta || key?.sequence?.startsWith('\u001B\u001B')
-      // Page up/down too: Windows Terminal takes alt+up/down to move between panes
-      if ((alt && key.name === 'up') || key?.name === 'pageup') {
-        return this.goThroughHistory(-1)
-      }
-      if ((alt && key.name === 'down') || key?.name === 'pagedown') {
-        return this.goThroughHistory(1)
-      }
-      return onKeypress(char, key)
-    }
   }
 
   /** Types the entry of `history` `step` from the one typed, or what was typed before, past the last. */
@@ -133,6 +117,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.addReturnKeypressListener()
     this.addCtrlAKeypressListener()
     this.addSecondConfirmKeypressListener()
+    this.addHistoryKeypressListener()
     return this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
   }
 
@@ -163,6 +148,14 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       this.confirmedWithSecond = 'secondConfirm' in key
       if (this.selectedValues.length === 0) {
         this.selectedValues = this.valuesToConfirm()
+      }
+    })
+  }
+
+  protected addHistoryKeypressListener() {
+    this.input.on('keypress', (_, key: Key) => {
+      if (key.name === 'pageup' || key.name === 'pagedown') {
+        this.goThroughHistory(key.name === 'pageup' ? -1 : 1)
       }
     })
   }
@@ -251,7 +244,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
                 `${styleText('magenta', `Ctrl + ${this.secondConfirm!.key.toUpperCase()}:`)} ${this.secondConfirm!.label}`,
               ]
             : []),
-          ...(opts.history?.length ? [`${styleText('magenta', 'Alt + ↑/↓ or PgUp/PgDn:')} history`] : []),
+          ...(opts.history?.length ? [`${styleText('magenta', 'PgUp/PgDn:')} history`] : []),
         ]
 
         // No results message

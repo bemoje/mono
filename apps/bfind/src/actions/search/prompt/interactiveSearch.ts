@@ -31,8 +31,8 @@ function withoutHelp(input: string): string {
  * What is typed is read as the options of `bfind search` (`parseInput`): `key1 key2 -f someMethodName`. It starts
  * with `initialInput` typed, and shows at most `maxOptions` paths (all when it is zero). The contents of the files
  * (`-f`) are searched in the background: the matches show as they are found. The index (`openIndex`) may change
- * while the prompt is open: what is typed is then searched anew. Alt+up/down or page
- * up/down type what was searched before. A `?` typed last, as a word of its own, shows `optionsHelp`.
+ * while the prompt is open: what is typed is then searched anew. Page up/down
+ * type what was searched before. A `?` typed last, as a word of its own, shows `optionsHelp`.
  */
 export async function interactiveSearch(
   openIndex: (onChange: () => void) => LiveIndex,
@@ -111,6 +111,7 @@ export async function interactiveSearch(
   })
 
   const selected = await prompt.start().finally(() => index.close())
+
   search.stop()
   if (isCancel(selected)) {
     return

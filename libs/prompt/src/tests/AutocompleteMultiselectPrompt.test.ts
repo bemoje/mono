@@ -15,8 +15,6 @@ const KEY = {
   ctrlA: '\u0001',
   ctrlC: '\u0003',
   ctrlO: '\u000F',
-  altUp: '\u001B\u001B[A',
-  altDown: '\u001B\u001B[B',
   pageUp: '\u001B[5~',
   pageDown: '\u001B[6~',
 }
@@ -195,20 +193,17 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     expect(prompt.confirmedWithSecond).toBe(false)
   })
 
-  it('should type the history with alt+up/down, and what was typed past the last, without moving the cursor', async () => {
+  it('should type the history with page up/down, and what was typed past the last', async () => {
     const { answer, press, screen } = start({ history: ['yel', 'che'] })
-    await press('ap', KEY.altUp)
+    await press('ap', KEY.pageUp)
     expect(screen()).toContain('Red cherry')
     expect(screen()).not.toContain('apple')
-    expect(screen()).toContain('Alt + ↑/↓ or PgUp/PgDn: history')
-    await press(KEY.altUp, KEY.altUp)
+    expect(screen()).toContain('PgUp/PgDn: history')
+    await press(KEY.pageUp, KEY.pageUp)
     expect(screen()).toContain('banana')
-    await press(KEY.pageDown, KEY.altDown)
+    await press(KEY.pageDown, KEY.pageDown)
     expect(screen()).toContain('apple')
-    await press(KEY.pageUp)
-    expect(screen()).toContain('Red cherry')
-    await press(KEY.pageDown)
-    await press(KEY.altUp, KEY.altUp, KEY.enter)
+    await press(KEY.pageUp, KEY.pageUp, KEY.enter)
     expect(await answer).toEqual(['banana'])
   })
 
