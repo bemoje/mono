@@ -92,12 +92,22 @@ const cli = new Command('bfind')
     cmd
       .addAliases('c')
       .setSummary('The config file: edit it, see where it is, go back to an earlier one.')
-      .addCommand('edit', (sub) => sub.setSummary('Edit the config file in a text editor.').setAction(editConfig))
+      .addCommand('edit', (sub) =>
+        sub
+          .addAliases('e')
+
+          .setSummary('Edit the config file in a text editor.')
+          .setAction(editConfig)
+      )
       .addCommand('path', (sub) =>
-        sub.setSummary('Print the path of the config file.').setAction(() => console.log(configFile.filepath))
+        sub
+          .addAliases('p')
+          .setSummary('Print the path of the config file.')
+          .setAction(() => console.log(configFile.filepath))
       )
       .addCommand('paths', (sub) =>
         sub
+          .addAliases('ps')
           .setSummary(
             'Print what is in the folder of the config file: what each is, its size and when it changed.'
           )
@@ -105,16 +115,19 @@ const cli = new Command('bfind')
       )
       .addCommand('types', (sub) =>
         sub
+          .addAliases('t')
           .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
           .setAction(printFileTypes)
       )
       .addCommand('history', (sub) =>
         sub
+          .addAliases('h')
           .setSummary('Print where the copies of earlier configs are, and the newest of them.')
           .setAction(printConfigHistory)
       )
       .addCommand('restore', (sub) =>
         sub
+          .addAliases('r')
           .setSummary(
             'Replace the config with a file, such as a copy in the history. The current one is kept as a copy.'
           )
@@ -124,6 +137,7 @@ const cli = new Command('bfind')
       )
       .addCommand('reset', (sub) =>
         sub
+          .addAliases('R')
           .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
           .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
           .setAction(resetConfig)
