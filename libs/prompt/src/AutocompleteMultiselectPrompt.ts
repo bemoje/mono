@@ -7,9 +7,12 @@ import { S_BAR } from '@clack/prompts'
 import { S_BAR_END } from '@clack/prompts'
 import { S_CHECKBOX_INACTIVE } from '@clack/prompts'
 import { S_CHECKBOX_SELECTED } from '@clack/prompts'
+import type { Writable } from 'node:stream'
 import colors from 'ansi-colors'
+import { getColumns } from '@clack/core'
 import { limitOptions } from '@clack/prompts'
 import { runValidation } from '@clack/core'
+import { stripVTControlCharacters } from 'node:util'
 import { styleText } from 'node:util'
 import { symbol } from '@clack/prompts'
 
@@ -17,10 +20,19 @@ import { symbol } from '@clack/prompts'
  * The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space
  * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected selects
  * the one at the cursor, or every option shown when typing, and submits. `options` may be a function, called with the
- * prompt as `this` each time what is typed changes, to find the options for it.
+ * prompt as `this` each time what is typed changes, to find the options for it. `secondConfirm` adds a key that submits
+ * as enter does: `confirmedWithSecond` tells which one did. Alt+up/down go through `history`, as what is typed.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
+  protected readonly secondConfirm: AutocompleteMultiselectPromptOptions<Value>['secondConfirm']
+  /** whether the prompt was submitted with the key of `secondConfirm`, not enter */
+  confirmedWithSecond = false
+  protected readonly history: string[]
+  /** where in `history` what is typed is from: its length while it is not from there */
+  protected historyIndex: number
+  /** what was typed before going into `history` */
+  protected typedBeforeHistory = ''
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
     const filter = opts.filter ?? ((search: string, opt: Option<Value>) => getFilteredOption(search, opt))
@@ -46,6 +58,52 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       render: renderAutocompleteMultiselect(opts),
     })
     this.filter = filter
+    this.secondConfirm = opts.secondConfirm
+    this.history = opts.history ?? []
+    this.historyIndex = this.history.length
+    // Alt+up/down would reach the prompt as up/down, which move the cursor: kept from it. A private method to TypeScript.
+    const self = this as unknown as { onKeypress(char: string | undefined, key: Key): unknown }
+    const onKeypress = self.onKeypress
+    self.onKeypress = (char, key) => {
+      // Alt is told by meta, or, as some terminals send it, an escape first, which readline does not read as meta
+      if ((key?.meta || key?.sequence?.startsWith('\u001B\u001B')) && (key.name === 'up' || key.name === 'down')) {
+        return this.goThroughHistory(key.name === 'up' ? -1 : 1)
+      }
+      return onKeypress(char, key)
+    }
+  }
+
+  /** Types the entry of `history` `step` from the one typed, or what was typed before, past the last. */
+  protected goThroughHistory(step: number): void {
+    const index = Math.min(Math.max(this.historyIndex + step, 0), this.history.length)
+    if (index === this.historyIndex) {
+      return
+    }
+    if (this.historyIndex === this.history.length) {
+      this.typedBeforeHistory = this.userInput
+    }
+    this.historyIndex = index
+    this._clearUserInput()
+    this._setUserInput(this.history[index] ?? this.typedBeforeHistory, true)
+    this._cursor = this.userInput.length
+    this.isNavigating = false
+    this.refresh()
+  }
+
+  /** What enter submits: what is selected, else the option at the cursor while navigating, else every option shown. */
+  valuesToConfirm(): Value[] {
+    if (this.selectedValues.length > 0) {
+      return this.selectedValues
+    }
+    if (this.isNavigating) {
+      return this.focusedValue === undefined ? [] : [this.focusedValue]
+    }
+    return this.filteredOptions.map((option) => option.value)
+  }
+
+  /** Whether the key of `secondConfirm` submits now. */
+  canConfirmWithSecond(): boolean {
+    return !!this.secondConfirm && (this.secondConfirm.when?.(this.valuesToConfirm()) ?? true)
   }
 
   /**
@@ -68,6 +126,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   start(): Promise<Value[] | typeof CANCEL_SYMBOL> {
     this.addReturnKeypressListener()
     this.addCtrlAKeypressListener()
+    this.addSecondConfirmKeypressListener()
     return this.prompt() as Promise<Value[] | typeof CANCEL_SYMBOL>
   }
 
@@ -92,13 +151,26 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
 
   protected addReturnKeypressListener() {
     this.input.on('keypress', (_, key: Key) => {
-      if (key.name === 'return' && this.selectedValues.length === 0) {
-        if (!this.isNavigating) {
-          this.selectedValues = this.filteredOptions.map((option) => option.value)
-        } else if (this.focusedValue !== undefined) {
-          this.toggleSelected(this.focusedValue)
-        }
+      if (key.name !== 'return') {
+        return
       }
+      this.confirmedWithSecond = 'secondConfirm' in key
+      if (this.selectedValues.length === 0) {
+        this.selectedValues = this.valuesToConfirm()
+      }
+    })
+  }
+
+  protected addSecondConfirmKeypressListener() {
+    this.input.on('keypress', (_, key: Key) => {
+      if (!key.ctrl || key.name !== this.secondConfirm?.key || !this.canConfirmWithSecond()) {
+        return
+      }
+      // Selected now: the prompt reads any other key as the end of navigating, which changes what enter selects
+      this.selectedValues = this.valuesToConfirm()
+      // Enter, marked as this key's, once the prompt has read this key
+      const enter = { name: 'return', sequence: '\r', ctrl: false, meta: false, shift: false, secondConfirm: true }
+      process.nextTick(() => this.input.emit('keypress', '\r', enter))
     })
   }
 }
@@ -154,6 +226,8 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
       }
       default: {
         const barStyle = this.state === 'error' ? 'yellow' : 'cyan'
+        // The output the prompt writes to: protected to TypeScript
+        const columns = getColumns((this as unknown as { output: Writable }).output)
         // Instructions
         const instructions = [
           `${styleText('magenta', '↑/↓')} navigate`,
@@ -166,6 +240,12 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
                 ? 'select and confirm'
                 : 'select all and confirm'
           }`,
+          ...(this.canConfirmWithSecond()
+            ? [
+                `${styleText('magenta', `Ctrl + ${this.secondConfirm!.key.toUpperCase()}:`)} ${this.secondConfirm!.label}`,
+              ]
+            : []),
+          ...(opts.history?.length ? [`${styleText('magenta', 'Alt + ↑/↓:')} history`] : []),
         ]
 
         // No results message
@@ -189,7 +269,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
           ...(footer
             ? footer.split('\n').map((line) => `${styleText(barStyle, S_BAR)}  ${styleText('dim', line)}`)
             : []),
-          `${styleText(barStyle, S_BAR)}  ${instructions.join(' | ')}`,
+          ...joinInLines(instructions, ' | ', columns - 3).map((line) => `${styleText(barStyle, S_BAR)}  ${line}`),
           styleText(barStyle, S_BAR_END),
         ]
 
@@ -212,4 +292,18 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
       }
     }
   }
+}
+
+/** The parts joined by `separator` in lines of at most `width` columns, as seen: a part longer is a line of its own. */
+function joinInLines(parts: string[], separator: string, width: number): string[] {
+  const lines: string[] = []
+  for (const part of parts) {
+    const last = lines.at(-1)
+    if (last !== undefined && stripVTControlCharacters(`${last}${separator}${part}`).length <= width) {
+      lines[lines.length - 1] = `${last}${separator}${part}`
+    } else {
+      lines.push(part)
+    }
+  }
+  return lines
 }

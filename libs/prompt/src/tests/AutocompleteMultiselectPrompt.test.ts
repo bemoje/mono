@@ -7,7 +7,17 @@ import { isCancel } from '@clack/prompts'
 import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
 
-const KEY = { down: '\u001B[B', up: '\u001B[A', enter: '\r', tab: '\t', ctrlA: '\u0001', ctrlC: '\u0003' }
+const KEY = {
+  down: '\u001B[B',
+  up: '\u001B[A',
+  enter: '\r',
+  tab: '\t',
+  ctrlA: '\u0001',
+  ctrlC: '\u0003',
+  ctrlO: '\u000F',
+  altUp: '\u001B\u001B[A',
+  altDown: '\u001B\u001B[B',
+}
 
 const FRUITS = [
   { value: 'apple' },
@@ -161,6 +171,40 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     await press('p')
     expect(screen()).toMatch(/3 matches\n. {2}\.ts 2\n.*navigate/)
     await press(KEY.ctrlC)
+  })
+
+  it('should submit with the key of secondConfirm, as enter does, and tell it was that key', async () => {
+    const secondConfirm = { key: 'o', label: 'open', when: (values: string[]) => values.length === 1 }
+    const { answer, prompt, press, screen } = start({ secondConfirm })
+    await press(KEY.ctrlO)
+    expect(screen()).not.toContain('Ctrl + O: open')
+    expect(prompt.state).toBe('active')
+    await press(KEY.down)
+    expect(screen()).toContain('Ctrl + O: open')
+    await press(KEY.ctrlO)
+    expect(await answer).toEqual(['banana'])
+    expect(prompt.confirmedWithSecond).toBe(true)
+  })
+
+  it('should tell it was not the key of secondConfirm on enter', async () => {
+    const { answer, prompt, press } = start({ secondConfirm: { key: 'o', label: 'open' } })
+    await press(KEY.down, KEY.enter)
+    expect(await answer).toEqual(['banana'])
+    expect(prompt.confirmedWithSecond).toBe(false)
+  })
+
+  it('should type the history with alt+up/down, and what was typed past the last, without moving the cursor', async () => {
+    const { answer, press, screen } = start({ history: ['yel', 'che'] })
+    await press('ap', KEY.altUp)
+    expect(screen()).toContain('Red cherry')
+    expect(screen()).not.toContain('apple')
+    expect(screen()).toContain('Alt + ↑/↓: history')
+    await press(KEY.altUp, KEY.altUp)
+    expect(screen()).toContain('banana')
+    await press(KEY.altDown, KEY.altDown)
+    expect(screen()).toContain('apple')
+    await press(KEY.altUp, KEY.altUp, KEY.enter)
+    expect(await answer).toEqual(['banana'])
   })
 
   it('should resolve to the cancel symbol on ctrl+c, and show what was typed struck out', async () => {

@@ -8,14 +8,20 @@ import colors from 'ansi-colors'
 import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
+import { openInEditor } from './openInEditor'
+import { readSearchHistory } from './searchHistory'
+import { saveToSearchHistory } from './searchHistory'
 import { splitWords } from '../../../util/splitWords'
+
+const MAX_OPEN = 25
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
- * and copies them to the clipboard, one a line. What is typed is read as the options of `bfind search` (`parseInput`):
- * `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most `maxOptions` paths (all
- * when it is zero). The contents of the files (`-f`) are searched in the background: the matches show as they are
- * found. The index (`openIndex`) may change while the prompt is open: what is typed is then searched anew.
+ * and copies them to the clipboard, one a line, or with ctrl+o opens them in the text editor, fewer than `MAX_OPEN`.
+ * What is typed is read as the options of `bfind search` (`parseInput`): `key1 key2 -f someMethodName`. It starts
+ * with `initialInput` typed, and shows at most `maxOptions` paths (all when it is zero). The contents of the files
+ * (`-f`) are searched in the background: the matches show as they are found. The index (`openIndex`) may change
+ * while the prompt is open: what is typed is then searched anew. Alt+up/down type what was searched before.
  */
 export async function interactiveSearch(
   openIndex: (onChange: () => void) => LiveIndex,
@@ -39,8 +45,14 @@ export async function interactiveSearch(
     message: 'Search files',
     placeholder: 'Type to search... (the options of bfind search work too: -f, -e, -c [dir], -R)',
     initialUserInput: initialInput,
+    history: readSearchHistory(),
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
+    secondConfirm: {
+      key: 'o',
+      label: 'open in editor',
+      when: (values) => values.length > 0 && values.length < MAX_OPEN,
+    },
     options() {
       if (found?.input !== this.userInput) {
         found = find(this.userInput)
@@ -82,6 +94,10 @@ export async function interactiveSearch(
   search.stop()
   if (isCancel(selected)) {
     return
+  }
+  saveToSearchHistory(prompt.userInput)
+  if (prompt.confirmedWithSecond) {
+    return await openInEditor(selected)
   }
   for (const fspath of selected) {
     console.log(fspath)

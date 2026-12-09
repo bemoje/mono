@@ -6,4 +6,8 @@ export type AutocompleteMultiselectPromptOptions<Value> = AutocompleteMultiSelec
   footer?: () => string | undefined
   /** what is typed when the prompt opens */
   initialUserInput?: string
+  /** another key that submits, ctrl and the letter `key`, when `when` gives true for what it would submit; `label` says what it does */
+  /** what was typed before, the last last: alt+up/down type it */
+  history?: string[]
+  secondConfirm?: { key: string; label: string; when?: (values: Value[]) => boolean }
 }
