@@ -57,6 +57,7 @@ function resolveRootdirs(rootdirs: string[]): string[] {
         ),
       ]
     : paths
-  const unique = [...new Set(dirpaths.map((p) => upath.resolve(p)))]
+  // As written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one root on Windows
+  const unique = [...new Set(dirpaths.map((p) => upath.toUnix(fs.realpathSync.native(p))))]
   return unique.filter((p) => !unique.some((q) => p !== q && p.startsWith(q.endsWith('/') ? q : `${q}/`))).sort()
 }
