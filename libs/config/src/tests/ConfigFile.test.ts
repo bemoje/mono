@@ -120,7 +120,7 @@ describe(ConfigFile.name, () => {
 
       // Should also save the defaults to file
       expect(fs.existsSync(testConfigPath)).toBe(true)
-      expect(fs.readJsonSync(testConfigPath)).toEqual(config)
+      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...config })
     })
 
     it('should load existing config and merge with defaults', () => {
@@ -142,7 +142,7 @@ describe(ConfigFile.name, () => {
       })
 
       // Should save merged config back to file
-      expect(fs.readJsonSync(testConfigPath)).toEqual(config)
+      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...config })
     })
 
     it('should preserve optional fields when present', () => {
@@ -196,7 +196,7 @@ describe(ConfigFile.name, () => {
       })
 
       // Should save updated config to file
-      expect(fs.readJsonSync(testConfigPath)).toEqual(updatedConfig)
+      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...updatedConfig })
     })
 
     it('should update based on existing config', () => {
@@ -238,7 +238,7 @@ describe(ConfigFile.name, () => {
 
       expect(updatedConfig.database).toEqual({ host: 'localhost', port: 5432, name: 'mydb' })
 
-      expect(fs.readJsonSync(testConfigPath)).toEqual(updatedConfig)
+      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...updatedConfig })
     })
 
     it('should validate updated config', () => {
@@ -310,7 +310,7 @@ describe(ConfigFile.name, () => {
         port: 3000,
         features: { auth: true, logging: true, debug: false },
       })
-      expect(fs.readJsonSync(testConfigPath)).toEqual(config)
+      expect(fs.readJsonSync(testConfigPath)).toEqual({ $schema: './test-config.schema.json', ...config })
     })
   })
 
@@ -397,6 +397,42 @@ describe(ConfigFile.name, () => {
         configFile.update((config) => ({ ...config, appName }))
       }
       expect(copies(configFile)).toEqual(['C', 'B'])
+    })
+  })
+
+  describe('schema', () => {
+    const strictSchema = Type.Object({ name: Type.String({ default: 'x' }) }, { additionalProperties: false })
+
+    it('should save the schema beside the config, which names it by $schema, and load the config without it', () => {
+      const configFile = new ConfigFile(strictSchema, testConfigPath)
+      expect(configFile.schemaFilepath).toBe(upath.join(testDir, 'test-config.schema.json'))
+      expect(configFile.load()).toEqual({ name: 'x' })
+      expect(fs.readFileSync(testConfigPath, 'utf8').split('\n')[1]).toBe(
+        '  "$schema": "./test-config.schema.json",'
+      )
+      const saved = fs.readJsonSync(configFile.schemaFilepath)
+      expect(saved.additionalProperties).toBe(false)
+      expect(Object.keys(saved.properties)).toEqual(['$schema', 'name'])
+      expect(configFile.load()).toEqual({ name: 'x' })
+    })
+
+    it('should save the schema anew only when it differs', () => {
+      const configFile = new ConfigFile(strictSchema, testConfigPath)
+      configFile.load()
+      fs.writeFileSync(configFile.schemaFilepath, '{}')
+      configFile.load()
+      expect(fs.readJsonSync(configFile.schemaFilepath).properties.name.default).toBe('x')
+      const time = new Date(2000, 0, 1)
+      fs.utimesSync(configFile.schemaFilepath, time, time)
+      configFile.load()
+      expect(fs.statSync(configFile.schemaFilepath).mtime).toEqual(time)
+    })
+
+    it('should restore a copy with $schema', () => {
+      const configFile = new ConfigFile(strictSchema, testConfigPath)
+      const copy = upath.join(testDir, 'copy.json')
+      fs.writeJsonSync(copy, { $schema: './elsewhere.json', name: 'y' })
+      expect(configFile.restore(copy)).toEqual({ name: 'y' })
     })
   })
 
