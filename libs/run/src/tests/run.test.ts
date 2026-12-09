@@ -280,6 +280,39 @@ describe('the functions of run, as they start a child', () => {
       stop(beat)
     })
 
+    it(
+      'should let this process exit before a child in the background, which writes the file of its output itself',
+      { timeout: 30_000 },
+      async () => {
+        const [beat] = newBeats(1)
+        const log = path.join(base, 'background.log')
+        const code = `console.log("out"); console.error("err"); ${livesBy(JSON.stringify(beat))}`
+        const parent = write(
+          'background-parent.mts',
+          [
+            `import { runNodeCommand } from ${moduleOf('runNodeCommand')}`,
+            `const log = { file: ${JSON.stringify(log)} }`,
+            `runNodeCommand(${JSON.stringify(code)}, [], { background: true, stdout: log, stderr: log })`,
+            waitsFor(beat),
+          ].join('\n')
+        )
+        const startedAt = Date.now()
+        await runFile(parent, [], { timeout: 20_000 })
+        expect(Date.now() - startedAt).toBeLessThan(10_000)
+        expect(isLiving(beat)).toBe(true)
+        expect(fs.readFileSync(log, 'utf8').split(/\r?\n/).filter(Boolean).sort()).toEqual(['err', 'out'])
+        stop(beat)
+      }
+    )
+
+    it('should start no child in the background that would keep this process waiting for it', () => {
+      const waits = /would keep this process waiting/
+      expect(() => runNodeCommand('', [], { background: true, stdout: 'pipe' })).toThrow(waits)
+      expect(() => runNodeCommand('', [], { background: true, stdio: 'pipe' })).toThrow(waits)
+      expect(() => runNodeCommand('', [], { background: true, onLine: () => {} })).toThrow(waits)
+      expect(() => runNodeCommand('', [], { background: true, ipc: true })).toThrow(waits)
+    })
+
     it('should run bash and sh code, on Windows by the bash of Git, strict', { timeout: 30_000 }, async () => {
       const printArgs = `for a in "$@"; do printf '%s\\0' "$a"; done`
       expect(splitByNul((await runBashCommand(printArgs, HOSTILE_WITH_LINE_BREAK)).stdout)).toEqual(

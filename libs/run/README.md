@@ -109,7 +109,7 @@ await runNodeCommand('console.log(process.argv.slice(1))', ['a b']) // args are 
 
 ## Options
 
-The options are execa's, and `ctrlC` and `onLine` (below). Each function takes only those that are right for what it starts: `node` only `runProgram`, as the others decide how their target starts; no `shell` or `windowsVerbatimArguments` for code, whose command line is built here; no `nodePath` or `nodeOptions` where no node is started by execa (bash, sh, pwsh, cmd, a script, dlx, a package manager); no IPC option where no channel reaches the child (cmd, a script, dlx, a package manager); and `ctrlC: 'parent'` synchronously only for cmd. Any other is a compile error:
+The options are execa's, and `ctrlC`, `onLine` and `background` (below). Each function takes only those that are right for what it starts: `node` only `runProgram`, as the others decide how their target starts; no `shell` or `windowsVerbatimArguments` for code, whose command line is built here; no `nodePath` or `nodeOptions` where no node is started by execa (bash, sh, pwsh, cmd, a script, dlx, a package manager); no IPC option where no channel reaches the child (cmd, a script, dlx, a package manager); no `nodePath` for `runSelf`, whose node is this process's; no `onLine` or `background` synchronously; and `ctrlC: 'parent'` synchronously only for cmd. Any other is a compile error, and an editor strikes it out where it lists the options:
 
 ```ts
 // @ts-expect-error Type 'true' is not assignable to type 'undefined'.
@@ -217,6 +217,13 @@ server.kill() // error.isTerminated
 The child is sent SIGTERM (`killSignal`), which it may answer, and `forceKillAfterDelay` ends it if it stays. What it started is ended once it is gone, also when it answered by exiting. On Windows SIGINT and SIGTERM are a real Ctrl+C, which node tells as SIGINT, to a hidden child that can be asked (see [Limits](#limits)).
 
 When this process ends, the children still running end with it. `killDescendants: false` ends only the child.
+
+`background: true` starts a child that goes on when this process ends, and that this process does not wait for. Its output goes nowhere unless given: a `{ file }` is written by the child itself. A piped stream, `onLine` or an IPC channel is an error, as each would keep this process waiting:
+
+```ts
+const log = { file: 'build.log' }
+runSelf(['build'], { background: true, stdout: log, stderr: log })
+```
 
 ## Ctrl+C
 

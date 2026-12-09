@@ -15,7 +15,7 @@ import throwWhenCommandLineIsTooLongForWindows from './throwWhenCommandLineIsToo
  * `isLeftInConsoleOfItsOwn` and `ctrlC` does not ask for the child.
  *
  * @throws {Error} As `runProgram` does, and as `execaSync` does.
- * @throws {TypeError} For `onLine`, which a synchronous run cannot keep.
+ * @throws {TypeError} For `onLine` and `background`, which a synchronous run cannot keep.
  */
 export default function startChildAsRunSyncDoes(
   options: SyncOptions & Pick<RunProgramOptions, 'ctrlC'>,
@@ -26,6 +26,11 @@ export default function startChildAsRunSyncDoes(
   if ('onLine' in options) {
     throw new TypeError(
       'A synchronous run has no onLine: no line can be told before the child has ended. Use the function without Sync.'
+    )
+  }
+  if ('background' in options && options.background) {
+    throw new TypeError(
+      'A synchronous run has no background: it waits for its child. Use the function without Sync.'
     )
   }
   const execaOptions = putChildInConsoleOfThisProcessOnWindows(

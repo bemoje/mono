@@ -15,8 +15,14 @@ import type { Options } from 'execa'
  * transforms given; the result is as without it. A stream that is not piped (`'inherit'`, `'ignore'`, a file
  * descriptor) is not told. Neither stdout nor stderr piped, or an encoding in which execa gives bytes (`'buffer'`,
  * `'hex'`, `'base64'`, `'base64url'`, `'latin1'`, `'ascii'`), is an error.
+ *
+ * `background` starts a child that goes on when this process ends, and that this process does not wait for: it is
+ * `detached`, unref'd, not ended with this process (`killDescendants: false`), and its failure does not reject unless
+ * `reject` says so. Its stdout and stderr go nowhere unless given: a `{ file }` is opened here and given to the child,
+ * which writes it itself. A piped stream, `onLine` or an IPC channel is an error: each keeps this process waiting.
  */
 export type RunProgramOptions = Options & {
   ctrlC?: 'child' | 'both' | 'parent'
   onLine?: (line: string, stream: 'stdout' | 'stderr') => void
+  background?: boolean
 }

@@ -9,6 +9,7 @@ import findProgramOfCallOrThrow from './findProgramOfCallOrThrow'
 import ignoreStdinUnlessInputIsGiven from './ignoreStdinUnlessInputIsGiven'
 import keepThisProcessFromEndingOnCtrlC from './keepThisProcessFromEndingOnCtrlC'
 import prepareToEndChildTree from './prepareToEndChildTree'
+import prepareToStartInBackground from './prepareToStartInBackground'
 import putChildInConsoleOfThisProcessOnWindows from './putChildInConsoleOfThisProcessOnWindows'
 import settleAsCanceledWithoutStartingTheChild from './settleAsCanceledWithoutStartingTheChild'
 import startChildAskingItToEndByCtrlCOnWindows from './startChildAskingItToEndByCtrlCOnWindows'
@@ -17,7 +18,8 @@ import throwWhenCommandLineIsTooLongForWindows from './throwWhenCommandLineIsToo
 
 /**
  * Starts with execa the call that `callOf` builds from the options as execa takes them, as every function of run
- * does (see `runProgram`): Ctrl+C, the console on Windows, the tree, the ask, and a `cancelSignal` aborted already.
+ * does (see `runProgram`): Ctrl+C, the console on Windows, the tree, the ask, a `cancelSignal` aborted already, and
+ * `background`.
  *
  * @throws {Error} Before the start, as `runProgram` documents.
  */
@@ -30,7 +32,28 @@ export default function startChildAsRunDoes(
     orphansWhatItStarts?: boolean
   }
 ): unknown {
-  const { ctrlC: askedCtrlC, onLine, ...callerOptions } = options
+  const { ctrlC: askedCtrlC, onLine, background, ...callerOptions } = options
+  const inBackground = background ? prepareToStartInBackground(callerOptions, onLine) : undefined
+  let subprocess: ReturnType<typeof execa> | undefined
+  try {
+    subprocess = startChild(
+      inBackground?.options ?? callerOptions,
+      askedCtrlC,
+      onLine,
+      callOf
+    ) as typeof subprocess
+    return subprocess
+  } finally {
+    inBackground?.afterStart(subprocess)
+  }
+}
+
+function startChild(
+  callerOptions: Options,
+  askedCtrlC: RunProgramOptions['ctrlC'],
+  onLine: RunProgramOptions['onLine'],
+  callOf: Parameters<typeof startChildAsRunDoes>[1]
+): unknown {
   // Before the call: cmd code sets UTF-8 only in a console of its own
   const execaOptions = putChildInConsoleOfThisProcessOnWindows(
     tellEachLineOfPipedOutputToOnLine(ignoreStdinUnlessInputIsGiven<Options>(callerOptions), onLine),
