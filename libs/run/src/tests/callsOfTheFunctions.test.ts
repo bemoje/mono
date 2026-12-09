@@ -359,6 +359,11 @@ describe('the call that each function of run builds', () => {
     })
   })
 
+  it('should not run this process again where it runs no script', () => {
+    vi.spyOn(process, 'argv', 'get').mockReturnValue([process.execPath])
+    expect(() => runSelf()).toThrow('This process runs no script: there is nothing to start again.')
+  })
+
   it('should give a node child an IPC channel only when the caller asks for one, also by what needs it', () => {
     const ipc = (options: RunNodeCommandOptions) =>
       (runNodeCommand('', [], options) as unknown as Call).options.ipc

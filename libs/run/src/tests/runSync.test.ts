@@ -103,4 +103,11 @@ describe('the synchronous functions of run', () => {
       )
     )
   })
+
+  it('should throw for background, as a run that is waited for is not in the background', () => {
+    const options = { background: true } as object
+    expect(() => runProgramSync(process.execPath, ['-e', ''], options)).toThrow(
+      new TypeError('A synchronous run has no background: it waits for its child. Use the function without Sync.')
+    )
+  })
 })

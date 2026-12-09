@@ -11,6 +11,7 @@ import fs from 'fs-extra'
 import { getTempDataPath } from '@bemoje/os/getTempDataPath'
 import { it } from 'vitest'
 import upath from 'upath'
+import { vi } from 'vitest'
 
 describe(ConfigFile.name, () => {
   const testDir = getTempDataPath('ConfigFile')
@@ -365,6 +366,23 @@ describe(ConfigFile.name, () => {
       fs.writeJsonSync(invalid, { port: 0 })
       expect(() => configFile.restore(invalid)).toThrow()
       expect(configFile.load().appName).toBe('A')
+    })
+
+    it('should keep no copy of a file that does not exist, and order the copies by when they were taken', () => {
+      const history = new ConfigHistory(historyDir)
+      expect(history.add(upath.join(testDir, 'none.json'))).toBeUndefined()
+      const file = upath.join(testDir, 'file.json')
+      for (const [content, at] of [
+        ['1', '2026-01-01T10:00:00'],
+        ['2', '2026-01-01T10:00:01'],
+        ['3', '2026-01-01T09:59:59'],
+      ]) {
+        vi.useFakeTimers({ now: new Date(at), toFake: ['Date'] })
+        fs.outputFileSync(file, content)
+        history.add(file)
+        vi.useRealTimers()
+      }
+      expect(history.filepaths().map((filepath) => fs.readFileSync(filepath, 'utf8'))).toEqual(['2', '1', '3'])
     })
 
     it('should keep only the newest max copies', () => {
