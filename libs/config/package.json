@@ -37,6 +37,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./ConfigFile": "./src/ConfigFile.ts",
+    "./ConfigHistory": "./src/ConfigHistory.ts",
     "./JsonFileStrategy": "./src/JsonFileStrategy.ts",
     "./SchemaConfigStrategy": "./src/SchemaConfigStrategy.ts",
     "./ConfigDataStrategy": "./src/types/ConfigDataStrategy.ts",

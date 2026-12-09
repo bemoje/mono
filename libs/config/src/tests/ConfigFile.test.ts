@@ -1,4 +1,5 @@
 import { ConfigFile } from '../ConfigFile'
+import { ConfigHistory } from '../ConfigHistory'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { afterEach } from 'vitest'
@@ -309,6 +310,69 @@ describe(ConfigFile.name, () => {
         features: { auth: true, logging: true, debug: false },
       })
       expect(fs.readJsonSync(testConfigPath)).toEqual(config)
+    })
+  })
+
+  describe('history', () => {
+    const historyDir = upath.join(testDir, 'history')
+    const create = (max?: number) => {
+      return new ConfigFile(appConfigSchema, testConfigPath, { history: new ConfigHistory(historyDir, max) })
+    }
+    const copies = (configFile: ConfigFile<typeof appConfigSchema>) => {
+      return configFile.history!.filepaths().map((filepath) => fs.readJsonSync(filepath).appName)
+    }
+
+    it('should keep a copy of each config it loads or saves, when it differs from the newest one', () => {
+      const configFile = create()
+      configFile.load()
+      configFile.load()
+      configFile.update((config) => ({ ...config, appName: 'B' }))
+      fs.writeJsonSync(testConfigPath, { appName: 'C' })
+      configFile.load()
+      expect(copies(configFile)).toEqual(['C', 'B', 'My App'])
+    })
+
+    it('should keep no copy of a file that is not valid JSON', () => {
+      const configFile = create()
+      fs.outputFileSync(testConfigPath, '{')
+      expect(() => configFile.load()).toThrow()
+      expect(configFile.history!.filepaths()).toEqual([])
+    })
+
+    it('should keep the config that reset replaces, even one that is not valid JSON', () => {
+      const configFile = create()
+      fs.outputFileSync(testConfigPath, '{')
+      configFile.reset()
+      const [defaults, broken] = configFile.history!.filepaths()
+      expect(fs.readFileSync(broken, 'utf8')).toBe('{')
+      expect(fs.readJsonSync(defaults).appName).toBe('My App')
+    })
+
+    it('should restore a copy, and keep the config it replaces', () => {
+      const configFile = create()
+      configFile.update((config) => ({ ...config, appName: 'A' }))
+      const [copyOfA] = configFile.history!.filepaths()
+      configFile.update((config) => ({ ...config, appName: 'B' }))
+      expect(configFile.restore(copyOfA).appName).toBe('A')
+      expect(configFile.load().appName).toBe('A')
+      expect(copies(configFile)).toEqual(['A', 'B', 'A', 'My App'])
+    })
+
+    it('should not restore a file that is not a valid config, and leave the config as it is', () => {
+      const configFile = create()
+      configFile.update((config) => ({ ...config, appName: 'A' }))
+      const invalid = upath.join(testDir, 'invalid.json')
+      fs.writeJsonSync(invalid, { port: 0 })
+      expect(() => configFile.restore(invalid)).toThrow()
+      expect(configFile.load().appName).toBe('A')
+    })
+
+    it('should keep only the newest max copies', () => {
+      const configFile = create(2)
+      for (const appName of ['A', 'B', 'C']) {
+        configFile.update((config) => ({ ...config, appName }))
+      }
+      expect(copies(configFile)).toEqual(['C', 'B'])
     })
   })
 

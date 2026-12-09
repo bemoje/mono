@@ -1,0 +1,65 @@
+import fs from 'fs-extra'
+import upath from 'upath'
+
+/**
+ * Copies of a config file in a directory, each named by the local time it was taken, as `2026-12-09_19-30-02.json`.
+ * The newest `max` are kept.
+ */
+export class ConfigHistory {
+  constructor(
+    readonly dirpath: string,
+    readonly max = 100
+  ) {}
+
+  /** The paths of the copies, newest first. */
+  filepaths(): string[] {
+    if (!fs.existsSync(this.dirpath)) {
+      return []
+    }
+    const names = fs.readdirSync(this.dirpath).map((name) => ({ name, ...order(name) }))
+    names.sort((a, b) => (a.taken === b.taken ? b.nth - a.nth : a.taken < b.taken ? 1 : -1))
+    return names.map(({ name }) => upath.join(this.dirpath, name))
+  }
+
+  /**
+   * Copies the file, unless it does not exist or the newest copy has the same content. Returns the path of the copy,
+   * if one was made.
+   */
+  add(filepath: string): string | undefined {
+    if (!fs.existsSync(filepath)) {
+      return
+    }
+    const content = fs.readFileSync(filepath, 'utf8')
+    const [newest] = this.filepaths()
+    if (newest && fs.readFileSync(newest, 'utf8') === content) {
+      return
+    }
+    const copy = this.nameCopy(upath.extname(filepath))
+    fs.outputFileSync(copy, content)
+    for (const old of this.filepaths().slice(this.max)) {
+      fs.removeSync(old)
+    }
+    return copy
+  }
+
+  /** A path for a copy taken now: one more in the same second gets `_2`, `_3` and so on. */
+  protected nameCopy(ext: string): string {
+    const d = new Date()
+    const pad = (n: number) => String(n).padStart(2, '0')
+    const taken = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
+    const nth = Math.max(
+      0,
+      ...this.filepaths()
+        .map((filepath) => order(upath.basename(filepath)))
+        .filter((o) => o.taken === taken)
+        .map((o) => o.nth)
+    )
+    return upath.join(this.dirpath, `${taken}${nth ? `_${nth + 1}` : ''}${ext}`)
+  }
+}
+
+/** When a copy was taken, from its name, and which of that second it is, from 1. */
+function order(name: string): { taken: string; nth: number } {
+  const nth = /^.{19}_(\d+)\./.exec(name)?.[1]
+  return { taken: name.slice(0, 19), nth: nth ? Number(nth) : 1 }
+}

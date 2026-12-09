@@ -1,13 +1,16 @@
 import type { ConfigDataStrategy } from './types/ConfigDataStrategy'
+import type { ConfigHistory } from './ConfigHistory'
 import type { ConfigValidationStrategy } from './types/ConfigValidationStrategy'
 import { JsonFileStrategy } from './JsonFileStrategy'
 import { SchemaConfigStrategy } from './SchemaConfigStrategy'
 import type { Static } from '@sinclair/typebox'
 import type { TSchema } from '@sinclair/typebox'
+import fs from 'fs-extra'
 
 /**
  * Configuration file manager that provides schema validation and file I/O using the Strategy pattern.
  * Ensures that only one instance of ConfigFile exists per file path, and allows for loading and updating configuration data with validation and default values applied.
+ * With `history`, every config it loads or saves is kept as a copy, when it differs from the newest one.
  */
 export class ConfigFile<Schema extends TSchema> {
   protected static instances = new Map<string, ConfigFile<TSchema>>()
@@ -16,8 +19,9 @@ export class ConfigFile<Schema extends TSchema> {
 
   readonly filepath!: string
   readonly schema!: Schema
+  readonly history?: ConfigHistory
 
-  constructor(schema: Schema, filepath: string) {
+  constructor(schema: Schema, filepath: string, options: { history?: ConfigHistory } = {}) {
     if (ConfigFile.instances.has(filepath)) {
       return ConfigFile.instances.get(filepath) as ConfigFile<Schema>
     } else {
@@ -28,24 +32,43 @@ export class ConfigFile<Schema extends TSchema> {
     this.filepath = filepath
     this.data = new JsonFileStrategy<Static<Schema>>(filepath)
     this.validation = new SchemaConfigStrategy(schema)
+    this.history = options.history
   }
 
   load() {
     const config = this.data.load()
     const merged = this.validation.applyDefaults(config)
-    this.data.save(merged)
+    this.save(merged)
     return merged
   }
 
   update(cb: (config: Static<Schema>) => Static<Schema>) {
     const merged = this.validation.applyDefaults(cb(this.load()))
-    this.data.save(merged)
+    this.save(merged)
     return merged
   }
 
+  /** Replaces the config with the defaults. The config it replaces is kept as a copy, even one that is not valid. */
   reset() {
+    this.history?.add(this.filepath)
     const merged = this.validation.applyDefaults({})
-    this.data.save(merged)
+    this.save(merged)
     return merged
+  }
+
+  /**
+   * Replaces the config with that of another file, such as a copy of the history, which must be valid. The config it
+   * replaces is kept as a copy, even one that is not valid.
+   */
+  restore(filepath: string) {
+    const merged = this.validation.applyDefaults(fs.readJsonSync(filepath))
+    this.history?.add(this.filepath)
+    this.save(merged)
+    return merged
+  }
+
+  protected save(config: Static<Schema>): void {
+    this.data.save(config)
+    this.history?.add(this.filepath)
   }
 }

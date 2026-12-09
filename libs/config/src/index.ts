@@ -1,4 +1,5 @@
 export { ConfigFile } from './ConfigFile'
+export { ConfigHistory } from './ConfigHistory'
 export { JsonFileStrategy } from './JsonFileStrategy'
 export { SchemaConfigStrategy } from './SchemaConfigStrategy'
 export type { ConfigDataStrategy } from './types/ConfigDataStrategy'
