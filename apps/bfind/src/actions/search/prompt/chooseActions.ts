@@ -27,11 +27,17 @@ export function actionsProblem(actions: readonly SearchAction[], count: number):
 }
 
 /**
- * Asks which actions to do with `count` files, until they can be done (`actionsProblem`). An action that opens more
- * files than it may is disabled. Nothing when the user cancels.
+ * Asks which actions to do with `count` files, until they can be done (`actionsProblem`), with `chosen` chosen already.
+ * An action that opens more files than it may is disabled. Nothing when the user cancels.
  */
-export async function chooseActions(count: number): Promise<SearchAction[] | undefined> {
-  let initialValues: SearchAction[] = []
+export async function chooseActions(
+  count: number,
+  chosen: readonly SearchAction[] = []
+): Promise<SearchAction[] | undefined> {
+  // Not one that is disabled
+  let initialValues = chosen.filter(
+    (value) => count <= (ACTIONS.find((action) => action.value === value)!.max ?? Infinity)
+  )
   for (;;) {
     const chosen = await multiselect({
       message: `What to do with ${count} ${count === 1 ? 'file' : 'files'}?`,

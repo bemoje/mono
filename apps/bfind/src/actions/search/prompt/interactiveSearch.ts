@@ -1,6 +1,7 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Config } from '../../../config'
 import type { Found } from '../createSearch'
+import type { SearchAction } from './SearchAction'
 import type { SearchOptions } from '../SearchOptions'
 import { actionsProblem } from './chooseActions'
 import { alternatives } from '../../../util/alternatives'
@@ -29,8 +30,8 @@ function withoutHelp(input: string): string {
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does
- * `defaultActions` with those selected; when they are `ask`, or cannot be done with so many files, it asks what to
- * do (`chooseActions`), as ctrl+o always does. What is typed is read as the options of `bfind search`
+ * `defaultActions` with those selected; when they have `ask`, or cannot be done with so many files, it asks what to
+ * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of `bfind search`
  * (`parseInput`): `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most
  * `maxResults` paths (all when it is zero). The contents of the files (`-f`) are searched in the background: the
  * matches show as they are found. The index is built in the background when there is none or it is outdated, and
@@ -44,7 +45,8 @@ export async function interactiveSearch(
   optionsHelp: (width: number) => string
 ): Promise<void> {
   const { maxResults } = config
-  const defaultActions = config.defaultActions === 'ask' ? undefined : config.defaultActions
+  const asks = config.defaultActions.includes('ask')
+  const defaultActions = config.defaultActions.filter((action): action is SearchAction => action !== 'ask')
   const MAX_OPTIONS = maxResults || Infinity
   const index = openLiveIndex(config, () => {
     found = undefined
@@ -65,11 +67,13 @@ export async function interactiveSearch(
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
     // Without default actions, enter asks what to do
-    secondConfirm: defaultActions && {
-      key: 'o',
-      label: 'choose what to do',
-      when: (values) => values.length > 0,
-    },
+    secondConfirm: asks
+      ? undefined
+      : {
+          key: 'o',
+          label: 'choose what to do',
+          when: (values) => values.length > 0,
+        },
     options() {
       // The help of the options shows in place of the paths
       if (asksForHelp(this.userInput)) {
@@ -123,12 +127,12 @@ export async function interactiveSearch(
   }
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
-  const problem = defaultActions && actionsProblem(defaultActions, selected.length)
+  const problem = !asks && actionsProblem(defaultActions, selected.length)
   if (problem) {
     log.warn(`The default actions cannot be done: ${problem}`)
   }
-  const useDefaults = defaultActions && !problem && !prompt.confirmedWithSecond
-  const actions = useDefaults ? defaultActions : await chooseActions(selected.length)
+  const ask = asks || problem || prompt.confirmedWithSecond
+  const actions = ask ? await chooseActions(selected.length, defaultActions) : defaultActions
   if (!actions) {
     return
   }
