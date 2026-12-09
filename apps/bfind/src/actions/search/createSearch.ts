@@ -36,8 +36,8 @@ export function createSearch(
       // The paths have forward slashes: a term may be written with either
       const terms = (o.path ?? []).map((term) => upath.toUnix(term))
       // One character of the path finds too much, and nothing typed finds everything. Without terms of the path, those
-      // of the content, extensions or types search every path.
-      const narrowed = o.file?.length || o.ext?.length || o.type?.length
+      // of the content, a glob, extensions or types search every path.
+      const narrowed = o.file?.length || o.glob || o.ext?.length || o.type?.length
       if (terms.length ? terms.flatMap(alternatives).join('').length < 2 : !narrowed) {
         return { terms }
       }

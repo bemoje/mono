@@ -7,11 +7,12 @@ import fs from 'fs-extra'
 import { getFileTypes } from '../../../util/getFileTypes'
 import { isWindows } from '@bemoje/os/isWindows'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
+import picomatch from 'picomatch'
 import upath from 'upath'
 
 /**
  * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has every term of
- * `path` anywhere in it (every file, without one), of the extensions and types and in the directory of the search. Every path
+ * `path` anywhere in it (every file, without one), matching `glob`, of the extensions and types and in the directory of the search. Every path
  * is looked at for every search: no term is missed, and it takes a few milliseconds for 50 000 paths. Not by the
  * contents of the files (`file`): `createContentSearch` reads the files found here.
  */
@@ -38,13 +39,23 @@ export function createPathSearch(config: Config, indexDirpath: string): (o: Sear
       results = results.filter((fspath) => isOfType(upath.basename(fspath)))
     }
 
-    if (o.cwd !== undefined || o.relative) {
-      const dirpath = upath.resolve(o.cwd ?? '.')
+    const dirpath = o.cwd !== undefined || o.relative ? upath.resolve(o.cwd ?? '.') : undefined
+    if (dirpath) {
       results = results.filter(createDirectoryMatcher(dirpath))
       // Of a path in the directory searched, only the part below it has the terms: not the directory itself
       if (terms.length) {
         results = results.filter((fspath) => hasTerms(cased(upath.relative(dirpath, fspath))))
       }
+    }
+
+    if (o.glob) {
+      // Not absolute, it matches at any depth: of a path in the directory searched, in the part below it
+      const glob = upath.toUnix(o.glob)
+      const absolute = upath.isAbsolute(glob)
+      const isMatch = picomatch(absolute ? glob : `**/${glob}`, { dot: true, nocase: config.caseInsensitive })
+      results = results.filter((fspath) =>
+        isMatch(dirpath && !absolute ? upath.relative(dirpath, fspath) : fspath)
+      )
     }
 
     return o.relative ? results.map((fspath) => upath.relative(process.cwd(), fspath)) : results

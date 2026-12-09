@@ -43,7 +43,7 @@ export async function interactiveSearch(
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
-    placeholder: 'Type to search... (the options of bfind search work too: -f, -e, -c [dir], -R)',
+    placeholder: 'Type to search... (the options of bfind search work too: -f, -g, -e, -c [dir], -R)',
     initialUserInput: initialInput,
     history: readSearchHistory(),
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,

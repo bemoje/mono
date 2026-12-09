@@ -2,6 +2,8 @@
 export type SearchOptions = {
   /** each must be in the path of a file */
   path?: string[]
+  /** a glob the path must match: below the directory searched (`cwd`), at any depth unless it is absolute */
+  glob?: string
   /** each must be in the content of a file */
   file?: string[]
   /** the directory to search, as written: `.` is the current working directory */

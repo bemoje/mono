@@ -47,11 +47,16 @@ const cli = new Command('bfind')
         '  bfind search                      Open the prompt.',
         "  bfind search src index.ts         Open it with 'src index.ts' typed.",
         "  bfind search index.ts -f useMemo  ... and with 'useMemo' in them.",
-        '  bfind search -f useMemo -p src    -p adds path terms after other options.'
+        '  bfind search -f useMemo -p src    -p adds path terms after other options.',
+        "  bfind search -g 'src/**/*.ts'     Files whose path matches the glob."
       )
       .addArgument('[terms...]', { description: 'Search terms that each must match file path.' })
       .addOption('-p, --path [terms...]', {
         description: 'More search terms of the path, after other options. Combined with the arguments.',
+      })
+      .addOption('-g, --glob <pattern>', {
+        description:
+          'A glob the path must match: below the directory searched (-c), at any depth unless absolute.',
       })
       .addOption('-f, --file [terms...]', {
         description: 'Search terms that each must match file content.',
