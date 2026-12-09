@@ -4,8 +4,7 @@ import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { ConfigHistory } from '@bemoje/config/ConfigHistory'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
-import { isLinux } from '@bemoje/os/isLinux'
-import { isOSX } from '@bemoje/os/isOSX'
+import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
 import { pick } from 'es-toolkit'
 import upath from 'upath'
@@ -14,7 +13,7 @@ const ConfigSchema = Type.Object(
   {
     rootdirs: Type.Array(Type.String(), {
       description: 'The directories to index: each a path, or else a glob.',
-      default: defaultRootdirs(),
+      default: [upath.normalizeSafe(getHomeDirectory())],
     }),
     ignoreDirpathsRegex: Type.Array(Type.String(), {
       description: 'Regexes of directory paths to ignore when indexing.',
@@ -127,17 +126,3 @@ const INDEX_CONFIG_KEYS = [
   'types',
   'caseInsensitive',
 ] as const satisfies (keyof Config)[]
-
-function defaultRootdirs(): string[] {
-  if (isWindows()) {
-    // The drives that exist: A:/ to Z:/
-    return [upath.normalizeSafe('C:/')]
-  }
-  if (isLinux()) {
-    return ['/media', '/usr', '/home']
-  }
-  if (isOSX()) {
-    return ['/Users', '/Applications']
-  }
-  return [upath.parse(process.cwd()).root]
-}
