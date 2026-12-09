@@ -93,12 +93,18 @@ const ConfigSchema = Type.Object(
       default: 10,
       minimum: 0,
     }),
-    defaultActions: Type.Optional(
-      Type.Array(Type.Union(SEARCH_ACTIONS.map((action) => Type.Literal(action))), {
-        description: `What enter in the search prompt does with the files, of ${SEARCH_ACTIONS.join(', ')}: one of the clipboard and one that opens at most. Not set: it asks, as ctrl+o does.`,
-        uniqueItems: true,
-        minItems: 1,
-      })
+    defaultActions: Type.Union(
+      [
+        Type.Literal('ask'),
+        Type.Array(Type.Union(SEARCH_ACTIONS.map((action) => Type.Literal(action))), {
+          uniqueItems: true,
+          minItems: 1,
+        }),
+      ],
+      {
+        description: `What enter in the search prompt does with the files: "ask", as ctrl+o does, or actions of ${SEARCH_ACTIONS.join(', ')}, one of the clipboard and one that opens at most.`,
+        default: 'ask',
+      }
     ),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',

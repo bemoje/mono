@@ -29,7 +29,7 @@ function withoutHelp(input: string): string {
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does
- * `defaultActions` with those selected; when they are not set, or cannot be done with so many files, it asks what to
+ * `defaultActions` with those selected; when they are `ask`, or cannot be done with so many files, it asks what to
  * do (`chooseActions`), as ctrl+o always does. What is typed is read as the options of `bfind search`
  * (`parseInput`): `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most
  * `maxResults` paths (all when it is zero). The contents of the files (`-f`) are searched in the background: the
@@ -43,7 +43,8 @@ export async function interactiveSearch(
   parseInput: (words: string[]) => SearchOptions,
   optionsHelp: (width: number) => string
 ): Promise<void> {
-  const { maxResults, defaultActions } = config
+  const { maxResults } = config
+  const defaultActions = config.defaultActions === 'ask' ? undefined : config.defaultActions
   const MAX_OPTIONS = maxResults || Infinity
   const index = openLiveIndex(config, () => {
     found = undefined
