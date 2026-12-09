@@ -1,5 +1,6 @@
 import type { Config } from '../../config'
-import picomatch from 'picomatch'
+import { createMatcher } from '../../util/createMatcher'
+import { getFileTypes } from '../../util/getFileTypes'
 import upath from 'upath'
 
 export type PathFilter = { dir: (dirpath: string) => boolean; file: (filepath: string) => boolean }
@@ -7,15 +8,27 @@ export type PathFilter = { dir: (dirpath: string) => boolean; file: (filepath: s
 /** Whether a directory or a file is to be indexed, by the ignore settings of the config. */
 export function createPathFilter(config: Config): PathFilter {
   const nocase = config.caseInsensitive
+  const types = getFileTypes(config)
+  const unknown = config.ignoreTypes.filter((name) => !types[name])
+  if (unknown.length) {
+    throw new Error(
+      `Unknown file types in ignoreTypes of the config: ${unknown.join(', ')}. See bfind config types.`
+    )
+  }
   const ignores = {
-    'directory path': matcher(config.ignoreDirpathsRegex, config.ignoreDirpathsGlob, nocase),
-    'directory name': matcher(config.ignoreDirnamesRegex, config.ignoreDirnamesGlob, nocase),
-    'file path': matcher(config.ignoreFilepathsRegex, config.ignoreFilepathsGlob, nocase),
-    'file name': matcher(config.ignoreFilenamesRegex, config.ignoreFilenamesGlob, nocase),
-    'file extension': matcher(
+    'directory path': createMatcher(config.ignoreDirpathsRegex, config.ignoreDirpathsGlob, nocase),
+    'directory name': createMatcher(config.ignoreDirnamesRegex, config.ignoreDirnamesGlob, nocase),
+    'file path': createMatcher(config.ignoreFilepathsRegex, config.ignoreFilepathsGlob, nocase),
+    'file name': createMatcher(config.ignoreFilenamesRegex, config.ignoreFilenamesGlob, nocase),
+    'file extension': createMatcher(
       config.ignoreFileExtensionsRegex,
       config.ignoreFileExtensionsGlob.map((glob) => glob.replace(/^\./, '')),
       true
+    ),
+    'file type': createMatcher(
+      [],
+      config.ignoreTypes.flatMap((name) => types[name]),
+      nocase
     ),
   }
   const ignored = (by: keyof typeof ignores, value: string, fspath: string) => {
@@ -35,19 +48,9 @@ export function createPathFilter(config: Config): PathFilter {
       return (
         !ignored('file path', filepath, filepath) &&
         !ignored('file name', filename, filepath) &&
-        !ignored('file extension', upath.extname(filename).slice(1), filepath)
+        !ignored('file extension', upath.extname(filename).slice(1), filepath) &&
+        !ignored('file type', filename, filepath)
       )
     },
   }
-}
-
-/** Whether a string matches one of the regexes or globs. The globs are made into one regex. */
-function matcher(regexes: string[], globs: string[], nocase: boolean): (s: string) => boolean {
-  const flags = nocase ? 'i' : ''
-  const res = regexes.map((regex) => new RegExp(regex, flags))
-  if (globs.length) {
-    const sources = globs.map((glob) => picomatch.makeRe(glob, { dot: true, nocase }).source)
-    res.push(new RegExp(sources.map((source) => `(?:${source})`).join('|'), flags))
-  }
-  return (s) => res.some((re) => re.test(s))
 }

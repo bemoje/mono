@@ -9,7 +9,6 @@ import walkdir from 'walkdir'
 
 /**
  * Adds to `PATHS` every path in the directory and below it that is no directory and that the filter lets through.
- * A file without an extension is not indexed.
  */
 export function walkDirectory(
   config: Config,
@@ -25,8 +24,8 @@ export function walkDirectory(
       return_object: false,
       filter: (dpath: string, files: string[]) => {
         dpath = upath.toUnix(dpath)
-        // Which is a directory is not known here: a name without a dot is taken for one, as a file without an
-        // extension is not indexed. A file is filtered when its path is emitted.
+        // Which is a directory is not known here: a name without a dot is filtered as one, and a file is filtered when
+        // its path is emitted.
         return filter.dir(dpath)
           ? files.filter((filename) => filename.includes('.') || filter.dir(`${dpath}/${filename}`))
           : []
@@ -42,10 +41,7 @@ export function walkDirectory(
         return
       }
       if (stat.isFile()) {
-        const ext = upath.extname(fspath).toLowerCase()
-        if (!ext) {
-          return
-        }
+        const ext = upath.extname(fspath).toLowerCase() || '(none)'
         stats.fileTypes[ext] = (stats.fileTypes[ext] || 0) + 1
       }
       const index = stats.filesIndexed++

@@ -10,4 +10,6 @@ export type SearchOptions = {
   relative?: boolean
   /** the extensions of the files to search: all when not given */
   ext?: string[]
+  /** the file types of the files to search (`getFileTypes`): all when not given */
+  type?: string[]
 }

@@ -97,6 +97,15 @@ const ConfigSchema = Type.Object(
       'ldf',
       'cls',
     ]),
+    ignoreTypes: Type.Array(Type.String(), {
+      description: 'File types to ignore when indexing: bfind config types lists them.',
+      default: [],
+    }),
+    types: Type.Record(Type.String(), Type.Array(Type.String()), {
+      description:
+        'File types of your own, each a name and globs of the file name. One of a name that is built in replaces it, and [] removes it.',
+      default: {},
+    }),
     caseInsensitive: Type.Boolean({
       description: 'Whether or not to ignore case when searching file paths.',
       default: !!isWindows(),
@@ -146,6 +155,8 @@ const INDEX_CONFIG_KEYS = [
   'ignoreFilenamesGlob',
   'ignoreFileExtensionsRegex',
   'ignoreFileExtensionsGlob',
+  'ignoreTypes',
+  'types',
   'caseInsensitive',
 ] as const satisfies (keyof Config)[]
 

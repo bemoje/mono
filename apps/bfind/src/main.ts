@@ -5,10 +5,11 @@ import { configFile } from './config'
 import { editConfig } from './actions/config/editConfig'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { isOptionWord } from './util/isOptionWord'
-import { printConfigHistory } from './actions/config/printConfigHistory'
-import { printConfigPaths } from './actions/config/printConfigPaths'
 import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
+import { printConfigHistory } from './actions/config/printConfigHistory'
+import { printConfigPaths } from './actions/config/printConfigPaths'
+import { printFileTypes } from './actions/config/printFileTypes'
 import { resetConfig } from './actions/config/resetConfig'
 import { restoreConfig } from './actions/config/restoreConfig'
 import { search } from './actions/search/search'
@@ -66,6 +67,9 @@ const cli = new Command('bfind')
       .addOption('-e, --ext [exts...]', {
         description: 'Search only files with these extensions, eg. ts json, or ts|json. All when not given.',
       })
+      .addOption('-t, --type [types...]', {
+        description: 'Search only files of these types, eg. ts css, or ts|css: bfind config types lists them.',
+      })
       .setAction(async (_terms, _opts, ctx) => {
         // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
         // Without the options of bfind itself (--debug), which are no options of the prompt.
@@ -98,6 +102,11 @@ const cli = new Command('bfind')
             'Print what is in the folder of the config file: what each is, its size and when it changed.'
           )
           .setAction(printConfigPaths)
+      )
+      .addCommand('types', (sub) =>
+        sub
+          .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
+          .setAction(printFileTypes)
       )
       .addCommand('history', (sub) =>
         sub

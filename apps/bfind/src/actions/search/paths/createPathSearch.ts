@@ -2,14 +2,16 @@ import type { Config } from '../../../config'
 import { FILE_LIST_FILENAME } from '../../../constants'
 import type { SearchOptions } from '../SearchOptions'
 import { alternatives } from '../../../util/alternatives'
+import { createMatcher } from '../../../util/createMatcher'
 import fs from 'fs-extra'
+import { getFileTypes } from '../../../util/getFileTypes'
 import { isWindows } from '@bemoje/os/isWindows'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
 import upath from 'upath'
 
 /**
  * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has every term of
- * `path` anywhere in it (every file, without one), of the extensions and in the directory of the search. Every path
+ * `path` anywhere in it (every file, without one), of the extensions and types and in the directory of the search. Every path
  * is looked at for every search: no term is missed, and it takes a few milliseconds for 50 000 paths. Not by the
  * contents of the files (`file`): `createContentSearch` reads the files found here.
  */
@@ -17,6 +19,7 @@ export function createPathSearch(config: Config, indexDirpath: string): (o: Sear
   const cased = (s: string) => (config.caseInsensitive ? s.toLowerCase() : s)
   const paths = fs.readJsonSync(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
   const casedPaths = config.caseInsensitive ? paths.map(cased) : paths
+  const types = getFileTypes(config)
   return (o) => {
     // A term has one of its alternatives (`.ts|.mjs`)
     const terms = (o.path ?? []).map((term) => alternatives(cased(term))).filter((alts) => alts.length)
@@ -26,6 +29,13 @@ export function createPathSearch(config: Config, indexDirpath: string): (o: Sear
     const exts = new Set((o.ext ?? []).flatMap(alternatives).map(normalizeFileExtension).filter(Boolean))
     if (exts.size) {
       results = results.filter((fspath) => exts.has(upath.extname(fspath).toLowerCase()))
+    }
+
+    // A type that is not known, as one not typed to its end, has no files
+    if (o.type?.length) {
+      const globs = o.type.flatMap(alternatives).flatMap((name) => types[name] ?? [])
+      const isOfType = createMatcher([], globs, config.caseInsensitive)
+      results = results.filter((fspath) => isOfType(upath.basename(fspath)))
     }
 
     if (o.cwd !== undefined || o.relative) {
