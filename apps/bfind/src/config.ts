@@ -16,11 +16,13 @@ const ConfigSchema = Type.Object(
       description: 'The directories to index: each a path, or else a glob.',
       default: defaultRootdirs(),
     }),
-    ignoreDirpathsRegex: ignores('directory paths', 'Regexes', []),
-    ignoreDirpathsGlob: ignores(
-      'directory paths',
-      'Globs',
-      isWindows()
+    ignoreDirpathsRegex: Type.Array(Type.String(), {
+      description: 'Regexes of directory paths to ignore when indexing.',
+      default: [],
+    }),
+    ignoreDirpathsGlob: Type.Array(Type.String(), {
+      description: 'Globs of directory paths to ignore when indexing.',
+      default: isWindows()
         ? [
             '?:/$Recycle.Bin',
             '?:/ProgramData',
@@ -29,74 +31,40 @@ const ConfigSchema = Type.Object(
             '?:/Users/*/AppData',
             '?:/Users/*/Application Data',
           ]
-        : []
-    ),
-    ignoreDirnamesRegex: ignores('directory names', 'Regexes', []),
-    ignoreDirnamesGlob: ignores('directory names', 'Globs', [
-      '.git',
-      'node_modules',
-      '{.,}coverage',
-      '{.,}cache',
-      '{.,}dist',
-    ]),
-    ignoreFilepathsRegex: ignores('file paths', 'Regexes', []),
-    ignoreFilepathsGlob: ignores('file paths', 'Globs', []),
-    ignoreFilenamesRegex: ignores('file names', 'Regexes', []),
-    ignoreFilenamesGlob: ignores('file names', 'Globs', []),
-    ignoreFileExtensionsRegex: ignores('file extensions (without the dot)', 'Regexes', []),
-    ignoreFileExtensionsGlob: ignores('file extensions (without the dot)', 'Globs', [
-      'tfm',
-      'vf',
-      'peak',
-      'reapeaks',
-      'rpp-bak',
-      'htf',
-      'pfb',
-      'cdf-ms',
-      'mkii',
-      'manifest',
-      'lbx',
-      'eps',
-      'pyc',
-      'tikz',
-      'pfm',
-      'pyi',
-      'mui',
-      'mkiv',
-      'jar',
-      'unity3d',
-      'cat',
-      'mf',
-      'xrm-ms',
-      'sty',
-      'rst',
-      'enc',
-      'pak',
-      'sip',
-      'tff',
-      'ttf',
-      'mum',
-      'tga',
-      'wmf',
-      'etl',
-      'bin',
-      'dll',
-      'inf',
-      'bak',
-      'inf_loc',
-      'fd',
-      'tlpobj',
-      'afm',
-      'dtx',
-      'ini',
-      'otf',
-      'ins',
-      'def',
-      'dat',
-      'map',
-      'ldf',
-      'cls',
-    ]),
+        : [],
+    }),
+    ignoreDirnamesRegex: Type.Array(Type.String(), {
+      description: 'Regexes of directory names to ignore when indexing.',
+      default: [],
+    }),
+    ignoreDirnamesGlob: Type.Array(Type.String(), {
+      description: 'Globs of directory names to ignore when indexing.',
+      default: ['.git', 'node_modules', '{.,}coverage', '{.,}cache', '{.,}dist'],
+    }),
+    ignoreFilepathsRegex: Type.Array(Type.String(), {
+      description: 'Regexes of file paths to ignore when indexing.',
+      default: [],
+    }),
+    ignoreFilepathsGlob: Type.Array(Type.String(), {
+      description: 'Globs of file paths to ignore when indexing.',
+      default: [],
+    }),
+    ignoreFilenamesRegex: Type.Array(Type.String(), {
+      description: 'Regexes of file names to ignore when indexing.',
+      default: [],
+    }),
+    ignoreFilenamesGlob: Type.Array(Type.String(), {
+      description: 'Globs of file names to ignore when indexing.',
+      default: [],
+    }),
+    ignoreFileExtensionsRegex: Type.Array(Type.String(), {
+      description: 'Regexes of file extensions (without the dot) to ignore when indexing.',
+      default: [],
+    }),
+    ignoreFileExtensionsGlob: Type.Array(Type.String(), {
+      description: 'Globs of file extensions (without the dot) to ignore when indexing.',
+      default: [],
+    }),
     ignoreTypes: Type.Array(Type.String(), {
       description: 'File types to ignore when indexing: bfind config types lists them.',
       default: [],
@@ -159,13 +127,6 @@ const INDEX_CONFIG_KEYS = [
   'types',
   'caseInsensitive',
 ] as const satisfies (keyof Config)[]
-
-function ignores(what: string, kind: 'Regexes' | 'Globs', defaults: string[]) {
-  return Type.Array(Type.String(), {
-    description: `${kind} of ${what} to ignore when indexing.`,
-    default: defaults,
-  })
-}
 
 function defaultRootdirs(): string[] {
   if (isWindows()) {
