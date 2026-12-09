@@ -15,6 +15,11 @@ import { splitWords } from '../../../util/splitWords'
 
 const MAX_OPEN = 25
 
+/** What is typed without a `?` last, as a word of its own, which asks for the help of the options. */
+function withoutHelp(input: string): string {
+  return input.replace(/(?:^|\s)\?\s*$/, '')
+}
+
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
  * and copies them to the clipboard, one a line, or with ctrl+o opens them in the text editor, fewer than `MAX_OPEN`.
@@ -22,13 +27,14 @@ const MAX_OPEN = 25
  * with `initialInput` typed, and shows at most `maxOptions` paths (all when it is zero). The contents of the files
  * (`-f`) are searched in the background: the matches show as they are found. The index (`openIndex`) may change
  * while the prompt is open: what is typed is then searched anew. Alt+up/down or page
- * up/down type what was searched before.
+ * up/down type what was searched before. A `?` typed last, as a word of its own, shows `optionsHelp`.
  */
 export async function interactiveSearch(
   openIndex: (onChange: () => void) => LiveIndex,
   parseInput: (words: string[]) => SearchOptions,
   initialInput: string,
-  maxOptions: number
+  maxOptions: number,
+  optionsHelp: (width: number) => string
 ): Promise<void> {
   const MAX_OPTIONS = maxOptions || Infinity
   const index = openIndex(() => {
@@ -39,12 +45,12 @@ export async function interactiveSearch(
   // What was found for what is typed: the prompt asks again for the same input when the contents search goes on
   let found: (Found & { input: string }) | undefined
   const find = (input: string): NonNullable<typeof found> => {
-    return { input, ...search.find(parseInput(splitWords(input))) }
+    return { input, ...search.find(parseInput(splitWords(withoutHelp(input)))) }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
-    placeholder: 'Type to search... (the options of bfind search work too: -f, -g, -e, -c [dir], -R)',
+    placeholder: 'Type to search... (the options of bfind search work too: end with ? to see them)',
     initialUserInput: initialInput,
     history: readSearchHistory(),
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
@@ -76,6 +82,9 @@ export async function interactiveSearch(
     filter: () => true,
     footer: () => {
       const status = index.status()
+      if (prompt.userInput !== withoutHelp(prompt.userInput)) {
+        return [optionsHelp((process.stdout.columns || 80) - 3), status].filter(Boolean).join('\n')
+      }
       if (!found?.paths) {
         return status
       }
@@ -96,7 +105,7 @@ export async function interactiveSearch(
   if (isCancel(selected)) {
     return
   }
-  saveToSearchHistory(prompt.userInput)
+  saveToSearchHistory(withoutHelp(prompt.userInput))
   if (prompt.confirmedWithSecond) {
     return await openInEditor(selected)
   }

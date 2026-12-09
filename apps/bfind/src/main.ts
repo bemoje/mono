@@ -3,6 +3,7 @@ import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configFile } from './config'
 import { editConfig } from './actions/config/editConfig'
+import { formatOptionsHelp } from './actions/search/prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { isOptionWord } from './util/isOptionWord'
 import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
@@ -83,7 +84,11 @@ const cli = new Command('bfind')
         const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
         const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
         const input = writeImplicitValues(written, options).join(' ')
-        await search(input && `${input} `, (typed) => parseSearchInput(options, typed))
+        await search(
+          input && `${input} `,
+          (typed) => parseSearchInput(options, typed),
+          (width) => formatOptionsHelp(ctx.cmd, options, width)
+        )
       })
   )
 

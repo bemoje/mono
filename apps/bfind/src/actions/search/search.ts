@@ -5,9 +5,14 @@ import { openLiveIndex } from './paths/openLiveIndex'
 
 /**
  * Opens the prompt of the search, with `input` typed in it. `parseInput` reads what is typed as the options of the
- * search. The index is built in the background when there is none or it is outdated.
+ * search, and `optionsHelp` lists them. The index is built in the background when there is none or it is outdated.
  */
-export async function search(input: string, parseInput: (words: string[]) => SearchOptions): Promise<void> {
+export async function search(
+  input: string,
+  parseInput: (words: string[]) => SearchOptions,
+  optionsHelp: (width: number) => string
+): Promise<void> {
   const config = configFile.load()
-  await interactiveSearch((onChange) => openLiveIndex(config, onChange), parseInput, input, config.maxResults)
+  const openIndex = (onChange: () => void) => openLiveIndex(config, onChange)
+  await interactiveSearch(openIndex, parseInput, input, config.maxResults, optionsHelp)
 }
