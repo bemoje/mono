@@ -94,10 +94,10 @@ const ConfigSchema = Type.Object(
       minimum: 0,
     }),
     defaultActions: Type.Array(
-      Type.Union([Type.Literal('ask'), ...SEARCH_ACTIONS.map((action) => Type.Literal(action))]),
+      Type.Union([Type.Literal('ask' as const), ...SEARCH_ACTIONS.map((action) => Type.Literal(action))]),
       {
         description: `What enter in the search prompt does with the files, of ${SEARCH_ACTIONS.join(', ')}: one of the clipboard and one that opens at most. With "ask", it asks, as ctrl+o does, with those chosen already.`,
-        default: ['ask'],
+        default: ['ask', 'copyCommand'],
         uniqueItems: true,
         minItems: 1,
       }

@@ -44,6 +44,8 @@ export class ConfigFile<Schema extends TSchema> {
   }
 
   load() {
+    // First: also a config that is not valid is written with the schema it has to keep to
+    this.saveSchema()
     const config = withoutSchemaKey(this.data.load())
     const merged = this.validation.applyDefaults(config)
     this.save(merged)

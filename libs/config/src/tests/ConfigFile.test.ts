@@ -428,6 +428,13 @@ describe(ConfigFile.name, () => {
       expect(fs.statSync(configFile.schemaFilepath).mtime).toEqual(time)
     })
 
+    it('should save the schema also when the config is not valid', () => {
+      const configFile = new ConfigFile(strictSchema, testConfigPath)
+      fs.writeJsonSync(testConfigPath, { name: 1 })
+      expect(() => configFile.load()).toThrow()
+      expect(fs.readJsonSync(configFile.schemaFilepath).properties.name.default).toBe('x')
+    })
+
     it('should restore a copy with $schema', () => {
       const configFile = new ConfigFile(strictSchema, testConfigPath)
       const copy = upath.join(testDir, 'copy.json')
