@@ -16,9 +16,15 @@ export class ConfigHistory {
     if (!fs.existsSync(this.dirpath)) {
       return []
     }
-    const names = fs.readdirSync(this.dirpath).map((name) => ({ name, ...order(name) }))
-    names.sort((a, b) => (a.taken === b.taken ? b.nth - a.nth : a.taken < b.taken ? 1 : -1))
-    return names.map(({ name }) => upath.join(this.dirpath, name))
+    // By a key of one length, with no space, which sorts as text: when it was taken, then which of that second
+    const keyed = fs.readdirSync(this.dirpath).map((name) => {
+      const { taken, nth } = order(name)
+      return `${taken}_${String(nth).padStart(6, '0')} ${name}`
+    })
+    return keyed
+      .sort()
+      .reverse()
+      .map((key) => upath.join(this.dirpath, key.slice(key.indexOf(' ') + 1)))
   }
 
   /**

@@ -383,7 +383,12 @@ describe(ConfigFile.name, () => {
         history.add(file)
         vi.useRealTimers()
       }
-      expect(history.filepaths().map((filepath) => fs.readFileSync(filepath, 'utf8'))).toEqual(['4', '2', '1', '3'])
+      expect(history.filepaths().map((filepath) => fs.readFileSync(filepath, 'utf8'))).toEqual([
+        '4',
+        '2',
+        '1',
+        '3',
+      ])
     })
 
     it('should keep only the newest max copies', () => {
