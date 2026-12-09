@@ -376,13 +376,14 @@ describe(ConfigFile.name, () => {
         ['1', '2026-01-01T10:00:00'],
         ['2', '2026-01-01T10:00:01'],
         ['3', '2026-01-01T09:59:59'],
+        ['4', '2026-01-01T10:00:01'],
       ]) {
         vi.useFakeTimers({ now: new Date(at), toFake: ['Date'] })
         fs.outputFileSync(file, content)
         history.add(file)
         vi.useRealTimers()
       }
-      expect(history.filepaths().map((filepath) => fs.readFileSync(filepath, 'utf8'))).toEqual(['2', '1', '3'])
+      expect(history.filepaths().map((filepath) => fs.readFileSync(filepath, 'utf8'))).toEqual(['4', '2', '1', '3'])
     })
 
     it('should keep only the newest max copies', () => {
