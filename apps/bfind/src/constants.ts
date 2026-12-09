@@ -13,10 +13,7 @@ export const INDEX_LOCK_FILEPATH = upath.join(APPDATA_DIRPATH, 'index.lock')
 export const INDEX_LOG_FILEPATH = upath.join(APPDATA_DIRPATH, 'index.log')
 /** The paths of the files indexed, as JSON. */
 export const FILE_LIST_FILENAME = 'files.txt'
-/**
- * Written last: an index that has it is complete. Its name tells the format of the index, the 2 in it: an index of
- * another format is not found, and is deleted as a build that was abandoned.
- */
-export const INDEX_CONFIG_FILENAME = 'config.2.json'
+/** Written last: an index that has it is complete. */
+export const INDEX_CONFIG_FILENAME = 'config.json'
 /** A build that has taken longer is taken for one that ended without saying so. */
 export const INDEX_BUILD_ABANDONED_AFTER_MS = 60 * 60 * 1000
