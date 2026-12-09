@@ -3,9 +3,12 @@ import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { configFile } from '../../config'
 import { createPathFilter } from './createPathFilter'
 import fs from 'fs-extra'
+import { globSync } from 'glob'
+import { isWindows } from '@bemoje/os/isWindows'
 import { limitAsync } from 'es-toolkit'
 import { printStats } from './printStats'
 import { saveIndex } from './saveIndex'
+import upath from 'upath'
 import { walkDirectory } from './walkDirectory'
 
 export async function buildIndex(): Promise<void> {
@@ -24,8 +27,7 @@ export async function buildIndex(): Promise<void> {
       fileTypes: {},
     }
 
-    // search root
-    const rootdirs = config.rootdirs.filter((p) => fs.existsSync(p)).sort()
+    const rootdirs = resolveRootdirs(config.rootdirs)
 
     // walk filesystem with concurrency limit
     const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS), 3)
@@ -39,4 +41,13 @@ export async function buildIndex(): Promise<void> {
   } finally {
     release()
   }
+}
+
+/** The directories of `rootdirs`, each a path or else a glob, without those inside another of them. */
+function resolveRootdirs(rootdirs: string[]): string[] {
+  const dirpaths = rootdirs.flatMap((p) => {
+    return fs.existsSync(p) ? [p] : globSync(`${p}/`, { dot: true, windowsPathsNoEscape: isWindows() })
+  })
+  const unique = [...new Set(dirpaths.map((p) => upath.resolve(p)))]
+  return unique.filter((p) => !unique.some((q) => p !== q && p.startsWith(q.endsWith('/') ? q : `${q}/`))).sort()
 }

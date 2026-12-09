@@ -23,6 +23,8 @@
     "clipboardy": "^5.3.2",
     "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
+    "glob": "^15.0.0",
+    "picomatch": "^4.0.3",
     "upath": "^3.0.8",
     "walkdir": "^0.4.1"
   },
@@ -35,6 +37,7 @@
     "@bemoje/run": "workspace:^",
     "@types/fs-extra": "^11.0.4",
     "@types/node": "^24.19.4",
+    "@types/picomatch": "^4.0.3",
     "typescript": "^6.0.3"
   }
 }

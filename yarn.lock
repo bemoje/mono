@@ -95,10 +95,13 @@ __metadata:
     "@sinclair/typebox": "npm:^0.34.52"
     "@types/fs-extra": "npm:^11.0.4"
     "@types/node": "npm:^24.19.4"
+    "@types/picomatch": "npm:^4.0.3"
     ansi-colors: "npm:^4.1.3"
     clipboardy: "npm:^5.3.2"
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
+    glob: "npm:^15.0.0"
+    picomatch: "npm:^4.0.3"
     typescript: "npm:^6.0.3"
     upath: "npm:^3.0.8"
     walkdir: "npm:^0.4.1"
@@ -2682,6 +2685,13 @@ __metadata:
   version: 2.4.4
   resolution: "@types/normalize-package-data@npm:2.4.4"
   checksum: 10c0/aef7bb9b015883d6f4119c423dd28c4bdc17b0e8a0ccf112c78b4fe0e91fbc4af7c6204b04bba0e199a57d2f3fbbd5b4a14bf8739bf9d2a39b2a0aad545e0f86
+  languageName: node
+  linkType: hard
+
+"@types/picomatch@npm:^4.0.3":
+  version: 4.0.3
+  resolution: "@types/picomatch@npm:4.0.3"
+  checksum: 10c0/974107ec98ea9a8b437f36bdf6ac9c57772fd66d9d746e43f6da2a7b97f6e03bc48226e5cdf2beb0b73b7a843cf486e7336ae15ab9017e47287dcb49d78499a2
   languageName: node
   linkType: hard
 

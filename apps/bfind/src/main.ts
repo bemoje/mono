@@ -17,7 +17,7 @@ const cli = new Command('bfind')
   .setDescription(
     'The paths of the files are indexed, not their contents: those are searched as they are read.',
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
-    'Regex ignore patterns are configurable in the JSON config file (bfind config).'
+    'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config).'
   )
   .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
 

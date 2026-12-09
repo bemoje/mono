@@ -1,6 +1,6 @@
 import type { BuildIndexStats } from './BuildIndexStats'
 import type { Config } from '../../config'
-import type { PathFilter } from '../../util/PathFilter'
+import type { PathFilter } from './createPathFilter'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
 import { round } from 'es-toolkit'
@@ -25,14 +25,11 @@ export function walkDirectory(
       return_object: false,
       filter: (dpath: string, files: string[]) => {
         dpath = upath.toUnix(dpath)
-        if (!filter.validate('dirpath', dpath)) {
-          return []
-        }
-        return files.filter((filename) => {
-          return filename.includes('.')
-            ? filter.validate('filename', filename) && filter.validate('filepath', `${dpath}/${filename}`)
-            : filter.validate('dirpath', `${dpath}/${filename}`)
-        })
+        // Which is a directory is not known here: a name without a dot is taken for one, as a file without an
+        // extension is not indexed. A file is filtered when its path is emitted.
+        return filter.dir(dpath)
+          ? files.filter((filename) => filename.includes('.') || filter.dir(`${dpath}/${filename}`))
+          : []
       },
     })
 
@@ -41,6 +38,9 @@ export function walkDirectory(
         return
       }
       fspath = upath.toUnix(fspath)
+      if (!filter.file(fspath)) {
+        return
+      }
       if (stat.isFile()) {
         const ext = upath.extname(fspath).toLowerCase()
         if (!ext) {
