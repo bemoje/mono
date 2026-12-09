@@ -87,6 +87,7 @@ __metadata:
   dependencies:
     "@bemoje/cli": "workspace:^"
     "@bemoje/config": "workspace:^"
+    "@bemoje/fs": "workspace:^"
     "@bemoje/number": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/prompt": "workspace:^"
@@ -100,7 +101,6 @@ __metadata:
     clipboardy: "npm:^5.3.2"
     es-toolkit: "npm:^1.53.2"
     fs-extra: "npm:^11.4.1"
-    glob: "npm:^15.0.0"
     picomatch: "npm:^4.0.3"
     typescript: "npm:^6.0.3"
     upath: "npm:^3.0.8"
@@ -241,13 +241,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/fs@workspace:libs/fs":
+"@bemoje/fs@workspace:^, @bemoje/fs@workspace:libs/fs":
   version: 0.0.0-use.local
   resolution: "@bemoje/fs@workspace:libs/fs"
   dependencies:
     "@bemoje/table": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     fs-extra: "npm:^11.4.1"
+    glob: "npm:^15.0.0"
     tsup: "npm:^8.5.1"
     upath: "npm:^3.0.8"
     walkdir: "npm:^0.4.1"

@@ -23,7 +23,6 @@
     "clipboardy": "^5.3.2",
     "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
-    "glob": "^15.0.0",
     "picomatch": "^4.0.3",
     "upath": "^3.0.8",
     "walkdir": "^0.4.1"
@@ -31,6 +30,7 @@
   "devDependencies": {
     "@bemoje/cli": "workspace:^",
     "@bemoje/config": "workspace:^",
+    "@bemoje/fs": "workspace:^",
     "@bemoje/number": "workspace:^",
     "@bemoje/os": "workspace:^",
     "@bemoje/prompt": "workspace:^",

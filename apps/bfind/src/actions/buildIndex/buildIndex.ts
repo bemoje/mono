@@ -2,13 +2,10 @@ import type { BuildIndexStats } from './BuildIndexStats'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { configFile } from '../../config'
 import { createPathFilter } from './createPathFilter'
-import fs from 'fs-extra'
-import { globSync } from 'glob'
-import { isWindows } from '@bemoje/os/isWindows'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { printStats } from './printStats'
+import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 import { saveIndex } from './saveIndex'
-import upath from 'upath'
 import { walkDirectory } from './walkDirectory'
 
 export async function buildIndex(): Promise<void> {
@@ -27,7 +24,7 @@ export async function buildIndex(): Promise<void> {
       fileTypes: {},
     }
 
-    const rootdirs = resolveRootdirs(config.rootdirs)
+    const rootdirs = resolveDirpathGlobs(config.rootdirs)
 
     // walk filesystem with concurrency limit
     const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS), 3)
@@ -41,15 +38,4 @@ export async function buildIndex(): Promise<void> {
   } finally {
     release()
   }
-}
-
-/** The directories that the globs of `rootdirs` match, without those inside another of them. */
-function resolveRootdirs(rootdirs: string[]): string[] {
-  const dirpaths = globSync(
-    rootdirs.map((glob) => `${glob}/`),
-    { dot: true, windowsPathsNoEscape: isWindows() }
-  )
-  // As written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one root on Windows
-  const unique = [...new Set(dirpaths.map((p) => upath.toUnix(fs.realpathSync.native(p))))]
-  return unique.filter((p) => !unique.some((q) => p !== q && p.startsWith(q.endsWith('/') ? q : `${q}/`))).sort()
 }
