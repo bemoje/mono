@@ -1,19 +1,19 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Found } from '../createSearch'
 import type { LiveIndex } from '../paths/LiveIndex'
+import type { SearchAction } from './chooseActions'
 import type { SearchOptions } from '../SearchOptions'
 import { alternatives } from '../../../util/alternatives'
+import { chooseActions } from './chooseActions'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
 import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
-import { openInEditor } from './openInEditor'
 import { readSearchHistory } from './searchHistory'
+import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
 import { splitWords } from '../../../util/splitWords'
-
-const MAX_OPEN = 25
 
 /** Whether what is typed ends with a `?` as a word of its own, which asks for the help of the options. */
 function asksForHelp(input: string): boolean {
@@ -27,7 +27,7 @@ function withoutHelp(input: string): string {
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
- * and copies them to the clipboard, one a line, or with ctrl+o opens them in the text editor, fewer than `MAX_OPEN`.
+ * and copies them to the clipboard, one a line, or with ctrl+o asks what to do with them (`chooseActions`).
  * What is typed is read as the options of `bfind search` (`parseInput`): `key1 key2 -f someMethodName`. It starts
  * with `initialInput` typed, and shows at most `maxOptions` paths (all when it is zero). The contents of the files
  * (`-f`) are searched in the background: the matches show as they are found. The index (`openIndex`) may change
@@ -62,8 +62,8 @@ export async function interactiveSearch(
     required: true,
     secondConfirm: {
       key: 'o',
-      label: 'open in editor',
-      when: (values) => values.length > 0 && values.length < MAX_OPEN,
+      label: 'choose what to do',
+      when: (values) => values.length > 0,
     },
     options() {
       // The help of the options shows in place of the paths
@@ -116,17 +116,12 @@ export async function interactiveSearch(
   if (isCancel(selected)) {
     return
   }
-  saveToSearchHistory(withoutHelp(prompt.userInput))
-  if (prompt.confirmedWithSecond) {
-    return await openInEditor(selected)
+  const input = withoutHelp(prompt.userInput)
+  saveToSearchHistory(input)
+  const DEFAULT_ACTIONS: SearchAction[] = ['print', 'copyPaths']
+  const actions = prompt.confirmedWithSecond ? await chooseActions(selected.length) : DEFAULT_ACTIONS
+  if (!actions) {
+    return
   }
-  for (const fspath of selected) {
-    console.log(fspath)
-  }
-  // Imported where it runs: the bundle is CommonJS, and its interop with this ES module misses the default export
-  const { default: clipboard } = await import('clipboardy')
-  await clipboard.write(selected.join('\n'))
-  console.log(
-    colors.dim(`Copied ${selected.length} ${selected.length === 1 ? 'path' : 'paths'} to the clipboard.`)
-  )
+  await runSearchActions(actions, selected, input)
 }
