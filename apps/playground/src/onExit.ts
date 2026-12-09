@@ -1,4 +1,4 @@
-import { once } from 'es-toolkit'
+import { once } from 'es-toolkit/function/once'
 
 export const onExit = (() => {
   const callbacks = new Set<NodeJS.ExitListener>()

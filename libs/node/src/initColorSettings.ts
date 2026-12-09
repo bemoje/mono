@@ -1,7 +1,7 @@
 import colors from 'ansi-colors'
 import { inspect } from 'util'
 import { isTerminalColorSupported } from './isTerminalColorSupported'
-import { once } from 'es-toolkit'
+import { once } from 'es-toolkit/function/once'
 
 /**
  * Initializes color settings for the terminal and Node.js inspect utility based on terminal support.

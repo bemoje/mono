@@ -1,5 +1,5 @@
 import colors from 'ansi-colors'
-import { escapeRegExp } from 'es-toolkit'
+import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 
 /**
  * The path with what the keywords match of it in red, as it is written in the path. All in one pass, so that a keyword

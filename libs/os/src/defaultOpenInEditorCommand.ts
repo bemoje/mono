@@ -1,7 +1,7 @@
 import { isOSX } from './isOSX'
 import { isVsCodeInstalled } from './isVsCodeInstalled'
 import { isWindows } from './isWindows'
-import { once } from 'es-toolkit'
+import { once } from 'es-toolkit/function/once'
 
 /**
  * Get the default command to open a file in in a text editor.

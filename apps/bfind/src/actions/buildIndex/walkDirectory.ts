@@ -3,7 +3,7 @@ import type { Config } from '../../config'
 import type { PathFilter } from './createPathFilter'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
-import { round } from 'es-toolkit'
+import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
 import walkdir from 'walkdir'
 

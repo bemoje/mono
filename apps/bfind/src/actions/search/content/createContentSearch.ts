@@ -1,6 +1,6 @@
 import { alternatives } from '../../../util/alternatives'
 import fs from 'node:fs/promises'
-import { limitAsync } from 'es-toolkit'
+import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { splitWords } from '../../../util/splitWords'
 
 /** A file larger than this is not searched: most often it is no text, or made by a program. */

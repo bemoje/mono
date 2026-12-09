@@ -6,7 +6,7 @@ import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
 import { isWindows } from '@bemoje/os/isWindows'
-import { pick } from 'es-toolkit'
+import { pick } from 'es-toolkit/object/pick'
 import upath from 'upath'
 
 const ConfigSchema = Type.Object(

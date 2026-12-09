@@ -1,6 +1,6 @@
 import { RepoRootFile } from './RepoRootFile'
 import fs from 'fs-extra'
-import { memoize } from 'es-toolkit'
+import { memoize } from 'es-toolkit/function/memoize'
 import upath from 'upath'
 import { workspacePatternsOf } from './internal/workspacePatternsOf'
 

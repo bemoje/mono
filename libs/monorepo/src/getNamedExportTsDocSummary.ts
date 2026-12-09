@@ -1,4 +1,4 @@
-import { escapeRegExp } from 'es-toolkit'
+import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 import { tsDocExtractAllComments } from './tsDocExtractAllComments'
 
 /**

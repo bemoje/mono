@@ -1,5 +1,5 @@
 import colors from 'ansi-colors'
-import { once } from 'es-toolkit'
+import { once } from 'es-toolkit/function/once'
 
 /**
  * Check if colored terminal output is (probably) supported.

@@ -2,7 +2,7 @@ import type { Config } from '../config'
 import { INDEX_CONFIG_FILENAME } from '../constants'
 import fs from 'fs-extra'
 import { indexedConfig } from '../config'
-import { isEqual } from 'es-toolkit'
+import { isEqual } from 'es-toolkit/predicate/isEqual'
 import upath from 'upath'
 
 /**

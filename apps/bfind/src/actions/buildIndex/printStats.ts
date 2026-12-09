@@ -2,7 +2,7 @@ import type { BuildIndexStats } from './BuildIndexStats'
 import { FILE_LIST_FILENAME } from '../../constants'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import fs from 'fs-extra'
-import { round } from 'es-toolkit'
+import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
 
 export async function printStats(t0: number, stats: BuildIndexStats, indexDirpath: string): Promise<void> {
