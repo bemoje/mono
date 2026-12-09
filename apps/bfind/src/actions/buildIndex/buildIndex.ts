@@ -6,6 +6,7 @@ import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { isWindows } from '@bemoje/os/isWindows'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
+import { partition } from 'es-toolkit/array/partition'
 import { printStats } from './printStats'
 import { saveIndex } from './saveIndex'
 import upath from 'upath'
@@ -45,9 +46,17 @@ export async function buildIndex(): Promise<void> {
 
 /** The directories of `rootdirs`, each a path or else a glob, without those inside another of them. */
 function resolveRootdirs(rootdirs: string[]): string[] {
-  const dirpaths = rootdirs.flatMap((p) => {
-    return fs.existsSync(p) ? [p] : globSync(`${p}/`, { dot: true, windowsPathsNoEscape: isWindows() })
-  })
+  // A path that exists is taken as written: its name may hold what a glob reads as syntax, as `[1]`
+  const [paths, globs] = partition(rootdirs, (p) => fs.existsSync(p))
+  const dirpaths = globs.length
+    ? [
+        ...paths,
+        ...globSync(
+          globs.map((glob) => `${glob}/`),
+          { dot: true, windowsPathsNoEscape: isWindows() }
+        ),
+      ]
+    : paths
   const unique = [...new Set(dirpaths.map((p) => upath.resolve(p)))]
   return unique.filter((p) => !unique.some((q) => p !== q && p.startsWith(q.endsWith('/') ? q : `${q}/`))).sort()
 }
