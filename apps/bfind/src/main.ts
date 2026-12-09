@@ -11,6 +11,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { printConfigHistory } from './actions/config/printConfigHistory'
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printFileTypes } from './actions/config/printFileTypes'
+import { readSearchHistory } from './actions/search/prompt/searchHistory'
 import { resetConfig } from './actions/config/resetConfig'
 import { restoreConfig } from './actions/config/restoreConfig'
 import { search } from './actions/search/search'
@@ -50,7 +51,8 @@ const cli = new Command('bfind')
         `  ${colors.green('bfind s src index.ts')}         # Open it with 'src index.ts' typed.`,
         `  ${colors.green('bfind s index.ts -f useMemo')}  # ... and with 'useMemo' in them.`,
         `  ${colors.green('bfind s -f useMemo -p src')}    # -p adds path terms after other options.`,
-        `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`
+        `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`,
+        `  ${colors.green('bfind s -l')}                   # Open it with what was searched last.`
       )
       .addArgument('[terms...]', { description: 'Search terms that each must match file path.' })
       .addOption('-p, --path [terms...]', {
@@ -77,13 +79,17 @@ const cli = new Command('bfind')
       .addOption('-t, --type [types...]', {
         description: 'Search only files of these types, eg. ts css, or ts|css: bfind config types lists them.',
       })
-      .setAction(async (_terms, _opts, ctx) => {
+      .addOption('-l, --last', {
+        description: 'Start with what was searched last typed, and what else is given after it.',
+      })
+      .setAction(async (_terms, opts, ctx) => {
         // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
-        // Without the options of bfind itself (--debug), which are no options of the prompt.
-        const options = ctx.cmd.options.filter((option) => !option.builtin)
+        // Without the options of bfind itself (--debug) and --last, which are no options of the prompt.
+        const options = ctx.cmd.options.filter((option) => !option.builtin && option.name !== 'last')
         const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
         const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
-        const input = writeImplicitValues(written, options).join(' ')
+        const last = opts.last ? readSearchHistory().at(-1) : undefined
+        const input = [last, ...writeImplicitValues(written, options)].filter(Boolean).join(' ')
         await search(
           input && `${input} `,
           (typed) => parseSearchInput(options, typed),
