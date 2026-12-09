@@ -1,5 +1,11 @@
 # linkedin-resume
 
+## 1.2.4
+
+### Patch Changes
+
+- a817773: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.2.3
 
 ### Patch Changes

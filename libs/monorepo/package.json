@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/monorepo",
-  "version": "5.0.1",
+  "version": "5.0.2",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

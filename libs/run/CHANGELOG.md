@@ -1,5 +1,12 @@
 # @bemoje/run
 
+## 0.2.0
+
+### Minor Changes
+
+- 9ea5191: `background: true` starts a child that goes on when this process ends, and that it does not wait for: detached, unref'd, not ended with it, not rejecting. A `{ file }` for its output is written by the child itself. An option a function does not take is struck out where an editor lists the options, and `runSelf` takes no `nodePath`.
+- 291db1a: `runSelf(args, options)` and `runSelfSync` start the program of this process again, with other arguments: the same node, its flags (`process.execArgv`, such as the loader of tsx) and the same script. For a CLI that runs one of its commands as a child, with `detached: true` one that goes on when it ends.
+
 ## 0.1.1
 
 ### Patch Changes

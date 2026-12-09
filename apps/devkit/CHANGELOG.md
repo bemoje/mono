@@ -1,5 +1,11 @@
 # @bemoje/devkit
 
+## 7.0.1
+
+### Patch Changes
+
+- 8fe8fe7: Commands run in the repo root as it is written on disk: started from a folder in another case (`c:/` for `C:/`, as VS Code starts a terminal), vitest loaded itself twice and no test ran.
+
 ## 7.0.0
 
 ### Major Changes

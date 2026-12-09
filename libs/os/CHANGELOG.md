@@ -1,5 +1,13 @@
 # @bemoje/os
 
+## 3.0.2
+
+### Patch Changes
+
+- Updated dependencies [9ea5191]
+- Updated dependencies [291db1a]
+  - @bemoje/run@0.2.0
+
 ## 3.0.1
 
 ### Patch Changes

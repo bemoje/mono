@@ -1,5 +1,11 @@
 # pkg-runner
 
+## 1.1.8
+
+### Patch Changes
+
+- 8fe8fe7: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.1.7
 
 ### Patch Changes
