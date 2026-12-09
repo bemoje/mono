@@ -2,12 +2,15 @@ import { Command } from '@bemoje/cli/Command'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configFile } from './config'
-import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
+import { editConfig } from './actions/config/editConfig'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { isOptionWord } from './util/isOptionWord'
+import { printConfigHistory } from './actions/config/printConfigHistory'
+import { printConfigPaths } from './actions/config/printConfigPaths'
 import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
-import { runProgram } from '@bemoje/run/runProgram'
+import { resetConfig } from './actions/config/resetConfig'
+import { restoreConfig } from './actions/config/restoreConfig'
 import { search } from './actions/search/search'
 import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
@@ -17,7 +20,7 @@ const cli = new Command('bfind')
   .setDescription(
     'The paths of the files are indexed, not their contents: those are searched as they are read.',
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
-    'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config).'
+    'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
   )
   .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
 
@@ -84,24 +87,38 @@ const cli = new Command('bfind')
   .addCommand('config', (cmd) =>
     cmd
       .addAliases('c')
-      .setSummary('Edit the config file in a text editor.')
-      .addOption('--path', { description: 'Print the path to the config file and exit.' })
-      .addOption('-R, --reset', { description: 'Reset config to defaults.' })
-      .setAction(async (opts) => {
-        if (opts.path) {
-          console.log(configFile.filepath)
-          return
-        }
-
-        if (opts.reset) {
-          configFile.reset()
-        } else {
-          configFile.load()
-        }
-
-        const [program, ...args] = defaultOpenInEditorCommand().split(' ')
-        await runProgram(program, [...args, configFile.filepath], { stdio: 'inherit' })
-      })
+      .setSummary('The config file: edit it, see where it is, go back to an earlier one.')
+      .addCommand('edit', (sub) => sub.setSummary('Edit the config file in a text editor.').setAction(editConfig))
+      .addCommand('path', (sub) =>
+        sub.setSummary('Print the path of the config file.').setAction(() => console.log(configFile.filepath))
+      )
+      .addCommand('paths', (sub) =>
+        sub
+          .setSummary(
+            'Print what is in the folder of the config file: what each is, its size and when it changed.'
+          )
+          .setAction(printConfigPaths)
+      )
+      .addCommand('history', (sub) =>
+        sub
+          .setSummary('Print where the copies of earlier configs are, and the newest of them.')
+          .setAction(printConfigHistory)
+      )
+      .addCommand('restore', (sub) =>
+        sub
+          .setSummary(
+            'Replace the config with a file, such as a copy in the history. The current one is kept as a copy.'
+          )
+          .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
+          .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
+          .setAction(restoreConfig)
+      )
+      .addCommand('reset', (sub) =>
+        sub
+          .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
+          .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
+          .setAction(resetConfig)
+      )
   )
 
 void cli.parseArgv(process.argv.slice(2)).execute()

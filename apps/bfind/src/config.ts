@@ -1,5 +1,7 @@
 import { CONFIG_FILEPATH } from './constants'
+import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { ConfigHistory } from '@bemoje/config/ConfigHistory'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { isLinux } from '@bemoje/os/isLinux'
@@ -123,7 +125,9 @@ const ConfigSchema = Type.Object(
 
 export type Config = Static<typeof ConfigSchema>
 
-export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH)
+export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH, {
+  history: new ConfigHistory(CONFIG_HISTORY_DIRPATH),
+})
 
 /** The settings that decide what the index holds: when one changes, the index is out of date. */
 export function indexedConfig(config: Config): Pick<Config, (typeof INDEX_CONFIG_KEYS)[number]> {
