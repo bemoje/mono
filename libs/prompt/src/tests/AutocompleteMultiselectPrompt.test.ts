@@ -17,6 +17,8 @@ const KEY = {
   ctrlO: '\u000F',
   altUp: '\u001B\u001B[A',
   altDown: '\u001B\u001B[B',
+  pageUp: '\u001B[5~',
+  pageDown: '\u001B[6~',
 }
 
 const FRUITS = [
@@ -198,11 +200,14 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     await press('ap', KEY.altUp)
     expect(screen()).toContain('Red cherry')
     expect(screen()).not.toContain('apple')
-    expect(screen()).toContain('Alt + ↑/↓: history')
+    expect(screen()).toContain('Alt + ↑/↓ or PgUp/PgDn: history')
     await press(KEY.altUp, KEY.altUp)
     expect(screen()).toContain('banana')
-    await press(KEY.altDown, KEY.altDown)
+    await press(KEY.pageDown, KEY.altDown)
     expect(screen()).toContain('apple')
+    await press(KEY.pageUp)
+    expect(screen()).toContain('Red cherry')
+    await press(KEY.pageDown)
     await press(KEY.altUp, KEY.altUp, KEY.enter)
     expect(await answer).toEqual(['banana'])
   })

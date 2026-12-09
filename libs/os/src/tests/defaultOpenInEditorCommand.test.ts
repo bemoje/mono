@@ -74,14 +74,14 @@ describe('defaultOpenInEditorCommand', () => {
     expect(mockIsWindows).toHaveBeenCalledOnce()
   })
 
-  it('should return vi command on OSX when VSCode is not installed', () => {
+  it('should return the open command of the default text editor on OSX when VSCode is not installed', () => {
     mockIsVsCodeInstalled.mockReturnValue(false)
     mockIsWindows.mockReturnValue(false)
     mockIsOSX.mockReturnValue(true)
 
     const result = defaultOpenInEditorCommand()
 
-    expect(result).toBe('open vi')
+    expect(result).toBe('open -t')
     expect(mockIsVsCodeInstalled).toHaveBeenCalledOnce()
     expect(mockIsWindows).toHaveBeenCalledOnce()
     expect(mockIsOSX).toHaveBeenCalledOnce()

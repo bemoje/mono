@@ -21,7 +21,8 @@ import { symbol } from '@clack/prompts'
  * (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected selects
  * the one at the cursor, or every option shown when typing, and submits. `options` may be a function, called with the
  * prompt as `this` each time what is typed changes, to find the options for it. `secondConfirm` adds a key that submits
- * as enter does: `confirmedWithSecond` tells which one did. Alt+up/down go through `history`, as what is typed.
+ * as enter does: `confirmedWithSecond` tells which one did. Alt+up/down or page up/down go through `history`,
+ * as what is typed.
  */
 export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Option<Value>> {
   protected readonly filter: (search: string, option: Option<Value>) => boolean
@@ -66,8 +67,13 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     const onKeypress = self.onKeypress
     self.onKeypress = (char, key) => {
       // Alt is told by meta, or, as some terminals send it, an escape first, which readline does not read as meta
-      if ((key?.meta || key?.sequence?.startsWith('\u001B\u001B')) && (key.name === 'up' || key.name === 'down')) {
-        return this.goThroughHistory(key.name === 'up' ? -1 : 1)
+      const alt = key?.meta || key?.sequence?.startsWith('\u001B\u001B')
+      // Page up/down too: Windows Terminal takes alt+up/down to move between panes
+      if ((alt && key.name === 'up') || key?.name === 'pageup') {
+        return this.goThroughHistory(-1)
+      }
+      if ((alt && key.name === 'down') || key?.name === 'pagedown') {
+        return this.goThroughHistory(1)
       }
       return onKeypress(char, key)
     }
@@ -245,7 +251,7 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
                 `${styleText('magenta', `Ctrl + ${this.secondConfirm!.key.toUpperCase()}:`)} ${this.secondConfirm!.label}`,
               ]
             : []),
-          ...(opts.history?.length ? [`${styleText('magenta', 'Alt + ↑/↓:')} history`] : []),
+          ...(opts.history?.length ? [`${styleText('magenta', 'Alt + ↑/↓ or PgUp/PgDn:')} history`] : []),
         ]
 
         // No results message

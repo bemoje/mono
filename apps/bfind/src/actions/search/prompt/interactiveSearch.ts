@@ -21,7 +21,8 @@ const MAX_OPEN = 25
  * What is typed is read as the options of `bfind search` (`parseInput`): `key1 key2 -f someMethodName`. It starts
  * with `initialInput` typed, and shows at most `maxOptions` paths (all when it is zero). The contents of the files
  * (`-f`) are searched in the background: the matches show as they are found. The index (`openIndex`) may change
- * while the prompt is open: what is typed is then searched anew. Alt+up/down type what was searched before.
+ * while the prompt is open: what is typed is then searched anew. Alt+up/down or page
+ * up/down type what was searched before.
  */
 export async function interactiveSearch(
   openIndex: (onChange: () => void) => LiveIndex,

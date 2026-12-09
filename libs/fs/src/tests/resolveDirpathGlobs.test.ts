@@ -30,6 +30,11 @@ describe(resolveDirpathGlobs.name, () => {
     ).toEqual([`${base}/apps`, `${base}/libs`])
   })
 
+  it('should give no directory inside the root of the file system, when it is given', () => {
+    const root = upath.parse(base).root
+    expect(resolveDirpathGlobs([`${base}/apps`, root])).toEqual([root])
+  })
+
   it('should take a path as a glob, which writes glob syntax in a name as a class', () => {
     expect(resolveDirpathGlobs([`${base}/data[1]`])).toEqual([])
     expect(resolveDirpathGlobs([`${base}/data[[]1]`])).toEqual([`${base}/data[1]`])

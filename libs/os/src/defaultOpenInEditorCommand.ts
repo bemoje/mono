@@ -8,5 +8,5 @@ import { once } from 'es-toolkit/function/once'
  * If VSCode is installed, this is used. Otherwise, the default text editor of the OS is used.
  */
 export const defaultOpenInEditorCommand = once(function defaultOpenInEditorCommand() {
-  return isVsCodeInstalled() ? 'code -w' : isWindows() ? 'notepad' : isOSX() ? 'open vi' : 'xdg-open'
+  return isVsCodeInstalled() ? 'code -w' : isWindows() ? 'notepad' : isOSX() ? 'open -t' : 'xdg-open'
 })
