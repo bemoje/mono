@@ -2,7 +2,7 @@ import { APPDATA_DIRPATH } from '../constants'
 import type { ChildProcess } from 'node:child_process'
 import { INDEX_LOG_FILEPATH } from '../constants'
 import fs from 'fs-extra'
-import { spawn } from 'node:child_process'
+import { runSelf } from '@bemoje/run/runSelf'
 
 /**
  * Starts `bfind index` as a process of its own, which goes on when this one ends. What it prints goes to the log
@@ -10,16 +10,20 @@ import { spawn } from 'node:child_process'
  */
 export function startBackgroundIndex(): ChildProcess {
   fs.ensureDirSync(APPDATA_DIRPATH)
-  const log = fs.openSync(INDEX_LOG_FILEPATH, 'w')
+  // By its descriptor, which the child gets as it is: as `{ file }` execa writes it, so this process waits for the
+  // child. execa takes any descriptor, but its types only 1 to 9.
+  const log = fs.openSync(INDEX_LOG_FILEPATH, 'w') as 3
   try {
-    // As this process was started: the same node, flags and script
-    const child = spawn(process.execPath, [...process.execArgv, process.argv[1], 'index'], {
+    // Not ended by this process, which does not wait for it: a build that fails says so in the log
+    const child = runSelf(['index'], {
       detached: true,
-      stdio: ['ignore', log, log],
-      windowsHide: true,
+      stdout: log,
+      stderr: log,
+      killDescendants: false,
+      reject: false,
     })
-    child.unref()
-    return child
+    child.nodeChildProcess.unref()
+    return child.nodeChildProcess
   } finally {
     fs.closeSync(log)
   }

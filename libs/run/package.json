@@ -59,6 +59,8 @@
     "./runProgramSync": "./src/runProgramSync.ts",
     "./runPwshCommand": "./src/runPwshCommand.ts",
     "./runPwshCommandSync": "./src/runPwshCommandSync.ts",
+    "./runSelf": "./src/runSelf.ts",
+    "./runSelfSync": "./src/runSelfSync.ts",
     "./runShCommand": "./src/runShCommand.ts",
     "./runShCommandSync": "./src/runShCommandSync.ts",
     "./runYarn": "./src/runYarn.ts",
@@ -84,6 +86,8 @@
     "./RunPwshCommandOptions": "./src/types/RunPwshCommandOptions.ts",
     "./RunPwshCommandSyncOptions": "./src/types/RunPwshCommandSyncOptions.ts",
     "./RunResult": "./src/types/RunResult.ts",
+    "./RunSelfOptions": "./src/types/RunSelfOptions.ts",
+    "./RunSelfSyncOptions": "./src/types/RunSelfSyncOptions.ts",
     "./RunShCommandOptions": "./src/types/RunShCommandOptions.ts",
     "./RunShCommandSyncOptions": "./src/types/RunShCommandSyncOptions.ts",
     "./RunSyncResult": "./src/types/RunSyncResult.ts"

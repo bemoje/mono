@@ -45,6 +45,7 @@ Each function has a synchronous twin, its name and `Sync` (`runProgramSync`).
 | `runFile` | `file, args?` | a script or a program, by its extension or shebang |
 | `runBashCommand` `runShCommand` `runPwshCommand` `runNodeCommand` | `code, args?` | code |
 | `runCmdCommand` | `code` | cmd.exe code, which takes no args |
+| `runSelf` | `args?` | the program of this process again: its node, node flags and script |
 
 ### A program
 

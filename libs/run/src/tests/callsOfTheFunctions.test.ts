@@ -38,6 +38,8 @@ import { runProgram } from '../runProgram'
 import { runProgramSync } from '../runProgramSync'
 import { runPwshCommand } from '../runPwshCommand'
 import { runPwshCommandSync } from '../runPwshCommandSync'
+import { runSelf } from '../runSelf'
+import { runSelfSync } from '../runSelfSync'
 import { runShCommand } from '../runShCommand'
 import { runShCommandSync } from '../runShCommandSync'
 import { runYarn } from '../runYarn'
@@ -341,6 +343,19 @@ describe('the call that each function of run builds', () => {
       file: '-e',
       fileArguments: ['code', '--', '--x'],
       options: { node: true, nodeOptions: [], ipc: false },
+    })
+  })
+
+  it('should run the script of this process again by its node, with its flags', () => {
+    expect(
+      callOf(
+        () => runSelf(['--x']),
+        () => runSelfSync(['--x'])
+      )
+    ).toEqual({
+      file: process.argv[1],
+      fileArguments: ['--x'],
+      options: { node: true, nodeOptions: process.execArgv, ipc: false },
     })
   })
 

@@ -143,6 +143,20 @@ describe('the functions of run, as they start a child', () => {
         'const typed: string[] = process.argv.slice(2)\nconsole.log(JSON.stringify({ args: typed }))\n'
       )
       expect(reported((await runFile(ts, ['a b'])).stdout).args).toEqual(['a b'])
+      const self = write(
+        'self.mts',
+        [
+          `import { runSelf } from ${moduleOf('runSelf')}`,
+          `if (process.argv[2] === 'child') { ${report} } else {`,
+          '  console.log(JSON.stringify(process.execArgv))',
+          "  console.log((await runSelf(['child', 'a b'])).stdout)",
+          '}',
+        ].join('\n')
+      )
+      const selfRun = await runFile(self)
+      const execArgv = JSON.parse(selfRun.stdout.split('\n')[0]) as string[]
+      expect(execArgv.length).toBeGreaterThan(0)
+      expect(reported(selfRun.stdout)).toEqual({ args: ['child', 'a b'], execArgv })
       const sh = write('args.sh', 'printf "%s|" "$0" "$@"\n')
       expect((await runFile(sh, ['a b', "'"])).stdout).toBe(`${sh}|a b|'|`)
       if (isWindows) {
