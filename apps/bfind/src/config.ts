@@ -12,7 +12,8 @@ import upath from 'upath'
 const ConfigSchema = Type.Object(
   {
     rootdirs: Type.Array(Type.String(), {
-      description: 'The directories to index: each a path, or else a glob.',
+      description:
+        'The directories to index, as globs: a path is one too, unless its name has glob syntax, as `[1]`.',
       default: [upath.normalizeSafe(getHomeDirectory())],
     }),
     ignoreDirpathsRegex: Type.Array(Type.String(), {

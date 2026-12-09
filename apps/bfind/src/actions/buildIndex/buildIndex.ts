@@ -6,7 +6,6 @@ import fs from 'fs-extra'
 import { globSync } from 'glob'
 import { isWindows } from '@bemoje/os/isWindows'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
-import { partition } from 'es-toolkit/array/partition'
 import { printStats } from './printStats'
 import { saveIndex } from './saveIndex'
 import upath from 'upath'
@@ -44,19 +43,12 @@ export async function buildIndex(): Promise<void> {
   }
 }
 
-/** The directories of `rootdirs`, each a path or else a glob, without those inside another of them. */
+/** The directories that the globs of `rootdirs` match, without those inside another of them. */
 function resolveRootdirs(rootdirs: string[]): string[] {
-  // A path that exists is taken as written: its name may hold what a glob reads as syntax, as `[1]`
-  const [paths, globs] = partition(rootdirs, (p) => fs.existsSync(p))
-  const dirpaths = globs.length
-    ? [
-        ...paths,
-        ...globSync(
-          globs.map((glob) => `${glob}/`),
-          { dot: true, windowsPathsNoEscape: isWindows() }
-        ),
-      ]
-    : paths
+  const dirpaths = globSync(
+    rootdirs.map((glob) => `${glob}/`),
+    { dot: true, windowsPathsNoEscape: isWindows() }
+  )
   // As written on disk, with forward slashes: `c:/x`, `C:\x\` and `C:/X` are one root on Windows
   const unique = [...new Set(dirpaths.map((p) => upath.toUnix(fs.realpathSync.native(p))))]
   return unique.filter((p) => !unique.some((q) => p !== q && p.startsWith(q.endsWith('/') ? q : `${q}/`))).sort()
