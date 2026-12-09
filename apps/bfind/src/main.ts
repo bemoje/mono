@@ -5,6 +5,7 @@ import { configFile } from './config'
 import { editConfig } from './actions/config/editConfig'
 import { formatOptionsHelp } from './actions/search/prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
+import { interactiveSearch } from './actions/search/prompt/interactiveSearch'
 import { isOptionWord } from './util/isOptionWord'
 import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
@@ -15,7 +16,6 @@ import { printSearch } from './actions/search/printSearch'
 import { readSearchHistory } from './actions/search/prompt/searchHistory'
 import { resetConfig } from './actions/config/resetConfig'
 import { restoreConfig } from './actions/config/restoreConfig'
-import { search } from './actions/search/search'
 import { splitWords } from './util/splitWords'
 import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
@@ -97,10 +97,12 @@ const cli = new Command('bfind')
         const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
         const last = opts.last ? readSearchHistory().at(-1) : undefined
         const input = [last, ...writeImplicitValues(written, options)].filter(Boolean).join(' ')
+        const config = configFile.load()
         if (opts.noInteractive) {
-          return await printSearch(configFile.load(), parseSearchInput(options, splitWords(input)))
+          return await printSearch(config, parseSearchInput(options, splitWords(input)))
         }
-        await search(
+        await interactiveSearch(
+          config,
           input && `${input} `,
           (typed) => parseSearchInput(options, typed),
           (width) => formatOptionsHelp(ctx.cmd, options, width)

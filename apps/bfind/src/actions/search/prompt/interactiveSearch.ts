@@ -1,7 +1,6 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Config } from '../../../config'
 import type { Found } from '../createSearch'
-import type { LiveIndex } from '../paths/LiveIndex'
 import type { SearchOptions } from '../SearchOptions'
 import { actionsProblem } from './chooseActions'
 import { alternatives } from '../../../util/alternatives'
@@ -12,6 +11,7 @@ import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
 import { log } from '@clack/prompts'
+import { openLiveIndex } from '../paths/openLiveIndex'
 import { readSearchHistory } from './searchHistory'
 import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
@@ -33,19 +33,19 @@ function withoutHelp(input: string): string {
  * do (`chooseActions`), as ctrl+o always does. What is typed is read as the options of `bfind search`
  * (`parseInput`): `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most
  * `maxResults` paths (all when it is zero). The contents of the files (`-f`) are searched in the background: the
- * matches show as they are found. The index (`openIndex`) may change while the prompt is open: what is typed is then
- * searched anew. Page up/down type what was searched before. A `?` typed last, as a word of its own, shows
+ * matches show as they are found. The index is built in the background when there is none or it is outdated, and
+ * what is typed is then searched anew. Page up/down type what was searched before. A `?` typed last, as a word of its own, shows
  * `optionsHelp`.
  */
 export async function interactiveSearch(
-  openIndex: (onChange: () => void) => LiveIndex,
-  parseInput: (words: string[]) => SearchOptions,
+  config: Config,
   initialInput: string,
-  { maxResults, defaultActions }: Pick<Config, 'maxResults' | 'defaultActions'>,
+  parseInput: (words: string[]) => SearchOptions,
   optionsHelp: (width: number) => string
 ): Promise<void> {
+  const { maxResults, defaultActions } = config
   const MAX_OPTIONS = maxResults || Infinity
-  const index = openIndex(() => {
+  const index = openLiveIndex(config, () => {
     found = undefined
     prompt.refresh()
   })
