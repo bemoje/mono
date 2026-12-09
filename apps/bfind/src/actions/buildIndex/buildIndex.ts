@@ -1,5 +1,4 @@
 import type { BuildIndexStats } from './BuildIndexStats'
-import { TrieMap } from '../../util/TrieMap'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { configFile } from '../../config'
 import { createPathFilter } from './createPathFilter'
@@ -19,13 +18,9 @@ export async function buildIndex(): Promise<void> {
     // data
     const t0 = Date.now()
     const FILEPATHS: string[] = []
-    const DIRS: number[] = []
-    const TRIE = new TrieMap<Set<number>>()
     const filter = createPathFilter(config)
     const stats: BuildIndexStats = {
       filesIndexed: 0,
-      keywordsIndexed: 0,
-      fileRefsIndexed: 0,
       fileTypes: {},
     }
 
@@ -33,14 +28,11 @@ export async function buildIndex(): Promise<void> {
     const rootdirs = config.rootdirs.filter((p) => fs.existsSync(p)).sort()
 
     // walk filesystem with concurrency limit
-    const walk = limitAsync(
-      (fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS, DIRS, TRIE),
-      3
-    )
+    const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS), 3)
     await Promise.all(rootdirs.map(walk))
 
     // write to disk
-    const dirpath = await saveIndex(config, t0, FILEPATHS, DIRS, TRIE)
+    const dirpath = await saveIndex(config, t0, FILEPATHS)
 
     // print stats
     await printStats(t0, stats, dirpath)

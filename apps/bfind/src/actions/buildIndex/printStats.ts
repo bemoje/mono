@@ -1,6 +1,9 @@
 import type { BuildIndexStats } from './BuildIndexStats'
-import { getIndexSize } from './getIndexSize'
+import { FILE_LIST_FILENAME } from '../../constants'
+import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
+import fs from 'fs-extra'
 import { round } from 'es-toolkit'
+import upath from 'upath'
 
 export async function printStats(t0: number, stats: BuildIndexStats, indexDirpath: string): Promise<void> {
   const { fileTypes, ...counts } = stats
@@ -9,7 +12,7 @@ export async function printStats(t0: number, stats: BuildIndexStats, indexDirpat
   entriesTop.push(['OTHER-TYPES', entries.reduce((acc, e) => acc + e[1], 0)])
   console.log({
     ...counts,
-    indexSizeMB: await getIndexSize(indexDirpath),
+    indexSizeMB: round(bytesToMegabytes((await fs.stat(upath.join(indexDirpath, FILE_LIST_FILENAME))).size), 1),
     completedInSeconds: round((Date.now() - t0) / 1000),
     fileTypesTop10: Object.fromEntries(entriesTop),
   })

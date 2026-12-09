@@ -1,22 +1,22 @@
 import type { BuildIndexStats } from './BuildIndexStats'
 import type { Config } from '../../config'
 import type { PathFilter } from '../../util/PathFilter'
-import type { TrieMap } from '../../util/TrieMap'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
-import { normalizeKeys } from '../../util/normalizeKeys'
 import { round } from 'es-toolkit'
 import upath from 'upath'
 import walkdir from 'walkdir'
 
+/**
+ * Adds to `PATHS` every path in the directory and below it that is no directory and that the filter lets through.
+ * A file without an extension is not indexed.
+ */
 export function walkDirectory(
   config: Config,
   dirpath: string,
   filter: PathFilter,
   stats: BuildIndexStats,
-  PATHS: string[],
-  DIRS: number[],
-  TRIE: TrieMap<Set<number>>
+  PATHS: string[]
 ): Promise<void> {
   return new Promise((resolve) => {
     const walker = walkdir(upath.toUnix(dirpath), {
@@ -37,6 +37,9 @@ export function walkDirectory(
     })
 
     walker.on('path', (fspath, stat) => {
+      if (stat.isDirectory()) {
+        return
+      }
       fspath = upath.toUnix(fspath)
       if (stat.isFile()) {
         const ext = upath.extname(fspath).toLowerCase()
@@ -47,26 +50,6 @@ export function walkDirectory(
       }
       const index = stats.filesIndexed++
       PATHS[index] = fspath
-      if (stat.isDirectory()) {
-        DIRS.push(index)
-      }
-      const normalized = normalizeKeys(config, upath.basename(fspath), stat.isDirectory())
-      for (const word of normalized) {
-        stats.keywordsIndexed++
-        for (let j = 0; j < word.length - 1; j++) {
-          const key = word.slice(j)
-          const indices = TRIE.get(key)
-          if (indices) {
-            if (!indices.has(index)) {
-              indices.add(index)
-              stats.fileRefsIndexed++
-            }
-          } else {
-            TRIE.set(key, new Set([index]))
-            stats.fileRefsIndexed++
-          }
-        }
-      }
 
       if (index % 25_000 === 0 && index) {
         console.log(colors.cyan(`${index / 1000}k files processed`))

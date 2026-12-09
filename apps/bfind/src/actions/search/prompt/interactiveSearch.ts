@@ -30,10 +30,9 @@ export async function interactiveSearch(
   })
   const search = createSearch(index, () => prompt.refresh())
   // What was found for what is typed: the prompt asks again for the same input when the contents search goes on
-  let found: (Found & { input: string; terms: string[] }) | undefined
+  let found: (Found & { input: string }) | undefined
   const find = (input: string): NonNullable<typeof found> => {
-    const o = parseInput(splitWords(input))
-    return { input, terms: o.path ?? [], ...search.find(o) }
+    return { input, ...search.find(parseInput(splitWords(input))) }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({

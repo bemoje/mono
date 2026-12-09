@@ -95,8 +95,8 @@ const ConfigSchema = Type.Object(
       ],
     }),
     caseInsensitive: Type.Boolean({
-      description: 'Whether or not to ignore case when searching.',
-      default: true,
+      description: 'Whether or not to ignore case when searching file paths.',
+      default: !!isWindows(),
     }),
     printScanErrors: Type.Boolean({
       description: 'Whether to print errors when scans of files or directories fail, such as permission denied.',
@@ -114,7 +114,7 @@ const ConfigSchema = Type.Object(
     }),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
-      default: 40,
+      default: 0,
     }),
   },
   { default: {} }
