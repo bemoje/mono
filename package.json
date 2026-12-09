@@ -11,6 +11,7 @@
     "apps/*"
   ],
   "scripts": {
+    "bfind": "yarn ts apps/bfind/src/main.ts",
     "dk": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
     "DK": "yarn dlx -q @bemoje/devkit@7.0.1",
     "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
