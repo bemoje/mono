@@ -5,11 +5,11 @@ import { configFile } from './config'
 import { defaultOpenInEditorCommand } from '@bemoje/os/defaultOpenInEditorCommand'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { isOptionWord } from './util/isOptionWord'
-import { parseSearchInput } from './actions/search/parseSearchInput'
+import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
 import { runProgram } from '@bemoje/run/runProgram'
 import { search } from './actions/search/search'
-import { writeImplicitValues } from './actions/search/writeImplicitValues'
+import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
 const cli = new Command('bfind')
   .setVersion(pkg.version)

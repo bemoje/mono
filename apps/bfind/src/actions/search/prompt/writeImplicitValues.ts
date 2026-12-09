@@ -1,5 +1,5 @@
 import type { Option } from '@bemoje/cli/Option'
-import { isOptionWord } from '../../util/isOptionWord'
+import { isOptionWord } from '../../../util/isOptionWord'
 
 /**
  * Writes the implicit value of an option after it where it is given without a value (`-c` becomes `-c .`), so that a

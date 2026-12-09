@@ -1,12 +1,12 @@
-import type { Config } from '../../config'
-import { INDEX_LOG_FILEPATH } from '../../constants'
+import type { Config } from '../../../config'
+import { INDEX_LOG_FILEPATH } from '../../../constants'
 import type { LiveIndex } from './LiveIndex'
-import type { SearchOptions } from './SearchOptions'
-import { createIndexSearch } from './createIndexSearch'
-import { findIndexes } from '../../indexStore/findIndexes'
-import { isIndexBeingBuilt } from '../../indexStore/isIndexBeingBuilt'
-import { isIndexOutdated } from '../../indexStore/isIndexOutdated'
-import { startBackgroundIndex } from '../../indexStore/startBackgroundIndex'
+import type { SearchOptions } from '../SearchOptions'
+import { createPathSearch } from './createPathSearch'
+import { findIndexes } from '../../../indexStore/findIndexes'
+import { isIndexBeingBuilt } from '../../../indexStore/isIndexBeingBuilt'
+import { isIndexOutdated } from '../../../indexStore/isIndexOutdated'
+import { startBackgroundIndex } from '../../../indexStore/startBackgroundIndex'
 
 /**
  * Opens the newest index, and keeps it the newest: when there is none or it is outdated, starts a build of it in the
@@ -24,7 +24,7 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
     if (!dirpath || dirpath === open?.dirpath) {
       return false
     }
-    open = { dirpath, search: createIndexSearch(config, dirpath) }
+    open = { dirpath, search: createPathSearch(config, dirpath) }
     failed = false
     return true
   }

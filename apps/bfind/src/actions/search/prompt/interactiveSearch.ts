@@ -1,14 +1,14 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
-import type { ContentSearchProgress } from './createContentSearch'
-import type { LiveIndex } from './LiveIndex'
-import type { SearchOptions } from './SearchOptions'
-import { alternatives } from '../../util/alternatives'
+import type { Found } from '../createSearch'
+import type { LiveIndex } from '../paths/LiveIndex'
+import type { SearchOptions } from '../SearchOptions'
+import { alternatives } from '../../../util/alternatives'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
-import { createContentSearch } from './createContentSearch'
+import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
-import { splitWords } from '../../util/splitWords'
+import { splitWords } from '../../../util/splitWords'
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
@@ -24,27 +24,16 @@ export async function interactiveSearch(
   maxOptions: number
 ): Promise<void> {
   const MAX_OPTIONS = maxOptions || Infinity
-  const contentSearch = createContentSearch(() => prompt.refresh())
   const index = openIndex(() => {
     found = undefined
     prompt.refresh()
   })
+  const search = createSearch(index, () => prompt.refresh())
   // What was found for what is typed: the prompt asks again for the same input when the contents search goes on
-  let found: { input: string; keys: string[]; paths?: string[]; content?: ContentSearchProgress } | undefined
+  let found: (Found & { input: string; terms: string[] }) | undefined
   const find = (input: string): NonNullable<typeof found> => {
     const o = parseInput(splitWords(input))
-    const keys = o.path ?? []
-    contentSearch.stop()
-    // One character of the path finds too much, and nothing typed finds everything. Without terms of the path, those of
-    // the content or extensions search every path.
-    if (keys.length ? keys.flatMap(alternatives).join('').length < 2 : !o.file?.length && !o.ext?.length) {
-      return { input, keys }
-    }
-    const paths = index.search(o)
-    if (!paths) {
-      return { input, keys }
-    }
-    return { input, keys, paths, content: o.file?.length ? contentSearch.start(paths, o.file) : undefined }
+    return { input, terms: o.path ?? [], ...search.find(o) }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
@@ -66,7 +55,7 @@ export async function interactiveSearch(
             value: fspath,
             label: selected.has(fspath)
               ? colors.green(fspath)
-              : colorMatchingParts(fspath, found!.keys.flatMap(alternatives)),
+              : colorMatchingParts(fspath, found!.terms.flatMap(alternatives)),
           }
         }
       )
@@ -91,7 +80,7 @@ export async function interactiveSearch(
   })
 
   const selected = await prompt.start().finally(() => index.close())
-  contentSearch.stop()
+  search.stop()
   if (isCancel(selected)) {
     return
   }

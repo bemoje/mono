@@ -1,6 +1,6 @@
 import type { Option } from '@bemoje/cli/Option'
-import type { SearchOptions } from './SearchOptions'
-import { isOptionWord } from '../../util/isOptionWord'
+import type { SearchOptions } from '../SearchOptions'
+import { isOptionWord } from '../../../util/isOptionWord'
 
 /**
  * Reads what is typed in the prompt of `bfind search` as its options. A word is an option only when it is one whole,

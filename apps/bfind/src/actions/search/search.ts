@@ -1,7 +1,7 @@
 import type { SearchOptions } from './SearchOptions'
 import { configFile } from '../../config'
-import { interactiveSearch } from './interactiveSearch'
-import { openLiveIndex } from './openLiveIndex'
+import { interactiveSearch } from './prompt/interactiveSearch'
+import { openLiveIndex } from './paths/openLiveIndex'
 
 /**
  * Opens the prompt of the search, with `input` typed in it. `parseInput` reads what is typed as the options of the

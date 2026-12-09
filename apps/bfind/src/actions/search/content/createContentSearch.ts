@@ -1,7 +1,7 @@
-import { alternatives } from '../../util/alternatives'
+import { alternatives } from '../../../util/alternatives'
 import fs from 'node:fs/promises'
 import { limitAsync } from 'es-toolkit'
-import { splitWords } from '../../util/splitWords'
+import { splitWords } from '../../../util/splitWords'
 
 /** A file larger than this is not searched: most often it is no text, or made by a program. */
 const MAX_BYTES = 1_000_000
