@@ -1,9 +1,7 @@
+import type { SearchAction } from './SearchAction'
 import { isCancel } from '@clack/prompts'
 import { log } from '@clack/prompts'
 import { multiselect } from '@clack/prompts'
-
-/** What can be done with the files selected in the prompt of the search. */
-export type SearchAction = 'copyPaths' | 'copyCommand' | 'print' | 'openInEditor' | 'openWithDefaultApp'
 
 const ACTIONS: { value: SearchAction; label: string; group?: 'clipboard' | 'open'; max?: number }[] = [
   { value: 'copyPaths', label: 'Copy the paths to the clipboard', group: 'clipboard' },
@@ -14,9 +12,23 @@ const ACTIONS: { value: SearchAction; label: string; group?: 'clipboard' | 'open
 ]
 
 /**
- * Asks which actions to do with `count` files, any number of them but one of the clipboard and one that opens the
- * files at most: until those are kept to. An action that opens more files than it may is disabled. Nothing when the
- * user cancels.
+ * Why the actions cannot be done with `count` files: more than one of the clipboard or that open the files, or one
+ * that opens more files than it may. Nothing when they can.
+ */
+export function actionsProblem(actions: readonly SearchAction[], count: number): string | undefined {
+  const twice = (['clipboard', 'open'] as const).find((group) => {
+    return ACTIONS.filter((action) => action.group === group && actions.includes(action.value)).length > 1
+  })
+  if (twice) {
+    return `Choose one action of the ${twice === 'open' ? 'ones that open' : 'clipboard'} at most.`
+  }
+  const over = ACTIONS.find((action) => actions.includes(action.value) && count > (action.max ?? Infinity))
+  return over && `${over.label}: at most ${over.max} files.`
+}
+
+/**
+ * Asks which actions to do with `count` files, until they can be done (`actionsProblem`). An action that opens more
+ * files than it may is disabled. Nothing when the user cancels.
  */
 export async function chooseActions(count: number): Promise<SearchAction[] | undefined> {
   let initialValues: SearchAction[] = []
@@ -37,13 +49,11 @@ export async function chooseActions(count: number): Promise<SearchAction[] | und
     if (isCancel(chosen)) {
       return
     }
-    const twice = (['clipboard', 'open'] as const).find((group) => {
-      return ACTIONS.filter((action) => action.group === group && chosen.includes(action.value)).length > 1
-    })
-    if (!twice) {
+    const problem = actionsProblem(chosen, count)
+    if (!problem) {
       return chosen
     }
-    log.warn(`Choose one action of the ${twice === 'open' ? 'ones that open' : 'clipboard'} at most.`)
+    log.warn(problem)
     initialValues = chosen
   }
 }

@@ -1,4 +1,4 @@
-import type { SearchAction } from './chooseActions'
+import type { SearchAction } from './SearchAction'
 import colors from 'ansi-colors'
 import { isWindows } from '@bemoje/os/isWindows'
 import { openInEditor } from './openInEditor'

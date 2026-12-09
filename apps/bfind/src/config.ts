@@ -2,6 +2,7 @@ import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
 import { ConfigHistory } from '@bemoje/config/ConfigHistory'
+import { SEARCH_ACTIONS } from './actions/search/prompt/SearchAction'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
 import { getHomeDirectory } from '@bemoje/os/getHomeDirectory'
@@ -92,6 +93,13 @@ const ConfigSchema = Type.Object(
       default: 10,
       minimum: 0,
     }),
+    defaultActions: Type.Optional(
+      Type.Array(Type.Union(SEARCH_ACTIONS.map((action) => Type.Literal(action))), {
+        description: `What enter in the search prompt does with the files, of ${SEARCH_ACTIONS.join(', ')}: one of the clipboard and one that opens at most. Not set: it asks, as ctrl+o does.`,
+        uniqueItems: true,
+        minItems: 1,
+      })
+    ),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
       default: 0,

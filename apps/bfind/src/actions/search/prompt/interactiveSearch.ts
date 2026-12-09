@@ -1,8 +1,9 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
+import type { Config } from '../../../config'
 import type { Found } from '../createSearch'
 import type { LiveIndex } from '../paths/LiveIndex'
-import type { SearchAction } from './chooseActions'
 import type { SearchOptions } from '../SearchOptions'
+import { actionsProblem } from './chooseActions'
 import { alternatives } from '../../../util/alternatives'
 import { chooseActions } from './chooseActions'
 import { colorMatchingParts } from './colorMatchingParts'
@@ -10,6 +11,7 @@ import colors from 'ansi-colors'
 import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
+import { log } from '@clack/prompts'
 import { readSearchHistory } from './searchHistory'
 import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
@@ -26,22 +28,23 @@ function withoutHelp(input: string): string {
 }
 
 /**
- * Searches as the user types, in a prompt where any number of the paths found can be selected. Prints those selected
- * and copies them to the clipboard, one a line, or with ctrl+o asks what to do with them (`chooseActions`).
- * What is typed is read as the options of `bfind search` (`parseInput`): `key1 key2 -f someMethodName`. It starts
- * with `initialInput` typed, and shows at most `maxOptions` paths (all when it is zero). The contents of the files
- * (`-f`) are searched in the background: the matches show as they are found. The index (`openIndex`) may change
- * while the prompt is open: what is typed is then searched anew. Page up/down
- * type what was searched before. A `?` typed last, as a word of its own, shows `optionsHelp`.
+ * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does
+ * `defaultActions` with those selected; when they are not set, or cannot be done with so many files, it asks what to
+ * do (`chooseActions`), as ctrl+o always does. What is typed is read as the options of `bfind search`
+ * (`parseInput`): `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most
+ * `maxResults` paths (all when it is zero). The contents of the files (`-f`) are searched in the background: the
+ * matches show as they are found. The index (`openIndex`) may change while the prompt is open: what is typed is then
+ * searched anew. Page up/down type what was searched before. A `?` typed last, as a word of its own, shows
+ * `optionsHelp`.
  */
 export async function interactiveSearch(
   openIndex: (onChange: () => void) => LiveIndex,
   parseInput: (words: string[]) => SearchOptions,
   initialInput: string,
-  maxOptions: number,
+  { maxResults, defaultActions }: Pick<Config, 'maxResults' | 'defaultActions'>,
   optionsHelp: (width: number) => string
 ): Promise<void> {
-  const MAX_OPTIONS = maxOptions || Infinity
+  const MAX_OPTIONS = maxResults || Infinity
   const index = openIndex(() => {
     found = undefined
     prompt.refresh()
@@ -60,7 +63,8 @@ export async function interactiveSearch(
     history: readSearchHistory(),
     maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
     required: true,
-    secondConfirm: {
+    // Without default actions, enter asks what to do
+    secondConfirm: defaultActions && {
       key: 'o',
       label: 'choose what to do',
       when: (values) => values.length > 0,
@@ -118,8 +122,12 @@ export async function interactiveSearch(
   }
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
-  const DEFAULT_ACTIONS: SearchAction[] = ['print', 'copyPaths']
-  const actions = prompt.confirmedWithSecond ? await chooseActions(selected.length) : DEFAULT_ACTIONS
+  const problem = defaultActions && actionsProblem(defaultActions, selected.length)
+  if (problem) {
+    log.warn(`The default actions cannot be done: ${problem}`)
+  }
+  const useDefaults = defaultActions && !problem && !prompt.confirmedWithSecond
+  const actions = useDefaults ? defaultActions : await chooseActions(selected.length)
   if (!actions) {
     return
   }

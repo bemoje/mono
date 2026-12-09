@@ -14,5 +14,5 @@ export async function search(
 ): Promise<void> {
   const config = configFile.load()
   const openIndex = (onChange: () => void) => openLiveIndex(config, onChange)
-  await interactiveSearch(openIndex, parseInput, input, config.maxResults, optionsHelp)
+  await interactiveSearch(openIndex, parseInput, input, config, optionsHelp)
 }
