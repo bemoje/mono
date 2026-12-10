@@ -1,0 +1,173 @@
+import { INDEX_BUILD_ABANDONED_AFTER_MS } from '../constants'
+import { INDEX_CONFIG_FILENAME } from '../constants'
+import { INDEX_DATA_DIRPATH } from '../constants'
+import { INDEX_LOCK_FILEPATH } from '../constants'
+import { acquireIndexLock } from '../indexStore/acquireIndexLock'
+import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { findIndexes } from '../indexStore/findIndexes'
+import fs from 'fs-extra'
+import { indexedConfig } from '../config'
+import { isIndexBeingBuilt } from '../indexStore/isIndexBeingBuilt'
+import { isIndexOutdated } from '../indexStore/isIndexOutdated'
+import { it } from 'vitest'
+import { pruneIndexes } from '../indexStore/pruneIndexes'
+import { testConfig } from './helpers/testConfig'
+import upath from 'upath'
+import { vi } from 'vitest'
+
+const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+
+/** Makes the directory of an index: one that is complete has the config it was built by. */
+function makeIndex(name: string, isComplete = true): string {
+  const dirpath = upath.join(INDEX_DATA_DIRPATH, name)
+  fs.outputFileSync(upath.join(dirpath, 'files.txt'), '[]')
+  if (isComplete) {
+    fs.writeJsonSync(upath.join(dirpath, INDEX_CONFIG_FILENAME), indexedConfig(testConfig()))
+  }
+  return dirpath
+}
+
+const indexNames = () => fs.readdirSync(INDEX_DATA_DIRPATH).sort()
+
+beforeEach(() => fs.emptyDirSync(appData))
+afterEach(() => vi.restoreAllMocks())
+afterAll(() => fs.removeSync(appData))
+
+describe(findIndexes.name, () => {
+  it('should find none before one is built', () => {
+    expect(findIndexes()).toEqual([])
+  })
+
+  it('should give the complete indexes, the newest first by the number of their name', () => {
+    const [nine, ten] = [makeIndex('9'), makeIndex('10')]
+    makeIndex('11', false)
+    expect(findIndexes()).toEqual([ten, nine])
+  })
+
+  it('should not take what is not named by a time for an index', () => {
+    makeIndex('junk')
+    makeIndex('12.tmp')
+    expect(findIndexes()).toEqual([])
+  })
+})
+
+describe(pruneIndexes.name, () => {
+  it('should keep the two newest complete indexes, and delete the older ones', async () => {
+    for (const name of ['1', '2', '3', '4']) {
+      makeIndex(name)
+    }
+    await pruneIndexes()
+    expect(indexNames()).toEqual(['3', '4'])
+  })
+
+  it('should keep an index that is being built, and delete one that was given up', async () => {
+    const started = Date.now()
+    makeIndex(String(started), false)
+    makeIndex(String(started - INDEX_BUILD_ABANDONED_AFTER_MS - 1), false)
+    await pruneIndexes()
+    expect(indexNames()).toEqual([String(started)])
+  })
+
+  it('should delete what is no index', async () => {
+    makeIndex('5')
+    makeIndex('junk')
+    fs.writeFileSync(upath.join(INDEX_DATA_DIRPATH, 'stray.txt'), '')
+    await pruneIndexes()
+    expect(indexNames()).toEqual(['5'])
+  })
+})
+
+describe(isIndexOutdated.name, () => {
+  it('should be up to date when it is new and built by the config as it is', () => {
+    expect(isIndexOutdated(testConfig(), makeIndex('1'))).toBe(false)
+  })
+
+  it('should be outdated from the age that the config says, to the minute', () => {
+    const dirpath = makeIndex('1')
+    const built = new Date(Date.now() - 10 * 60_000)
+    fs.utimesSync(upath.join(dirpath, INDEX_CONFIG_FILENAME), built, built)
+    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 10 }), dirpath)).toBe(true)
+    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 11 }), dirpath)).toBe(false)
+  })
+
+  it('should always be outdated when the config says after zero minutes, also in the instant it is written', () => {
+    const dirpath = makeIndex('1')
+    // The time of a file is finer than that of the clock, so it can be ahead of it
+    const ahead = new Date(Date.now() + 1000)
+    fs.utimesSync(upath.join(dirpath, INDEX_CONFIG_FILENAME), ahead, ahead)
+    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 0 }), dirpath)).toBe(true)
+    expect(isIndexOutdated(testConfig({ reindexAfterMinutes: 1 }), dirpath)).toBe(false)
+  })
+
+  it('should be outdated when a setting of what is indexed changed, and not by another setting', () => {
+    const dirpath = makeIndex('1')
+    expect(isIndexOutdated(testConfig({ ignoreTypes: ['ts'] }), dirpath)).toBe(true)
+    expect(isIndexOutdated(testConfig({ rootdirs: ['/elsewhere'] }), dirpath)).toBe(true)
+    expect(isIndexOutdated(testConfig({ maxResults: 5, defaultActions: ['print'] }), dirpath)).toBe(false)
+  })
+})
+
+describe(acquireIndexLock.name, () => {
+  it('should give the lock to one at a time, and again once it is given back', () => {
+    const release = acquireIndexLock()
+    expect(release).toBeTypeOf('function')
+    expect(acquireIndexLock()).toBeUndefined()
+    release?.()
+    expect(acquireIndexLock()).toBeTypeOf('function')
+  })
+
+  it('should write the id of the process that has the lock', () => {
+    acquireIndexLock()
+    expect(fs.readFileSync(INDEX_LOCK_FILEPATH, 'utf8')).toBe(String(process.pid))
+  })
+
+  it('should take the lock that a process which no longer runs left', () => {
+    fs.writeFileSync(INDEX_LOCK_FILEPATH, '12345')
+    vi.spyOn(process, 'kill').mockImplementation(() => {
+      throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
+    })
+    expect(acquireIndexLock()).toBeTypeOf('function')
+    expect(fs.readFileSync(INDEX_LOCK_FILEPATH, 'utf8')).toBe(String(process.pid))
+  })
+})
+
+describe(isIndexBeingBuilt.name, () => {
+  const lockOf = (pid: string) => fs.writeFileSync(INDEX_LOCK_FILEPATH, pid)
+
+  it('should not be built without a lock', () => {
+    expect(isIndexBeingBuilt()).toBe(false)
+  })
+
+  it('should be built while the process of the lock runs', () => {
+    lockOf(String(process.pid))
+    expect(isIndexBeingBuilt()).toBe(true)
+  })
+
+  it('should be built by a process that may not be signalled, and not by one that is not there', () => {
+    lockOf('12345')
+    const kill = vi.spyOn(process, 'kill').mockImplementation(() => {
+      throw Object.assign(new Error('not permitted'), { code: 'EPERM' })
+    })
+    expect(isIndexBeingBuilt()).toBe(true)
+    kill.mockImplementation(() => {
+      throw Object.assign(new Error('no such process'), { code: 'ESRCH' })
+    })
+    expect(isIndexBeingBuilt()).toBe(false)
+  })
+
+  it('should be built when the lock is there and not written yet', () => {
+    lockOf('')
+    expect(isIndexBeingBuilt()).toBe(true)
+  })
+
+  it('should not be built by a lock older than a build is given', () => {
+    lockOf(String(process.pid))
+    const taken = new Date(Date.now() - INDEX_BUILD_ABANDONED_AFTER_MS - 1000)
+    fs.utimesSync(INDEX_LOCK_FILEPATH, taken, taken)
+    expect(isIndexBeingBuilt()).toBe(false)
+  })
+})

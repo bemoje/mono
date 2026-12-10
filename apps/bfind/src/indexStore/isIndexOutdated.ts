@@ -13,7 +13,8 @@ const MS_PER_MINUTE = 60_000
  */
 export function isIndexOutdated(config: Config, dirpath: string): boolean {
   const configFilepath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
-  const ageMinutes = (Date.now() - fs.statSync(configFilepath).mtimeMs) / MS_PER_MINUTE
+  // Not below zero: the time of a file is finer than that of the clock, so one just written can be ahead of it
+  const ageMinutes = Math.max(0, Date.now() - fs.statSync(configFilepath).mtimeMs) / MS_PER_MINUTE
   const isOld = ageMinutes >= config.reindexAfterMinutes
   return isOld || !isEqual(fs.readJsonSync(configFilepath), indexedConfig(config))
 }
