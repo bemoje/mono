@@ -1,0 +1,81 @@
+import type { ICommand } from '../../types/ICommand'
+import type { Option } from '../../types/Option'
+import { checkOptionValues } from './checkOptionValues'
+import { collectVariadicOptionValues } from './collectVariadicOptionValues'
+import { mergeOptionDefaults } from './mergeOptionDefaults'
+import { mergeOptionEnv } from './mergeOptionEnv'
+import { normalizeArgv } from './normalizeArgv'
+import { objSortKeys } from '@bemoje/object/objSortKeys'
+import { parseArgs } from 'util'
+import { resolveArguments } from './resolveArguments'
+import { resolveCommandOptions } from './resolveCommandOptions'
+
+/** The words of a command line as they were read for a command, before they are checked against what it takes. */
+export type CommandLine = {
+  /** the options the command takes: its own and those it inherits */
+  options: Option[]
+  /** the value of every option: that given, else of its environment variable, else its default, else undefined */
+  values: Record<string, unknown>
+  /** the words that are no option, nor the value of one */
+  positionals: string[]
+  /** the value of each argument of the command, by its place */
+  args: unknown[]
+  /** the names of the options that are named in the words, negated ones too */
+  given: Set<string>
+  /** how each option that is named was written: `-f`, `--file`, `--no-file` */
+  rawNames: Record<string, string>
+  /** what is wrong with the value of an option, as one that is missing */
+  valueErrors: string[]
+  /** the names of the options whose value is wrong */
+  invalid: Set<string>
+}
+
+/**
+ * Reads the words for a command: the options it takes, the value of each, with that of an environment variable and
+ * the default where it is not given, and the value of each argument.
+ */
+export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
+  const options = resolveCommandOptions(cmd).map((resolved) => resolved.option)
+  const checked = checkOptionValues(normalizeArgv(argv, options), options)
+  const parsed = parseArgs({
+    args: checked.argv,
+    options: Object.fromEntries(options.map((option) => [option.name, parseArgsOption(option)])),
+    allowPositionals: true,
+    tokens: true,
+    strict: false,
+    allowNegative: true,
+  })
+  const named = parsed.tokens.filter((token) => token.kind === 'option')
+  const given = new Set(named.map((token) => token.name))
+  const values = parsed.values as Record<string, unknown>
+
+  collectVariadicOptionValues(parsed, options)
+  mergeOptionEnv(values, options, given)
+  mergeOptionDefaults(values, options)
+
+  return {
+    options,
+    values: objSortKeys(values, valuesBeforeFlags),
+    positionals: parsed.positionals,
+    args: resolveArguments(parsed.positionals, cmd.arguments),
+    given,
+    rawNames: Object.fromEntries(named.map((token) => [token.name, token.rawName])),
+    valueErrors: checked.errors,
+    invalid: checked.invalid,
+  }
+}
+
+/** An option as `parseArgs` of node takes it. */
+function parseArgsOption(option: Option) {
+  return {
+    type: option.type,
+    default: option.defaultValue,
+    multiple: !!option.variadic,
+    ...(option.short ? { short: option.short } : {}),
+  }
+}
+
+/** Orders the options by their value: those with a value first, then the flags that are on, then those that are off. */
+function valuesBeforeFlags(a: [string, unknown], b: [string, unknown]): number {
+  return a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
+}

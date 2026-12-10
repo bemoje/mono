@@ -35,31 +35,24 @@ import type { SetFieldType } from 'type-fest'
 import type { SetRequired } from 'type-fest'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
-import { checkOptionValues } from './lib/internal/checkOptionValues'
-import { collectVariadicOptionValues } from './lib/internal/collectVariadicOptionValues'
 import colors from 'ansi-colors'
 import { createOption } from './lib/internal/createOption'
 import { filterObject } from '@bemoje/object/filterObject'
 import { findCommand } from './findCommand'
+import { findCommandLineErrors } from './lib/internal/findCommandLineErrors'
 import { findFirstArgumentIndex } from './lib/internal/findFirstArgumentIndex'
 import { findOption } from './findOption'
+import { findOptionAction } from './lib/internal/findOptionAction'
 import { findSubcommandIndex } from './lib/internal/findSubcommandIndex'
 import { findUnknownOptionIndex } from './findUnknownOptionIndex'
 import { getCommandAncestors } from './getCommandAncestors'
 import { getCommandAndAncestors } from './getCommandAndAncestors'
 import { getCommandAndSiblings } from './getCommandAndSiblings'
 import { getCommandOptions } from './getCommandOptions'
-import { mergeOptionDefaults } from './lib/internal/mergeOptionDefaults'
-import { mergeOptionEnv } from './lib/internal/mergeOptionEnv'
-import { normalizeArgv } from './lib/internal/normalizeArgv'
-import { objSortKeys } from '@bemoje/object/objSortKeys'
-import { parseArgs } from 'util'
-import { resolveArguments } from './lib/internal/resolveArguments'
-import { resolveCommandOptions } from './lib/internal/resolveCommandOptions'
+import { readCommandLine } from './lib/internal/readCommandLine'
 import { runMiddleware } from './lib/internal/runMiddleware'
 import { setName } from '@bemoje/fn/setName'
 import { uniq } from 'es-toolkit/array/uniq'
-import { validateParsed } from './lib/internal/validateParsed'
 import { valuesOf } from '@bemoje/object/valuesOf'
 
 /** Logs the help of the command that matched: what `--help` does, and a command that has no action of its own. */
@@ -564,117 +557,77 @@ export class Command<
     return this
   }
 
-  /** parses command-line arguments with subcommand support and type-safe validation. */
+  /**
+   * parses command-line arguments with subcommand support and type-safe validation: a word that names a subcommand
+   * gives the rest to it. Nothing runs until `execute()` of the result is called.
+   */
   parseArgv(
     words: string[] = process.argv.slice(2)
   ): ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>> {
     type Result = ParseArgvResult<Arguments, Options & O, SubCommands, ActionResult<Subs, R>>
     const subIndex = findSubcommandIndex(this, words)
     if (subIndex !== -1) {
+      // there is one: the index is of a word that names it
       const sub = findCommand(this, words[subIndex])!
-      return sub.parseArgv(words.filter((_, i) => i !== subIndex)) as unknown as Result
+      const wordsOfSub = words.filter((_, i) => i !== subIndex)
+      return sub.parseArgv(wordsOfSub) as unknown as Result
     }
-    // where the options end, without a `--` there: at the first option the command does not know, or its first argument
-    const endsAt = [
+
+    const argv = this.markEndOfOptions(words)
+    const line = readCommandLine(this, argv)
+    const data = {
+      path: getCommandAncestors(this)
+        .map((ancestor) => ancestor.name)
+        .reverse(),
+      name: this.name,
+      argv,
+      args: line.args as Arguments,
+      opts: filterObject(line.values, (value) => value !== undefined) as Options & O,
+      errors: findCommandLineErrors(this, line),
+      cmd: this as Command<Arguments, Options & O>,
+    }
+    const optionAction = findOptionAction(line)
+    const logger = this.logger
+    const execute = () => this.runParsed({ ...data, logger } as unknown as RunContext, optionAction?.action)
+
+    return { ...data, optionAction, execute } as unknown as Result
+  }
+
+  /**
+   * the words with `--` where the options end without one, when the command is set to end them there: at the first
+   * option it does not know (`setUnknownOptionsAsArguments`), or at its first argument (`setFirstArgumentEndsOptions`)
+   */
+  protected markEndOfOptions(words: string[]): string[] {
+    const ends = [
       this.unknownOptionsAsArguments ? findUnknownOptionIndex(this, words) : -1,
       this.firstArgumentEndsOptions ? findFirstArgumentIndex(this, words) : -1,
     ].filter((index) => index !== -1)
-    const endAt = Math.min(...endsAt)
-    const argv = endsAt.length ? [...words.slice(0, endAt), '--', ...words.slice(endAt)] : words
+    if (!ends.length) {
+      return words
+    }
+    const end = Math.min(...ends)
+    return [...words.slice(0, end), '--', ...words.slice(end)]
+  }
 
-    const resolved = resolveCommandOptions(this)
-    const options = resolved.map((r) => r.option)
-    const checked = checkOptionValues(normalizeArgv(argv, options), options)
-
-    const parsed = parseArgs({
-      args: checked.argv,
-      options: Object.fromEntries(
-        options.map((o) => [
-          o.name,
-          {
-            type: o.type,
-            default: o.defaultValue,
-            multiple: !!o.variadic,
-            ...(o.short ? { short: o.short } : {}),
-          },
-        ])
-      ),
-      allowPositionals: true,
-      tokens: true,
-      strict: false,
-      allowNegative: true,
+  /**
+   * runs what a command line that was parsed asks for, and gives what it returned: the action of the option given, or
+   * the action of the command inside its middleware. A middleware that ends the run before the action gives
+   * undefined, and a command line that is not valid rejects.
+   */
+  protected async runParsed(ctx: RunContext, optionAction?: OptionActionHandler): Promise<unknown> {
+    // an option with an action (--help) runs in place of the command, also for an invalid command line
+    if (optionAction) {
+      return await optionAction(ctx)
+    }
+    // nothing is logged and the process is left as it is: what an error means is for the caller (see `runCli`)
+    if (ctx.errors) {
+      throw new CommandLineError(ctx.errors)
+    }
+    // a command without an action, as one that only groups subcommands, shows its help
+    const { cmd } = ctx
+    return await runMiddleware(cmd.middlewareFor(), ctx, async () => {
+      return cmd.action ? await cmd.action(...ctx.args, ctx.opts as never, ctx as never) : printHelp(ctx)
     })
-
-    // the options named in argv, negated ones too
-    const given = new Set(parsed.tokens.flatMap((t) => (t.kind === 'option' ? [t.name] : [])))
-
-    collectVariadicOptionValues(parsed, options)
-    mergeOptionEnv(parsed.values as Record<string, unknown>, options, given)
-    mergeOptionDefaults(parsed.values as Record<string, unknown>, options)
-
-    parsed.values = objSortKeys(parsed.values, (a, b) =>
-      a[1] === false ? 1 : b[1] === false ? -1 : a[1] === true ? 1 : b[1] === true ? -1 : 0
-    )
-
-    const args = resolveArguments(parsed.positionals, this.arguments)
-    const opts = filterObject(parsed.values, (value) => value !== undefined)
-    const rawNames = Object.fromEntries(
-      parsed.tokens.flatMap((t) => (t.kind === 'option' ? [[t.name, t.rawName] as const] : []))
-    )
-    const unexpected = this.arguments.some((a) => a.variadic)
-      ? []
-      : parsed.positionals.slice(this.arguments.length)
-    const errorList = checked.errors
-      .concat(validateParsed(args, parsed.values, this.arguments, options, rawNames, checked.invalid) ?? [])
-      .concat(
-        // a command with subcommands has no arguments of its own: the words after an unknown name were meant for it
-        Object.keys(this.commands).length
-          ? unexpected.slice(0, 1).map((word) => `Unknown command \`${word}\``)
-          : unexpected.map((word) => `Unexpected argument \`${word}\``)
-      )
-    const errors = errorList.length ? errorList : undefined
-    const path = getCommandAncestors(this)
-      .map((c) => c.name)
-      .reverse()
-
-    const data = {
-      path,
-      name: this.name,
-      argv,
-      args: args as Arguments,
-      opts: opts as Options & O,
-      errors,
-      cmd: this as Command<Arguments, Options & O>,
-    }
-
-    // an option counts as given when it is named in argv and not negated: a default or an environment value is not
-    const isGiven = (option: Option) => given.has(option.name) && data.opts[option.name] !== false
-    const withAction = options.find((option) => option.action && isGiven(option))
-    const optionAction = withAction && { name: withAction.name, action: withAction.action! }
-    const logger = this.logger
-
-    // What the action returned comes back to the caller, or what the action of the option given returned; a middleware
-    // that ends the run before the action gives undefined, and a command line that is not valid rejects
-    const execute = async () => {
-      const ctx: RunContext = { ...data, logger } as unknown as RunContext
-
-      // an option with an action (--help) runs in place of the command, also for an invalid command line
-      if (optionAction) {
-        return await optionAction.action(ctx)
-      }
-
-      // nothing is logged and the process is left as it is: what an error means is for the caller (see `runCli`)
-      if (errors) {
-        throw new CommandLineError(errors)
-      }
-
-      // a command without an action, as one that only groups subcommands, shows its help
-      return await runMiddleware(ctx.cmd.middlewareFor(), ctx, async () => {
-        return ctx.cmd.action ? await ctx.cmd.action(...ctx.args, ctx.opts as never, ctx as never) : printHelp(ctx)
-      })
-    }
-
-    return { ...data, optionAction, execute } as unknown as Result
   }
 
   /**
