@@ -1,5 +1,5 @@
 import type { ConfigDataStrategy } from './types/ConfigDataStrategy'
-import type { ConfigHistory } from './ConfigHistory'
+import { ConfigHistory } from './ConfigHistory'
 import type { ConfigValidationStrategy } from './types/ConfigValidationStrategy'
 import { JsonFileStrategy } from './JsonFileStrategy'
 import { SchemaConfigStrategy } from './SchemaConfigStrategy'
@@ -9,7 +9,8 @@ import type { TSchema } from '@sinclair/typebox'
 /**
  * Configuration file manager that provides schema validation and file I/O using the Strategy pattern.
  * Ensures that only one instance of ConfigFile exists per file path, and allows for loading and updating configuration data with validation and default values applied.
- * With `history`, every config it loads or saves is kept as a copy, when it differs from the newest one.
+ * With `history`, every config it loads or saves is kept as a copy in its `dirpath`, when it differs from the newest
+ * one: the newest `max` of them (`ConfigHistory`).
  * The schema is saved beside the config, which names it, for an editor to check the config by (`JsonFileStrategy`).
  */
 export class ConfigFile<Schema extends TSchema> {
@@ -21,7 +22,7 @@ export class ConfigFile<Schema extends TSchema> {
   readonly schema!: Schema
   readonly history?: ConfigHistory
 
-  constructor(schema: Schema, filepath: string, options: { history?: ConfigHistory } = {}) {
+  constructor(schema: Schema, filepath: string, options: { history?: { dirpath: string; max?: number } } = {}) {
     if (ConfigFile.instances.has(filepath)) {
       return ConfigFile.instances.get(filepath) as ConfigFile<Schema>
     } else {
@@ -32,7 +33,7 @@ export class ConfigFile<Schema extends TSchema> {
     this.filepath = filepath
     this.data = new JsonFileStrategy<Static<Schema>>(filepath, schema)
     this.validation = new SchemaConfigStrategy(schema)
-    this.history = options.history
+    this.history = options.history && new ConfigHistory(options.history.dirpath, options.history.max)
   }
 
   load() {

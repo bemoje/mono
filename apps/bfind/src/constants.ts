@@ -5,6 +5,7 @@ export const APPDATA_DIRPATH = getAppDataPath('bemoje', 'bfind')
 export const CONFIG_FILEPATH = upath.join(APPDATA_DIRPATH, 'config.json')
 /** Copies of the config, each named by when it was taken. */
 export const CONFIG_HISTORY_DIRPATH = upath.join(APPDATA_DIRPATH, 'config-history')
+export const CONFIG_HISTORY_MAX = 10
 /** Holds a directory for each build of the index, named by the time the build started. */
 export const INDEX_DATA_DIRPATH = upath.join(APPDATA_DIRPATH, 'index')
 /** Exists while the index is being built, and holds the id of the process that builds it. */

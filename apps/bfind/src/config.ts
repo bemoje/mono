@@ -1,7 +1,7 @@
 import { CONFIG_FILEPATH } from './constants'
 import { CONFIG_HISTORY_DIRPATH } from './constants'
+import { CONFIG_HISTORY_MAX } from './constants'
 import { ConfigFile } from '@bemoje/config/ConfigFile'
-import { ConfigHistory } from '@bemoje/config/ConfigHistory'
 import { SEARCH_ACTIONS } from './actions/search/prompt/SearchAction'
 import type { Static } from '@sinclair/typebox'
 import { Type } from '@sinclair/typebox'
@@ -113,7 +113,7 @@ const ConfigSchema = Type.Object(
 export type Config = Static<typeof ConfigSchema>
 
 export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH, {
-  history: new ConfigHistory(CONFIG_HISTORY_DIRPATH),
+  history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
 })
 
 /** The settings that decide what the index holds: when one changes, the index is out of date. */

@@ -317,7 +317,7 @@ describe(ConfigFile.name, () => {
   describe('history', () => {
     const historyDir = upath.join(testDir, 'history')
     const create = (max?: number) => {
-      return new ConfigFile(appConfigSchema, testConfigPath, { history: new ConfigHistory(historyDir, max) })
+      return new ConfigFile(appConfigSchema, testConfigPath, { history: { dirpath: historyDir, max } })
     }
     const copies = (configFile: ConfigFile<typeof appConfigSchema>) => {
       return configFile.history!.filepaths().map((filepath) => fs.readJsonSync(filepath).appName)
