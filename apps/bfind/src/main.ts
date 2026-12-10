@@ -13,6 +13,7 @@ import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printFileTypes } from './actions/config/printFileTypes'
 import { printSearch } from './actions/search/printSearch'
 import { readSearchHistory } from './actions/search/prompt/searchHistory'
+import { runCli } from '@bemoje/cli/runCli'
 import { splitWords } from './util/splitWords'
 import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
@@ -27,19 +28,6 @@ const cli = new Command('bfind')
   .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
   .helpConfiguration((help) => {
     help.recursive = true
-  })
-
-  // An error shows only its message, unless --debug
-  .use(async (ctx, next) => {
-    try {
-      await next()
-    } catch (error) {
-      if (ctx.opts.debug) {
-        throw error
-      }
-      console.error(colors.red(error instanceof Error ? error.message : String(error)))
-      process.exitCode = 1
-    }
   })
 
   .addCommand('search', (cmd) =>
@@ -146,4 +134,5 @@ const cli = new Command('bfind')
       )
   )
 
-void cli.parseArgv(process.argv.slice(2)).execute()
+// An error shows only its message, unless --debug
+void runCli(cli, { stack: (opts) => !!opts.debug })

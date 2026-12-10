@@ -9,6 +9,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 <!-- EXPORTS_START -->
 
 - [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
+- [**CommandLineError**](./src/CommandLineError.ts): What `execute()` of a parse result rejects with when the command line is not valid: an option that is not known, an argument that is missing, a value that is not allowed. `errors` has a message for each problem, which the message of the error has a line each of.
 - [**Help**](./src/Help.ts): This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the expected interface of the Command instance to parse, are both similar, but different and not compatible without custom adaptations, @see ICommand
 - [**findCommand**](./src/findCommand.ts): Finds subcommand by name or alias
 - [**findOption**](./src/findOption.ts): Finds option by name, short name or long name, among the options that apply to the command: its own and those it inherits
@@ -19,6 +20,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 - [**getCommandOptions**](./src/getCommandOptions.ts): Returns the options that apply to a command: its own (`cmd.options`) and those it inherits, the options of the root first. A built-in option (--help, --version) gives way to an option with its long name or its short flag.
 - [**getCommandSiblings**](./src/getCommandSiblings.ts): Returns all sibling commands of the given command, excluding the command itself.
 - [**parseOptionFlags**](./src/parseOptionFlags.ts): Parses option flags string into its components
+- [**runCli**](./src/runCli.ts): Runs a command as the CLI that the process is: parses the command line, runs what it asks for and gives back what that returned. An error, of a command line that is not valid (`CommandLineError`) or thrown by what ran, is logged in red with the logger of the command that matched, and the exit code of the process is set to 1: nothing is thrown, and the process is not ended, so what is still to be done is done. `stack` tells, by the options parsed, whether to log an error whole, with its stack, as for a `--debug` option; only its message otherwise. It is what the entry file of a CLI ends with. A program that calls a command as a function calls `parseArgv(argv).execute()` itself, and decides what an error means.
 
 <!-- EXPORTS_END -->
 

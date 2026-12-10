@@ -1,4 +1,5 @@
 import { Command } from '../Command'
+import { CommandLineError } from '../CommandLineError'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -86,14 +87,14 @@ describe(`${Command.name} action result`, () => {
     expect(action).not.toHaveBeenCalled()
   })
 
-  it('should give undefined, and not run the action, when the words are invalid', async () => {
+  it('should reject, and not run the action, when the words are invalid', async () => {
     const action = vi.fn((input: string) => input)
     const cmd = new Command('tool').addArgument('<input>').setAction(action)
     const parsed = cmd.parseArgv([])
     expect(parsed.errors).toHaveLength(1)
-    expect(await parsed.execute()).toBeUndefined()
+    await expect(parsed.execute()).rejects.toThrow(CommandLineError)
     expect(action).not.toHaveBeenCalled()
-    expect(process.exitCode).toBe(1)
+    expect(process.exitCode).toBeUndefined()
   })
 
   it("should give the matched subcommand's result, typed at the parent as the results of them all", async () => {

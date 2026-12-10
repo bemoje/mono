@@ -1,4 +1,5 @@
 import { Command } from '../Command'
+import { CommandLineError } from '../CommandLineError'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -73,12 +74,15 @@ describe(`${Command.name} run`, () => {
       expect(action).toHaveBeenCalledTimes(1)
     })
 
-    it('should be 1 after errors, printed in red on stderr', async () => {
+    it('should not be set for a command line that is not valid, which rejects with its errors and prints nothing', async () => {
       const cmd = new Command('t').addArgument('<file>').setAction(() => {})
-      await cmd.parseArgv([]).execute()
-      expect(process.exitCode).toBe(1)
-      expect(error).toHaveBeenCalledTimes(1)
-      expect(String(error.mock.calls[0].at(-1))).toContain('Missing argument [0] <file>')
+      const parsed = cmd.parseArgv([])
+      const rejected = await parsed.execute().catch((thrown: unknown) => thrown)
+      expect(rejected).toBeInstanceOf(CommandLineError)
+      expect((rejected as CommandLineError).errors).toEqual(parsed.errors)
+      expect((rejected as CommandLineError).message).toContain('Missing argument [0] <file>')
+      expect(process.exitCode).toBeUndefined()
+      expect(error).not.toHaveBeenCalled()
     })
   })
 
@@ -161,7 +165,7 @@ describe(`${Command.name} run`, () => {
       const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => next())
       const cmd = new Command('m').addArgument('<file>').use(mw)
       await cmd.parseArgv(['--help']).execute()
-      await cmd.parseArgv([]).execute()
+      await expect(cmd.parseArgv([]).execute()).rejects.toThrow(CommandLineError)
       expect(mw).not.toHaveBeenCalled()
       await cmd.parseArgv(['x']).execute()
       expect(mw).toHaveBeenCalledTimes(1)

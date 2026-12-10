@@ -1,5 +1,6 @@
 import { cli } from './cli'
 import { enterRepoRoot } from './lib/enterRepoRoot'
+import { runCli } from '@bemoje/cli/runCli'
 
 /**
  * The entry of devkit: runs its command line (cli.ts) in the repo root. Outside a repo it only shows its help and
@@ -9,16 +10,16 @@ async function main() {
   // The commands read and write by paths from the repo root, so that is where they run, wherever in the repo devkit
   // is started
   const repoRoot = enterRepoRoot()
-  const parsed = cli.parseArgv(process.argv.slice(2))
+  const argv = process.argv.slice(2)
   // the action of an option (--help, --version) needs no repo
-  if (!repoRoot && !parsed.optionAction) {
+  if (!repoRoot && !cli.parseArgv(argv).optionAction) {
     console.error(
       `devkit works on a monorepo: there is no package.json with "workspaces" in ${process.cwd()} or in a directory above it.`
     )
     process.exitCode = 1
     return
   }
-  return await parsed.execute()
+  return await runCli(cli, { argv })
 }
 
 void main()

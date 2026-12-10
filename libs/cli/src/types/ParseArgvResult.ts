@@ -32,6 +32,10 @@ export type ParseArgvResult<
   /** The option given whose action runs in place of the action of the command (`--help`), if any */
   optionAction?: { name: keyof O & string; action: OptionActionHandler<A, O, Subs> }
 
-  /** Calls the action handler with its expected args, and gives back what it returned (see `ActionResult`) */
+  /**
+   * Calls the action handler with its expected args, and gives back what it returned (see `ActionResult`). Rejects
+   * with a `CommandLineError` when there are `errors`, and with what the action or a middleware throws: it logs no
+   * error and does not touch the exit code of the process (see `runCli`).
+   */
   execute: () => Promise<R>
 }

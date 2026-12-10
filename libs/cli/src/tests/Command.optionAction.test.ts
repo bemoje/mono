@@ -60,14 +60,14 @@ describe(Command.name, () => {
       expect(process.exitCode).toBeUndefined()
     })
 
-    it('should print errors and exit when validation fails', async () => {
+    it('should reject with the errors when validation fails, and print nothing', async () => {
       const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
       const cmd = new Command('test').addArgument('<required>')
       const parsed = cmd.parseArgv([])
       expect(parsed.errors).toBeDefined()
-      await parsed.execute()
-      expect(errorSpy).toHaveBeenCalled()
-      expect(process.exitCode).toBe(1)
+      await expect(parsed.execute()).rejects.toThrow(parsed.errors![0])
+      expect(errorSpy).not.toHaveBeenCalled()
+      expect(process.exitCode).toBeUndefined()
     })
   })
 })

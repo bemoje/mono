@@ -8,6 +8,7 @@ import type { ArgumentUsage } from './types/ArgumentUsage'
 import type { Arguments } from './types/Arguments'
 import type { BooleanOptionOptions } from './types/BooleanOptionOptions'
 import type { CamelCase } from 'type-fest'
+import { CommandLineError } from './CommandLineError'
 import type { ConsoleLike } from './types/ConsoleLike'
 import { Help } from './Help'
 import type { ICommand } from './types/ICommand'
@@ -652,8 +653,8 @@ export class Command<
     const optionAction = withAction && { name: withAction.name, action: withAction.action! }
     const logger = this.logger
 
-    // What the action returned comes back to the caller, or what the action of the option given returned; an error or
-    // a middleware that ends the run before the action gives undefined
+    // What the action returned comes back to the caller, or what the action of the option given returned; a middleware
+    // that ends the run before the action gives undefined, and a command line that is not valid rejects
     const execute = async () => {
       const ctx: RunContext = { ...data, logger } as unknown as RunContext
 
@@ -662,10 +663,9 @@ export class Command<
         return await optionAction.action(ctx)
       }
 
+      // nothing is logged and the process is left as it is: what an error means is for the caller (see `runCli`)
       if (errors) {
-        errors.forEach((msg) => ctx.logger.error(colors.red(msg)))
-        process.exitCode = 1
-        return
+        throw new CommandLineError(errors)
       }
 
       // a command without an action, as one that only groups subcommands, shows its help

@@ -41,6 +41,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./Command": "./src/Command.ts",
+    "./CommandLineError": "./src/CommandLineError.ts",
     "./Help": "./src/Help.ts",
     "./findCommand": "./src/findCommand.ts",
     "./findOption": "./src/findOption.ts",
@@ -51,6 +52,7 @@
     "./getCommandOptions": "./src/getCommandOptions.ts",
     "./getCommandSiblings": "./src/getCommandSiblings.ts",
     "./parseOptionFlags": "./src/parseOptionFlags.ts",
+    "./runCli": "./src/runCli.ts",
     "./ActionHandler": "./src/types/ActionHandler.ts",
     "./ActionResult": "./src/types/ActionResult.ts",
     "./AllowedArgumentUsage": "./src/types/AllowedArgumentUsage.ts",
