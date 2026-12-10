@@ -1,5 +1,29 @@
 # @bemoje/bfind
 
+## 3.1.0
+
+### Minor Changes
+
+- 39a003c: The config file names its JSON Schema, saved beside it, so an editor such as VS Code describes, completes and checks the settings.
+- 1cebc48: The config's `defaultActions` sets what enter in the search prompt does with the files, of `copyPaths`, `copyCommand`, `print`, `openInEditor` and `openWithDefaultApp`. With `ask`, as `["ask"]` by default, it asks what to do, as ctrl+o does, with the others chosen already. Enter no longer prints and copies the paths unless `defaultActions` says so.
+- f06feaa: `bfind search -g, --glob <pattern>`: a glob the path must match, also typed in the prompt. Below the directory searched (`-c`), at any depth unless it is absolute.
+- 915399b: `bfind search -I, --no-interactive` prints the paths found, a line each, without the prompt: for a pipe. It waits for the index when there is none yet and for the search of the contents (`-f`), and exits with 1 when nothing is found.
+- 3c88b32: In the search prompt, ctrl+o asks what to do with the selected files, any of: copy the paths or the command of the search to the clipboard, print the paths, open them in the text editor (at most 25) or with the default app of their type (at most 3). What is searched is kept in a history, which page up/down type.
+- 96c3f54: In the search prompt, a `?` typed last (alone, or after a space) lists the options of `bfind search` with their descriptions, in place of the paths found.
+- 5aa079e: The config's `rootdirsIncludePATH` indexes the files directly in the directories of the PATH environment variable too: not those in directories below them.
+- eacda63: `bfind search -l, --last` opens the prompt with what was searched last typed, and what else is given after it.
+
+### Patch Changes
+
+- db84207: `bfind index -c` counts the extension of every path it indexes, also of one that is no regular file, as a link: the counts add up to the files indexed.
+- 6e18a5a: `bfind index` no longer prints the ten most common extensions. With `-c, --counts` it prints the count of every extension it indexed (`fileExtensions`, with the files without one under an empty name) and of every file type (`fileTypes`): the files whose name matches a glob of the type, 0 for a type without files. With `-J, --json` it prints what it did as JSON, and how far it is to stderr.
+- 9fa816f: A link to a directory, or to nothing, is no longer indexed as a file. With `printScanErrors`, a root directory that cannot be read is told once, not twice.
+- 0a2bbc0: With `reindexAfterMinutes` 0, an index is outdated also in the instant it is written, and when its time is ahead of the clock.
+- 76b2158: Every entry of `rootdirs` is a glob: a path is one too, unless its name has glob syntax (`data[1]` is written `data[[]1]`). Entries that name one folder in another case or with other slashes (`c:/x`, `C:\x\`, `C:/X` on Windows) are indexed once, not once for each.
+- 70df8e0: Refactored by the Clean Code rules. Nothing changes for a user.
+- 514b6b6: es-toolkit's functions are imported each by its own path, not from the package root, which loads all of it: bfind starts about 35 ms sooner.
+- 1b86506: `isCancel` of `@bemoje/prompt` tells whether a prompt of it was cancelled. bfind and pkg-runner ask it: Ctrl+C in their prompt was not taken for a cancel where clack was loaded twice, as when they run from source in a folder whose drive letter is lower case.
+
 ## 3.0.0
 
 ### Major Changes

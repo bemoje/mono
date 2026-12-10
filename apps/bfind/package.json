@@ -1,7 +1,7 @@
 {
   "name": "@bemoje/bfind",
   "description": "Fast file path and content search in interactive prompt.",
-  "version": "3.0.0",
+  "version": "3.1.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "preferGlobal": true,

@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/cli-config",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "The config command of a CLI: edit the config file, see where it is, list its history, restore a copy and reset it.",
   "keywords": [
     "cli",

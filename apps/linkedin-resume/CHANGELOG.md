@@ -1,5 +1,12 @@
 # linkedin-resume
 
+## 1.2.5
+
+### Patch Changes
+
+- 39a003c: The config file names its JSON Schema, saved beside it, so an editor such as VS Code describes, completes and checks the settings.
+- 514b6b6: es-toolkit's functions are imported each by its own path, not from the package root, which loads all of it: bfind starts about 35 ms sooner.
+
 ## 1.2.4
 
 ### Patch Changes

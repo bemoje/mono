@@ -1,5 +1,21 @@
 # @bemoje/config
 
+## 5.0.0
+
+### Major Changes
+
+- 749630f: The `history` option of `ConfigFile` is what a `ConfigHistory` is made of, `{ dirpath, max? }`, not an instance: `new ConfigFile(schema, filepath, { history: { dirpath } })`. The instance it makes is still `configFile.history`.
+
+### Minor Changes
+
+- 39a003c: `JsonFileStrategy` takes a JSON Schema of the data: it saves it beside the file (`schemaFilepath`: `config.json` has `config.schema.json`), the file names it by `$schema`, and what is loaded is without it. `ConfigFile` gives it its schema, so an editor such as VS Code describes, completes and checks the config. The schema is saved before the config is loaded, also when the config is not valid. `ConfigDataStrategy.load` takes the path of another file to load, which `ConfigFile.restore` uses.
+- acd9dcc: `ConfigFile.load` reads the config, its schema and the newest copy of its history once each: `JsonFileStrategy` keeps what it read (`text`) and a save after a load does not read the file again, and `ConfigHistory.add` takes the content of the file, so that it is not read. `JsonFileStrategy.save` without a load before it always writes.
+
+### Patch Changes
+
+- Updated dependencies [b6f8640]
+  - @bemoje/tschema@3.1.0
+
 ## 4.1.0
 
 ### Minor Changes

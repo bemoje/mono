@@ -1,7 +1,7 @@
 {
   "name": "pkg-runner",
   "description": "A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.",
-  "version": "1.1.8",
+  "version": "1.1.9",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "publishConfig": {

@@ -1,5 +1,12 @@
 # pkg-runner
 
+## 1.1.9
+
+### Patch Changes
+
+- 1b86506: `isCancel` of `@bemoje/prompt` tells whether a prompt of it was cancelled. bfind and pkg-runner ask it: Ctrl+C in their prompt was not taken for a cancel where clack was loaded twice, as when they run from source in a folder whose drive letter is lower case.
+- 3c88b32: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.1.8
 
 ### Patch Changes

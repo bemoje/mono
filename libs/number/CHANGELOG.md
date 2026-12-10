@@ -1,5 +1,11 @@
 # @bemoje/number
 
+## 4.0.2
+
+### Patch Changes
+
+- 514b6b6: es-toolkit's functions are imported each by its own path, not from the package root, which loads all of it: bfind starts about 35 ms sooner.
+
 ## 4.0.1
 
 ### Patch Changes

@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/prompt",
-  "version": "4.1.0",
+  "version": "4.2.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

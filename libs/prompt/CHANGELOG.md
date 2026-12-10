@@ -1,5 +1,12 @@
 # @bemoje/prompt
 
+## 4.2.0
+
+### Minor Changes
+
+- 1b86506: `isCancel` of `@bemoje/prompt` tells whether a prompt of it was cancelled. bfind and pkg-runner ask it: Ctrl+C in their prompt was not taken for a cancel where clack was loaded twice, as when they run from source in a folder whose drive letter is lower case.
+- 3c88b32: `AutocompleteMultiselectPrompt` takes `secondConfirm`, a ctrl key that submits as enter does (`confirmedWithSecond` tells it was used), and `history`, which page up/down type. `noMatches` says what shows when nothing matches, or that nothing does. The hint line wraps to the width of the terminal.
+
 ## 4.1.0
 
 ### Minor Changes

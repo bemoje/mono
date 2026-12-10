@@ -1,5 +1,12 @@
 # @bemoje/os
 
+## 3.0.3
+
+### Patch Changes
+
+- 514b6b6: es-toolkit's functions are imported each by its own path, not from the package root, which loads all of it: bfind starts about 35 ms sooner.
+- 4b61d60: `defaultOpenInEditorCommand` gives `open -t` on macOS without VS Code, which opens the file in the default text editor: `open vi` took `vi` for a file.
+
 ## 3.0.2
 
 ### Patch Changes

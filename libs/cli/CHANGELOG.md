@@ -1,5 +1,19 @@
 # @bemoje/cli
 
+## 8.0.0
+
+### Major Changes
+
+- 5c794d6: `execute()` of a parse result no longer logs the errors of a command line that is not valid, nor sets the exit code of the process to 1: it rejects with a `CommandLineError`, which has the `errors`. So a command logs no error and leaves the process as it is, and what an error means is for the caller, as for a command that is called as a function or many times at once.
+
+  `runCli(cli, { argv?, stack? })` is the new entry of a CLI: it parses the command line of the process and runs it, and logs an error (of the command line, or thrown) in red and sets the exit code to 1, without throwing or ending the process. Where an entry file ended with `cli.parseArgv().execute()`, end it with `runCli(cli)`.
+
+### Patch Changes
+
+- 70df8e0: Refactored by the Clean Code rules. Nothing changes for a user.
+- 5fff61f: The middleware a `Command` keeps is typed by the options of the command (`Middleware<O>[]`), as `use` takes it: for a class that extends `Command`.
+- 3d311d7: Option flags whose long name has a dash that is not between two words (`--a--b`, `--a-`) are an `Invalid option format` error, in place of a TypeError.
+
 ## 7.1.0
 
 ### Minor Changes
