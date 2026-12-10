@@ -111,7 +111,10 @@ const cli = new Command('bfind')
     cmd
       .addAliases('i')
       .setSummary('Build the search index anew, now: scan all configured directories. A search does so by itself.')
-      .setAction(buildIndex)
+      .addOption('-c, --counts', {
+        description: 'Also print how many files there are of each extension and of each file type. Takes longer.',
+      })
+      .setAction((opts) => buildIndex(opts))
   )
 
   // What every config file has (configCommand), and what is bfind's own

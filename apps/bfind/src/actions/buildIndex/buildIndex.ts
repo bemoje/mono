@@ -9,7 +9,11 @@ import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 import { saveIndex } from './saveIndex'
 import { walkDirectory } from './walkDirectory'
 
-export async function buildIndex(): Promise<void> {
+/**
+ * Builds the index anew: walks the directories of the config, saves the paths found and prints what it did. With
+ * `counts`, also how many files there are of each extension and of each file type, which takes longer.
+ */
+export async function buildIndex(opts: { counts?: boolean } = {}): Promise<void> {
   const config = configFile.load()
   const release = acquireIndexLock()
   if (!release) {
@@ -22,7 +26,7 @@ export async function buildIndex(): Promise<void> {
     const filter = createPathFilter(config)
     const stats: BuildIndexStats = {
       filesIndexed: 0,
-      fileExtensions: {},
+      fileExtensions: opts.counts ? {} : undefined,
     }
 
     const rootdirs = resolveDirpathGlobs(config.rootdirs)
@@ -35,7 +39,7 @@ export async function buildIndex(): Promise<void> {
     const dirpath = await saveIndex(config, t0, FILEPATHS)
 
     // print stats
-    await printStats(t0, stats, dirpath, countFileTypes(config, FILEPATHS))
+    await printStats(t0, stats, dirpath, opts.counts ? countFileTypes(config, FILEPATHS) : undefined)
   } finally {
     release()
   }

@@ -40,7 +40,7 @@ export function walkDirectory(
       if (!filter.file(fspath)) {
         return
       }
-      if (stat.isFile()) {
+      if (stats.fileExtensions && stat.isFile()) {
         const ext = upath.extname(fspath).toLowerCase() || ''
         stats.fileExtensions[ext] = (stats.fileExtensions[ext] || 0) + 1
       }
