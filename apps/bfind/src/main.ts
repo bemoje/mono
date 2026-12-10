@@ -87,7 +87,7 @@ const cli = new Command('bfind')
       .addOption('-I, --no-interactive', {
         description: 'Print the paths found, a line each, without the prompt: for a pipe. Exit code 1 when none.',
       })
-      .setAction(async (_terms, opts, ctx) => {
+      .setAction(async (_terms, _opts, ctx) => {
         // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
         // Without the options of bfind itself (--debug), --last and --no-interactive, which are no options of the prompt.
         const options = ctx.cmd.options.filter((option) => {
@@ -95,10 +95,10 @@ const cli = new Command('bfind')
         })
         const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
         const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
-        const last = opts.last ? readSearchHistory().at(-1) : undefined
+        const last = ctx.opts.last ? readSearchHistory().at(-1) : undefined
         const input = [last, ...writeImplicitValues(written, options)].filter(Boolean).join(' ')
         const config = configFile.load()
-        if (opts.noInteractive) {
+        if (ctx.opts.noInteractive) {
           return await printSearch(config, parseSearchInput(options, splitWords(input)))
         }
         await interactiveSearch(

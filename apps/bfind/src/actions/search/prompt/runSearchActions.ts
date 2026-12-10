@@ -29,8 +29,7 @@ export async function runSearchActions(actions: SearchAction[], fspaths: string[
 
 async function copy(text: string, what: string): Promise<void> {
   // Imported where it runs: the bundle is CommonJS, and its interop with this ES module misses the default export
-  const { default: clipboard } = await import('clipboardy')
-  await clipboard.write(text)
+  await (await import('clipboardy')).default.write(text)
   console.log(colors.dim(`Copied ${what} to the clipboard.`))
 }
 
