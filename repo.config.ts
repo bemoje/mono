@@ -54,8 +54,8 @@ export default defineRepoConfig({
       what: 'a change to release (`yarn changeset`)',
     },
     prompt: {
-      files: ['.claude/commands/*.md', '.claude/skills/*/SKILL.md'],
-      what: 'the prompt of a slash command or of a skill of Claude Code',
+      files: ['.claude/commands/*.md', '.claude/skills/*/*.md'],
+      what: 'the prompt of a slash command, or of a skill and its references, of Claude Code',
     },
     schema: { files: '**/*.schema.json', what: 'a JSON schema' },
     lockfile: { files: 'yarn.lock', what: 'the versions installed, written by yarn' },

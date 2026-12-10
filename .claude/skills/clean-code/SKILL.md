@@ -1,65 +1,75 @@
 ---
 name: clean-code
-description: Use when writing, changing, reviewing or refactoring TypeScript in this repo. The Clean Code rules that matter here, with ids to name a violation by.
+description: Use when writing, changing, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with the ids to name a violation by and a reference for each group.
 ---
 
 # Clean code
 
-The rules of Robert C. Martin's Clean Code catalog that apply to TypeScript, as this repo keeps them. Where the README or CLAUDE.md says otherwise, they win.
+The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to TypeScript, by his ids. Each group has a reference beside this file, with what the rule means and an example: read it before working on what it is about. Where the README or CLAUDE.md says otherwise, they win, and the reference says where.
 
-## Functions
+## Names: [names.md](names.md)
 
-- **F1** At most three parameters. More go in one options object.
-- **F2** No output arguments: return the result, do not fill in what was passed.
-- **F3** No boolean positional argument that picks a behaviour: two functions, or a named option.
-- **F4** One thing, at one level of abstraction. A function that reads as steps calls a named function for each step.
-- **F5** Guard clauses and early returns, not nesting.
-- **F6** Delete a function nothing calls.
+- **N1** Descriptive names
+- **N2** At the level of abstraction of what is named
+- **N3** The standard word, where there is one
+- **N4** Unambiguous
+- **N5** As long as the scope is wide
+- **N6** No type or scope encoded in the name
+- **N7** A side effect is in the name
 
-## Names
+## Functions: [functions.md](functions.md)
 
-- **N1** A name says what the thing is or does, also a side effect: `saveSchema`, not `handle`.
-- **N2** As long as its scope is wide: `i` in three lines, a full name for what a whole file uses.
-- **N3** One word for one idea across the code. No type or scope encoded in the name.
-- **N4** A boolean reads as a statement: `isGiven`, `hasErrors`.
+- **F1** At most three arguments
+- **F2** No output arguments
+- **F3** No flag arguments
+- **F4** No dead functions
+- **G30** One thing
+- **G34** One level of abstraction
 
-## Statements
+## General: [general.md](general.md)
 
-- **S1** Name a step: an explanatory variable for a part of an expression that is not plain.
-- **S2** Name a condition: `if (isOutdated(index))`, not the four comparisons.
-- **S3** Positive conditions: `if (isValid)`, not `if (!isInvalid)`.
-- **S4** A named constant for a number or a string that means something. A union of literals, not loose strings.
-- **S5** Declare a variable where it is used.
-- **S6** Say it once: the same logic in two places is one function.
-- **S7** Reach through one object, not a chain of them: ask the object for what is needed.
-- **S8** No dead code, no commented-out code.
+- **G3** Boundary conditions are handled
+- **G4** No safety overridden
+- **G5** Said once
+- **G8** A small public interface
+- **G9** No dead code
+- **G10** A variable is declared where it is used
+- **G11** Consistent
+- **G16** No obscured intent
+- **G19** Explanatory variables
+- **G23** A type that decides, not a chain of `if`
+- **G25** Named constants
+- **G28** Named conditions
+- **G29** Positive conditions
+- **G31** Order that matters is in the code
+- **G36** One dot: no reaching through objects
+- **TS2** A union of literals, not loose strings
+- **TS3** No `any` at a boundary
 
-## Types
+## Comments: [comments.md](comments.md)
 
-- **T1** No `any` at a boundary: the type, or `unknown` and narrowing.
-- **T2** The public interface is as small as its users need, and typed explicitly.
-- **T3** Do not work around a safety (a cast, `!`, a disabled rule) without a comment that says why it holds.
+- **C1** No history, author or date
+- **C2** No comment that is out of date
+- **C3** No comment that repeats the code
+- **C4** Written well, and short
+- **C5** No commented-out code
 
-## Comments
+## Tests: [tests.md](tests.md)
 
-- **C1** A comment says why, or what cannot be read from the code. Not what the next line does.
-- **C2** Change or delete a comment with the code it is about.
-- **C3** No history, author or date: git has them.
-
-## Tests
-
-- **X1** Test what can break, the boundaries first: empty, one, the last, none.
-- **X2** Near a bug, test all around it.
-- **X3** A test that is skipped is a question to answer, not to keep.
-
-## Not this
-
-- A helper for one plain line: inline it.
-- A comment for every line.
-- A rule kept where it makes the code harder to read: say which, and why not.
+- **T1** What can break is tested
+- **T2** Coverage is looked at
+- **T3** Also what is trivial
+- **T4** A skipped test is a question
+- **T5** The boundaries
+- **T6** All around a bug
+- **T7** A pattern in what fails
+- **T8** A pattern in what is not covered
+- **T9** Fast
 
 ## How to use it
 
 - Writing or changing code: keep the rules, and say nothing of it.
-- Reviewing or refactoring: name each violation by its id and the line, then what replaces it: `F4 parseArgv: reads, validates and builds the result. A function for each.`
+- Reviewing or refactoring: name each violation by its id and where it is, then what replaces it: `G30 parseArgv: reads, validates and builds the result. A function for each.`
+- Leave what you touch cleaner than it was, within what you change. A cleanup beyond it is a suggestion to the owner, not an edit.
 - Refactoring changes no behaviour: the tests pass before and after, unchanged.
+- Not a helper for one plain line, and not a rule kept where it makes the code harder to read: say which, and why not.
