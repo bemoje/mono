@@ -9,13 +9,15 @@ import walkdir from 'walkdir'
 
 /**
  * Adds to `PATHS` every path in the directory and below it that is no directory and that the filter lets through.
+ * `log` is told how far it is, and what could not be read.
  */
 export function walkDirectory(
   config: Config,
   dirpath: string,
   filter: PathFilter,
   stats: BuildIndexStats,
-  PATHS: string[]
+  PATHS: string[],
+  log: (line: string) => void = console.log
 ): Promise<void> {
   return new Promise((resolve) => {
     const walker = walkdir(upath.toUnix(dirpath), {
@@ -48,13 +50,13 @@ export function walkDirectory(
       PATHS[index] = fspath
 
       if (index % 25_000 === 0 && index) {
-        console.log(colors.cyan(`${index / 1000}k files processed`))
+        log(colors.cyan(`${index / 1000}k files processed`))
         // Of 2 GB
         const mem = round((round(bytesToMegabytes(process.memoryUsage().heapTotal)) / 2000) * 100)
         if (mem >= 85) {
-          console.log(colors.red(`${mem}% memory used`))
+          log(colors.red(`${mem}% memory used`))
         } else if (mem >= 1) {
-          console.log(colors.yellow(`${mem}% memory used`))
+          log(colors.yellow(`${mem}% memory used`))
         }
       }
     })
@@ -63,13 +65,13 @@ export function walkDirectory(
     walker.on('error', (error: Error) => {
       // The root directory could not be read: the other roots go on
       if (config.printScanErrors) {
-        console.log(error.message)
+        log(error.message)
       }
       resolve()
     })
     walker.on('fail', (fspath) => {
       if (config.printScanErrors) {
-        console.log(`Failed to read path: ${fspath}`)
+        log(`Failed to read path: ${fspath}`)
       }
     })
 

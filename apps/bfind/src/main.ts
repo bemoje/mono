@@ -119,6 +119,9 @@ const cli = new Command('bfind')
       .addOption('-c, --counts', {
         description: 'Also print how many files there are of each extension and of each file type. Takes longer.',
       })
+      .addOption('-J, --json', {
+        description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
+      })
       .setAction((opts) => buildIndex(opts))
   )
 

@@ -11,9 +11,10 @@ import { walkDirectory } from './walkDirectory'
 
 /**
  * Builds the index anew: walks the directories of the config, saves the paths found and prints what it did. With
- * `counts`, also how many files there are of each extension and of each file type, which takes longer.
+ * `counts`, also how many files there are of each extension and of each file type, which takes longer. With `json`,
+ * what it did is printed as JSON, and nothing else to stdout: how far it is goes to stderr.
  */
-export async function buildIndex(opts: { counts?: boolean } = {}): Promise<void> {
+export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}): Promise<void> {
   const config = configFile.load()
   const release = acquireIndexLock()
   if (!release) {
@@ -23,7 +24,8 @@ export async function buildIndex(opts: { counts?: boolean } = {}): Promise<void>
     // data
     const t0 = Date.now()
     const FILEPATHS: string[] = []
-    const filter = createPathFilter(config)
+    const log = opts.json ? console.error : console.log
+    const filter = createPathFilter(config, log)
     const stats: BuildIndexStats = {
       filesIndexed: 0,
       fileExtensions: opts.counts ? {} : undefined,
@@ -32,14 +34,15 @@ export async function buildIndex(opts: { counts?: boolean } = {}): Promise<void>
     const rootdirs = resolveDirpathGlobs(config.rootdirs)
 
     // walk filesystem with concurrency limit
-    const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS), 3)
+    const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS, log), 3)
     await Promise.all(rootdirs.map(walk))
 
     // write to disk
     const dirpath = await saveIndex(config, t0, FILEPATHS)
 
     // print stats
-    await printStats(t0, stats, dirpath, opts.counts ? countFileTypes(config, FILEPATHS) : undefined)
+    const fileTypes = opts.counts ? countFileTypes(config, FILEPATHS) : undefined
+    await printStats(t0, stats, dirpath, fileTypes, opts.json)
   } finally {
     release()
   }

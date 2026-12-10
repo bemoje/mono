@@ -5,8 +5,8 @@ import upath from 'upath'
 
 export type PathFilter = { dir: (dirpath: string) => boolean; file: (filepath: string) => boolean }
 
-/** Whether a directory or a file is to be indexed, by the ignore settings of the config. */
-export function createPathFilter(config: Config): PathFilter {
+/** Whether a directory or a file is to be indexed, by the ignore settings of the config. `log` is told what is ignored. */
+export function createPathFilter(config: Config, log: (line: string) => void = console.log): PathFilter {
   const nocase = config.caseInsensitive
   const types = getFileTypes(config)
   const unknown = config.ignoreTypes.filter((name) => !types[name])
@@ -36,7 +36,7 @@ export function createPathFilter(config: Config): PathFilter {
       return false
     }
     if (config.printScanIgnored) {
-      console.log(`Ignored by ${by}: ${fspath}`)
+      log(`Ignored by ${by}: ${fspath}`)
     }
     return true
   }
