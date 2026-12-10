@@ -4,8 +4,8 @@ import { getFileTypes } from '../../util/getFileTypes'
 
 /**
  * How many of the files are of each file type (`getFileTypes`): those whose name matches a glob of the type, so a
- * file is counted for every type it is of, as a `.ts` file is for `ts` and `typescript`. A type without files is left
- * out. Each name is matched once, however many files have it.
+ * file is counted for every type it is of, as a `.ts` file is for `ts` and `typescript`, and a type without files
+ * has 0. Each name is matched once, however many files have it.
  */
 export function countFileTypes(config: Config, fspaths: string[]): Record<string, number> {
   const names = new Map<string, number>()
@@ -22,9 +22,7 @@ export function countFileTypes(config: Config, fspaths: string[]): Record<string
         files += count
       }
     }
-    if (files) {
-      counts[type] = files
-    }
+    counts[type] = files
   }
   return counts
 }
