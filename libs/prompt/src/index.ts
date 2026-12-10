@@ -1,4 +1,5 @@
 export { AutocompleteMultiselectPrompt } from './AutocompleteMultiselectPrompt'
+export { isCancel } from './isCancel'
 export { keywordSource } from './keywordSource'
 export { rankByKeywords } from './rankByKeywords'
 export { searchCheckbox } from './searchCheckbox'

@@ -38,6 +38,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./AutocompleteMultiselectPrompt": "./src/AutocompleteMultiselectPrompt.ts",
+    "./isCancel": "./src/isCancel.ts",
     "./keywordSource": "./src/keywordSource.ts",
     "./rankByKeywords": "./src/rankByKeywords.ts",
     "./searchCheckbox": "./src/searchCheckbox.ts",

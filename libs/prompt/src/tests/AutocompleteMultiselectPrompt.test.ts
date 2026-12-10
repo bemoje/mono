@@ -3,7 +3,7 @@ import type { AutocompleteMultiselectPromptOptions } from '../types/Autocomplete
 import { PassThrough } from 'node:stream'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { isCancel } from '@clack/prompts'
+import { isCancel } from '../isCancel'
 import { it } from 'vitest'
 import { stripVTControlCharacters } from 'node:util'
 

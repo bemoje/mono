@@ -6,7 +6,7 @@ import { createFilterMemoized } from './createFilterMemoized'
 import { createHints } from './createHints'
 import { executeScripts } from './executeScripts'
 import fs from 'fs-extra'
-import { isCancel } from '@clack/prompts'
+import { isCancel } from '@bemoje/prompt/isCancel'
 import { onCancel } from './onCancel'
 
 if (process.argv.slice(2).some((arg) => ['-h', '--help'].includes(arg))) {

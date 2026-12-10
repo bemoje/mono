@@ -112,7 +112,7 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     ;(this as unknown as { render(): void }).render()
   }
 
-  /** Shows the prompt: resolves to the values selected, or the cancel symbol (`isCancel` of `@clack/prompts`). */
+  /** Shows the prompt: resolves to the values selected, or the cancel symbol (`isCancel` of this lib tells). */
   start(): Promise<Value[] | typeof CANCEL_SYMBOL> {
     this.addReturnKeypressListener()
     this.addCtrlAKeypressListener()
