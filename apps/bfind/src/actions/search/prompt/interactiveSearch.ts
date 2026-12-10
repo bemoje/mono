@@ -28,21 +28,27 @@ function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
 }
 
+/** The options of `bfind search`, as the prompt takes them. */
+type CommandOptions = {
+  /** reads the words typed as the options: `key1 key2 -f someMethodName` */
+  parse: (words: string[]) => SearchOptions
+  /** lists them with their descriptions, in lines of at most `width` */
+  help: (width: number) => string
+}
+
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does
  * `defaultActions` with those selected; when they have `ask`, or cannot be done with so many files, it asks what to
- * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of `bfind search`
- * (`parseInput`): `key1 key2 -f someMethodName`. It starts with `initialInput` typed, and shows at most
- * `maxResults` paths (all when it is zero). The contents of the files (`-f`) are searched in the background: the
- * matches show as they are found. The index is built in the background when there is none or it is outdated, and
- * what is typed is then searched anew. Page up/down type what was searched before. A `?` typed last, as a word of its own, shows
- * `optionsHelp`.
+ * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of
+ * `bfind search` (`commandOptions`). It starts with `initialInput` typed, and shows at most `maxResults` paths (all
+ * when it is zero). The contents of the files (`-f`) are searched in the background: the matches show as they are found. The
+ * index is built in the background when there is none or it is outdated, and what is typed is then searched anew.
+ * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
  */
 export async function interactiveSearch(
   config: Config,
   initialInput: string,
-  parseInput: (words: string[]) => SearchOptions,
-  optionsHelp: (width: number) => string
+  commandOptions: CommandOptions
 ): Promise<void> {
   const { maxResults } = config
   const asks = config.defaultActions.includes('ask')
@@ -56,7 +62,7 @@ export async function interactiveSearch(
   // What was found for what is typed: the prompt asks again for the same input when the contents search goes on
   let found: (Found & { input: string }) | undefined
   const find = (input: string): NonNullable<typeof found> => {
-    return { input, ...search.find(parseInput(splitWords(withoutHelp(input)))) }
+    return { input, ...search.find(commandOptions.parse(splitWords(withoutHelp(input)))) }
   }
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
@@ -102,7 +108,7 @@ export async function interactiveSearch(
     footer: () => {
       const status = index.status()
       if (asksForHelp(prompt.userInput)) {
-        return [optionsHelp((process.stdout.columns || 80) - 3), status].filter(Boolean).join('\n')
+        return [commandOptions.help((process.stdout.columns || 80) - 3), status].filter(Boolean).join('\n')
       }
       if (!found?.paths) {
         return status

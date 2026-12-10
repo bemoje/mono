@@ -32,12 +32,10 @@ export async function startSearch(run: SearchRun): Promise<void> {
   }
   // A space after it: the next word is typed at once
   const typed = input ? `${input} ` : ''
-  await interactiveSearch(
-    config,
-    typed,
-    (words) => parseSearchInput(promptOptions, words),
-    (width) => formatOptionsHelp(run.cmd, promptOptions, width)
-  )
+  await interactiveSearch(config, typed, {
+    parse: (words) => parseSearchInput(promptOptions, words),
+    help: (width) => formatOptionsHelp(run.cmd, promptOptions, width),
+  })
 }
 
 /** The options that the prompt reads too: those of the command itself that do not say how the search is started. */
