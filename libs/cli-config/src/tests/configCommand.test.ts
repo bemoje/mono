@@ -1,0 +1,204 @@
+import { Command } from '@bemoje/cli/Command'
+import { ConfigFile } from '@bemoje/config/ConfigFile'
+import { Type } from '@sinclair/typebox'
+import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { configCommand } from '../configCommand'
+import { confirm } from '@clack/prompts'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { getTempDataPath } from '@bemoje/os/getTempDataPath'
+import { it } from 'vitest'
+import { runProgram } from '@bemoje/run/runProgram'
+import { stripVTControlCharacters } from 'node:util'
+import upath from 'upath'
+import { vi } from 'vitest'
+
+vi.mock('@bemoje/run/runProgram', () => ({ runProgram: vi.fn(async () => undefined) }))
+vi.mock('@bemoje/os/defaultOpenInEditorCommand', () => ({ defaultOpenInEditorCommand: () => 'code -w' }))
+// The answer is given by the test: a symbol is a prompt that was cancelled
+vi.mock('@clack/prompts', () => {
+  return { confirm: vi.fn(), isCancel: (answer: unknown) => typeof answer === 'symbol' }
+})
+
+const Schema = Type.Object({ name: Type.String({ default: 'x' }) })
+const testDir = getTempDataPath('cli-config')
+let n = 0
+
+/** A config file of its own, with a history, and the command of it: `run` gives what it logged, without colors. */
+function create(schema: typeof Schema = Schema) {
+  const dirpath = upath.join(testDir, String(++n))
+  const filepath = upath.join(dirpath, 'config.json')
+  const historyDir = upath.join(dirpath, 'history')
+  const configFile = new ConfigFile(schema, filepath, { history: { dirpath: historyDir } })
+  const logged: string[] = []
+  const log = (line: unknown) => void logged.push(stripVTControlCharacters(String(line)))
+  const logger = { log, info: log, warn: log, error: log, debug: log }
+  const command = configCommand(configFile).setLogger(logger)
+  return {
+    configFile,
+    filepath,
+    historyDir,
+    command,
+    async run(...argv: string[]) {
+      logged.length = 0
+      await command.parseArgv(argv).execute()
+      return logged.join('\n')
+    },
+  }
+}
+
+describe(configCommand.name, () => {
+  const isTTY = process.stdin.isTTY
+
+  beforeEach(() => {
+    vi.mocked(runProgram).mockClear()
+    vi.mocked(confirm).mockReset()
+  })
+
+  afterEach(() => {
+    process.stdin.isTTY = isTTY
+  })
+
+  afterAll(() => fs.removeSync(testDir))
+
+  it('should refuse a config file that keeps no history', () => {
+    const filepath = upath.join(testDir, 'no-history', 'config.json')
+    expect(() => configCommand(new ConfigFile(Schema, filepath))).toThrow(filepath)
+  })
+
+  it('should print the path of the config file', async () => {
+    const { run, filepath } = create()
+    expect(await run('path')).toBe(filepath)
+    expect(await run('p')).toBe(filepath)
+  })
+
+  describe('edit', () => {
+    it('should open the config in the editor, with the defaults written in', async () => {
+      const { run, filepath } = create()
+      expect(await run('edit')).toBe('')
+      expect(fs.readJsonSync(filepath).name).toBe('x')
+      expect(runProgram).toHaveBeenCalledWith('code', ['-w', filepath], { stdio: 'inherit' })
+    })
+
+    it('should say why a config is not valid, and open it', async () => {
+      const { run, filepath } = create()
+      fs.outputJsonSync(filepath, { name: 1 })
+      expect(await run('edit')).toContain('Invalid config')
+      expect(runProgram).toHaveBeenCalledOnce()
+    })
+  })
+
+  describe('history', () => {
+    it('should print where the copies are, the newest first, and which is the current config', async () => {
+      const { run, configFile, historyDir } = create()
+      configFile.load()
+      configFile.update((config) => ({ ...config, name: 'y' }))
+      const [newest, older] = configFile.history!.filepaths().map((filepath) => upath.basename(filepath))
+      expect(await run('history')).toBe(
+        [
+          'Each config that differs from the one before is kept here as a plain copy, named by when it was taken.',
+          'Open them to choose one, then: config restore <file>',
+          '',
+          historyDir,
+          `  ${newest}  the current config`,
+          `  ${older}`,
+        ].join('\n')
+      )
+    })
+
+    it('should name the command that restores as it is written in the CLI it is added to', async () => {
+      const { configFile } = create()
+      const logged: string[] = []
+      const cli = new Command('app')
+        .setLogger({ ...console, log: (line: string) => void logged.push(line) })
+        .addCommand('config', configCommand(configFile))
+      await cli.parseArgv(['config', 'history']).execute()
+      expect(logged.join('\n')).toContain('then: app config restore <file>')
+    })
+
+    it('should mark no copy as the current config when the config is not valid', async () => {
+      const { run, configFile, filepath } = create()
+      configFile.load()
+      fs.writeFileSync(filepath, '{')
+      expect(await run('history')).not.toContain('the current config')
+    })
+
+    it('should print the newest copies, and how many older there are', async () => {
+      const { run, configFile } = create()
+      for (let i = 0; i < 17; i++) {
+        configFile.update((config) => ({ ...config, name: `n${i}` }))
+      }
+      const copies = configFile.history!.filepaths().length
+      const printed = await run('history')
+      expect(printed.split('\n').filter((line) => /^ {2}\d{4}-/.test(line))).toHaveLength(15)
+      expect(printed).toContain(`  and ${copies - 15} older`)
+    })
+
+    it('should print no copy for a config that cannot be written', async () => {
+      const { run, filepath } = create(Type.Object({ name: Type.String() }) as never)
+      expect(await run('history')).not.toContain('  20')
+      expect(fs.existsSync(filepath)).toBe(false)
+    })
+  })
+
+  describe('restore', () => {
+    it('should replace the config with a file or a copy of the history, with -y', async () => {
+      const { run, configFile, filepath } = create()
+      configFile.load()
+      configFile.update((config) => ({ ...config, name: 'y' }))
+      const first = configFile.history!.filepaths().at(-1)!
+      expect(await run('restore', upath.basename(first), '-y')).toBe(`The config is replaced with ${first}`)
+      expect(configFile.load().name).toBe('x')
+      const other = upath.join(upath.dirname(filepath), 'other.json')
+      fs.writeJsonSync(other, { name: 'z' })
+      expect(await run('restore', other, '--yes')).toBe(`The config is replaced with ${other}`)
+      expect(configFile.load().name).toBe('z')
+    })
+
+    it('should refuse a file that is not there', async () => {
+      const { run } = create()
+      await expect(run('restore', 'nope.json', '-y')).rejects.toThrow('There is no file')
+    })
+
+    it('should ask first, and replace the config only when the answer is yes', async () => {
+      const { run, configFile, filepath } = create()
+      const other = upath.join(upath.dirname(filepath), 'other.json')
+      fs.outputJsonSync(other, { name: 'z' })
+      process.stdin.isTTY = true
+      vi.mocked(confirm).mockResolvedValueOnce(false)
+      expect(await run('restore', other)).toBe('')
+      expect(configFile.load().name).toBe('x')
+      vi.mocked(confirm).mockResolvedValueOnce(Symbol('cancel') as never)
+      expect(await run('restore', other)).toBe('')
+      expect(configFile.load().name).toBe('x')
+      vi.mocked(confirm).mockResolvedValueOnce(true)
+      expect(await run('restore', other)).toContain('The config is replaced')
+      expect(configFile.load().name).toBe('z')
+      expect(vi.mocked(confirm).mock.calls[0][0].message).toContain(`Replace the config with ${other}?`)
+    })
+
+    it('should not ask without a terminal', async () => {
+      const { run, filepath } = create()
+      fs.outputJsonSync(filepath, { name: 'y' })
+      process.stdin.isTTY = false
+      await expect(run('restore', filepath)).rejects.toThrow('give -y')
+      expect(confirm).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('reset', () => {
+    it('should replace the config with the defaults, with -y or when the answer is yes', async () => {
+      const { run, configFile } = create()
+      configFile.update((config) => ({ ...config, name: 'y' }))
+      process.stdin.isTTY = true
+      vi.mocked(confirm).mockResolvedValueOnce(false)
+      expect(await run('reset')).toBe('')
+      expect(configFile.load().name).toBe('y')
+      expect(await run('reset', '-y')).toBe('The config is reset to the defaults.')
+      expect(configFile.load().name).toBe('x')
+    })
+  })
+})

@@ -1,31 +1,36 @@
 import type { ConfigFile } from '@bemoje/config/ConfigFile'
+import type { ConfigHistory } from '@bemoje/config/ConfigHistory'
+import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { TSchema } from '@sinclair/typebox'
 import colors from 'ansi-colors'
 import fs from 'fs-extra'
-import { historyOf } from './historyOf'
 
 const SHOWN = 15
 
 /** Prints where the copies of earlier configs are, and the newest of them. `restore` is the command that restores one. */
-export function printConfigHistory(configFile: ConfigFile<TSchema>, restore: string): void {
+export function printConfigHistory(
+  configFile: ConfigFile<TSchema>,
+  history: ConfigHistory,
+  restore: string,
+  logger: ConsoleLike
+): void {
   try {
-    // A change made by hand is kept as a copy when the config is loaded
+    // A change made by hand is kept as a copy when the config is loaded, which also writes a config that is not there
     configFile.load()
   } catch {
     // Not valid: it is not kept, and a copy is what to restore
   }
-  const history = historyOf(configFile)
   const filepaths = history.filepaths()
-  const read = (filepath: string) => (fs.existsSync(filepath) ? fs.readFileSync(filepath, 'utf8') : undefined)
-  const current = read(configFile.filepath)
-  console.log(
+  // Not there when it could not be written: its schema has a setting without a default
+  const current = fs.existsSync(configFile.filepath) ? fs.readFileSync(configFile.filepath, 'utf8') : undefined
+  logger.log(
     [
       'Each config that differs from the one before is kept here as a plain copy, named by when it was taken.',
       `Open them to choose one, then: ${restore}`,
       '',
       colors.cyan(history.dirpath),
       ...filepaths.slice(0, SHOWN).map((filepath, i) => {
-        const isCurrent = !i && read(filepath) === current
+        const isCurrent = !i && fs.readFileSync(filepath, 'utf8') === current
         return `  ${filepath.slice(history.dirpath.length + 1)}${isCurrent ? colors.dim('  the current config') : ''}`
       }),
       ...(filepaths.length > SHOWN ? [colors.dim(`  and ${filepaths.length - SHOWN} older`)] : []),

@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
-import { addConfigCommand } from './actions/config/addConfigCommand'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
+import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
 import { formatOptionsHelp } from './actions/search/prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
@@ -16,7 +16,7 @@ import { readSearchHistory } from './actions/search/prompt/searchHistory'
 import { splitWords } from './util/splitWords'
 import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
-const app = new Command('bfind')
+const cli = new Command('bfind')
   .setVersion(pkg.version)
   .setSummary('Fast (instantaneous) file search anywhere in your system.')
   .setDescription(
@@ -114,21 +114,24 @@ const app = new Command('bfind')
       .setAction(buildIndex)
   )
 
-// The config command: what every config file has, and what is bfind's own
-const cli = addConfigCommand(app, configFile, (config) =>
-  config
-    .addCommand('paths', (sub) =>
-      sub
-        .addAliases('ps')
-        .setSummary('Print what is in the folder of the config file: what each is, its size and when it changed.')
-        .setAction(printConfigPaths)
-    )
-    .addCommand('types', (sub) =>
-      sub
-        .addAliases('t')
-        .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
-        .setAction(printFileTypes)
-    )
-)
+  // What every config file has (configCommand), and what is bfind's own
+  .addCommand(
+    'config',
+    configCommand(configFile)
+      .addCommand('paths', (sub) =>
+        sub
+          .addAliases('ps')
+          .setSummary(
+            'Print what is in the folder of the config file: what each is, its size and when it changed.'
+          )
+          .setAction(printConfigPaths)
+      )
+      .addCommand('types', (sub) =>
+        sub
+          .addAliases('t')
+          .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
+          .setAction(printFileTypes)
+      )
+  )
 
 void cli.parseArgv(process.argv.slice(2)).execute()

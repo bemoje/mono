@@ -29,6 +29,7 @@
   },
   "devDependencies": {
     "@bemoje/cli": "workspace:^",
+    "@bemoje/cli-config": "workspace:^",
     "@bemoje/config": "workspace:^",
     "@bemoje/fs": "workspace:^",
     "@bemoje/number": "workspace:^",
