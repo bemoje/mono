@@ -12,7 +12,6 @@ import { vi } from 'vitest'
 const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
 
 beforeEach(() => fs.rmSync(SEARCH_HISTORY_FILEPATH, { force: true }))
-afterAll(() => fs.rmSync(appData, { recursive: true, force: true }))
 
 describe(readSearchHistory.name, () => {
   it('should have nothing before anything is searched', () => {

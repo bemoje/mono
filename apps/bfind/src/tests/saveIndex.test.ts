@@ -17,7 +17,6 @@ import { vi } from 'vitest'
 const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
 
 beforeEach(() => fs.emptyDirSync(appData))
-afterAll(() => fs.removeSync(appData))
 
 describe(saveIndex.name, () => {
   it('should write the paths and the config of what is indexed to a directory named by when the build started', async () => {

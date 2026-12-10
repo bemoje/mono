@@ -1,13 +1,13 @@
 import type { LiveIndex } from '../actions/search/paths/LiveIndex'
 import type { SearchOptions } from '../actions/search/SearchOptions'
+import { afterAll } from 'vitest'
 import { createSearch } from '../actions/search/createSearch'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
-import os from 'node:os'
+import { makeTempDir } from './helpers/makeTempDir'
 import { searchesTooMuch } from '../actions/search/createSearch'
-import upath from 'upath'
 import { vi } from 'vitest'
 
 describe(searchesTooMuch.name, () => {
@@ -46,11 +46,10 @@ describe(searchesTooMuch.name, () => {
 })
 
 describe(createSearch.name, () => {
-  const dirpath = upath.toUnix(fs.mkdtempSync(upath.join(os.tmpdir(), 'bfind-createSearch-')))
-  const guide = upath.join(dirpath, 'guide.md')
-  const readme = upath.join(dirpath, 'README.md')
-  fs.writeFileSync(guide, 'a guide of things')
-  fs.writeFileSync(readme, 'nothing here')
+  const dirpath = makeTempDir('createSearch', { 'guide.md': 'a guide of things', 'README.md': 'nothing here' })
+  const guide = `${dirpath}/guide.md`
+  const readme = `${dirpath}/README.md`
+  afterAll(() => fs.rmSync(dirpath, { recursive: true, force: true }))
 
   /** An index of the two files, that tells what it was asked for. */
   function indexOf(paths: string[] | undefined) {

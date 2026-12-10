@@ -11,8 +11,6 @@ import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
 
-afterAll(() => fs.removeSync(appData))
-
 describe('configFile', () => {
   it('should be in the app data of bfind', () => {
     expect(configFile.filepath).toBe(CONFIG_FILEPATH)

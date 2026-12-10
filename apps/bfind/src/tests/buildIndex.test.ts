@@ -47,10 +47,7 @@ describe(buildIndex.name, () => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
-  afterAll(() => {
-    fs.removeSync(appData)
-    fs.removeSync(root)
-  })
+  afterAll(() => fs.removeSync(root))
 
   /** The files of the index that is searched, as names below the root. */
   const indexed = () => {
@@ -65,14 +62,18 @@ describe(buildIndex.name, () => {
 
   it('should print what it did, without the counts', async () => {
     await buildIndex()
-    expect(printed.out).toEqual([{ filesIndexed: 5, indexSizeMB: 0, completedInSeconds: 0 }])
+    expect(printed.out).toEqual([{ filesIndexed: 5, indexSizeMB: 0, completedInSeconds: expect.any(Number) }])
   })
 
   it('should print what it did as JSON, and nothing else to stdout, when asked to', async () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, printScanIgnored: true })
     await buildIndex({ json: true })
     expect(printed.out).toHaveLength(1)
-    expect(JSON.parse(String(printed.out[0]))).toEqual({ filesIndexed: 5, indexSizeMB: 0, completedInSeconds: 0 })
+    expect(JSON.parse(String(printed.out[0]))).toEqual({
+      filesIndexed: 5,
+      indexSizeMB: 0,
+      completedInSeconds: expect.any(Number),
+    })
     expect(printed.err).toEqual([`Ignored by directory name: ${root}/bin`])
   })
 

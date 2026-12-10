@@ -129,10 +129,7 @@ describe(interactiveSearch.name, () => {
     process.stdout.columns = columnsBefore
     colors.enabled = colorsBefore
   })
-  afterAll(() => {
-    fs.removeSync(appData)
-    fs.removeSync(root)
-  })
+  afterAll(() => fs.removeSync(root))
 
   it('should open the prompt with what is given typed, and what was searched before as its history', () => {
     saveToSearchHistory('src index')
@@ -179,9 +176,11 @@ describe(interactiveSearch.name, () => {
     it('should be the files whose content has the terms of the content, as they are found', async () => {
       const { prompt, options } = open('docs -f guide')
       expect(options()).toEqual([])
-      await vi.waitFor(() => expect(prompt.refresh).toHaveBeenCalled())
-      expect(options().map((option) => option.value)).toEqual([GUIDE])
-      expect(prompt.opts.footer()).toBe('1 match\n.md 1')
+      await vi.waitFor(() => {
+        expect(prompt.refresh).toHaveBeenCalled()
+        expect(options().map((option) => option.value)).toEqual([GUIDE])
+        expect(prompt.opts.footer()).toBe('1 match\n.md 1')
+      })
     })
   })
 

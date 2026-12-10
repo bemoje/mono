@@ -43,7 +43,6 @@ describe(startSearch.name, () => {
     started.interactiveSearch.mockReset()
     started.printSearch.mockReset()
   })
-  afterAll(() => fs.removeSync(appData))
 
   it('should open the prompt with nothing typed when nothing is given', async () => {
     await search()

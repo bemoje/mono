@@ -10,8 +10,6 @@ import { vi } from 'vitest'
 
 const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
 
-afterAll(() => fs.removeSync(appData))
-
 describe(printFileTypes.name, () => {
   it('should print each type with its globs, a line each, and mark those of the config', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { types: { mine: ['*.x', 'Minefile'], ts: ['only.ts'], md: [] } })

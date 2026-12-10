@@ -49,10 +49,7 @@ describe(printSearch.name, () => {
     vi.useRealTimers()
     process.exitCode = exitCodeBefore
   })
-  afterAll(() => {
-    fs.removeSync(appData)
-    fs.removeSync(root)
-  })
+  afterAll(() => fs.removeSync(root))
 
   it('should print the paths found, a line each, and leave the exit code', async () => {
     await saveIndex(config, Date.now(), FSPATHS)

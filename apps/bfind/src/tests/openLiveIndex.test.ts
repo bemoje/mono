@@ -52,7 +52,6 @@ describe(openLiveIndex.name, () => {
     opened.splice(0).forEach((index) => index.close())
     vi.useRealTimers()
   })
-  afterAll(() => fs.removeSync(appData))
 
   it('should search the index that is there, and build none when it is up to date', async () => {
     await saveIndex(config, Date.now(), ['/a/index.ts', '/a/app.ts'])

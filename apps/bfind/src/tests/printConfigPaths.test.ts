@@ -24,7 +24,6 @@ describe(printConfigPaths.name, () => {
     )
   })
   afterEach(() => vi.restoreAllMocks())
-  afterAll(() => fs.removeSync(appData))
 
   /** The line printed for a name, in its three columns. */
   const lineOf = (name: string) => {

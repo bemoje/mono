@@ -35,7 +35,6 @@ const indexNames = () => fs.readdirSync(INDEX_DATA_DIRPATH).sort()
 
 beforeEach(() => fs.emptyDirSync(appData))
 afterEach(() => vi.restoreAllMocks())
-afterAll(() => fs.removeSync(appData))
 
 describe(findIndexes.name, () => {
   it('should find none before one is built', () => {
