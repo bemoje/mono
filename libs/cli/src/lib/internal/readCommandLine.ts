@@ -8,7 +8,6 @@ import { objSortKeys } from '@bemoje/object/objSortKeys'
 import { optionValuesFromEnv } from './optionValuesFromEnv'
 import { parseArgs } from 'util'
 import { resolveArguments } from './resolveArguments'
-import { withOptionDefaults } from './withOptionDefaults'
 
 /** The words of a command line as they were read for a command, before they are checked against what it takes. */
 export type CommandLine = {
@@ -48,9 +47,9 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
   const named = parsed.tokens.filter((token) => token.kind === 'option')
   const given = new Set(named.map((token) => token.name))
   const variadic = collectVariadicOptionValues(parsed.tokens, options)
-  // A later one wins. The environment has a value only for an option that is not given: it wins over a default
-  const written = { ...parsed.values, ...variadic.values, ...optionValuesFromEnv(options, given) }
-  const values = withOptionDefaults(written, options)
+  // A later one wins. parseArgs gives the default of an option that is not given, and the environment has a value
+  // only for such an option: it wins over the default
+  const values = { ...parsed.values, ...variadic.values, ...optionValuesFromEnv(options, given) }
 
   return {
     options,

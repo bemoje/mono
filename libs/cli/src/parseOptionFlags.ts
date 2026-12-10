@@ -2,12 +2,13 @@ import type { CamelCase } from 'type-fest'
 import type { OptionUsage } from './types/OptionUsage'
 
 /**
- * Parses option flags string into its components
+ * Parses option flags string into its components. The long name is words of letters, digits and underscores, a letter
+ * first, with one dash between two words.
  */
 export function parseOptionFlags<Long extends string>(
   flags: OptionUsage<Long>
 ): { short: string | undefined; long: Long; name: CamelCase<Long>; argName: string | undefined } {
-  const match = flags.match(/^(?:-(.+?), )?--([A-Za-z][\w-]*)(?:\s*(<(.+?)>|\[(.+?)]))?$/)
+  const match = flags.match(/^(?:-(.+?), )?--([A-Za-z]\w*(?:-\w+)*)(?:\s*(<(.+?)>|\[(.+?)]))?$/)
   if (!match) {
     throw new Error(`Invalid option format: ${flags}`)
   }
