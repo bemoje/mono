@@ -1,63 +1,56 @@
-import type { BuildIndexStats } from './BuildIndexStats'
-import type { Config } from '../../config'
-import type { PathFilter } from './createPathFilter'
+import type { IndexBuild } from './IndexBuild'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
+import { countFileExtension } from './countFileExtension'
 import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
 import walkdir from 'walkdir'
 
+/** How far the build is, is logged each time this many more files are found. */
+const PROGRESS_EVERY_FILES = 25_000
+
+/** The memory that the build is taken to have: how much of it is used is logged with how far it is. */
+const MEMORY_MB = 2000
+
+/** From this much of the memory used, it is logged in red. */
+const MEMORY_ALARM_PERCENT = 85
+
 /**
- * Adds to `PATHS` every path in the directory and below it that is no directory and that the filter lets through.
- * `log` is told how far it is, and what could not be read.
+ * Adds to the build every path in the directory and below it that is no directory and that the filter lets through.
+ * Its `log` is told how far it is, and what could not be read.
  */
-export function walkDirectory(
-  config: Config,
-  dirpath: string,
-  filter: PathFilter,
-  stats: BuildIndexStats,
-  PATHS: string[],
-  log: (line: string) => void = console.log
-): Promise<void> {
+export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
+  const { config, filter, log, fspaths } = build
   return new Promise((resolve) => {
     const walker = walkdir(upath.toUnix(dirpath), {
       find_links: true,
       no_return: true,
       return_object: false,
-      filter: (dpath: string, files: string[]) => {
-        dpath = upath.toUnix(dpath)
+      filter: (walked: string, names: string[]) => {
+        const walkedDirpath = upath.toUnix(walked)
         // Which is a directory is not known here: a name without a dot is filtered as one, and a file is filtered when
         // its path is emitted.
-        return filter.dir(dpath)
-          ? files.filter((filename) => filename.includes('.') || filter.dir(`${dpath}/${filename}`))
+        return filter.dir(walkedDirpath)
+          ? names.filter((name) => name.includes('.') || filter.dir(`${walkedDirpath}/${name}`))
           : []
       },
     })
 
-    walker.on('path', (fspath, stat) => {
+    walker.on('path', (found, stat) => {
       if (stat.isDirectory()) {
         return
       }
-      fspath = upath.toUnix(fspath)
+      const fspath = upath.toUnix(found)
       if (!filter.file(fspath)) {
         return
       }
-      if (stats.fileExtensions && stat.isFile()) {
-        const ext = upath.extname(fspath).toLowerCase() || ''
-        stats.fileExtensions[ext] = (stats.fileExtensions[ext] || 0) + 1
+      if (stat.isFile()) {
+        countFileExtension(build, fspath)
       }
-      const index = stats.filesIndexed++
-      PATHS[index] = fspath
-
-      if (index % 25_000 === 0 && index) {
-        log(colors.cyan(`${index / 1000}k files processed`))
-        // Of 2 GB
-        const mem = round((round(bytesToMegabytes(process.memoryUsage().heapTotal)) / 2000) * 100)
-        if (mem >= 85) {
-          log(colors.red(`${mem}% memory used`))
-        } else if (mem >= 1) {
-          log(colors.yellow(`${mem}% memory used`))
-        }
+      const foundBefore = fspaths.length
+      fspaths.push(fspath)
+      if (foundBefore && foundBefore % PROGRESS_EVERY_FILES === 0) {
+        logProgress(foundBefore, log)
       }
     })
 
@@ -79,4 +72,15 @@ export function walkDirectory(
       resolve()
     })
   })
+}
+
+/** Logs how many files are found, and how much of the memory is used when it is 1 % or more. */
+function logProgress(filesFound: number, log: (line: string) => void): void {
+  log(colors.cyan(`${filesFound / 1000}k files processed`))
+  const memoryPercent = round((round(bytesToMegabytes(process.memoryUsage().heapTotal)) / MEMORY_MB) * 100)
+  if (memoryPercent >= MEMORY_ALARM_PERCENT) {
+    log(colors.red(`${memoryPercent}% memory used`))
+  } else if (memoryPercent >= 1) {
+    log(colors.yellow(`${memoryPercent}% memory used`))
+  }
 }

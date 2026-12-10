@@ -1,14 +1,16 @@
-import type { BuildIndexStats } from './BuildIndexStats'
+import type { IndexBuild } from './IndexBuild'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
 import { configFile } from '../../config'
-import { countFileTypes } from './countFileTypes'
 import { createPathFilter } from './createPathFilter'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
-import { printStats } from './printStats'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 import { saveIndex } from './saveIndex'
+import { summarizeBuild } from './summarizeBuild'
 import { walkDirectory } from './walkDirectory'
+
+/** How many of the root directories are walked at once. */
+const WALKS_AT_ONCE = 3
 
 /**
  * Builds the index anew: walks the directories of the config, saves the paths found and prints what it did. With
@@ -22,31 +24,23 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
     throw new Error('The index is being built already, as a search does in the background. Try again in a moment.')
   }
   try {
-    // data
-    const t0 = Date.now()
-    const FILEPATHS: string[] = []
+    const startedAt = Date.now()
     const log = opts.json ? console.error : console.log
-    const filter = createPathFilter(config, log)
-    const stats: BuildIndexStats = {
-      filesIndexed: 0,
+    const build: IndexBuild = {
+      config,
+      filter: createPathFilter(config, log),
+      log,
+      fspaths: [],
       fileExtensions: opts.counts ? {} : undefined,
     }
-
-    const rootdirs = resolveDirpathGlobs(config.rootdirs)
-
-    // walk filesystem with concurrency limit
-    const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS, log), 3)
-    await Promise.all(rootdirs.map(walk))
+    const walk = limitAsync((dirpath: string) => walkDirectory(build, dirpath), WALKS_AT_ONCE)
+    await Promise.all(resolveDirpathGlobs(config.rootdirs).map(walk))
     if (config.rootdirsIncludePATH) {
-      addFilesOfPATH(config, filter, stats, FILEPATHS, log)
+      addFilesOfPATH(build)
     }
-
-    // write to disk
-    const dirpath = await saveIndex(config, t0, FILEPATHS)
-
-    // print stats
-    const fileTypes = opts.counts ? countFileTypes(config, FILEPATHS) : undefined
-    await printStats(t0, stats, dirpath, fileTypes, opts.json)
+    const indexDirpath = await saveIndex(config, startedAt, build.fspaths)
+    const summary = await summarizeBuild(build, indexDirpath, startedAt)
+    console.log(opts.json ? JSON.stringify(summary, null, 2) : summary)
   } finally {
     release()
   }

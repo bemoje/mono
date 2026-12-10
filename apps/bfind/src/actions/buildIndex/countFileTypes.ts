@@ -1,6 +1,8 @@
 import type { Config } from '../../config'
 import { createMatcher } from '../../util/createMatcher'
 import { getFileTypes } from '../../util/getFileTypes'
+import { mapValues } from 'es-toolkit/object/mapValues'
+import { sumBy } from 'es-toolkit/math/sumBy'
 
 /**
  * How many of the files are of each file type (`getFileTypes`): those whose name matches a glob of the type, so a
@@ -8,21 +10,14 @@ import { getFileTypes } from '../../util/getFileTypes'
  * has 0. Each name is matched once, however many files have it.
  */
 export function countFileTypes(config: Config, fspaths: string[]): Record<string, number> {
-  const names = new Map<string, number>()
+  const filesByName = new Map<string, number>()
   for (const fspath of fspaths) {
     const name = fspath.slice(fspath.lastIndexOf('/') + 1)
-    names.set(name, (names.get(name) ?? 0) + 1)
+    filesByName.set(name, (filesByName.get(name) ?? 0) + 1)
   }
-  const counts: Record<string, number> = {}
-  for (const [type, globs] of Object.entries(getFileTypes(config))) {
+  const countFilesOf = (globs: readonly string[]): number => {
     const isOfType = createMatcher([], [...globs], config.caseInsensitive)
-    let files = 0
-    for (const [name, count] of names) {
-      if (isOfType(name)) {
-        files += count
-      }
-    }
-    counts[type] = files
+    return sumBy([...filesByName], ([name, files]) => (isOfType(name) ? files : 0))
   }
-  return counts
+  return mapValues(getFileTypes(config), countFilesOf)
 }

@@ -12,10 +12,10 @@ import upath from 'upath'
  * searches use once its last file is there, so none reads one that is half written. Then deletes the indexes that
  * are no longer needed.
  */
-export async function saveIndex(config: Config, startedAt: number, FILEPATHS: string[]): Promise<string> {
+export async function saveIndex(config: Config, startedAt: number, fspaths: string[]): Promise<string> {
   const dirpath = upath.join(INDEX_DATA_DIRPATH, String(startedAt))
   await fs.emptyDir(dirpath)
-  await fs.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(FILEPATHS), 'utf8')
+  await fs.writeFile(upath.join(dirpath, FILE_LIST_FILENAME), JSON.stringify(fspaths), 'utf8')
   // Last, and whole at once: it is what says that the index is complete
   const configFilepath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
   await fs.writeJson(`${configFilepath}.tmp`, indexedConfig(config))
