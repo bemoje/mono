@@ -19,8 +19,8 @@ const ConfigSchema = Type.Object(
     }),
     rootdirsIncludePATH: Type.Boolean({
       description:
-        'Whether to index the directories of the PATH environment variable too, as it is when the index is built.',
-      default: false,
+        'Whether to index the files directly in the directories of the PATH environment variable too, as it is when the index is built: not those in directories below them.',
+      default: true,
     }),
     ignoreDirpathsRegex: Type.Array(Type.String(), {
       description: 'Regexes of directory paths to ignore when indexing.',
@@ -29,14 +29,7 @@ const ConfigSchema = Type.Object(
     ignoreDirpathsGlob: Type.Array(Type.String(), {
       description: 'Globs of directory paths to ignore when indexing.',
       default: isWindows()
-        ? [
-            '?:/$Recycle.Bin',
-            '?:/ProgramData',
-            '?:/System Volume Information',
-            '?:/Recovery',
-            '?:/Users/*/AppData',
-            '?:/Users/*/Application Data',
-          ]
+        ? ['?:/$Recycle.Bin', '?:/ProgramData', '?:/System Volume Information', '?:/Recovery']
         : [],
     }),
     ignoreDirnamesRegex: Type.Array(Type.String(), {
@@ -45,7 +38,7 @@ const ConfigSchema = Type.Object(
     }),
     ignoreDirnamesGlob: Type.Array(Type.String(), {
       description: 'Globs of directory names to ignore when indexing.',
-      default: ['.git', 'node_modules', '{.,}coverage', '{.,}cache', '{.,}dist'],
+      default: ['.git', 'node_modules', '{.,}coverage', '{.,}cache', '{.,}dist', 'AppData', 'Application Data'],
     }),
     ignoreFilepathsRegex: Type.Array(Type.String(), {
       description: 'Regexes of file paths to ignore when indexing.',

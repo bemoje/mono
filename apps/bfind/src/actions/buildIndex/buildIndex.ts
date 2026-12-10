@@ -1,12 +1,12 @@
 import type { BuildIndexStats } from './BuildIndexStats'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
+import { addFilesOfPATH } from './addFilesOfPATH'
 import { configFile } from '../../config'
 import { countFileTypes } from './countFileTypes'
 import { createPathFilter } from './createPathFilter'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { printStats } from './printStats'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
-import { rootdirsOfPATH } from './rootdirsOfPATH'
 import { saveIndex } from './saveIndex'
 import { walkDirectory } from './walkDirectory'
 
@@ -32,12 +32,14 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
       fileExtensions: opts.counts ? {} : undefined,
     }
 
-    const ofPATH = config.rootdirsIncludePATH ? rootdirsOfPATH() : []
-    const rootdirs = resolveDirpathGlobs([...config.rootdirs, ...ofPATH])
+    const rootdirs = resolveDirpathGlobs(config.rootdirs)
 
     // walk filesystem with concurrency limit
     const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS, log), 3)
     await Promise.all(rootdirs.map(walk))
+    if (config.rootdirsIncludePATH) {
+      addFilesOfPATH(config, filter, stats, FILEPATHS, log)
+    }
 
     // write to disk
     const dirpath = await saveIndex(config, t0, FILEPATHS)
