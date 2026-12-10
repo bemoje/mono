@@ -1,5 +1,6 @@
 import { INDEX_CONFIG_FILENAME } from '../constants'
 import { INDEX_DATA_DIRPATH } from '../constants'
+import { INDEX_DIRNAME } from '../constants'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -11,7 +12,7 @@ export function findIndexes(): string[] {
   return fs.existsSync(INDEX_DATA_DIRPATH)
     ? fs
         .readdirSync(INDEX_DATA_DIRPATH)
-        .filter((name) => /^\d+$/.test(name))
+        .filter((name) => INDEX_DIRNAME.test(name))
         .sort((a, b) => Number(b) - Number(a))
         .map((name) => upath.join(INDEX_DATA_DIRPATH, name))
         .filter((dirpath) => fs.existsSync(upath.join(dirpath, INDEX_CONFIG_FILENAME)))

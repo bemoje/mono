@@ -16,6 +16,12 @@ export const CONFIG_HISTORY_MAX = 50
 /** Holds a directory for each build of the index, named by the time the build started. */
 export const INDEX_DATA_DIRPATH = upath.join(APPDATA_DIRPATH, 'index')
 
+/** The name of the directory of a build: the time it started, in milliseconds. */
+export const INDEX_DIRNAME = /^\d+$/
+
+/** How many of the complete indexes are kept: a search that is open may still read the one before the newest. */
+export const INDEXES_KEPT = 2
+
 /** Exists while the index is being built, and holds the id of the process that builds it. */
 export const INDEX_LOCK_FILEPATH = upath.join(APPDATA_DIRPATH, 'index.lock')
 

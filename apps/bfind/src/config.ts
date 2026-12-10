@@ -114,11 +114,6 @@ export const configFile = new ConfigFile(ConfigSchema, CONFIG_FILEPATH, {
   history: { dirpath: CONFIG_HISTORY_DIRPATH, max: CONFIG_HISTORY_MAX },
 })
 
-/** The settings that decide what the index holds: when one changes, the index is out of date. */
-export function indexedConfig(config: Config): Pick<Config, (typeof INDEX_CONFIG_KEYS)[number]> {
-  return pick(config, INDEX_CONFIG_KEYS)
-}
-
 const INDEX_CONFIG_KEYS = [
   'rootdirs',
   'rootdirsIncludePATH',
@@ -136,3 +131,8 @@ const INDEX_CONFIG_KEYS = [
   'types',
   'caseInsensitive',
 ] as const satisfies (keyof Config)[]
+
+/** The settings that decide what the index holds: when one changes, the index is out of date. */
+export function indexedConfig(config: Config): Pick<Config, (typeof INDEX_CONFIG_KEYS)[number]> {
+  return pick(config, INDEX_CONFIG_KEYS)
+}

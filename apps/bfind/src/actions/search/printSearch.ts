@@ -1,4 +1,5 @@
 import type { Config } from '../../config'
+import type { Found } from './createSearch'
 import type { SearchOptions } from './SearchOptions'
 import { createSearch } from './createSearch'
 import { openLiveIndex } from './paths/openLiveIndex'
@@ -9,43 +10,49 @@ import { searchesTooMuch } from './createSearch'
  * contents (`-f`) are searched. When there is no index yet, it waits for it to be built. The exit code is 1 when
  * nothing is found, as of grep.
  */
-export async function printSearch(config: Config, o: SearchOptions): Promise<void> {
-  if (searchesTooMuch(o)) {
+export async function printSearch(config: Config, options: SearchOptions): Promise<void> {
+  if (searchesTooMuch(options)) {
     throw new Error('Give a search term of two characters or more, or another option to search by.')
   }
-  let found: ReturnType<typeof search.find> | undefined
-  let finish: (error?: Error) => void = () => {}
-  const done = new Promise<void>((resolve, reject) => {
-    finish = (error) => (error ? reject(error) : resolve())
-  })
+  const fspaths = await findAll(config, options)
+  for (const fspath of fspaths) {
+    console.log(fspath)
+  }
+  if (!fspaths.length) {
+    process.exitCode = 1
+  }
+}
+
+/**
+ * The paths that a search finds, once there is an index and the contents are searched. Rejects when there is no
+ * index and it cannot be built.
+ */
+async function findAll(config: Config, options: SearchOptions): Promise<string[]> {
+  const all = Promise.withResolvers<string[]>()
+  let found: Found | undefined
+  // Called when the index or how far the search is changed
   const check = () => {
     // Until there is an index
     if (!found?.paths) {
-      found = search.find(o)
+      found = search.find(options)
     }
-    if (found.paths && (!found.content || found.content.done)) {
-      finish()
-    } else if (!found.paths && index.failed()) {
-      finish(new Error(index.status()))
+    const { paths, content } = found
+    if (paths && (!content || content.done)) {
+      all.resolve(content?.matches ?? paths)
+    } else if (!paths && index.failed()) {
+      all.reject(new Error(index.status()))
     }
   }
   const index = openLiveIndex(config, check)
   const search = createSearch(index, check)
   check()
   if (!found?.paths) {
-    console.error('Building the index: the search starts when it is done...')
+    console.error(index.status())
   }
   try {
-    await done
+    return await all.promise
   } finally {
     index.close()
     search.stop()
-  }
-  const paths = found!.content?.matches ?? found!.paths!
-  for (const fspath of paths) {
-    console.log(fspath)
-  }
-  if (!paths.length) {
-    process.exitCode = 1
   }
 }

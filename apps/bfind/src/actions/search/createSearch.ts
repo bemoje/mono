@@ -5,6 +5,9 @@ import { alternatives } from '../../util/alternatives'
 import { createContentSearch } from './content/createContentSearch'
 import upath from 'upath'
 
+/** The terms of the path are searched from this many characters: fewer would find most paths. */
+const MIN_PATH_CHARS = 2
+
 /** What a search found. */
 export type Found = {
   /** the terms of the path, as they were searched */
@@ -19,10 +22,13 @@ export type Found = {
  * Whether the options would find too much to search: one character of the path, or nothing typed. Without terms of
  * the path, those of the content, a glob, extensions or types search every path.
  */
-export function searchesTooMuch(o: SearchOptions): boolean {
-  const terms = o.path ?? []
-  const narrowed = o.file?.length || o.glob || o.ext?.length || o.type?.length
-  return terms.length ? terms.flatMap(alternatives).join('').length < 2 : !narrowed
+export function searchesTooMuch(options: SearchOptions): boolean {
+  const terms = options.path ?? []
+  if (terms.length) {
+    return terms.flatMap(alternatives).join('').length < MIN_PATH_CHARS
+  }
+  const isNarrowed = options.file?.length || options.glob || options.ext?.length || options.type?.length
+  return !isNarrowed
 }
 
 /**
@@ -38,21 +44,19 @@ export function searchesTooMuch(o: SearchOptions): boolean {
 export function createSearch(
   index: LiveIndex,
   onProgress: () => void
-): { find: (o: SearchOptions) => Found; stop: () => void } {
+): { find: (options: SearchOptions) => Found; stop: () => void } {
   const contentSearch = createContentSearch(onProgress)
   return {
-    find(o) {
+    find(options) {
       contentSearch.stop()
       // The paths have forward slashes: a term may be written with either
-      const terms = (o.path ?? []).map((term) => upath.toUnix(term))
-      if (searchesTooMuch(o)) {
-        return { terms }
-      }
-      const paths = index.search({ ...o, path: terms })
+      const terms = (options.path ?? []).map((term) => upath.toUnix(term))
+      const paths = searchesTooMuch(options) ? undefined : index.search({ ...options, path: terms })
       if (!paths) {
         return { terms }
       }
-      return { terms, paths, content: o.file?.length ? contentSearch.start(paths, o.file) : undefined }
+      const content = options.file?.length ? contentSearch.start(paths, options.file) : undefined
+      return { terms, paths, content }
     },
     stop: () => contentSearch.stop(),
   }

@@ -13,11 +13,16 @@ import { startBackgroundIndex } from '../../../indexStore/startBackgroundIndex'
  * background, and when a build ends (this one, or that of another process), searches the index it made. `onChange`
  * is called when the index or what `status` tells changed.
  */
+/** How often it looks for a newer index, and whether one is being built. */
+const POLL_MS = 500
+
 export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
-  let open: { dirpath: string; search: (o: SearchOptions) => string[] } | undefined
+  let open: { dirpath: string; search: (options: SearchOptions) => string[] } | undefined
   let isBuilding = false
   let isBuildingHere = false
   let failed = false
+  // By the build that this search started, or by that of another process
+  const isBuildRunning = () => isBuildingHere || isIndexBeingBuilt()
 
   const openNewest = (): boolean => {
     const dirpath = findIndexes()[0]
@@ -40,19 +45,19 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
       .on('exit', ended)
       .on('error', () => ended(null))
   }
-  isBuilding = isBuildingHere || isIndexBeingBuilt()
+  isBuilding = isBuildRunning()
 
   const timer = setInterval(() => {
     const wasBuilding = isBuilding
     const wasFailed = failed
-    isBuilding = isBuildingHere || isIndexBeingBuilt()
+    isBuilding = isBuildRunning()
     if (openNewest() || isBuilding !== wasBuilding || failed !== wasFailed) {
       onChange()
     }
-  }, 500)
+  }, POLL_MS)
 
   return {
-    search: (o) => open?.search(o),
+    search: (options) => open?.search(options),
     status: () => {
       if (failed) {
         return `The index could not be built: see ${INDEX_LOG_FILEPATH}`

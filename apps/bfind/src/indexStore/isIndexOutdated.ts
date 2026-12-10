@@ -5,12 +5,15 @@ import { indexedConfig } from '../config'
 import { isEqual } from 'es-toolkit/predicate/isEqual'
 import upath from 'upath'
 
+const MS_PER_MINUTE = 60_000
+
 /**
  * Whether the index in `dirpath` is to be built anew: it is older than `reindexAfterMinutes` of the config, or the
  * config of what is indexed changed since it was built.
  */
 export function isIndexOutdated(config: Config, dirpath: string): boolean {
-  const fpath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
-  const ageMinutes = (Date.now() - fs.statSync(fpath).mtimeMs) / 60_000
-  return ageMinutes >= config.reindexAfterMinutes || !isEqual(fs.readJsonSync(fpath), indexedConfig(config))
+  const configFilepath = upath.join(dirpath, INDEX_CONFIG_FILENAME)
+  const ageMinutes = (Date.now() - fs.statSync(configFilepath).mtimeMs) / MS_PER_MINUTE
+  const isOld = ageMinutes >= config.reindexAfterMinutes
+  return isOld || !isEqual(fs.readJsonSync(configFilepath), indexedConfig(config))
 }

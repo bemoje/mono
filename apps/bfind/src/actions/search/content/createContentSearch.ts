@@ -18,6 +18,9 @@ const MAX_KEPT_CHARS = 250_000_000
 /** How often, at most, `onProgress` is called while files are read. */
 const PROGRESS_MS = 50
 
+/** A file with a zero byte among this many of its first bytes is taken for one that is no text. */
+const BYTES_LOOKED_AT_FOR_TEXT = 8000
+
 /** How far a search of the contents of files has come. */
 export type ContentSearchProgress = {
   /** the paths whose files have every term, in the order they were found */
@@ -83,10 +86,11 @@ export function createContentSearch(onProgress: () => void): {
       const before = last && narrows(lowered, last.terms) ? last : undefined
       const now = { terms: lowered, searched: new Set<string>(), matched: new Set<string>() }
       last = now
+      const hasTerms = (words: string) => lowered.every((alts) => alts.some((alt) => words.includes(alt)))
       const check = (fspath: string, words: string | null) => {
         progress.searched++
         now.searched.add(fspath)
-        if (words !== null && lowered.every((alts) => alts.some((alt) => words.includes(alt)))) {
+        if (words !== null && hasTerms(words)) {
           progress.matches.push(fspath)
           now.matched.add(fspath)
         }
@@ -151,8 +155,7 @@ async function readWords(fspath: string): Promise<string | null> {
       return null
     }
     const buffer = await fs.readFile(fspath)
-    // A zero byte near the start: no text
-    if (buffer.subarray(0, 8000).includes(0)) {
+    if (buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)) {
       return null
     }
     // Split as what is typed is: a term is in the file exactly when it is in one of these words
