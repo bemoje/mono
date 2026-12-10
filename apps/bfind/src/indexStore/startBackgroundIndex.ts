@@ -11,5 +11,5 @@ import { runSelf } from '@bemoje/run/runSelf'
 export function startBackgroundIndex(): ChildProcess {
   fs.ensureDirSync(APPDATA_DIRPATH)
   const log = { file: INDEX_LOG_FILEPATH }
-  return runSelf(['index'], { background: true, stdout: log, stderr: log }).nodeChildProcess
+  return runSelf(['index', '--json'], { background: true, stdout: log, stderr: log }).nodeChildProcess
 }
