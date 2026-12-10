@@ -7,7 +7,7 @@ description: Use when writing, changing, reviewing or refactoring TypeScript in 
 
 The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to TypeScript, by his ids. Each group has a reference beside this file, with what the rule means and an example: read it before working on what it is about. Where the README or CLAUDE.md says otherwise, they win, and the reference says where.
 
-## Names: [names.md](names.md)
+## Names: [names.md](./names.md)
 
 - **N1** Descriptive names
 - **N2** At the level of abstraction of what is named
@@ -17,7 +17,7 @@ The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to Ty
 - **N6** No type or scope encoded in the name
 - **N7** A side effect is in the name
 
-## Functions: [functions.md](functions.md)
+## Functions: [functions.md](./functions.md)
 
 - **F1** At most three arguments
 - **F2** No output arguments
@@ -26,7 +26,7 @@ The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to Ty
 - **G30** One thing
 - **G34** One level of abstraction
 
-## General: [general.md](general.md)
+## General: [general.md](./general.md)
 
 - **G3** Boundary conditions are handled
 - **G4** No safety overridden
@@ -46,7 +46,7 @@ The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to Ty
 - **TS2** A union of literals, not loose strings
 - **TS3** No `any` at a boundary
 
-## Comments: [comments.md](comments.md)
+## Comments: [comments.md](./comments.md)
 
 - **C1** No history, author or date
 - **C2** No comment that is out of date
@@ -54,7 +54,7 @@ The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to Ty
 - **C4** Written well, and short
 - **C5** No commented-out code
 
-## Tests: [tests.md](tests.md)
+## Tests: [tests.md](./tests.md)
 
 - **T1** What can break is tested
 - **T2** Coverage is looked at
