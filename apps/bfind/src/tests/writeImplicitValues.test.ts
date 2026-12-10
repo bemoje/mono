@@ -1,0 +1,25 @@
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { searchOptions } from './helpers/searchCommand'
+import { writeImplicitValues } from '../actions/search/prompt/writeImplicitValues'
+
+const write = (...words: string[]) => writeImplicitValues(words, searchOptions)
+
+describe(writeImplicitValues.name, () => {
+  it('should write the implicit value after an option that is last or before another option', () => {
+    expect(write('-c')).toEqual(['-c', '.'])
+    expect(write('x', '--cwd')).toEqual(['x', '--cwd', '.'])
+    expect(write('-c', '-R', 'x')).toEqual(['-c', '.', '-R', 'x'])
+  })
+
+  it('should leave an option that has a value', () => {
+    expect(write('-c', 'dir', 'x')).toEqual(['-c', 'dir', 'x'])
+  })
+
+  it('should leave an option without an implicit value, and a word that is no option', () => {
+    expect(write('-g', '-f', 'x')).toEqual(['-g', '-f', 'x'])
+    expect(write('--cwd=.', '-cx')).toEqual(['--cwd=.', '-cx'])
+    expect(write()).toEqual([])
+  })
+})

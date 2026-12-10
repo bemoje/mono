@@ -1,0 +1,56 @@
+import { SEARCH_HISTORY_FILEPATH } from '../constants'
+import { afterAll } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import { readSearchHistory } from '../actions/search/prompt/searchHistory'
+import { saveToSearchHistory } from '../actions/search/prompt/searchHistory'
+import { vi } from 'vitest'
+
+const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+
+beforeEach(() => fs.rmSync(SEARCH_HISTORY_FILEPATH, { force: true }))
+afterAll(() => fs.rmSync(appData, { recursive: true, force: true }))
+
+describe(readSearchHistory.name, () => {
+  it('should have nothing before anything is searched', () => {
+    expect(readSearchHistory()).toEqual([])
+  })
+
+  it('should give what was searched, the last last', () => {
+    saveToSearchHistory('src index')
+    saveToSearchHistory('docs -f guide')
+    expect(readSearchHistory()).toEqual(['src index', 'docs -f guide'])
+  })
+})
+
+describe(saveToSearchHistory.name, () => {
+  it('should save what was searched without the whitespace around it', () => {
+    saveToSearchHistory('  src  index ')
+    expect(readSearchHistory()).toEqual(['src  index'])
+  })
+
+  it('should not save a search of nothing', () => {
+    saveToSearchHistory('')
+    saveToSearchHistory(' \t ')
+    expect(readSearchHistory()).toEqual([])
+    expect(fs.existsSync(SEARCH_HISTORY_FILEPATH)).toBe(false)
+  })
+
+  it('should move a search that is made again to the end', () => {
+    for (const input of ['one', 'two', 'three', ' one ']) {
+      saveToSearchHistory(input)
+    }
+    expect(readSearchHistory()).toEqual(['two', 'three', 'one'])
+  })
+
+  it('should keep the last 1000 searches', () => {
+    fs.writeFileSync(SEARCH_HISTORY_FILEPATH, Array.from({ length: 1000 }, (_, i) => `search ${i}\n`).join(''))
+    saveToSearchHistory('one more')
+    const history = readSearchHistory()
+    expect(history).toHaveLength(1000)
+    expect([history[0], history.at(-1)]).toEqual(['search 1', 'one more'])
+  })
+})

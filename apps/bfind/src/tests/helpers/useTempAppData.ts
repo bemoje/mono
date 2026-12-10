@@ -1,0 +1,18 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import upath from 'upath'
+
+/**
+ * Makes bfind keep its data in a temp directory, and gives the path of its folder there. To be called in `vi.hoisted`,
+ * so before the imports of the test: `constants.ts` reads where the app data is when it is imported. Throws when bfind
+ * would still write elsewhere, as to the config and the index of whoever runs the tests.
+ */
+export async function useTempAppData(): Promise<string> {
+  const root = upath.toUnix(fs.realpathSync.native(fs.mkdtempSync(upath.join(os.tmpdir(), 'bfind-appdata-'))))
+  process.env.APPDATA = root
+  const { APPDATA_DIRPATH } = await import('../../constants')
+  if (!APPDATA_DIRPATH.startsWith(`${root}/`)) {
+    throw new Error(`bfind keeps its data in ${APPDATA_DIRPATH}, not in the temp directory of the test: ${root}`)
+  }
+  return APPDATA_DIRPATH
+}

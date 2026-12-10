@@ -1,0 +1,300 @@
+import type { Config } from '../config'
+import { EventEmitter } from 'node:events'
+import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import colors from 'ansi-colors'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { interactiveSearch } from '../actions/search/prompt/interactiveSearch'
+import { it } from 'vitest'
+import { makeTempDir } from './helpers/makeTempDir'
+import { parseSearchInput } from '../actions/search/prompt/parseSearchInput'
+import { readSearchHistory } from '../actions/search/prompt/searchHistory'
+import { saveIndex } from '../actions/buildIndex/saveIndex'
+import { saveToSearchHistory } from '../actions/search/prompt/searchHistory'
+import { searchOptions } from './helpers/searchCommand'
+import { stripVTControlCharacters } from 'node:util'
+import { testConfig } from './helpers/testConfig'
+import { vi } from 'vitest'
+
+const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+
+/** The prompt as the search made it, in place of one on the terminal: the test is the user. */
+type FakePrompt = {
+  /** what the search made the prompt with */
+  opts: {
+    initialUserInput: string
+    history: string[]
+    secondConfirm?: { key: string; when: (values: string[]) => boolean }
+    options(this: FakePrompt): { value: string; label: string }[]
+    noMatches(): string | undefined
+    footer(): string | undefined
+  }
+  userInput: string
+  selectedValues: string[]
+  confirmedWithSecond: boolean
+  refresh: () => void
+  /** ends the prompt with what the user selected, or with the cancel symbol */
+  answer: (selected: string[] | symbol) => void
+}
+
+const ui = vi.hoisted(() => ({
+  prompts: [] as unknown[],
+  /** what the prompt resolves to when the user cancels it */
+  cancelled: Symbol('cancelled'),
+  chooseActions: vi.fn(),
+  runSearchActions: vi.fn(),
+  warn: vi.fn(),
+  builds: [] as unknown[],
+}))
+
+vi.mock('@bemoje/prompt/AutocompleteMultiselectPrompt', () => ({
+  AutocompleteMultiselectPrompt: class {
+    userInput: string
+    selectedValues: string[] = []
+    confirmedWithSecond = false
+    refresh = vi.fn()
+    answer!: (selected: unknown) => void
+    constructor(readonly opts: { initialUserInput: string }) {
+      this.userInput = opts.initialUserInput
+      ui.prompts.push(this)
+    }
+    start() {
+      return new Promise((resolve) => {
+        this.answer = resolve
+      })
+    }
+  },
+}))
+vi.mock('@bemoje/prompt/isCancel', () => ({ isCancel: (value: unknown) => value === ui.cancelled }))
+vi.mock('../actions/search/prompt/chooseActions', async (original) => ({
+  ...(await original<typeof import('../actions/search/prompt/chooseActions')>()),
+  chooseActions: ui.chooseActions,
+}))
+vi.mock('../actions/search/prompt/runSearchActions', () => ({ runSearchActions: ui.runSearchActions }))
+vi.mock('@clack/prompts', async (original) => {
+  const clack = await original<typeof import('@clack/prompts')>()
+  return { ...clack, log: { ...clack.log, warn: ui.warn } }
+})
+// No process in a test: the index is there already, so none is started
+vi.mock('../indexStore/startBackgroundIndex', () => ({
+  startBackgroundIndex: () => {
+    const build = new EventEmitter()
+    ui.builds.push(build)
+    return build
+  },
+}))
+
+describe(interactiveSearch.name, () => {
+  const root = makeTempDir('interactiveSearch', {
+    'docs/guide.md': 'a guide of things',
+    'docs/README.md': 'nothing here',
+    'docs/notes.txt': 'notes',
+    'src/index.ts': '',
+  })
+  const [GUIDE, README, NOTES] = ['guide.md', 'README.md', 'notes.txt'].map((name) => `${root}/docs/${name}`)
+  const FSPATHS = [GUIDE, README, NOTES, `${root}/src/index.ts`]
+  const columnsBefore = process.stdout.columns
+  const colorsBefore = colors.enabled
+
+  /** Opens the prompt of a search, with what is typed, and gives it with the search that goes on until it is answered. */
+  function open(typed: string, settings: Partial<Config> = {}) {
+    const config = testConfig({ defaultActions: ['print'], ...settings })
+    const done = interactiveSearch(config, typed, {
+      parse: (words) => parseSearchInput(searchOptions, words),
+      help: (width) => `the help, ${width} wide`,
+    })
+    const prompt = ui.prompts.at(-1) as FakePrompt
+    return { prompt, done, options: () => prompt.opts.options.call(prompt) }
+  }
+
+  beforeEach(async () => {
+    fs.emptyDirSync(appData)
+    await saveIndex(testConfig(), Date.now(), FSPATHS)
+    ui.prompts = []
+    ui.builds = []
+    ui.chooseActions.mockReset()
+    ui.runSearchActions.mockReset()
+    ui.warn.mockReset()
+    process.stdout.columns = 100
+    colors.enabled = true
+  })
+  afterEach(() => {
+    // A prompt that a test left open: its search stops looking for a newer index
+    for (const prompt of ui.prompts as FakePrompt[]) {
+      prompt.answer(ui.cancelled)
+    }
+    process.stdout.columns = columnsBefore
+    colors.enabled = colorsBefore
+  })
+  afterAll(() => {
+    fs.removeSync(appData)
+    fs.removeSync(root)
+  })
+
+  it('should open the prompt with what is given typed, and what was searched before as its history', () => {
+    saveToSearchHistory('src index')
+    const { prompt } = open('docs ')
+    expect(prompt.opts.initialUserInput).toBe('docs ')
+    expect(prompt.opts.history).toEqual(['src index'])
+    expect(ui.builds).toHaveLength(0)
+  })
+
+  describe('the options', () => {
+    it('should be the paths found for what is typed, with what the terms match in red', () => {
+      const { options } = open('docs gui|read')
+      expect(options().map((option) => option.value)).toEqual([GUIDE, README])
+      expect(options()[0].label).toBe(GUIDE.replace('docs', colors.red('docs')).replace('gui', colors.red('gui')))
+    })
+
+    it('should follow what is typed', () => {
+      const { prompt, options } = open('docs')
+      expect(options()).toHaveLength(3)
+      prompt.userInput = 'docs notes'
+      expect(options().map((option) => option.value)).toEqual([NOTES])
+    })
+
+    it('should be none while too little is typed to search', () => {
+      expect(open('d').options()).toEqual([])
+      expect(open('').options()).toEqual([])
+    })
+
+    it('should keep what is selected at the top, in green, also when it is no longer found', () => {
+      const { prompt, options } = open('docs')
+      prompt.selectedValues = [NOTES]
+      prompt.userInput = 'docs md'
+      expect(options().map((option) => option.value)).toEqual([NOTES, GUIDE, README])
+      expect(options()[0].label).toBe(colors.green(NOTES))
+    })
+
+    it('should be at most as many as the config says, beside what is selected', () => {
+      const { prompt, options } = open('docs', { maxResults: 1 })
+      expect(options().map((option) => option.value)).toEqual([GUIDE])
+      prompt.selectedValues = [NOTES]
+      expect(options().map((option) => option.value)).toEqual([NOTES, GUIDE])
+    })
+
+    it('should be the files whose content has the terms of the content, as they are found', async () => {
+      const { prompt, options } = open('docs -f guide')
+      expect(options()).toEqual([])
+      await vi.waitFor(() => expect(prompt.refresh).toHaveBeenCalled())
+      expect(options().map((option) => option.value)).toEqual([GUIDE])
+      expect(prompt.opts.footer()).toBe('1 match\n.md 1')
+    })
+  })
+
+  describe('the footer', () => {
+    const footerOf = (typed: string, settings: Partial<Config> = {}) => {
+      const { prompt, options } = open(typed, settings)
+      options()
+      return prompt.opts.footer()
+    }
+
+    it('should say how many files match, and of which extensions, the most first', () => {
+      expect(footerOf('docs')).toBe('3 matches\n.md 2  .txt 1')
+      expect(footerOf('docs notes')).toBe('1 match\n.txt 1')
+      expect(footerOf('docs zzz')).toBe('0 matches')
+    })
+
+    it('should say how many are shown when the config shows fewer', () => {
+      expect(footerOf('docs', { maxResults: 2 })).toBe('3 matches, the first 2 shown\n.md 2  .txt 1')
+      expect(footerOf('docs', { maxResults: 3 })).toBe('3 matches\n.md 2  .txt 1')
+    })
+
+    it('should say nothing while too little is typed to search', () => {
+      expect(footerOf('d')).toBeUndefined()
+    })
+  })
+
+  describe('a ? typed last, as a word of its own', () => {
+    it('should show the help of the options in place of the paths, as wide as fits beside the bar', () => {
+      const { prompt, options } = open('docs ?')
+      expect(options()).toEqual([])
+      expect(prompt.opts.footer()).toBe('the help, 97 wide')
+      expect(prompt.opts.noMatches()).toBeUndefined()
+    })
+
+    it('should not be asked for by a ? in a word', () => {
+      const { prompt, options } = open('docs?')
+      options()
+      expect(prompt.opts.footer()).toBe('0 matches')
+      expect(prompt.opts.noMatches()).toBe('No matches')
+    })
+  })
+
+  describe('when the prompt ends', () => {
+    it('should do nothing when it is cancelled: no action, and nothing in the history', async () => {
+      const { prompt, done } = open('docs ')
+      prompt.answer(ui.cancelled)
+      await done
+      expect(ui.runSearchActions).not.toHaveBeenCalled()
+      expect(ui.chooseActions).not.toHaveBeenCalled()
+      expect(readSearchHistory()).toEqual([])
+    })
+
+    it('should do the default actions with what is selected, and save what was typed, without the ?', async () => {
+      const { prompt, done } = open('docs ')
+      prompt.userInput = 'docs guide ?'
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE], 'docs guide')
+      expect(ui.chooseActions).not.toHaveBeenCalled()
+      expect(readSearchHistory()).toEqual(['docs guide'])
+    })
+
+    it('should ask what to do when the default actions say so, with the others chosen already', async () => {
+      const { prompt, done } = open('docs', { defaultActions: ['ask', 'copyPaths'] })
+      ui.chooseActions.mockResolvedValueOnce(['print'])
+      prompt.answer([GUIDE, README])
+      await done
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, ['copyPaths'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE, README], 'docs')
+      expect(ui.warn).not.toHaveBeenCalled()
+    })
+
+    it('should do nothing when the user cancels what it asks, but keep the search in the history', async () => {
+      const { prompt, done } = open('docs', { defaultActions: ['ask'] })
+      ui.chooseActions.mockResolvedValueOnce(undefined)
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.runSearchActions).not.toHaveBeenCalled()
+      expect(readSearchHistory()).toEqual(['docs'])
+    })
+
+    it('should say why and ask when the default actions cannot be done with so many files', async () => {
+      const { prompt, done } = open('docs', { defaultActions: ['openWithDefaultApp'] })
+      ui.chooseActions.mockResolvedValueOnce(['print'])
+      prompt.answer([GUIDE, README, NOTES, `${root}/src/index.ts`])
+      await done
+      expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
+        'The default actions cannot be done: Open each with the default app of its type: at most 3 files.'
+      )
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, ['openWithDefaultApp'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], expect.any(Array), 'docs')
+    })
+
+    it('should ask when it is confirmed with the key that chooses what to do', async () => {
+      const { prompt, done } = open('docs')
+      ui.chooseActions.mockResolvedValueOnce(['copyPaths'])
+      prompt.confirmedWithSecond = true
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['copyPaths'], [GUIDE], 'docs')
+    })
+  })
+
+  describe('the key that chooses what to do', () => {
+    it('should be ctrl+o, once something would be confirmed, when enter does not ask already', () => {
+      const { secondConfirm } = open('docs').prompt.opts
+      expect(secondConfirm?.key).toBe('o')
+      expect([secondConfirm?.when([]), secondConfirm?.when([GUIDE])]).toEqual([false, true])
+    })
+
+    it('should not be there when enter asks', () => {
+      expect(open('docs', { defaultActions: ['ask', 'print'] }).prompt.opts.secondConfirm).toBeUndefined()
+    })
+  })
+})

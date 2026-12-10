@@ -1,0 +1,27 @@
+import type { IndexBuild } from '../actions/buildIndex/IndexBuild'
+import { countFileExtension } from '../actions/buildIndex/countFileExtension'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { it } from 'vitest'
+import { testConfig } from './helpers/testConfig'
+
+function buildWith(fileExtensions?: Record<string, number>): IndexBuild {
+  const filter = { dir: () => true, file: () => true }
+  return { config: testConfig(), filter, log: () => {}, fspaths: [], fileExtensions }
+}
+
+describe(countFileExtension.name, () => {
+  it('should count the last extension in lower case, and no extension as an empty one', () => {
+    const build = buildWith({})
+    for (const fspath of ['/a/x.ts', '/a/y.TS', '/a/z.d.ts', '/a/Makefile', '/a/.env', '/a/x.tar.gz']) {
+      countFileExtension(build, fspath)
+    }
+    expect(build.fileExtensions).toEqual({ '.ts': 3, '': 2, '.gz': 1 })
+  })
+
+  it('should count nothing in a build that does not count them', () => {
+    const build = buildWith()
+    countFileExtension(build, '/a/x.ts')
+    expect(build.fileExtensions).toBeUndefined()
+  })
+})

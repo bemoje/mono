@@ -1,0 +1,105 @@
+import type { LiveIndex } from '../actions/search/paths/LiveIndex'
+import type { SearchOptions } from '../actions/search/SearchOptions'
+import { createSearch } from '../actions/search/createSearch'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import os from 'node:os'
+import { searchesTooMuch } from '../actions/search/createSearch'
+import upath from 'upath'
+import { vi } from 'vitest'
+
+describe(searchesTooMuch.name, () => {
+  it('should be too much with nothing to search by', () => {
+    for (const options of [
+      {},
+      { path: [] },
+      { file: [] },
+      { ext: [] },
+      { glob: '' },
+      { cwd: '.' },
+      { relative: true },
+    ]) {
+      expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
+    }
+  })
+
+  it('should be too much with one character of the path, whatever else is given', () => {
+    expect(searchesTooMuch({ path: ['a'] })).toBe(true)
+    expect(searchesTooMuch({ path: ['|'] })).toBe(true)
+    expect(searchesTooMuch({ path: ['a'], file: ['x'] })).toBe(true)
+    expect(searchesTooMuch({ path: [''], glob: 'x' })).toBe(true)
+  })
+
+  it('should not be too much from two characters of the path, in one term or more', () => {
+    expect(searchesTooMuch({ path: ['ab'] })).toBe(false)
+    expect(searchesTooMuch({ path: ['a', 'b'] })).toBe(false)
+    expect(searchesTooMuch({ path: ['a|b'] })).toBe(false)
+  })
+
+  it('should not be too much without terms of the path when another option narrows it', () => {
+    for (const options of [{ file: ['x'] }, { glob: '*' }, { ext: ['ts'] }, { type: ['ts'] }]) {
+      expect(searchesTooMuch(options), JSON.stringify(options)).toBe(false)
+    }
+  })
+})
+
+describe(createSearch.name, () => {
+  const dirpath = upath.toUnix(fs.mkdtempSync(upath.join(os.tmpdir(), 'bfind-createSearch-')))
+  const guide = upath.join(dirpath, 'guide.md')
+  const readme = upath.join(dirpath, 'README.md')
+  fs.writeFileSync(guide, 'a guide of things')
+  fs.writeFileSync(readme, 'nothing here')
+
+  /** An index of the two files, that tells what it was asked for. */
+  function indexOf(paths: string[] | undefined) {
+    const asked: SearchOptions[] = []
+    const index: LiveIndex = {
+      search: (options) => {
+        asked.push(options)
+        return paths
+      },
+      status: () => undefined,
+      failed: () => false,
+      close: () => {},
+    }
+    return { index, asked }
+  }
+
+  it('should not ask the index when the search would find too much', () => {
+    const { index, asked } = indexOf([guide, readme])
+    expect(createSearch(index, () => {}).find({ path: ['a'] })).toEqual({ terms: ['a'] })
+    expect(asked).toEqual([])
+  })
+
+  it('should give the paths of the index, searched by the terms with forward slashes', () => {
+    const { index, asked } = indexOf([guide, readme])
+    const found = createSearch(index, () => {}).find({ path: ['docs\\guide'], ext: ['md'] })
+    expect(found).toEqual({ terms: ['docs/guide'], paths: [guide, readme], content: undefined })
+    expect(asked).toEqual([{ path: ['docs/guide'], ext: ['md'] }])
+  })
+
+  it('should give no paths while there is no index', () => {
+    const { index } = indexOf(undefined)
+    expect(createSearch(index, () => {}).find({ path: ['docs'] })).toEqual({ terms: ['docs'] })
+  })
+
+  it('should search the contents of the paths found for the terms of the content, and tell as it finds', async () => {
+    const { index } = indexOf([guide, readme])
+    const onProgress = vi.fn()
+    const { content } = createSearch(index, onProgress).find({ path: ['md'], file: ['guide'] })
+    await vi.waitFor(() => expect(content?.done).toBe(true))
+    expect(content).toEqual({ matches: [guide], searched: 2, total: 2, done: true })
+    expect(onProgress).toHaveBeenCalled()
+  })
+
+  it('should stop the search of the contents when it is stopped', async () => {
+    const { index } = indexOf([guide, readme])
+    const search = createSearch(index, () => {})
+    const { content } = search.find({ file: ['guide'] })
+    search.stop()
+    await new Promise((resolve) => setTimeout(resolve, 50))
+    expect(content).toMatchObject({ matches: [], done: false })
+  })
+})

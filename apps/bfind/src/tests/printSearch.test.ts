@@ -1,0 +1,107 @@
+import { EventEmitter } from 'node:events'
+import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { it } from 'vitest'
+import { makeTempDir } from './helpers/makeTempDir'
+import { printSearch } from '../actions/search/printSearch'
+import { saveIndex } from '../actions/buildIndex/saveIndex'
+import { testConfig } from './helpers/testConfig'
+import { vi } from 'vitest'
+
+const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+
+/** The builds that were started in the background: no process in a test, each ends when the test says so. */
+const builds = vi.hoisted(() => ({ started: [] as EventEmitter[] }))
+
+vi.mock('../indexStore/startBackgroundIndex', () => ({
+  startBackgroundIndex: () => {
+    const build = new EventEmitter()
+    builds.started.push(build)
+    return build
+  },
+}))
+
+describe(printSearch.name, () => {
+  const root = makeTempDir('printSearch', {
+    'docs/guide.md': 'a guide of things',
+    'docs/README.md': 'nothing',
+    'a.ts': '',
+  })
+  const FSPATHS = [`${root}/docs/guide.md`, `${root}/docs/README.md`, `${root}/a.ts`]
+  const config = testConfig()
+  const printed = { out: [] as unknown[], err: [] as unknown[] }
+  const exitCodeBefore = process.exitCode
+
+  beforeEach(() => {
+    fs.emptyDirSync(appData)
+    builds.started = []
+    printed.out = []
+    printed.err = []
+    vi.spyOn(console, 'log').mockImplementation((line) => void printed.out.push(line))
+    vi.spyOn(console, 'error').mockImplementation((line) => void printed.err.push(line))
+  })
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.useRealTimers()
+    process.exitCode = exitCodeBefore
+  })
+  afterAll(() => {
+    fs.removeSync(appData)
+    fs.removeSync(root)
+  })
+
+  it('should print the paths found, a line each, and leave the exit code', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { path: ['docs'] })
+    expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
+    expect(printed.err).toEqual([])
+    expect(process.exitCode).toBe(exitCodeBefore)
+    expect(builds.started).toHaveLength(0)
+  })
+
+  it('should print only the files whose content has the terms, once all are searched', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { path: ['docs'], file: ['guide'] })
+    expect(printed.out).toEqual([`${root}/docs/guide.md`])
+  })
+
+  it('should print nothing and set the exit code to 1 when nothing is found', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { path: ['zzz'] })
+    expect(printed.out).toEqual([])
+    expect(process.exitCode).toBe(1)
+  })
+
+  it('should not search for what would find too much', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await expect(printSearch(config, { path: ['a'] })).rejects.toThrow(
+      'Give a search term of two characters or more, or another option to search by.'
+    )
+    expect(printed.out).toEqual([])
+  })
+
+  it('should wait for the index to be built when there is none, and say so on stderr', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const search = printSearch(config, { path: ['docs'] })
+    expect(printed.err).toEqual(['Building the index: the search starts when it is done...'])
+    expect(printed.out).toEqual([])
+
+    await saveIndex(config, Date.now(), FSPATHS)
+    builds.started[0].emit('exit', 0)
+    vi.advanceTimersByTime(500)
+    await search
+    expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
+  })
+
+  it('should fail when there is no index and it cannot be built', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+    const search = printSearch(config, { path: ['docs'] })
+    builds.started[0].emit('exit', 1)
+    vi.advanceTimersByTime(500)
+    await expect(search).rejects.toThrow('The index could not be built: see ')
+  })
+})

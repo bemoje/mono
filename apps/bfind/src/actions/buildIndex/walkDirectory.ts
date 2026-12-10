@@ -44,9 +44,7 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       if (!filter.file(fspath)) {
         return
       }
-      if (stat.isFile()) {
-        countFileExtension(build, fspath)
-      }
+      countFileExtension(build, fspath)
       const foundBefore = fspaths.length
       fspaths.push(fspath)
       if (foundBefore && foundBefore % PROGRESS_EVERY_FILES === 0) {

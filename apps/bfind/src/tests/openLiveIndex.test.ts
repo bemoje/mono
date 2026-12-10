@@ -1,0 +1,137 @@
+import { EventEmitter } from 'node:events'
+import { INDEX_LOCK_FILEPATH } from '../constants'
+import { INDEX_LOG_FILEPATH } from '../constants'
+import { afterAll } from 'vitest'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import fs from 'fs-extra'
+import { it } from 'vitest'
+import { openLiveIndex } from '../actions/search/paths/openLiveIndex'
+import { saveIndex } from '../actions/buildIndex/saveIndex'
+import { testConfig } from './helpers/testConfig'
+import { vi } from 'vitest'
+
+const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+
+/** The builds that were started in the background: no process in a test, each ends when the test says so. */
+const builds = vi.hoisted(() => ({ started: [] as EventEmitter[] }))
+
+vi.mock('../indexStore/startBackgroundIndex', () => ({
+  startBackgroundIndex: () => {
+    const build = new EventEmitter()
+    builds.started.push(build)
+    return build
+  },
+}))
+
+const POLL_MS = 500
+const BUILDING = 'Building the index: the search starts when it is done...'
+const UPDATING = 'Updating the index...'
+
+describe(openLiveIndex.name, () => {
+  const config = testConfig({ reindexAfterMinutes: 10 })
+  const onChange = vi.fn()
+  /** The indexes opened in a test: each is closed after it. */
+  const opened: { close(): void }[] = []
+  const open = (settings = config) => {
+    const index = openLiveIndex(settings, onChange)
+    opened.push(index)
+    return index
+  }
+  const poll = () => vi.advanceTimersByTime(POLL_MS)
+
+  beforeEach(() => {
+    fs.emptyDirSync(appData)
+    builds.started = []
+    onChange.mockReset()
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
+  })
+  afterEach(() => {
+    opened.splice(0).forEach((index) => index.close())
+    vi.useRealTimers()
+  })
+  afterAll(() => fs.removeSync(appData))
+
+  it('should search the index that is there, and build none when it is up to date', async () => {
+    await saveIndex(config, Date.now(), ['/a/index.ts', '/a/app.ts'])
+    const index = open()
+    expect(index.search({ path: ['index'] })).toEqual(['/a/index.ts'])
+    expect([index.status(), index.failed()]).toEqual([undefined, false])
+    expect(builds.started).toHaveLength(0)
+    poll()
+    expect(onChange).not.toHaveBeenCalled()
+  })
+
+  it('should build the index when there is none, and search it once it is there', async () => {
+    const index = open()
+    expect(builds.started).toHaveLength(1)
+    expect(index.search({ path: ['index'] })).toBeUndefined()
+    expect(index.status()).toBe(BUILDING)
+
+    await saveIndex(config, Date.now(), ['/a/index.ts'])
+    poll()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(index.search({ path: ['index'] })).toEqual(['/a/index.ts'])
+    expect(index.status()).toBe(UPDATING)
+
+    builds.started[0].emit('exit', 0)
+    poll()
+    expect(onChange).toHaveBeenCalledTimes(2)
+    expect([index.status(), index.failed()]).toEqual([undefined, false])
+  })
+
+  it('should search an outdated index while it builds a new one, then the new one', async () => {
+    const outdated = testConfig({ reindexAfterMinutes: 0 })
+    await saveIndex(outdated, 1, ['/old/index.ts'])
+    const index = open(outdated)
+    expect(builds.started).toHaveLength(1)
+    expect(index.search({ path: ['index'] })).toEqual(['/old/index.ts'])
+    expect(index.status()).toBe(UPDATING)
+
+    await saveIndex(outdated, 2, ['/new/index.ts'])
+    builds.started[0].emit('exit', 0)
+    poll()
+    expect(index.search({ path: ['index'] })).toEqual(['/new/index.ts'])
+    expect(index.status()).toBeUndefined()
+  })
+
+  it('should say that the index could not be built when the build fails, or cannot be started', () => {
+    for (const end of [
+      (build: EventEmitter) => build.emit('exit', 1),
+      (build: EventEmitter) => build.emit('error', new Error('x')),
+    ]) {
+      const index = open()
+      end(builds.started.at(-1)!)
+      expect(index.failed()).toBe(true)
+      expect(index.status()).toBe(`The index could not be built: see ${INDEX_LOG_FILEPATH}`)
+      onChange.mockReset()
+      poll()
+      expect(onChange).toHaveBeenCalled()
+    }
+  })
+
+  it('should not build while another process does, and search the index that it makes', async () => {
+    fs.outputFileSync(INDEX_LOCK_FILEPATH, String(process.pid))
+    const index = open()
+    expect(builds.started).toHaveLength(0)
+    expect(index.status()).toBe(BUILDING)
+
+    await saveIndex(config, Date.now(), ['/a/index.ts'])
+    fs.removeSync(INDEX_LOCK_FILEPATH)
+    poll()
+    expect(onChange).toHaveBeenCalledTimes(1)
+    expect(index.search({})).toEqual(['/a/index.ts'])
+    expect(index.status()).toBeUndefined()
+  })
+
+  it('should not look for a newer index once it is closed', async () => {
+    const index = open()
+    index.close()
+    await saveIndex(config, Date.now(), ['/a/index.ts'])
+    poll()
+    expect(onChange).not.toHaveBeenCalled()
+    expect(index.search({})).toBeUndefined()
+  })
+})
