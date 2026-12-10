@@ -1,14 +1,14 @@
 import type { ICommand } from '../../types/ICommand'
 import type { Option } from '../../types/Option'
+import { camelCaseOptionNames } from './camelCaseOptionNames'
 import { checkOptionValues } from './checkOptionValues'
 import { collectVariadicOptionValues } from './collectVariadicOptionValues'
-import { mergeOptionDefaults } from './mergeOptionDefaults'
-import { mergeOptionEnv } from './mergeOptionEnv'
-import { normalizeArgv } from './normalizeArgv'
+import { getCommandOptions } from '../../getCommandOptions'
 import { objSortKeys } from '@bemoje/object/objSortKeys'
+import { optionValuesFromEnv } from './optionValuesFromEnv'
 import { parseArgs } from 'util'
 import { resolveArguments } from './resolveArguments'
-import { resolveCommandOptions } from './resolveCommandOptions'
+import { withOptionDefaults } from './withOptionDefaults'
 
 /** The words of a command line as they were read for a command, before they are checked against what it takes. */
 export type CommandLine = {
@@ -35,8 +35,8 @@ export type CommandLine = {
  * the default where it is not given, and the value of each argument.
  */
 export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
-  const options = resolveCommandOptions(cmd).map((resolved) => resolved.option)
-  const checked = checkOptionValues(normalizeArgv(argv, options), options)
+  const options = getCommandOptions(cmd)
+  const checked = checkOptionValues(camelCaseOptionNames(argv, options), options)
   const parsed = parseArgs({
     args: checked.argv,
     options: Object.fromEntries(options.map((option) => [option.name, parseArgsOption(option)])),
@@ -47,17 +47,16 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
   })
   const named = parsed.tokens.filter((token) => token.kind === 'option')
   const given = new Set(named.map((token) => token.name))
-  const values = parsed.values as Record<string, unknown>
-
-  collectVariadicOptionValues(parsed, options)
-  mergeOptionEnv(values, options, given)
-  mergeOptionDefaults(values, options)
+  const variadic = collectVariadicOptionValues(parsed.tokens, options)
+  // A later one wins. The environment has a value only for an option that is not given: it wins over a default
+  const written = { ...parsed.values, ...variadic.values, ...optionValuesFromEnv(options, given) }
+  const values = withOptionDefaults(written, options)
 
   return {
     options,
     values: objSortKeys(values, valuesBeforeFlags),
-    positionals: parsed.positionals,
-    args: resolveArguments(parsed.positionals, cmd.arguments),
+    positionals: variadic.positionals,
+    args: resolveArguments(variadic.positionals, cmd.arguments),
     given,
     rawNames: Object.fromEntries(named.map((token) => [token.name, token.rawName])),
     valueErrors: checked.errors,

@@ -1,49 +1,40 @@
 import type { Option } from '../../types/Option'
 
+/** A token of node's parseArgs, as far as it is read here */
+type Token =
+  | { kind: 'option'; name: string; value?: string }
+  | { kind: 'positional'; value: string }
+  | { kind: 'option-terminator' }
+
 /**
- * Collect the positional tokens that follow a variadic string option into its values, up to the next option or `--`.
- * An option given more than once gets the values of every time it was given, and each positional taken is removed from
- * the positionals at its own place, not at the first one of the same text.
+ * Gives the positional tokens that follow a variadic string option to it as its values, up to the next option or
+ * `--`: the values of each such option, of every time it was given, and the positionals that are left.
  */
 export function collectVariadicOptionValues(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  parsed: { tokens: any[]; values: any; positionals: string[] },
+  tokens: Token[],
   options: Option[]
-): void {
-  const taken = new Set<number>()
-  const collected = new Map<string, string[]>()
+): { values: Record<string, string[]>; positionals: string[] } {
+  const isVariadic = (name: string) => {
+    const option = options.find((o) => o.name === name)
+    return !!option?.variadic && option.type === 'string'
+  }
+  const values: Record<string, string[]> = {}
+  const positionals: string[] = []
+  // The values of the variadic option that the positionals now go to
+  let collecting: string[] | undefined
 
-  for (let i = 0; i < parsed.tokens.length; i++) {
-    const token = parsed.tokens[i]
-    if (token.kind !== 'option') {
-      continue
-    }
-
-    const def = options.find((o) => o.name === token.name)
-    if (!def?.variadic || def.type !== 'string') {
-      continue
-    }
-
-    const values = collected.get(token.name) ?? []
-    collected.set(token.name, values)
-    if (token.value !== undefined) {
-      values.push(token.value)
-    }
-    let j = i + 1
-    while (j < parsed.tokens.length && parsed.tokens[j].kind === 'positional') {
-      values.push(parsed.tokens[j].value)
-      taken.add(j)
-      j++
+  for (const token of tokens) {
+    if (token.kind === 'positional') {
+      const target = collecting ?? positionals
+      target.push(token.value)
+    } else if (token.kind === 'option' && isVariadic(token.name)) {
+      collecting = values[token.name] ??= []
+      if (token.value !== undefined) {
+        collecting.push(token.value)
+      }
+    } else {
+      collecting = undefined
     }
   }
-
-  if (taken.size) {
-    parsed.positionals = parsed.tokens
-      .filter((token, index) => token.kind === 'positional' && !taken.has(index))
-      .map((token) => token.value as string)
-  }
-
-  for (const [name, values] of collected) {
-    Reflect.set(parsed.values, name, values)
-  }
+  return { values, positionals }
 }

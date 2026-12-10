@@ -1,6 +1,7 @@
 import type { Option } from '../../types/Option'
 import type { OptionOptions } from '../../types/OptionOptions'
 import type { OptionUsage } from '../../types/OptionUsage'
+import { filterObject } from '@bemoje/object/filterObject'
 import { parseOptionFlags } from '../../parseOptionFlags'
 
 /** Create an option descriptor from its flags (`[-s, ]--long [<value>|[value]|<value...>|[value...]]`) and options */
@@ -8,39 +9,25 @@ export function createOption<Long extends string>(
   flags: OptionUsage<Long>,
   opts: Partial<OptionOptions> = {}
 ): Option {
-  const ins = {} as Option
-
   const { short, long, name, argName } = parseOptionFlags<Long>(flags)
+  const option: Option = { flags, short, long, name, description: '', ...valueTraits(flags, argName) }
+  return Object.assign(
+    option,
+    filterObject(opts, (value) => value !== undefined)
+  )
+}
 
-  ins.flags = flags
-  ins.short = short
-  ins.long = long
-  ins.name = name
-  ins.description = ''
-  if (argName) {
-    ins.type = 'string'
-    ins.argName = argName
-    if (flags.endsWith('>')) {
-      if (flags.endsWith('...>')) {
-        ins.required = true
-        ins.variadic = true
-      } else {
-        ins.required = true
-      }
-    } else if (flags.endsWith(']') && flags.endsWith('...]')) {
-      ins.variadic = true
-      ins.defaultValue = (opts.defaultValue ?? []) as string[]
-    }
-  } else {
-    ins.type = 'boolean'
+/** What the flags say of the value of an option: none (a boolean flag), or one that is required, optional or variadic */
+function valueTraits(
+  flags: string,
+  argName: string | undefined
+): Pick<Option, 'type' | 'argName' | 'required' | 'variadic' | 'defaultValue'> {
+  if (!argName) {
+    return { type: 'boolean' }
   }
-
-  // assign options
-  for (const [key, value] of Object.entries(opts)) {
-    if (value !== undefined) {
-      Reflect.set(ins, key, value)
-    }
+  const isVariadic = flags.endsWith('...>') || flags.endsWith('...]')
+  if (flags.endsWith('>')) {
+    return { type: 'string', argName, required: true, ...(isVariadic && { variadic: true }) }
   }
-
-  return ins
+  return isVariadic ? { type: 'string', argName, variadic: true, defaultValue: [] } : { type: 'string', argName }
 }

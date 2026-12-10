@@ -1,16 +1,17 @@
 import type { Option } from '../../types/Option'
 import { isOptionLike } from './isOptionLike'
+import { isOptionValue } from './isOptionValue'
 
-/** What one of the checks below gives back: the words to keep, and how many words of argv it read */
-type Checked = { keep: string[]; read: number }
+/** What is wrong with how an option is given, and the name of that option */
+type Problem = { message: string; optionName: string }
 
-/** Errors and the names of the options they are about, which the checks below add to */
-type Report = { errors: string[]; invalid: Set<string> }
+/** What the check of a word gives: the words to keep for it, how many words of argv it read, and what is wrong */
+type Checked = { keep: string[]; read: number; problem?: Problem }
 
 /**
- * Check, before node's parseArgs sees them, the options in argv (normalized: long names camelCased) against what they
- * take, which parseArgs in its non-strict mode does not do. Returns argv without the words that are wrong, the errors
- * for them, and the names of the options they named.
+ * Check, before node's parseArgs sees them, the options in argv (long names camelCased) against what they take, which
+ * parseArgs in its non-strict mode does not do. Returns argv without the words that are wrong, the errors for them,
+ * and the names of the options they named.
  *
  * - an option that takes a value, given without one (at the end, or followed by another option or `--`), is an
  *   error, where parseArgs would make it `true` or take the next option as its value; an optional variadic option
@@ -24,99 +25,99 @@ export function checkOptionValues(
   argv: string[],
   options: Option[]
 ): { argv: string[]; errors: string[]; invalid: Set<string> } {
-  const out: string[] = []
-  const report: Report = { errors: [], invalid: new Set() }
-
-  for (let i = 0; i < argv.length; i++) {
-    const word = argv[i]
-    if (word === '--') {
-      out.push(...argv.slice(i))
-      break
+  const kept: string[] = []
+  const problems: Problem[] = []
+  let index = 0
+  while (index < argv.length && argv[index] !== '--') {
+    const { keep, read, problem } = checkWord(argv[index], argv[index + 1], options)
+    kept.push(...keep)
+    if (problem) {
+      problems.push(problem)
     }
-    const { keep, read } = word.startsWith('--')
-      ? checkLong(word, argv[i + 1], options, report)
-      : isOptionLike(word)
-        ? checkShort(word, argv[i + 1], options, report)
-        : { keep: [word], read: 1 }
-    out.push(...keep)
-    i += read - 1
+    index += read
   }
-
-  return { argv: out, ...report }
+  return {
+    argv: [...kept, ...argv.slice(index)],
+    errors: problems.map((problem) => problem.message),
+    invalid: new Set(problems.map((problem) => problem.optionName)),
+  }
 }
 
-/** Whether an option must be given a value: any that takes one, but an optional variadic one and one with an implicit value */
-function needsValue(def: Option): boolean {
-  return def.type === 'string' && !(def.variadic && !def.required) && def.implicitValue === undefined
-}
-
-/** The word that gives an option its implicit value */
-function withImplicitValue(def: Option): string {
-  return `--${def.name}=${def.implicitValue}`
-}
-
-/** Whether the word after an option is no value for it */
-function isNoValue(next: string | undefined): boolean {
-  return next === undefined || isOptionLike(next)
-}
-
-/** Report an option that takes a value, given without one */
-function reportMissingValue(def: Option, report: Report): void {
-  report.errors.push(`Option --${def.long} requires a value`)
-  report.invalid.add(def.name)
+function checkWord(word: string, next: string | undefined, options: Option[]): Checked {
+  if (word.startsWith('--')) {
+    return checkLong(word, next, options)
+  }
+  return isOptionLike(word) ? checkShorts(word, next, options) : { keep: [word], read: 1 }
 }
 
 /** Check a word `--name`, `--name=value` or `--no-name` */
-function checkLong(word: string, next: string | undefined, options: Option[], report: Report): Checked {
-  const eq = word.indexOf('=')
-  const name = eq === -1 ? word.slice(2) : word.slice(2, eq)
-  const def = options.find((o) => o.name === name)
-  const negated = !def && name.startsWith('no-') ? options.find((o) => o.name === name.slice(3)) : undefined
+function checkLong(word: string, next: string | undefined, options: Option[]): Checked {
+  const equalsAt = word.indexOf('=')
+  const hasValue = equalsAt !== -1
+  const name = hasValue ? word.slice(2, equalsAt) : word.slice(2)
+  const option = options.find((o) => o.name === name)
+  const negated = !option && name.startsWith('no-') ? options.find((o) => o.name === name.slice(3)) : undefined
 
-  if (def?.type === 'boolean' && eq !== -1) {
-    report.errors.push(`Option --${def.long} does not take a value: --${def.long}${word.slice(eq)}`)
-    report.invalid.add(def.name)
-    return { keep: [], read: 1 }
+  if (option?.type === 'boolean' && hasValue) {
+    const written = `--${option.long}${word.slice(equalsAt)}`
+    return rejected(option, `Option --${option.long} does not take a value: ${written}`)
   }
   if (negated?.type === 'string') {
-    report.errors.push(`Option --${negated.long} takes a value and cannot be negated: --no-${negated.long}`)
-    report.invalid.add(negated.name)
-    return { keep: [], read: 1 }
+    return rejected(negated, `Option --${negated.long} takes a value and cannot be negated: --no-${negated.long}`)
   }
-  if (def?.type !== 'string' || eq !== -1) {
+  if (option?.type !== 'string' || hasValue) {
     return { keep: [word], read: 1 }
   }
-  if (!isNoValue(next)) {
-    return { keep: [word, next!], read: 2 }
-  }
-  if (needsValue(def)) {
-    reportMissingValue(def, report)
-    return { keep: [], read: 1 }
-  }
-  return { keep: [def.implicitValue === undefined ? word : withImplicitValue(def)], read: 1 }
+  return checkValueAfter(option, next, { word, flagsBefore: [] })
 }
 
-/** Check a short flag, or a cluster of them: the first that takes a value takes the rest of the word, or the next one */
-function checkShort(word: string, next: string | undefined, options: Option[], report: Report): Checked {
-  for (let j = 1; j < word.length; j++) {
-    const def = options.find((o) => o.short === word[j])
-    if (def?.type !== 'string') {
+/** Check a short flag, or flags given together: the first that takes a value takes the rest of the word, or the next one */
+function checkShorts(word: string, next: string | undefined, options: Option[]): Checked {
+  for (let at = 1; at < word.length; at++) {
+    const option = options.find((o) => o.short === word[at])
+    if (option?.type !== 'string') {
       continue
     }
-    const before = j > 1 ? [word.slice(0, j)] : []
-    if (j < word.length - 1) {
-      return word[j + 1] === '='
-        ? { keep: [...before, `--${def.name}${word.slice(j + 1)}`], read: 1 }
-        : { keep: [word], read: 1 }
+    const flagsBefore = at > 1 ? [word.slice(0, at)] : []
+    const rest = word.slice(at + 1)
+    if (!rest) {
+      return checkValueAfter(option, next, { word, flagsBefore })
     }
-    if (!isNoValue(next)) {
-      return { keep: [word, next!], read: 2 }
-    }
-    if (needsValue(def)) {
-      reportMissingValue(def, report)
-      return { keep: before, read: 1 }
-    }
-    return { keep: def.implicitValue === undefined ? [word] : [...before, withImplicitValue(def)], read: 1 }
+    // parseArgs would take `=value` whole for its value
+    return { keep: rest.startsWith('=') ? [...flagsBefore, `--${option.name}${rest}`] : [word], read: 1 }
   }
   return { keep: [word], read: 1 }
+}
+
+/**
+ * Check an option that takes a value and is written last in a word, without one: the next word is its value, or it
+ * has its implicit value, or none where it needs none. `flagsBefore` is the short flags written before it, as a word.
+ */
+function checkValueAfter(
+  option: Option,
+  next: string | undefined,
+  { word, flagsBefore }: { word: string; flagsBefore: string[] }
+): Checked {
+  if (isOptionValue(next)) {
+    return { keep: [word, next], read: 2 }
+  }
+  if (needsValue(option)) {
+    return rejected(option, `Option --${option.long} requires a value`, flagsBefore)
+  }
+  const hasImplicitValue = option.implicitValue !== undefined
+  return {
+    keep: hasImplicitValue ? [...flagsBefore, `--${option.name}=${option.implicitValue}`] : [word],
+    read: 1,
+  }
+}
+
+/** Whether an option must be given a value: any that takes one, but an optional variadic one and one with an implicit value */
+function needsValue(option: Option): boolean {
+  const isOptionalVariadic = option.variadic && !option.required
+  return option.type === 'string' && !isOptionalVariadic && option.implicitValue === undefined
+}
+
+/** A word that is not kept, for what is wrong with the option it names */
+function rejected(option: Option, message: string, keep: string[] = []): Checked {
+  return { keep, read: 1, problem: { message, optionName: option.name } }
 }
