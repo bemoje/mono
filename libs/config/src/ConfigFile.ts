@@ -73,6 +73,7 @@ export class ConfigFile<Schema extends TSchema> {
 
   protected save(config: Static<Schema>): void {
     this.data.save(config)
-    this.history?.add(this.filepath)
+    // What was just loaded or saved: not read again
+    this.history?.add(this.filepath, this.data.text)
   }
 }

@@ -3,7 +3,8 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 /**
- * Strategy for loading and saving configuration data as JSON files.
+ * Strategy for loading and saving configuration data as JSON files. The file is read once when it is loaded: a save
+ * after it writes only data that differs from what was read, without another look at the file.
  *
  * With `schema`, a JSON Schema of the data, the schema is saved beside the file, in `schemaFilepath`, and the file
  * names it by its `$schema`: an editor that reads it, as VS Code, describes, completes and checks the file as it is
@@ -12,6 +13,11 @@ import upath from 'upath'
 export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
   /** where `schema` is saved: `config.json` has `config.schema.json` beside it */
   readonly schemaFilepath: string
+  /** the content of the file as it was last loaded or saved: nothing when there was no file */
+  text?: string
+  /** the data of `text` as JSON without whitespace, which a save compares with: nothing when it is not valid JSON */
+  protected json?: string
+  protected isSchemaSaved = false
 
   constructor(
     readonly filepath: string,
@@ -27,10 +33,25 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
   load(filepath = this.filepath): T | undefined {
     // First: also a file that is not valid is edited with the schema it has to keep to
     this.saveSchema()
-    if (!fs.existsSync(filepath)) {
+    const isOwn = filepath === this.filepath
+    const text = fs.existsSync(filepath) ? fs.readFileSync(filepath, 'utf8') : undefined
+    if (isOwn) {
+      this.text = text
+      this.json = undefined
+    }
+    if (text === undefined) {
       return undefined
     }
-    const data = fs.readJsonSync(filepath)
+    let data: unknown
+    try {
+      // Without a byte order mark, which an editor may have written
+      data = JSON.parse(text.charCodeAt(0) === 0xfe_ff ? text.slice(1) : text)
+    } catch (error) {
+      throw new Error(`${filepath}: ${(error as Error).message}`, { cause: error })
+    }
+    if (isOwn) {
+      this.json = JSON.stringify(data)
+    }
     if (this.schema && data && typeof data === 'object' && '$schema' in data) {
       const { $schema: _, ...rest } = data
       return rest as T
@@ -38,24 +59,25 @@ export class JsonFileStrategy<T> implements ConfigDataStrategy<T> {
     return data as T
   }
 
+  /** Writes the data, unless the file had the same data when it was last loaded or saved, however it is formatted. */
   save(config: T): void {
-    this.saveSchema()
-    const data = this.schema ? { $schema: `./${upath.basename(this.schemaFilepath)}`, ...config } : config
-    if (fs.existsSync(this.filepath)) {
-      try {
-        const current = fs.readJsonSync(this.filepath)
-        if (JSON.stringify(current) === JSON.stringify(data)) {
-          return
-        }
-      } catch (_) {
-        //
-      }
+    // The schema is looked at when the file is loaded
+    if (!this.isSchemaSaved) {
+      this.saveSchema()
     }
-    fs.outputFileSync(this.filepath, `${JSON.stringify(data, null, 2)}\n`)
+    const data = this.schema ? { $schema: `./${upath.basename(this.schemaFilepath)}`, ...config } : config
+    const json = JSON.stringify(data)
+    if (json === this.json) {
+      return
+    }
+    this.text = `${JSON.stringify(data, null, 2)}\n`
+    this.json = json
+    fs.outputFileSync(this.filepath, this.text)
   }
 
   /** Saves the schema, when it differs from the one saved: with `$schema` of the file, which it may have. */
   protected saveSchema(): void {
+    this.isSchemaSaved = true
     if (!this.schema) {
       return
     }

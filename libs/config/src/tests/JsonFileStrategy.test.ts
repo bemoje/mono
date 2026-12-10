@@ -148,6 +148,35 @@ describe(JsonFileStrategy.name, () => {
     })
   })
 
+  describe('reads', () => {
+    it('should not write data that the file had when it was loaded, however it is formatted', () => {
+      const strategy = new JsonFileStrategy<{ a: number }>(testFilePath)
+      fs.writeFileSync(testFilePath, '{"a":1}')
+      strategy.load()
+      strategy.save({ a: 1 })
+      expect(fs.readFileSync(testFilePath, 'utf8')).toBe('{"a":1}')
+      expect(strategy.text).toBe('{"a":1}')
+      strategy.save({ a: 2 })
+      expect(fs.readFileSync(testFilePath, 'utf8')).toBe('{\n  "a": 2\n}\n')
+      expect(strategy.text).toBe('{\n  "a": 2\n}\n')
+    })
+
+    it('should write the data again when the file is gone since it was loaded', () => {
+      const strategy = new JsonFileStrategy<{ a: number }>(testFilePath)
+      strategy.save({ a: 1 })
+      fs.removeSync(testFilePath)
+      expect(strategy.load()).toBeUndefined()
+      expect(strategy.text).toBeUndefined()
+      strategy.save({ a: 1 })
+      expect(fs.readJsonSync(testFilePath)).toEqual({ a: 1 })
+    })
+
+    it('should load a file that starts with a byte order mark', () => {
+      fs.writeFileSync(testFilePath, '\uFEFF{"a":1}')
+      expect(new JsonFileStrategy(testFilePath).load()).toEqual({ a: 1 })
+    })
+  })
+
   describe('schema', () => {
     const schema = { type: 'object', properties: { name: { type: 'string' } }, additionalProperties: false }
     const schemaPath = upath.join(testDir, 'test-config.schema.json')

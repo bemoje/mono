@@ -29,13 +29,15 @@ export class ConfigHistory {
 
   /**
    * Copies the file, unless it does not exist or the newest copy has the same content. Returns the path of the copy,
-   * if one was made.
+   * if one was made. With `content`, what the file is known to hold, the file is not read.
    */
-  add(filepath: string): string | undefined {
-    if (!fs.existsSync(filepath)) {
-      return
+  add(filepath: string, content?: string): string | undefined {
+    if (content === undefined) {
+      if (!fs.existsSync(filepath)) {
+        return
+      }
+      content = fs.readFileSync(filepath, 'utf8')
     }
-    const content = fs.readFileSync(filepath, 'utf8')
     const [newest] = this.filepaths()
     if (newest && fs.readFileSync(newest, 'utf8') === content) {
       return
