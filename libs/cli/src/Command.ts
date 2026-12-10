@@ -106,7 +106,7 @@ export class Command<
   /** the logger set on this command, if any */
   #logger?: ConsoleLike
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
-  protected middleware: Middleware[]
+  protected middleware: Middleware<O>[]
   /** the callbacks of `helpConfiguration` of this command */
   protected helpSettings: ((help: Help) => void)[]
   /** how a `Help` is made for this command and those below it (`setHelp`); `new Help(cmd)` when no ancestor says either */
@@ -558,7 +558,7 @@ export class Command<
    * action returned; not calling it ends the run.
    */
   use(fn: Middleware<O>): this {
-    this.middleware.push(fn as unknown as Middleware)
+    this.middleware.push(fn)
     return this
   }
 
@@ -694,7 +694,7 @@ export class Command<
   }
 
   /** the middleware that runs for this command: that of its ancestors, the root's first, then its own */
-  protected middlewareFor(): Middleware[] {
+  protected middlewareFor(): Middleware<O>[] {
     return (this.parent ? this.parent.middlewareFor() : []).concat(this.middleware)
   }
 }
