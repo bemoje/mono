@@ -12,7 +12,6 @@
   ],
   "packageManager": "yarn@4.19.0",
   "type": "module",
-  "private": true,
   "module": "src/index.ts",
   "sideEffects": false,
   "publishConfig": {
