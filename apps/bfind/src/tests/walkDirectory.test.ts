@@ -93,13 +93,51 @@ describe(walkDirectory.name, () => {
     })
   })
 
-  it('should count the extension of every path it adds, also of one that is no regular file', async () => {
-    const linked = makeTempDir('walkDirectory-link', { 'target/x.ts': '', 'y.ts': '' })
-    // A link that any user may make on Windows too: its type is ignored elsewhere
+  describe('a link', () => {
+    const linked = makeTempDir('walkDirectory-link', { 'target/x.ts': '', 'gone/z.ts': '', 'y.ts': '' })
+    // Links to directories that any user may make on Windows too: the type is ignored elsewhere
     fs.symlinkSync(`${linked}/target`, `${linked}/link.dir`, 'junction')
-    const { build } = await walk(linked, {}, true)
-    expect(sum(Object.values(build.fileExtensions!))).toBe(build.fspaths.length)
-    fs.rmSync(linked, { recursive: true, force: true })
+    fs.symlinkSync(`${linked}/gone`, `${linked}/link.nowhere`, 'junction')
+    fs.rmSync(`${linked}/gone`, { recursive: true })
+    const canLinkToFile = (() => {
+      try {
+        fs.symlinkSync(`${linked}/y.ts`, `${linked}/link.md`, 'file')
+        return true
+      } catch {
+        return false
+      }
+    })()
+    afterAll(() => fs.rmSync(linked, { recursive: true, force: true }))
+
+    /** The names below the directory of the links that a walk of it added. */
+    const walked = async () => {
+      const { build } = await walk(linked, {}, true)
+      return { build, found: build.fspaths.map((fspath) => fspath.slice(linked.length + 1)).sort() }
+    }
+
+    it('should not add a link to a directory, nor what is in that directory by the link', async () => {
+      const { found } = await walked()
+      expect(found.filter((name) => name.startsWith('link.dir'))).toEqual([])
+      expect(found).toContain('target/x.ts')
+    })
+
+    it('should not add a link to nothing', async () => {
+      expect((await walked()).found).not.toContain('link.nowhere')
+    })
+
+    it.skipIf(!canLinkToFile)(
+      'should add a link to a file, and count its extension (skipped where this user may not make such a link, as on Windows without developer mode)',
+      async () => {
+        const { build, found } = await walked()
+        expect(found).toEqual(['link.md', 'target/x.ts', 'y.ts'])
+        expect(build.fileExtensions).toEqual({ '.ts': 2, '.md': 1 })
+      }
+    )
+
+    it('should count the extension of every path it adds', async () => {
+      const { build } = await walked()
+      expect(sum(Object.values(build.fileExtensions!))).toBe(build.fspaths.length)
+    })
   })
 
   it('should end without a word for a directory that is not there', async () => {
@@ -108,10 +146,9 @@ describe(walkDirectory.name, () => {
     expect(logged).toEqual([])
   })
 
-  it('should tell that a directory could not be read when the config says so', async () => {
+  it('should tell once that a directory could not be read when the config says so', async () => {
     const { found, logged } = await walk(`${root}/nosuch`, { printScanErrors: true })
     expect(found).toEqual([])
-    expect(logged.length).toBeGreaterThan(0)
-    expect(logged.every((line) => line.includes('nosuch'))).toBe(true)
+    expect(logged).toEqual([`Failed to read path: ${root}/nosuch`])
   })
 })

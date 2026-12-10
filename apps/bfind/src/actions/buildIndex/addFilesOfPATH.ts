@@ -2,6 +2,7 @@ import type { IndexBuild } from './IndexBuild'
 import { countFileExtension } from './countFileExtension'
 import { dirpathsOfPATH } from './dirpathsOfPATH'
 import fs from 'fs-extra'
+import { leadsToFile } from './leadsToFile'
 import upath from 'upath'
 
 /**
@@ -30,9 +31,7 @@ function filesIn(dirpath: string, { config, log }: IndexBuild): string[] {
     const entries = fs.readdirSync(dirpath, { withFileTypes: true })
     return entries
       .filter((entry) => {
-        return entry.isSymbolicLink()
-          ? fs.statSync(upath.join(dirpath, entry.name), { throwIfNoEntry: false })?.isFile()
-          : !entry.isDirectory()
+        return entry.isSymbolicLink() ? leadsToFile(upath.join(dirpath, entry.name)) : !entry.isDirectory()
       })
       .map((entry) => upath.join(dirpath, entry.name))
   } catch (error) {

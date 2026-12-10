@@ -2,6 +2,7 @@ import type { IndexBuild } from './IndexBuild'
 import { bytesToMegabytes } from '@bemoje/number/bytesToMegabytes'
 import colors from 'ansi-colors'
 import { countFileExtension } from './countFileExtension'
+import { leadsToFile } from './leadsToFile'
 import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
 import walkdir from 'walkdir'
@@ -16,8 +17,8 @@ const MEMORY_MB = 2000
 const MEMORY_ALARM_PERCENT = 85
 
 /**
- * Adds to the build every path in the directory and below it that is no directory and that the filter lets through.
- * Its `log` is told how far it is, and what could not be read.
+ * Adds to the build every path in the directory and below it that is no directory, nor a link to one or to nothing,
+ * and that the filter lets through. Its `log` is told how far it is, and what could not be read.
  */
 export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void> {
   const { config, filter, log, fspaths } = build
@@ -37,7 +38,7 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
     })
 
     walker.on('path', (found, stat) => {
-      if (stat.isDirectory()) {
+      if (stat.isDirectory() || (stat.isSymbolicLink() && !leadsToFile(found))) {
         return
       }
       const fspath = upath.toUnix(found)
@@ -52,14 +53,9 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
       }
     })
 
-    // Always listened to: an 'error' that nothing listens to is thrown, and would end the run
-    walker.on('error', (error: Error) => {
-      // The root directory could not be read: the other roots go on
-      if (config.printScanErrors) {
-        log(error.message)
-      }
-      resolve()
-    })
+    // Always listened to: an 'error' that nothing listens to is thrown, and would end the run. The root directory
+    // could not be read, which 'fail' has told already: the other roots go on
+    walker.on('error', () => resolve())
     walker.on('fail', (fspath) => {
       if (config.printScanErrors) {
         log(`Failed to read path: ${fspath}`)

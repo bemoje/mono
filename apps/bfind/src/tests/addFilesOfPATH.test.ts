@@ -58,6 +58,19 @@ describe(addFilesOfPATH.name, () => {
     expect(add(['bin1', 'bin2'], {}, found).fileExtensions).toEqual({ '.exe': 1, '.sh': 1 })
   })
 
+  it('should not add a link to a directory, nor one to nothing', () => {
+    const linked = makeTempDir('addFilesOfPATH-link', { 'bin/tool': '', 'target/x': '', 'gone/y': '' })
+    fs.symlinkSync(`${linked}/target`, `${linked}/bin/link.dir`, 'junction')
+    fs.symlinkSync(`${linked}/gone`, `${linked}/bin/link.nowhere`, 'junction')
+    fs.rmSync(`${linked}/gone`, { recursive: true })
+    vi.stubEnv('PATH', `${linked}/bin`)
+    const config = testConfig()
+    const build: IndexBuild = { config, filter: createPathFilter(config, () => {}), log: () => {}, fspaths: [] }
+    addFilesOfPATH(build)
+    expect(build.fspaths).toEqual([`${linked}/bin/tool`])
+    fs.rmSync(linked, { recursive: true, force: true })
+  })
+
   it('should add nothing for a PATH without directories', () => {
     expect(add([]).fspaths).toEqual([])
     expect(add(['nosuch']).fspaths).toEqual([])
