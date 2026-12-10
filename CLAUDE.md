@@ -1,6 +1,7 @@
 ## Quick reference
 
 - Important: If it seems like the implementation has a bug or presumably uninstended behaviour, suggest to me edits that fix it.
+- Always load the skill `clean-code` (`.claude/skills/clean-code/SKILL.md`) before writing, changing, reviewing or refactoring TypeScript, and keep to it.
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository. To run commands in a specific workspace, use `yarn workspace <packageName> run <command>`.
 - To _run a test file_, use `yarn test <filepath>`, eg. `yarn test libs/array/src/tests/file.test.ts`. It is a task (`yarn dk tasks test`): a test that passed and that no change affects is skipped, unless `--force` is added. Flags of vitest go after the paths: `yarn test <filepath> -t 'a name'`.

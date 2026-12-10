@@ -91,7 +91,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` |
 | `docs` | for a reader | `**/*.md LICENSE` |
 | `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` |
-| `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` |
+| `prompt` | the prompt of a slash command or of a skill of Claude Code | `.claude/commands/*.md .claude/skills/*/SKILL.md` |
 | `schema` | a JSON schema | `**/*.schema.json` |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` |
 | `package` |  | `package.json <workspace>/package.json` |
