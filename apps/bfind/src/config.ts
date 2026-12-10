@@ -17,6 +17,11 @@ const ConfigSchema = Type.Object(
         'The directories to index, as globs: a path is one too, unless its name has glob syntax, as `[1]`.',
       default: [upath.normalizeSafe(getHomeDirectory())],
     }),
+    rootdirsIncludePATH: Type.Boolean({
+      description:
+        'Whether to index the directories of the PATH environment variable too, as it is when the index is built.',
+      default: false,
+    }),
     ignoreDirpathsRegex: Type.Array(Type.String(), {
       description: 'Regexes of directory paths to ignore when indexing.',
       default: [],
@@ -123,6 +128,7 @@ export function indexedConfig(config: Config): Pick<Config, (typeof INDEX_CONFIG
 
 const INDEX_CONFIG_KEYS = [
   'rootdirs',
+  'rootdirsIncludePATH',
   'ignoreDirpathsRegex',
   'ignoreDirpathsGlob',
   'ignoreDirnamesRegex',

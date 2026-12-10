@@ -6,6 +6,7 @@ import { createPathFilter } from './createPathFilter'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { printStats } from './printStats'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
+import { rootdirsOfPATH } from './rootdirsOfPATH'
 import { saveIndex } from './saveIndex'
 import { walkDirectory } from './walkDirectory'
 
@@ -31,7 +32,8 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
       fileExtensions: opts.counts ? {} : undefined,
     }
 
-    const rootdirs = resolveDirpathGlobs(config.rootdirs)
+    const ofPATH = config.rootdirsIncludePATH ? rootdirsOfPATH() : []
+    const rootdirs = resolveDirpathGlobs([...config.rootdirs, ...ofPATH])
 
     // walk filesystem with concurrency limit
     const walk = limitAsync((fpath: string) => walkDirectory(config, fpath, filter, stats, FILEPATHS, log), 3)
