@@ -12,10 +12,10 @@ export function readSearchHistory(): string[] {
 
 /** Adds `input` last to the history, once: an earlier same one is taken out. Keeps the last `MAX_ENTRIES`. */
 export function saveToSearchHistory(input: string): void {
-  input = input.trim()
-  if (!input) {
+  const searched = input.trim()
+  if (!searched) {
     return
   }
-  const history = [...readSearchHistory().filter((entry) => entry !== input), input].slice(-MAX_ENTRIES)
+  const history = [...readSearchHistory().filter((entry) => entry !== searched), searched].slice(-MAX_ENTRIES)
   fs.outputFileSync(SEARCH_HISTORY_FILEPATH, `${history.join('\n')}\n`)
 }

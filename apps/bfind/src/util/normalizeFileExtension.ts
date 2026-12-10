@@ -6,9 +6,7 @@ export function normalizeFileExtension(ext: string): string {
   if (!ext || ext === '.') {
     return ''
   }
-  ext = ext.toLowerCase()
-  if (!ext.startsWith('.')) {
-    ext = `.${ext}`
-  }
-  return ext.slice(ext.lastIndexOf('.'))
+  const lower = ext.toLowerCase()
+  const dotted = lower.startsWith('.') ? lower : `.${lower}`
+  return dotted.slice(dotted.lastIndexOf('.'))
 }

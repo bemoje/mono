@@ -1,9 +1,21 @@
 import type { SearchAction } from './SearchAction'
+import { countOf } from '../../../util/countOf'
 import { isCancel } from '@clack/prompts'
 import { log } from '@clack/prompts'
 import { multiselect } from '@clack/prompts'
 
-const ACTIONS: { value: SearchAction; label: string; group?: 'clipboard' | 'open'; max?: number }[] = [
+/** The actions of a group exclude each other. Its `name` is how it is called where two of it are chosen. */
+const GROUPS = [
+  { id: 'clipboard', name: 'clipboard' },
+  { id: 'open', name: 'ones that open' },
+] as const
+
+type ActionGroup = (typeof GROUPS)[number]['id']
+
+/** An action as it is offered: with `max` files at most. */
+type OfferedAction = { value: SearchAction; label: string; group?: ActionGroup; max?: number }
+
+const ACTIONS: OfferedAction[] = [
   { value: 'copyPaths', label: 'Copy the paths to the clipboard', group: 'clipboard' },
   { value: 'copyCommand', label: 'Copy the command of the search to the clipboard', group: 'clipboard' },
   { value: 'print', label: 'Print the paths' },
@@ -16,50 +28,48 @@ const ACTIONS: { value: SearchAction; label: string; group?: 'clipboard' | 'open
  * that opens more files than it may. Nothing when they can.
  */
 export function actionsProblem(actions: readonly SearchAction[], count: number): string | undefined {
-  const twice = (['clipboard', 'open'] as const).find((group) => {
-    return ACTIONS.filter((action) => action.group === group && actions.includes(action.value)).length > 1
-  })
-  if (twice) {
-    return `Choose one action of the ${twice === 'open' ? 'ones that open' : 'clipboard'} at most.`
+  const chosen = ACTIONS.filter((action) => actions.includes(action.value))
+  const crowded = GROUPS.find((group) => chosen.filter((action) => action.group === group.id).length > 1)
+  if (crowded) {
+    return `Choose one action of the ${crowded.name} at most.`
   }
-  const over = ACTIONS.find((action) => actions.includes(action.value) && count > (action.max ?? Infinity))
+  const over = chosen.find((action) => !canBeDoneWith(action, count))
   return over && `${over.label}: at most ${over.max} files.`
 }
 
 /**
- * Asks which actions to do with `count` files, until they can be done (`actionsProblem`), with `chosen` chosen already.
- * An action that opens more files than it may is disabled. Nothing when the user cancels.
+ * Asks which actions to do with `count` files, until they can be done (`actionsProblem`), with `preselected` chosen
+ * already. An action that opens more files than it may is disabled. Nothing when the user cancels.
  */
 export async function chooseActions(
   count: number,
-  chosen: readonly SearchAction[] = []
+  preselected: readonly SearchAction[] = []
 ): Promise<SearchAction[] | undefined> {
-  // Not one that is disabled
-  let initialValues = chosen.filter(
-    (value) => count <= (ACTIONS.find((action) => action.value === value)!.max ?? Infinity)
-  )
-  for (;;) {
-    const chosen = await multiselect({
-      message: `What to do with ${count} ${count === 1 ? 'file' : 'files'}?`,
-      options: ACTIONS.map(({ value, label, max }) => {
-        return {
-          value,
-          label,
-          disabled: max !== undefined && count > max,
-          hint: max === undefined ? undefined : `at most ${max} files`,
-        }
-      }),
-      initialValues,
-      required: true,
-    })
-    if (isCancel(chosen)) {
-      return
-    }
-    const problem = actionsProblem(chosen, count)
-    if (!problem) {
-      return chosen
-    }
-    log.warn(problem)
-    initialValues = chosen
+  const offered = new Set(ACTIONS.filter((action) => canBeDoneWith(action, count)).map((action) => action.value))
+  const chosen = await multiselect({
+    message: `What to do with ${countOf(count, 'file')}?`,
+    options: ACTIONS.map((action) => {
+      return {
+        value: action.value,
+        label: action.label,
+        disabled: !canBeDoneWith(action, count),
+        hint: action.max === undefined ? undefined : `at most ${action.max} files`,
+      }
+    }),
+    initialValues: preselected.filter((value) => offered.has(value)),
+    required: true,
+  })
+  if (isCancel(chosen)) {
+    return
   }
+  const problem = actionsProblem(chosen, count)
+  if (!problem) {
+    return chosen
+  }
+  log.warn(problem)
+  return chooseActions(count, chosen)
+}
+
+function canBeDoneWith(action: OfferedAction, count: number): boolean {
+  return action.max === undefined || count <= action.max
 }

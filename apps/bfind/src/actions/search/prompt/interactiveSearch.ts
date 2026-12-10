@@ -8,6 +8,7 @@ import { alternatives } from '../../../util/alternatives'
 import { chooseActions } from './chooseActions'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
+import { countOf } from '../../../util/countOf'
 import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@clack/prompts'
@@ -18,15 +19,13 @@ import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
 import { splitWords } from '../../../util/splitWords'
 
-/** Whether what is typed ends with a `?` as a word of its own, which asks for the help of the options. */
-function asksForHelp(input: string): boolean {
-  return input !== withoutHelp(input)
-}
-
-/** What is typed without a `?` last, as a word of its own, which asks for the help of the options. */
-function withoutHelp(input: string): string {
-  return input.replace(/(?:^|\s)\?\s*$/, '')
-}
+const DEFAULT_COLUMNS = 80
+/** The columns that the bar of the prompt takes of a line. */
+const BAR_COLUMNS = 3
+const DEFAULT_PATH_ROWS = 20
+const MIN_PATH_ROWS = 5
+/** The rows of the prompt that show no path: the message, what is typed, the footer and the keys. */
+const OTHER_ROWS = 8
 
 /** The options of `bfind search`, as the prompt takes them. */
 type CommandOptions = {
@@ -35,6 +34,12 @@ type CommandOptions = {
   /** lists them with their descriptions, in lines of at most `width` */
   help: (width: number) => string
 }
+
+/** What was found for the `input` typed. */
+type FoundFor = Found & { input: string }
+
+/** The `defaultActions` of the config: whether it asks what to do each time, and the actions themselves. */
+type Defaults = { asks: boolean; actions: SearchAction[] }
 
 /**
  * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does
@@ -50,18 +55,16 @@ export async function interactiveSearch(
   initialInput: string,
   commandOptions: CommandOptions
 ): Promise<void> {
-  const { maxResults } = config
-  const asks = config.defaultActions.includes('ask')
-  const defaultActions = config.defaultActions.filter((action): action is SearchAction => action !== 'ask')
-  const MAX_OPTIONS = maxResults || Infinity
+  const defaults = defaultsOf(config)
+  const maxShown = config.maxResults || Infinity
   const index = openLiveIndex(config, () => {
     found = undefined
     prompt.refresh()
   })
   const search = createSearch(index, () => prompt.refresh())
-  // What was found for what is typed: the prompt asks again for the same input when the contents search goes on
-  let found: (Found & { input: string }) | undefined
-  const find = (input: string): NonNullable<typeof found> => {
+  // The prompt asks again for the same input when the contents search goes on
+  let found: FoundFor | undefined
+  const find = (input: string): FoundFor => {
     return { input, ...search.find(commandOptions.parse(splitWords(withoutHelp(input)))) }
   }
 
@@ -70,10 +73,10 @@ export async function interactiveSearch(
     placeholder: 'Type to search... (the options of bfind search work too: end with ? to see them)',
     initialUserInput: initialInput,
     history: readSearchHistory(),
-    maxItems: process.stdout.rows ? Math.max(process.stdout.rows - 8, 5) : 20,
+    maxItems: pathRows(),
     required: true,
     // Without default actions, enter asks what to do
-    secondConfirm: asks
+    secondConfirm: defaults.asks
       ? undefined
       : {
           key: 'o',
@@ -88,19 +91,7 @@ export async function interactiveSearch(
       if (found?.input !== this.userInput) {
         found = find(this.userInput)
       }
-      const paths = found.content?.matches ?? found.paths ?? []
-      // What is selected stays, at the top
-      const selected = new Set(this.selectedValues)
-      return [...selected, ...paths.filter((fspath) => !selected.has(fspath)).slice(0, MAX_OPTIONS)].map(
-        (fspath) => {
-          return {
-            value: fspath,
-            label: selected.has(fspath)
-              ? colors.green(fspath)
-              : colorMatchingParts(fspath, found!.terms.flatMap(alternatives)),
-          }
-        }
-      )
+      return pathOptions(found, this.selectedValues, maxShown)
     },
     // The options are what is found for what is typed
     filter: () => true,
@@ -108,20 +99,9 @@ export async function interactiveSearch(
     footer: () => {
       const status = index.status()
       if (asksForHelp(prompt.userInput)) {
-        return [commandOptions.help((process.stdout.columns || 80) - 3), status].filter(Boolean).join('\n')
+        return lines(commandOptions.help(lineWidth()), status)
       }
-      if (!found?.paths) {
-        return status
-      }
-      const { paths, content } = found
-      const matches = content?.matches.length ?? paths.length
-      const shown = matches > MAX_OPTIONS ? `, the first ${MAX_OPTIONS} shown` : ''
-      const searching =
-        content && !content.done ? `, ${content.searched} of ${content.total} files searched...` : ''
-      // The extensions of the matches, the most first, as many as fit in a line beside the bar of the prompt
-      const exts = formatExtensionCounts(content?.matches ?? paths, (process.stdout.columns || 80) - 3)
-      const counts = `${matches} ${matches === 1 ? 'match' : 'matches'}${shown}${searching}`
-      return [counts, exts, status].filter(Boolean).join('\n')
+      return found?.paths ? lines(matchCounts(found, maxShown), extensionCounts(found), status) : status
     },
   })
 
@@ -133,14 +113,97 @@ export async function interactiveSearch(
   }
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
-  const problem = !asks && actionsProblem(defaultActions, selected.length)
+  const actions = await actionsToDo(defaults, selected.length, prompt.confirmedWithSecond)
+  if (actions) {
+    await runSearchActions(actions, selected, input)
+  }
+}
+
+/** Whether what is typed ends with a `?` as a word of its own, which asks for the help of the options. */
+function asksForHelp(input: string): boolean {
+  return input !== withoutHelp(input)
+}
+
+/** What is typed without a `?` last, as a word of its own, which asks for the help of the options. */
+function withoutHelp(input: string): string {
+  return input.replace(/(?:^|\s)\?\s*$/, '')
+}
+
+/** The files that match: those whose content does, when it is searched, as far as they are read. */
+function matchesOf(found: Found): string[] {
+  return found.content?.matches ?? found.paths ?? []
+}
+
+/**
+ * The options of the prompt: what is selected stays, at the top, in green; then at most `maxShown` of the other
+ * matches, with what the terms match of each in red.
+ */
+function pathOptions(
+  found: Found,
+  selectedValues: string[],
+  maxShown: number
+): { value: string; label: string }[] {
+  const selected = new Set(selectedValues)
+  const others = matchesOf(found)
+    .filter((fspath) => !selected.has(fspath))
+    .slice(0, maxShown)
+  const keywords = found.terms.flatMap(alternatives)
+  return [
+    ...[...selected].map((fspath) => ({ value: fspath, label: colors.green(fspath) })),
+    ...others.map((fspath) => ({ value: fspath, label: colorMatchingParts(fspath, keywords) })),
+  ]
+}
+
+/** How many files match, how many of them show, and how far the search of the contents is. */
+function matchCounts(found: Found, maxShown: number): string {
+  const { content } = found
+  const matches = matchesOf(found).length
+  const shown = matches > maxShown ? `, the first ${maxShown} shown` : ''
+  const searching = content && !content.done ? `, ${content.searched} of ${content.total} files searched...` : ''
+  return `${countOf(matches, 'match', 'matches')}${shown}${searching}`
+}
+
+/** The extensions of the matches, the most first, as many as fit in a line of the prompt. */
+function extensionCounts(found: Found): string {
+  return formatExtensionCounts(matchesOf(found), lineWidth())
+}
+
+/** The parts of the footer that there are, a line each. */
+function lines(...parts: (string | undefined)[]): string {
+  return parts.filter(Boolean).join('\n')
+}
+
+/** The characters that fit in a line beside the bar of the prompt. */
+function lineWidth(): number {
+  return (process.stdout.columns || DEFAULT_COLUMNS) - BAR_COLUMNS
+}
+
+/** How many paths the prompt shows at once: what the terminal has rows for. */
+function pathRows(): number {
+  const { rows } = process.stdout
+  return rows ? Math.max(rows - OTHER_ROWS, MIN_PATH_ROWS) : DEFAULT_PATH_ROWS
+}
+
+function defaultsOf(config: Config): Defaults {
+  return {
+    asks: config.defaultActions.includes('ask'),
+    actions: config.defaultActions.filter((action): action is SearchAction => action !== 'ask'),
+  }
+}
+
+/**
+ * The actions to do with `count` files: the default ones, or those the user chooses, who is asked when the defaults
+ * say so or cannot be done with so many files, or when `isChoosing`. Nothing when the user cancels.
+ */
+async function actionsToDo(
+  defaults: Defaults,
+  count: number,
+  isChoosing: boolean
+): Promise<SearchAction[] | undefined> {
+  const problem = defaults.asks ? undefined : actionsProblem(defaults.actions, count)
   if (problem) {
     log.warn(`The default actions cannot be done: ${problem}`)
   }
-  const ask = asks || problem || prompt.confirmedWithSecond
-  const actions = ask ? await chooseActions(selected.length, defaultActions) : defaultActions
-  if (!actions) {
-    return
-  }
-  await runSearchActions(actions, selected, input)
+  const isAsked = defaults.asks || problem !== undefined || isChoosing
+  return isAsked ? chooseActions(count, defaults.actions) : defaults.actions
 }

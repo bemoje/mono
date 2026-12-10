@@ -36,9 +36,7 @@ const cli = new Command('bfind')
         `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`,
         `  ${colors.green('bfind s -l')}                   # Open it with what was searched last.`
       )
-      .addArgument('[terms...]', {
-        description: 'Search terms that each must match file path.', //
-      })
+      .addArgument('[terms...]', { description: 'Search terms that each must match file path.' })
       .addOption('-p, --path [terms...]', {
         description: 'More search terms of the path, after other options. Combined with the arguments.',
       })
