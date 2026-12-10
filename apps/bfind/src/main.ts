@@ -3,19 +3,11 @@ import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
-import { formatOptionsHelp } from './actions/search/prompt/formatOptionsHelp'
-import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
-import { interactiveSearch } from './actions/search/prompt/interactiveSearch'
-import { isOptionWord } from './util/isOptionWord'
-import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printFileTypes } from './actions/config/printFileTypes'
-import { printSearch } from './actions/search/printSearch'
-import { readSearchHistory } from './actions/search/prompt/searchHistory'
 import { runCli } from '@bemoje/cli/runCli'
-import { splitWords } from './util/splitWords'
-import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
+import { startSearch } from './actions/search/startSearch'
 
 const cli = new Command('bfind')
   .setVersion(pkg.version)
@@ -77,27 +69,7 @@ const cli = new Command('bfind')
       .addOption('-I, --no-interactive', {
         description: 'Print the paths found, a line each, without the prompt: for a pipe. Exit code 1 when none.',
       })
-      .setAction(async (_terms, _opts, ctx) => {
-        // The command line as it was written is what the prompt starts with, and what is typed is read the same way.
-        // Without the options of bfind itself (--debug), --last and --no-interactive, which are no options of the prompt.
-        const options = ctx.cmd.options.filter((option) => {
-          return !option.builtin && option.name !== 'last' && option.name !== 'noInteractive'
-        })
-        const others = getCommandOptions(ctx.cmd).filter((option) => !options.includes(option))
-        const written = ctx.argv.filter((word) => !others.some((option) => isOptionWord(word, option)))
-        const last = ctx.opts.last ? readSearchHistory().at(-1) : undefined
-        const input = [last, ...writeImplicitValues(written, options)].filter(Boolean).join(' ')
-        const config = configFile.load()
-        if (ctx.opts.noInteractive) {
-          return await printSearch(config, parseSearchInput(options, splitWords(input)))
-        }
-        await interactiveSearch(
-          config,
-          input && `${input} `,
-          (typed) => parseSearchInput(options, typed),
-          (width) => formatOptionsHelp(ctx.cmd, options, width)
-        )
-      })
+      .setAction((_terms, _opts, ctx) => startSearch(ctx))
   )
 
   .addCommand('index', (cmd) =>
