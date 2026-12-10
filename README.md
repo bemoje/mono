@@ -32,7 +32,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 ## Apps
 
-- [bfind](/apps/bfind/README.md) - Fast (instantaneous) file search anywhere in your system, by an index of the paths of the files.
+- [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
 - [devkit](/apps/devkit/README.md) - Development utilities for the monorepo.
 - [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.

@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/bfind",
-  "description": "Fast (instantaneous) file search anywhere in your system, by an index of the paths of the files.",
+  "description": "Fast file path and content search in interactive prompt.",
   "version": "3.0.0",
   "packageManager": "yarn@4.19.0",
   "type": "module",

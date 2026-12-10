@@ -18,13 +18,16 @@ import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues
 
 const cli = new Command('bfind')
   .setVersion(pkg.version)
-  .setSummary('Fast (instantaneous) file search anywhere in your system.')
+  .setSummary(pkg.description)
   .setDescription(
     'The paths of the files are indexed, not their contents: those are searched as they are read.',
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
     'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
   )
   .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
+  .helpConfiguration((help) => {
+    help.recursive = true
+  })
 
   // An error shows only its message, unless --debug
   .use(async (ctx, next) => {
@@ -45,7 +48,7 @@ const cli = new Command('bfind')
       .setSummary('Search files, in a prompt that searches as you type: the options fill in what it starts with.')
       .setDescription(
         '',
-        'Examples:',
+        `${colors.yellow('Examples')}:`,
         `  ${colors.green('bfind s')}                      # Open the prompt.`,
         `  ${colors.green('bfind s src index.ts')}         # Open it with 'src index.ts' typed.`,
         `  ${colors.green('bfind s index.ts -f useMemo')}  # ... and with 'useMemo' in them.`,
@@ -53,7 +56,9 @@ const cli = new Command('bfind')
         `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`,
         `  ${colors.green('bfind s -l')}                   # Open it with what was searched last.`
       )
-      .addArgument('[terms...]', { description: 'Search terms that each must match file path.' })
+      .addArgument('[terms...]', {
+        description: 'Search terms that each must match file path.', //
+      })
       .addOption('-p, --path [terms...]', {
         description: 'More search terms of the path, after other options. Combined with the arguments.',
       })
@@ -121,6 +126,7 @@ const cli = new Command('bfind')
   .addCommand(
     'config',
     configCommand(configFile)
+      .setGroup('Configuration Commands')
       .addCommand('paths', (sub) =>
         sub
           .addAliases('ps')
