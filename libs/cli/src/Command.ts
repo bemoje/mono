@@ -61,6 +61,9 @@ import { uniq } from 'es-toolkit/array/uniq'
 import { validateParsed } from './lib/internal/validateParsed'
 import { valuesOf } from '@bemoje/object/valuesOf'
 
+/** Logs the help of the command that matched: what `--help` does, and a command that has no action of its own. */
+const printHelp: OptionActionHandler = ({ cmd, logger }) => logger.log(cmd.renderHelp())
+
 /** a command of any arguments, options and subcommands */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type AnyCommand = Command<any, any, any>
@@ -126,9 +129,7 @@ export class Command<
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false, writable: true })
 
     if (!parent) {
-      this.addBuiltinOption('-h, --help', 'Display help information', ({ cmd, logger }) =>
-        logger.log(cmd.renderHelp())
-      )
+      this.addBuiltinOption('-h, --help', 'Display help information', printHelp)
     }
   }
 
@@ -667,12 +668,9 @@ export class Command<
         return
       }
 
+      // a command without an action, as one that only groups subcommands, shows its help
       return await runMiddleware(ctx.cmd.middlewareFor(), ctx, async () => {
-        if (!ctx.cmd.action) {
-          ctx.logger.log(ctx.cmd.renderHelp())
-          return
-        }
-        return await ctx.cmd.action(...ctx.args, ctx.opts as never, ctx as never)
+        return ctx.cmd.action ? await ctx.cmd.action(...ctx.args, ctx.opts as never, ctx as never) : printHelp(ctx)
       })
     }
 
