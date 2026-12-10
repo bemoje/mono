@@ -1,25 +1,22 @@
 import { Command } from '@bemoje/cli/Command'
+import { addConfigCommand } from './actions/config/addConfigCommand'
 import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configFile } from './config'
-import { editConfig } from './actions/config/editConfig'
 import { formatOptionsHelp } from './actions/search/prompt/formatOptionsHelp'
 import { getCommandOptions } from '@bemoje/cli/getCommandOptions'
 import { interactiveSearch } from './actions/search/prompt/interactiveSearch'
 import { isOptionWord } from './util/isOptionWord'
 import { parseSearchInput } from './actions/search/prompt/parseSearchInput'
 import pkg from '../package.json' with { type: 'json' }
-import { printConfigHistory } from './actions/config/printConfigHistory'
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printFileTypes } from './actions/config/printFileTypes'
 import { printSearch } from './actions/search/printSearch'
 import { readSearchHistory } from './actions/search/prompt/searchHistory'
-import { resetConfig } from './actions/config/resetConfig'
-import { restoreConfig } from './actions/config/restoreConfig'
 import { splitWords } from './util/splitWords'
 import { writeImplicitValues } from './actions/search/prompt/writeImplicitValues'
 
-const cli = new Command('bfind')
+const app = new Command('bfind')
   .setVersion(pkg.version)
   .setSummary('Fast (instantaneous) file search anywhere in your system.')
   .setDescription(
@@ -117,60 +114,21 @@ const cli = new Command('bfind')
       .setAction(buildIndex)
   )
 
-  .addCommand('config', (cmd) =>
-    cmd
-      .addAliases('c')
-      .setSummary('The config file: edit it, see where it is, go back to an earlier one.')
-      .addCommand('edit', (sub) =>
-        sub
-          .addAliases('e')
-
-          .setSummary('Edit the config file in a text editor.')
-          .setAction(editConfig)
-      )
-      .addCommand('path', (sub) =>
-        sub
-          .addAliases('p')
-          .setSummary('Print the path of the config file.')
-          .setAction(() => console.log(configFile.filepath))
-      )
-      .addCommand('paths', (sub) =>
-        sub
-          .addAliases('ps')
-          .setSummary(
-            'Print what is in the folder of the config file: what each is, its size and when it changed.'
-          )
-          .setAction(printConfigPaths)
-      )
-      .addCommand('types', (sub) =>
-        sub
-          .addAliases('t')
-          .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
-          .setAction(printFileTypes)
-      )
-      .addCommand('history', (sub) =>
-        sub
-          .addAliases('h')
-          .setSummary('Print where the copies of earlier configs are, and the newest of them.')
-          .setAction(printConfigHistory)
-      )
-      .addCommand('restore', (sub) =>
-        sub
-          .addAliases('r')
-          .setSummary(
-            'Replace the config with a file, such as a copy in the history. The current one is kept as a copy.'
-          )
-          .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
-          .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
-          .setAction(restoreConfig)
-      )
-      .addCommand('reset', (sub) =>
-        sub
-          .addAliases('R')
-          .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
-          .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
-          .setAction(resetConfig)
-      )
-  )
+// The config command: what every config file has, and what is bfind's own
+const cli = addConfigCommand(app, configFile, (config) =>
+  config
+    .addCommand('paths', (sub) =>
+      sub
+        .addAliases('ps')
+        .setSummary('Print what is in the folder of the config file: what each is, its size and when it changed.')
+        .setAction(printConfigPaths)
+    )
+    .addCommand('types', (sub) =>
+      sub
+        .addAliases('t')
+        .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
+        .setAction(printFileTypes)
+    )
+)
 
 void cli.parseArgv(process.argv.slice(2)).execute()
