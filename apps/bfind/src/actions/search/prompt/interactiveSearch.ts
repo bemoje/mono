@@ -24,7 +24,7 @@ const DEFAULT_COLUMNS = 80
 const BAR_COLUMNS = 3
 const DEFAULT_PATH_ROWS = 20
 const MIN_PATH_ROWS = 5
-/** The rows of the prompt that show no path: the message, what is typed, the footer and the keys. */
+/** The rows of the prompt that show no path. */
 const OTHER_ROWS = 8
 
 /** The options of `bfind search`, as the prompt takes them. */

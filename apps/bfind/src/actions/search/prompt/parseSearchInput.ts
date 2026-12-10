@@ -13,7 +13,7 @@ type TypedOption = { option?: Option; word: string; following: string[] }
 type OptionValue = string[] | string | boolean | undefined
 
 /** A value read for the option of the name. A list is added to what the option has. */
-type Read = [name: string, value: OptionValue]
+type NamedValue = [name: string, value: OptionValue]
 
 /**
  * Reads what is typed in the prompt of `bfind search` as its options. A word is an option only when it is one whole,
@@ -49,7 +49,7 @@ function isTyped(option: Option, word: string): boolean {
   return isOptionWord(word, option) || (option.type === 'boolean' && word === `${NEGATION}${option.long}`)
 }
 
-function readTyped({ option, word, following }: TypedOption): Read[] {
+function readTyped({ option, word, following }: TypedOption): NamedValue[] {
   if (!option) {
     return termsOf(PATH_TERMS, following)
   }
@@ -64,7 +64,7 @@ function readTyped({ option, word, following }: TypedOption): Read[] {
 }
 
 /** The terms as read for the option of the name, when there are any. */
-function termsOf(name: string, terms: string[]): Read[] {
+function termsOf(name: string, terms: string[]): NamedValue[] {
   return terms.length ? [[name, terms]] : []
 }
 
