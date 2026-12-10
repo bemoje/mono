@@ -4,6 +4,26 @@ import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
 import { getCommandOptions } from './getCommandOptions'
+import { namesFromRoot } from './lib/internal/namesFromRoot'
+
+/** The width of the help when the output is no terminal, which has a width of its own */
+const DEFAULT_HELP_WIDTH = 80
+
+/** How many spaces an item (a term and its description) is indented by */
+const ITEM_INDENT = 2
+
+/** How many spaces are between a term and its description */
+const SPACER_WIDTH = 2
+
+/** How many of the choices of an option or an argument its description lists, before `...` */
+const MAX_CHOICES_SHOWN = 5
+
+/** A code that styles text in a terminal: it takes no place on the screen */
+// eslint-disable-next-line no-control-regex
+const STYLE_CODE = /\u001b\[\d*(?:;\d*)*m/g
+
+/** The whitespace that a line starts with, which style codes may come before */
+const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
 
 /**
  * This is a fork of the Help class from the 'commander' npm package. The Help class method names as well as the
@@ -13,7 +33,7 @@ import { getCommandOptions } from './getCommandOptions'
 export class Help implements IHelp {
   protected readonly cmd: ICommand
   /** output helpWidth, long lines are wrapped to fit */
-  helpWidth: number = process.stdout.isTTY ? process.stdout.columns : 80
+  helpWidth: number = process.stdout.isTTY ? process.stdout.columns : DEFAULT_HELP_WIDTH
   minWidthToWrap: number = 40
   sortSubcommands: boolean = true
   sortOptions: boolean = true
@@ -27,19 +47,19 @@ export class Help implements IHelp {
   }
 
   /**
-   * Get an array of the visible subcommands. Includes a placeholder for the implicit help command, if there is one.
+   * Get an array of the visible subcommands.
    */
   visibleCommands(cmd: ICommand = this.cmd): ICommand[] {
-    const res = Object.values(cmd.commands).filter((c) => !c.hidden)
+    const visible = Object.values(cmd.commands).filter((c) => !c.hidden)
     if (this.sortSubcommands) {
-      res.sort(
+      visible.sort(
         (a: ICommand, b: ICommand) =>
           Number(!!a.group) - Number(!!b.group) ||
           this.commandGroup(a).localeCompare(this.commandGroup(b)) ||
           a.name.localeCompare(b.name)
       )
     }
-    return res
+    return visible
   }
 
   /**
@@ -72,18 +92,18 @@ export class Help implements IHelp {
    * Empty when the subcommand has no alias.
    */
   subcommandAlias(sub: ICommand): string {
-    return sub.aliases[0]
-      ? this.styleAncestorPath(
-          this.commandPath(sub).map((c) => c.aliases[0] || c.name),
-          C.green.dim
-        )
-      : ''
+    if (!sub.aliases[0]) {
+      return ''
+    }
+    const segments = this.commandPath(sub).map((c) => c.aliases[0] || c.name)
+    return this.styleAncestorPath(segments, C.green.dim)
   }
 
   /**
    * Join the segments of a command path, the ancestors styled by `style`.
    */
   styleAncestorPath(segments: string[], style: (str: string) => string): string {
+    // there is one: a path has the command itself
     const last = segments.pop()!
     return segments.length ? `${style(segments.join(' '))} ${last}` : last
   }
@@ -92,26 +112,26 @@ export class Help implements IHelp {
    * Compare options for sort.
    */
   compareOptions(a: Option, b: Option): number {
-    const getSortKey = (option: Option): string =>
-      // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
-      option.short ? option.short.replace(/^-/, '') : option.long!.replace(/^--/, '')
+    // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
+    const sortKey = (option: Option): string =>
+      option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')
 
-    return getSortKey(a).localeCompare(getSortKey(b))
+    return sortKey(a).localeCompare(sortKey(b))
   }
 
   /**
-   * Get an array of the visible options. Includes a placeholder for the implicit help option, if there is one.
+   * Get an array of the visible options.
    */
   visibleOptions(): Option[] {
-    const res = getCommandOptions(this.cmd).filter((option: Option) => !option.hidden)
+    const visible = getCommandOptions(this.cmd).filter((option: Option) => !option.hidden)
     if (this.sortOptions) {
-      res.sort(this.compareOptions)
+      visible.sort(this.compareOptions)
     }
-    return res
+    return visible
   }
 
   /**
-   * Get an array of the arguments if any have a description.
+   * Get an array of the arguments.
    */
   visibleArguments(): Argument[] {
     return this.cmd.arguments.slice()
@@ -121,16 +141,15 @@ export class Help implements IHelp {
    * Get the command term to show in the list of subcommands.
    */
   subcommandTerm(sub: ICommand): string {
-    const args = sub.arguments.map((arg) => arg.usage).join(' ')
     // The aliases are a column of their own, also for a subcommand without one, so that the names line up. When no
     // subcommand has an alias there is no column.
     const aliasWidth = this.longestSubcommandAliasLength()
     const subAlias = this.subcommandAlias(sub)
     const alias = aliasWidth ? `${subAlias}${' '.repeat(aliasWidth - this.displayWidth(subAlias))} | ` : ''
     const name = '  '.repeat(this.commandPath(sub).length - 1) + sub.name
-    return `${alias}${name}${
-      getCommandOptions(sub).length ? ` ${this.usageDisplayOptionsAs}` : '' // simplistic check for non-help option
-    }${args ? ` ${args}` : ''}`
+    const options = getCommandOptions(sub).length ? ` ${this.usageDisplayOptionsAs}` : ''
+    const args = sub.arguments.map((arg) => arg.usage).join(' ')
+    return `${alias}${name}${options}${args ? ` ${args}` : ''}`
   }
 
   /**
@@ -158,11 +177,8 @@ export class Help implements IHelp {
    * Get the longest subcommand term length.
    */
   longestSubcommandTermLength(): number {
-    return this.commandTree().reduce(
-      (max: number, command) =>
-        Math.max(max, this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(command)))),
-      0
-    )
+    const widthOf = (sub: ICommand) => this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(sub)))
+    return Math.max(0, ...this.commandTree().map(widthOf))
   }
 
   /**
@@ -176,59 +192,38 @@ export class Help implements IHelp {
    * Get the longest option term length.
    */
   longestOptionTermLength(): number {
-    return this.visibleOptions().reduce(
-      (max: number, option) => Math.max(max, this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))),
-      0
-    )
+    const widthOf = (option: Option) => this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))
+    return Math.max(0, ...this.visibleOptions().map(widthOf))
   }
 
   /**
    * Get the longest argument term length.
    */
   longestArgumentTermLength(): number {
-    return this.visibleArguments().reduce(
-      (max: number, argument) =>
-        Math.max(max, this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument)))),
-      0
-    )
+    const widthOf = (argument: Argument) => this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument)))
+    return Math.max(0, ...this.visibleArguments().map(widthOf))
   }
 
   /**
    * Get the command usage to be displayed at the top of the built-in help.
    */
   commandUsage(): string {
-    // Usage
-    let path = ''
-    for (let ancestor = this.cmd.parent; ancestor; ancestor = ancestor.parent) {
-      path = `${ancestor.name} ${path}`
-    }
-
-    return `${path + this.cmd.name} ${[
-      ...(Object.keys(this.cmd.commands).length ? [this.usageDisplaySubcommandAs] : []),
-      ...(getCommandOptions(this.cmd).length ? [this.usageDisplayOptionsAs] : []),
-      ...this.cmd.arguments.map((arg) =>
-        arg.required
-          ? arg.variadic
-            ? `<${arg.name}...>`
-            : `<${arg.name}>`
-          : arg.variadic
-            ? `[${arg.name}...]`
-            : `[${arg.name}]`
-      ),
-    ].join(' ')}`.trim()
+    const { cmd } = this
+    const parts = [
+      ...(Object.keys(cmd.commands).length ? [this.usageDisplaySubcommandAs] : []),
+      ...(getCommandOptions(cmd).length ? [this.usageDisplayOptionsAs] : []),
+      ...cmd.arguments.map(usageOf),
+    ]
+    return `${namesFromRoot(cmd).join(' ')} ${parts.join(' ')}`.trim()
   }
 
   /**
    * Get the description for the command: its summary, then its description, which says the rest.
    */
   commandDescription(): string {
-    let res = ''
-    if (this.cmd.aliases.length) {
-      res += `Aliases: ${this.cmd.aliases.join(', ')}`
-      res += '\n\n'
-    }
-    res += [this.cmd.summary, this.cmd.description].filter(Boolean).join('\n')
-    return res
+    const { aliases, summary, description } = this.cmd
+    const aliasesLine = aliases.length ? `Aliases: ${aliases.join(', ')}\n\n` : ''
+    return aliasesLine + [summary, description].filter(Boolean).join('\n')
   }
 
   /**
@@ -236,64 +231,22 @@ export class Help implements IHelp {
    * (Fallback to description for backwards compatibility.)
    */
   subcommandDescription(sub: ICommand): string {
-    return (
-      sub.summary ||
-      (sub.description?.includes('\n') ? sub.description.trim().split('\n')[0] : sub.description.trim())
-    )
+    return sub.summary || sub.description.trim().split('\n')[0]
   }
 
   /**
    * Get the option description to show in the list of options.
    */
   optionDescription(option: Option): string {
-    const extraInfo: string[] = []
-
-    if (option.choices) {
-      const choices = option.choices.length > 5 ? option.choices.slice(0, 5).concat(['...']) : option.choices
-      extraInfo.push(
-        // use stringify to match the display of the default value
-        `choices: ${choices.join(', ')}`
-      )
-    }
-    if (option.defaultValue && !(Array.isArray(option.defaultValue) && option.defaultValue.length === 0)) {
-      extraInfo.push(
-        `default: ${option.defaultValueDescription || JSON.stringify(option.defaultValue).replaceAll('"', '')}`
-      )
-    }
-
-    if (option.env !== undefined) {
-      extraInfo.push(`env: ${option.env}`)
-    }
-    if (extraInfo.length > 0) {
-      const extraDescription = `(${extraInfo.join(', ')})`
-      return option.description ? `${option.description} ${extraDescription}` : extraDescription
-    }
-
-    return option.description ?? ''
+    return describe(option)
   }
 
   /**
    * Get the argument description to show in the list of arguments.
    */
   argumentDescription(argument: Argument): string {
-    const extraInfo: string[] = []
-    if (argument.choices) {
-      const choices = argument.choices.length > 5 ? argument.choices.slice(0, 5).concat(['...']) : argument.choices
-      extraInfo.push(
-        // use stringify to match the display of the default value
-        `choices: ${choices.join(', ')}`
-      )
-    }
-    if (argument.defaultValue && !(Array.isArray(argument.defaultValue) && argument.defaultValue.length === 0)) {
-      extraInfo.push(
-        `default: ${argument.defaultValueDescription || JSON.stringify(argument.defaultValue).replaceAll('"', '')}`
-      )
-    }
-    if (extraInfo.length > 0) {
-      const extraDescription = `(${extraInfo.join(', ')})`
-      return argument.description ? `${argument.description} ${extraDescription}` : extraDescription
-    }
-    return argument.description ?? ''
+    const { description, choices, defaultValue, defaultValueDescription } = argument
+    return describe({ description, choices, defaultValue, defaultValueDescription })
   }
 
   /**
@@ -311,32 +264,22 @@ export class Help implements IHelp {
     visibleItems: T[],
     getGroup: (item: T) => string
   ): Map<string, T[]> {
-    const result = new Map<string, T[]>()
-    // Add groups in order of appearance in unsortedItems.
-    unsortedItems.forEach((item: T) => {
+    // The groups in order of appearance in unsortedItems, each with its items in order of appearance in visibleItems.
+    const groups = new Map<string, T[]>(unsortedItems.map((item) => [getGroup(item), []]))
+    for (const item of visibleItems) {
       const group = getGroup(item)
-      if (!result.has(group)) {
-        result.set(group, [])
-      }
-    })
-    // Add items in order of appearance in visibleItems.
-    visibleItems.forEach((item: T) => {
-      const group = getGroup(item)
-      if (!result.has(group)) {
-        result.set(group, [])
-      }
-      result.get(group)!.push(item)
-    })
-    return result
+      const items = groups.get(group) ?? []
+      items.push(item)
+      groups.set(group, items)
+    }
+    return groups
   }
 
   /**
    * Return display width of string, ignoring ANSI escape sequences. Used in padding and wrapping calculations.
    */
   displayWidth(str: string): number {
-    // eslint-disable-next-line no-control-regex
-    const sgrPattern = /\u001b\[\d*(;\d*)*m/g
-    return str.replaceAll(sgrPattern, '').length
+    return str.replaceAll(STYLE_CODE, '').length
   }
 
   /**
@@ -423,24 +366,16 @@ export class Help implements IHelp {
   styleSubcommandTerm(str: string): string {
     // This is very like usage with lots of parts! Assume default string which is formed like:
     //    subcommand [opts] <foo> [bar]
-    const res = str
+    const styled = str
       .split(' ')
       .map((word: string) => {
-        if (word === this.usageDisplayOptionsAs) {
-          return C.dim(word)
-        }
-        if (word[0] === '[' || word[0] === '<') {
-          return C.dim(word)
-        }
-        return this.styleSubcommandText(word) // Restrict to initial words?
+        const isOptionsOrArgument = word === this.usageDisplayOptionsAs || word[0] === '[' || word[0] === '<'
+        return isOptionsOrArgument ? C.dim(word) : this.styleSubcommandText(word) // Restrict to initial words?
       })
       .join(' ')
-    const split = res.split('|')
-    if (split.length === 1) {
-      return res
-    }
-    split[0] = C.green(split[0])
-    return split.join(C.dim.gray('|'))
+    // The column of the aliases, when there is one
+    const [aliases, ...rest] = styled.split('|')
+    return rest.length ? [C.green(aliases), ...rest].join(C.dim.gray('|')) : styled
   }
 
   /**
@@ -504,34 +439,18 @@ export class Help implements IHelp {
    *        DD DDD
    */
   formatItem(term: string, termWidth: number, description: string): string {
-    const itemIndent = 2
-    const itemIndentStr = ' '.repeat(itemIndent)
+    const indent = ' '.repeat(ITEM_INDENT)
     if (!description) {
-      return itemIndentStr + term
+      return indent + term
     }
-
     // Pad the term out to a consistent width, so descriptions are aligned.
     const paddedTerm = term.padEnd(termWidth + term.length - this.displayWidth(term))
-
-    // Format the description.
-    const spacerWidth = 2 // between term and description
-    const helpWidth = this.helpWidth
-    const remainingWidth = helpWidth - termWidth - spacerWidth - itemIndent
-    let formattedDescription: string
-    if (remainingWidth < this.minWidthToWrap || this.preformatted(description)) {
-      formattedDescription = description
-    } else {
-      const wrappedDescription = this.boxWrap(description, remainingWidth)
-      formattedDescription = wrappedDescription.replaceAll('\n', `\n${' '.repeat(termWidth + spacerWidth)}`)
-    }
-
-    // Construct and overall indent.
-    return (
-      itemIndentStr +
-      paddedTerm +
-      ' '.repeat(spacerWidth) +
-      formattedDescription.replaceAll('\n', `\n${itemIndentStr}`)
-    )
+    const descriptionWidth = this.helpWidth - termWidth - SPACER_WIDTH - ITEM_INDENT
+    const isWrapped = descriptionWidth >= this.minWidthToWrap && !this.preformatted(description)
+    const lines = isWrapped
+      ? this.boxWrap(description, descriptionWidth).replaceAll('\n', `\n${' '.repeat(termWidth + SPACER_WIDTH)}`)
+      : description
+    return indent + paddedTerm + ' '.repeat(SPACER_WIDTH) + lines.replaceAll('\n', `\n${indent}`)
   }
 
   /**
@@ -542,103 +461,128 @@ export class Help implements IHelp {
     if (width < this.minWidthToWrap) {
       return str
     }
-
-    const rawLines = str.split(/\r\n|\n/)
-    // split up text by whitespace
-    const chunkPattern = /\s*\S+/g
-    const wrappedLines: string[] = []
-    rawLines.forEach((line: string) => {
-      const chunks = line.match(chunkPattern)
-      if (chunks === null) {
-        wrappedLines.push('')
-        return
-      }
-
-      // a line that is wrapped goes on at the indent of the line, which a style may come before
-      // eslint-disable-next-line no-control-regex
-      const indent = /^(?:\u001b\[\d*(?:;\d*)*m)*(\s*)/.exec(line)![1]
-      let sumChunks = [chunks.shift()!]
-      let sumWidth = this.displayWidth(sumChunks[0])
-      chunks.forEach((chunk: string) => {
-        const visibleWidth = this.displayWidth(chunk)
-        // Accumulate chunks while they fit into width.
-        if (sumWidth + visibleWidth <= width) {
-          sumChunks.push(chunk)
-          sumWidth += visibleWidth
-          return
-        }
-        wrappedLines.push(sumChunks.join(''))
-
-        const nextChunk = indent + chunk.trimStart() // trim space at line break
-        sumChunks = [nextChunk]
-        sumWidth = this.displayWidth(nextChunk)
-      })
-      wrappedLines.push(sumChunks.join(''))
-    })
-
-    return wrappedLines.join('\n')
+    const displayWidth = (text: string) => this.displayWidth(text)
+    return str
+      .split(/\r\n|\n/)
+      .flatMap((line) => wrapLine(line, width, displayWidth))
+      .join('\n')
   }
 
   /**
    * Generate the built-in help text.
    */
   render(): string {
-    // Usage
-    let output = [`${this.styleTitle('Usage:')} ${this.styleUsage(this.commandUsage())}`, '']
-
-    // Description
-    const des = this.commandDescription()
-    if (des.length > 0) {
-      output = output.concat([this.boxWrap(this.styleCommandDescription(des), this.helpWidth), ''])
-    }
-
-    // Arguments
-    const argumentList = this.visibleArguments().map((argument: Argument) =>
-      this.formatItem(
-        this.styleArgumentTerm(this.argumentTerm(argument)),
-        this.padWidth(),
-        this.styleArgumentDescription(this.argumentDescription(argument))
-      )
-    )
-    output = output.concat(this.formatItemList('Arguments:', argumentList))
-
-    // Options
-    const optionGroups = this.groupItems(
-      getCommandOptions(this.cmd),
-      this.visibleOptions(),
-      (option: Option) => option.group ?? 'Options:'
-    )
-    optionGroups.forEach((options, group) => {
-      const optionList = options.map((option: Option) =>
-        this.formatItem(
-          this.styleOptionTerm(this.optionTerm(option)),
-          this.padWidth(),
-          this.styleOptionDescription(this.optionDescription(option))
-        )
-      )
-      output = output.concat(this.formatItemList(group, optionList))
-    })
-
-    // Commands
-    const visibleCommands = this.visibleCommands()
-    const commandGroups = this.groupItems(
-      this.sortSubcommands ? visibleCommands : Object.values(this.cmd.commands),
-      visibleCommands,
-      (sub: ICommand) => this.commandGroup(sub)
-    )
-    commandGroups.forEach((commands, group) => {
-      const commandList = commands
-        .flatMap((c) => this.withDescendants(c))
-        .map((sub) =>
-          this.formatItem(
-            this.styleSubcommandTerm(this.subcommandTerm(sub)),
-            this.padWidth(),
-            this.styleSubcommandDescription(this.subcommandDescription(sub))
-          )
-        )
-      output = output.concat(this.formatItemList(group, commandList))
-    })
-
-    return output.join('\n')
+    const termWidth = this.padWidth()
+    return [
+      `${this.styleTitle('Usage:')} ${this.styleUsage(this.commandUsage())}`,
+      '',
+      ...descriptionLines(this),
+      ...argumentLines(this, termWidth),
+      ...optionLines(this, this.cmd, termWidth),
+      ...commandLines(this, this.cmd, termWidth),
+    ].join('\n')
   }
+}
+
+/** The usage of an argument, as it is written when it is added: `<name>`, `[name]`, `<name...>` or `[name...]` */
+function usageOf({ name, required, variadic }: Argument): string {
+  const dots = variadic ? '...' : ''
+  return required ? `<${name}${dots}>` : `[${name}${dots}]`
+}
+
+/** The description of an option or an argument, then in brackets its choices, its default and its environment variable */
+function describe(
+  item: Pick<Option, 'description' | 'choices' | 'defaultValue' | 'defaultValueDescription' | 'env'>
+): string {
+  const { description, choices, defaultValue, defaultValueDescription, env } = item
+  const extras: string[] = []
+  if (choices) {
+    const shown = choices.length > MAX_CHOICES_SHOWN ? [...choices.slice(0, MAX_CHOICES_SHOWN), '...'] : choices
+    extras.push(`choices: ${shown.join(', ')}`)
+  }
+  const isEmptyList = Array.isArray(defaultValue) && defaultValue.length === 0
+  if (defaultValue && !isEmptyList) {
+    extras.push(`default: ${defaultValueDescription || JSON.stringify(defaultValue).replaceAll('"', '')}`)
+  }
+  if (env !== undefined) {
+    extras.push(`env: ${env}`)
+  }
+  if (!extras.length) {
+    return description ?? ''
+  }
+  const inBrackets = `(${extras.join(', ')})`
+  return description ? `${description} ${inBrackets}` : inBrackets
+}
+
+/** The line as lines of at most `width`, broken at whitespace: one that goes on starts at the indent of the line */
+function wrapLine(line: string, width: number, displayWidth: (text: string) => number): string[] {
+  const chunks = line.match(/\s*\S+/g)
+  if (!chunks) {
+    return ['']
+  }
+  // it matches any line: the indent may be empty
+  const indent = INDENT.exec(line)![1]
+  const lines: string[] = []
+  let current = chunks[0]
+  let currentWidth = displayWidth(current)
+  for (const chunk of chunks.slice(1)) {
+    const chunkWidth = displayWidth(chunk)
+    if (currentWidth + chunkWidth <= width) {
+      current += chunk
+      currentWidth += chunkWidth
+    } else {
+      lines.push(current)
+      // the space at the break is dropped
+      current = indent + chunk.trimStart()
+      currentWidth = displayWidth(current)
+    }
+  }
+  return [...lines, current]
+}
+
+/** The description of the command, wrapped, and an empty line: nothing when it has none */
+function descriptionLines(help: Help): string[] {
+  const description = help.commandDescription()
+  return description ? [help.boxWrap(help.styleCommandDescription(description), help.helpWidth), ''] : []
+}
+
+/** The list of the arguments, under its heading */
+function argumentLines(help: Help, termWidth: number): string[] {
+  const items = help.visibleArguments().map((argument) => {
+    const term = help.styleArgumentTerm(help.argumentTerm(argument))
+    return help.formatItem(term, termWidth, help.styleArgumentDescription(help.argumentDescription(argument)))
+  })
+  return help.formatItemList('Arguments:', items)
+}
+
+/** The lists of the options, one for each group, under its heading */
+function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
+  const groups = help.groupItems(
+    getCommandOptions(cmd),
+    help.visibleOptions(),
+    (option) => option.group ?? 'Options:'
+  )
+  return [...groups].flatMap(([group, options]) => {
+    const items = options.map((option) => {
+      const term = help.styleOptionTerm(help.optionTerm(option))
+      return help.formatItem(term, termWidth, help.styleOptionDescription(help.optionDescription(option)))
+    })
+    return help.formatItemList(group, items)
+  })
+}
+
+/** The lists of the subcommands, one for each group, under its heading: each with those below it when `recursive` */
+function commandLines(help: Help, cmd: ICommand, termWidth: number): string[] {
+  const visible = help.visibleCommands()
+  const inOrderOfGroups = help.sortSubcommands ? visible : Object.values(cmd.commands)
+  const groups = help.groupItems(inOrderOfGroups, visible, (sub) => help.commandGroup(sub))
+  return [...groups].flatMap(([group, commands]) => {
+    const items = commands
+      .flatMap((sub) => help.withDescendants(sub))
+      .map((sub) => {
+        const term = help.styleSubcommandTerm(help.subcommandTerm(sub))
+        return help.formatItem(term, termWidth, help.styleSubcommandDescription(help.subcommandDescription(sub)))
+      })
+    return help.formatItemList(group, items)
+  })
 }
