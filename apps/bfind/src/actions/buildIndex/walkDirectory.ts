@@ -42,7 +42,7 @@ export function walkDirectory(
       }
       if (stat.isFile()) {
         const ext = upath.extname(fspath).toLowerCase() || ''
-        stats.fileTypes[ext] = (stats.fileTypes[ext] || 0) + 1
+        stats.fileExtensions[ext] = (stats.fileExtensions[ext] || 0) + 1
       }
       const index = stats.filesIndexed++
       PATHS[index] = fspath

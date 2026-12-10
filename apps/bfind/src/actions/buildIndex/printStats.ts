@@ -5,13 +5,25 @@ import fs from 'fs-extra'
 import { round } from 'es-toolkit/math/round'
 import upath from 'upath'
 
-export async function printStats(t0: number, stats: BuildIndexStats, indexDirpath: string): Promise<void> {
-  const { fileTypes, ...counts } = stats
-  const entries = Object.entries(fileTypes).sort((a, b) => b[1] - a[1])
+/**
+ * Prints what a build of the index did: how many files it indexed, how large the index is, how long it took, and how
+ * many files there are of each extension and of each file type (`countFileTypes`), the most first.
+ */
+export async function printStats(
+  t0: number,
+  stats: BuildIndexStats,
+  indexDirpath: string,
+  fileTypes: Record<string, number>
+): Promise<void> {
+  const { fileExtensions, ...counts } = stats
+  const mostFirst = (count: Record<string, number>) => {
+    return Object.fromEntries(Object.entries(count).sort((a, b) => b[1] - a[1]))
+  }
   console.log({
     ...counts,
     indexSizeMB: round(bytesToMegabytes((await fs.stat(upath.join(indexDirpath, FILE_LIST_FILENAME))).size), 1),
     completedInSeconds: round((Date.now() - t0) / 1000),
-    fileTypesTop10: Object.fromEntries(entries),
+    fileExtensions: mostFirst(fileExtensions),
+    fileTypes: mostFirst(fileTypes),
   })
 }

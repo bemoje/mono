@@ -1,6 +1,7 @@
 import type { BuildIndexStats } from './BuildIndexStats'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { configFile } from '../../config'
+import { countFileTypes } from './countFileTypes'
 import { createPathFilter } from './createPathFilter'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { printStats } from './printStats'
@@ -21,7 +22,7 @@ export async function buildIndex(): Promise<void> {
     const filter = createPathFilter(config)
     const stats: BuildIndexStats = {
       filesIndexed: 0,
-      fileTypes: {},
+      fileExtensions: {},
     }
 
     const rootdirs = resolveDirpathGlobs(config.rootdirs)
@@ -34,7 +35,7 @@ export async function buildIndex(): Promise<void> {
     const dirpath = await saveIndex(config, t0, FILEPATHS)
 
     // print stats
-    await printStats(t0, stats, dirpath)
+    await printStats(t0, stats, dirpath, countFileTypes(config, FILEPATHS))
   } finally {
     release()
   }
