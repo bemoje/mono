@@ -7,5 +7,5 @@ type ArgumentOptionsBase = Omit<
   'name' | 'required' | 'variadic' | 'usage' | 'defaultValue' | 'defaultValueDescription'
 >
 
-/** Base type for addArgument options, extended by specific required/optional and variadic/non-variadic argument option types */
+/** Helper type to extend base addArgument options with specific fields for different argument types */
 export type ExtendArgumentOptionsBase<T extends object = object> = Simplify<ArgumentOptionsBase & T>

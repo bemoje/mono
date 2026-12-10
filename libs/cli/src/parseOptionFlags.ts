@@ -11,17 +11,14 @@ export function parseOptionFlags<Long extends string>(
   if (!match) {
     throw new Error(`Invalid option format: ${flags}`)
   }
-
-  const short = match[1]
+  const [, short, long, , requiredValue, optionalValue] = match
   if (short !== undefined && short.length !== 1) {
     throw new Error(`Expected short name to be a single character. Got: -${short}`)
   }
-
-  const long = match[2] as Long
-  const argName = (match[4] || match[5])?.replace(/\.{3}$/, '') || undefined
+  const argName = (requiredValue || optionalValue)?.replace(/\.{3}$/, '') || undefined
   const name = long
     .split('-')
-    .reduce((str, word) => str + word[0].toUpperCase() + word.slice(1)) as CamelCase<Long>
+    .reduce((camelCased, word) => camelCased + word[0].toUpperCase() + word.slice(1)) as CamelCase<Long>
 
-  return { short, long, name, argName }
+  return { short, long: long as Long, name, argName }
 }

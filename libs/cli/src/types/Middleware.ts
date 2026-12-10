@@ -3,9 +3,9 @@ import type { Options } from './Options'
 import type { RunContext } from './RunContext'
 
 /**
- * A function around the work of a command and of every command below it: the option hooks and the action. `next()`
- * runs what is inside and resolves to what the action returned; a middleware that does not call it ends the run. What
- * the middleware returns is awaited and otherwise ignored.
+ * A function around the action of a command and of every command below it; not around the action of an option, as
+ * that of `--help`. `next()` runs what is inside and resolves to what the action returned; a middleware that does not
+ * call it ends the run. What the middleware returns is awaited and otherwise ignored.
  */
 export type Middleware<O extends Options = Options> = (
   ctx: RunContext<Arguments, O>,

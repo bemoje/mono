@@ -19,7 +19,7 @@ export type ParseArgvResult<
   get cmd(): Command<A, O, Subs>
   /** The part of argv that makes out a subcommand path, or empty array when root command */
   path: string[]
-  /** Command namer */
+  /** The name of the command */
   name: string
   /** Original argv array passed in or from process.argv, excluding subcommand path */
   argv: string[]

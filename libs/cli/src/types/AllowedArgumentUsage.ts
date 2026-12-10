@@ -1,10 +1,10 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { ArgumentUsage } from './ArgumentUsage'
 import type { Command } from '../Command'
 import type { OptionalArgumentUsage } from './OptionalArgumentUsage'
-/* eslint-disable @typescript-eslint/no-explicit-any */
 import type { OptionalVariadicArgumentUsage } from './OptionalVariadicArgumentUsage'
 
-/** Helper type to infer allowed argument usage patterns based on the command's existing argument types */
+/** The usages an argument may have after the arguments the command has: only an optional one after an optional one */
 type InferArgumentUsage<T extends Command<any, any, any>> =
   T extends Command<infer A, any>
     ? A extends string[]

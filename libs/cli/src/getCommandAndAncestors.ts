@@ -3,11 +3,10 @@ import type { ICommand } from './types/ICommand'
 /**
  * Returns command and all ancestor commands in hierarchy
  */
-export function getCommandAndAncestors<C extends ICommand>(cmd: C) {
-  const result = []
-  let command: ICommand | undefined = cmd as unknown as ICommand
-  for (; command; command = command.parent) {
-    result.push(command)
+export function getCommandAndAncestors<C extends ICommand>(cmd: C): [C, ...ICommand[]] {
+  const commands: [C, ...ICommand[]] = [cmd]
+  for (let parent = cmd.parent; parent; parent = parent.parent) {
+    commands.push(parent)
   }
-  return result as [typeof cmd, ...ICommand[]]
+  return commands
 }

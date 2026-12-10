@@ -5,8 +5,6 @@ import type { Option } from './Option'
 export interface ICommand {
   /** Parent command if this is a subcommand */
   readonly parent?: ICommand
-  /** Help configuration and rendering */
-  // readonly help: IHelp
   /** Command name used for invocation */
   name: string
   /** Alternative names for this command */

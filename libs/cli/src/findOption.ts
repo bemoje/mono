@@ -8,9 +8,11 @@ import { getCommandOptions } from './getCommandOptions'
  */
 export function findOption<C extends ICommand>(cmd: C, nameOrShortOrLong: string): Option | undefined {
   const options = getCommandOptions(cmd)
-  return nameOrShortOrLong.startsWith('--')
-    ? options.find((o) => o.long === nameOrShortOrLong.slice(2))
-    : nameOrShortOrLong.startsWith('-')
-      ? options.find((o) => o.short === nameOrShortOrLong.slice(1))
-      : options.find((o) => o.name === nameOrShortOrLong)
+  if (nameOrShortOrLong.startsWith('--')) {
+    return options.find((o) => o.long === nameOrShortOrLong.slice(2))
+  }
+  if (nameOrShortOrLong.startsWith('-')) {
+    return options.find((o) => o.short === nameOrShortOrLong.slice(1))
+  }
+  return options.find((o) => o.name === nameOrShortOrLong)
 }

@@ -14,7 +14,7 @@ export interface IHelp {
   /** list the whole subcommand tree, each by its path */
   recursive: boolean
   /**
-   * Get an array of the visible subcommands. Includes a placeholder for the implicit help command, if there is one.
+   * Get an array of the visible subcommands.
    */
   visibleCommands(cmd?: ICommand): ICommand[]
   /**
@@ -47,11 +47,11 @@ export interface IHelp {
    */
   compareOptions(a: Option, b: Option): number
   /**
-   * Get an array of the visible options. Includes a placeholder for the implicit help option, if there is one.
+   * Get an array of the visible options.
    */
   visibleOptions(): Option[]
   /**
-   * Get an array of the arguments if any have a description.
+   * Get an array of the arguments.
    */
   visibleArguments(): Argument[]
   /**

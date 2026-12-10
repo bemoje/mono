@@ -242,6 +242,7 @@ export class Command<
     return this
   }
 
+  /** this command as the `ICommand` it is, where its own type would be taken for a type parameter */
   protected asICommand(): ICommand {
     return this
   }
@@ -322,8 +323,8 @@ export class Command<
   }
 
   /**
-   * add a subcommand and return the subcommand. The subcommand inherits the options of this command and their hooks,
-   * also those added after it.
+   * add a subcommand and return the subcommand. The subcommand inherits the options of this command, also those
+   * added after it.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
