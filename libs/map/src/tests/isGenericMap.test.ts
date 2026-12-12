@@ -10,9 +10,15 @@ describe(isGenericMap.name, () => {
 
   it('should return true for an object implementing Map interface', () => {
     const fakeMap = {
-      get: () => {return undefined},
-      set: () => {return fakeMap},
-      has: () => {return false},
+      get: () => {
+        return undefined
+      },
+      set: () => {
+        return fakeMap
+      },
+      has: () => {
+        return false
+      },
     }
     expect(isGenericMap(fakeMap)).toBe(true)
   })
@@ -35,7 +41,9 @@ describe(isGenericMap.name, () => {
 
   it('should check custom required props', () => {
     const partial = {
-      get: () => {return undefined},
+      get: () => {
+        return undefined
+      },
     }
     expect(isGenericMap(partial, ['get'])).toBe(true)
     expect(isGenericMap(partial, ['get', 'set'])).toBe(false)

@@ -45,7 +45,11 @@ describe(getBuildRootConfigs.name, () => {
     const { tags } = getRepoTags(root, (await loadRepoConfig(root)).config)
     const files = getBuildRootConfigs(root)
     expect(files.length).toBeGreaterThan(0)
-    expect(files.filter((file) => {return !isTagged(tags, file, 'config')})).toEqual([])
+    expect(
+      files.filter((file) => {
+        return !isTagged(tags, file, 'config')
+      })
+    ).toEqual([])
   })
 
   it('should follow what the tsconfig.json of a lib or an app extends, however deep, and what the tsup config of a lib imports', () => {

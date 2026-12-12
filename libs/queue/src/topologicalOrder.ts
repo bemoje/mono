@@ -10,7 +10,9 @@
 export function topologicalOrder<Name>(
   names: readonly Name[],
   waitsOn: (name: Name) => Iterable<Name>,
-  priority: (name: Name) => number = () => {return 0}
+  priority: (name: Name) => number = () => {
+    return 0
+  }
 ): Name[] {
   const index = new Set(names)
   /** A name with how many of the names it waits on are not placed yet. */
@@ -19,7 +21,9 @@ export function topologicalOrder<Name>(
   })
   const dependents = new Map<Name, typeof entries>()
   for (const entry of entries) {
-    const before = [...new Set(waitsOn(entry.name))].filter((one) => {return index.has(one)})
+    const before = [...new Set(waitsOn(entry.name))].filter((one) => {
+      return index.has(one)
+    })
     entry.remainingDependencyCount = before.length
     for (const one of before) {
       dependents.set(one, [...(dependents.get(one) ?? []), entry])
@@ -27,11 +31,19 @@ export function topologicalOrder<Name>(
   }
   let freed = 0
   const free = entries
-    .filter((entry) => {return entry.remainingDependencyCount === 0})
+    .filter((entry) => {
+      return entry.remainingDependencyCount === 0
+    })
     .map(({ name }) => {
       return { name, since: freed++ }
     })
-  const takeNext = () => {return free.sort((a, b) => {return priority(b.name) - priority(a.name) || a.since - b.since}).shift()}
+  const takeNext = () => {
+    return free
+      .sort((a, b) => {
+        return priority(b.name) - priority(a.name) || a.since - b.since
+      })
+      .shift()
+  }
   const sorted: Name[] = []
   const placed = new Set<Name>()
   for (let next = takeNext(); next !== undefined; next = takeNext()) {
@@ -44,5 +56,10 @@ export function topologicalOrder<Name>(
       }
     }
   }
-  return [...sorted, ...names.filter((name) => {return !placed.has(name)})]
+  return [
+    ...sorted,
+    ...names.filter((name) => {
+      return !placed.has(name)
+    }),
+  ]
 }

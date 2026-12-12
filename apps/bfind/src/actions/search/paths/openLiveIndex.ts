@@ -22,7 +22,9 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
   let isBuildingHere = false
   let failed = false
   // By the build that this search started, or by that of another process
-  const isBuildRunning = () => {return isBuildingHere || isIndexBeingBuilt()}
+  const isBuildRunning = () => {
+    return isBuildingHere || isIndexBeingBuilt()
+  }
 
   const openNewest = (): boolean => {
     const dirpath = findIndexes()[0]
@@ -43,7 +45,9 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
     isBuildingHere = true
     startBackgroundIndex()
       .on('exit', ended)
-      .on('error', () => {return ended(null)})
+      .on('error', () => {
+        return ended(null)
+      })
   }
   isBuilding = isBuildRunning()
 
@@ -57,7 +61,9 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
   }, POLL_MS)
 
   return {
-    search: (options) => {return open?.search(options)},
+    search: (options) => {
+      return open?.search(options)
+    },
     status: () => {
       if (failed) {
         return `The index could not be built: see ${INDEX_LOG_FILEPATH}`
@@ -67,7 +73,11 @@ export function openLiveIndex(config: Config, onChange: () => void): LiveIndex {
       }
       return isBuilding ? 'Updating the index...' : undefined
     },
-    failed: () => {return failed},
-    close: () => {return clearInterval(timer)},
+    failed: () => {
+      return failed
+    },
+    close: () => {
+      return clearInterval(timer)
+    },
   }
 }

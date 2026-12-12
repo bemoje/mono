@@ -271,7 +271,9 @@ describe(inheritPrototypeMembers.name, () => {
         }
       }
 
-      expect(() => {return inheritPrototypeMembers(Target, Source)}).not.toThrow()
+      expect(() => {
+        return inheritPrototypeMembers(Target, Source)
+      }).not.toThrow()
 
       const instance = new Target()
       expect(instance.targetMethod()).toBe('target')
@@ -301,7 +303,9 @@ describe(inheritPrototypeMembers.name, () => {
 
       class Target {}
 
-      expect(() => {return inheritPrototypeMembers(Target, Source, [])}).not.toThrow()
+      expect(() => {
+        return inheritPrototypeMembers(Target, Source, [])
+      }).not.toThrow()
 
       const instance = new Target() as any
       expect(instance.sourceMethod()).toBe('source')
@@ -316,7 +320,9 @@ describe(inheritPrototypeMembers.name, () => {
 
       class Target {}
 
-      expect(() => {return inheritPrototypeMembers(Target, Source)}).not.toThrow()
+      expect(() => {
+        return inheritPrototypeMembers(Target, Source)
+      }).not.toThrow()
 
       const instance = new Target() as any
       expect(instance.sourceMethod()).toBe('source')
@@ -329,8 +335,16 @@ describe('inheritPrototypeMembers, a prototype that names a key it does not have
     // A Proxy may name a key in ownKeys for which it then gives no descriptor
     function Source() {}
     Source.prototype = new Proxy(
-      { real: () => {return 'real'} },
-      { ownKeys: (target) => {return [...Reflect.ownKeys(target), 'ghost']} }
+      {
+        real: () => {
+          return 'real'
+        },
+      },
+      {
+        ownKeys: (target) => {
+          return [...Reflect.ownKeys(target), 'ghost']
+        },
+      }
     )
     class Target {}
 

@@ -9,8 +9,12 @@ const SEPARATOR = '  '
  * extensions as fit. A file without an extension counts as `(none)`.
  */
 export function formatExtensionCounts(paths: string[], width: number): string {
-  const counts = countBy(paths, (fspath) => {return upath.extname(fspath).toLowerCase() || NO_EXTENSION})
-  const mostFirst = Object.entries(counts).sort(([, a], [, b]) => {return b - a})
+  const counts = countBy(paths, (fspath) => {
+    return upath.extname(fspath).toLowerCase() || NO_EXTENSION
+  })
+  const mostFirst = Object.entries(counts).sort(([, a], [, b]) => {
+    return b - a
+  })
   let line = ''
   for (const [ext, count] of mostFirst) {
     const longer = [line, `${ext} ${count}`].filter(Boolean).join(SEPARATOR)

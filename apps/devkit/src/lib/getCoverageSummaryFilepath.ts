@@ -5,7 +5,9 @@ import fs from 'node:fs'
 import upath from 'upath'
 
 /** The extnames of vitest.config in the repo root, in the order vitest itself looks for them: no tsx or jsx. */
-const VITEST_CONFIG_EXTENSIONS = [...TS_EXTENSIONS, ...JS_EXTENSIONS].filter((extname) => {return !extname.endsWith('x')})
+const VITEST_CONFIG_EXTENSIONS = [...TS_EXTENSIONS, ...JS_EXTENSIONS].filter((extname) => {
+  return !extname.endsWith('x')
+})
 
 /**
  * The coverage-summary.json that a run with coverage writes: in the folder that the vitest config in the repo root
@@ -16,9 +18,11 @@ const VITEST_CONFIG_EXTENSIONS = [...TS_EXTENSIONS, ...JS_EXTENSIONS].filter((ex
  * @throws {Error} If there is no vitest config, or it names no reportsDirectory.
  */
 export function getCoverageSummaryFilepath(repoRoot: string): string {
-  const vitestConfigFilepath = VITEST_CONFIG_EXTENSIONS.map((ext) =>
-    {return upath.join(repoRoot, `vitest.config${ext}`)}
-  ).find((filepath) => {return fs.existsSync(filepath)})
+  const vitestConfigFilepath = VITEST_CONFIG_EXTENSIONS.map((ext) => {
+    return upath.join(repoRoot, `vitest.config${ext}`)
+  }).find((filepath) => {
+    return fs.existsSync(filepath)
+  })
   if (!vitestConfigFilepath) {
     const tried = upath.join(repoRoot, `vitest.config.${braceOfExtnames(VITEST_CONFIG_EXTENSIONS)}`)
     throw new Error(`Vitest config file not found at ${tried}`)
@@ -26,7 +30,9 @@ export function getCoverageSummaryFilepath(repoRoot: string): string {
   const reportsDirectory = fs
     .readFileSync(vitestConfigFilepath, 'utf8')
     .split('\n')
-    .find((line) => {return line.includes('reportsDirectory:')})
+    .find((line) => {
+      return line.includes('reportsDirectory:')
+    })
     ?.match(/reportsDirectory:\s*["'`](.+?)["'`]/)?.[1]
     ?.trim()
   if (!reportsDirectory) {

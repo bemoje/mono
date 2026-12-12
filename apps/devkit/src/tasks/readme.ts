@@ -25,7 +25,9 @@ export const readme = defineTask({
     return repoGlobsOf(root).prettier.config
   }),
   fixable: {
-    outputFiles: ({ root }) => {return repoGlobsOf(root).readmes},
+    outputFiles: ({ root }) => {
+      return repoGlobsOf(root).readmes
+    },
     after: [emptyFiles, dashChars],
   },
   isSafeToKill: true,

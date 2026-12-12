@@ -17,10 +17,20 @@ import startChildAskingItToEndByCtrlCOnWindows from './startChildAskingItToEndBy
 import { vi } from 'vitest'
 
 const { helper } = vi.hoisted(() => {
-  return { helper: { ask: vi.fn(() => {return true}) } }
+  return {
+    helper: {
+      ask: vi.fn(() => {
+        return true
+      }),
+    },
+  }
 })
 vi.mock('./getWindowsJobHelperOfThisProcess', () => {
-  return { default: vi.fn(() => {return helper}) }
+  return {
+    default: vi.fn(() => {
+      return helper
+    }),
+  }
 })
 
 const realKill = ChildProcess.prototype.kill
@@ -29,9 +39,18 @@ const node = process.execPath
 const exitsAsTold =
   'process.stdin.on("data", (data) => process.exit(String(data).trim() === "c" ? -1073741510 : 0)); console.log("ready")'
 const options: Options = { reject: false, stdin: 'pipe', killDescendants: false, cleanup: false }
-const start = (startChild = () => {return execa(node, ['-e', exitsAsTold], options)}) =>
-  {return startChildAskingItToEndByCtrlCOnWindows(node, options, false, startChild)}
-const ready = (subprocess: ResultPromise) => {return new Promise((resolve) => {return subprocess.stdout!.once('data', resolve)})}
+const start = (
+  startChild = () => {
+    return execa(node, ['-e', exitsAsTold], options)
+  }
+) => {
+  return startChildAskingItToEndByCtrlCOnWindows(node, options, false, startChild)
+}
+const ready = (subprocess: ResultPromise) => {
+  return new Promise((resolve) => {
+    return subprocess.stdout!.once('data', resolve)
+  })
+}
 
 describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
   beforeEach(() => {
@@ -39,7 +58,9 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
     helper.ask.mockReturnValue(true)
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
   })
-  afterEach(() => {return vi.restoreAllMocks()})
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
 
   it('should start as it is a child off Windows, in the console of this process, detached, run by cmd.exe or a shell, or of msys', () => {
     const startChild = vi.fn(() => {
@@ -84,10 +105,12 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
         expect([subprocess.kill(), subprocess.kill('SIGINT')]).toEqual([true, true])
         expect(helper.ask).toHaveBeenCalledTimes(2)
         expect(helper.ask).toHaveBeenCalledWith(subprocess.pid, expect.any(Number))
-        expect(vi.mocked(helper.ask).mock.calls[0]).toSatisfy(
-          ([, askedAt]: number[]) => {return askedAt >= startedAt && askedAt <= Date.now()}
-        )
-        await new Promise((resolve) => {return setTimeout(resolve, 300)})
+        expect(vi.mocked(helper.ask).mock.calls[0]).toSatisfy(([, askedAt]: number[]) => {
+          return askedAt >= startedAt && askedAt <= Date.now()
+        })
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 300)
+        })
         expect([subprocess.nodeChildProcess.exitCode, subprocess.nodeChildProcess.killed]).toEqual([null, true])
         subprocess.stdin!.write('c\n')
         const result = await subprocess
@@ -128,15 +151,19 @@ describe(startChildAskingItToEndByCtrlCOnWindows.name, () => {
         other.kill()
         return execa(node, ['-e', ''], options)
       })
-      const otherExit = new Promise((resolve) => {return other!.once('exit', (_code, signal) => {return resolve(signal)})})
+      const otherExit = new Promise((resolve) => {
+        return other!.once('exit', (_code, signal) => {
+          return resolve(signal)
+        })
+      })
       expect(await otherExit).toBe('SIGTERM')
       await subprocess
       expect(helper.ask).not.toHaveBeenCalled()
-      expect(() =>
-        {return start(() => {
+      expect(() => {
+        return start(() => {
           throw new Error('no start')
-        })}
-      ).toThrow('no start')
+        })
+      }).toThrow('no start')
       expect(ChildProcess.prototype.kill).toBe(realKill)
     })
   })

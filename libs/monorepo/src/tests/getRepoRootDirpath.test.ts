@@ -26,8 +26,12 @@ describe('getRepoRootDirpath', () => {
     fs.outputFileSync(upath.join(fixture.root, 'broken/package.json'), 'not json')
     fs.outputJsonSync(upath.join(fixture.root, 'no-patterns/package.json'), { workspaces: [] })
   })
-  afterAll(() => {return fixture.cleanup()})
-  afterEach(() => {return vi.restoreAllMocks()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
 
   it('should return the directory whose package.json has workspaces patterns', () => {
     expect(getRepoRootDirpath(fixture.root)).toBe(fixture.root)
@@ -75,8 +79,8 @@ describe('getRepoRootDirpath', () => {
   it('should throw when no directory, from the given one and up, has such a package.json', () => {
     vi.spyOn(fs, 'existsSync').mockReturnValue(false)
     const from = upath.join(fixture.root, 'libs/a/src')
-    expect(() => {return getRepoRootDirpath(from)}).toThrow(
-      `No package.json with "workspaces" in ${from} or in a directory above it.`
-    )
+    expect(() => {
+      return getRepoRootDirpath(from)
+    }).toThrow(`No package.json with "workspaces" in ${from} or in a directory above it.`)
   })
 })

@@ -10,8 +10,12 @@ import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
 import upath from 'upath'
 
-const app = (devkit: unknown) => {return createTestWorkspace('@fix/app', 'apps/app', { devkit })}
-const lib = (devkit: unknown) => {return createTestWorkspace('@fix/lib', 'libs/lib', { devkit })}
+const app = (devkit: unknown) => {
+  return createTestWorkspace('@fix/app', 'apps/app', { devkit })
+}
+const lib = (devkit: unknown) => {
+  return createTestWorkspace('@fix/lib', 'libs/lib', { devkit })
+}
 const string = new Workspace({ path: '/repo/libs/string', root: '/repo', packageJson: { name: '@fix/string' } })
 
 describe(Workspace.name, () => {
@@ -20,7 +24,9 @@ describe(Workspace.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
   })
-  afterAll(() => {return fixture.cleanup()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
 
   describe('constructor', () => {
     it('should take the path, the repo root and the package.json, and read no file', () => {
@@ -41,9 +47,9 @@ describe(Workspace.name, () => {
     })
 
     it('should throw for a package.json without a name, which is no workspace', () => {
-      expect(() => {return new Workspace({ path: '/repo/libs/x', root: '/repo', packageJson: {} })}).toThrow(
-        'libs/x/package.json has no name, so the folder is no workspace.'
-      )
+      expect(() => {
+        return new Workspace({ path: '/repo/libs/x', root: '/repo', packageJson: {} })
+      }).toThrow('libs/x/package.json has no name, so the folder is no workspace.')
     })
   })
 
@@ -104,7 +110,11 @@ describe(Workspace.name, () => {
 
     // The kit still takes a workspace of no kind (the fixtures of the tests above), but this repo has none
     it('should find the libs and the apps of this repo, and nothing else', () => {
-      const kinds = new Set(getWorkspaces().map((ws) => {return `${ws.path.split('/')[0]} ${ws.kind}`}))
+      const kinds = new Set(
+        getWorkspaces().map((ws) => {
+          return `${ws.path.split('/')[0]} ${ws.kind}`
+        })
+      )
       expect([...kinds].sort()).toEqual(['apps app', 'libs lib'])
     })
   })
@@ -236,7 +246,11 @@ describe(Workspace.name, () => {
           },
         ],
       })
-      expect(lib('yes').platform.problems.map((problem) => {return problem.key})).toEqual(['devkit'])
+      expect(
+        lib('yes').platform.problems.map((problem) => {
+          return problem.key
+        })
+      ).toEqual(['devkit'])
     })
 
     it('should leave the problems of the other settings to their readers', () => {
@@ -288,7 +302,9 @@ describe(Workspace.name, () => {
       const messagesOf = (devkit: unknown) => {
         const { options, problems } = app(devkit).buildOptions
         expect(options).toEqual(none)
-        return problems.map((problem) => {return problem.message})
+        return problems.map((problem) => {
+          return problem.message
+        })
       }
       expect(messagesOf('yes')).toEqual(['apps/app/package.json (@fix/app): devkit has to be an object.'])
       expect(messagesOf({ build: [] })).toEqual([
@@ -323,7 +339,11 @@ describe(Workspace.name, () => {
     it('should not list files outside src', () => {
       const files = Workspace.read('libs/b', fixture.root)!.files()
       expect(files.length).toBeGreaterThan(0)
-      expect(files.every((filepath) => {return filepath.startsWith('libs/b/src/')})).toBe(true)
+      expect(
+        files.every((filepath) => {
+          return filepath.startsWith('libs/b/src/')
+        })
+      ).toBe(true)
     })
 
     it('should read the disk at each call, so that a file added since is listed', () => {

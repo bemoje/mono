@@ -13,15 +13,16 @@ import upath from 'upath'
 
 const root = upath.resolve('/repo')
 const run = () => {}
-const taskOf = (granularity: Granularity = 'whole') =>
-  {return defineTask({
+const taskOf = (granularity: Granularity = 'whole') => {
+  return defineTask({
     name: 't',
     run,
     inputFiles: ['src/**'],
     configFiles: ['config'],
     outputFiles: ['out/**'],
     granularity,
-  })}
+  })
+}
 const filesOf = (
   input: Record<string, string>,
   config: Record<string, string> = { config: 'c' },
@@ -56,8 +57,8 @@ const decide = (options: {
   isTeardown?: boolean
   hasToolArgs?: boolean
   importGraph?: ImportGraph
-}) =>
-  {return decideTask({
+}) => {
+  return decideTask({
     task: taskOf(options.granularity),
     entry: 'entry' in options ? options.entry : entryOf(PASSED),
     files: options.now,
@@ -67,7 +68,8 @@ const decide = (options: {
     isTeardown: options.isTeardown ?? false,
     ...(options.hasToolArgs ? { hasToolArgs: true } : {}),
     ...(options.importGraph ? { importGraph: options.importGraph } : {}),
-  })}
+  })
+}
 
 describe(decideTask.name, () => {
   it('examples', () => {
@@ -198,11 +200,12 @@ describe(decideTask.name, () => {
         ['config', ['lib/x']],
         ['lib/x', ['lib/y']],
       ])
-      const withLib = (y: string) =>
-        {return filesOf(PASSED.inputFileHashes, { config: 'c' }, PASSED.outputFileHashes, {
+      const withLib = (y: string) => {
+        return filesOf(PASSED.inputFileHashes, { config: 'c' }, PASSED.outputFileHashes, {
           'lib/x': 'x',
           'lib/y': y,
-        })}
+        })
+      }
       const passed = (files: TaskFilesNow): TaskRecordEntry => {
         const task = taskOf('file')
         const at = { task, entry: undefined, files, selection: [], root, isForced: true, importGraph: graph }
@@ -460,14 +463,15 @@ describe(decideTask.name, () => {
         input: Record<string, string>,
         imported: Record<string, string>,
         options: { selection?: string[]; importGraph?: ImportGraph } = {}
-      ) =>
-        {return decide({
+      ) => {
+        return decide({
           granularity: 'related',
           entry: ENTRY,
           now: filesOf({ ...INPUT, ...input }, { config: 'c' }, {}, imported),
           selection: options.selection ?? [],
           importGraph: options.importGraph ?? GRAPH,
-        })}
+        })
+      }
 
       it('should keep, for each input file, one fingerprint of all it reaches', () => {
         expect(Object.keys(ENTRY!.inputFileHashes)).toEqual(['src/a', 'src/b', 'src/c'])

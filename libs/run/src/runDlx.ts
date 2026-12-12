@@ -22,7 +22,7 @@ export function runDlx<OptionsType extends RunDlxOptions>(
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runDlx(packageSpec: string, args: readonly string[] = [], options: RunDlxOptions = {}): unknown {
   const { bin, ...runOptions } = options
-  return startChildAsRunDoes(runOptions, (execaOptions) =>
-    {return callPackageManagerToRunPackageThatIsNotInstalled(packageSpec, bin, args, execaOptions)}
-  )
+  return startChildAsRunDoes(runOptions, (execaOptions) => {
+    return callPackageManagerToRunPackageThatIsNotInstalled(packageSpec, bin, args, execaOptions)
+  })
 }

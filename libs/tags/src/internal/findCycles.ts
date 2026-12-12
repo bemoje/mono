@@ -43,8 +43,16 @@ export default function findCycles(edges: ReadonlyMap<string, readonly string[]>
       visit(node)
     }
   }
-  const position = (node: string) => {return order.indexOf(node)}
+  const position = (node: string) => {
+    return order.indexOf(node)
+  }
   return groups
-    .map((group) => {return group.sort((a, b) => {return position(a) - position(b)})})
-    .sort((a, b) => {return position(a[0]) - position(b[0])})
+    .map((group) => {
+      return group.sort((a, b) => {
+        return position(a) - position(b)
+      })
+    })
+    .sort((a, b) => {
+      return position(a[0]) - position(b[0])
+    })
 }

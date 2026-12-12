@@ -23,7 +23,9 @@ const isAlive = (pid: number) => {
 }
 const waitUntil = async (isDone: () => boolean) => {
   for (let tries = 0; !isDone() && tries < 50; tries++) {
-    await new Promise((resolve) => {return setTimeout(resolve, 100)})
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 100)
+    })
   }
   return isDone()
 }
@@ -36,14 +38,20 @@ const startChildWithGrandchild = (grandchildIn: 'job' | 'table') => {
       : `process.stdin.once("data", () => { console.log(${grandchild}.pid); setTimeout(() => {}, 60000) })`
   const child = cp.spawn(process.execPath, ['-e', code], { windowsHide: true })
   started.push(child)
-  const grandchildPid = new Promise<number>((resolve) =>
-    {return child.stdout.once('data', (data) => {return resolve(Number(data))})}
-  )
+  const grandchildPid = new Promise<number>((resolve) => {
+    return child.stdout.once('data', (data) => {
+      return resolve(Number(data))
+    })
+  })
   return { child, grandchildPid }
 }
 
 describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
-  afterEach(() => {return started.splice(0).forEach((child) => {return child.kill()})})
+  afterEach(() => {
+    return started.splice(0).forEach((child) => {
+      return child.kill()
+    })
+  })
 
   it(
     'should not wait for the helper, and act on what was sent before it was ready',
@@ -57,7 +65,11 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
       helper.end(early.child.pid!)
       expect([helper.status(), Date.now() - startedAt < 200]).toEqual(['starting', true])
       expect(helper.waitWhileStarting(10_000)).toBe('ready')
-      expect(await waitUntil(() => {return !isAlive(grandchildPid)})).toBe(true)
+      expect(
+        await waitUntil(() => {
+          return !isAlive(grandchildPid)
+        })
+      ).toBe(true)
     }
   )
 
@@ -69,12 +81,18 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     const after = startChildWithGrandchild('job')
     helper.add(before.child.pid!, Date.now() - 60_000, true)
     helper.add(after.child.pid!, Date.now() - 60_000, false)
-    await new Promise((resolve) => {return setTimeout(resolve, 500)})
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 500)
+    })
     after.child.stdin.write('\n')
     const grandchildAfter = await after.grandchildPid
     helper.end(before.child.pid!)
     helper.end(after.child.pid!)
-    expect(await waitUntil(() => {return ![grandchildBefore, grandchildAfter].some(isAlive)})).toBe(true)
+    expect(
+      await waitUntil(() => {
+        return ![grandchildBefore, grandchildAfter].some(isAlive)
+      })
+    ).toBe(true)
   })
 
   it(
@@ -90,9 +108,13 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
       helper.release(released.child.pid!)
       helper.end(reused.child.pid!)
       helper.waitWhileStarting(10_000)
-      await new Promise((resolve) => {return setTimeout(resolve, 1000)})
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 1000)
+      })
       expect(grandchildPids.map(isAlive)).toEqual([true, true])
-      grandchildPids.forEach((pid) => {return process.kill(pid)})
+      grandchildPids.forEach((pid) => {
+        return process.kill(pid)
+      })
     }
   )
 
@@ -101,8 +123,9 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     { timeout: 30_000 },
     async () => {
       const lines = path.join(os.tmpdir(), `bemoje-run-ask-lines-${process.pid}-${Date.now()}`)
-      const writesLines = (ready: string) =>
-        {return `Set-Content -LiteralPath $env:BEMOJE_RUN_JOB_HELPER_STATUS -Value '${ready}'\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { Add-Content -LiteralPath '${lines}' -Value $line }`}
+      const writesLines = (ready: string) => {
+        return `Set-Content -LiteralPath $env:BEMOJE_RUN_JOB_HELPER_STATUS -Value '${ready}'\nwhile ($null -ne ($line = [Console]::In.ReadLine())) { Add-Content -LiteralPath '${lines}' -Value $line }`
+      }
       try {
         const notTaken = startWindowsJobHelper(writesLines('ready 0'))
         expect(notTaken.ask(7, 100)).toBe(false)
@@ -112,7 +135,9 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
         expect(taken.waitWhileStarting(10_000)).toBe('ready')
         expect([taken.canAsk(), taken.ask(7, 100)]).toEqual([true, true])
         expect(
-          await waitUntil(() => {return fs.existsSync(lines) && fs.readFileSync(lines, 'utf8').trim() === 'ask 7 100'})
+          await waitUntil(() => {
+            return fs.existsSync(lines) && fs.readFileSync(lines, 'utf8').trim() === 'ask 7 100'
+          })
         ).toBe(true)
       } finally {
         fs.rmSync(lines, { force: true })
@@ -133,11 +158,21 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
         const child = cp.spawn(process.execPath, ['-e', code], { windowsHide: true, ...options })
         started.push(child)
         let stdout = ''
-        child.stdout!.on('data', (data) => {return (stdout += data)})
-        const exited = new Promise<[number | null, string]>((resolve) =>
-          {return child.once('exit', (exitCode) => {return resolve([exitCode, stdout.trim().split(/\r?\n/).join(' ')])})}
-        )
-        return { child, exited, ready: new Promise((resolve) => {return child.stdout!.once('data', resolve)}) }
+        child.stdout!.on('data', (data) => {
+          return (stdout += data)
+        })
+        const exited = new Promise<[number | null, string]>((resolve) => {
+          return child.once('exit', (exitCode) => {
+            return resolve([exitCode, stdout.trim().split(/\r?\n/).join(' ')])
+          })
+        })
+        return {
+          child,
+          exited,
+          ready: new Promise((resolve) => {
+            return child.stdout!.once('data', resolve)
+          }),
+        }
       }
       const startedAt = Date.now()
       const [own, noConsole, earlier] = [
@@ -153,7 +188,9 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
         [0, 'ready was asked'],
         [3_221_225_786, 'ready'],
       ])
-      await new Promise((resolve) => {return setTimeout(resolve, 500)})
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 500)
+      })
       expect(earlier.child.exitCode).toBeNull()
     }
   )
@@ -173,7 +210,11 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     expect(startWindowsJobHelper('Start-Sleep 30').waitWhileStarting(100)).toBe('starting')
     const ends = startWindowsJobHelper(WRITE_READY)
     expect(ends.waitWhileStarting(10_000)).toBe('ready')
-    expect(await waitUntil(() => {return ends.status() === 'failed'})).toBe(true)
+    expect(
+      await waitUntil(() => {
+        return ends.status() === 'failed'
+      })
+    ).toBe(true)
   })
 
   it('should leave no status file when this process exits, also one never read', { timeout: 30_000 }, async () => {
@@ -182,10 +223,16 @@ describe.runIf(isWindows)(startWindowsJobHelper.name, () => {
     vi.spyOn(Date, 'now').mockReturnValueOnce(now)
     const once = vi.spyOn(process, 'once')
     startWindowsJobHelper(`${WRITE_READY}\nStart-Sleep 5`)
-    const removeOnExit = once.mock.calls.find(([event]) => {return event === 'exit'})![1] as () => void
+    const removeOnExit = once.mock.calls.find(([event]) => {
+      return event === 'exit'
+    })![1] as () => void
     vi.restoreAllMocks()
     process.off('exit', removeOnExit)
-    expect(await waitUntil(() => {return fs.existsSync(statusFile)})).toBe(true)
+    expect(
+      await waitUntil(() => {
+        return fs.existsSync(statusFile)
+      })
+    ).toBe(true)
     removeOnExit()
     expect(fs.existsSync(statusFile)).toBe(false)
   })

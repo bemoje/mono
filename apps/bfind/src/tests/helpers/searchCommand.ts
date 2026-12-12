@@ -13,4 +13,6 @@ export const searchCommand = new Command('search')
   .addOption('-t, --type [types...]')
 
 /** Its options, without the built-in ones. */
-export const searchOptions: Option[] = searchCommand.options.filter((option) => {return !option.builtin})
+export const searchOptions: Option[] = searchCommand.options.filter((option) => {
+  return !option.builtin
+})

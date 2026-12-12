@@ -60,7 +60,9 @@ export class Profiler {
       Profiler.classPrototype(target, options?.ignorePrototypeKeys)
       return target
     } else {
-      return (target: T) => {return Profiler.class(target, targetOrOptions as ProfilerClassOptions | undefined)}
+      return (target: T) => {
+        return Profiler.class(target, targetOrOptions as ProfilerClassOptions | undefined)
+      }
     }
   }
 
@@ -119,16 +121,19 @@ export class Profiler {
   }
 
   static getResults(options?: GetProfilerResultsOptions): ProfilerResultReadableEntry[] {
-    const results: ProfilerResultReadableEntry[] = Profiler.data.map((profiler) => {return [
-      profiler.id.name,
-      profiler.getResult(),
-    ]})
+    const results: ProfilerResultReadableEntry[] = Profiler.data.map((profiler) => {
+      return [profiler.id.name, profiler.getResult()]
+    })
 
     const sortkey1 = options?.sortBy ?? ('calls' as keyof FunctionProfilerResult)
-    const sortValue1 = (entry: ProfilerResultReadableEntry) => {return entry[1][sortkey1] ?? -1}
+    const sortValue1 = (entry: ProfilerResultReadableEntry) => {
+      return entry[1][sortkey1] ?? -1
+    }
 
     const sortKey2: keyof FunctionProfilerResult = sortkey1 === 'calls' ? 'totalTimeUs' : 'calls'
-    const sortValue2 = (entry: ProfilerResultReadableEntry) => {return entry[1][sortKey2] ?? -1}
+    const sortValue2 = (entry: ProfilerResultReadableEntry) => {
+      return entry[1][sortKey2] ?? -1
+    }
 
     return results.sort((a: ProfilerResultReadableEntry, b: ProfilerResultReadableEntry) => {
       const comparision = sortValue1(a) - sortValue1(b)
@@ -143,23 +148,22 @@ export class Profiler {
     }
 
     const headers = ['Execution time (microseconds)', 'calls', 'total', 'avg', 'min', 'max']
-    const rows = entries.map(([method, stats]) => {return [
-      method,
-      stats.calls,
-      stats.totalTimeUs,
-      stats.avgTimeUs,
-      stats.minTimeUs,
-      stats.maxTimeUs,
-    ]})
+    const rows = entries.map(([method, stats]) => {
+      return [method, stats.calls, stats.totalTimeUs, stats.avgTimeUs, stats.minTimeUs, stats.maxTimeUs]
+    })
     const table = [headers, ...rows] as (string | number)[][]
 
     const formatter = new TableFormatter(table, {
       color: !options?.noColor,
-      grayOutRow: (row) => {return row[1] === 0},
+      grayOutRow: (row) => {
+        return row[1] === 0
+      },
     })
 
     console.log()
-    formatter.formattedLines.forEach((line) => {return console.log(line)})
+    formatter.formattedLines.forEach((line) => {
+      return console.log(line)
+    })
     console.log()
   }
 

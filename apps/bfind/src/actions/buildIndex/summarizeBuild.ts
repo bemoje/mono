@@ -28,5 +28,9 @@ export async function summarizeBuild(
 }
 
 function mostFirst(counts: Record<string, number>): Record<string, number> {
-  return Object.fromEntries(Object.entries(counts).sort((a, b) => {return b[1] - a[1]}))
+  return Object.fromEntries(
+    Object.entries(counts).sort((a, b) => {
+      return b[1] - a[1]
+    })
+  )
 }

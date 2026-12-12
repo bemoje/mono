@@ -24,10 +24,16 @@ export const prettier = defineTask({
   alias: 'prt',
   summary: 'Check that the changed files are formatted with Prettier.',
   description: 'With --fix, format them.',
-  inputFiles: ({ root }) => {return repoGlobsOf(root).prettier.files},
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).prettier.config}),
+  inputFiles: ({ root }) => {
+    return repoGlobsOf(root).prettier.files
+  },
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).prettier.config
+  }),
   fixable: {
-    outputFiles: ({ root }) => {return repoGlobsOf(root).prettier.files},
+    outputFiles: ({ root }) => {
+      return repoGlobsOf(root).prettier.files
+    },
     after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, eslint],
   },
   granularity: 'file',

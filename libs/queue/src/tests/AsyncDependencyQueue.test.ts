@@ -71,20 +71,28 @@ describe('AsyncDependencyQueue', () => {
     const tasks: TaskMap<TaskNames> = {
       task1: {
         dependencies: [],
-        run: vi.fn(async () => {return await setTimeout(10)}),
+        run: vi.fn(async () => {
+          return await setTimeout(10)
+        }),
       },
       task2: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {return await setTimeout(10)}),
+        run: vi.fn(async () => {
+          return await setTimeout(10)
+        }),
         priority: 1,
       },
       task3: {
         dependencies: ['task2'],
-        run: vi.fn(async () => {return await setTimeout(10)}),
+        run: vi.fn(async () => {
+          return await setTimeout(10)
+        }),
       },
       task4: {
         dependencies: ['task1'],
-        run: vi.fn(async () => {return await setTimeout(10)}),
+        run: vi.fn(async () => {
+          return await setTimeout(10)
+        }),
       },
     }
 
@@ -268,10 +276,12 @@ function flushPromises() {
 
 /** What version 2 added: states, failure as a result, its own limit, stopping, invalidate(). */
 describe('AsyncDependencyQueue, what version 2 added', () => {
-  const later = (ms: number, value?: unknown) => {return async () => {
-    await setTimeout(ms)
-    return value
-  }}
+  const later = (ms: number, value?: unknown) => {
+    return async () => {
+      await setTimeout(ms)
+      return value
+    }
+  }
   const fails = async () => {
     throw new Error('boom')
   }
@@ -308,9 +318,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
 
   it('refuses a dependency that is not a task, when it is made', () => {
     const tasks = { a: { dependencies: ['nope'], run: vi.fn() } }
-    expect(() => {return new AsyncDependencyQueue<string>({ concurrency: 1, taskDefinitions: tasks })}).toThrow(
-      'a depends on nope, which is not a task of this queue'
-    )
+    expect(() => {
+      return new AsyncDependencyQueue<string>({ concurrency: 1, taskDefinitions: tasks })
+    }).toThrow('a depends on nope, which is not a task of this queue')
   })
 
   it('names the cycle it refuses, what a task is ordered after counted', async () => {
@@ -367,8 +377,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         },
       }
     }
-    const states = (report: { taskReports: ReadonlyMap<Step, { state: string }> }) =>
-      {return Object.fromEntries([...report.taskReports].map(([name, taskReport]) => {return [name, taskReport.state]}))}
+    const states = (report: { taskReports: ReadonlyMap<Step, { state: string }> }) => {
+      return Object.fromEntries(
+        [...report.taskReports].map(([name, taskReport]) => {
+          return [name, taskReport.state]
+        })
+      )
+    }
 
     it('runs them in order and stops the server when the tests pass', async () => {
       const tasks = steps(true)
@@ -464,14 +479,25 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         decideAtTurn: () => {
           return { skipReason: 'same key' }
         },
-        run: async () => {return order.push('a')},
+        run: async () => {
+          return order.push('a')
+        },
       },
-      b: { dependencies: ['a'], run: async () => {return order.push('b')} },
+      b: {
+        dependencies: ['a'],
+        run: async () => {
+          return order.push('b')
+        },
+      },
       c: {
         dependencies: ['b'],
         run: async () => {
           order.push('c')
-          if (order.filter((one) => {return one === 'c'}).length === 1) {
+          if (
+            order.filter((one) => {
+              return one === 'c'
+            }).length === 1
+          ) {
             holder.queue?.invalidate('a', 'c changed what a made')
           }
         },
@@ -480,7 +506,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const queue = new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
-      onInvalidate: (names) => {return told.push([...names])},
+      onInvalidate: (names) => {
+        return told.push([...names])
+      },
     })
     holder.queue = queue
     const report = await queue.run()
@@ -497,14 +525,33 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const holder: { queue?: AsyncDependencyQueue<'a' | 'b' | 'c' | 'd'> } = {}
     // A diamond: b and c wait on a, and d waits on both
     const tasks: TaskDefinitions<'a' | 'b' | 'c' | 'd'> = {
-      a: { dependencies: [], run: async () => {return order.push('a')} },
-      b: { dependencies: ['a'], run: async () => {return order.push('b')} },
-      c: { dependencies: ['a'], run: async () => {return order.push('c')} },
+      a: {
+        dependencies: [],
+        run: async () => {
+          return order.push('a')
+        },
+      },
+      b: {
+        dependencies: ['a'],
+        run: async () => {
+          return order.push('b')
+        },
+      },
+      c: {
+        dependencies: ['a'],
+        run: async () => {
+          return order.push('c')
+        },
+      },
       d: {
         dependencies: ['b', 'c'],
         run: async () => {
           order.push('d')
-          if (order.filter((one) => {return one === 'd'}).length === 1) {
+          if (
+            order.filter((one) => {
+              return one === 'd'
+            }).length === 1
+          ) {
             holder.queue?.invalidate('a', 'd changed what a made')
           }
         },
@@ -513,7 +560,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const queue = new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
-      onInvalidate: (names) => {return told.push([...names])},
+      onInvalidate: (names) => {
+        return told.push([...names])
+      },
     })
     holder.queue = queue
     const report = await queue.run()
@@ -527,7 +576,12 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const holder: { queue?: AsyncDependencyQueue<'a' | 'b'> } = {}
     const tasks: TaskDefinitions<'a' | 'b'> = {
       a: { dependencies: [], run: vi.fn() },
-      b: { dependencies: ['a'], run: async () => {return holder.queue?.invalidate('a', 'b undoes a')} },
+      b: {
+        dependencies: ['a'],
+        run: async () => {
+          return holder.queue?.invalidate('a', 'b undoes a')
+        },
+      },
     }
     const queue = new AsyncDependencyQueue({ concurrency: 1, taskDefinitions: tasks })
     holder.queue = queue
@@ -571,18 +625,24 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
       asked: {
         dependencies: [],
         stopMode: 'signal',
-        run: (control) =>
-          {return new Promise((_resolve, reject) =>
-            {return control.stopSignal.addEventListener('abort', () => {return reject(new Error('asked'))})}
-          )},
+        run: (control) => {
+          return new Promise((_resolve, reject) => {
+            return control.stopSignal.addEventListener('abort', () => {
+              return reject(new Error('asked'))
+            })
+          })
+        },
       },
       killed: {
         dependencies: [],
         stopMode: 'kill',
-        run: (control) =>
-          {return new Promise((_resolve, reject) =>
-            {return control.killSignal.addEventListener('abort', () => {return reject(new Error('killed'))})}
-          )},
+        run: (control) => {
+          return new Promise((_resolve, reject) => {
+            return control.killSignal.addEventListener('abort', () => {
+              return reject(new Error('killed'))
+            })
+          })
+        },
       },
       bad: { dependencies: [], run: failsLater },
     }
@@ -598,13 +658,18 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
       closing: {
         dependencies: [],
         stopMode: 'signalAndWait',
-        run: (control) =>
-          {return new Promise((resolve) => {
+        run: (control) => {
+          return new Promise((resolve) => {
             control.killSignal.addEventListener('abort', () => {
               wasKilled = true
             })
-            control.stopSignal.addEventListener('abort', () => {return void setTimeout(200).then(() => {return resolve('closed')})})
-          })},
+            control.stopSignal.addEventListener('abort', () => {
+              return void setTimeout(200).then(() => {
+                return resolve('closed')
+              })
+            })
+          })
+        },
       },
       bad: { dependencies: [], run: failsLater },
     }
@@ -621,7 +686,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
 
   it('ends the run when a task that was ended does not stop', async () => {
     const tasks: TaskDefinitions<'stuck' | 'bad'> = {
-      stuck: { dependencies: [], stopMode: 'kill', run: () => {return new Promise(() => {})} },
+      stuck: {
+        dependencies: [],
+        stopMode: 'kill',
+        run: () => {
+          return new Promise(() => {})
+        },
+      },
       bad: { dependencies: [], run: failsLater },
     }
     const report = await new AsyncDependencyQueue({
@@ -678,7 +749,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const queue = new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
-      onStateChange: (name, report) => {return seen.push(`${name} ${report.state}`)},
+      onStateChange: (name, report) => {
+        return seen.push(`${name} ${report.state}`)
+      },
     })
     expect(queue.dependentsOf('a')).toEqual(['b'])
     await queue.run()
@@ -690,14 +763,16 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
       a: { dependencies: [], run: later(5) },
       b: { dependencies: [], run: later(5) },
     }
-    expect(() => {return new AsyncDependencyQueue({ concurrency: Number.NaN, taskDefinitions: tasks })}).toThrow(
-      new TypeError('Expected `concurrency` to be a number, got `NaN`')
-    )
+    expect(() => {
+      return new AsyncDependencyQueue({ concurrency: Number.NaN, taskDefinitions: tasks })
+    }).toThrow(new TypeError('Expected `concurrency` to be a number, got `NaN`'))
     const seen: string[] = []
     await new AsyncDependencyQueue({
       concurrency: 0,
       taskDefinitions: tasks,
-      onStateChange: (name, report) => {return seen.push(`${name} ${report.state}`)},
+      onStateChange: (name, report) => {
+        return seen.push(`${name} ${report.state}`)
+      },
     }).run()
     expect(seen).toEqual(['a running', 'b ready', 'a passed', 'b running', 'b passed'])
   })
@@ -722,7 +797,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     expect(queue.reportOf('b').state).toBe('waiting')
     await running
     expect(queue.reportOf('a')).toMatchObject({ state: 'passed', result: 'made' })
-    expect(() => {return queue.reportOf('nope')}).toThrow('nope is not a task of this queue')
+    expect(() => {
+      return queue.reportOf('nope')
+    }).toThrow('nope is not a task of this queue')
   })
 
   it('shows a task in its messages by the name it is given for that', async () => {
@@ -733,7 +810,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const report = await new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
-      displayNameOf: (name) => {return `the task ${name}`},
+      displayNameOf: (name) => {
+        return `the task ${name}`
+      },
     }).run()
     expect(report.taskReports.get('b')).toMatchObject({ state: 'not run', reason: 'the task a failed' })
   })
@@ -759,7 +838,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const report = await new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
-      onStateChange: (name, taskReport) => {return seen.push(`${name} ${taskReport.state} ${taskReport.reason}`)},
+      onStateChange: (name, taskReport) => {
+        return seen.push(`${name} ${taskReport.state} ${taskReport.reason}`)
+      },
     }).run()
     expect(seen).toEqual([
       'a running its key changed',
@@ -792,7 +873,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
     const queue = new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
-      onInvalidate: (names) => {return told.push([...names])},
+      onInvalidate: (names) => {
+        return told.push([...names])
+      },
     })
     queue.invalidate('a', 'its input changed')
     const report = await queue.run()
@@ -815,13 +898,20 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         run: (control) => {
           runs++
           return runs === 1
-            ? new Promise((_resolve, reject) =>
-                {return control.killSignal.addEventListener('abort', () => {return reject(new Error('killed'))})}
-              )
+            ? new Promise((_resolve, reject) => {
+                return control.killSignal.addEventListener('abort', () => {
+                  return reject(new Error('killed'))
+                })
+              })
             : 'made again'
         },
       },
-      other: { dependencies: [], run: async () => {return holder.queue?.invalidate('long', 'other changed its input')} },
+      other: {
+        dependencies: [],
+        run: async () => {
+          return holder.queue?.invalidate('long', 'other changed its input')
+        },
+      },
     }
     const queue = new AsyncDependencyQueue({ concurrency: 2, taskDefinitions: tasks })
     holder.queue = queue
@@ -846,14 +936,22 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
 
   it('gives up once on a task that was ended twice and does not stop', async () => {
     const tasks: TaskDefinitions<'stuck'> = {
-      stuck: { dependencies: [], stopMode: 'kill', run: () => {return new Promise(() => {})} },
+      stuck: {
+        dependencies: [],
+        stopMode: 'kill',
+        run: () => {
+          return new Promise(() => {})
+        },
+      },
     }
     const seen: string[] = []
     const queue = new AsyncDependencyQueue({
       concurrency: 1,
       taskDefinitions: tasks,
       killGracePeriodMs: 10,
-      onStateChange: (name, report) => {return seen.push(`${name} ${report.state}`)},
+      onStateChange: (name, report) => {
+        return seen.push(`${name} ${report.state}`)
+      },
     })
     const running = queue.run()
     // Ended twice at once: the time of each is up after 10 ms, and only the first finds it running
@@ -867,7 +965,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
 
   it('does not end a task again whose time to stop is up after the run gave up on it', async () => {
     const tasks: TaskDefinitions<'stuck'> = {
-      stuck: { dependencies: [], stopMode: 'signal', run: () => {return new Promise(() => {})} },
+      stuck: {
+        dependencies: [],
+        stopMode: 'signal',
+        run: () => {
+          return new Promise(() => {})
+        },
+      },
     }
     const seen: string[] = []
     const queue = new AsyncDependencyQueue({
@@ -875,7 +979,9 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
       taskDefinitions: tasks,
       stopGracePeriodMs: 100,
       killGracePeriodMs: 10,
-      onStateChange: (name, report) => {return seen.push(`${name} ${report.state}`)},
+      onStateChange: (name, report) => {
+        return seen.push(`${name} ${report.state}`)
+      },
     })
     const running = queue.run()
     // Asked to stop now: its time is up after 100 ms, it is ended, and after 10 ms more the run gives up on it
@@ -976,11 +1082,13 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
 
     it('does not start a task whose dependency was invalidated in the same turn', async () => {
       const events: string[] = []
-      const logged = (name: string) => {return async () => {
-        events.push(`${name} start`)
-        await setTimeout(5)
-        events.push(`${name} end`)
-      }}
+      const logged = (name: string) => {
+        return async () => {
+          events.push(`${name} start`)
+          await setTimeout(5)
+          events.push(`${name} end`)
+        }
+      }
       const tasks: TaskDefinitions<'a' | 'd' | 'e'> = {
         a: { dependencies: [], run: logged('a') },
         d: { dependencies: ['a'], run: logged('d') },
@@ -998,9 +1106,21 @@ describe('AsyncDependencyQueue, what version 2 added', () => {
         },
       })
       const report = await queue.run()
-      expect([...report.taskReports.values()].map((task) => {return task.state})).toEqual(['passed', 'passed', 'passed'])
-      expect(events.filter((event) => {return event === 'a end'})).toHaveLength(2)
-      expect(events.filter((event) => {return event === 'e start'})).toHaveLength(1)
+      expect(
+        [...report.taskReports.values()].map((task) => {
+          return task.state
+        })
+      ).toEqual(['passed', 'passed', 'passed'])
+      expect(
+        events.filter((event) => {
+          return event === 'a end'
+        })
+      ).toHaveLength(2)
+      expect(
+        events.filter((event) => {
+          return event === 'e start'
+        })
+      ).toHaveLength(1)
       expect(events.indexOf('e start')).toBeGreaterThan(events.lastIndexOf('a end'))
     })
   })

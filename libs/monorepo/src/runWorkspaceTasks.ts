@@ -25,17 +25,26 @@ export async function runWorkspaceTasks<R>(
     return []
   }
   const { concurrency = 10, dependenciesFirst = false, stopAfterFailure = false, isFailure } = options
-  const names = new Set(workspaces.map((ws) => {return ws.name}))
-  const dependenciesOf = (workspace: Workspace) =>
-    {return dependenciesFirst
+  const names = new Set(
+    workspaces.map((ws) => {
+      return ws.name
+    })
+  )
+  const dependenciesOf = (workspace: Workspace) => {
+    return dependenciesFirst
       ? getWorkspaceDependencyClosure(workspace, options.workspaces ?? workspaces, [
           'dependencies',
           'peerDependencies',
           'optionalDependencies',
         ])
-          .map((ws) => {return ws.name})
-          .filter((name) => {return names.has(name) && name !== workspace.name})
-      : []}
+          .map((ws) => {
+            return ws.name
+          })
+          .filter((name) => {
+            return names.has(name) && name !== workspace.name
+          })
+      : []
+  }
 
   const taskDefinitions: TaskDefinitions<string> = {}
   for (const workspace of workspaces) {

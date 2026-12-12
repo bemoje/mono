@@ -67,7 +67,9 @@ async function renderTOC(readmeMarkdown: string): Promise<string> {
   return readmeMarkdown
     .replaceAll(/\n```\w+\n[^`]+\n```\n/gs, '\n')
     .split('\n')
-    .filter((line) => {return /^#+ /.test(line)})
+    .filter((line) => {
+      return /^#+ /.test(line)
+    })
     .map((line) => {
       const level = line.match(/^#+/)![0].length
       const indent = '  '.repeat(level - 1)
@@ -91,7 +93,9 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
   for (const workspace of getLibWorkspaces()) {
     const lib = upath.basename(workspace.path)
     const readmePath = upath.join(workspace.path, BuiltPackageFile.readme)
-    const libExports = exports.filter((exported) => {return exported.lib === lib})
+    const libExports = exports.filter((exported) => {
+      return exported.lib === lib
+    })
     if (!libExports.length) {
       continue
     }
@@ -116,14 +120,24 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
 function renderTags(tags: ReportedTag[]): string {
   return arrTableToMarkdown([
     ['Tag', 'What it is', 'Definition'],
-    ...tags.map((tag) => {return [`\`${tag.name}\``, `${byDevkit(tag)}${tag.what ?? ''}`, `\`${tag.definition}\``]}),
+    ...tags.map((tag) => {
+      return [`\`${tag.name}\``, `${byDevkit(tag)}${tag.what ?? ''}`, `\`${tag.definition}\``]
+    }),
   ])
 }
 
 /** `(devkit, from .gitignore) `: that devkit provides the tag, and where it makes it from. */
 function byDevkit({ isProvided, readFrom }: ReportedTag): string {
   return isProvided
-    ? `(devkit${readFrom.length ? `, from ${readFrom.map((file) => {return `\`${file}\``}).join(' and ')}` : ''}) `
+    ? `(devkit${
+        readFrom.length
+          ? `, from ${readFrom
+              .map((file) => {
+                return `\`${file}\``
+              })
+              .join(' and ')}`
+          : ''
+      }) `
     : ''
 }
 
@@ -133,19 +147,38 @@ function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
   return arrTableToMarkdown([
     ['Kind', 'Workspaces'],
     ...kinds
-      .map((kind) => {return [kind ?? 'no kind', workspaces.filter((workspace) => {return workspace.kind === kind})] as const})
-      .filter(([, ofKind]) => {return ofKind.length > 0})
-      .map(([kind, ofKind]) => {return [kind, ofKind.map(({ path }) => {return `\`${path}\``}).join(', ')]}),
+      .map((kind) => {
+        return [
+          kind ?? 'no kind',
+          workspaces.filter((workspace) => {
+            return workspace.kind === kind
+          }),
+        ] as const
+      })
+      .filter(([, ofKind]) => {
+        return ofKind.length > 0
+      })
+      .map(([kind, ofKind]) => {
+        return [
+          kind,
+          ofKind
+            .map(({ path }) => {
+              return `\`${path}\``
+            })
+            .join(', '),
+        ]
+      }),
   ])
 }
 
 /** The list of the apps, each with the description of its package.json. */
 function renderApps(): string {
   return getWorkspaces()
-    .filter((workspace) => {return workspace.kind === 'app'})
-    .map(
-      ({ path, packageJson }) =>
-        {return `- [${upath.basename(path)}](/${upath.join(path, BuiltPackageFile.readme)}) - ${packageJson.description}`}
-    )
+    .filter((workspace) => {
+      return workspace.kind === 'app'
+    })
+    .map(({ path, packageJson }) => {
+      return `- [${upath.basename(path)}](/${upath.join(path, BuiltPackageFile.readme)}) - ${packageJson.description}`
+    })
     .join('\n')
 }

@@ -32,7 +32,9 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
         // Which is a directory is not known here: a name without a dot is filtered as one, and a file is filtered when
         // its path is emitted.
         return filter.dir(walkedDirpath)
-          ? names.filter((name) => {return name.includes('.') || filter.dir(`${walkedDirpath}/${name}`)})
+          ? names.filter((name) => {
+              return name.includes('.') || filter.dir(`${walkedDirpath}/${name}`)
+            })
           : []
       },
     })
@@ -55,7 +57,9 @@ export function walkDirectory(build: IndexBuild, dirpath: string): Promise<void>
 
     // Always listened to: an 'error' that nothing listens to is thrown, and would end the run. The root directory
     // could not be read, which 'fail' has told already: the other roots go on
-    walker.on('error', () => {return resolve()})
+    walker.on('error', () => {
+      return resolve()
+    })
     walker.on('fail', (fspath) => {
       if (config.printScanErrors) {
         log(`Failed to read path: ${fspath}`)

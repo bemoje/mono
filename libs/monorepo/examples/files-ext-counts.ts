@@ -2,7 +2,11 @@ import { DefaultMap } from 'mnemonist'
 import { listRepoFiles } from '../src/listRepoFiles'
 import upath from 'upath'
 
-const map = new DefaultMap<string, DefaultMap<string, number>>(() => {return new DefaultMap<string, number>(() => {return 0})})
+const map = new DefaultMap<string, DefaultMap<string, number>>(() => {
+  return new DefaultMap<string, number>(() => {
+    return 0
+  })
+})
 
 listRepoFiles('.', { isHeld: true }).map((file) => {
   file = upath.normalizeSafe(file)

@@ -21,7 +21,6 @@ const cli = new Command('bfind')
   .helpConfiguration((help) => {
     help.recursive = true
   })
-
   .addCommand('search', (cmd) => {
     return cmd
       .addAliases('s')

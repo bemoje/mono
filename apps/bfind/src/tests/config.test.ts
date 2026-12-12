@@ -9,7 +9,9 @@ import { it } from 'vitest'
 import { testConfig } from './helpers/testConfig'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
+const appData = await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
 
 describe('configFile', () => {
   it('should be in the app data of bfind', () => {
@@ -25,7 +27,9 @@ describe('configFile', () => {
 
   it('should not load a config with a default action that is not known', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { defaultActions: ['delete'] })
-    expect(() => {return configFile.load()}).toThrow()
+    expect(() => {
+      return configFile.load()
+    }).toThrow()
   })
 })
 

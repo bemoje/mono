@@ -153,7 +153,9 @@ function mapEntries<K, V, NewK, NewV>(
   map: Iterable<[K, V]>,
   mapper: (value: V, key: K) => [NewK, NewV]
 ): Iterable<[NewK, NewV]> {
-  return mapIterableEntries(map, ([key, value]: [K, V]) => {return mapper(value, key)})
+  return mapIterableEntries(map, ([key, value]: [K, V]) => {
+    return mapper(value, key)
+  })
 }
 
 defineMethod(ExtMap.prototype, 'load', thisify(mapLoad))

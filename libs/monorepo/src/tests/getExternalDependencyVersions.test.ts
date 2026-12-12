@@ -17,7 +17,9 @@ describe(getExternalDependencyVersions.name, () => {
     fixture = createFixtureRepo()
     graph = await createDependencyGraph({ root: fixture.root })
   })
-  afterAll(() => {return fixture.cleanup()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
 
   it('should map the imported packages to a caret range of the installed version, sorted by name', () => {
     const modules = [graph.modules.get('libs/a/src/one.ts')!, graph.modules.get('libs/a/src/two.ts')!]

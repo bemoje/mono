@@ -20,9 +20,21 @@ describe(keywordSource.name, () => {
       { value: 3, name: 'cherry' },
     ])
     const found = source('apple')
-    expect(found.map(({ value }) => {return value})).toEqual([2, 1])
-    expect(found.map(({ name }) => {return colors.unstyle(name!)})).toEqual(['apple pie', 'pineapple'])
-    expect(found.map(({ short }) => {return short})).toEqual(['pie', 'pineapple'])
+    expect(
+      found.map(({ value }) => {
+        return value
+      })
+    ).toEqual([2, 1])
+    expect(
+      found.map(({ name }) => {
+        return colors.unstyle(name!)
+      })
+    ).toEqual(['apple pie', 'pineapple'])
+    expect(
+      found.map(({ short }) => {
+        return short
+      })
+    ).toEqual(['pie', 'pineapple'])
     expect(found[1].description).toBe('A fruit')
   })
 

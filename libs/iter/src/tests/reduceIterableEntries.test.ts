@@ -12,7 +12,13 @@ describe(reduceIterableEntries.name, () => {
         ['b', 2],
         ['c', 3],
       ]).entries()
-      const sum = reduceIterableEntries(entries, (acc, [k, v]) => {return acc + v}, 0)
+      const sum = reduceIterableEntries(
+        entries,
+        (acc, [k, v]) => {
+          return acc + v
+        },
+        0
+      )
       assert.strictEqual(sum, 6, 'sum of values')
 
       const keys = reduceIterableEntries(
@@ -20,7 +26,9 @@ describe(reduceIterableEntries.name, () => {
           ['a', 1],
           ['b', 2],
         ]).entries(),
-        (acc, [k, v]) => {return acc + k},
+        (acc, [k, v]) => {
+          return acc + k
+        },
         ''
       )
       assert.strictEqual(keys, 'ab', 'concatenated keys')
@@ -33,7 +41,13 @@ describe(reduceIterableEntries.name, () => {
       ['b', 2],
       ['c', 3],
     ])
-    const result = reduceIterableEntries(map.entries(), (acc, [k, v]) => {return acc + v}, 0)
+    const result = reduceIterableEntries(
+      map.entries(),
+      (acc, [k, v]) => {
+        return acc + v
+      },
+      0
+    )
     expect(result).toBe(6)
   })
 
@@ -43,12 +57,24 @@ describe(reduceIterableEntries.name, () => {
       ['b', 2],
       ['c', 3],
     ])
-    const result = reduceIterableEntries(map.entries(), (acc, [k, v]) => {return acc + k}, '')
+    const result = reduceIterableEntries(
+      map.entries(),
+      (acc, [k, v]) => {
+        return acc + k
+      },
+      ''
+    )
     expect(result).toBe('abc')
   })
 
   it('should handle empty iterable', () => {
-    const result = reduceIterableEntries(new Map<string, number>().entries(), (acc, [k, v]) => {return acc + v}, 10)
+    const result = reduceIterableEntries(
+      new Map<string, number>().entries(),
+      (acc, [k, v]) => {
+        return acc + v
+      },
+      10
+    )
     expect(result).toBe(10)
   })
 
@@ -57,7 +83,13 @@ describe(reduceIterableEntries.name, () => {
       ['x', 10],
       ['y', 20],
     ])
-    const result = reduceIterableEntries(map.entries(), (acc, [k, v]) => {return `${acc + k}:${v};`}, '')
+    const result = reduceIterableEntries(
+      map.entries(),
+      (acc, [k, v]) => {
+        return `${acc + k}:${v};`
+      },
+      ''
+    )
     expect(result).toBe('x:10;y:20;')
   })
 })

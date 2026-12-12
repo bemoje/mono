@@ -88,7 +88,9 @@ describe(`${Command.name} type inference`, () => {
     })
 
     it('should prevent an argument on a command with subcommands', () => {
-      const cmd = new Command('test').addCommand('sub', (sub) => {return sub})
+      const cmd = new Command('test').addCommand('sub', (sub) => {
+        return sub
+      })
       expect(() => {
         // @ts-expect-error - no arguments on a command with subcommands
         cmd.addArgument('<input>')
@@ -107,16 +109,22 @@ describe(`${Command.name} type inference`, () => {
       }).toThrow()
       expect(() => {
         // @ts-expect-error - no subcommands on a command with arguments
-        cmd.addCommand('sub', (sub) => {return sub})
+        cmd.addCommand('sub', (sub) => {
+          return sub
+        })
       }).toThrow()
     })
 
     it('should allow a subcommand on a command with options, and options on a command with subcommands', () => {
       const cmd = new Command('test')
         .addOption('-v, --verbose')
-        .addCommand('sub', (sub) => {return sub.addArgument('<input>')})
+        .addCommand('sub', (sub) => {
+          return sub.addArgument('<input>')
+        })
         .addOption('-f, --force')
-        .addCommand('other', (sub) => {return sub})
+        .addCommand('other', (sub) => {
+          return sub
+        })
       expect(Object.keys(cmd.commands)).toEqual(['sub', 'other'])
     })
 
@@ -344,7 +352,9 @@ describe(`${Command.name} type inference`, () => {
   describe('addCommand return type', () => {
     it('should return parent command type preserving opts', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose' })
-      const result = parent.addCommand('child', (cmd) => {return cmd})
+      const result = parent.addCommand('child', (cmd) => {
+        return cmd
+      })
       type _O = AssertExtends<CmdOpts<typeof result>, { verbose?: boolean }>
       type _A = AssertExtends<CmdArgs<typeof result>, []>
     })

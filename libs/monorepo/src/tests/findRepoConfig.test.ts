@@ -10,7 +10,11 @@ import upath from 'upath'
 
 describe(findRepoConfig.name, () => {
   const dirs: string[] = []
-  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
+  afterAll(() => {
+    return dirs.forEach((dir) => {
+      return fs.removeSync(dir)
+    })
+  })
   const repoWith = (code?: string) => {
     const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'find-repo-config-')))
     dirs.push(root)
@@ -45,7 +49,11 @@ describe(findRepoConfig.name, () => {
     const root = repoWith(`export default ${JSON.stringify({ ...config, ignoreFiles: { git: '.gitignore' } })}\n`)
     const found = await findRepoConfig(root)
     expect(found?.config).toEqual(config)
-    expect(found?.problems.map(({ key }) => {return key})).toEqual(['default export.ignoreFiles'])
+    expect(
+      found?.problems.map(({ key }) => {
+        return key
+      })
+    ).toEqual(['default export.ignoreFiles'])
   })
 
   it('should take nothing of a file without a default export, with one problem', async () => {
@@ -54,9 +62,11 @@ describe(findRepoConfig.name, () => {
 
   it('should say why a file that throws what is no error cannot be loaded', async () => {
     const found = await findRepoConfig(repoWith("throw 'not ready'\n"))
-    expect(found?.problems.map(({ message }) => {return message})).toEqual([
-      'repo.config.ts: it cannot be loaded, so devkit takes none of it: not ready',
-    ])
+    expect(
+      found?.problems.map(({ message }) => {
+        return message
+      })
+    ).toEqual(['repo.config.ts: it cannot be loaded, so devkit takes none of it: not ready'])
   })
 
   it('should take nothing of a file that cannot be loaded, with one problem that says why, and not throw', async () => {

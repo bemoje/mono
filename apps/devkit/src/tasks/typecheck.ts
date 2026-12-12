@@ -16,8 +16,12 @@ export const typecheck = defineTask({
   summary: 'Typecheck each project of repo.config.ts with tsc.',
   description: 'Runs tsc -p <project> --noEmit: the whole program of the root tsconfig.json.',
   // What tsc takes in for each project of repo.config.ts
-  inputFiles: ({ root }) => {return repoGlobsOf(root).typescript.files},
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).typescript.config}),
+  inputFiles: ({ root }) => {
+    return repoGlobsOf(root).typescript.files
+  },
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).typescript.config
+  }),
   isSafeToKill: true,
   timeoutMs: 5 * 60_000,
   takesToolArgs: true,

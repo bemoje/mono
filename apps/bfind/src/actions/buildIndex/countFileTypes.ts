@@ -17,7 +17,9 @@ export function countFileTypes(config: Config, fspaths: string[]): Record<string
   }
   const countFilesOf = (globs: readonly string[]): number => {
     const isOfType = createMatcher([], [...globs], config.caseInsensitive)
-    return sumBy([...filesByName], ([name, files]) => {return (isOfType(name) ? files : 0)})
+    return sumBy([...filesByName], ([name, files]) => {
+      return isOfType(name) ? files : 0
+    })
   }
   return mapValues(getFileTypes(config), countFilesOf)
 }

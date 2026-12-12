@@ -22,8 +22,12 @@ export function getAppBundleExternals(options: {
 }): AppBundleExternals {
   const { workspace, workspaces, bundleDependencies = false, external: wanted = [] } = options
   const dependencies = workspace.packageJson.dependencies ?? {}
-  const workspaceNames = workspaces.map((ws) => {return ws.name})
-  const isWorkspace = (name: string) => {return workspaceNames.includes(name)}
+  const workspaceNames = workspaces.map((ws) => {
+    return ws.name
+  })
+  const isWorkspace = (name: string) => {
+    return workspaceNames.includes(name)
+  }
 
   const file = workspace.packageJsonPath
   const problems: ConfigProblem[] = []
@@ -43,11 +47,18 @@ export function getAppBundleExternals(options: {
     return !why
   })
 
-  const external = (bundleDependencies ? valid : Object.keys(dependencies)).filter((name) => {return !isWorkspace(name)})
+  const external = (bundleDependencies ? valid : Object.keys(dependencies)).filter((name) => {
+    return !isWorkspace(name)
+  })
   return {
     external,
     noExternal: [
-      ...new Set([...Object.keys(dependencies).filter((name) => {return !external.includes(name)}), ...workspaceNames]),
+      ...new Set([
+        ...Object.keys(dependencies).filter((name) => {
+          return !external.includes(name)
+        }),
+        ...workspaceNames,
+      ]),
     ],
     problems,
   }

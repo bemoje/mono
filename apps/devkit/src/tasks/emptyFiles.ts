@@ -7,10 +7,14 @@ import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
 /** The files of the workspaces, as `getEmptyWorkspaceFiles` looks at them: not node_modules, not dist. */
-const workspaceFilesOf = (root: string) => {return [
-  ...getWorkspaceDirpaths(root).map((dirpath) => {return `${dirpath}/**`}),
-  `!**/${WorkspaceFolder.build}/**`,
-]}
+const workspaceFilesOf = (root: string) => {
+  return [
+    ...getWorkspaceDirpaths(root).map((dirpath) => {
+      return `${dirpath}/**`
+    }),
+    `!**/${WorkspaceFolder.build}/**`,
+  ]
+}
 
 /**
  * Fails on the empty files of the workspaces, each changed file on its own. With fix, it deletes them: the first of
@@ -21,12 +25,19 @@ export const emptyFiles = defineTask({
   alias: 'ef',
   summary: 'Fail on the empty files of the workspaces.',
   description: 'With --fix, delete them.',
-  inputFiles: ({ root }) => {return workspaceFilesOf(root)},
+  inputFiles: ({ root }) => {
+    return workspaceFilesOf(root)
+  },
   // The workspaces of the root package.json
   configFiles: withTaskCode(import.meta.url, [RepoRootFile.packageJson]),
   // Without fix it only reads
   isSafeToKill: true,
-  fixable: { outputFiles: ({ root }) => {return workspaceFilesOf(root)}, after: [install] },
+  fixable: {
+    outputFiles: ({ root }) => {
+      return workspaceFilesOf(root)
+    },
+    after: [install],
+  },
   granularity: 'file',
   run: async ({ files, root, log, isFix }) => {
     const { removeEmptyFiles } = await import('../commands/fix_empty_files')

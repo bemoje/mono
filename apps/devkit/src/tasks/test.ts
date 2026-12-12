@@ -15,8 +15,12 @@ export const test = defineTask({
   alias: 't',
   summary: 'Run the tests that a change affects, with vitest.',
   description: 'The changed tests and those that import a changed file.',
-  inputFiles: ({ root }) => {return repoGlobsOf(root).tests.files},
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).tests.config}),
+  inputFiles: ({ root }) => {
+    return repoGlobsOf(root).tests.files
+  },
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).tests.config
+  }),
   granularity: 'related',
   isSafeToKill: true,
   timeoutMs: 20 * 60_000,

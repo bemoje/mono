@@ -83,7 +83,9 @@ export async function createLibsWorkspaceAction(
   // laid out as prettier-check wants it.
   if (!options.dryRun) {
     await formatWithPrettier(
-      outputs.map(([filepath]) => {return filepath}),
+      outputs.map(([filepath]) => {
+        return filepath
+      }),
       repoRootPath
     )
   }
@@ -126,7 +128,9 @@ async function formatWithPrettier(filepaths: string[], repoRootPath: string) {
  */
 function scopeOfLibs(): string {
   const scopes = new Set(
-    getLibWorkspaces().map((workspace) => {return (workspace.name.startsWith('@') ? workspace.name.split('/')[0] : '')})
+    getLibWorkspaces().map((workspace) => {
+      return workspace.name.startsWith('@') ? workspace.name.split('/')[0] : ''
+    })
   )
   const [scope] = scopes
   if (scopes.size !== 1 || !scope) {

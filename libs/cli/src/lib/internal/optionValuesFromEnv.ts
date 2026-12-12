@@ -29,6 +29,8 @@ function valueOf(option: Option, text: string): boolean | string | string[] {
   }
   return text
     .split(',')
-    .map((part) => {return part.trim()})
+    .map((part) => {
+      return part.trim()
+    })
     .filter(Boolean)
 }

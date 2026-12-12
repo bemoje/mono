@@ -214,7 +214,9 @@ describe(formatTableForTerminal.name, () => {
 
       expect(result).not.toContain('\x1B[90m\x1B[39m')
       // Should reduce empty lines, but might not eliminate all of them
-      const emptyLineCount = result.split('\n').filter((line) => {return line.trim() === ''}).length
+      const emptyLineCount = result.split('\n').filter((line) => {
+        return line.trim() === ''
+      }).length
       expect(emptyLineCount).toBeLessThanOrEqual(2)
     })
 

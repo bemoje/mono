@@ -9,8 +9,9 @@ import { runRepoProgram } from './runRepoProgram'
  */
 export async function getPublishedVersion(packageName: string, version?: string): Promise<string | undefined> {
   const spec = version ? `${packageName}@${version}` : packageName
-  const fail = (detail: string, cause?: unknown) =>
-    {return new Error(`Could not ask npm which version of ${spec} is published.\n${detail}`, { cause })}
+  const fail = (detail: string, cause?: unknown) => {
+    return new Error(`Could not ask npm which version of ${spec} is published.\n${detail}`, { cause })
+  }
   // --workspaces=false: run in a workspace's folder, npm takes the command to be about that workspace and warns
   // "Ignoring workspaces for specified package(s)", because a package named on the command line is looked up on the
   // registry either way.

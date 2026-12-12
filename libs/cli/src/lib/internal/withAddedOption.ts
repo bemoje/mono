@@ -7,9 +7,15 @@ import { withoutShort } from './withoutShort'
  * as two options of the user with one name or one flag are refused when the second is added.
  */
 export function withAddedOption(options: Option[], added: Option): Option[] {
-  const hasShortOfAdded = (option: Option) => {return added.short !== undefined && option.short === added.short}
+  const hasShortOfAdded = (option: Option) => {
+    return added.short !== undefined && option.short === added.short
+  }
   const others = options
-    .filter((option) => {return option.long !== added.long})
-    .map((option) => {return (hasShortOfAdded(option) ? withoutShort(option) : option)})
+    .filter((option) => {
+      return option.long !== added.long
+    })
+    .map((option) => {
+      return hasShortOfAdded(option) ? withoutShort(option) : option
+    })
   return [...others, added]
 }

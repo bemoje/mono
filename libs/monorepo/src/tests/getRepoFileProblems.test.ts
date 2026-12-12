@@ -11,7 +11,9 @@ import upath from 'upath'
 
 describe(getRepoFileProblems.name, () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'repo-file-problems-')))
-  afterAll(() => {return fs.removeSync(root)})
+  afterAll(() => {
+    return fs.removeSync(root)
+  })
   const files: Record<string, string> = {
     'package.json': JSON.stringify({ name: 'fixture', workspaces: ['libs/*'] }),
     'libs/a/package.json': JSON.stringify({ name: '@fix/a' }),
@@ -77,15 +79,25 @@ describe(getRepoFileProblems.name, () => {
   it('should not check a glob of a name (`**/`), which is of no place, or of a placeholder with no folder', () => {
     const ofName = { ts: '**/*.ts', json: ['**/*.json', '.gitignore'], none: ['**/*.none', '<app>/src/**'] }
     const problems = getRepoFileProblems(root, { tags: ofName }, getRepoTags(root, { tags: ofName }))
-    expect(problems.filter(({ key }) => {return key === 'tags.none'})).toEqual([])
+    expect(
+      problems.filter(({ key }) => {
+        return key === 'tags.none'
+      })
+    ).toEqual([])
   })
 
   it('should check no temp file where the repo has no tag of that name', () => {
     const { temp: _, ...withoutTemp } = tags
     const ofTags = getRepoTags(root, { tags: withoutTemp })
-    expect(getRepoFileProblems(root, { tags: withoutTemp }, ofTags).map(({ file }) => {return file})).toEqual([
+    expect(
+      getRepoFileProblems(root, { tags: withoutTemp }, ofTags).map(({ file }) => {
+        return file
+      })
+    ).toEqual([
       'LICENSE',
-      ...Array.from({ length: 4 }, () => {return 'repo.config.ts'}),
+      ...Array.from({ length: 4 }, () => {
+        return 'repo.config.ts'
+      }),
     ])
   })
 })

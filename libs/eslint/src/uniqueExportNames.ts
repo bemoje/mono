@@ -52,14 +52,18 @@ export const uniqueExportNames = createRule<[{ files: string[] }], 'duplicate-ex
         const self = path.relative(context.cwd, filename).replaceAll('\\', '/')
         const name = path.posix.basename(self, path.posix.extname(self))
         const sameName = listFiles(context.cwd, files).get(name) ?? []
-        const others = sameName.filter((other) => {return path.posix.dirname(other) !== path.posix.dirname(self)})
+        const others = sameName.filter((other) => {
+          return path.posix.dirname(other) !== path.posix.dirname(self)
+        })
         if (!sameName.includes(self) || !others.length) {
           return
         }
 
         // On the export that has the file's name, where the file has one
         const sourceCode = context.sourceCode
-        const exported = namedExports(program, sourceCode).find((named) => {return named.name === name})
+        const exported = namedExports(program, sourceCode).find((named) => {
+          return named.name === name
+        })
         context.report({
           data: { name, others: others.sort().join(', ') },
           loc: (exported?.node ?? sourceCode.getFirstToken(program) ?? program).loc,
@@ -82,8 +86,16 @@ function listFiles(cwd: string, globs: string[]): Map<string, string[]> {
     return listing.byName
   }
 
-  const include = globs.filter((glob) => {return !glob.startsWith('!')})
-  const exclude = globs.filter((glob) => {return glob.startsWith('!')}).map((glob) => {return glob.slice(1)})
+  const include = globs.filter((glob) => {
+    return !glob.startsWith('!')
+  })
+  const exclude = globs
+    .filter((glob) => {
+      return glob.startsWith('!')
+    })
+    .map((glob) => {
+      return glob.slice(1)
+    })
   const byName = new Map<string, string[]>()
   for (const file of new Set(fs.globSync(include, { cwd, exclude }))) {
     const base = path.basename(file)

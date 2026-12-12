@@ -14,7 +14,9 @@ for (const dirpath of ['apps/a', 'apps/b/inner', 'libs/c', 'data[1]']) {
 fs.outputFileSync(upath.join(base, 'apps/file.txt'), '')
 
 describe(resolveDirpathGlobs.name, () => {
-  afterAll(() => {return fs.removeSync(base)})
+  afterAll(() => {
+    return fs.removeSync(base)
+  })
 
   it('should give the directories that the globs match, sorted, and no file', () => {
     expect(resolveDirpathGlobs([`${base}/libs/*`, `${base}/apps/*`])).toEqual([

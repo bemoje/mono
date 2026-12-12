@@ -142,9 +142,9 @@ describe(Command.name, () => {
     it('should name the path of the command in order, and what is taken', () => {
       const sub = new Command('g').command('sub')
       sub.command('child').addAliases('kid')
-      expect(() => {return sub.command('kid')}).toThrow(
-        'Command name "g sub kid" is already used by a sibling command or its aliases: child, kid'
-      )
+      expect(() => {
+        return sub.command('kid')
+      }).toThrow('Command name "g sub kid" is already used by a sibling command or its aliases: child, kid')
       expect(Object.keys(sub.commands)).toEqual(['child'])
     })
   })
@@ -187,7 +187,11 @@ describe(Command.name, () => {
       const below = made.command('below').setAction(action)
       const parent = new Command('parent').addOption('-f, --force').addCommand('sub', made)
 
-      expect(made.options.map((o) => {return o.name})).toEqual(['own'])
+      expect(
+        made.options.map((o) => {
+          return o.name
+        })
+      ).toEqual(['own'])
       const parsed = parent.parseArgv(['--force', 'sub', '--own', 'below'])
       expect(parsed.errors).toBeUndefined()
       expect(parsed.cmd).toBe(below)
@@ -213,7 +217,9 @@ describe(Command.name, () => {
       parent.command('build-project', made)
 
       expect(made.aliases).toEqual(['b', 'bp'])
-      expect(() => {return parent.command('bp')}).toThrow(/already used/)
+      expect(() => {
+        return parent.command('bp')
+      }).toThrow(/already used/)
     })
 
     it('should be refused, and left as it was, when it cannot be a subcommand there', () => {
@@ -228,7 +234,9 @@ describe(Command.name, () => {
         }
       }
 
-      const says = (why: string) => {return `Cannot add the command "made" as subcommand "new" of "sub": ${why}`}
+      const says = (why: string) => {
+        return `Cannot add the command "made" as subcommand "new" of "sub": ${why}`
+      }
       expect(refused(new Command('x').command('made'))).toBe(says('it is a subcommand of "x"'))
       expect(refused(parent)).toBe(
         'Cannot add the command "parent" as subcommand "new" of "sub": "sub" is below it'
@@ -240,12 +248,18 @@ describe(Command.name, () => {
       expect(refused(short)).toBe(says('its option -f, --fast has the long name or the short flag of -f, --force'))
 
       const made = new Command('made').setAliases('o')
-      expect(() => {return parent.command('new', made)}).toThrow(
+      expect(() => {
+        return parent.command('new', made)
+      }).toThrow(
         'Cannot add the command "made" as subcommand "new" of "parent": its alias "o" is used by the command "other"'
       )
       expect(made.parent).toBeUndefined()
       expect(made.name).toBe('made')
-      expect(made.options.map((o) => {return o.name})).toEqual(['help'])
+      expect(
+        made.options.map((o) => {
+          return o.name
+        })
+      ).toEqual(['help'])
       expect(Object.keys(parent.commands)).toEqual(['other', 'sub'])
     })
   })
@@ -263,10 +277,12 @@ describe(Command.name, () => {
     it('should throw when adding an argument to a command with subcommands', () => {
       const parent = new Command('parent')
       parent.command('child')
-      expect(() => {return parent.addArgument('<input>')}).toThrow(
-        'Cannot add argument <input> to "parent" because it already has subcommands defined.'
-      )
-      expect(() => {return parent.addArgument('[inputs...]')}).toThrow(/already has subcommands defined/)
+      expect(() => {
+        return parent.addArgument('<input>')
+      }).toThrow('Cannot add argument <input> to "parent" because it already has subcommands defined.')
+      expect(() => {
+        return parent.addArgument('[inputs...]')
+      }).toThrow(/already has subcommands defined/)
       expect(parent.arguments).toEqual([])
     })
 
@@ -284,18 +300,20 @@ describe(Command.name, () => {
     it('should throw when an action is set on a command with subcommands', () => {
       const parent = new Command('parent')
       parent.command('child')
-      expect(() => {return parent.setAction(() => {})}).toThrow(
-        'Cannot set an action on "parent" because it has subcommands defined.'
-      )
+      expect(() => {
+        return parent.setAction(() => {})
+      }).toThrow('Cannot set an action on "parent" because it has subcommands defined.')
       expect(parent.action).toBeUndefined()
     })
 
     it('should throw when a subcommand is added to a command with an action', () => {
       const parent = new Command('parent').setAction(() => {})
-      expect(() => {return parent.command('child')}).toThrow(
-        'Cannot add subcommand "child" to "parent" because it has an action.'
-      )
-      expect(() => {return parent.command('child', new Command('made'))}).toThrow(/because it has an action/)
+      expect(() => {
+        return parent.command('child')
+      }).toThrow('Cannot add subcommand "child" to "parent" because it has an action.')
+      expect(() => {
+        return parent.command('child', new Command('made'))
+      }).toThrow(/because it has an action/)
       expect(parent.commands).toEqual({})
     })
   })

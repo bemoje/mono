@@ -124,7 +124,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     if (this.nodes.size === 0) {
       throw new Error('The task definitions contain a cycle or are empty')
     }
-    const cycle = findCycle(this.nodes.keys(), (name) => {return this.nodeOf(name).waitsOn.keys()})
+    const cycle = findCycle(this.nodes.keys(), (name) => {
+      return this.nodeOf(name).waitsOn.keys()
+    })
     if (cycle) {
       throw new Error(`Circular dependencies detected in task definitions: ${cycle.join(' -> ')}`)
     }
@@ -251,7 +253,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
         }
       }
     }
-    return this.order.filter((one) => {return visited.has(one)})
+    return this.order.filter((one) => {
+      return visited.has(one)
+    })
   }
 
   /**
@@ -260,8 +264,12 @@ export class AsyncDependencyQueue<TaskNames extends string> {
   private sortedNames(): TaskNames[] {
     return topologicalOrder(
       [...this.nodes.keys()],
-      (name) => {return this.nodeOf(name).waitsOn.keys()},
-      (name) => {return this.nodeOf(name).definition.priority ?? 0}
+      (name) => {
+        return this.nodeOf(name).waitsOn.keys()
+      },
+      (name) => {
+        return this.nodeOf(name).definition.priority ?? 0
+      }
     )
   }
 
@@ -358,10 +366,9 @@ export class AsyncDependencyQueue<TaskNames extends string> {
       candidates.push({ node, readySince: node.readySince })
     }
     // Of those free to go: the higher priority first, then the one free first, as version 1 of this queue did
-    candidates.sort(
-      (a, b) =>
-        {return (b.node.definition.priority ?? 0) - (a.node.definition.priority ?? 0) || a.readySince - b.readySince}
-    )
+    candidates.sort((a, b) => {
+      return (b.node.definition.priority ?? 0) - (a.node.definition.priority ?? 0) || a.readySince - b.readySince
+    })
     if (this.isPassStale) {
       return
     }
@@ -466,7 +473,11 @@ export class AsyncDependencyQueue<TaskNames extends string> {
     }
     if (stopMode === 'signal') {
       node.stopController?.abort()
-      node.timers.push(setTimeout(() => {return this.killNode(node)}, this.options.stopGracePeriodMs ?? 10_000))
+      node.timers.push(
+        setTimeout(() => {
+          return this.killNode(node)
+        }, this.options.stopGracePeriodMs ?? 10_000)
+      )
       return
     }
     this.killNode(node)

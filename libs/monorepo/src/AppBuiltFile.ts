@@ -5,7 +5,13 @@
  * `createAppPublishedPackageJson` points the published package.json at them.
  */
 export const AppBuiltFile = {
-  bundle: (bin: string): string => {return `${bin}.cjs`},
-  sourceMap: (bin: string): string => {return `${AppBuiltFile.bundle(bin)}.map`},
-  bin: (bin: string): string => {return `${bin}.mjs`},
+  bundle: (bin: string): string => {
+    return `${bin}.cjs`
+  },
+  sourceMap: (bin: string): string => {
+    return `${AppBuiltFile.bundle(bin)}.map`
+  },
+  bin: (bin: string): string => {
+    return `${bin}.mjs`
+  },
 } as const

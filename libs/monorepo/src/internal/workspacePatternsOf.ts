@@ -7,5 +7,9 @@ export function workspacePatternsOf(packageJson: { workspaces?: unknown } | null
   const patterns = Array.isArray(workspaces)
     ? workspaces
     : (workspaces as { packages?: unknown } | undefined)?.packages
-  return Array.isArray(patterns) ? patterns.filter((pattern) => {return typeof pattern === 'string' && pattern !== ''}) : []
+  return Array.isArray(patterns)
+    ? patterns.filter((pattern) => {
+        return typeof pattern === 'string' && pattern !== ''
+      })
+    : []
 }

@@ -8,7 +8,9 @@
  */
 export async function loadDependencyCruiser() {
   const dependencyCruiser = await import('dependency-cruiser')
-  const typescript = dependencyCruiser.getAvailableTranspilers().find(({ name }) => {return name === 'typescript'})
+  const typescript = dependencyCruiser.getAvailableTranspilers().find(({ name }) => {
+    return name === 'typescript'
+  })
   if (!typescript?.available) {
     throw new Error(
       'dependency-cruiser cannot read TypeScript files: the "typescript" package is not installed where dependency-cruiser is. Install both in the same place.'

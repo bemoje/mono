@@ -22,23 +22,25 @@ export const missingDependencies = defineTask({
     'In the code of each lib and app, against its own package.json.',
     'With --fix, add it (yarn add).',
   ],
-  inputFiles: ({ root }) => {return [
-    ...repoGlobsOf(root).sourceFiles,
-    ...repoGlobsOf(root).packageJsons,
-    RepoRootFile.lockfile,
-    ...repoGlobsOf(root).notTests,
-    ...repoGlobsOf(root).gitIgnored,
-  ]},
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).typescript.config}),
+  inputFiles: ({ root }) => {
+    return [
+      ...repoGlobsOf(root).sourceFiles,
+      ...repoGlobsOf(root).packageJsons,
+      RepoRootFile.lockfile,
+      ...repoGlobsOf(root).notTests,
+      ...repoGlobsOf(root).gitIgnored,
+    ]
+  },
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).typescript.config
+  }),
   // Without fix it only reads
   isSafeToKill: true,
   fixable: {
     // What `yarn add` writes
-    outputFiles: ({ root }) => {return [
-      ...repoGlobsOf(root).packageJsons,
-      RepoRootFile.lockfile,
-      RepoRootFile.installState,
-    ]},
+    outputFiles: ({ root }) => {
+      return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile, RepoRootFile.installState]
+    },
     after: [install, emptyFiles, dashChars, indexTs, workspaceImports],
   },
   timeoutMs: 10 * 60_000,

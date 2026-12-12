@@ -45,7 +45,9 @@ function start(opts: Partial<AutocompleteMultiselectPromptOptions<string>> = {})
     async press(...keys: string[]) {
       for (const key of keys) {
         input.write(key)
-        await new Promise((resolve) => {return setTimeout(resolve, 5)})
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 5)
+        })
       }
     },
     screen() {
@@ -112,7 +114,9 @@ describe(AutocompleteMultiselectPrompt.name, () => {
 
   it('should run the validation it is given', async () => {
     const { answer, press, screen } = start({
-      validate: (values) => {return (values?.includes('apple') ? 'No apples' : undefined)},
+      validate: (values) => {
+        return values?.includes('apple') ? 'No apples' : undefined
+      },
     })
     await press(KEY.down, KEY.up, KEY.tab, KEY.enter)
     expect(screen()).toContain('No apples')
@@ -122,8 +126,12 @@ describe(AutocompleteMultiselectPrompt.name, () => {
 
   it('should take options from a function and a filter of its own', async () => {
     const { answer, press } = start({
-      options: () => {return [{ value: 'found' }]},
-      filter: () => {return true},
+      options: () => {
+        return [{ value: 'found' }]
+      },
+      filter: () => {
+        return true
+      },
     })
     await press('x', KEY.enter)
     expect(await answer).toEqual(['found'])
@@ -137,7 +145,14 @@ describe(AutocompleteMultiselectPrompt.name, () => {
 
   it('should show the options found after they were asked for, on refresh, and not once it is closed', async () => {
     const found = [{ value: 'first' }]
-    const { answer, prompt, press, screen } = start({ options: () => {return found}, filter: () => {return true} })
+    const { answer, prompt, press, screen } = start({
+      options: () => {
+        return found
+      },
+      filter: () => {
+        return true
+      },
+    })
     await press('x')
     found.push({ value: 'later' })
     expect(screen()).not.toContain('later')
@@ -161,7 +176,11 @@ describe(AutocompleteMultiselectPrompt.name, () => {
 
   it('should show the footer under the options, when it gives a line', async () => {
     const shown: { footer?: string } = {}
-    const { press, screen } = start({ footer: () => {return shown.footer} })
+    const { press, screen } = start({
+      footer: () => {
+        return shown.footer
+      },
+    })
     await press('a')
     expect(screen()).not.toContain('matches')
     shown.footer = '3 matches'
@@ -174,7 +193,13 @@ describe(AutocompleteMultiselectPrompt.name, () => {
   })
 
   it('should submit with the key of secondConfirm, as enter does, and tell it was that key', async () => {
-    const secondConfirm = { key: 'o', label: 'open', when: (values: string[]) => {return values.length === 1} }
+    const secondConfirm = {
+      key: 'o',
+      label: 'open',
+      when: (values: string[]) => {
+        return values.length === 1
+      },
+    }
     const { answer, prompt, press, screen } = start({ secondConfirm })
     await press(KEY.ctrlO)
     expect(screen()).not.toContain('Ctrl + O: open')
@@ -209,7 +234,11 @@ describe(AutocompleteMultiselectPrompt.name, () => {
 
   it('should say what noMatches gives when nothing matches, and nothing when it gives nothing', async () => {
     const said: { noMatches?: string } = { noMatches: 'Nothing here' }
-    const { press, screen } = start({ noMatches: () => {return said.noMatches} })
+    const { press, screen } = start({
+      noMatches: () => {
+        return said.noMatches
+      },
+    })
     await press('kiwi')
     expect(screen()).toContain('Nothing here')
     said.noMatches = undefined

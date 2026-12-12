@@ -10,11 +10,16 @@ vi.mock('../runRepoProgram', () => {
   return { runRepoProgram: vi.fn() }
 })
 
-const npmSays = (stdout: string, exitCode = 0, stderr = '') =>
-  {return vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: exitCode !== 0, exitCode, stdout, stderr } as never)}
+const npmSays = (stdout: string, exitCode = 0, stderr = '') => {
+  return vi
+    .mocked(runRepoProgram)
+    .mockResolvedValueOnce({ failed: exitCode !== 0, exitCode, stdout, stderr } as never)
+}
 
 describe(getPublishedVersion.name, () => {
-  afterEach(() => {return vi.mocked(runRepoProgram).mockReset()})
+  afterEach(() => {
+    return vi.mocked(runRepoProgram).mockReset()
+  })
 
   it('should ask npm for the latest version of a package', async () => {
     npmSays('1.2.3\n')

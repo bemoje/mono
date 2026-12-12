@@ -17,16 +17,32 @@ import { vi } from 'vitest'
 // The functions of `@bemoje/run`, asked what they were given: the programs themselves are not started
 const ran = { exitCode: 0 }
 vi.mock('@bemoje/run/runProgram', () => {
-  return { runProgram: vi.fn(async () => {return ran}) }
+  return {
+    runProgram: vi.fn(async () => {
+      return ran
+    }),
+  }
 })
 vi.mock('@bemoje/run/runNpmBin', () => {
-  return { runNpmBin: vi.fn(async () => {return ran}) }
+  return {
+    runNpmBin: vi.fn(async () => {
+      return ran
+    }),
+  }
 })
 vi.mock('@bemoje/run/runDlx', () => {
-  return { runDlx: vi.fn(async () => {return ran}) }
+  return {
+    runDlx: vi.fn(async () => {
+      return ran
+    }),
+  }
 })
 vi.mock('@bemoje/run/runFile', () => {
-  return { runFile: vi.fn(async () => {return ran}) }
+  return {
+    runFile: vi.fn(async () => {
+      return ran
+    }),
+  }
 })
 
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-repo-program-')))
@@ -57,8 +73,12 @@ const outside = upath.join(base, 'outside')
 fs.ensureDirSync(outside)
 
 describe(runRepoProgram.name, () => {
-  beforeEach(() => {return vi.clearAllMocks()})
-  afterAll(() => {return fs.removeSync(base)})
+  beforeEach(() => {
+    return vi.clearAllMocks()
+  })
+  afterAll(() => {
+    return fs.removeSync(base)
+  })
 
   it('should start each program as the repo declares it, the declared arguments first', async () => {
     const cwd = upath.join(declared, 'libs', 'a')

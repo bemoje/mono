@@ -21,7 +21,7 @@ export function runDlxSync(
   options: RunDlxSyncOptions = {}
 ): unknown {
   const { bin, ...syncOptions } = options
-  return startChildAsRunSyncDoes(syncOptions, (execaOptions) =>
-    {return callPackageManagerToRunPackageThatIsNotInstalled(packageSpec, bin, args, execaOptions)}
-  )
+  return startChildAsRunSyncDoes(syncOptions, (execaOptions) => {
+    return callPackageManagerToRunPackageThatIsNotInstalled(packageSpec, bin, args, execaOptions)
+  })
 }

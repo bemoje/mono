@@ -137,33 +137,43 @@ describe(SchemaConfigStrategy.name, () => {
       const strategy = new SchemaConfigStrategy(userSchema)
       const validConfig: UserConfig = { name: 'John', age: 30, settings: { theme: 'dark', notifications: true } }
 
-      expect(() => {return strategy.assertValid(validConfig)}).not.toThrow()
+      expect(() => {
+        return strategy.assertValid(validConfig)
+      }).not.toThrow()
     })
 
     it('should throw for invalid config', () => {
       const strategy = new SchemaConfigStrategy(userSchema)
       const invalidConfig = { name: 123, age: 30, settings: { theme: 'light', notifications: true } }
 
-      expect(() => {return strategy.assertValid(invalidConfig)}).toThrow('Invalid config.')
+      expect(() => {
+        return strategy.assertValid(invalidConfig)
+      }).toThrow('Invalid config.')
     })
 
     it('should throw for config with missing required fields', () => {
       const strategy = new SchemaConfigStrategy(userSchema)
       const incompleteConfig = { name: 'John' }
 
-      expect(() => {return strategy.assertValid(incompleteConfig)}).toThrow('Invalid config.')
+      expect(() => {
+        return strategy.assertValid(incompleteConfig)
+      }).toThrow('Invalid config.')
     })
 
     it('should throw for null input', () => {
       const strategy = new SchemaConfigStrategy(userSchema)
 
-      expect(() => {return strategy.assertValid(null)}).toThrow('Invalid config.')
+      expect(() => {
+        return strategy.assertValid(null)
+      }).toThrow('Invalid config.')
     })
 
     it('should throw for undefined input', () => {
       const strategy = new SchemaConfigStrategy(userSchema)
 
-      expect(() => {return strategy.assertValid(undefined)}).toThrow('Invalid config.')
+      expect(() => {
+        return strategy.assertValid(undefined)
+      }).toThrow('Invalid config.')
     })
   })
 
@@ -234,7 +244,9 @@ describe(SchemaConfigStrategy.name, () => {
         settings: { theme: 'light' as const, notifications: true },
       } as Partial<UserConfig>
 
-      expect(() => {return strategy.applyDefaults(invalidConfig)}).toThrow('Invalid config.')
+      expect(() => {
+        return strategy.applyDefaults(invalidConfig)
+      }).toThrow('Invalid config.')
     })
   })
 })

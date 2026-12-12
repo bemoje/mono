@@ -21,14 +21,18 @@ describe(`${Command.name} action result`, () => {
   })
 
   it('should give back what a synchronous action returns', async () => {
-    const cmd = new Command('greet').addArgument('<name>').setAction((name) => {return `Hello, ${name}!`})
+    const cmd = new Command('greet').addArgument('<name>').setAction((name) => {
+      return `Hello, ${name}!`
+    })
     const execute = cmd.parseArgv(['World']).execute
     expectTypeOf(execute).returns.toEqualTypeOf<Promise<string | undefined>>()
     expect(await execute()).toBe('Hello, World!')
   })
 
   it('should give back what an asynchronous action resolves to', async () => {
-    const cmd = new Command('count').addArgument('<words...>').setAction(async (words) => {return words.length})
+    const cmd = new Command('count').addArgument('<words...>').setAction(async (words) => {
+      return words.length
+    })
     const execute = cmd.parseArgv(['a', 'b', 'c']).execute
     expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | undefined>>()
     expect(await execute()).toBe(3)
@@ -57,7 +61,9 @@ describe(`${Command.name} action result`, () => {
   })
 
   it('should give the action a logger, in what it is given after the options', async () => {
-    const cmd = new Command('tool').setAction((_opts, ctx) => {return ctx.logger})
+    const cmd = new Command('tool').setAction((_opts, ctx) => {
+      return ctx.logger
+    })
     const logger = await cmd.parseArgv([]).execute()
     expect(logger?.log).toBeTypeOf('function')
     expect(logger?.error).toBeTypeOf('function')
@@ -70,17 +76,25 @@ describe(`${Command.name} action result`, () => {
   })
 
   it('should give undefined, and not run the action, when a hook stops before it', async () => {
-    const action = vi.fn(() => {return 'ran'})
+    const action = vi.fn(() => {
+      return 'ran'
+    })
     const cmd = new Command('tool').setAction(action)
     expect(await cmd.parseArgv(['--help']).execute()).toBeUndefined()
     expect(action).not.toHaveBeenCalled()
   })
 
   it('should give back what the action of an option returns, also when the words are invalid', async () => {
-    const action = vi.fn(() => {return 'ran'})
+    const action = vi.fn(() => {
+      return 'ran'
+    })
     const cmd = new Command('tool')
       .addArgument('<input>')
-      .addOption('-p, --pick', { action: async () => {return 'picked'} })
+      .addOption('-p, --pick', {
+        action: async () => {
+          return 'picked'
+        },
+      })
       .setAction(action)
     expect(await cmd.parseArgv(['in.txt', '--pick']).execute()).toBe('picked')
     expect(await cmd.parseArgv(['--pick']).execute()).toBe('picked')
@@ -88,7 +102,9 @@ describe(`${Command.name} action result`, () => {
   })
 
   it('should reject, and not run the action, when the words are invalid', async () => {
-    const action = vi.fn((input: string) => {return input})
+    const action = vi.fn((input: string) => {
+      return input
+    })
     const cmd = new Command('tool').addArgument('<input>').setAction(action)
     const parsed = cmd.parseArgv([])
     expect(parsed.errors).toHaveLength(1)
@@ -99,23 +115,39 @@ describe(`${Command.name} action result`, () => {
 
   it("should give the matched subcommand's result, typed at the parent as the results of them all", async () => {
     const cli = new Command('app')
-      .addCommand('add', (sub) =>
-        {return sub
+      .addCommand('add', (sub) => {
+        return sub
           .addArgument('<a>')
           .addArgument('<b>')
-          .setAction((a, b) => {return Number(a) + Number(b)})}
-      )
-      .addCommand('name', (sub) => {return sub.setAction(async () => {return 'app'})})
-      .addCommand('bare', (sub) => {return sub.setSummary('No action')})
+          .setAction((a, b) => {
+            return Number(a) + Number(b)
+          })
+      })
+      .addCommand('name', (sub) => {
+        return sub.setAction(async () => {
+          return 'app'
+        })
+      })
+      .addCommand('bare', (sub) => {
+        return sub.setSummary('No action')
+      })
       .addCommand(
         'made',
-        new Command('made').setAction(() => {return true})
+        new Command('made').setAction(() => {
+          return true
+        })
       )
-      .addCommand('group', (group) =>
-        {return group
-          .addCommand('list', (sub) => {return sub.setAction(() => {return ['a']})})
-          .addCommand('quiet', (sub) => {return sub.setAction(() => {})})}
-      )
+      .addCommand('group', (group) => {
+        return group
+          .addCommand('list', (sub) => {
+            return sub.setAction(() => {
+              return ['a']
+            })
+          })
+          .addCommand('quiet', (sub) => {
+            return sub.setAction(() => {})
+          })
+      })
     const execute = cli.parseArgv(['add', '2', '3']).execute
     expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | string | boolean | string[] | void | undefined>>()
     expect(await execute()).toBe(5)
@@ -127,7 +159,11 @@ describe(`${Command.name} action result`, () => {
   })
 
   it('should keep the result type through the methods that are called after the action is set', () => {
-    const cmd = new Command('tool').setAction(() => {return 42}).setDescription('answers')
+    const cmd = new Command('tool')
+      .setAction(() => {
+        return 42
+      })
+      .setDescription('answers')
     expectTypeOf(cmd.parseArgv([]).execute).returns.toEqualTypeOf<Promise<number | undefined>>()
     const more = cmd.addOption('-f, --force').addArgument('[input]').setVersion('1.0.0')
     expectTypeOf(more.parseArgv([]).execute).returns.toEqualTypeOf<Promise<number | undefined>>()

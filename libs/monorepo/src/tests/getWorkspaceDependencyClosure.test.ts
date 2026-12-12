@@ -4,8 +4,9 @@ import { expect } from 'vitest'
 import { getWorkspaceDependencyClosure } from '../getWorkspaceDependencyClosure'
 import { it } from 'vitest'
 
-const workspace = (name: string, packageJson: object = {}) =>
-  {return createTestWorkspace(name, `libs/${name}`, packageJson)}
+const workspace = (name: string, packageJson: object = {}) => {
+  return createTestWorkspace(name, `libs/${name}`, packageJson)
+}
 
 describe(getWorkspaceDependencyClosure.name, () => {
   const a = workspace('a', {
@@ -18,15 +19,27 @@ describe(getWorkspaceDependencyClosure.name, () => {
   const workspaces = [a, b, c, d]
 
   it('should find the workspaces a workspace depends on, however deep, each once', () => {
-    expect(getWorkspaceDependencyClosure(a, workspaces).map((ws) => {return ws.name})).toEqual(['b', 'c', 'd'])
+    expect(
+      getWorkspaceDependencyClosure(a, workspaces).map((ws) => {
+        return ws.name
+      })
+    ).toEqual(['b', 'c', 'd'])
   })
 
   it('should count only the given fields', () => {
-    expect(getWorkspaceDependencyClosure(a, workspaces, ['dependencies']).map((ws) => {return ws.name})).toEqual(['b'])
+    expect(
+      getWorkspaceDependencyClosure(a, workspaces, ['dependencies']).map((ws) => {
+        return ws.name
+      })
+    ).toEqual(['b'])
   })
 
   it('should hold the workspace itself only when a cycle leads back to it', () => {
-    expect(getWorkspaceDependencyClosure(b, workspaces).map((ws) => {return ws.name})).toEqual(['c', 'b'])
+    expect(
+      getWorkspaceDependencyClosure(b, workspaces).map((ws) => {
+        return ws.name
+      })
+    ).toEqual(['c', 'b'])
     expect(getWorkspaceDependencyClosure(d, workspaces)).toEqual([])
   })
 })

@@ -6,7 +6,11 @@ const lib = (name: string, files: Record<string, string>) => {
   return {
     [`libs/${name}/package.json`]: { name: `@fix/${name}` },
     [`libs/${name}/src/index.ts`]: `export * from './${name}'\n`,
-    ...Object.fromEntries(Object.entries(files).map(([file, code]) => {return [`libs/${name}/src/${file}`, code]})),
+    ...Object.fromEntries(
+      Object.entries(files).map(([file, code]) => {
+        return [`libs/${name}/src/${file}`, code]
+      })
+    ),
   }
 }
 
@@ -55,7 +59,11 @@ const FILES: Record<string, string | object> = {
   },
   'tsconfig.paths.json': {
     compilerOptions: {
-      paths: Object.fromEntries(LIBS.map((name) => {return [`@fix/${name}`, [`./libs/${name}/src/index.ts`]]})),
+      paths: Object.fromEntries(
+        LIBS.map((name) => {
+          return [`@fix/${name}`, [`./libs/${name}/src/index.ts`]]
+        })
+      ),
     },
   },
 

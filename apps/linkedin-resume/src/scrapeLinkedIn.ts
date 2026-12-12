@@ -29,7 +29,13 @@ export async function scrapeLinkedIn(options: CliOptions, logger: Logger): Promi
   ]
 
   try {
-    await forEachAsync(scrapers, (fn) => {return fn(browser, options, logger)}, { concurrency: 10 })
+    await forEachAsync(
+      scrapers,
+      (fn) => {
+        return fn(browser, options, logger)
+      },
+      { concurrency: 10 }
+    )
   } finally {
     if (!options.keepOpen) {
       await closeBrowserPages(browser)

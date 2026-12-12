@@ -13,7 +13,11 @@ export function getWorkspaceDependencyClosure(
   workspaces: Workspace[],
   fields: DependencyField[] = ['dependencies', 'devDependencies', 'peerDependencies']
 ): Workspace[] {
-  const byName = new Map(workspaces.map((ws) => {return [ws.name, ws]}))
+  const byName = new Map(
+    workspaces.map((ws) => {
+      return [ws.name, ws]
+    })
+  )
   const found = new Map<string, Workspace>()
   const visit = ({ packageJson }: Workspace) => {
     for (const field of fields) {

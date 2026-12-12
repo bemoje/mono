@@ -23,8 +23,12 @@ export async function getImportsRecursively(
   options: { root?: string; graph?: DependencyGraph } = {}
 ): Promise<ImportsRecursivelyResult> {
   const root = upath.resolve(options.graph?.root ?? options.root ?? getRepoRootDirpath())
-  const entries = entryPoints.map((entry) => {return upath.relative(root, upath.resolve(root, entry))})
-  const missing = entries.find((entry) => {return !fs.existsSync(upath.join(root, entry))})
+  const entries = entryPoints.map((entry) => {
+    return upath.relative(root, upath.resolve(root, entry))
+  })
+  const missing = entries.find((entry) => {
+    return !fs.existsSync(upath.join(root, entry))
+  })
   if (missing) {
     throw new Error(`Entry point not found: ${missing}`)
   }
@@ -37,7 +41,11 @@ export async function getImportsRecursively(
     }
     return module
   })
-  const workspaceNames = new Set(entryModules.map((module) => {return module.workspace?.name}))
+  const workspaceNames = new Set(
+    entryModules.map((module) => {
+      return module.workspace?.name
+    })
+  )
   if (workspaceNames.size > 1) {
     throw new Error(`All entry points must be in the same workspace. Got: ${[...workspaceNames].join(', ')}`)
   }
@@ -45,7 +53,9 @@ export async function getImportsRecursively(
 
   const reached = getReachableModules(graph, entries)
   for (const module of reached) {
-    const unresolved = module.dependencies.find((dep) => {return dep.kind === 'unresolved'})
+    const unresolved = module.dependencies.find((dep) => {
+      return dep.kind === 'unresolved'
+    })
     if (unresolved) {
       throw new Error(`Could not resolve "${unresolved.specifier}", imported in ${module.path}`)
     }
@@ -57,12 +67,16 @@ export async function getImportsRecursively(
       external: getExternalDependencyVersions(modules, root),
       typeOnly,
       builtin,
-      internal: internal.filter((name) => {return name !== workspaceName}),
+      internal: internal.filter((name) => {
+        return name !== workspaceName
+      }),
     }
   }
 
   return {
-    filepaths: reached.map((module) => {return module.path}),
+    filepaths: reached.map((module) => {
+      return module.path
+    }),
     recursive: describe(reached),
     local: describe(getReachableModules(graph, entries, ['local'])),
   }

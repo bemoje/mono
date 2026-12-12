@@ -330,7 +330,9 @@ describe(Command.name, () => {
     it('should not change the option: its flags, that it is required, its default value', () => {
       process.env.TEST_STR = 'from-env'
       const cmd = new Command('test').addOption('-o, --output <path>', { env: 'TEST_STR' })
-      const opt = cmd.options.find((o) => {return o.name === 'output'})!
+      const opt = cmd.options.find((o) => {
+        return o.name === 'output'
+      })!
       expect(opt.flags).toBe('-o, --output <path>')
       expect(opt.required).toBe(true)
       expect(opt.defaultValue).toBeUndefined()

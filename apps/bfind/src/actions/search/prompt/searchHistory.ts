@@ -16,6 +16,11 @@ export function saveToSearchHistory(input: string): void {
   if (!searched) {
     return
   }
-  const history = [...readSearchHistory().filter((entry) => {return entry !== searched}), searched].slice(-MAX_ENTRIES)
+  const history = [
+    ...readSearchHistory().filter((entry) => {
+      return entry !== searched
+    }),
+    searched,
+  ].slice(-MAX_ENTRIES)
   fs.outputFileSync(SEARCH_HISTORY_FILEPATH, `${history.join('\n')}\n`)
 }

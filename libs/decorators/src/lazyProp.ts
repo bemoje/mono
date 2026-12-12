@@ -39,7 +39,9 @@ function createLazyPropDecorator<K extends object, V>(map: GenericMap<K, V, 'get
 
     if (isFunction(get)) {
       descriptor.get = function () {
-        return mapGetOrDefault(map, this as K, () => {return get.call(this)})
+        return mapGetOrDefault(map, this as K, () => {
+          return get.call(this)
+        })
       }
       return descriptor
     }

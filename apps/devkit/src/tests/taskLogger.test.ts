@@ -8,9 +8,15 @@ describe(taskLogger.name, () => {
   const printed = () => {
     const lines: string[] = []
     const log: TaskLog = {
-      log: (message) => {return lines.push(`out: ${message}`)},
-      error: (message) => {return lines.push(`err: ${message}`)},
-      line: (line, stream) => {return lines.push(`${stream}: ${line}`)},
+      log: (message) => {
+        return lines.push(`out: ${message}`)
+      },
+      error: (message) => {
+        return lines.push(`err: ${message}`)
+      },
+      line: (line, stream) => {
+        return lines.push(`${stream}: ${line}`)
+      },
     }
     return { lines, logger: taskLogger(log) }
   }

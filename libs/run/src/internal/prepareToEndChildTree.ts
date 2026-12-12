@@ -52,7 +52,9 @@ export default function prepareToEndChildTree(
         }
         isEnded = true
         if (child.exitCode === null && child.signalCode === null) {
-          child.once('exit', () => {return tree.end()})
+          child.once('exit', () => {
+            return tree.end()
+          })
         } else {
           tree.end()
         }
@@ -61,7 +63,9 @@ export default function prepareToEndChildTree(
       const endTreeUnlessSettled = () => {
         const hasSettled =
           (child.exitCode !== null || child.signalCode !== null) &&
-          [child.stdout, child.stderr].every((output) => {return !output || output.readableEnded})
+          [child.stdout, child.stderr].every((output) => {
+            return !output || output.readableEnded
+          })
         if (!hasSettled) {
           endTreeOnceChildIsGone()
         }
@@ -84,14 +88,20 @@ export default function prepareToEndChildTree(
       if (options.cancelSignal && !options.gracefulCancel) {
         const signal = options.cancelSignal
         signal.addEventListener('abort', endTreeUnlessSettled)
-        stopEach.push(() => {return signal.removeEventListener('abort', endTreeUnlessSettled)})
+        stopEach.push(() => {
+          return signal.removeEventListener('abort', endTreeUnlessSettled)
+        })
       }
       if (options.timeout) {
         const timer = setTimeout(endTreeUnlessSettled, options.timeout)
-        stopEach.push(() => {return clearTimeout(timer)})
+        stopEach.push(() => {
+          return clearTimeout(timer)
+        })
       }
       const settle = () => {
-        stopEach.forEach((stop) => {return stop()})
+        stopEach.forEach((stop) => {
+          return stop()
+        })
         if (!isEnded) {
           tree.release()
         }

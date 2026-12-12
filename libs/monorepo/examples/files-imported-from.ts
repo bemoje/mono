@@ -19,7 +19,9 @@ const ws = getWorkspaceExports(graph.workspaces)
 // const libsWs = ws.filter((item) => item.workspace.origin === 'libs')
 // console.log('libsWs:', libsWs.length)
 
-const cliExps = ws.filter((item) => {return item.workspace.name.startsWith('@bemoje/')})
+const cliExps = ws.filter((item) => {
+  return item.workspace.name.startsWith('@bemoje/')
+})
 // const cliExps = ws.filter((item) => item.workspace.name === '@bemoje/cli')
 // console.dir(cliExps, { depth: null })
 // console.log('cliExps:', cliExps.length)
@@ -53,12 +55,12 @@ const cliExps = ws.filter((item) => {return item.workspace.name.startsWith('@bem
 // )
 
 // console.log(graph.modules.keys().toArray().join('\n'))
-const cliExpFiles = cliExps.map((item) =>
-  {return [
+const cliExpFiles = cliExps.map((item) => {
+  return [
     item.isTypeOnly ? 'import type' : 'import', //
     `{ ${item.name} }`,
     'from',
     `'${item.workspace.name}/${item.name}'`,
-  ].join(' ')}
-)
+  ].join(' ')
+})
 console.log('\n\n', cliExpFiles.join('\n'))

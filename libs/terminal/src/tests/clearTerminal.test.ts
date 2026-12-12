@@ -8,12 +8,15 @@ import { vi } from 'vitest'
 
 describe(clearTerminal.name, () => {
   const isTTY = Object.getOwnPropertyDescriptor(process.stdout, 'isTTY')
-  const onTerminal = (value: boolean) =>
-    {return Object.defineProperty(process.stdout, 'isTTY', { value, configurable: true })}
+  const onTerminal = (value: boolean) => {
+    return Object.defineProperty(process.stdout, 'isTTY', { value, configurable: true })
+  }
   let write: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
-    write = vi.spyOn(process.stdout, 'write').mockImplementation(() => {return true})
+    write = vi.spyOn(process.stdout, 'write').mockImplementation(() => {
+      return true
+    })
   })
   afterEach(() => {
     vi.restoreAllMocks()

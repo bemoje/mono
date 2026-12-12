@@ -20,7 +20,7 @@ export function runPkgScriptSync(
   args: readonly string[] = [],
   options: RunPkgScriptSyncOptions = {}
 ): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) =>
-    {return callPackageManagerToRunScript(script, args, execaOptions)}
-  )
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callPackageManagerToRunScript(script, args, execaOptions)
+  })
 }

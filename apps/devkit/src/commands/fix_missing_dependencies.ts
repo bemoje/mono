@@ -62,7 +62,11 @@ export async function fixMissingDependencies(
   }
   if (!isFix) {
     throw new CheckFailedError(
-      `Dependencies are missing. These commands add them:\n${commands.map(({ typed }) => {return typed}).join('\n')}`
+      `Dependencies are missing. These commands add them:\n${commands
+        .map(({ typed }) => {
+          return typed
+        })
+        .join('\n')}`
     )
   }
   await runCommands(commands, graph.root, signal, logger)
@@ -81,7 +85,9 @@ async function runCommands(
     cwd: root,
     cancelSignal: signal,
     reject: false,
-    onLine: (line, stream) => {return (stream === 'stdout' ? logger.log(line) : logger.error(line))},
+    onLine: (line, stream) => {
+      return stream === 'stdout' ? logger.log(line) : logger.error(line)
+    },
   } satisfies RunPackageManagerOptions
   for (const command of commands) {
     const cmd = command.typed
@@ -114,8 +120,12 @@ async function runCommands(
 async function playgroundOf(root: string): Promise<(ws: { path: string }) => boolean> {
   const found = await findRepoConfig(root)
   if (!found) {
-    return () => {return false}
+    return () => {
+      return false
+    }
   }
   const { tags } = getRepoTags(root, found.config)
-  return (ws) => {return isTagged(tags, `${ws.path}/${BuiltPackageFile.packageJson}`, 'playground')}
+  return (ws) => {
+    return isTagged(tags, `${ws.path}/${BuiltPackageFile.packageJson}`, 'playground')
+  }
 }

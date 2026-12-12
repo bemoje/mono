@@ -16,7 +16,9 @@ const shebangOf = (content: string | Buffer) => {
 }
 
 describe(readShebangOfFile.name, () => {
-  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
+  afterAll(() => {
+    return fs.rmSync(base, { recursive: true, force: true })
+  })
 
   it('should read the interpreter by its base name, and the arguments the shebang gives it', () => {
     expect(shebangOf('#!/usr/bin/env node\nconsole.log(1)')).toEqual({

@@ -5,17 +5,20 @@ import { topologicalOrder } from '../topologicalOrder'
 
 describe('topologicalOrder', () => {
   it('keeps the order given when nothing is declared', () => {
-    expect(topologicalOrder(['c', 'a', 'b'], () => {return []})).toEqual(['c', 'a', 'b'])
+    expect(
+      topologicalOrder(['c', 'a', 'b'], () => {
+        return []
+      })
+    ).toEqual(['c', 'a', 'b'])
   })
 
   it('puts a name after what it waits on, and otherwise as given', () => {
     const waits: Record<string, string[]> = { deploy: ['build', 'migrate'], migrate: ['build'] }
-    expect(topologicalOrder(['deploy', 'notify', 'migrate', 'build'], (name) => {return waits[name] ?? []})).toEqual([
-      'notify',
-      'build',
-      'migrate',
-      'deploy',
-    ])
+    expect(
+      topologicalOrder(['deploy', 'notify', 'migrate', 'build'], (name) => {
+        return waits[name] ?? []
+      })
+    ).toEqual(['notify', 'build', 'migrate', 'deploy'])
   })
 
   it('takes the higher priority first among those free to go', () => {
@@ -23,14 +26,22 @@ describe('topologicalOrder', () => {
     expect(
       topologicalOrder(
         ['a', 'b'],
-        () => {return []},
-        (name) => {return priority[name] ?? 0}
+        () => {
+          return []
+        },
+        (name) => {
+          return priority[name] ?? 0
+        }
       )
     ).toEqual(['b', 'a'])
   })
 
   it('puts names on a cycle last, as given', () => {
     const waits: Record<string, string[]> = { a: ['b'], b: ['a'] }
-    expect(topologicalOrder(['a', 'b', 'c'], (name) => {return waits[name] ?? []})).toEqual(['c', 'a', 'b'])
+    expect(
+      topologicalOrder(['a', 'b', 'c'], (name) => {
+        return waits[name] ?? []
+      })
+    ).toEqual(['c', 'a', 'b'])
   })
 })

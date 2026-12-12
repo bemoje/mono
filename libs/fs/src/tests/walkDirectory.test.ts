@@ -16,8 +16,12 @@ vi.mock('walkdir', () => {
 vi.mock('upath', () => {
   return {
     default: {
-      normalizeSafe: vi.fn((p: string) => {return p.replace(/\\/g, '/')}),
-      basename: vi.fn((p: string) => {return p.split('/').pop() || ''}),
+      normalizeSafe: vi.fn((p: string) => {
+        return p.replace(/\\/g, '/')
+      }),
+      basename: vi.fn((p: string) => {
+        return p.split('/').pop() || ''
+      }),
     },
   }
 })
@@ -62,12 +66,20 @@ describe(walkDirectory.name, () => {
 
   describe('with stats option', () => {
     const mockFileStats = {
-      isFile: () => {return true},
-      isDirectory: () => {return false},
+      isFile: () => {
+        return true
+      },
+      isDirectory: () => {
+        return false
+      },
     } as Stats
     const mockDirStats = {
-      isFile: () => {return false},
-      isDirectory: () => {return true},
+      isFile: () => {
+        return false
+      },
+      isDirectory: () => {
+        return true
+      },
     } as Stats
 
     it('should return array of [path, stats] tuples when stats is true', () => {
@@ -85,12 +97,20 @@ describe(walkDirectory.name, () => {
 
   describe('with only option', () => {
     const mockFileStats = {
-      isFile: () => {return true},
-      isDirectory: () => {return false},
+      isFile: () => {
+        return true
+      },
+      isDirectory: () => {
+        return false
+      },
     } as Stats
     const mockDirStats = {
-      isFile: () => {return false},
-      isDirectory: () => {return true},
+      isFile: () => {
+        return false
+      },
+      isDirectory: () => {
+        return true
+      },
     } as Stats
 
     it('should filter to only files when only="files"', () => {
@@ -153,7 +173,9 @@ describe(walkDirectory.name, () => {
 
     it('should convert filter option', () => {
       mockSync.mockReturnValue([])
-      const filterFn = vi.fn(() => {return true})
+      const filterFn = vi.fn(() => {
+        return true
+      })
 
       walkDirectory('/test', { filter: filterFn })
 
@@ -168,7 +190,9 @@ describe(walkDirectory.name, () => {
 
     it('should return empty array when filter returns false', () => {
       mockSync.mockReturnValue([])
-      const filterFn = vi.fn(() => {return false})
+      const filterFn = vi.fn(() => {
+        return false
+      })
 
       walkDirectory('/test', { filter: filterFn })
 
@@ -197,12 +221,20 @@ describe(walkDirectory.name, () => {
 
     it('should handle mixed file types with filtering', () => {
       const mockFileStats = {
-        isFile: () => {return true},
-        isDirectory: () => {return false},
+        isFile: () => {
+          return true
+        },
+        isDirectory: () => {
+          return false
+        },
       } as Stats
       const mockDirStats = {
-        isFile: () => {return false},
-        isDirectory: () => {return true},
+        isFile: () => {
+          return false
+        },
+        isDirectory: () => {
+          return true
+        },
       } as Stats
 
       mockSync.mockReturnValue({

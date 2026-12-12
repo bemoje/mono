@@ -32,7 +32,9 @@ export default function putChildInConsoleOfThisProcessOnWindows<OptionsType exte
   const { stdio } = options
   const given: readonly unknown[] =
     stdio === undefined
-      ? NAMES.map((name) => {return options[name]})
+      ? NAMES.map((name) => {
+          return options[name]
+        })
       : typeof stdio === 'string'
         ? [stdio, stdio, stdio]
         : stdio
@@ -42,6 +44,11 @@ export default function putChildInConsoleOfThisProcessOnWindows<OptionsType exte
   return {
     // With `stdio` given, also `stdin`, `stdout` or `stderr` is execa's to throw for
     ...(stdio === undefined ? others : record),
-    stdio: [...Array.from({ length: Math.max(3, given.length) }, (_, fd) => {return given[fd]}), handleOfNul],
+    stdio: [
+      ...Array.from({ length: Math.max(3, given.length) }, (_, fd) => {
+        return given[fd]
+      }),
+      handleOfNul,
+    ],
   } as unknown as OptionsType
 }

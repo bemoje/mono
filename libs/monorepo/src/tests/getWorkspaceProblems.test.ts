@@ -9,7 +9,9 @@ import upath from 'upath'
 
 describe(getWorkspaceProblems.name, () => {
   const fixture = createFixtureRepo()
-  afterAll(() => {return fixture.cleanup()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
   const withPatterns = (workspaces: unknown) => {
     const packageJsonPath = upath.join(fixture.root, 'package.json')
     fs.outputJsonSync(packageJsonPath, { ...fs.readJsonSync(packageJsonPath), workspaces })

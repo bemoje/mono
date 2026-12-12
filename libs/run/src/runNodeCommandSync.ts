@@ -20,7 +20,7 @@ export function runNodeCommandSync(
   args: readonly string[] = [],
   options: RunNodeCommandSyncOptions = {}
 ): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) =>
-    {return callNode('-e', [code, '--', ...args], execaOptions, [])}
-  )
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callNode('-e', [code, '--', ...args], execaOptions, [])
+  })
 }

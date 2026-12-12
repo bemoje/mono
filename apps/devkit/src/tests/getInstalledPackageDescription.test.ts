@@ -39,7 +39,9 @@ describe(getInstalledPackageDescription.name, () => {
       fs.outputJsonSync(upath.join(root, 'node_modules/@scope/none/package.json'), {})
       expect(getInstalledPackageDescription('two-lines', root)).toBe('First.')
       expect(getInstalledPackageDescription('@scope/none', root)).toBe('')
-      expect(() => {return getInstalledPackageDescription('missing', root)}).toThrow('missing is not installed in')
+      expect(() => {
+        return getInstalledPackageDescription('missing', root)
+      }).toThrow('missing is not installed in')
     } finally {
       fs.removeSync(root)
     }

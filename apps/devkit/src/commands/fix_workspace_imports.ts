@@ -23,15 +23,21 @@ export async function fixWorkspaceImports(
   const failed = { count: 0, files: [] as string[] }
 
   for (const ws of getWorkspaces()) {
-    const byFile = Map.groupBy(getWorkspaceSelfImports(ws), (imp) => {return imp.filepath})
+    const byFile = Map.groupBy(getWorkspaceSelfImports(ws), (imp) => {
+      return imp.filepath
+    })
     for (const [filepath, imports] of byFile) {
       const file = upath.relative(ws.root, filepath)
-      const lines = imports.map((imp) => {return `${file}: replace '${imp.specifier}' with '${imp.withValue}'`})
+      const lines = imports.map((imp) => {
+        return `${file}: replace '${imp.specifier}' with '${imp.withValue}'`
+      })
       if (!isFix) {
         found.push(...lines)
         continue
       }
-      lines.forEach((line) => {return log.info(line)})
+      lines.forEach((line) => {
+        return log.info(line)
+      })
       try {
         await fs.writeFile(filepath, replaceSpecifiers(await fs.readFile(filepath, 'utf8'), imports))
         fixed.count += imports.length
@@ -46,7 +52,9 @@ export async function fixWorkspaceImports(
 
   if (!isFix) {
     if (found.length) {
-      found.forEach((line) => {return log.error(line)})
+      found.forEach((line) => {
+        return log.error(line)
+      })
       throw new CheckFailedError(`Incorrect imports:\n${found.join('\n')}`)
     }
     return
@@ -66,7 +74,9 @@ export async function fixWorkspaceImports(
  * not written at all.
  */
 function replaceSpecifiers(code: string, imports: WorkspaceSelfImport[]): string {
-  for (const imp of imports.toSorted((a, b) => {return b.specifierStart - a.specifierStart})) {
+  for (const imp of imports.toSorted((a, b) => {
+    return b.specifierStart - a.specifierStart
+  })) {
     if (code.slice(imp.specifierStart, imp.specifierEnd) !== imp.specifier) {
       throw new Error(`The import is no longer where it was in the file: ${imp.code}`)
     }

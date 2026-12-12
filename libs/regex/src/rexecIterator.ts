@@ -93,7 +93,9 @@ export function* rexecIterator<GroupNames extends string = string>(
   // A regex of its own, with the g flag to find every match and the d flag to get where each group is. The given
   // regex may have either already, and a flag given twice is an error.
   const clone = new RegExp(regex.source, [...new Set(`${regex.flags}gd`)].join(''))
-  const getString = () => {return string}
+  const getString = () => {
+    return string
+  }
   const findLineColumn = lineColumnFinder(getString)
 
   let match

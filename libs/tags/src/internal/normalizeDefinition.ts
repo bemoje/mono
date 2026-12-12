@@ -20,8 +20,14 @@ export default function normalizeDefinition(value: unknown): {
   problems: string[]
 } {
   const problems: string[] = []
-  const isStrings = (at: unknown): at is string[] =>
-    {return Array.isArray(at) && at.every((one) => {return typeof one === 'string'})}
+  const isStrings = (at: unknown): at is string[] => {
+    return (
+      Array.isArray(at) &&
+      at.every((one) => {
+        return typeof one === 'string'
+      })
+    )
+  }
   const listOf = (at: unknown, key: string, what: string): string[] => {
     const list = typeof at === 'string' && key === 'files' ? [at] : (at ?? [])
     if (isStrings(list)) {
@@ -32,7 +38,9 @@ export default function normalizeDefinition(value: unknown): {
   }
   const isObject = !!value && typeof value === 'object' && !Array.isArray(value)
   const object = (isObject ? value : { files: value }) as Record<string, unknown>
-  for (const key of Object.keys(object).filter((key) => {return !KEYS.includes(key)})) {
+  for (const key of Object.keys(object).filter((key) => {
+    return !KEYS.includes(key)
+  })) {
     problems.push(`${key} is no key of a tag, and is left out. A tag has ${KEYS.join(', ')}.`)
   }
   if (object.what !== undefined && typeof object.what !== 'string') {
@@ -47,9 +55,9 @@ export default function normalizeDefinition(value: unknown): {
     ...(typeof object.what === 'string' && { what: object.what }),
     isEmpty: false,
   }
-  definition.isEmpty = [definition.files, definition.any, definition.all, definition.not].every(
-    (list) => {return !list.length}
-  )
+  definition.isEmpty = [definition.files, definition.any, definition.all, definition.not].every((list) => {
+    return !list.length
+  })
   if (definition.isEmpty && !problems.length) {
     problems.push('says none of files, any, all and not, so it has no path.')
   }

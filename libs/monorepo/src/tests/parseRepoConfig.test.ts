@@ -28,8 +28,16 @@ describe(parseRepoConfig.name, () => {
       tsup: { run: 'ts', file: 'scripts/tsup.ts' },
     },
   }
-  const keysOf = (value: unknown) => {return parseRepoConfig(value).problems.map(({ key }) => {return key})}
-  const messagesOf = (value: unknown) => {return parseRepoConfig(value).problems.map(({ message }) => {return message})}
+  const keysOf = (value: unknown) => {
+    return parseRepoConfig(value).problems.map(({ key }) => {
+      return key
+    })
+  }
+  const messagesOf = (value: unknown) => {
+    return parseRepoConfig(value).problems.map(({ message }) => {
+      return message
+    })
+  }
 
   it('should give a config that is right as it is, with no problem', () => {
     expect(parseRepoConfig(config)).toEqual({ config, problems: [] })
@@ -84,7 +92,11 @@ describe(parseRepoConfig.name, () => {
       devkit: { templates: { files: { tsup: ['export default {}', ''] } } },
     })
     expect(parsed).toEqual(config)
-    expect(problems.map(({ message }) => {return message})).toEqual([
+    expect(
+      problems.map(({ message }) => {
+        return message
+      })
+    ).toEqual([
       'repo.config.ts: default export.configFiles is replaced by tags: a tag for the config files of each tool (yarn, git, typescript, ...), and a tag config that is any of them. devkit leaves it out.',
       'repo.config.ts: default export.semanticExtnamePrefixes is replaced by tags: a tag for each kind of file (test, example, temp, ...), with what it means in its what. devkit leaves it out.',
       'repo.config.ts: default export.devkit is gone: devkit writes the files of a new lib itself (create-libs-workspace), and takes no templates for them. devkit leaves it out.',
@@ -104,7 +116,11 @@ describe(parseRepoConfig.name, () => {
         vitest: { configuredBy: [], tests: [], coverage: [] },
       },
     })
-    expect(problems.map(({ key }) => {return key})).toContain('tools.vitest.coverage')
+    expect(
+      problems.map(({ key }) => {
+        return key
+      })
+    ).toContain('tools.vitest.coverage')
     expect(problems[0].message).toBe('repo.config.ts: tags has to be an object. devkit takes it as empty.')
     expect(keysOf([])).toContain('default export')
     expect(keysOf({ ...config, tools: { ...config.tools, eslint: { ...tool, files: '**/*.ts' } } })).toEqual([
@@ -128,7 +144,11 @@ describe(parseRepoConfig.name, () => {
       tags: { ...config.tags, ignored: 'x', broken: 1, made: { any: ['nowhere'] } },
     })
     expect(Object.keys(parsed.tags)).toEqual([...Object.keys(config.tags), 'broken', 'made'])
-    expect(problems.map(({ message }) => {return message})).toEqual([
+    expect(
+      problems.map(({ message }) => {
+        return message
+      })
+    ).toEqual([
       'repo.config.ts: tags.ignored: devkit provides a tag of that name (what the .gitignore of the root leaves out), so this one is left out.',
       'repo.config.ts: tags.broken: The tag broken files has to be a glob or a list of globs, and is left out.',
       'repo.config.ts: tags.made: The tag made names nowhere in any, which is no tag: it has no path.',
@@ -149,7 +169,11 @@ describe(parseRepoConfig.name, () => {
     })
     expect(parsed.tools.prettier.files).toEqual(['code', { or: ['ts'] }, { and: [] }])
     expect(parsed.tools.typescript.configuredBy).toEqual(['eslint'])
-    expect(problems.map(({ message }) => {return message})).toEqual([
+    expect(
+      problems.map(({ message }) => {
+        return message
+      })
+    ).toEqual([
       'repo.config.ts: tools.prettier.files names "nowhere", which is no tag, so it is left out.',
       'repo.config.ts: tools.prettier.files.or names "gone", which is no tag, so it is left out.',
       "repo.config.ts: tools.prettier.files.and has to be a list of tags to query (a name, '!name', { or: [...] }, { and: [...] }). devkit takes it as empty.",
@@ -173,7 +197,11 @@ describe(parseRepoConfig.name, () => {
       },
     })
     expect(parsed.programs).toEqual({ editor: { run: 'program', command: 'idea' } })
-    expect(problems.map(({ message }) => {return message})).toEqual([
+    expect(
+      problems.map(({ message }) => {
+        return message
+      })
+    ).toEqual([
       'repo.config.ts: programs.git is unknown to this version of devkit, which leaves it out. It knows: npm, prettier, tsup, changeset, publint, attw, editor.',
       'repo.config.ts: programs.editor.wait is unknown to this version of devkit, which leaves it out. It knows: run, command, args.',
       'repo.config.ts: programs.npm has to be an object whose run is one of program, bin, package, ts. devkit starts it the built-in way.',

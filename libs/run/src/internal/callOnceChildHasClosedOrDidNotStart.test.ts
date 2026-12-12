@@ -6,8 +6,9 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-const fakeChild = (pid: number | undefined) =>
-  {return Object.assign(new EventEmitter(), { pid }) as unknown as ChildProcess}
+const fakeChild = (pid: number | undefined) => {
+  return Object.assign(new EventEmitter(), { pid }) as unknown as ChildProcess
+}
 
 describe(callOnceChildHasClosedOrDidNotStart.name, () => {
   it('should call back when a started child has closed, once', () => {

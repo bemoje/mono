@@ -33,17 +33,22 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
       ? { ...previousEntry, inputFileHashes: without(previousEntry.inputFileHashes, decision.removedFiles) }
       : previousEntry
   }
-  const isOwnOutput = (file: string) =>
-    {return hashOf(filesAtTurn.outputFileHashes, file) !== undefined ||
-    hashOf(outputFileHashesAfterRun, file) !== undefined}
+  const isOwnOutput = (file: string) => {
+    return (
+      hashOf(filesAtTurn.outputFileHashes, file) !== undefined ||
+      hashOf(outputFileHashesAfterRun, file) !== undefined
+    )
+  }
   /** A file's hash as it counts: after the run for its own output, else as seen at its turn. */
-  const hashKept = (hashes: FileHashes, file: string) =>
-    {return isOwnOutput(file) ? hashOf(outputFileHashesAfterRun, file) : hashOf(hashes, file)}
-  const kept = (hashes: FileHashes, files: readonly string[]) =>
-    {return files.flatMap((file) => {
+  const hashKept = (hashes: FileHashes, file: string) => {
+    return isOwnOutput(file) ? hashOf(outputFileHashesAfterRun, file) : hashOf(hashes, file)
+  }
+  const kept = (hashes: FileHashes, files: readonly string[]) => {
+    return files.flatMap((file) => {
       const hash = hashKept(hashes, file)
       return hash === undefined ? [] : [[file, hash] as const]
-    })}
+    })
+  }
 
   // What is kept of each input file it worked on: its hash, or the fingerprint of its closure
   const graph = input.task.granularity === 'related' ? input.importGraph : undefined
@@ -52,9 +57,19 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
     ...filesAtTurn.configFileHashes,
     ...filesAtTurn.inputFileHashes,
   }
-  const workedOn = kept(filesAtTurn.inputFileHashes, decision.files).map(([file]) => {return file})
+  const workedOn = kept(filesAtTurn.inputFileHashes, decision.files).map(([file]) => {
+    return file
+  })
   const keys = graph
-    ? Object.entries(closureFingerprints(workedOn, (file) => {return hashKept(readHashes, file)}, graph))
+    ? Object.entries(
+        closureFingerprints(
+          workedOn,
+          (file) => {
+            return hashKept(readHashes, file)
+          },
+          graph
+        )
+      )
     : kept(filesAtTurn.inputFileHashes, workedOn)
   const inputFileHashes =
     decision.scope === 'everything'
@@ -68,7 +83,9 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
     configFileHashes: sorted(
       configFileKeys(
         Object.keys(filesAtTurn.configFileHashes),
-        (file) => {return hashKept(readHashes, file)},
+        (file) => {
+          return hashKept(readHashes, file)
+        },
         input.importGraph
       )
     ),
@@ -80,10 +97,18 @@ export function entryAfterPass(input: EntryAfterPassInput): TaskRecordEntry | un
 /** The hashes without the given files. */
 function without(hashes: FileHashes, files: readonly string[]): FileHashes {
   const left = new Set(files)
-  return Object.fromEntries(Object.entries(hashes).filter(([file]) => {return !left.has(file)}))
+  return Object.fromEntries(
+    Object.entries(hashes).filter(([file]) => {
+      return !left.has(file)
+    })
+  )
 }
 
 /** The hashes by path, sorted, so that the record file stays the same for the same files. */
 function sorted(hashes: FileHashes): FileHashes {
-  return Object.fromEntries(Object.entries(hashes).sort(([a], [b]) => {return (a < b ? -1 : 1)}))
+  return Object.fromEntries(
+    Object.entries(hashes).sort(([a], [b]) => {
+      return a < b ? -1 : 1
+    })
+  )
 }

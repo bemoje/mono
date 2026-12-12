@@ -20,5 +20,7 @@ export function runFileSync(
   args: readonly string[] = [],
   options: RunFileSyncOptions = {}
 ): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => {return callFileByExtension(file, args, execaOptions)})
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callFileByExtension(file, args, execaOptions)
+  })
 }

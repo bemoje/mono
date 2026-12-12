@@ -25,7 +25,11 @@ vi.mock('@bemoje/monorepo/runRepoProgram', () => {
 
 describe('config', () => {
   const dirs: string[] = []
-  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
+  afterAll(() => {
+    return dirs.forEach((dir) => {
+      return fs.removeSync(dir)
+    })
+  })
   afterEach(() => {
     process.exitCode = undefined
     vi.clearAllMocks()

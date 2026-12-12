@@ -18,7 +18,9 @@ describe('getLibsExports', () => {
   it('should have every lib, by its directory name', () => {
     expect([...getLibsExports().keys()].sort()).toEqual(
       getLibWorkspaces()
-        .map((workspace) => {return upath.basename(workspace.path)})
+        .map((workspace) => {
+          return upath.basename(workspace.path)
+        })
         .sort()
     )
   })
@@ -26,7 +28,9 @@ describe('getLibsExports', () => {
   it('should name the exports that are there when the code runs, sorted', () => {
     const names = getLibsExports()
       .get('monorepo')!
-      .map((exported) => {return exported.name})
+      .map((exported) => {
+        return exported.name
+      })
     expect(names).toContain('getWorkspaces')
     expect(names).toContain('SemanticExtnamePrefix')
     expect(names).toEqual(names.toSorted())
@@ -35,14 +39,20 @@ describe('getLibsExports', () => {
   it('should leave out the types', () => {
     const names = getLibsExports()
       .get('monorepo')!
-      .map((exported) => {return exported.name})
+      .map((exported) => {
+        return exported.name
+      })
     expect(names).not.toContain('WorkspacePackageJson')
     expect(names).not.toContain('DependencyGraph')
   })
 
   it('should leave out default exports', () => {
     for (const exports of getLibsExports().values()) {
-      expect(exports.map((exported) => {return exported.name})).not.toContain('default')
+      expect(
+        exports.map((exported) => {
+          return exported.name
+        })
+      ).not.toContain('default')
     }
   })
 

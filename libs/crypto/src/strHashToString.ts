@@ -4,8 +4,18 @@ import { strHashToUint8Array } from './strHashToUint8Array'
 
 const ENCODERS = new Map<string, (bytes: Uint8Array) => string>([
   ['hex', bytesToHex],
-  ['base64', (bytes) => {return btoa(latin1(bytes))}],
-  ['base64url', (bytes) => {return btoa(latin1(bytes)).replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_')}],
+  [
+    'base64',
+    (bytes) => {
+      return btoa(latin1(bytes))
+    },
+  ],
+  [
+    'base64url',
+    (bytes) => {
+      return btoa(latin1(bytes)).replace(/=+$/, '').replaceAll('+', '-').replaceAll('/', '_')
+    },
+  ],
   ['latin1', latin1],
   ['binary', latin1],
 ])

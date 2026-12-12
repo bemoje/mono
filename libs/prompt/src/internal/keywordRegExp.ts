@@ -9,11 +9,12 @@ export function keywordRegExp(
   where: 'exact' | 'start' | 'anywhere',
   { isCaseSensitive, isRegExp }: { isCaseSensitive: boolean; isRegExp: boolean }
 ): RegExp {
-  const of = (source: string) =>
-    {return new RegExp(
+  const of = (source: string) => {
+    return new RegExp(
       `${where === 'anywhere' ? '' : '^'}${source}${where === 'exact' ? '$' : ''}`,
       isCaseSensitive ? '' : 'i'
-    )}
+    )
+  }
   if (isRegExp) {
     try {
       return of(keyword)

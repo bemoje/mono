@@ -73,7 +73,9 @@ describe('NumberFormatter', () => {
 
     const formatter = new NumberFormatter()
 
-    const parseAndFormat = (string: string) => {return expect(formatter.format(formatter.parse(string))).toBe(string)}
+    const parseAndFormat = (string: string) => {
+      return expect(formatter.format(formatter.parse(string))).toBe(string)
+    }
 
     it('da-DK', () => {
       formatter.locale('da-DK')

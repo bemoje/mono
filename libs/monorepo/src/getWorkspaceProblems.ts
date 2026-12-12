@@ -21,7 +21,11 @@ export function getWorkspaceProblems(root: string = getRepoRootDirpath()): Confi
   const file = RepoRootFile.packageJson
   const patterns = workspacePatternsOf(fs.readJsonSync(upath.join(root, file)) as { workspaces?: unknown })
   const rootPatterns = patterns
-    .filter((pattern) => {return globSync(pattern, { cwd: root, posix: true }).some((dirpath) => {return isRepoRootPath(dirpath)})})
+    .filter((pattern) => {
+      return globSync(pattern, { cwd: root, posix: true }).some((dirpath) => {
+        return isRepoRootPath(dirpath)
+      })
+    })
     .map((pattern) => {
       return {
         file,
@@ -30,7 +34,9 @@ export function getWorkspaceProblems(root: string = getRepoRootDirpath()): Confi
       }
     })
   const nameless = (patterns.length ? getWorkspaceDirpaths(root) : [])
-    .filter((dirpath) => {return !Workspace.read(dirpath, root)})
+    .filter((dirpath) => {
+      return !Workspace.read(dirpath, root)
+    })
     .map((dirpath) => {
       const packageJson = `${dirpath}/${file}`
       return {

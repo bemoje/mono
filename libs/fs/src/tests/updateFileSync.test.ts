@@ -29,13 +29,17 @@ describe(updateFileSync.name, () => {
       mockFs.readFileSync.mockReturnValue('Hello, World!')
 
       // Create and update a file
-      updateFileSync(testFile, () => {return 'Hello, World!'})
+      updateFileSync(testFile, () => {
+        return 'Hello, World!'
+      })
       let content = fs.readFileSync(testFile, 'utf8')
       assert.deepStrictEqual(content, 'Hello, World!')
 
       // Update existing content
       mockFs.readFileSync.mockReturnValue('HELLO, WORLD!')
-      updateFileSync(testFile, (content) => {return content.toUpperCase()})
+      updateFileSync(testFile, (content) => {
+        return content.toUpperCase()
+      })
       content = fs.readFileSync(testFile, 'utf8')
       assert.deepStrictEqual(content, 'HELLO, WORLD!')
     }).not.toThrow()
@@ -46,7 +50,9 @@ describe(updateFileSync.name, () => {
 
     mockFs.readFileSync.mockReturnValue('')
 
-    updateFileSync(testFile, () => {return 'test content'})
+    updateFileSync(testFile, () => {
+      return 'test content'
+    })
 
     expect(mockFs.ensureFileSync).toHaveBeenCalledWith(testFile)
     expect(mockFs.outputFileSync).toHaveBeenCalledWith(testFile, 'test content')
@@ -58,8 +64,12 @@ describe(updateFileSync.name, () => {
     mockFs.readFileSync.mockReturnValueOnce('')
     mockFs.readFileSync.mockReturnValueOnce('original')
 
-    updateFileSync(testFile, () => {return 'original'})
-    updateFileSync(testFile, (content) => {return `${content} updated`})
+    updateFileSync(testFile, () => {
+      return 'original'
+    })
+    updateFileSync(testFile, (content) => {
+      return `${content} updated`
+    })
 
     expect(mockFs.outputFileSync).toHaveBeenCalledWith(testFile, 'original updated')
   })

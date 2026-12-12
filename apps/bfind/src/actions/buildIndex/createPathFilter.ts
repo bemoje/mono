@@ -9,7 +9,9 @@ export type PathFilter = { dir: (dirpath: string) => boolean; file: (filepath: s
 export function createPathFilter(config: Config, log: (line: string) => void): PathFilter {
   const nocase = config.caseInsensitive
   const types = getFileTypes(config)
-  const unknown = config.ignoreTypes.filter((name) => {return !types[name]})
+  const unknown = config.ignoreTypes.filter((name) => {
+    return !types[name]
+  })
   if (unknown.length) {
     throw new Error(
       `Unknown file types in ignoreTypes of the config: ${unknown.join(', ')}. See bfind config types.`
@@ -22,12 +24,16 @@ export function createPathFilter(config: Config, log: (line: string) => void): P
     'file name': createMatcher(config.ignoreFilenamesRegex, config.ignoreFilenamesGlob, nocase),
     'file extension': createMatcher(
       config.ignoreFileExtensionsRegex,
-      config.ignoreFileExtensionsGlob.map((glob) => {return glob.replace(/^\./, '')}),
+      config.ignoreFileExtensionsGlob.map((glob) => {
+        return glob.replace(/^\./, '')
+      }),
       true
     ),
     'file type': createMatcher(
       [],
-      config.ignoreTypes.flatMap((name) => {return types[name]}),
+      config.ignoreTypes.flatMap((name) => {
+        return types[name]
+      }),
       nocase
     ),
   }
@@ -41,8 +47,12 @@ export function createPathFilter(config: Config, log: (line: string) => void): P
     return true
   }
   return {
-    dir: (dirpath) =>
-      {return !ignored('directory path', dirpath, dirpath) && !ignored('directory name', upath.basename(dirpath), dirpath)},
+    dir: (dirpath) => {
+      return (
+        !ignored('directory path', dirpath, dirpath) &&
+        !ignored('directory name', upath.basename(dirpath), dirpath)
+      )
+    },
     file: (filepath) => {
       const filename = upath.basename(filepath)
       return (

@@ -12,10 +12,14 @@ vi.mock('@bemoje/run/runProgramSync', () => {
 })
 
 const mockRun = vi.mocked(runProgramSync)
-const regOutput = (stdout: string) => {return mockRun.mockReturnValue({ stdout } as never)}
+const regOutput = (stdout: string) => {
+  return mockRun.mockReturnValue({ stdout } as never)
+}
 
 describe(getDefaultBrowserWindows.name, () => {
-  beforeEach(() => {return vi.clearAllMocks()})
+  beforeEach(() => {
+    return vi.clearAllMocks()
+  })
 
   it('examples', () => {
     regOutput('ProgId    REG_SZ    ChromeHTML')
@@ -48,11 +52,15 @@ describe(getDefaultBrowserWindows.name, () => {
 
   it('should throw when reg gives no ProgId', () => {
     regOutput('Invalid output without ProgId')
-    expect(() => {return getDefaultBrowserWindows()}).toThrow('Cannot find Windows browser in stdout')
+    expect(() => {
+      return getDefaultBrowserWindows()
+    }).toThrow('Cannot find Windows browser in stdout')
   })
 
   it('should throw for a browser it does not know', () => {
     regOutput('ProgId    REG_SZ    UnknownBrowserHTML')
-    expect(() => {return getDefaultBrowserWindows()}).toThrow('Unknown browser ID: UnknownBrowserHTML')
+    expect(() => {
+      return getDefaultBrowserWindows()
+    }).toThrow('Unknown browser ID: UnknownBrowserHTML')
   })
 })

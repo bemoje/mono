@@ -9,9 +9,13 @@ import { readSearchHistory } from '../actions/search/prompt/searchHistory'
 import { saveToSearchHistory } from '../actions/search/prompt/searchHistory'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
+const appData = await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
 
-beforeEach(() => {return fs.rmSync(SEARCH_HISTORY_FILEPATH, { force: true })})
+beforeEach(() => {
+  return fs.rmSync(SEARCH_HISTORY_FILEPATH, { force: true })
+})
 
 describe(readSearchHistory.name, () => {
   it('should have nothing before anything is searched', () => {
@@ -46,7 +50,12 @@ describe(saveToSearchHistory.name, () => {
   })
 
   it('should keep the last 1000 searches', () => {
-    fs.writeFileSync(SEARCH_HISTORY_FILEPATH, Array.from({ length: 1000 }, (_, i) => {return `search ${i}\n`}).join(''))
+    fs.writeFileSync(
+      SEARCH_HISTORY_FILEPATH,
+      Array.from({ length: 1000 }, (_, i) => {
+        return `search ${i}\n`
+      }).join('')
+    )
     saveToSearchHistory('one more')
     const history = readSearchHistory()
     expect(history).toHaveLength(1000)

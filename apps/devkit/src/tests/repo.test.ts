@@ -16,7 +16,11 @@ import { repoTagsAction } from '../commands/repo'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
-  return { getRepoRootDirpath: vi.fn(() => {return 'C:/repo'}) }
+  return {
+    getRepoRootDirpath: vi.fn(() => {
+      return 'C:/repo'
+    }),
+  }
 })
 vi.mock('../lib/repoReport', () => {
   return { createRepoReport: vi.fn(), loadRepoIndex: vi.fn() }
@@ -98,7 +102,9 @@ const REPORT = {
 } as unknown as RepoReport
 
 const logger = {
-  log: (line: string) => {return void printed.push(line)},
+  log: (line: string) => {
+    return void printed.push(line)
+  },
   error: vi.fn(),
   warn: vi.fn(),
 } as unknown as ConsoleLike
@@ -177,7 +183,9 @@ describe(repoAction.name, () => {
   it('should print no row of a table with none', async () => {
     vi.mocked(createRepoReport).mockResolvedValue({
       ...REPORT,
-      tags: REPORT.tags.filter((one) => {return !one.isProvided}),
+      tags: REPORT.tags.filter((one) => {
+        return !one.isProvided
+      }),
     })
     await repoAction({}, { logger })
     expect(printed[printed.indexOf('Tags that devkit provides') + 1]).toBe('Placeholders of a glob')

@@ -7,6 +7,8 @@ export function countFilesByTag<Name extends string>(
   paths?: Iterable<string>
 ): Record<Name, number> {
   return Object.fromEntries(
-    Object.entries<string[]>(filesByTag(index, paths)).map(([name, files]) => {return [name, files.length]})
+    Object.entries<string[]>(filesByTag(index, paths)).map(([name, files]) => {
+      return [name, files.length]
+    })
   ) as Record<Name, number>
 }

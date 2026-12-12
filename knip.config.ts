@@ -14,9 +14,9 @@ export default {
   ignoreExportsUsedInFile: { interface: true, type: true },
 
   // The workspaces of the playground (the tag playground of repo.config.ts), tried out by hand
-  ignoreWorkspaces: placeholders.workspace.filter((dir) =>
-    {return isTagged(tags, `${dir}/${BuiltPackageFile.packageJson}`, 'playground')}
-  ),
+  ignoreWorkspaces: placeholders.workspace.filter((dir) => {
+    return isTagged(tags, `${dir}/${BuiltPackageFile.packageJson}`, 'playground')
+  }),
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.

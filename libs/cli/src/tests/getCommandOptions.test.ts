@@ -24,7 +24,11 @@ describe(getCommandOptions.name, () => {
     const root = command([option('a', 'all')])
     const sub = command([option('b', 'bare')], root)
     const leaf = command([option('c', 'core')], sub)
-    expect(getCommandOptions(leaf).map((o) => {return o.name})).toEqual(['all', 'bare', 'core'])
+    expect(
+      getCommandOptions(leaf).map((o) => {
+        return o.name
+      })
+    ).toEqual(['all', 'bare', 'core'])
   })
 
   it('should let the nearer of two options that are not built-in replace the other', () => {
@@ -32,14 +36,22 @@ describe(getCommandOptions.name, () => {
     const mine = option('b', 'all')
     const taker = option('x', 'other')
     const options = getCommandOptions(command([mine, taker], root))
-    expect(options.map((o) => {return o.flags})).toEqual(['--extra', '-b, --all', '-x, --other'])
+    expect(
+      options.map((o) => {
+        return o.flags
+      })
+    ).toEqual(['--extra', '-b, --all', '-x, --other'])
   })
 
   it('should not change the option of the ancestor that loses its short flag', () => {
     const help = option('h', 'help', { builtin: true })
     const root = command([help])
     const options = getCommandOptions(command([option('h', 'host')], root))
-    expect(options.map((o) => {return o.flags})).toEqual(['--help', '-h, --host'])
+    expect(
+      options.map((o) => {
+        return o.flags
+      })
+    ).toEqual(['--help', '-h, --host'])
     expect(options[0].short).toBeUndefined()
     expect(options[0].builtin).toBe(true)
     expect(help.flags).toBe('-h, --help')

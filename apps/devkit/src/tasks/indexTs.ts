@@ -20,12 +20,16 @@ export const indexTs = defineTask({
     'The index.ts, its test and the package.json exports of a lib are as its src/ and src/types/ make them.',
     'With --fix, write them.',
   ],
-  inputFiles: ({ root }) => {return [...repoGlobsOf(root).libExportFiles, ...repoGlobsOf(root).libPackageJsons]},
+  inputFiles: ({ root }) => {
+    return [...repoGlobsOf(root).libExportFiles, ...repoGlobsOf(root).libPackageJsons]
+  },
   configFiles: withTaskCode(import.meta.url, []),
   // Without fix it only reads
   isSafeToKill: true,
   fixable: {
-    outputFiles: ({ root }) => {return [...repoGlobsOf(root).libIndexFiles, ...repoGlobsOf(root).libPackageJsons]},
+    outputFiles: ({ root }) => {
+      return [...repoGlobsOf(root).libIndexFiles, ...repoGlobsOf(root).libPackageJsons]
+    },
     after: [install, emptyFiles, dashChars],
   },
   run: async ({ log, isFix }) => {

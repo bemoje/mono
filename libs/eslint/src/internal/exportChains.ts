@@ -26,7 +26,9 @@ export function exportChains(
   exists: (file: string) => boolean = fileExists
 ): Map<string, ExportLink[]> {
   const tables = new Map<string, Map<string, ExportLink[]>>()
-  const resolve = (from: string, modulePath: string) => {return resolveRelative(from, modulePath, read, exists)}
+  const resolve = (from: string, modulePath: string) => {
+    return resolveRelative(from, modulePath, read, exists)
+  }
 
   const tableOf = (file: string) => {
     const known = tables.get(file)
@@ -39,8 +41,12 @@ export function exportChains(
     const table = new Map<string, ExportLink[]>()
     tables.set(file, table)
 
-    const own = (name: string) => {return table.set(name, [{ file, name }])}
-    const reexported = (name: string, chain: ExportLink[]) => {return table.set(name, [{ file, name }, ...chain])}
+    const own = (name: string) => {
+      return table.set(name, [{ file, name }])
+    }
+    const reexported = (name: string, chain: ExportLink[]) => {
+      return table.set(name, [{ file, name }, ...chain])
+    }
     const stars: string[] = []
 
     for (const statement of statementsOf(file, read)) {
@@ -103,9 +109,9 @@ function statementsOf(file: string, read: (file: string) => string): TSESTree.Pr
 // dotted name, is not looked into.
 function declaredNames(declaration: TSESTree.NamedExportDeclarations): string[] {
   if (declaration.type === AST_NODE_TYPES.VariableDeclaration) {
-    return declaration.declarations.flatMap((declarator) =>
-      {return declarator.id.type === AST_NODE_TYPES.Identifier ? [declarator.id.name] : []}
-    )
+    return declaration.declarations.flatMap((declarator) => {
+      return declarator.id.type === AST_NODE_TYPES.Identifier ? [declarator.id.name] : []
+    })
   }
   const id = declaration.id
   return id?.type === AST_NODE_TYPES.Identifier ? [id.name] : []

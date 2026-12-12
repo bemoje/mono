@@ -13,9 +13,9 @@ import upath from 'upath'
 export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
   const dir = upath.join(root, RepoFolder.changesets)
   const changesets = new Map<string, ChangesetNaming[]>()
-  const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter(
-    (file) => {return file.endsWith('.md') && file !== BuiltPackageFile.readme}
-  )
+  const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter((file) => {
+    return file.endsWith('.md') && file !== BuiltPackageFile.readme
+  })
   if (!files.length) {
     return changesets
   }

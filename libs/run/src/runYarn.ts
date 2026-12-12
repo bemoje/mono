@@ -20,5 +20,7 @@ export function runYarn<OptionsType extends RunPackageManagerOptions>(
   options?: OptionsType
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runYarn(args: readonly string[] = [], options: RunPackageManagerOptions = {}): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => {return callPackageManager('yarn', args, execaOptions)})
+  return startChildAsRunDoes(options, (execaOptions) => {
+    return callPackageManager('yarn', args, execaOptions)
+  })
 }

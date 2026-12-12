@@ -17,9 +17,9 @@ export function parseOptionFlags<Long extends string>(
     throw new Error(`Expected short name to be a single character. Got: -${short}`)
   }
   const argName = (requiredValue || optionalValue)?.replace(/\.{3}$/, '') || undefined
-  const name = long
-    .split('-')
-    .reduce((camelCased, word) => {return camelCased + word[0].toUpperCase() + word.slice(1)}) as CamelCase<Long>
+  const name = long.split('-').reduce((camelCased, word) => {
+    return camelCased + word[0].toUpperCase() + word.slice(1)
+  }) as CamelCase<Long>
 
   return { short, long: long as Long, name, argName }
 }

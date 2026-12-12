@@ -28,8 +28,14 @@ describe(commandOfTask.name, () => {
   for (const task of [gate, fixer, lint]) {
     tasksCommand.command(task.name, commandOfTask(task))
   }
-  const commandOf = (name: string) => {return (tasksCommand.commands as Record<string, Command>)[name]}
-  const optionsOf = (name: string) => {return commandOf(name).options.map(({ long }) => {return long})}
+  const commandOf = (name: string) => {
+    return (tasksCommand.commands as Record<string, Command>)[name]
+  }
+  const optionsOf = (name: string) => {
+    return commandOf(name).options.map(({ long }) => {
+      return long
+    })
+  }
 
   it('should make the command of a task, with its summary and description', () => {
     expect(Object.keys(cli.commands)).toEqual(['tasks'])
@@ -52,7 +58,9 @@ describe(commandOfTask.name, () => {
   })
 
   it('should say how arguments are given to the tool in the help of a task that takes them, and only there', () => {
-    const helpOfGlobs = (name: string) => {return commandOf(name).arguments[0].description}
+    const helpOfGlobs = (name: string) => {
+      return commandOf(name).arguments[0].description
+    }
     expect(helpOfGlobs('lint')).toContain(
       'The first option that is none of these, and every word after it, go to the tool of lint: dk tasks lint src <tool options>.'
     )

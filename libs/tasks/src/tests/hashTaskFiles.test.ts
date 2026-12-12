@@ -12,8 +12,12 @@ import upath from 'upath'
 
 describe(hashTaskFiles.name, () => {
   let root: string
-  const write = (file: string, content: string) => {return fs.outputFileSync(upath.join(root, file), content)}
-  const hashOf = (file: string) => {return hashFile(upath.join(root, file))}
+  const write = (file: string, content: string) => {
+    return fs.outputFileSync(upath.join(root, file), content)
+  }
+  const hashOf = (file: string) => {
+    return hashFile(upath.join(root, file))
+  }
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'hash-task-files-')))
@@ -48,14 +52,26 @@ describe(hashTaskFiles.name, () => {
       name: 'lint',
       run() {},
       outputFiles: ['dist/**', 'src/b.ts'],
-      fixable: { outputFiles: () => {return ['src/**', '!src/b.ts']} },
+      fixable: {
+        outputFiles: () => {
+          return ['src/**', '!src/b.ts']
+        },
+      },
     })
     expect(Object.keys((await hashTaskFiles(task, { root })).outputFileHashes)).toEqual([
       'dist/a.js',
       'src/a.ts',
       'src/b.ts',
     ])
-    const bad = defineTask({ name: 'a', run() {}, fixable: { outputFiles: () => {return 'x' as never} } })
+    const bad = defineTask({
+      name: 'a',
+      run() {},
+      fixable: {
+        outputFiles: () => {
+          return 'x' as never
+        },
+      },
+    })
     await expect(hashTaskFiles(bad, { root })).rejects.toThrow(
       'The fixable.outputFiles of a must be a list of globs'
     )
@@ -141,7 +157,13 @@ describe(hashTaskFiles.name, () => {
   })
 
   it('should refuse a function of globs that does not give a list of strings', async () => {
-    const task = defineTask({ name: 'a', run() {}, configFiles: () => {return 'x' as never} })
+    const task = defineTask({
+      name: 'a',
+      run() {},
+      configFiles: () => {
+        return 'x' as never
+      },
+    })
     await expect(hashTaskFiles(task, { root })).rejects.toThrow(
       'The configFiles of a must be a list of globs, got x'
     )

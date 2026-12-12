@@ -59,7 +59,9 @@ const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
  */
 export function checkBuildSelection(kind: WorkspaceKind, selected: Workspace[]): void {
   const problems = selected
-    .filter((ws) => {return ws.kind !== kind})
+    .filter((ws) => {
+      return ws.kind !== kind
+    })
     .map((ws) => {
       const other = ws.kind
       return other
@@ -82,21 +84,42 @@ export function parseConcurrency(value: string | undefined): number {
 
 /** The summary at the end of a build run: built, skipped by why, failed, each with the names. */
 export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): string[] {
-  const names = (keep: (report: WorkspaceTaskReport<BuildOutcome>) => boolean) =>
-    {return reports.filter(keep).map((report) => {return report.workspace.name})}
-  const outcome = (report: WorkspaceTaskReport<BuildOutcome>) =>
-    {return report.state === 'done' ? report.result : undefined}
+  const names = (keep: (report: WorkspaceTaskReport<BuildOutcome>) => boolean) => {
+    return reports.filter(keep).map((report) => {
+      return report.workspace.name
+    })
+  }
+  const outcome = (report: WorkspaceTaskReport<BuildOutcome>) => {
+    return report.state === 'done' ? report.result : undefined
+  }
   return formatRunSummary([
-    ['built', names((report) => {return outcome(report)?.status === 'built'})],
-    ...(['dist is current', 'private', 'version already on npm'] as const).map((reason): [string, string[]] => {return [
-      `skipped, ${reason}`,
+    [
+      'built',
       names((report) => {
-        const result = outcome(report)
-        return result?.status === 'skipped' && result.reason === reason
+        return outcome(report)?.status === 'built'
       }),
-    ]}),
-    ['failed', names((report) => {return report.state === 'failed'})],
-    ['not started', names((report) => {return report.state === 'not started'})],
+    ],
+    ...(['dist is current', 'private', 'version already on npm'] as const).map((reason): [string, string[]] => {
+      return [
+        `skipped, ${reason}`,
+        names((report) => {
+          const result = outcome(report)
+          return result?.status === 'skipped' && result.reason === reason
+        }),
+      ]
+    }),
+    [
+      'failed',
+      names((report) => {
+        return report.state === 'failed'
+      }),
+    ],
+    [
+      'not started',
+      names((report) => {
+        return report.state === 'not started'
+      }),
+    ],
   ])
 }
 
@@ -148,10 +171,17 @@ export async function buildWorkspacesAction(
         return { status: 'failed' } as const
       }
     },
-    { concurrency, isFailure: (outcome) => {return outcome.status === 'failed'} }
+    {
+      concurrency,
+      isFailure: (outcome) => {
+        return outcome.status === 'failed'
+      },
+    }
   )
 
-  const failed = reports.some((report) => {return report.state !== 'done'})
+  const failed = reports.some((report) => {
+    return report.state !== 'done'
+  })
   logger.log('')
   for (const line of summarizeBuilds(reports)) {
     logger.log(line.startsWith('failed') || line.startsWith('not started') ? colors.red(line) : line)

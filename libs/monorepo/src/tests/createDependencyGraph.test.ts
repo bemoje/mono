@@ -23,21 +23,28 @@ describe(createDependencyGraph.name, () => {
     fixture = createFixtureRepo()
     graph = await createDependencyGraph({ root: fixture.root })
   })
-  afterAll(() => {return fixture.cleanup()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
 
-  const dependenciesOf = (path: string) =>
-    {return graph.modules.get(path)!.dependencies.map(({ specifier, resolved, kind, name }) => {
+  const dependenciesOf = (path: string) => {
+    return graph.modules.get(path)!.dependencies.map(({ specifier, resolved, kind, name }) => {
       return {
         specifier,
         resolved,
         kind,
         name,
       }
-    })}
+    })
+  }
 
   it('should hold the repo root and its workspaces', () => {
     expect(graph.root).toBe(fixture.root)
-    expect(graph.workspaces.map((ws) => {return ws.name})).toEqual(['app', '@fix/a', '@fix/b'])
+    expect(
+      graph.workspaces.map((ws) => {
+        return ws.name
+      })
+    ).toEqual(['app', '@fix/a', '@fix/b'])
   })
 
   it('should have a module for every source file of the workspaces, and nothing else', () => {
@@ -90,8 +97,16 @@ describe(createDependencyGraph.name, () => {
 
   it('should mark type-only imports', () => {
     const dependencies = graph.modules.get('libs/a/src/two.ts')!.dependencies
-    expect(dependencies.find((dep) => {return dep.specifier === '@fix/b'})?.typeOnly).toBe(true)
-    expect(dependencies.find((dep) => {return dep.specifier === '@scope/pkg/sub'})?.typeOnly).toBe(false)
+    expect(
+      dependencies.find((dep) => {
+        return dep.specifier === '@fix/b'
+      })?.typeOnly
+    ).toBe(true)
+    expect(
+      dependencies.find((dep) => {
+        return dep.specifier === '@scope/pkg/sub'
+      })?.typeOnly
+    ).toBe(false)
   })
 
   it('should treat an import of the own workspace by package name as local', () => {
@@ -114,13 +129,17 @@ describe(createDependencyGraph.name, () => {
 
     const withTests = await createDependencyGraph({ root: fixture.root, includeTests: true })
     expect(
-      withTests.modules.get('libs/a/src/one.test.ts')?.dependencies.map((dep) => {return dep.name ?? dep.resolved})
+      withTests.modules.get('libs/a/src/one.test.ts')?.dependencies.map((dep) => {
+        return dep.name ?? dep.resolved
+      })
     ).toEqual(expect.arrayContaining(['libs/a/src/one.ts', 'ext-two']))
     expect(withTests.modules.has('libs/a/src/thing.example.ts')).toBe(false)
   })
 
   it('should include a config file of code only when asked to, with its imports: of a workspace by its subpath, and of a file by its extension', async () => {
-    const write = (file: string, code: string) => {return fs.outputFileSync(upath.join(fixture.root, file), code)}
+    const write = (file: string, code: string) => {
+      return fs.outputFileSync(upath.join(fixture.root, file), code)
+    }
     write(
       'lint.config.ts',
       "import { one } from '@fix/a'\nimport repo from './repo.config.ts'\nexport default [one, repo]\n"
@@ -169,7 +188,11 @@ describe(createDependencyGraph.name, () => {
   it('should default to the repo that contains the current working directory', async () => {
     const ofThisRepo = await createDependencyGraph({ entries: [] })
     expect(ofThisRepo.root).toBe(getRepoRootDirpath())
-    expect(ofThisRepo.workspaces.map((ws) => {return ws.name})).toContain('@bemoje/monorepo')
+    expect(
+      ofThisRepo.workspaces.map((ws) => {
+        return ws.name
+      })
+    ).toContain('@bemoje/monorepo')
   })
 
   it('should analyze a repo that has no tsconfig.json, without its paths', async () => {
@@ -198,14 +221,25 @@ describe(createDependencyGraph.name, () => {
     beforeAll(() => {
       platform = createPlatformFixtureRepo()
     })
-    afterAll(() => {return platform.cleanup()})
+    afterAll(() => {
+      return platform.cleanup()
+    })
 
-    const resolvedOf = (of: DependencyGraph, path: string) =>
-      {return Object.fromEntries(of.modules.get(path)!.dependencies.map((dep) => {return [dep.specifier, dep.resolved]}))}
+    const resolvedOf = (of: DependencyGraph, path: string) => {
+      return Object.fromEntries(
+        of.modules.get(path)!.dependencies.map((dep) => {
+          return [dep.specifier, dep.resolved]
+        })
+      )
+    }
 
     it('should leave the files of packages out, and resolve for node, by default', async () => {
       const ofNode = await createDependencyGraph({ root: platform.root, entries: ['libs/clean/src'] })
-      expect([...ofNode.modules.keys()].filter((path) => {return path.includes('node_modules')})).toEqual([])
+      expect(
+        [...ofNode.modules.keys()].filter((path) => {
+          return path.includes('node_modules')
+        })
+      ).toEqual([])
       expect(resolvedOf(ofNode, 'libs/clean/src/clean.ts')).toMatchObject({
         'main-pkg': 'node_modules/main-pkg/node.js',
         'alias-pkg': 'node_modules/alias-pkg/node.js',
@@ -220,13 +254,17 @@ describe(createDependencyGraph.name, () => {
       })
       const inner = followed.modules.get('node_modules/deep-pkg/inner.js')!
       expect(inner.workspace).toBeUndefined()
-      expect(inner.dependencies.map(({ kind, name }) => {return `${kind} ${name}`}).sort()).toEqual([
-        'builtin os',
-        'builtin path',
-        'external dep-of-deep',
-      ])
       expect(
-        followed.modules.get('node_modules/dep-of-deep/index.js')?.dependencies.map((dep) => {return dep.name})
+        inner.dependencies
+          .map(({ kind, name }) => {
+            return `${kind} ${name}`
+          })
+          .sort()
+      ).toEqual(['builtin os', 'builtin path', 'external dep-of-deep'])
+      expect(
+        followed.modules.get('node_modules/dep-of-deep/index.js')?.dependencies.map((dep) => {
+          return dep.name
+        })
       ).toEqual(expect.arrayContaining(['events', 'deep-pkg']))
       // A repo file is a module of its workspace as before
       expect(followed.modules.get('libs/pkg/src/pkg.ts')?.workspace?.name).toBe('@fix/pkg')

@@ -16,8 +16,12 @@ fs.writeFileSync(path.join(cwd, process.platform === 'win32' ? 'own.cmd' : 'own'
 const program = path.join('elsewhere', 'own')
 
 describe(fileThatMakesExecaStartProgram.name, () => {
-  afterEach(() => {return vi.restoreAllMocks()})
-  afterAll(() => {return fs.rmSync(cwd, { recursive: true, force: true })})
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
+  afterAll(() => {
+    return fs.rmSync(cwd, { recursive: true, force: true })
+  })
 
   it('should give execa the name, or the full path where a program of that name is in cwd, on every system', () => {
     for (const isWindows of [true, false]) {

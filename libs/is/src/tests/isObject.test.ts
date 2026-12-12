@@ -36,7 +36,11 @@ describe(isObject.name, () => {
   })
 
   it('should return false for a function', () => {
-    expect(isObject(() => {return 1})).toBe(false)
+    expect(
+      isObject(() => {
+        return 1
+      })
+    ).toBe(false)
   })
 
   it('should be true when the value is an object.', function () {

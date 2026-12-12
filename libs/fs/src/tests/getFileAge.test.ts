@@ -9,9 +9,13 @@ const mockStat = vi.fn()
 vi.mock('fs-extra', () => {
   return {
     default: {
-      stat: (...args: any[]) => {return mockStat(...args)},
+      stat: (...args: any[]) => {
+        return mockStat(...args)
+      },
     },
-    stat: (...args: any[]) => {return mockStat(...args)},
+    stat: (...args: any[]) => {
+      return mockStat(...args)
+    },
   }
 })
 

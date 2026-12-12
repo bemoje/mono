@@ -31,20 +31,32 @@ export function walkDirectory(dirpath: string, options: WalkDirectoryOptions) {
         ...convertToWalkdirOptions(options), //
         return_object: false,
       })
-      .map((fspath) => {return upath.normalizeSafe(fspath)})
+      .map((fspath) => {
+        return upath.normalizeSafe(fspath)
+      })
   }
 
   let entries = Object.entries(walkdir.sync(dirpath, convertToWalkdirOptions(options)))
 
   if (options.only === 'files') {
-    entries = entries.filter(([_, stats]) => {return stats.isFile()})
+    entries = entries.filter(([_, stats]) => {
+      return stats.isFile()
+    })
   } else if (options.only === 'directories') {
-    entries = entries.filter(([_, stats]) => {return stats.isDirectory()})
+    entries = entries.filter(([_, stats]) => {
+      return stats.isDirectory()
+    })
   }
 
-  entries = entries.map(([fspath, stats]) => {return [upath.normalizeSafe(fspath), stats]})
+  entries = entries.map(([fspath, stats]) => {
+    return [upath.normalizeSafe(fspath), stats]
+  })
 
-  return options.stats ? entries : entries.map(([fspath]) => {return fspath})
+  return options.stats
+    ? entries
+    : entries.map(([fspath]) => {
+        return fspath
+      })
 }
 
 function convertToWalkdirOptions(options: WalkDirectoryOptions): WalkOptions {
@@ -60,8 +72,9 @@ function convertToWalkdirOptions(options: WalkDirectoryOptions): WalkOptions {
   }
   if (options.filter) {
     const filter = options.filter!
-    result.filter = (dirpath: string, files: string[]) =>
-      {return filter(upath.normalizeSafe(dirpath), upath.basename(dirpath)) ? files : []}
+    result.filter = (dirpath: string, files: string[]) => {
+      return filter(upath.normalizeSafe(dirpath), upath.basename(dirpath)) ? files : []
+    }
   }
   return result
 }

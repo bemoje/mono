@@ -7,14 +7,20 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 
-const clack = vi.hoisted(() => {return { cancelled: Symbol('cancel'), multiselect: vi.fn(), warn: vi.fn() }})
+const clack = vi.hoisted(() => {
+  return { cancelled: Symbol('cancel'), multiselect: vi.fn(), warn: vi.fn() }
+})
 
 // No prompt in a test: what the user chooses is given
-vi.mock('@clack/prompts', () => {return {
-  multiselect: clack.multiselect,
-  isCancel: (value: unknown) => {return value === clack.cancelled},
-  log: { warn: clack.warn },
-}})
+vi.mock('@clack/prompts', () => {
+  return {
+    multiselect: clack.multiselect,
+    isCancel: (value: unknown) => {
+      return value === clack.cancelled
+    },
+    log: { warn: clack.warn },
+  }
+})
 
 describe(actionsProblem.name, () => {
   it('should have no problem with no action, or with one of each kind', () => {
@@ -49,7 +55,9 @@ describe(chooseActions.name, () => {
   })
 
   /** What the prompt was asked the `nth` time. */
-  const asked = (nth = 0) => {return clack.multiselect.mock.calls[nth][0]}
+  const asked = (nth = 0) => {
+    return clack.multiselect.mock.calls[nth][0]
+  }
 
   it('should give what the user chooses', async () => {
     clack.multiselect.mockResolvedValueOnce(['print'])
@@ -74,8 +82,12 @@ describe(chooseActions.name, () => {
     const preselected: SearchAction[] = ['openWithDefaultApp', 'openInEditor', 'print']
     await chooseActions(4, preselected)
     const disabled = asked()
-      .options.filter((option: { disabled: boolean }) => {return option.disabled})
-      .map((option: { value: string }) => {return option.value})
+      .options.filter((option: { disabled: boolean }) => {
+        return option.disabled
+      })
+      .map((option: { value: string }) => {
+        return option.value
+      })
     expect(disabled).toEqual(['openWithDefaultApp'])
     expect(asked().initialValues).toEqual(['openInEditor', 'print'])
   })
@@ -84,7 +96,9 @@ describe(chooseActions.name, () => {
     clack.multiselect.mockResolvedValueOnce(['print'])
     await chooseActions(1)
     const hints = Object.fromEntries(
-      asked().options.map((option: { value: string; hint?: string }) => {return [option.value, option.hint]})
+      asked().options.map((option: { value: string; hint?: string }) => {
+        return [option.value, option.hint]
+      })
     )
     expect(hints).toEqual({
       copyPaths: undefined,

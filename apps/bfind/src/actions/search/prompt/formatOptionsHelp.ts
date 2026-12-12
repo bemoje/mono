@@ -7,9 +7,21 @@ export function formatOptionsHelp(cmd: ICommand, options: Option[], width: numbe
   const help = new Help(cmd)
   help.helpWidth = width
   const items = [
-    ...cmd.arguments.map((argument) => {return [help.argumentTerm(argument), help.argumentDescription(argument)]}),
-    ...options.map((option) => {return [help.optionTerm(option), help.optionDescription(option)]}),
+    ...cmd.arguments.map((argument) => {
+      return [help.argumentTerm(argument), help.argumentDescription(argument)]
+    }),
+    ...options.map((option) => {
+      return [help.optionTerm(option), help.optionDescription(option)]
+    }),
   ]
-  const termWidth = Math.max(...items.map(([term]) => {return term.length}))
-  return items.map(([term, description]) => {return help.formatItem(term, termWidth, description)}).join('\n')
+  const termWidth = Math.max(
+    ...items.map(([term]) => {
+      return term.length
+    })
+  )
+  return items
+    .map(([term, description]) => {
+      return help.formatItem(term, termWidth, description)
+    })
+    .join('\n')
 }

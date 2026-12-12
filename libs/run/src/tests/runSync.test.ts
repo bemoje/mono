@@ -60,18 +60,22 @@ describe('the synchronous functions of run', () => {
     const env = { PATH: `${path.join(base, 'bin')}${path.delimiter}${process.env.PATH}` }
     for (const value of isWindows ? [undefined, '1'] : [undefined]) {
       vi.stubEnv('NoDefaultCurrentDirectoryInExePath', value)
-      expect(() => {return runProgramSync(name, [], { cwd })}).toThrow(`The program ${name} is not found on the PATH.`)
+      expect(() => {
+        return runProgramSync(name, [], { cwd })
+      }).toThrow(`The program ${name} is not found on the PATH.`)
       expect(runProgramSync(name, [], { cwd, env }).stdout).toBe('path')
     }
     fs.rmSync(base, { recursive: true, force: true })
   })
 
   it('should throw before the start as run does, and for ctrlC: parent, the same on every system', () => {
-    expect(() => {return runProgramSync('no-such-program-of-run', [], { reject: false })}).toThrow(
-      'is not found on the PATH.'
-    )
+    expect(() => {
+      return runProgramSync('no-such-program-of-run', [], { reject: false })
+    }).toThrow('is not found on the PATH.')
     // Not typed: the types of every synchronous function but runCmdCommandSync leave it out
-    expect(() => {return runProgramSync(process.execPath, ['-e', ''], { ctrlC: 'parent' } as object)}).toThrow(
+    expect(() => {
+      return runProgramSync(process.execPath, ['-e', ''], { ctrlC: 'parent' } as object)
+    }).toThrow(
       "ctrlC: 'parent' cannot be kept: a synchronous run starts the child in the process group of this process"
     )
   })
@@ -82,7 +86,9 @@ describe('the synchronous functions of run', () => {
       expect(runCmdCommandSync('echo æøå €', { ctrlC: 'parent' }).stdout).toBe('æøå €')
       expect(runCmdCommandSync('echo æøå €').stdout).toBe('æøå €')
       // Shared: no chcp, which would change the code page of this console
-      const codePage = () => {return runCmdCommandSync('chcp', { ctrlC: 'both' }).stdout}
+      const codePage = () => {
+        return runCmdCommandSync('chcp', { ctrlC: 'both' }).stdout
+      }
       const before = codePage()
       expect(runCmdCommandSync('echo "a & b" %OS% 100%', { ctrlC: 'child' }).stdout).toBe(
         '"a & b" Windows_NT 100%'
@@ -97,7 +103,9 @@ describe('the synchronous functions of run', () => {
 
   it('should throw for onLine, which a run that is waited for cannot keep', () => {
     const options = { onLine: () => {} } as object
-    expect(() => {return runProgramSync(process.execPath, ['-e', ''], options)}).toThrow(
+    expect(() => {
+      return runProgramSync(process.execPath, ['-e', ''], options)
+    }).toThrow(
       new TypeError(
         'A synchronous run has no onLine: no line can be told before the child has ended. Use the function without Sync.'
       )
@@ -106,7 +114,9 @@ describe('the synchronous functions of run', () => {
 
   it('should throw for background, as a run that is waited for is not in the background', () => {
     const options = { background: true } as object
-    expect(() => {return runProgramSync(process.execPath, ['-e', ''], options)}).toThrow(
+    expect(() => {
+      return runProgramSync(process.execPath, ['-e', ''], options)
+    }).toThrow(
       new TypeError('A synchronous run has no background: it waits for its child. Use the function without Sync.')
     )
   })

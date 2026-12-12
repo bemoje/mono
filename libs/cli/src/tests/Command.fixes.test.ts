@@ -97,8 +97,9 @@ describe(`${Command.name} parsing fixes`, () => {
     })
 
     it('should give an optional [value] option its implicitValue instead', () => {
-      const cmd = () =>
-        {return new Command('x').addOption('-c, --cwd [dir]', { implicitValue: '.' }).addOption('-f, --force')}
+      const cmd = () => {
+        return new Command('x').addOption('-c, --cwd [dir]', { implicitValue: '.' }).addOption('-f, --force')
+      }
       expect(cmd().parseArgv(['--cwd']).opts).toEqual({ cwd: '.' })
       expect(cmd().parseArgv(['--cwd', '-f']).opts).toEqual({ cwd: '.', force: true })
       expect(cmd().parseArgv(['-c']).opts).toEqual({ cwd: '.' })
@@ -185,7 +186,9 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should let a user option take a built-in short flag; the built-in keeps its long name', () => {
       const cmd = new Command('x').addOption('-h, --host <addr>', { defaultValue: 'localhost' })
-      const help = cmd.options.find((o) => {return o.long === 'help'})!
+      const help = cmd.options.find((o) => {
+        return o.long === 'help'
+      })!
       expect(help.short).toBeUndefined()
       expect(help.flags).toBe('--help')
       expect(cmd.parseArgv(['-h', 'example.org']).opts).toEqual({ host: 'example.org' })
@@ -196,7 +199,11 @@ describe(`${Command.name} parsing fixes`, () => {
     it('should not change the built-in of the parent when a subcommand replaces it', () => {
       const root = new Command('x')
       root.command('sub').addOption('-H, --help')
-      expect(root.options.find((o) => {return o.long === 'help'})?.short).toBe('h')
+      expect(
+        root.options.find((o) => {
+          return o.long === 'help'
+        })?.short
+      ).toBe('h')
       expect(root.parseArgv(['-h']).optionAction?.name).toBe('help')
     })
 
@@ -208,8 +215,12 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should still refuse two user options of the same name', () => {
       const cmd = new Command('x').addOption('-a, --all')
-      expect(() => {return cmd.addOption('-b, --all')}).toThrow('Option long name, --all already in use by: -a, --all')
-      expect(() => {return cmd.addOption('-a, --any')}).toThrow('Option short name, -a already in use by: -a, --all')
+      expect(() => {
+        return cmd.addOption('-b, --all')
+      }).toThrow('Option long name, --all already in use by: -a, --all')
+      expect(() => {
+        return cmd.addOption('-a, --any')
+      }).toThrow('Option short name, -a already in use by: -a, --all')
     })
   })
 

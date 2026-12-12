@@ -32,8 +32,12 @@ export function getWorkspaceExports(
   workspaces: Workspace[],
   root: string = getRepoRootDirpath()
 ): WorkspaceExport[] {
-  const entryOf = (workspace: Workspace) => {return upath.join(workspace.srcDir, WorkspaceEntryFile.lib)}
-  const withEntry = workspaces.filter((workspace) => {return fs.existsSync(workspace.absolute(entryOf(workspace)))})
+  const entryOf = (workspace: Workspace) => {
+    return upath.join(workspace.srcDir, WorkspaceEntryFile.lib)
+  }
+  const withEntry = workspaces.filter((workspace) => {
+    return fs.existsSync(workspace.absolute(entryOf(workspace)))
+  })
 
   const tsConfigPath = upath.join(upath.resolve(root), RepoRootFile.tsconfig)
   const options = fs.existsSync(tsConfigPath)
@@ -45,7 +49,9 @@ export function getWorkspaceExports(
     : undefined
 
   const program = ts.createProgram({
-    rootNames: withEntry.map((workspace) => {return workspace.absolute(entryOf(workspace))}),
+    rootNames: withEntry.map((workspace) => {
+      return workspace.absolute(entryOf(workspace))
+    }),
     options: options ?? {},
   })
   const checker = program.getTypeChecker()
@@ -59,16 +65,23 @@ export function getWorkspaceExports(
         const target = exported.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(exported) : exported
         return { name: exported.name, target, declaration: target.declarations?.[0] }
       })
-      .filter(({ declaration }) => {return declaration})
+      .filter(({ declaration }) => {
+        return declaration
+      })
       .map(({ name, target, declaration }) => {
         return {
           workspace,
           name,
-          kind: KINDS.find(([flag]) => {return target.flags & flag})?.[1] ?? 'type',
+          kind:
+            KINDS.find(([flag]) => {
+              return target.flags & flag
+            })?.[1] ?? 'type',
           isTypeOnly: !(target.flags & ts.SymbolFlags.Value),
           filepath: upath.normalize(declaration!.getSourceFile().fileName),
         }
       })
-      .sort((a, b) => {return (a.name < b.name ? -1 : 1)})
+      .sort((a, b) => {
+        return a.name < b.name ? -1 : 1
+      })
   })
 }

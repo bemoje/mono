@@ -20,9 +20,17 @@ describe(monthNameDa.name, () => {
   })
 
   it('should throw an error for invalid month numbers', () => {
-    expect(() => {return monthNameDa(0)}).toThrow('Invalid month number. Got: 0')
-    expect(() => {return monthNameDa(13)}).toThrow('Invalid month number. Got: 13')
-    expect(() => {return monthNameDa(-1)}).toThrow('Invalid month number. Got: -1')
-    expect(() => {return monthNameDa(100)}).toThrow('Invalid month number. Got: 100')
+    expect(() => {
+      return monthNameDa(0)
+    }).toThrow('Invalid month number. Got: 0')
+    expect(() => {
+      return monthNameDa(13)
+    }).toThrow('Invalid month number. Got: 13')
+    expect(() => {
+      return monthNameDa(-1)
+    }).toThrow('Invalid month number. Got: -1')
+    expect(() => {
+      return monthNameDa(100)
+    }).toThrow('Invalid month number. Got: 100')
   })
 })

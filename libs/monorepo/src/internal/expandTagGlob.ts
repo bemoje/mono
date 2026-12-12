@@ -32,7 +32,13 @@ export function expandTagGlob(
  */
 export function braceOfFolders(dirs: readonly string[]): string {
   const escaped = dirs.map(escapeOfPath)
-  return escaped.length === 1 ? escaped[0] : `{${escaped.map((dir) => {return dir.replaceAll(',', '\\,')}).join(',')}}`
+  return escaped.length === 1
+    ? escaped[0]
+    : `{${escaped
+        .map((dir) => {
+          return dir.replaceAll(',', '\\,')
+        })
+        .join(',')}}`
 }
 
 /** A path as a glob that matches it alone. */

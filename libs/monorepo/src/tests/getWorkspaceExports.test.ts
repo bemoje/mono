@@ -61,11 +61,14 @@ describe(getWorkspaceExports.name, () => {
   let fixture: ReturnType<typeof createFixtureRepo>
   // The exports of the lib that has one of every kind
   let kinds: ReturnType<typeof getWorkspaceExports>
-  const exportsOf = (name: string) =>
-    {return getWorkspaceExports(
-      getWorkspaces(fixture.root).filter((ws) => {return ws.name === name}),
+  const exportsOf = (name: string) => {
+    return getWorkspaceExports(
+      getWorkspaces(fixture.root).filter((ws) => {
+        return ws.name === name
+      }),
       fixture.root
-    )}
+    )
+  }
 
   beforeAll(() => {
     fixture = createFixtureRepo()
@@ -79,10 +82,16 @@ describe(getWorkspaceExports.name, () => {
     fs.outputFileSync(upath.join(fixture.root, 'libs/empty/src/index.ts'), '')
     kinds = exportsOf('@fix/kinds')
   }, SLOW)
-  afterAll(() => {return fixture.cleanup()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
 
   it('should list every name the index exports, through each export statement, sorted', () => {
-    expect(kinds.map((exported) => {return exported.name})).toEqual([
+    expect(
+      kinds.map((exported) => {
+        return exported.name
+      })
+    ).toEqual([
       'Alias',
       'Both',
       'Color',
@@ -100,7 +109,11 @@ describe(getWorkspaceExports.name, () => {
   })
 
   it('should tell what kind of thing each export is', () => {
-    const kindByName = Object.fromEntries(kinds.map((exported) => {return [exported.name, exported.kind]}))
+    const kindByName = Object.fromEntries(
+      kinds.map((exported) => {
+        return [exported.name, exported.kind]
+      })
+    )
     expect(kindByName).toEqual({
       Alias: 'type',
       Both: 'variable',
@@ -119,12 +132,22 @@ describe(getWorkspaceExports.name, () => {
   })
 
   it('should tell which exports are only types: not there when the code runs', () => {
-    const typesOnly = kinds.filter((exported) => {return exported.isTypeOnly}).map((exported) => {return exported.name})
+    const typesOnly = kinds
+      .filter((exported) => {
+        return exported.isTypeOnly
+      })
+      .map((exported) => {
+        return exported.name
+      })
     expect(typesOnly).toEqual(['Alias', 'Shape'])
   })
 
   it('should give the file that declares each export, also one that the index exports under another name', () => {
-    const files = Object.fromEntries(kinds.map((exported) => {return [exported.name, exported.filepath]}))
+    const files = Object.fromEntries(
+      kinds.map((exported) => {
+        return [exported.name, exported.filepath]
+      })
+    )
     const src = upath.join(fixture.root, 'libs/kinds/src')
     expect(files.plain).toBe(upath.join(src, 'values.ts'))
     expect(files.Shape).toBe(upath.join(src, 'types.ts'))
@@ -134,7 +157,9 @@ describe(getWorkspaceExports.name, () => {
   })
 
   it('should leave out what is not exported by the index, and an export of a file that is not there', () => {
-    const names = kinds.map((exported) => {return exported.name})
+    const names = kinds.map((exported) => {
+      return exported.name
+    })
     expect(names).not.toContain('notReExported')
     expect(names).not.toContain('hidden')
     expect(names).not.toContain('missing')
@@ -143,12 +168,14 @@ describe(getWorkspaceExports.name, () => {
   it(
     'should list the exports of several workspaces, each with its workspace, in the order given',
     () => {
-      const workspaces = getWorkspaces(fixture.root).filter((ws) => {return ['@fix/b', '@fix/a'].includes(ws.name)})
+      const workspaces = getWorkspaces(fixture.root).filter((ws) => {
+        return ['@fix/b', '@fix/a'].includes(ws.name)
+      })
       const exported = getWorkspaceExports(workspaces.toReversed(), fixture.root)
       expect(
-        exported.map(
-          ({ workspace, name, isTypeOnly }) => {return `${workspace.name}: ${name}${isTypeOnly ? ' (type)' : ''}`}
-        )
+        exported.map(({ workspace, name, isTypeOnly }) => {
+          return `${workspace.name}: ${name}${isTypeOnly ? ' (type)' : ''}`
+        })
       ).toEqual(['@fix/b: B (type)', '@fix/b: bee', '@fix/a: one', '@fix/a: two'])
     },
     SLOW
@@ -170,8 +197,14 @@ describe(getWorkspaceExports.name, () => {
       const bare = createFixtureRepo()
       try {
         fs.removeSync(upath.join(bare.root, 'tsconfig.json'))
-        const b = getWorkspaces(bare.root).filter((ws) => {return ws.name === '@fix/b'})
-        expect(getWorkspaceExports(b, bare.root).map((exported) => {return exported.name})).toEqual(['B', 'bee'])
+        const b = getWorkspaces(bare.root).filter((ws) => {
+          return ws.name === '@fix/b'
+        })
+        expect(
+          getWorkspaceExports(b, bare.root).map((exported) => {
+            return exported.name
+          })
+        ).toEqual(['B', 'bee'])
       } finally {
         bare.cleanup()
       }
@@ -187,8 +220,14 @@ describe(getWorkspaceExports.name, () => {
         // A folder of that name is there, but there is no file to read
         fs.removeSync(upath.join(bare.root, 'tsconfig.json'))
         fs.mkdirSync(upath.join(bare.root, 'tsconfig.json'))
-        const b = getWorkspaces(bare.root).filter((ws) => {return ws.name === '@fix/b'})
-        expect(getWorkspaceExports(b, bare.root).map((exported) => {return exported.name})).toEqual(['B', 'bee'])
+        const b = getWorkspaces(bare.root).filter((ws) => {
+          return ws.name === '@fix/b'
+        })
+        expect(
+          getWorkspaceExports(b, bare.root).map((exported) => {
+            return exported.name
+          })
+        ).toEqual(['B', 'bee'])
       } finally {
         bare.cleanup()
       }
@@ -199,8 +238,14 @@ describe(getWorkspaceExports.name, () => {
   it(
     'should default to the repo that contains the current working directory',
     () => {
-      const monorepo = getWorkspaces().filter((ws) => {return ws.name === '@bemoje/monorepo'})
-      expect(getWorkspaceExports(monorepo).map((exported) => {return exported.name})).toContain('getWorkspaces')
+      const monorepo = getWorkspaces().filter((ws) => {
+        return ws.name === '@bemoje/monorepo'
+      })
+      expect(
+        getWorkspaceExports(monorepo).map((exported) => {
+          return exported.name
+        })
+      ).toContain('getWorkspaces')
     },
     SLOW
   )

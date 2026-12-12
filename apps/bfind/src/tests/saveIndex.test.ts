@@ -14,9 +14,13 @@ import { testConfig } from './helpers/testConfig'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
+const appData = await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
 
-beforeEach(() => {return fs.emptyDirSync(appData)})
+beforeEach(() => {
+  return fs.emptyDirSync(appData)
+})
 
 describe(saveIndex.name, () => {
   it('should write the paths and the config of what is indexed to a directory named by when the build started', async () => {

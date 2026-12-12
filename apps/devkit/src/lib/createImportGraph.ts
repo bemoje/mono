@@ -34,7 +34,9 @@ export async function createImportGraph(
   configFiles: readonly string[] = repoGlobsOf(root).configFiles,
   workspaces: Workspace[] = getWorkspaces(root)
 ): Promise<ImportGraph> {
-  const configsOfCode = (await expandGlobs(configFiles, { root })).filter((file) => {return CODE.test(file)})
+  const configsOfCode = (await expandGlobs(configFiles, { root })).filter((file) => {
+    return CODE.test(file)
+  })
   const graph = await createDependencyGraph({
     root,
     workspaces,
@@ -43,14 +45,24 @@ export async function createImportGraph(
     includeConfigs: true,
   })
   const importGraph = new Map(
-    [...graph.modules].map(([file, { dependencies }]) => {return [
-      file,
-      dependencies.filter(({ kind }) => {return kind === 'local' || kind === 'workspace'}).map(({ resolved }) => {return resolved}),
-    ]})
+    [...graph.modules].map(([file, { dependencies }]) => {
+      return [
+        file,
+        dependencies
+          .filter(({ kind }) => {
+            return kind === 'local' || kind === 'workspace'
+          })
+          .map(({ resolved }) => {
+            return resolved
+          }),
+      ]
+    })
   )
   for (const [testFile, globs] of Object.entries(testReads)) {
     const imported = importGraph.get(testFile) ?? []
-    const read = (await expandGlobs(globs, { root })).filter((file) => {return file !== testFile})
+    const read = (await expandGlobs(globs, { root })).filter((file) => {
+      return file !== testFile
+    })
     importGraph.set(testFile, [...new Set([...imported, ...read])])
   }
   return importGraph

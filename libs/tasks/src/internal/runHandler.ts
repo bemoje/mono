@@ -23,19 +23,29 @@ export default async function runHandler(options: {
     throw new Error('the run stopped before it started')
   }
   const controller = new AbortController()
-  const abort = () => {return controller.abort()}
+  const abort = () => {
+    return controller.abort()
+  }
   const cleanups: (() => void)[] = []
   const listen = (signal: AbortSignal, listener: () => void) => {
     signal.addEventListener('abort', listener)
-    cleanups.push(() => {return signal.removeEventListener('abort', listener)})
+    cleanups.push(() => {
+      return signal.removeEventListener('abort', listener)
+    })
   }
   listen(control.stopSignal, abort)
   listen(control.killSignal, abort)
-  const handler = Promise.resolve().then(() => {return options.run({ ...options.context, stopSignal: controller.signal })})
+  const handler = Promise.resolve().then(() => {
+    return options.run({ ...options.context, stopSignal: controller.signal })
+  })
   options.track(handler)
   const ends: Promise<unknown>[] = [
     handler,
-    new Promise((_resolve, reject) => {return listen(control.killSignal, () => {return reject(new Error('it was ended'))})}),
+    new Promise((_resolve, reject) => {
+      return listen(control.killSignal, () => {
+        return reject(new Error('it was ended'))
+      })
+    }),
   ]
   if (timeoutMs !== undefined) {
     ends.push(
@@ -44,14 +54,18 @@ export default async function runHandler(options: {
           abort()
           reject(new Error(`took longer than ${formatDuration(timeoutMs)}`))
         }, timeoutMs)
-        cleanups.push(() => {return clearTimeout(timer)})
+        cleanups.push(() => {
+          return clearTimeout(timer)
+        })
       })
     )
   }
   try {
     await Promise.race(ends)
   } finally {
-    cleanups.forEach((cleanup) => {return cleanup()})
+    cleanups.forEach((cleanup) => {
+      return cleanup()
+    })
   }
   if (controller.signal.aborted) {
     throw new Error('it returned after it was asked to stop')

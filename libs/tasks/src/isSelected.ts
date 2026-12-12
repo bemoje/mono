@@ -12,6 +12,10 @@ export function isSelected(file: string, selection: readonly string[], root: str
   if (selection.length === 0) {
     return true
   }
-  const globs = selection.every((glob) => {return glob.startsWith('!')}) ? ['**', ...selection] : selection
+  const globs = selection.every((glob) => {
+    return glob.startsWith('!')
+  })
+    ? ['**', ...selection]
+    : selection
   return matchesGlobs(file, globs, root, true)
 }

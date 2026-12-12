@@ -5,5 +5,7 @@ import type { TagIndex } from './types/TagIndex'
  * index.
  */
 export function tagsOf<Name extends string>(index: TagIndex<Name>, path: string): Name[] {
-  return index.tags.names.filter((name) => {return index.byTag.get(name)?.has(path)})
+  return index.tags.names.filter((name) => {
+    return index.byTag.get(name)?.has(path)
+  })
 }

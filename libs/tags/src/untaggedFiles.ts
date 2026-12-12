@@ -8,6 +8,12 @@ export function untaggedFiles<Name extends string>(
   index: TagIndex<Name>,
   ignore: readonly NoInfer<Name>[] = []
 ): string[] {
-  const counted = index.tags.names.filter((name) => {return !ignore.includes(name)})
-  return index.paths.filter((path) => {return !counted.some((name) => {return index.byTag.get(name)?.has(path)})})
+  const counted = index.tags.names.filter((name) => {
+    return !ignore.includes(name)
+  })
+  return index.paths.filter((path) => {
+    return !counted.some((name) => {
+      return index.byTag.get(name)?.has(path)
+    })
+  })
 }

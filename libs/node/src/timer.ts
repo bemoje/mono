@@ -21,7 +21,11 @@ export function timer<T>(
 
   const retval = task(log, name)
 
-  return isPromise(retval) ? ((retval as Promise<Awaited<T>>).then((result) => {return done(result)}) as T) : done(retval)
+  return isPromise(retval)
+    ? ((retval as Promise<Awaited<T>>).then((result) => {
+        return done(result)
+      }) as T)
+    : done(retval)
 
   function done(retval: T) {
     if (process.exitCode) {

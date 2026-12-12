@@ -24,7 +24,9 @@ vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => {
 })
 
 describe(renderReadmes.name, { timeout: 60_000 }, () => {
-  afterEach(() => {return vi.restoreAllMocks()})
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
 
   it('should give the README of each lib that exports something with the list of its exports, after the root README, and write none', async () => {
     const readmeOfArray = fs.readFileSync(upath.join(getRepoRootDirpath(), 'libs/array/README.md'), 'utf8')
@@ -51,16 +53,32 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
     const readme = await renderRoot()
     expect(readme).not.toContain('<!-- TAGS_TABLE -->')
     expect(rowsOf(readme, 'Tag')).toEqual(
-      tags.map((tag) => {return [
-        `\`${tag.name}\``,
-        `${tag.isProvided ? `(devkit${tag.readFrom.length ? `, from ${tag.readFrom.map((file) => {return `\`${file}\``}).join(' and ')}` : ''}) ` : ''}${tag.what ?? ''}`,
-        `\`${tag.definition}\``,
-      ]})
+      tags.map((tag) => {
+        return [
+          `\`${tag.name}\``,
+          `${
+            tag.isProvided
+              ? `(devkit${
+                  tag.readFrom.length
+                    ? `, from ${tag.readFrom
+                        .map((file) => {
+                          return `\`${file}\``
+                        })
+                        .join(' and ')}`
+                    : ''
+                }) `
+              : ''
+          }${tag.what ?? ''}`,
+          `\`${tag.definition}\``,
+        ]
+      })
     )
   })
   it('should list the apps, each with the description of its package.json', async () => {
     const readme = await renderRoot()
-    const apps = getWorkspaces().filter((workspace) => {return workspace.kind === 'app'})
+    const apps = getWorkspaces().filter((workspace) => {
+      return workspace.kind === 'app'
+    })
     expect(apps.length).toBeGreaterThan(1)
     expect(readme).not.toContain('<!-- APPS_LIST -->')
     for (const { path, packageJson } of apps) {
@@ -72,11 +90,16 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
   it('should fill the table of the workspaces by their kind', async () => {
     const readme = await renderRoot()
     const workspaces = getWorkspaces()
-    const named = (kind: string | undefined) =>
-      {return workspaces
-        .filter((workspace) => {return workspace.kind === kind})
-        .map(({ path }) => {return `\`${path}\``})
-        .join(', ')}
+    const named = (kind: string | undefined) => {
+      return workspaces
+        .filter((workspace) => {
+          return workspace.kind === kind
+        })
+        .map(({ path }) => {
+          return `\`${path}\``
+        })
+        .join(', ')
+    }
     expect(readme).not.toContain('<!-- WORKSPACES_TABLE -->')
     // This repo has no workspace of no kind: its row is left out
     expect(named(undefined)).toBe('')
@@ -103,13 +126,19 @@ async function renderAll(): Promise<Map<string, string>> {
 /** The cells of the rows of the markdown table whose first header is `header`, without its header and divider. */
 function rowsOf(markdown: string, header: string): string[][] {
   const lines = markdown.split('\n')
-  const start = lines.findIndex((line) => {return new RegExp(`^\\| ${header} +\\|`).test(line)})
+  const start = lines.findIndex((line) => {
+    return new RegExp(`^\\| ${header} +\\|`).test(line)
+  })
   expect(start, header).toBeGreaterThan(-1)
-  const end = lines.findIndex((line, index) => {return index > start && !line.startsWith('|')})
-  return lines.slice(start + 2, end).map((row) =>
-    {return row
+  const end = lines.findIndex((line, index) => {
+    return index > start && !line.startsWith('|')
+  })
+  return lines.slice(start + 2, end).map((row) => {
+    return row
       .split('|')
       .slice(1, -1)
-      .map((cell) => {return cell.trim()})}
-  )
+      .map((cell) => {
+        return cell.trim()
+      })
+  })
 }

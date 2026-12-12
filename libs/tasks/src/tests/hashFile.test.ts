@@ -28,7 +28,11 @@ describe(hashFile.name, () => {
     fs.writeFileSync(upath.join(base, 'a'), 'x')
     fs.writeFileSync(upath.join(base, 'b'), 'x')
     fs.writeFileSync(upath.join(base, 'c'), 'y')
-    const [a, b, c] = await Promise.all(['a', 'b', 'c'].map((name) => {return hashFile(upath.join(base, name))}))
+    const [a, b, c] = await Promise.all(
+      ['a', 'b', 'c'].map((name) => {
+        return hashFile(upath.join(base, name))
+      })
+    )
     expect(a).toBe(b)
     expect(a).not.toBe(c)
   })

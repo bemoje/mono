@@ -162,7 +162,9 @@ describe(defineProperty.name, () => {
       expect(obj.obj).toBe(objValue)
 
       // Function
-      const fnValue = () => {return 'function'}
+      const fnValue = () => {
+        return 'function'
+      }
       defineProperty(obj, 'fn', { value: fnValue })
       expect(obj.fn).toBe(fnValue)
     })

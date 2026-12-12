@@ -43,12 +43,16 @@ describe(TimeoutWeakMap.name, () => {
 
       // Factory pattern with getOrDefault
       const key3 = {}
-      const value = cache.getOrDefault(key3, () => {return 'created'})
+      const value = cache.getOrDefault(key3, () => {
+        return 'created'
+      })
       assert.strictEqual(value, 'created')
       assert.strictEqual(cache.get(key3), 'created')
 
       // Update existing values
-      cache.update(key3, (old) => {return `${old} and updated`})
+      cache.update(key3, (old) => {
+        return `${old} and updated`
+      })
       assert.strictEqual(cache.get(key3), 'created and updated')
 
       // Load multiple entries
@@ -127,7 +131,9 @@ describe(TimeoutWeakMap.name, () => {
       const map = new TimeoutWeakMap<object, string>(1000)
       const key = {}
       let lastTimer = 0
-      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation((() => {return ++lastTimer}) as any)
+      const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout').mockImplementation((() => {
+        return ++lastTimer
+      }) as any)
       const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout').mockImplementation(() => {})
 
       map.set(key, 'test')
@@ -319,7 +325,9 @@ describe(TimeoutWeakMap.name, () => {
     it('should handle empty iterable', () => {
       const map = new TimeoutWeakMap<object, string>(1000)
 
-      expect(() => {return map.load([])}).not.toThrow()
+      expect(() => {
+        return map.load([])
+      }).not.toThrow()
     })
   })
 
@@ -329,7 +337,9 @@ describe(TimeoutWeakMap.name, () => {
       const key = {}
 
       map.set(key, 5)
-      const result = map.update(key, (value) => {return (value ?? 0) + 10})
+      const result = map.update(key, (value) => {
+        return (value ?? 0) + 10
+      })
 
       expect(result).toBe(map) // Returns this for chaining
       expect(map.get(key)).toBe(15)
@@ -339,7 +349,9 @@ describe(TimeoutWeakMap.name, () => {
       const map = new TimeoutWeakMap<object, number>(1000)
       const key = {}
 
-      map.update(key, (value) => {return (value ?? 0) + 10})
+      map.update(key, (value) => {
+        return (value ?? 0) + 10
+      })
 
       expect(map.get(key)).toBe(10)
     })
@@ -359,11 +371,15 @@ describe(TimeoutWeakMap.name, () => {
       const key = {}
 
       // First update creates array
-      map.update(key, (arr) => {return [...(arr ?? []), 'first']})
+      map.update(key, (arr) => {
+        return [...(arr ?? []), 'first']
+      })
       expect(map.get(key)).toEqual(['first'])
 
       // Second update adds to existing array
-      map.update(key, (arr) => {return [...(arr ?? []), 'second']})
+      map.update(key, (arr) => {
+        return [...(arr ?? []), 'second']
+      })
       expect(map.get(key)).toEqual(['first', 'second'])
     })
   })
@@ -404,7 +420,13 @@ describe(TimeoutWeakMap.name, () => {
       const map = new TimeoutWeakMap<object, string>(1000)
       const key = {}
 
-      map.getOrDefault(key, () => {return 'created'}, 2000)
+      map.getOrDefault(
+        key,
+        () => {
+          return 'created'
+        },
+        2000
+      )
 
       // Should not expire after default timeout
       vi.advanceTimersByTime(1000)
@@ -496,7 +518,9 @@ describe(TimeoutWeakMap.name, () => {
       const map = new TimeoutWeakMap<object, string>(-1000)
       const key = {}
 
-      expect(() => {return map.set(key, 'test')}).not.toThrow()
+      expect(() => {
+        return map.set(key, 'test')
+      }).not.toThrow()
       // Behavior with negative timeout depends on setTimeout implementation
     })
 

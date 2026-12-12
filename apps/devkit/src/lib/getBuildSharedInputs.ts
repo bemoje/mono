@@ -32,7 +32,9 @@ export function getBuildCommandFiles(root: string): string[] {
  * @param root - The repo root.
  */
 export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getWorkspaces(root)): string[] {
-  const built = workspaces.filter((ws) => {return ws.kind})
+  const built = workspaces.filter((ws) => {
+    return ws.kind
+  })
   const found = new Set<string>()
   const followExtends = (tsconfig: string) => {
     if (found.has(tsconfig) || !fs.existsSync(tsconfig)) {
@@ -51,12 +53,23 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
     followExtends(ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsconfig)))
   }
   const tsupConfigs = getLocalImportClosure(
-    built.map((ws) => {return ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsupConfig))}),
+    built.map((ws) => {
+      return ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsupConfig))
+    }),
     root,
     workspaces
   )
-  return [...new Set([...[...found].map((file) => {return upath.relative(root, file)}), ...tsupConfigs])]
-    .filter((file) => {return !findWorkspaceContaining(file, workspaces)})
+  return [
+    ...new Set([
+      ...[...found].map((file) => {
+        return upath.relative(root, file)
+      }),
+      ...tsupConfigs,
+    ]),
+  ]
+    .filter((file) => {
+      return !findWorkspaceContaining(file, workspaces)
+    })
     .sort()
 }
 

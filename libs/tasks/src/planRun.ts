@@ -92,12 +92,21 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   if (nameRefusals.length > 0) {
     return planOf(nameRefusals, [])
   }
-  const byName = new Map(reached.map((task) => {return [task.name, task]}))
-  const names = reached.map(({ name }) => {return name})
+  const byName = new Map(
+    reached.map((task) => {
+      return [task.name, task]
+    })
+  )
+  const names = reached.map(({ name }) => {
+    return name
+  })
   const { foldersToEmpty, refusals } = foldersToEmptyOf(options.tasks, root)
   refusals.push(...toolArgsRefusalsOf(options.tasks, toolArgs))
-  const isEmptied = (file: string) =>
-    {return foldersToEmpty.some((folder) => {return file === folder || file.startsWith(`${folder}/`)})}
+  const isEmptied = (file: string) => {
+    return foldersToEmpty.some((folder) => {
+      return file === folder || file.startsWith(`${folder}/`)
+    })
+  }
 
   // The files of every task as they are now, as if the folders to empty were emptied; never the record file
   const recordFile = pathFromRoot(options.recordFile ?? defaultRecordFile, root)
@@ -105,8 +114,13 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   refusals.push(...(await selectionRefusalsOf(selection, root, ignore)))
   const hashCache = options.hashCache ?? new Map<string, Promise<string | undefined>>()
   const filesOf = new Map<string, Required<TaskFilesNow>>()
-  const kept = (hashes: Record<string, string>) =>
-    {return Object.fromEntries(Object.entries(hashes).filter(([file]) => {return !isEmptied(file)}))}
+  const kept = (hashes: Record<string, string>) => {
+    return Object.fromEntries(
+      Object.entries(hashes).filter(([file]) => {
+        return !isEmptied(file)
+      })
+    )
+  }
   for (const task of reached) {
     const files = await hashTaskFiles(task, {
       root,
@@ -121,11 +135,19 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
       importedFileHashes: kept(files.importedFileHashes),
     })
   }
-  const inMode = new Map(reached.map((task) => {return [task.name, taskInMode(task, isFix)]}))
+  const inMode = new Map(
+    reached.map((task) => {
+      return [task.name, taskInMode(task, isFix)]
+    })
+  )
   const run: TasksOfRun = {
     root,
-    taskOf: (name) => {return byName.get(name)!},
-    inModeOf: (name) => {return inMode.get(name)!},
+    taskOf: (name) => {
+      return byName.get(name)!
+    },
+    inModeOf: (name) => {
+      return inMode.get(name)!
+    },
     filesOf,
   }
   const notes = await notesOf(reached, run, ignore)
@@ -134,12 +156,22 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   // after the task that names it, through any edge
   const declared = declaredEdgesOf(reached, run)
   const written = writerEdgesOf(names, declared.edges, run)
-  const orderEdges = declared.edges.filter(({ kind }) => {return kind !== 'teardown'})
+  const orderEdges = declared.edges.filter(({ kind }) => {
+    return kind !== 'teardown'
+  })
   const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...orderEdges, ...written.edges])
   const edges = [...orderEdges, ...teardownEdges, ...written.edges]
   const { teardownOf } = declared
   refusals.push(...written.refusals)
-  const waitsOn = (name: string) => {return edges.filter(({ after }) => {return after === name}).map(({ before }) => {return before})}
+  const waitsOn = (name: string) => {
+    return edges
+      .filter(({ after }) => {
+        return after === name
+      })
+      .map(({ before }) => {
+        return before
+      })
+  }
   const cycle = findCycle(names, waitsOn)
   if (cycle) {
     refusals.push(cycleRefusalOf(cycle, edges))
@@ -150,7 +182,11 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
 
   const record = isEmptied(recordFile) ? { passed: {} } : readTaskRecord(upath.resolve(root, recordFile))
   const ordered = topologicalOrder(names, waitsOn)
-  const position = new Map(ordered.map((name, index) => {return [name, index]}))
+  const position = new Map(
+    ordered.map((name, index) => {
+      return [name, index]
+    })
+  )
   const named = new Set(options.tasks)
   return planOf(
     [],
@@ -162,8 +198,12 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
         isNamed: named.has(task),
         teardownOf: teardownOf.get(name)!,
         runsAfter: edges
-          .filter(({ after }) => {return after === name})
-          .sort((a, b) => {return position.get(a.before)! - position.get(b.before)!}),
+          .filter(({ after }) => {
+            return after === name
+          })
+          .sort((a, b) => {
+            return position.get(a.before)! - position.get(b.before)!
+          }),
         decision: decideTask({
           task,
           entry: Object.hasOwn(record.passed, name) ? record.passed[name] : undefined,
@@ -188,7 +228,9 @@ async function selectionRefusalsOf(
   ignore: readonly string[]
 ): Promise<string[]> {
   const refusals: string[] = []
-  for (const glob of selection.filter((one) => {return !one.startsWith('!')})) {
+  for (const glob of selection.filter((one) => {
+    return !one.startsWith('!')
+  })) {
     const normalized = normalizeGlob(glob)
     if ((await expandGlobs([normalized, `${normalized}/**`], { root, ignore })).length === 0) {
       refusals.push(`the selection glob ${glob} matches no file`)
@@ -205,14 +247,20 @@ async function selectionRefusalsOf(
  */
 async function notesOf(reached: readonly Task[], run: TasksOfRun, ignore: readonly string[]): Promise<PlanNote[]> {
   const writtenIn = reached
-    .flatMap((task) => {return run.inModeOf(task.name).outputGlobs(run.root).flat()})
-    .flatMap((glob) => {return fixedFoldersOf(normalizeGlob(glob))})
+    .flatMap((task) => {
+      return run.inModeOf(task.name).outputGlobs(run.root).flat()
+    })
+    .flatMap((glob) => {
+      return fixedFoldersOf(normalizeGlob(glob))
+    })
   const notes: PlanNote[] = []
   for (const task of reached) {
     const { inputFileHashes, configFileHashes } = run.filesOf.get(task.name)!
     const files = [...Object.keys(inputFileHashes), ...Object.keys(configFileHashes)]
     for (const option of ['inputFiles', 'configFiles'] as const) {
-      for (const glob of (resolveGlobs(task, option, run.root) ?? []).filter((one) => {return !one.startsWith('!')})) {
+      for (const glob of (resolveGlobs(task, option, run.root) ?? []).filter((one) => {
+        return !one.startsWith('!')
+      })) {
         const isFound = files.some(globMatcher([glob], run.root)) || writtenIn.some(couldMatchIn([glob], run.root))
         if (!isFound && (await expandGlobs([glob], { root: run.root, ignore })).length === 0) {
           notes.push({ kind: 'matchesNoFile', task: task.name, option, glob })
@@ -238,10 +286,18 @@ function reach(named: readonly Task[]): Task[] {
 
 /** A refusal for each name that two of the tasks have. */
 function nameRefusalsOf(tasks: readonly Task[]): string[] {
-  const names = tasks.map(({ name }) => {return name})
-  return [...new Set(names.filter((name, index) => {return names.indexOf(name) !== index}))].map(
-    (name) => {return `two tasks are named ${name}`}
-  )
+  const names = tasks.map(({ name }) => {
+    return name
+  })
+  return [
+    ...new Set(
+      names.filter((name, index) => {
+        return names.indexOf(name) !== index
+      })
+    ),
+  ].map((name) => {
+    return `two tasks are named ${name}`
+  })
 }
 
 /** A task that names another as its teardown. */
@@ -260,27 +316,50 @@ function declaredEdgesOf(
   teardownOf: Map<string, string[]>
   teardowns: TeardownPair[]
 } {
-  const names = reached.map(({ name }) => {return name})
-  const edges: PlanEdge[] = reached.flatMap((task) => {return [
-    ...task.dependsOn.map((dependency) => {
-      return { before: dependency.name, after: task.name, kind: 'dependsOn' as const }
-    }),
-    ...run
-      .inModeOf(task.name)
-      .after.filter((other) => {return reached.includes(other)})
-      .map((other) => {
-        return { before: other.name, after: task.name, kind: 'after' as const }
+  const names = reached.map(({ name }) => {
+    return name
+  })
+  const edges: PlanEdge[] = reached.flatMap((task) => {
+    return [
+      ...task.dependsOn.map((dependency) => {
+        return { before: dependency.name, after: task.name, kind: 'dependsOn' as const }
       }),
-  ]})
-  const dependenciesOf = new Map(reached.map((task) => {return [task.name, task.dependsOn.map(({ name }) => {return name})]}))
-  const dependsOnClosure = closureOf(names, (name) => {return dependenciesOf.get(name)!})
-  const teardownOf = new Map<string, string[]>(names.map((name) => {return [name, []]}))
+      ...run
+        .inModeOf(task.name)
+        .after.filter((other) => {
+          return reached.includes(other)
+        })
+        .map((other) => {
+          return { before: other.name, after: task.name, kind: 'after' as const }
+        }),
+    ]
+  })
+  const dependenciesOf = new Map(
+    reached.map((task) => {
+      return [
+        task.name,
+        task.dependsOn.map(({ name }) => {
+          return name
+        }),
+      ]
+    })
+  )
+  const dependsOnClosure = closureOf(names, (name) => {
+    return dependenciesOf.get(name)!
+  })
+  const teardownOf = new Map<string, string[]>(
+    names.map((name) => {
+      return [name, []]
+    })
+  )
   const teardowns: TeardownPair[] = []
   for (const task of reached) {
     for (const teardown of task.teardown) {
       teardownOf.get(teardown.name)!.push(task.name)
       teardowns.push({ owner: task.name, teardown: teardown.name })
-      const before = names.filter((name) => {return name === task.name || dependsOnClosure.get(name)!.has(task.name)})
+      const before = names.filter((name) => {
+        return name === task.name || dependsOnClosure.get(name)!.has(task.name)
+      })
       edges.push(
         ...before.map((one) => {
           return {
@@ -306,14 +385,32 @@ function teardownEdgesOf(
   teardowns: readonly TeardownPair[],
   edges: readonly PlanEdge[]
 ): PlanEdge[] {
-  const comesAfter = (name: string, ownerOfThis: string) => {return [
-    ...edges.filter(({ before }) => {return before === name}).map(({ after }) => {return after}),
-    ...teardowns.filter(({ owner }) => {return owner === name && owner !== ownerOfThis}).map(({ teardown }) => {return teardown}),
-  ]}
+  const comesAfter = (name: string, ownerOfThis: string) => {
+    return [
+      ...edges
+        .filter(({ before }) => {
+          return before === name
+        })
+        .map(({ after }) => {
+          return after
+        }),
+      ...teardowns
+        .filter(({ owner }) => {
+          return owner === name && owner !== ownerOfThis
+        })
+        .map(({ teardown }) => {
+          return teardown
+        }),
+    ]
+  }
   return teardowns.flatMap(({ owner, teardown }) => {
-    const before = reachable([owner], (name) => {return (name === teardown ? [] : comesAfter(name, owner))})
+    const before = reachable([owner], (name) => {
+      return name === teardown ? [] : comesAfter(name, owner)
+    })
     return names
-      .filter((name) => {return name !== teardown && before.has(name)})
+      .filter((name) => {
+        return name !== teardown && before.has(name)
+      })
       .map((name) => {
         return { before: name, after: teardown, kind: 'teardown' as const, teardownOf: owner }
       })
@@ -329,12 +426,22 @@ function writerEdgesOf(
   declared: readonly PlanEdge[],
   run: TasksOfRun
 ): { edges: PlanEdge[]; refusals: string[] } {
-  const declaredClosure = closureOf(names, (name) =>
-    {return declared.filter(({ after }) => {return after === name}).map(({ before }) => {return before})}
-  )
-  const isDeclared = (a: string, b: string) => {return declaredClosure.get(a)!.has(b) || declaredClosure.get(b)!.has(a)}
+  const declaredClosure = closureOf(names, (name) => {
+    return declared
+      .filter(({ after }) => {
+        return after === name
+      })
+      .map(({ before }) => {
+        return before
+      })
+  })
+  const isDeclared = (a: string, b: string) => {
+    return declaredClosure.get(a)!.has(b) || declaredClosure.get(b)!.has(a)
+  }
   const written = new Map<string, string>()
-  const keyOf = (writer: string, reader: string) => {return JSON.stringify([writer, reader])}
+  const keyOf = (writer: string, reader: string) => {
+    return JSON.stringify([writer, reader])
+  }
   for (const writer of names) {
     for (const reader of names) {
       const file =
@@ -385,10 +492,16 @@ function fileWrittenAndRead(writer: string, reader: string, run: TasksOfRun): st
   const isWritten = run.inModeOf(writer).writesOf(run.root)
   // Its output files hashed are those of `fixable` too: only those it writes in this run count
   const writerFiles = Object.keys(run.filesOf.get(writer)!.outputFileHashes).filter(isWritten)
-  const reads = readGlobs.map((globs) => {return globMatcher(globs, run.root)})
+  const reads = readGlobs.map((globs) => {
+    return globMatcher(globs, run.root)
+  })
   return (
     readerFiles.find(isWritten) ??
-    writerFiles.find((file) => {return reads.some((isRead) => {return isRead(file)})}) ??
+    writerFiles.find((file) => {
+      return reads.some((isRead) => {
+        return isRead(file)
+      })
+    }) ??
     writtenInFolderNotThere(writes.flat(), readGlobs.flat(), run.root)
   )
 }
@@ -403,13 +516,11 @@ function writtenInFolderNotThere(
   root: string
 ): string | undefined {
   const couldRead = couldMatchIn(reads, root)
-  return writes
-    .map(normalizeGlob)
-    .find((glob) =>
-      {return fixedFoldersOf(glob).some(
-        (folder) => {return folder !== '' && isNotThereOrEmpty(upath.join(root, folder)) && couldRead(folder)}
-      )}
-    )
+  return writes.map(normalizeGlob).find((glob) => {
+    return fixedFoldersOf(glob).some((folder) => {
+      return folder !== '' && isNotThereOrEmpty(upath.join(root, folder)) && couldRead(folder)
+    })
+  })
 }
 
 /**
@@ -420,23 +531,45 @@ function writtenInFolderNotThere(
  */
 function couldMatchIn(globs: readonly string[], root: string): (folder: string) => boolean {
   const nocase = isCaseInsensitive(root)
-  const fromRoot = (glob: string) => {return !upath.isAbsolute(glob) && !glob.startsWith('..')}
+  const fromRoot = (glob: string) => {
+    return !upath.isAbsolute(glob) && !glob.startsWith('..')
+  }
   const normalized = globs.map(normalizeGlob)
   const matchers = normalized
-    .filter((glob) => {return !glob.startsWith('!') && fromRoot(glob)})
+    .filter((glob) => {
+      return !glob.startsWith('!') && fromRoot(glob)
+    })
     .flatMap(withFolder)
-    .map((glob) => {return new Minimatch(glob, { dot: true, nocase, partial: true })})
+    .map((glob) => {
+      return new Minimatch(glob, { dot: true, nocase, partial: true })
+    })
   // Each glob that leaves out everything in a folder, as the folder itself and as what is below it
   const leftOut = normalized
-    .filter((glob) => {return glob.startsWith('!')})
-    .map((glob) => {return glob.slice(1)})
+    .filter((glob) => {
+      return glob.startsWith('!')
+    })
+    .map((glob) => {
+      return glob.slice(1)
+    })
     .filter(fromRoot)
     .flatMap(withFolder)
-    .flatMap((glob) => {return (glob.endsWith('/**') ? [glob.slice(0, -'/**'.length), glob] : [])})
-    .map((glob) => {return new Minimatch(glob, { dot: true, nocase })})
-  return (folder) =>
-    {return folder === '' ||
-    (!leftOut.some((matcher) => {return matcher.match(folder)}) && matchers.some((matcher) => {return matcher.match(folder, true)}))}
+    .flatMap((glob) => {
+      return glob.endsWith('/**') ? [glob.slice(0, -'/**'.length), glob] : []
+    })
+    .map((glob) => {
+      return new Minimatch(glob, { dot: true, nocase })
+    })
+  return (folder) => {
+    return (
+      folder === '' ||
+      (!leftOut.some((matcher) => {
+        return matcher.match(folder)
+      }) &&
+        matchers.some((matcher) => {
+          return matcher.match(folder, true)
+        }))
+    )
+  }
 }
 
 /** A glob without wildcards names a file or a folder: it names what is in the folder too. */
@@ -454,7 +587,9 @@ function fixedFoldersOf(glob: string): string[] {
     return []
   }
   return new Minimatch(glob, { dot: true }).set.map((parts) => {
-    const firstWildcard = parts.findIndex((part) => {return typeof part !== 'string'})
+    const firstWildcard = parts.findIndex((part) => {
+      return typeof part !== 'string'
+    })
     const fixed = firstWildcard === -1 ? parts.slice(0, -1) : parts.slice(0, firstWildcard)
     return (fixed as string[]).join('/')
   })
@@ -473,15 +608,23 @@ function closureOf(
   names: readonly string[],
   edgesOf: (name: string) => readonly string[]
 ): Map<string, Set<string>> {
-  return new Map(names.map((name) => {return [name, reachable(edgesOf(name), edgesOf)]}))
+  return new Map(
+    names.map((name) => {
+      return [name, reachable(edgesOf(name), edgesOf)]
+    })
+  )
 }
 
 /** The refusal of a cycle (`a, b, a`: each waits on the next), in the order the tasks would run, with its links. */
 function cycleRefusalOf(cycle: readonly string[], edges: readonly PlanEdge[]): string {
   const order = [...cycle].reverse()
-  const links = order
-    .slice(1)
-    .map((after, index) => {return linkText(edges.find((edge) => {return edge.after === after && edge.before === order[index]})!)})
+  const links = order.slice(1).map((after, index) => {
+    return linkText(
+      edges.find((edge) => {
+        return edge.after === after && edge.before === order[index]
+      })!
+    )
+  })
   return `a cycle: ${order.join(' -> ')} (${links.join('; ')})`
 }
 

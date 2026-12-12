@@ -5,8 +5,9 @@ import { getPrivateWorkspaceDependencies } from '../getPrivateWorkspaceDependenc
 import { it } from 'vitest'
 
 describe(getPrivateWorkspaceDependencies.name, () => {
-  const workspace = (name: string, isPrivate?: boolean) =>
-    {return createTestWorkspace(name, `libs/${name}`, isPrivate === undefined ? {} : { private: isPrivate })}
+  const workspace = (name: string, isPrivate?: boolean) => {
+    return createTestWorkspace(name, `libs/${name}`, isPrivate === undefined ? {} : { private: isPrivate })
+  }
   const workspaces = [
     workspace('held', true),
     workspace('open'),

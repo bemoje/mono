@@ -18,7 +18,9 @@ export function createTestWorkspace(name: string, path: string, packageJson: obj
  * `unresolved`, and anything else is the name of an `external` package.
  */
 export function createTestGraph(workspaces: Workspace[], modules: Record<string, string[]>): DependencyGraph {
-  const findWorkspace = (path: string) => {return findWorkspaceContaining(path, workspaces)}
+  const findWorkspace = (path: string) => {
+    return findWorkspaceContaining(path, workspaces)
+  }
 
   const toDependency = (from: string, to: string): GraphDependency => {
     const base = { specifier: to, resolved: to, typeOnly: false, circular: false }
@@ -43,7 +45,9 @@ export function createTestGraph(workspaces: Workspace[], modules: Record<string,
     modules: new Map(
       Object.entries(modules).map(([path, imports]) => {
         const workspace = findWorkspace(path)
-        const dependencies = imports.map((to) => {return toDependency(path, to)})
+        const dependencies = imports.map((to) => {
+          return toDependency(path, to)
+        })
         return [path, { path, ...(workspace && { workspace }), dependencies }]
       })
     ),

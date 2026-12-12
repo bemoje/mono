@@ -10,7 +10,9 @@ export type PrintLine = (line: string, stream: 'stdout' | 'stderr') => void
 export default function createTaskLog(
   name: string,
   print: PrintLine,
-  formatPrefix: (name: string) => string = (one) => {return `[${one}]:`}
+  formatPrefix: (name: string) => string = (one) => {
+    return `[${one}]:`
+  }
 ): TaskLog {
   const prefix = formatPrefix(name)
   const printLines = (message: string, stream: 'stdout' | 'stderr') => {
@@ -19,8 +21,14 @@ export default function createTaskLog(
     }
   }
   return {
-    log: (message) => {return printLines(message, 'stdout')},
-    error: (message) => {return printLines(message, 'stderr')},
-    line: (line, stream) => {return printLines(line, stream)},
+    log: (message) => {
+      return printLines(message, 'stdout')
+    },
+    error: (message) => {
+      return printLines(message, 'stderr')
+    },
+    line: (line, stream) => {
+      return printLines(line, stream)
+    },
   }
 }

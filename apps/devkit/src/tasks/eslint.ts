@@ -27,10 +27,16 @@ export const eslint = defineTask({
     'Runs eslint --quiet on the changed files and what imports them.',
     'With --fix, fix what it can (eslint --fix).',
   ],
-  inputFiles: ({ root }) => {return repoGlobsOf(root).eslint.files},
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).eslint.config}),
+  inputFiles: ({ root }) => {
+    return repoGlobsOf(root).eslint.files
+  },
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).eslint.config
+  }),
   fixable: {
-    outputFiles: ({ root }) => {return repoGlobsOf(root).eslint.files},
+    outputFiles: ({ root }) => {
+      return repoGlobsOf(root).eslint.files
+    },
     after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, readme],
   },
   granularity: 'related',

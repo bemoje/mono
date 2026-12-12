@@ -210,7 +210,9 @@ describe(Profiler.name, () => {
   })
 
   describe(Profiler.fn.name, () => {
-    const Target = () => {return 1}
+    const Target = () => {
+      return 1
+    }
 
     it('should profile function', () => {
       Profiler.fn(Target)
@@ -221,15 +223,25 @@ describe(Profiler.name, () => {
     })
 
     it('should throw if function has no name', () => {
-      expect(() => {return Profiler.fn(() => {return 1})}).toThrow()
+      expect(() => {
+        return Profiler.fn(() => {
+          return 1
+        })
+      }).toThrow()
     })
 
     it('should not throw if function has no name but name is given', () => {
-      expect(() => {return Profiler.fn('someName', () => {return 1})}).not.toThrow()
+      expect(() => {
+        return Profiler.fn('someName', () => {
+          return 1
+        })
+      }).not.toThrow()
     })
 
     it('should return input function if Profiler is disabled', () => {
-      const fn = () => {return 1}
+      const fn = () => {
+        return 1
+      }
       Profiler.enabled = false
       const wrapped = Profiler.fn(fn)
       Profiler.enabled = true
@@ -278,7 +290,9 @@ describe(Profiler.name, () => {
         expect(name).toBeTypeOf('string')
         const data = result[1]
         expect(data).toBeTypeOf('object')
-        const profiler = FunctionProfiler.instances.find((profiler) => {return profiler.id.name === name})
+        const profiler = FunctionProfiler.instances.find((profiler) => {
+          return profiler.id.name === name
+        })
         expect(profiler).toBeInstanceOf(FunctionProfiler)
         expect(profiler!.getResult()).toEqual(data)
       }
@@ -314,7 +328,11 @@ describe(Profiler.name, () => {
         ].reverse() as FunctionProfiler<object>[]
 
         const results = Profiler.getResults({ sortBy: 'calls' })
-        const names = results.map(([name]) => {return name}).join(', ')
+        const names = results
+          .map(([name]) => {
+            return name
+          })
+          .join(', ')
         expect(
           [
             'A', //
@@ -354,7 +372,11 @@ describe(Profiler.name, () => {
         ].reverse() as FunctionProfiler<object>[]
 
         const results = Profiler.getResults({ sortBy: 'totalTimeUs' })
-        const names = results.map(([name]) => {return name}).join(', ')
+        const names = results
+          .map(([name]) => {
+            return name
+          })
+          .join(', ')
         expect(
           [
             'A', //
@@ -382,7 +404,11 @@ describe(Profiler.name, () => {
         ].reverse() as FunctionProfiler<object>[]
 
         const results = Profiler.getResults({ sortBy: 'totalTimeUs' })
-        const names = results.map(([name]) => {return name}).join(', ')
+        const names = results
+          .map(([name]) => {
+            return name
+          })
+          .join(', ')
         expect(
           [
             'A', //
@@ -421,7 +447,9 @@ describe(Profiler.name, () => {
     it('options.update should allow for editing results before printing', () => {
       const consoleLogSpy = vitest.spyOn(console, 'log').mockImplementation(() => {})
       Profiler.printResults({
-        update: (entries) => {return entries.slice(0, 1)},
+        update: (entries) => {
+          return entries.slice(0, 1)
+        },
       })
       expect(consoleLogSpy).toHaveBeenCalledTimes(NO_DATA_MIN_NUM_CONSOLE_LOGS + 1)
     })

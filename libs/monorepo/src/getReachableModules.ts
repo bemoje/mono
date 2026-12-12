@@ -26,7 +26,13 @@ export function getReachableModules(
       continue
     }
     reached.set(path, module)
-    const next = module.dependencies.filter((dep) => {return follow.includes(dep.kind)}).map((dep) => {return dep.resolved})
+    const next = module.dependencies
+      .filter((dep) => {
+        return follow.includes(dep.kind)
+      })
+      .map((dep) => {
+        return dep.resolved
+      })
     stack.push(...next.toReversed())
   }
 

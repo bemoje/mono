@@ -24,10 +24,11 @@ export function getWorkspaceDirpaths(root: string = getRepoRootDirpath()): strin
     throw new Error(`Root package.json missing 'workspaces' field: ${packageJsonPath}`)
   }
   return workspacePatternsOf(packageJson)
-    .flatMap((pattern) => {return globSync(pattern, { cwd: root, posix: true })})
-    .filter(
-      (dirpath) =>
-        {return !isRepoRootPath(dirpath) && fs.existsSync(upath.join(root, dirpath, BuiltPackageFile.packageJson))}
-    )
+    .flatMap((pattern) => {
+      return globSync(pattern, { cwd: root, posix: true })
+    })
+    .filter((dirpath) => {
+      return !isRepoRootPath(dirpath) && fs.existsSync(upath.join(root, dirpath, BuiltPackageFile.packageJson))
+    })
     .sort()
 }

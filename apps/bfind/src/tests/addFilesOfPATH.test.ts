@@ -27,7 +27,14 @@ describe(addFilesOfPATH.name, () => {
 
   /** Adds the files of a PATH of the directories to a build that has found `fspaths`. */
   function add(dirnames: string[], settings: Partial<Config> = {}, fspaths: string[] = []): IndexBuild {
-    vi.stubEnv('PATH', dirnames.map((dirname) => {return `${root}/${dirname}`}).join(path.delimiter))
+    vi.stubEnv(
+      'PATH',
+      dirnames
+        .map((dirname) => {
+          return `${root}/${dirname}`
+        })
+        .join(path.delimiter)
+    )
     const config = testConfig(settings)
     const filter = createPathFilter(config, () => {})
     const build: IndexBuild = { config, filter, log: () => {}, fspaths: [...fspaths], fileExtensions: {} }

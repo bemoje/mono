@@ -204,8 +204,12 @@ describe(Command.name, () => {
   })
 
   describe(Command.prototype.setUnknownOptionsAsArguments.name, () => {
-    const lint = () =>
-      {return new Command('lint').addArgument('[globs...]').addOption('-f, --force').addOption('-c, --concurrency <n>')}
+    const lint = () => {
+      return new Command('lint')
+        .addArgument('[globs...]')
+        .addOption('-f, --force')
+        .addOption('-c, --concurrency <n>')
+    }
 
     it('should take the first option the command does not know, and every word after it, as arguments', () => {
       const result = lint()
@@ -230,9 +234,9 @@ describe(Command.name, () => {
     })
 
     it('should apply to the subcommand that has it, with the options of its parent before its name', () => {
-      const root = new Command('dk').addCommand('lint', (cmd) =>
-        {return cmd.addArgument('[globs...]').setUnknownOptionsAsArguments()}
-      )
+      const root = new Command('dk').addCommand('lint', (cmd) => {
+        return cmd.addArgument('[globs...]').setUnknownOptionsAsArguments()
+      })
       const result = root.parseArgv(['--help', 'lint', 'src', '-t', 'a name'])
       expect(result.errors).toBeUndefined()
       expect(result.args).toEqual([['src', '-t', 'a name']])
@@ -241,12 +245,13 @@ describe(Command.name, () => {
   })
 
   describe(Command.prototype.setFirstArgumentEndsOptions.name, () => {
-    const ws = () =>
-      {return new Command('ws')
+    const ws = () => {
+      return new Command('ws')
         .addArgument('<workspace>')
         .addArgument('[command...]')
         .addOption('-f, --force')
-        .addOption('-c, --concurrency <n>')}
+        .addOption('-c, --concurrency <n>')
+    }
 
     it('should take the first argument, and every word after it, as arguments', () => {
       const result = ws()
@@ -280,9 +285,9 @@ describe(Command.name, () => {
     })
 
     it('should apply to the subcommand that has it, with the options of its parent before its name', () => {
-      const root = new Command('dk').addCommand('ws', (cmd) =>
-        {return cmd.addArgument('[words...]').setFirstArgumentEndsOptions()}
-      )
+      const root = new Command('dk').addCommand('ws', (cmd) => {
+        return cmd.addArgument('[words...]').setFirstArgumentEndsOptions()
+      })
       const result = root.parseArgv(['--help', 'ws', 'string', 'run', '--help'])
       expect(result.errors).toBeUndefined()
       expect(result.args).toEqual([['string', 'run', '--help']])
@@ -554,21 +559,33 @@ describe(Command.name, () => {
       const cmd = new Command('test').addArgument('<input>')
       const result = cmd.parseArgv([])
       expect(result.errors).toBeDefined()
-      expect(result.errors!.some((e) => {return e.includes('Missing argument')})).toBe(true)
+      expect(
+        result.errors!.some((e) => {
+          return e.includes('Missing argument')
+        })
+      ).toBe(true)
     })
 
     it('should report error for missing required variadic argument', () => {
       const cmd = new Command('test').addArgument('<files...>')
       const result = cmd.parseArgv([])
       expect(result.errors).toBeDefined()
-      expect(result.errors!.some((e) => {return e.includes('Missing argument')})).toBe(true)
+      expect(
+        result.errors!.some((e) => {
+          return e.includes('Missing argument')
+        })
+      ).toBe(true)
     })
 
     it('should report error for invalid argument choices', () => {
       const cmd = new Command('test').addArgument('<mode>', { description: 'mode', choices: ['dev', 'prod'] })
       const result = cmd.parseArgv(['staging'])
       expect(result.errors).toBeDefined()
-      expect(result.errors!.some((e) => {return e.includes('Invalid argument')})).toBe(true)
+      expect(
+        result.errors!.some((e) => {
+          return e.includes('Invalid argument')
+        })
+      ).toBe(true)
     })
 
     it('should report error when required option flag is not used at all', () => {
@@ -584,7 +601,11 @@ describe(Command.name, () => {
       })
       const result = cmd.parseArgv(['-f', 'csv'])
       expect(result.errors).toBeDefined()
-      expect(result.errors!.some((e) => {return e.includes('Invalid option value')})).toBe(true)
+      expect(
+        result.errors!.some((e) => {
+          return e.includes('Invalid option value')
+        })
+      ).toBe(true)
     })
 
     it('should not report errors when all validations pass', () => {
@@ -602,14 +623,22 @@ describe(Command.name, () => {
       })
       const result = cmd.parseArgv(['-t', 'a', 'x'])
       expect(result.errors).toBeDefined()
-      expect(result.errors!.some((e) => {return e.includes('Invalid option value')})).toBe(true)
+      expect(
+        result.errors!.some((e) => {
+          return e.includes('Invalid option value')
+        })
+      ).toBe(true)
     })
 
     it('should report error for unknown option', () => {
       const cmd = new Command('test')
       const result = cmd.parseArgv(['--unknown-flag'])
       expect(result.errors).toBeDefined()
-      expect(result.errors!.some((e) => {return e.includes('Unknown option')})).toBe(true)
+      expect(
+        result.errors!.some((e) => {
+          return e.includes('Unknown option')
+        })
+      ).toBe(true)
     })
   })
 })

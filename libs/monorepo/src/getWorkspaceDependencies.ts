@@ -20,15 +20,24 @@ export function getWorkspaceDependencies(
   graph: DependencyGraph,
   options: { recursive?: boolean } = {}
 ): DependencySummary {
-  const own = getWorkspaceModules(workspace, graph).filter((module) => {return !isTestFile(module.path)})
+  const own = getWorkspaceModules(workspace, graph).filter((module) => {
+    return !isTestFile(module.path)
+  })
   if (!options.recursive) {
     return summarizeDependencies(own)
   }
   const summary = summarizeDependencies(
     getReachableModules(
       graph,
-      own.map((module) => {return module.path})
+      own.map((module) => {
+        return module.path
+      })
     )
   )
-  return { ...summary, internal: summary.internal.filter((name) => {return name !== workspace.name}) }
+  return {
+    ...summary,
+    internal: summary.internal.filter((name) => {
+      return name !== workspace.name
+    }),
+  }
 }

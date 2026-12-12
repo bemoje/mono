@@ -11,13 +11,19 @@ import upath from 'upath'
 import { vi } from 'vitest'
 
 // An error as node gives it when a folder cannot be renamed
-const fsError = (code: string) => {return Object.assign(new Error(`${code}: operation failed`), { code })}
+const fsError = (code: string) => {
+  return Object.assign(new Error(`${code}: operation failed`), { code })
+}
 
 describe(moveWorkspaceBuild.name, () => {
   let root: string
   let workspace: Workspace
-  const absoluteBuilt = () => {return workspace.absolute(workspace.buildDir)}
-  const absoluteFinished = () => {return workspace.absolute(workspace.distDir)}
+  const absoluteBuilt = () => {
+    return workspace.absolute(workspace.buildDir)
+  }
+  const absoluteFinished = () => {
+    return workspace.absolute(workspace.distDir)
+  }
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'move-workspace-build-')))

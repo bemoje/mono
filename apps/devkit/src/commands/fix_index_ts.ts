@@ -54,7 +54,13 @@ export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logge
         isFix,
       }),
     ]
-    const written = changed.filter((fp) => {return fp !== undefined}).map((fp) => {return upath.relative(repoRoot, fp)})
+    const written = changed
+      .filter((fp) => {
+        return fp !== undefined
+      })
+      .map((fp) => {
+        return upath.relative(repoRoot, fp)
+      })
     changedFiles.push(...written)
 
     // The test of the index was beside it, where it would now be one of the exports of the lib
@@ -64,7 +70,9 @@ export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logge
       removedFiles.push(oldIndexTest)
     }
     if (isFix) {
-      written.forEach((file) => {return logger.log(file)})
+      written.forEach((file) => {
+        return logger.log(file)
+      })
       if (isOldIndexTestThere) {
         fs.removeSync(workspace.absolute(oldIndexTest))
         logger.log(`${oldIndexTest}: removed`)
@@ -76,16 +84,28 @@ export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logge
   // Everything else is written first, so the rest of the repo is as it should be.
   const rule =
     'the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/)'
-  allProblems.forEach((problem) => {return logger.error(problem.message)})
-  const where = allProblems.map(({ file, key }) => {return `${file} ${key.replace(/^exports\[(.*)\]$/, '$1')}`})
+  allProblems.forEach((problem) => {
+    return logger.error(problem.message)
+  })
+  const where = allProblems.map(({ file, key }) => {
+    return `${file} ${key.replace(/^exports\[(.*)\]$/, '$1')}`
+  })
   if (!isFix) {
     const found = [
-      ...changedFiles.map((file) => {return `${file}: to be written`}),
-      ...removedFiles.map((file) => {return `${file}: to be removed, the test of the index is in src/tests/`}),
-      ...where.map((problem) => {return `${problem}: breaks ${rule}`}),
+      ...changedFiles.map((file) => {
+        return `${file}: to be written`
+      }),
+      ...removedFiles.map((file) => {
+        return `${file}: to be removed, the test of the index is in src/tests/`
+      }),
+      ...where.map((problem) => {
+        return `${problem}: breaks ${rule}`
+      }),
     ]
     if (found.length) {
-      found.forEach((line) => {return logger.error(line)})
+      found.forEach((line) => {
+        return logger.error(line)
+      })
       throw new CheckFailedError(`The index files of the libs are not as they should be:\n${found.join('\n')}`)
     }
   } else if (where.length) {

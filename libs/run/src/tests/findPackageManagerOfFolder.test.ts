@@ -33,8 +33,12 @@ const nested = repo('nested', {
 })
 
 describe(findPackageManagerOfFolder.name, () => {
-  afterEach(() => {return vi.restoreAllMocks()})
-  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
+  afterAll(() => {
+    return fs.rmSync(base, { recursive: true, force: true })
+  })
 
   it('should know it by the packageManager field, from a folder of the repo up', () => {
     expect(findPackageManagerOfFolder(pnpmRepo)).toBe('pnpm')
@@ -52,7 +56,9 @@ describe(findPackageManagerOfFolder.name, () => {
 
   it('should be npm where nothing says', () => {
     const exists = fs.existsSync
-    vi.spyOn(fs, 'existsSync').mockImplementation((file) => {return String(file).startsWith(base) && exists(file)})
+    vi.spyOn(fs, 'existsSync').mockImplementation((file) => {
+      return String(file).startsWith(base) && exists(file)
+    })
     expect(findPackageManagerOfFolder(path.join(base, 'nowhere'))).toBe('npm')
   })
 })

@@ -10,7 +10,9 @@ import upath from 'upath'
 
 describe(sortRunArguments.name, () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'sort-run-arguments-')))
-  afterAll(() => {return fs.removeSync(root)})
+  afterAll(() => {
+    return fs.removeSync(root)
+  })
   for (const file of ['libs/string/src/a.ts', 'libs/array/src/b.ts', 'node_modules/x/index.js', 'README.md']) {
     fs.outputFileSync(upath.join(root, file), '')
   }

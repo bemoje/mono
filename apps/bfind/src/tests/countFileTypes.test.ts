@@ -7,8 +7,13 @@ import { testConfig } from './helpers/testConfig'
 const FSPATHS = ['/a/x.ts', '/b/x.ts', '/a/y.TS', '/a/Makefile', '/a/README.md', '/a/readme', '/a/noext']
 
 /** The types that have files. */
-const counted = (counts: Record<string, number>) =>
-  {return Object.fromEntries(Object.entries(counts).filter(([, n]) => {return n > 0}))}
+const counted = (counts: Record<string, number>) => {
+  return Object.fromEntries(
+    Object.entries(counts).filter(([, n]) => {
+      return n > 0
+    })
+  )
+}
 
 describe(countFileTypes.name, () => {
   it('should count a file for every type it is of, and files of the same name each', () => {

@@ -14,7 +14,9 @@ describe(getHomeDirectory.name, { concurrent: false }, () => {
     try {
       delete process.env.HOME
       delete process.env.USERPROFILE
-      expect(() => {return getHomeDirectory()}).toThrow('Home directory not found')
+      expect(() => {
+        return getHomeDirectory()
+      }).toThrow('Home directory not found')
     } finally {
       process.env.HOME = origHome
       process.env.USERPROFILE = origUserProfile

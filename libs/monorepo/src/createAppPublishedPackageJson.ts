@@ -27,9 +27,13 @@ export function createAppPublishedPackageJson(options: {
   const { workspace, rootPackageJson: root, workspaces, external, copy = [] } = options
   const pkg = workspace.packageJson as PackageJson
   const dirname = workspace.path.split('/').at(-1)!
-  const isWorkspace = (name: string) => {return !!findImportedWorkspace(name, workspaces)}
+  const isWorkspace = (name: string) => {
+    return !!findImportedWorkspace(name, workspaces)
+  }
   const withoutWorkspaces = (packages: Partial<Record<string, unknown>> | undefined) => {
-    const kept = Object.entries(packages ?? {}).filter(([name]) => {return !isWorkspace(name)})
+    const kept = Object.entries(packages ?? {}).filter(([name]) => {
+      return !isWorkspace(name)
+    })
     return kept.length ? Object.fromEntries(kept) : undefined
   }
   return {
@@ -41,7 +45,11 @@ export function createAppPublishedPackageJson(options: {
     license: root.license,
     author: root.author,
     repository: { ...(root.repository as object), directory: workspace.path },
-    dependencies: Object.fromEntries(external.map((name) => {return [name, pkg.dependencies?.[name]]})),
+    dependencies: Object.fromEntries(
+      external.map((name) => {
+        return [name, pkg.dependencies?.[name]]
+      })
+    ),
     peerDependencies: withoutWorkspaces(pkg.peerDependencies),
     peerDependenciesMeta: withoutWorkspaces(pkg.peerDependenciesMeta),
     optionalDependencies: withoutWorkspaces(pkg.optionalDependencies),

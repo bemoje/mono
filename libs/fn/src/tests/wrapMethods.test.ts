@@ -149,7 +149,9 @@ describe(wrapMethods.name, () => {
       },
     }
     wrapMethods(target, {
-      onMethod: () => {return undefined as Any},
+      onMethod: () => {
+        return undefined as Any
+      },
     })
     expect(target.method1()).toBe('original')
   })
@@ -161,7 +163,9 @@ describe(wrapMethods.name, () => {
       },
     }
     wrapMethods(target, {
-      onGetter: () => {return undefined as Any},
+      onGetter: () => {
+        return undefined as Any
+      },
     })
     expect(target.prop).toBe('original')
   })
@@ -174,7 +178,9 @@ describe(wrapMethods.name, () => {
       },
     }
     wrapMethods(target, {
-      onSetter: () => {return undefined as Any},
+      onSetter: () => {
+        return undefined as Any
+      },
     })
     target.val = 'test'
     expect(target._val).toBe('test')
@@ -189,10 +195,11 @@ describe(wrapMethods.name, () => {
       configurable: false,
     })
     wrapMethods(target, {
-      onMethod: (_t: Any, _k: Any, method: Any) =>
-        {return function () {
+      onMethod: (_t: Any, _k: Any, method: Any) => {
+        return function () {
           return 'wrapped'
-        }},
+        }
+      },
     })
     expect(target.method()).toBe('original')
   })

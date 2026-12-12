@@ -219,8 +219,7 @@ export class Command<
   }
 
   /**
-   * render the help of this command and of the commands below it with a `Help` of your own, such as an instance of a
-   * subclass of `Help`. The nearest command that has one decides.
+   * Set a factory function that creates a `Help` instance for this command and its subcommands. The nearest command with a factory decides.
    */
   setHelp(create: (cmd: ICommand) => Help): this {
     this.helpFactory = create

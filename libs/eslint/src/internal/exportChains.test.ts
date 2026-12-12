@@ -8,7 +8,9 @@ import os from 'node:os'
 import path from 'node:path'
 
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'export-chains-')))
-afterAll(() => {return fs.rmSync(root, { recursive: true, force: true })})
+afterAll(() => {
+  return fs.rmSync(root, { recursive: true, force: true })
+})
 
 /** A folder of its own for each test, with the files given, and the chains of the names its index.ts exports. */
 let count = 0
@@ -18,12 +20,18 @@ function chainsOf(files: Record<string, string>) {
     fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })
     fs.writeFileSync(path.join(dir, file), content)
   }
-  const chains = exportChains(path.join(dir, 'index.ts'), (file) => {return fs.readFileSync(file, 'utf8')})
+  const chains = exportChains(path.join(dir, 'index.ts'), (file) => {
+    return fs.readFileSync(file, 'utf8')
+  })
   return Object.fromEntries(
-    [...chains].map(([name, chain]) => {return [
-      name,
-      chain.map((link) => {return `${path.relative(dir, link.file).replaceAll('\\', '/')}:${link.name}`}),
-    ]})
+    [...chains].map(([name, chain]) => {
+      return [
+        name,
+        chain.map((link) => {
+          return `${path.relative(dir, link.file).replaceAll('\\', '/')}:${link.name}`
+        }),
+      ]
+    })
   )
 }
 

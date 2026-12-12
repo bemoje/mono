@@ -12,17 +12,27 @@ const { stopListening } = vi.hoisted(() => {
   return { stopListening: vi.fn() }
 })
 vi.mock('signal-exit', () => {
-  return { onExit: vi.fn(() => {return stopListening}) }
+  return {
+    onExit: vi.fn(() => {
+      return stopListening
+    }),
+  }
 })
 
 const fakeChild = (pid: number, exitCode: number | null = null) => {
   return { pid, exitCode, signalCode: null }
 }
-const lastExitListener = () => {return vi.mocked(onExit).mock.calls.at(-1)![0]}
-const isEndedOtherwise = () => {return false}
+const lastExitListener = () => {
+  return vi.mocked(onExit).mock.calls.at(-1)![0]
+}
+const isEndedOtherwise = () => {
+  return false
+}
 
 describe(endChildTreeWhenThisProcessExits.name, () => {
-  afterEach(() => {return vi.clearAllMocks()})
+  afterEach(() => {
+    return vi.clearAllMocks()
+  })
 
   it('should listen once for this process to end, also by a signal, while any child is followed', () => {
     const stopOne = endChildTreeWhenThisProcessExits(fakeChild(1) as never, isEndedOtherwise)
@@ -40,7 +50,9 @@ describe(endChildTreeWhenThisProcessExits.name, () => {
       endChildTreeWhenThisProcessExits(fakeChild(11) as never, isEndedOtherwise),
       endChildTreeWhenThisProcessExits(fakeChild(12, 0) as never, isEndedOtherwise),
       endChildTreeWhenThisProcessExits(fakeChild(13) as never, isEndedOtherwise),
-      endChildTreeWhenThisProcessExits(fakeChild(14) as never, () => {return true}),
+      endChildTreeWhenThisProcessExits(fakeChild(14) as never, () => {
+        return true
+      }),
     ]
     try {
       lastExitListener()(0, null)
@@ -50,7 +62,9 @@ describe(endChildTreeWhenThisProcessExits.name, () => {
         { stdio: 'ignore', windowsHide: true }
       )
     } finally {
-      stops.forEach((stop) => {return stop()})
+      stops.forEach((stop) => {
+        return stop()
+      })
       spawnSync.mockRestore()
     }
   })

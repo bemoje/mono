@@ -13,7 +13,9 @@ import { withoutShort } from './lib/internal/withoutShort'
 export function getCommandOptions(cmd: ICommand): Option[] {
   const added = getCommandAndAncestors(cmd)
     .reverse()
-    .flatMap((command) => {return command.options})
+    .flatMap((command) => {
+      return command.options
+    })
   return added.reduce<Option[]>((options, option) => {
     return option.builtin ? withBuiltin(options, option) : withAddedOption(options, option)
   }, [])
@@ -21,11 +23,19 @@ export function getCommandOptions(cmd: ICommand): Option[] {
 
 /** The options and a built-in one, which gives way to what is there: see `getCommandOptions` */
 function withBuiltin(options: Option[], builtin: Option): Option[] {
-  const isReplaced = options.some((option) => {return option.long === builtin.long && !option.builtin})
+  const isReplaced = options.some((option) => {
+    return option.long === builtin.long && !option.builtin
+  })
   if (isReplaced) {
     return options
   }
-  const others = options.filter((option) => {return option.long !== builtin.long})
-  const isShortTaken = builtin.short !== undefined && others.some((option) => {return option.short === builtin.short})
+  const others = options.filter((option) => {
+    return option.long !== builtin.long
+  })
+  const isShortTaken =
+    builtin.short !== undefined &&
+    others.some((option) => {
+      return option.short === builtin.short
+    })
   return [...others, isShortTaken ? withoutShort(builtin) : builtin]
 }

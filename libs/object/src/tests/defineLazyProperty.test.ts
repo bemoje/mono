@@ -70,7 +70,9 @@ describe(defineLazyProperty.name, () => {
 
     it('should return the modified object', () => {
       const obj: any = {}
-      const result = defineLazyProperty(obj, 'prop', () => {return 'value'})
+      const result = defineLazyProperty(obj, 'prop', () => {
+        return 'value'
+      })
 
       expect(result).toBe(obj)
     })
@@ -95,7 +97,9 @@ describe(defineLazyProperty.name, () => {
     it('should replace getter with value after first access', () => {
       const obj: any = {}
 
-      defineLazyProperty(obj, 'prop', () => {return 42})
+      defineLazyProperty(obj, 'prop', () => {
+        return 42
+      })
 
       // Initially should have a getter
       let descriptor = Object.getOwnPropertyDescriptor(obj, 'prop')
@@ -115,32 +119,46 @@ describe(defineLazyProperty.name, () => {
       const obj: any = {}
 
       // String value
-      defineLazyProperty(obj, 'str', () => {return 'string-value'})
+      defineLazyProperty(obj, 'str', () => {
+        return 'string-value'
+      })
       expect(obj.str).toBe('string-value')
 
       // Object value
       const objValue = { nested: true }
-      defineLazyProperty(obj, 'obj', () => {return objValue})
+      defineLazyProperty(obj, 'obj', () => {
+        return objValue
+      })
       expect(obj.obj).toBe(objValue)
 
       // Function value
-      const fnValue = () => {return 'function-result'}
-      defineLazyProperty(obj, 'fn', () => {return fnValue})
+      const fnValue = () => {
+        return 'function-result'
+      }
+      defineLazyProperty(obj, 'fn', () => {
+        return fnValue
+      })
       expect(obj.fn).toBe(fnValue)
 
       // Array value
       const arrValue = [1, 2, 3]
-      defineLazyProperty(obj, 'arr', () => {return arrValue})
+      defineLazyProperty(obj, 'arr', () => {
+        return arrValue
+      })
       expect(obj.arr).toBe(arrValue)
     })
 
     it('should handle null and undefined values', () => {
       const obj: any = {}
 
-      defineLazyProperty(obj, 'nullProp', () => {return null})
+      defineLazyProperty(obj, 'nullProp', () => {
+        return null
+      })
       expect(obj.nullProp).toBe(null)
 
-      defineLazyProperty(obj, 'undefinedProp', () => {return undefined})
+      defineLazyProperty(obj, 'undefinedProp', () => {
+        return undefined
+      })
       expect(obj.undefinedProp).toBe(undefined)
     })
   })
@@ -148,7 +166,9 @@ describe(defineLazyProperty.name, () => {
   describe('descriptor handling', () => {
     it('should use default descriptor options for lazy getter', () => {
       const obj: any = {}
-      defineLazyProperty(obj, 'prop', () => {return 'value'})
+      defineLazyProperty(obj, 'prop', () => {
+        return 'value'
+      })
 
       const descriptor = Object.getOwnPropertyDescriptor(obj, 'prop')
 
@@ -163,7 +183,14 @@ describe(defineLazyProperty.name, () => {
     it('should allow overriding descriptor options', () => {
       const obj: any = {}
 
-      defineLazyProperty(obj, 'prop', () => {return 'value'}, { enumerable: true, configurable: false })
+      defineLazyProperty(
+        obj,
+        'prop',
+        () => {
+          return 'value'
+        },
+        { enumerable: true, configurable: false }
+      )
 
       const descriptor = Object.getOwnPropertyDescriptor(obj, 'prop')
 
@@ -219,10 +246,14 @@ describe(defineLazyProperty.name, () => {
         throw new Error('computation failed')
       })
 
-      expect(() => {return obj.throwing}).toThrow('computation failed')
+      expect(() => {
+        return obj.throwing
+      }).toThrow('computation failed')
 
       // Should still throw on subsequent accesses since caching failed
-      expect(() => {return obj.throwing}).toThrow('computation failed')
+      expect(() => {
+        return obj.throwing
+      }).toThrow('computation failed')
     })
 
     it('should work with multiple lazy properties on same object', () => {

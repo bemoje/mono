@@ -9,8 +9,19 @@ export function filesByTag<Name extends string>(
   paths?: Iterable<string>
 ): Record<Name, string[]> {
   const among = paths ? new Set(paths) : undefined
-  const listed = among ? index.paths.filter((path) => {return among.has(path)}) : index.paths
+  const listed = among
+    ? index.paths.filter((path) => {
+        return among.has(path)
+      })
+    : index.paths
   return Object.fromEntries(
-    index.tags.names.map((name) => {return [name, listed.filter((path) => {return index.byTag.get(name)?.has(path)})]})
+    index.tags.names.map((name) => {
+      return [
+        name,
+        listed.filter((path) => {
+          return index.byTag.get(name)?.has(path)
+        }),
+      ]
+    })
   ) as Record<Name, string[]>
 }

@@ -8,7 +8,9 @@ const WAIT_FLAG = '-w'
 export async function openInEditor(fspaths: string[]): Promise<void> {
   const [program, ...args] = defaultOpenInEditorCommand()
     .split(' ')
-    .filter((word) => {return word !== WAIT_FLAG})
+    .filter((word) => {
+      return word !== WAIT_FLAG
+    })
   for (const fspath of fspaths) {
     await runProgram(program, [...args, fspath], { background: true })
   }

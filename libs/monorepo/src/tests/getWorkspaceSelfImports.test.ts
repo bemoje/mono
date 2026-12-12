@@ -15,7 +15,9 @@ describe(getWorkspaceSelfImports.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
   })
-  afterAll(() => {return fixture.cleanup()})
+  afterAll(() => {
+    return fixture.cleanup()
+  })
 
   /**
    * The self-imports of libs/a in a file with the given code, in a copy of the fixture. `at` is the text of the file
@@ -27,7 +29,9 @@ describe(getWorkspaceSelfImports.name, () => {
       const filepath = upath.join(other.root, 'libs/a/src', relativePath)
       fs.outputFileSync(filepath, fileCode)
       return getWorkspaceSelfImports(Workspace.read('libs/a', other.root)!)
-        .filter((imp) => {return imp.filepath === filepath})
+        .filter((imp) => {
+          return imp.filepath === filepath
+        })
         .map(({ kind, code, withValue, specifierStart, specifierEnd }) => {
           const at = fileCode.slice(specifierStart, specifierEnd)
           return { kind, code, withValue, specifierStart, specifierEnd, at }
@@ -41,7 +45,9 @@ describe(getWorkspaceSelfImports.name, () => {
     const filepath = upath.join(fixture.root, 'libs/a/src/nested/self.ts')
     const found = getWorkspaceSelfImports(Workspace.read('libs/a', fixture.root)!)
     expect(
-      found.map(({ filepath, code, specifier, withValue }) => {return [filepath, code, specifier, withValue]})
+      found.map(({ filepath, code, specifier, withValue }) => {
+        return [filepath, code, specifier, withValue]
+      })
     ).toEqual([
       // There is a source file named after the imported name.
       [filepath, "import { one } from '@fix/a'", '@fix/a', '../one'],
@@ -79,14 +85,26 @@ describe(getWorkspaceSelfImports.name, () => {
       '',
     ].join('\n')
     const found = withFile('tricky.ts', code)
-    expect(found.map(({ withValue }) => {return withValue})).toEqual(['./one', './two', './index', './index', './one'])
-    expect(found.every(({ at }) => {return at === '@fix/a'})).toBe(true)
+    expect(
+      found.map(({ withValue }) => {
+        return withValue
+      })
+    ).toEqual(['./one', './two', './index', './index', './one'])
+    expect(
+      found.every(({ at }) => {
+        return at === '@fix/a'
+      })
+    ).toBe(true)
   })
 
   it('should find a re-export and an import() of the own package, and point a namespace import at the index', () => {
     const code =
       "export { one } from '@fix/a'\nimport * as two from '@fix/a'\nexport const lazy = () => import('@fix/a')\n"
-    expect(withFile('reexport.ts', code).map(({ kind, withValue }) => {return [kind, withValue]})).toEqual([
+    expect(
+      withFile('reexport.ts', code).map(({ kind, withValue }) => {
+        return [kind, withValue]
+      })
+    ).toEqual([
       ['export', './one'],
       ['import', './index'],
       ['dynamic', './index'],

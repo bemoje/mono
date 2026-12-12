@@ -32,7 +32,9 @@ type Context = { logger: ConsoleLike }
  * repo.config.ts is told so, with exit code 1.
  */
 export async function repoAction(opts: RepoOptions, { logger }: Context): Promise<void> {
-  const report = await orExit(() => {return createRepoReport(getRepoRootDirpath())}, logger)
+  const report = await orExit(() => {
+    return createRepoReport(getRepoRootDirpath())
+  }, logger)
   if (!report) {
     return
   }
@@ -57,7 +59,9 @@ export async function repoTagsAction(
   opts: Pick<RepoOptions, 'json'>,
   { logger }: Context
 ): Promise<void> {
-  const globs = await orExit(() => {return loadRepoGlobs(getRepoRootDirpath())}, logger)
+  const globs = await orExit(() => {
+    return loadRepoGlobs(getRepoRootDirpath())
+  }, logger)
   if (!globs) {
     return
   }
@@ -68,13 +72,20 @@ export async function repoTagsAction(
   const byFile = Object.fromEntries(
     files.map((file) => {
       const path = upath.normalize(file)
-      return [path, tags.names.filter((name) => {return isTagged(tags, path, name)})]
+      return [
+        path,
+        tags.names.filter((name) => {
+          return isTagged(tags, path, name)
+        }),
+      ]
     })
   )
   const lines = opts.json
     ? [JSON.stringify(byFile, null, 2)]
     : columns(
-        Object.entries(byFile).map(([file, names]) => {return [file, names.join(' ') || '(no tag)']}),
+        Object.entries(byFile).map(([file, names]) => {
+          return [file, names.join(' ') || '(no tag)']
+        }),
         { indent: '' }
       )
   for (const line of lines) {
@@ -93,12 +104,19 @@ export async function repoFilesAction(
   { logger }: Context
 ): Promise<void> {
   const root = getRepoRootDirpath()
-  const index = await orExit(() => {return loadRepoIndex(root)}, logger)
+  const index = await orExit(() => {
+    return loadRepoIndex(root)
+  }, logger)
   if (!index) {
     return
   }
   const { query, problems } = parseTagQuery(words, index.tags.names)
-  for (const problem of [...(await loadRepoGlobs(root)).problems.map(({ message }) => {return message}), ...problems]) {
+  for (const problem of [
+    ...(await loadRepoGlobs(root)).problems.map(({ message }) => {
+      return message
+    }),
+    ...problems,
+  ]) {
     logger.warn(problem)
   }
   const files = filesTagged(index, ...query)
@@ -119,14 +137,22 @@ async function orExit<T>(step: () => Promise<T>, logger: Context['logger']): Pro
 /** What repo.config.ts declares, and what devkit provides. */
 function declared({ root, config, tags, placeholders, programs }: RepoReport, isListed: boolean): string[] {
   const tagRows = (isProvided: boolean) => {
-    const of = tags.filter((tag) => {return tag.isProvided === isProvided})
+    const of = tags.filter((tag) => {
+      return tag.isProvided === isProvided
+    })
     return isListed
-      ? of.flatMap((tag) => {return [
-          `  ${tag.name}: ${count(tag.files.length, 'file')}, ${tag.definition}`,
-          ...tag.files.map((file) => {return `    ${file}`}),
-        ]})
+      ? of.flatMap((tag) => {
+          return [
+            `  ${tag.name}: ${count(tag.files.length, 'file')}, ${tag.definition}`,
+            ...tag.files.map((file) => {
+              return `    ${file}`
+            }),
+          ]
+        })
       : columns(
-          of.map((tag) => {return [tag.name, String(tag.files.length), tag.what ?? '', tag.definition]}),
+          of.map((tag) => {
+            return [tag.name, String(tag.files.length), tag.what ?? '', tag.definition]
+          }),
           { right: [1] }
         )
   }
@@ -139,25 +165,25 @@ function declared({ root, config, tags, placeholders, programs }: RepoReport, is
     'Tags that devkit provides',
     ...tagRows(true),
     'Placeholders of a glob',
-    ...columns(Object.entries(placeholders).map(([name, dirs]) => {return [`<${name}>`, count(dirs.length, 'folder')]})),
+    ...columns(
+      Object.entries(placeholders).map(([name, dirs]) => {
+        return [`<${name}>`, count(dirs.length, 'folder')]
+      })
+    ),
     'Tools: the query of their files, and the tags of their config',
     ...columns([
-      ...(['eslint', 'prettier', 'knip'] as const).map((name) => {return [
-        name,
-        formatTagQuery(tools[name].files),
-        tools[name].configuredBy.join(' '),
-      ]}),
+      ...(['eslint', 'prettier', 'knip'] as const).map((name) => {
+        return [name, formatTagQuery(tools[name].files), tools[name].configuredBy.join(' ')]
+      }),
       ['typescript', `projects ${tools.typescript.projects.join(' ')}`, tools.typescript.configuredBy.join(' ')],
       ['vitest', formatTagQuery(tools.vitest.tests), tools.vitest.configuredBy.join(' ')],
       ['coverage', formatTagQuery(tools.vitest.coverage), ''],
     ]),
     'Programs that devkit starts, and how: as repo.config.ts declares it, or the built-in way',
     ...columns(
-      programs.map(({ name, program, isDeclared }) => {return [
-        name,
-        startedBy(name, program),
-        isDeclared ? 'declared' : 'built-in',
-      ]})
+      programs.map(({ name, program, isDeclared }) => {
+        return [name, startedBy(name, program), isDeclared ? 'declared' : 'built-in']
+      })
     ),
   ]
 }
@@ -185,9 +211,15 @@ function startedBy(name: string, program: RepoProgram): string {
 function derived({ untagged, workspaces, testReads }: RepoReport): string[] {
   return [
     `Files that git holds and no tag takes: ${untagged.length}`,
-    ...untagged.map((file) => {return `  ${file}`}),
+    ...untagged.map((file) => {
+      return `  ${file}`
+    }),
     `Workspaces: ${workspaces.length}`,
-    ...columns(workspaces.map(({ path, name, kind }) => {return [path, kind ?? 'no kind', name]})),
+    ...columns(
+      workspaces.map(({ path, name, kind }) => {
+        return [path, kind ?? 'no kind', name]
+      })
+    ),
     `Tests that say what they read without importing it: ${Object.keys(testReads).length}`,
   ]
 }
@@ -200,11 +232,9 @@ function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
       ...columns(
         [
           ['tool', 'files', 'decided by'],
-          ...Object.entries(tools).map(([name, tool]) => {return [
-            name,
-            String(tool.files.length),
-            String(tool.config.length),
-          ]}),
+          ...Object.entries(tools).map(([name, tool]) => {
+            return [name, String(tool.files.length), String(tool.config.length)]
+          }),
         ],
         { right: [1, 2] }
       ),
@@ -212,12 +242,18 @@ function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
   }
   return [
     'Files of each tool',
-    ...Object.entries(tools).flatMap(([name, { globs, files, config }]) => {return [
-      `${name}: ${count(files.length, 'file')}, from ${globs.files.join(' ')}`,
-      ...files.map((file) => {return `  ${file}`}),
-      `${name}: ${count(config.length, 'file')} ${config.length === 1 ? 'decides' : 'decide'} its result, from ${globs.config.join(' ')}`,
-      ...config.map((file) => {return `  ${file}`}),
-    ]}),
+    ...Object.entries(tools).flatMap(([name, { globs, files, config }]) => {
+      return [
+        `${name}: ${count(files.length, 'file')}, from ${globs.files.join(' ')}`,
+        ...files.map((file) => {
+          return `  ${file}`
+        }),
+        `${name}: ${count(config.length, 'file')} ${config.length === 1 ? 'decides' : 'decide'} its result, from ${globs.config.join(' ')}`,
+        ...config.map((file) => {
+          return `  ${file}`
+        }),
+      ]
+    }),
   ]
 }
 
@@ -229,10 +265,12 @@ function counted(report: RepoReport) {
       return { ...tag, files: tag.files.length }
     }),
     tools: Object.fromEntries(
-      Object.entries(report.tools).map(([name, tool]) => {return [
-        name,
-        { query: tool.query, globs: tool.globs, files: tool.files.length, config: tool.config.length },
-      ]})
+      Object.entries(report.tools).map(([name, tool]) => {
+        return [
+          name,
+          { query: tool.query, globs: tool.globs, files: tool.files.length, config: tool.config.length },
+        ]
+      })
     ),
   }
 }
@@ -250,10 +288,16 @@ function columns(rows: string[][], { indent = '  ', right = [] as number[] } = {
   if (!rows.length) {
     return []
   }
-  const widths = rows[0].map((_, column) => {return Math.max(...rows.map((row) => {return row[column].length}))})
-  return rows.map(
-    (row) =>
-      {return indent +
+  const widths = rows[0].map((_, column) => {
+    return Math.max(
+      ...rows.map((row) => {
+        return row[column].length
+      })
+    )
+  })
+  return rows.map((row) => {
+    return (
+      indent +
       row
         .map((cell, column) => {
           if (right.includes(column)) {
@@ -262,6 +306,7 @@ function columns(rows: string[][], { indent = '  ', right = [] as number[] } = {
           return column === row.length - 1 ? cell : cell.padEnd(widths[column])
         })
         .join('   ')
-        .trimEnd()}
-  )
+        .trimEnd()
+    )
+  })
 }

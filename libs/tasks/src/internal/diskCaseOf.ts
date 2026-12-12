@@ -11,14 +11,20 @@ import upath from 'upath'
  */
 export default function diskCaseOf(root: string): (file: string) => string {
   if (!isCaseInsensitive(root)) {
-    return (file) => {return pathFromRoot(file, root)}
+    return (file) => {
+      return pathFromRoot(file, root)
+    }
   }
   const listings = new Map<string, Map<string, string> | undefined>()
   const namesIn = (folder: string) => {
     if (!listings.has(folder)) {
       let names: Map<string, string> | undefined
       try {
-        names = new Map(fs.readdirSync(folder).map((name) => {return [name.toLowerCase(), name]}))
+        names = new Map(
+          fs.readdirSync(folder).map((name) => {
+            return [name.toLowerCase(), name]
+          })
+        )
       } catch {
         names = undefined
       }

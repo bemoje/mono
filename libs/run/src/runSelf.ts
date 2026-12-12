@@ -23,5 +23,7 @@ export function runSelf<OptionsType extends RunSelfOptions>(
   options?: OptionsType
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runSelf(args: readonly string[] = [], options: RunSelfOptions = {}): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => {return callSelf(args, execaOptions)})
+  return startChildAsRunDoes(options, (execaOptions) => {
+    return callSelf(args, execaOptions)
+  })
 }

@@ -23,18 +23,23 @@ const exported = (name: string, summary?: string): LibExportTsDoc => {
   }
 }
 
-const found = (notDocumented: string[], notInDedicatedFile: string[]) =>
-  {return vi.mocked(checkLibsTsDoc).mockReturnValue({
+const found = (notDocumented: string[], notInDedicatedFile: string[]) => {
+  return vi.mocked(checkLibsTsDoc).mockReturnValue({
     exports: [exported('one', 'Does one.'), exported('two')],
     notDocumented,
     notInDedicatedFile,
-  })}
+  })
+}
 
 describe(checkTsdoc.name, () => {
   const lines: string[] = []
   const logger = {
-    info: (...args: unknown[]) => {return lines.push(`INFO ${args.join(' ')}`)},
-    error: (...args: unknown[]) => {return lines.push(`ERROR ${args.join(' ')}`)},
+    info: (...args: unknown[]) => {
+      return lines.push(`INFO ${args.join(' ')}`)
+    },
+    error: (...args: unknown[]) => {
+      return lines.push(`ERROR ${args.join(' ')}`)
+    },
   } as unknown as Logger
   afterEach(() => {
     process.exitCode = undefined

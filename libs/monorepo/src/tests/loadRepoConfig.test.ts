@@ -10,7 +10,11 @@ import upath from 'upath'
 
 describe(loadRepoConfig.name, () => {
   const dirs: string[] = []
-  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
+  afterAll(() => {
+    return dirs.forEach((dir) => {
+      return fs.removeSync(dir)
+    })
+  })
   const repoWith = (code?: string) => {
     const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'load-repo-config-')))
     dirs.push(root)

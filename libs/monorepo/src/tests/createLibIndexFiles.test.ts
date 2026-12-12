@@ -55,7 +55,11 @@ describe(createLibIndexFiles.name, () => {
     }
     return new Workspace({ path: 'libs/x', root, packageJson: { name: '@fix/x' } })
   }
-  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
+  afterAll(() => {
+    return dirs.forEach((dir) => {
+      return fs.removeSync(dir)
+    })
+  })
   const follows = createLibIndexFiles(libWith(FOLLOWS))
   const breaks = createLibIndexFiles(libWith(BREAKS))
 

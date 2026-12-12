@@ -16,7 +16,9 @@ describe(putChildInConsoleOfThisProcessOnWindows.name, () => {
     vi.spyOn(fs, 'openSync').mockReturnValue(NUL)
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
   })
-  afterEach(() => {return vi.restoreAllMocks()})
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
 
   it('should leave the options off Windows, where neither ctrlC nor the caller asks, detached, and in the console already', () => {
     const put = putChildInConsoleOfThisProcessOnWindows

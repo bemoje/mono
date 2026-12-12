@@ -15,5 +15,7 @@ export function runSelfSync<OptionsType extends RunSelfSyncOptions>(
   options?: OptionsType
 ): SyncResult<OptionsType>
 export function runSelfSync(args: readonly string[] = [], options: RunSelfSyncOptions = {}): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => {return callSelf(args, execaOptions)})
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callSelf(args, execaOptions)
+  })
 }

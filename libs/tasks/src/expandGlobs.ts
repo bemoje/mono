@@ -21,10 +21,22 @@ export async function expandGlobs(
 ): Promise<string[]> {
   const root = upath.resolve(options.root)
   // A glob without wildcards may name a folder: it names what is in it too
-  const withFolder = (one: string) => {return (hasMagic(one) ? [one] : [one, `${one}/**`])}
+  const withFolder = (one: string) => {
+    return hasMagic(one) ? [one] : [one, `${one}/**`]
+  }
   const normalized = globs.map(normalizeGlob)
-  const includes = normalized.filter((one) => {return !one.startsWith('!')}).flatMap(withFolder)
-  const excludes = normalized.filter((one) => {return one.startsWith('!')}).flatMap((one) => {return withFolder(one.slice(1))})
+  const includes = normalized
+    .filter((one) => {
+      return !one.startsWith('!')
+    })
+    .flatMap(withFolder)
+  const excludes = normalized
+    .filter((one) => {
+      return one.startsWith('!')
+    })
+    .flatMap((one) => {
+      return withFolder(one.slice(1))
+    })
   if (includes.length === 0) {
     return []
   }
@@ -37,5 +49,11 @@ export async function expandGlobs(
     ignore: [...(options.ignore ?? defaultIgnore), ...excludes],
   })
   const diskCase = diskCaseOf(root)
-  return [...new Set(found.map((file) => {return diskCase(upath.toUnix(file))}))].sort()
+  return [
+    ...new Set(
+      found.map((file) => {
+        return diskCase(upath.toUnix(file))
+      })
+    ),
+  ].sort()
 }

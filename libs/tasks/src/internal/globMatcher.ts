@@ -22,9 +22,21 @@ export default function globMatcher(
 ): (file: string) => boolean {
   const nocase = isCaseInsensitive(root)
   const normalized = globs.map(normalizeGlob)
-  const compile = (glob: string) => {return compiled(glob, root, nocase)}
-  const includes = normalized.filter((glob) => {return !glob.startsWith('!')}).map(compile)
-  const excludes = normalized.filter((glob) => {return glob.startsWith('!')}).map((glob) => {return compile(glob.slice(1))})
+  const compile = (glob: string) => {
+    return compiled(glob, root, nocase)
+  }
+  const includes = normalized
+    .filter((glob) => {
+      return !glob.startsWith('!')
+    })
+    .map(compile)
+  const excludes = normalized
+    .filter((glob) => {
+      return glob.startsWith('!')
+    })
+    .map((glob) => {
+      return compile(glob.slice(1))
+    })
   const resolvedRoot = upath.resolve(root)
   // The root with one slash at its end: the root of a drive has it already, any other folder does not
   const inRoot = resolvedRoot.replace(/\/?$/, '/')
@@ -37,7 +49,9 @@ export default function globMatcher(
   return (file) => {
     const forms = formsOf(file)
     const paths = orFolderAbove ? [forms, ...foldersAbove(forms.absolute).map(formsOf)] : [forms]
-    const matches = (matcher: (path: PathForms) => boolean) => {return paths.some(matcher)}
+    const matches = (matcher: (path: PathForms) => boolean) => {
+      return paths.some(matcher)
+    }
     return includes.some(matches) && !excludes.some(matches)
   }
 }
@@ -50,10 +64,18 @@ function compiled(glob: string, root: string, nocase: boolean): (path: PathForms
   if (!matchers[0].hasMagic()) {
     matchers.push(new Minimatch(`${pattern}/**`, { dot: true, nocase }))
   }
-  const matches = (path: string) => {return matchers.some((matcher) => {return matcher.match(path)})}
+  const matches = (path: string) => {
+    return matchers.some((matcher) => {
+      return matcher.match(path)
+    })
+  }
   return isAbsoluteForm
-    ? ({ absolute }) => {return matches(absolute)}
-    : ({ fromRoot }) => {return fromRoot !== undefined && matches(fromRoot)}
+    ? ({ absolute }) => {
+        return matches(absolute)
+      }
+    : ({ fromRoot }) => {
+        return fromRoot !== undefined && matches(fromRoot)
+      }
 }
 
 /** The folders above an absolute path, the nearest first, up to the top. */

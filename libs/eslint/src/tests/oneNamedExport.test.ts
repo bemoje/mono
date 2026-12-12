@@ -10,7 +10,9 @@ RuleTester.describe = vitest.describe
 const ruleTester = new RuleTester()
 
 const DEFAULT_EXPORT = { messageId: 'default-export' } as const
-const secondName = (name: string, kept: string) => {return { messageId: 'second-name', data: { name, kept } } as const}
+const secondName = (name: string, kept: string) => {
+  return { messageId: 'second-name', data: { name, kept } } as const
+}
 
 ruleTester.run('one-named-export', oneNamedExport, {
   valid: [

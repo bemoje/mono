@@ -39,7 +39,9 @@ describe('objSortKeys', () => {
 
   it('should sort with a custom compare function', () => {
     const obj = { a: 2, b: 3, c: 1 }
-    const sortedObj = objSortKeys(obj, (x, y) => {return x[1] - y[1]})
+    const sortedObj = objSortKeys(obj, (x, y) => {
+      return x[1] - y[1]
+    })
     expect(Object.keys(sortedObj)).toEqual(['c', 'a', 'b'])
   })
 })

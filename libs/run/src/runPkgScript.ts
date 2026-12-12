@@ -25,5 +25,7 @@ export function runPkgScript(
   args: readonly string[] = [],
   options: RunPkgScriptOptions = {}
 ): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => {return callPackageManagerToRunScript(script, args, execaOptions)})
+  return startChildAsRunDoes(options, (execaOptions) => {
+    return callPackageManagerToRunScript(script, args, execaOptions)
+  })
 }

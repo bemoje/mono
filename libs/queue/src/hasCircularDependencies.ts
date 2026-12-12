@@ -13,9 +13,8 @@ export function hasCircularDependencies<TaskNames extends string>(taskDefinition
   for (const name in taskDefinitions) {
     names.push(name)
   }
-  const edgesOf = (name: TaskNames) => {return [
-    ...taskDefinitions[name].dependencies,
-    ...(taskDefinitions[name].runsAfterEndOf ?? []),
-  ]}
+  const edgesOf = (name: TaskNames) => {
+    return [...taskDefinitions[name].dependencies, ...(taskDefinitions[name].runsAfterEndOf ?? [])]
+  }
   return findCycle(names, edgesOf) !== undefined
 }

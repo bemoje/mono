@@ -11,7 +11,9 @@ import { vi } from 'vitest'
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'background-'))
 
 describe(prepareToStartInBackground.name, () => {
-  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
+  afterAll(() => {
+    return fs.rmSync(base, { recursive: true, force: true })
+  })
 
   it('should start the child detached, not ended with this process, not rejecting, and its output nowhere', () => {
     expect(prepareToStartInBackground({}, undefined).options).toEqual({
@@ -45,7 +47,9 @@ describe(prepareToStartInBackground.name, () => {
     prepared.afterStart({ nodeChildProcess: { unref } } as never)
     expect(unref).toHaveBeenCalledOnce()
     expect(fs.readFileSync(path.join(base, 'old.log'), 'utf8')).toBe('old\nnew\n')
-    expect(() => {return fs.fstatSync(stdout)}).toThrow()
+    expect(() => {
+      return fs.fstatSync(stdout)
+    }).toThrow()
   })
 
   it('should write a new file unless append, and close it also when the child did not start', () => {
@@ -65,10 +69,14 @@ describe(prepareToStartInBackground.name, () => {
       [{ ipcInput: 'x' }, 'IPC channel'],
       [{ gracefulCancel: true }, 'IPC channel'],
     ] as const) {
-      expect(() => {return prepareToStartInBackground(options as object, undefined)}).toThrow(
+      expect(() => {
+        return prepareToStartInBackground(options as object, undefined)
+      }).toThrow(
         new TypeError(`A child in the background has no ${what}: it would keep this process waiting for it.`)
       )
     }
-    expect(() => {return prepareToStartInBackground({}, () => {})}).toThrow(/has no onLine/)
+    expect(() => {
+      return prepareToStartInBackground({}, () => {})
+    }).toThrow(/has no onLine/)
   })
 })

@@ -24,16 +24,20 @@ export const splitImports = createRule({
           // (`with { type: 'json' }`) and the semicolon, if the declaration has them.
           const fromModule = sourceCode.getText(node).slice(node.source.range[0] - node.range[0])
 
-          const importStrings = node.specifiers.map((specifier) =>
-            {return importDeclarationText(sourceCode, node, specifier, fromModule)}
-          )
+          const importStrings = node.specifiers.map((specifier) => {
+            return importDeclarationText(sourceCode, node, specifier, fromModule)
+          })
 
           // A comment inside the declaration would be lost by the rewrite, so such a declaration is reported and
           // left for a person to split.
           const hasCommentInside = sourceCode.getCommentsInside(node).length > 0
 
           context.report({
-            fix: hasCommentInside ? null : (fixer) => {return fixer.replaceText(node, importStrings.join('\n'))},
+            fix: hasCommentInside
+              ? null
+              : (fixer) => {
+                  return fixer.replaceText(node, importStrings.join('\n'))
+                },
             messageId: 'split-import',
             node,
           })

@@ -12,20 +12,29 @@ import { vi } from 'vitest'
 function create() {
   const errors: unknown[] = []
   const cli = new Command('app')
-    .setLogger({ ...console, error: (...args: unknown[]) => {return void errors.push(...args)} })
+    .setLogger({
+      ...console,
+      error: (...args: unknown[]) => {
+        return void errors.push(...args)
+      },
+    })
     .addOption('-D, --debug')
-    .addCommand('add', (cmd) => {return cmd.addArgument('<n>').setAction((n) => {return Number(n) + 1})})
-    .addCommand('fail', (cmd) =>
-      {return cmd.setAction(() => {
+    .addCommand('add', (cmd) => {
+      return cmd.addArgument('<n>').setAction((n) => {
+        return Number(n) + 1
+      })
+    })
+    .addCommand('fail', (cmd) => {
+      return cmd.setAction(() => {
         throw new Error('It failed')
-      })}
-    )
-    .addCommand('text', (cmd) =>
-      {return cmd.setAction(() => {
+      })
+    })
+    .addCommand('text', (cmd) => {
+      return cmd.setAction(() => {
         // eslint-disable-next-line no-throw-literal
         throw 'Just text'
-      })}
-    )
+      })
+    })
   return { cli, errors }
 }
 
@@ -64,19 +73,29 @@ describe(runCli.name, () => {
   it('should log the message of an error that is thrown, and set the exit code to 1, without throwing', async () => {
     const { cli, errors } = create()
     expect(await runCli(cli, { argv: ['fail'] })).toBeUndefined()
-    expect(errors.map((error) => {return stripVTControlCharacters(String(error))})).toEqual(['It failed'])
+    expect(
+      errors.map((error) => {
+        return stripVTControlCharacters(String(error))
+      })
+    ).toEqual(['It failed'])
     expect(process.exitCode).toBe(1)
   })
 
   it('should log what is thrown and is no error as text', async () => {
     const { cli, errors } = create()
     await runCli(cli, { argv: ['text'] })
-    expect(errors.map((error) => {return stripVTControlCharacters(String(error))})).toEqual(['Just text'])
+    expect(
+      errors.map((error) => {
+        return stripVTControlCharacters(String(error))
+      })
+    ).toEqual(['Just text'])
   })
 
   it('should log the error whole, with its stack, when stack says so by the options', async () => {
     const { cli, errors } = create()
-    const stack = vi.fn((opts: { debug?: boolean }) => {return !!opts.debug})
+    const stack = vi.fn((opts: { debug?: boolean }) => {
+      return !!opts.debug
+    })
     await runCli(cli, { argv: ['fail'], stack })
     expect(typeof errors[0]).toBe('string')
     await runCli(cli, { argv: ['fail', '-D'], stack })
@@ -88,7 +107,12 @@ describe(runCli.name, () => {
   it('should log with the logger of the command that matched', async () => {
     const { cli, errors } = create()
     const own: unknown[] = []
-    cli.commands.fail.setLogger({ ...console, error: (error: unknown) => {return void own.push(error)} })
+    cli.commands.fail.setLogger({
+      ...console,
+      error: (error: unknown) => {
+        return void own.push(error)
+      },
+    })
     await runCli(cli, { argv: ['fail'] })
     expect(own).toHaveLength(1)
     expect(errors).toEqual([])

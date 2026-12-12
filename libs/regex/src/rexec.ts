@@ -32,7 +32,9 @@ import lineColumnFinder from './internal/lineColumnFinder'
 export function rexec(regex: RegExp, string: string): RexecResult[] {
   // A regex of its own: the given one keeps its lastIndex, and every match is found, also without the g flag
   const global = new RegExp(regex.source, regex.global ? regex.flags : `${regex.flags}g`)
-  const findLineColumn = lineColumnFinder(() => {return string})
+  const findLineColumn = lineColumnFinder(() => {
+    return string
+  })
   // matchAll steps past a match that is empty, where a loop of exec would find it again forever
   return Array.from(string.matchAll(global), (match) => {
     const { line, column } = findLineColumn(match.index)

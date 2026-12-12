@@ -125,7 +125,9 @@ describe(defineSetter.name, () => {
 
       // Use defineProperty for both getter and setter
       Object.defineProperty(obj, 'prop', {
-        get: () => {return storedValue},
+        get: () => {
+          return storedValue
+        },
         set: (value: string) => {
           storedValue = value
         },

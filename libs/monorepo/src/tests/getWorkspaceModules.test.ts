@@ -16,11 +16,16 @@ describe(getWorkspaceModules.name, () => {
   })
 
   it('should return the modules that belong to the workspace', () => {
-    expect(getWorkspaceModules(a, graph).map((module) => {return module.path})).toEqual([
-      'libs/a/src/one.ts',
-      'libs/a/src/one.test.ts',
-    ])
-    expect(getWorkspaceModules(b, graph).map((module) => {return module.path})).toEqual(['libs/b/src/index.ts'])
+    expect(
+      getWorkspaceModules(a, graph).map((module) => {
+        return module.path
+      })
+    ).toEqual(['libs/a/src/one.ts', 'libs/a/src/one.test.ts'])
+    expect(
+      getWorkspaceModules(b, graph).map((module) => {
+        return module.path
+      })
+    ).toEqual(['libs/b/src/index.ts'])
   })
 
   it('should return an empty array for a workspace that is not in the graph', () => {

@@ -11,6 +11,8 @@ export function enablePrettyStackTrace() {
     console.error(prettyStackTrace(e))
     process.exitCode = 1
     // After what stderr still holds is written: an exit at once can cut it off where stderr is not synchronous
-    process.stderr.write('', () => {return process.exit(1)})
+    process.stderr.write('', () => {
+      return process.exit(1)
+    })
   })
 }

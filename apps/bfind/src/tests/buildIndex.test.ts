@@ -14,7 +14,9 @@ import { makeTempDir } from './helpers/makeTempDir'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
+const appData = await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
 
 describe(buildIndex.name, () => {
   const root = makeTempDir('buildIndex', {
@@ -40,19 +42,29 @@ describe(buildIndex.name, () => {
     fs.outputJsonSync(CONFIG_FILEPATH, SETTINGS)
     printed.out = []
     printed.err = []
-    vi.spyOn(console, 'log').mockImplementation((line) => {return void printed.out.push(line)})
-    vi.spyOn(console, 'error').mockImplementation((line) => {return void printed.err.push(line)})
+    vi.spyOn(console, 'log').mockImplementation((line) => {
+      return void printed.out.push(line)
+    })
+    vi.spyOn(console, 'error').mockImplementation((line) => {
+      return void printed.err.push(line)
+    })
   })
   afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllEnvs()
   })
-  afterAll(() => {return fs.removeSync(root)})
+  afterAll(() => {
+    return fs.removeSync(root)
+  })
 
   /** The files of the index that is searched, as names below the root. */
   const indexed = () => {
     const fspaths = fs.readJsonSync(upath.join(findIndexes()[0], FILE_LIST_FILENAME)) as string[]
-    return fspaths.map((fspath) => {return fspath.slice(root.length + 1)}).sort()
+    return fspaths
+      .map((fspath) => {
+        return fspath.slice(root.length + 1)
+      })
+      .sort()
   }
 
   it('should index the files of the directories of the config, without what it ignores', async () => {

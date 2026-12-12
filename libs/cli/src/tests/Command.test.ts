@@ -115,14 +115,22 @@ describe(Command.name, () => {
       it('should add version option', () => {
         const cmd = new Command('test')
         cmd.setVersion('1.2.3')
-        expect(cmd.options.filter((option) => {return option.name === 'version'})).toHaveLength(1)
+        expect(
+          cmd.options.filter((option) => {
+            return option.name === 'version'
+          })
+        ).toHaveLength(1)
       })
 
       it('should not add version option more than once', () => {
         const cmd = new Command('test')
         cmd.setVersion('1.2.3')
         cmd.setVersion('1.2.3')
-        expect(cmd.options.filter((option) => {return option.name === 'version'})).toHaveLength(1)
+        expect(
+          cmd.options.filter((option) => {
+            return option.name === 'version'
+          })
+        ).toHaveLength(1)
       })
     })
 

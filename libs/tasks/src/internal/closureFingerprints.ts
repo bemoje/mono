@@ -17,7 +17,11 @@ export default function closureFingerprints(
   return Object.fromEntries(
     inputs.map((input) => {
       const fingerprint = createHash('sha256')
-      for (const file of [...reachable([input], (one) => {return graph.get(one) ?? []})].sort()) {
+      for (const file of [
+        ...reachable([input], (one) => {
+          return graph.get(one) ?? []
+        }),
+      ].sort()) {
         fingerprint.update(`${file}\0${hashOf(file) ?? '-'}\n`)
       }
       return [input, fingerprint.digest('hex')]

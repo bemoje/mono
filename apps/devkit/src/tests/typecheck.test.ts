@@ -26,7 +26,12 @@ const lines: string[] = []
 const context = (toolArgs: string[] = []) => {
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
-  const log = { log: (line: string) => {return lines.push(line)}, line: vi.fn() }
+  const log = {
+    log: (line: string) => {
+      return lines.push(line)
+    },
+    line: vi.fn(),
+  }
   return { root: '/repo', toolArgs, stopSignal: new AbortController().signal, log } as unknown as TaskContext
 }
 
@@ -51,7 +56,11 @@ describe(typecheck.name, () => {
   it('should take arguments for tsc, after its own, for each project, and show them', async () => {
     expect(typecheck.takesToolArgs).toBe(true)
     await typecheck.run!(context(['--extendedDiagnostics']))
-    expect(vi.mocked(runNpmBin).mock.calls.map(([, args]) => {return args})).toEqual([
+    expect(
+      vi.mocked(runNpmBin).mock.calls.map(([, args]) => {
+        return args
+      })
+    ).toEqual([
       ['-p', 'tsconfig.json', '--noEmit', '--extendedDiagnostics'],
       ['-p', 'tsconfig.other.json', '--noEmit', '--extendedDiagnostics'],
     ])

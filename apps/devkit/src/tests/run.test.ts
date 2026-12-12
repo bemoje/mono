@@ -18,7 +18,11 @@ vi.mock('@bemoje/tasks/runTasks', () => {
   return { runTasks: vi.fn() }
 })
 vi.mock('../lib/createImportGraph', () => {
-  return { createImportGraph: vi.fn(async () => {return new Map()}) }
+  return {
+    createImportGraph: vi.fn(async () => {
+      return new Map()
+    }),
+  }
 })
 vi.mock('../lib/repoGlobs', () => {
   return {
@@ -59,7 +63,11 @@ describe(runAction.name, () => {
   it('should give the words after -- to the tool of the task, and take them for no task or glob', async () => {
     const options = await runOnce(['typecheck', '-p', 'x'], ['typecheck', '--', '-p', 'x'])
     expect(options.toolArgs).toEqual(['-p', 'x'])
-    expect(options.tasks.map(({ name }) => {return name})).toEqual(['typecheck'])
+    expect(
+      options.tasks.map(({ name }) => {
+        return name
+      })
+    ).toEqual(['typecheck'])
   })
 
   it("should have the run put the task's name in cyan before each line it prints", async () => {
@@ -77,7 +85,11 @@ describe(runAction.name, () => {
 
   it('should run the tasks named with the concurrency asked for, 4 by default, and pass when the run passed', async () => {
     const options = await runOnce()
-    expect(options.tasks.map(({ name }) => {return name})).toEqual(['typecheck'])
+    expect(
+      options.tasks.map(({ name }) => {
+        return name
+      })
+    ).toEqual(['typecheck'])
     expect(options.concurrency).toBe(4)
     expect(process.exitCode).toBe(0)
   })
@@ -109,8 +121,20 @@ describe(runAction.name, () => {
     const { choices } = vi.mocked(searchCheckbox).mock.lastCall![0] as {
       choices: readonly { value: string; checked: boolean }[]
     }
-    expect(choices.filter((choice) => {return choice.checked}).map(({ value }) => {return value})).toEqual(['typecheck'])
-    expect(options!.tasks.map(({ name }) => {return name})).toEqual(['eslint', 'typecheck'])
+    expect(
+      choices
+        .filter((choice) => {
+          return choice.checked
+        })
+        .map(({ value }) => {
+          return value
+        })
+    ).toEqual(['typecheck'])
+    expect(
+      options!.tasks.map(({ name }) => {
+        return name
+      })
+    ).toEqual(['eslint', 'typecheck'])
     expect(options!.selection).toEqual(['libs'])
   })
 
@@ -121,7 +145,9 @@ describe(runAction.name, () => {
     vi.mocked(searchCheckbox).mockRejectedValueOnce(cancelled)
     expect(await runOnce(['typecheck'], ['typecheck'], { select: true })).toBeUndefined()
     expect(
-      vi.mocked(logger.log).mock.calls.filter(([line]) => {return line === 'No task selected. Nothing run.'})
+      vi.mocked(logger.log).mock.calls.filter(([line]) => {
+        return line === 'No task selected. Nothing run.'
+      })
     ).toHaveLength(2)
   })
 })

@@ -7,9 +7,15 @@ import { findCycle } from '@bemoje/queue/findCycle'
  * none. Such a package would install the same packages over and over, so a lib that is in one cannot be published.
  */
 export function findWorkspaceDependencyCycle(workspace: Workspace, workspaces: Workspace[]): string[] | undefined {
-  const byName = new Map(workspaces.map((ws) => {return [ws.name, ws]}))
+  const byName = new Map(
+    workspaces.map((ws) => {
+      return [ws.name, ws]
+    })
+  )
   return findCycle([workspace.name], (name) => {
     const { dependencies, peerDependencies } = byName.get(name)!.packageJson
-    return Object.keys({ ...dependencies, ...peerDependencies }).filter((dependency) => {return byName.has(dependency)})
+    return Object.keys({ ...dependencies, ...peerDependencies }).filter((dependency) => {
+      return byName.has(dependency)
+    })
   })
 }

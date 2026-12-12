@@ -7,7 +7,9 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 
 const FILEPATH = 'C:/src/Index.ts (a) [b] in'
-const red = (text: string) => {return colors.red(text)}
+const red = (text: string) => {
+  return colors.red(text)
+}
 
 describe(colorMatchingParts.name, () => {
   const wasEnabled = colors.enabled

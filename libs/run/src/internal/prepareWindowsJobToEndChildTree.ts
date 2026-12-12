@@ -39,11 +39,17 @@ export default function prepareWindowsJobToEndChildTree(
     follow: (child, pid) => {
       helper.add(pid, startedAtMs, endsWithThisProcess)
       return {
-        end: () => {return helper.end(pid)},
-        release: () => {return helper.release(pid)},
+        end: () => {
+          return helper.end(pid)
+        },
+        release: () => {
+          return helper.release(pid)
+        },
         stopFollowing:
           helper.status() !== 'ready' && endsWithThisProcess
-            ? endChildTreeWhenThisProcessExits(child, () => {return helper.status() === 'ready'})
+            ? endChildTreeWhenThisProcessExits(child, () => {
+                return helper.status() === 'ready'
+              })
             : () => {},
       }
     },

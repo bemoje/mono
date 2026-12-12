@@ -8,8 +8,9 @@ import { it } from 'vitest'
 import { tagProblems } from '../tagProblems'
 
 describe(tagProblems.name, () => {
-  const loose = (definitions: Record<string, unknown>) =>
-    {return { definitions, names: Object.keys(definitions) } as Tags<string>}
+  const loose = (definitions: Record<string, unknown>) => {
+    return { definitions, names: Object.keys(definitions) } as Tags<string>
+  }
 
   it('should find nothing wrong with good definitions', () => {
     expect(tagProblems(defineTags({ ts: '**/*.ts', code: { any: ['ts'], files: [], what: 'code' } }))).toEqual([])
@@ -25,7 +26,11 @@ describe(tagProblems.name, () => {
       empty: { what: 'nothing' },
       ts: '**/*.ts',
     })
-    expect(tagProblems(tags).map(({ message }) => {return message})).toEqual([
+    expect(
+      tagProblems(tags).map(({ message }) => {
+        return message
+      })
+    ).toEqual([
       'The tag number files has to be a glob or a list of globs, and is left out.',
       'The tag list files has to be a glob or a list of globs, and is left out.',
       'The tag names any has to be a list of names of tags, and is left out.',

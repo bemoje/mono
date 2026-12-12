@@ -5,7 +5,11 @@ import type { TagQuery } from './types/TagQuery'
  * other than names is written `or(...)`, and an `and` `and(...)`, with a comma and a space between their arguments.
  */
 export function formatTagQuery(query: readonly TagQuery[]): string {
-  return query.map((arg) => {return formatArg(arg, true)}).join(' ')
+  return query
+    .map((arg) => {
+      return formatArg(arg, true)
+    })
+    .join(' ')
 }
 
 function formatArg(arg: TagQuery, isTop: boolean): string {
@@ -13,9 +17,21 @@ function formatArg(arg: TagQuery, isTop: boolean): string {
     return arg
   }
   if ('or' in arg) {
-    return isTop && arg.or.length > 1 && arg.or.every((one) => {return typeof one === 'string'})
+    return isTop &&
+      arg.or.length > 1 &&
+      arg.or.every((one) => {
+        return typeof one === 'string'
+      })
       ? arg.or.join('+')
-      : `or(${arg.or.map((one) => {return formatArg(one, false)}).join(', ')})`
+      : `or(${arg.or
+          .map((one) => {
+            return formatArg(one, false)
+          })
+          .join(', ')})`
   }
-  return `and(${arg.and.map((one) => {return formatArg(one, false)}).join(', ')})`
+  return `and(${arg.and
+    .map((one) => {
+      return formatArg(one, false)
+    })
+    .join(', ')})`
 }

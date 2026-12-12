@@ -4,7 +4,9 @@ import { it } from 'vitest'
 import { readTopLevelExports } from './readTopLevelExports'
 
 // The names a module exports, each with its kind, as an object to compare
-const namesOf = (code: string) => {return Object.fromEntries(readTopLevelExports(code).names)}
+const namesOf = (code: string) => {
+  return Object.fromEntries(readTopLevelExports(code).names)
+}
 
 describe(readTopLevelExports.name, () => {
   it('should read each value a declaration exports', () => {

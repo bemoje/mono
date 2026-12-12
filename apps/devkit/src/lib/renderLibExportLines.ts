@@ -9,7 +9,7 @@ import upath from 'upath'
  * @param exports - The exports of that lib (`checkLibsTsDoc`).
  */
 export function renderLibExportLines(libPath: string, exports: LibExportTsDoc[]): string[] {
-  return exports.map(
-    ({ name, filepath, summary }) => {return `- [**${name}**](./${upath.relative(libPath, filepath)}): ${summary ?? '?'}`}
-  )
+  return exports.map(({ name, filepath, summary }) => {
+    return `- [**${name}**](./${upath.relative(libPath, filepath)}): ${summary ?? '?'}`
+  })
 }

@@ -4,8 +4,9 @@ import { expect } from 'vitest'
 import { findWorkspaceDependencyCycle } from '../findWorkspaceDependencyCycle'
 import { it } from 'vitest'
 
-const workspace = (name: string, packageJson: object = {}) =>
-  {return createTestWorkspace(name, `libs/${name}`, packageJson)}
+const workspace = (name: string, packageJson: object = {}) => {
+  return createTestWorkspace(name, `libs/${name}`, packageJson)
+}
 
 describe(findWorkspaceDependencyCycle.name, () => {
   it('should name the cycle that a workspace is in, or leads to', () => {

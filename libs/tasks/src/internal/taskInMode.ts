@@ -22,19 +22,26 @@ export type TaskInMode = {
 export default function taskInMode(task: Task, isFixRun: boolean): TaskInMode {
   const fixable = isFixRun ? task.fixable : undefined
   const keys: FilesKey[] = fixable ? ['outputFiles', 'fixable.outputFiles'] : ['outputFiles']
-  const outputGlobs = (root: string) =>
-    {return keys.flatMap((key) => {
+  const outputGlobs = (root: string) => {
+    return keys.flatMap((key) => {
       const globs = resolveGlobs(task, key, root)
       return globs ? [globs] : []
-    })}
+    })
+  }
   return {
     isFix: fixable !== undefined,
     after: fixable ? [...task.after, ...fixable.after] : task.after,
     isSafeToKill: task.isSafeToKill && !fixable,
     outputGlobs,
     writesOf: (root) => {
-      const matchers = outputGlobs(root).map((globs) => {return globMatcher(globs, root)})
-      return (file) => {return matchers.some((matches) => {return matches(file)})}
+      const matchers = outputGlobs(root).map((globs) => {
+        return globMatcher(globs, root)
+      })
+      return (file) => {
+        return matchers.some((matches) => {
+          return matches(file)
+        })
+      }
     },
   }
 }

@@ -20,12 +20,17 @@ export function checkLibsTsDoc(root: string = getRepoRootDirpath()): LibsTsDocCh
     return codeOf.get(filepath)!
   }
 
-  const exports = [...getLibsExports(root)].flatMap(([lib, libExports]) =>
-    {return libExports.map(({ name, filepath: absoluteDeclaredIn, workspace }) => {
+  const exports = [...getLibsExports(root)].flatMap(([lib, libExports]) => {
+    return libExports.map(({ name, filepath: absoluteDeclaredIn, workspace }) => {
       const declaredIn = upath.relative(root, absoluteDeclaredIn)
       // Its own file: the one that declares it, or one of the lib that re-exports it (`export { x } from 'pkg'`)
-      const ownFiles = workspace.sourceFiles().filter((file) => {return upath.basename(file) === `${name}.ts`})
-      const ownFile = ownFiles.find((file) => {return file === declaredIn}) ?? ownFiles[0]
+      const ownFiles = workspace.sourceFiles().filter((file) => {
+        return upath.basename(file) === `${name}.ts`
+      })
+      const ownFile =
+        ownFiles.find((file) => {
+          return file === declaredIn
+        }) ?? ownFiles[0]
       const filepath = ownFile ?? declaredIn
       return {
         lib,
@@ -36,18 +41,28 @@ export function checkLibsTsDoc(root: string = getRepoRootDirpath()): LibsTsDocCh
         summary: getNamedExportTsDocSummary(name, read(filepath)) || undefined,
         ignored: read(filepath).includes('// @ignore missing-tsdoc-files'),
       }
-    })}
-  )
+    })
+  })
 
   return {
-    exports: exports.map(({ ignored: _, libPath: __, ...exported }) => {return exported}),
+    exports: exports.map(({ ignored: _, libPath: __, ...exported }) => {
+      return exported
+    }),
     notDocumented: exports
-      .filter((exported) => {return exported.hasOwnFile && !exported.summary})
-      .map((exported) => {return exported.filepath})
+      .filter((exported) => {
+        return exported.hasOwnFile && !exported.summary
+      })
+      .map((exported) => {
+        return exported.filepath
+      })
       .sort(),
     notInDedicatedFile: exports
-      .filter((exported) => {return !exported.hasOwnFile && !exported.ignored})
-      .map((exported) => {return `${exported.libPath} => ${exported.name}.ts`})
+      .filter((exported) => {
+        return !exported.hasOwnFile && !exported.ignored
+      })
+      .map((exported) => {
+        return `${exported.libPath} => ${exported.name}.ts`
+      })
       .sort(),
   }
 }

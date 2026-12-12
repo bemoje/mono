@@ -27,7 +27,9 @@ describe(`${Command.name} run`, () => {
 
   describe('what execute prints', () => {
     it('should print nothing of its own around an action', async () => {
-      const cmd = new Command('t').setDescription('A tool').setAction(() => {return console.log('{"ok":true}')})
+      const cmd = new Command('t').setDescription('A tool').setAction(() => {
+        return console.log('{"ok":true}')
+      })
       await cmd.parseArgv([]).execute()
       expect(log.mock.calls).toEqual([['{"ok":true}']])
       expect(info).not.toHaveBeenCalled()
@@ -77,7 +79,9 @@ describe(`${Command.name} run`, () => {
     it('should not be set for a command line that is not valid, which rejects with its errors and prints nothing', async () => {
       const cmd = new Command('t').addArgument('<file>').setAction(() => {})
       const parsed = cmd.parseArgv([])
-      const rejected = await parsed.execute().catch((thrown: unknown) => {return thrown})
+      const rejected = await parsed.execute().catch((thrown: unknown) => {
+        return thrown
+      })
       expect(rejected).toBeInstanceOf(CommandLineError)
       expect((rejected as CommandLineError).errors).toEqual(parsed.errors)
       expect((rejected as CommandLineError).message).toContain('Missing argument [0] <file>')
@@ -90,7 +94,9 @@ describe(`${Command.name} run`, () => {
     it('should run in place of the action and the middleware', async () => {
       const print = vi.fn()
       const mw = vi.fn()
-      const action = vi.fn(() => {return 'ran'})
+      const action = vi.fn(() => {
+        return 'ran'
+      })
       const cmd = new Command('c').addOption('-p, --print', { action: print }).use(mw).setAction(action)
       expect(await cmd.parseArgv(['-p']).execute()).toBeUndefined()
       expect(print).toHaveBeenCalledTimes(1)
@@ -147,14 +153,18 @@ describe(`${Command.name} run`, () => {
   describe('middleware', () => {
     it('should run around the action, of the root first, each in the order added', async () => {
       const order: string[] = []
-      const mw = (name: string) => {return async (_ctx: unknown, next: () => Promise<unknown>) => {
-        order.push(`${name} in`)
-        await next()
-        order.push(`${name} out`)
-      }}
+      const mw = (name: string) => {
+        return async (_ctx: unknown, next: () => Promise<unknown>) => {
+          order.push(`${name} in`)
+          await next()
+          order.push(`${name} out`)
+        }
+      }
       const root = new Command('m').use(mw('root 1'))
       const sub = root.command('sub').use(mw('sub'))
-      sub.setAction(() => {return void order.push('action')})
+      sub.setAction(() => {
+        return void order.push('action')
+      })
       // added to the root after the subcommand
       root.use(mw('root 2'))
       await root.parseArgv(['sub']).execute()
@@ -162,7 +172,9 @@ describe(`${Command.name} run`, () => {
     })
 
     it('should not run for the action of an option, nor when the command line is invalid', async () => {
-      const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => {return next()})
+      const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => {
+        return next()
+      })
       const cmd = new Command('m').addArgument('<file>').use(mw)
       await cmd.parseArgv(['--help']).execute()
       await expect(cmd.parseArgv([]).execute()).rejects.toThrow(CommandLineError)
@@ -180,7 +192,9 @@ describe(`${Command.name} run`, () => {
           seen.push(ctx.name, ctx.opts, ctx.cmd === cmd, typeof ctx.logger.log, await next())
           return 'ignored'
         })
-        .setAction(() => {return 42})
+        .setAction(() => {
+          return 42
+        })
       const execute = cmd.parseArgv(['-v']).execute
       expectTypeOf(execute).returns.toEqualTypeOf<Promise<number | undefined>>()
       expect(await execute()).toBe(42)
@@ -188,14 +202,18 @@ describe(`${Command.name} run`, () => {
     })
 
     it('should end the run when it does not call next(): no action, and execute gives undefined', async () => {
-      const action = vi.fn(() => {return 'ran'})
+      const action = vi.fn(() => {
+        return 'ran'
+      })
       const cmd = new Command('m').use(() => {}).setAction(action)
       expect(await cmd.parseArgv([]).execute()).toBeUndefined()
       expect(action).not.toHaveBeenCalled()
     })
 
     it('should run around the help that a command without an action prints', async () => {
-      const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => {return next()})
+      const mw = vi.fn((_ctx: unknown, next: () => Promise<unknown>) => {
+        return next()
+      })
       const cmd = new Command('m').use(mw)
       expect(await cmd.parseArgv([]).execute()).toBeUndefined()
       expect(mw).toHaveBeenCalledTimes(1)
@@ -261,7 +279,9 @@ describe(`${Command.name} run`, () => {
       root
         .command('repo')
         .command('tags')
-        .setAction((_opts, ctx) => {return ctx.logger.log('hello')})
+        .setAction((_opts, ctx) => {
+          return ctx.logger.log('hello')
+        })
       await root.parseArgv(['repo', 'tags']).execute()
       expect(log.mock.calls).toEqual([['hello']])
       const mine = { log: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() }

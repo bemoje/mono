@@ -20,7 +20,9 @@ const nested = path.join(root, 'libs', 'x')
 fs.mkdirSync(nested, { recursive: true })
 
 describe(findBinFileOfInstalledPackage.name, () => {
-  afterAll(() => {return fs.rmSync(root, { recursive: true, force: true })})
+  afterAll(() => {
+    return fs.rmSync(root, { recursive: true, force: true })
+  })
 
   it('should find the bin file, named in the package.json as a string or by name, from a folder up', () => {
     expect(findBinFileOfInstalledPackage('one', 'one', nested)).toBe(
@@ -35,16 +37,20 @@ describe(findBinFileOfInstalledPackage.name, () => {
   })
 
   it('should throw when the package has no such bin', () => {
-    expect(() => {return findBinFileOfInstalledPackage('one', 'other', root)}).toThrow(
-      'The package one has no bin named other.'
-    )
-    expect(() => {return findBinFileOfInstalledPackage('@scope/two', 'three', root)}).toThrow('has no bin named three.')
-    expect(() => {return findBinFileOfInstalledPackage('none', 'none', root)}).toThrow('has no bin named none.')
+    expect(() => {
+      return findBinFileOfInstalledPackage('one', 'other', root)
+    }).toThrow('The package one has no bin named other.')
+    expect(() => {
+      return findBinFileOfInstalledPackage('@scope/two', 'three', root)
+    }).toThrow('has no bin named three.')
+    expect(() => {
+      return findBinFileOfInstalledPackage('none', 'none', root)
+    }).toThrow('has no bin named none.')
   })
 
   it('should throw when the package is not installed', () => {
-    expect(() => {return findBinFileOfInstalledPackage('not-installed', 'x', nested)}).toThrow(
-      `The package not-installed is not installed in ${nested} or a folder above it.`
-    )
+    expect(() => {
+      return findBinFileOfInstalledPackage('not-installed', 'x', nested)
+    }).toThrow(`The package not-installed is not installed in ${nested} or a folder above it.`)
   })
 })

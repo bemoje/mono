@@ -30,42 +30,52 @@ export function configCommand(configFile: ConfigFile<TSchema>) {
   return new Command('config')
     .addAliases('c')
     .setSummary('The config file: edit it, see where it is, go back to an earlier one.')
-    .addCommand('edit', (sub) =>
-      {return sub
+    .addCommand('edit', (sub) => {
+      return sub
         .addAliases('e')
         .setSummary('Edit the config file in a text editor.')
-        .setAction((_opts, ctx) => {return editConfig(configFile, ctx.logger)})}
-    )
-    .addCommand('path', (sub) =>
-      {return sub
+        .setAction((_opts, ctx) => {
+          return editConfig(configFile, ctx.logger)
+        })
+    })
+    .addCommand('path', (sub) => {
+      return sub
         .addAliases('p')
         .setSummary('Print the path of the config file.')
-        .setAction((_opts, ctx) => {return ctx.logger.log(configFile.filepath)})}
-    )
-    .addCommand('history', (sub) =>
-      {return sub
-        .addAliases('h')
-        .setSummary('Print where the copies of earlier configs are, and the newest of them.')
-        // The command that restores one, as the user writes it: `app config restore <file>`
         .setAction((_opts, ctx) => {
-          printConfigHistory(configFile, history, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
-        })}
-    )
-    .addCommand('restore', (sub) =>
-      {return sub
+          return ctx.logger.log(configFile.filepath)
+        })
+    })
+    .addCommand('history', (sub) => {
+      return (
+        sub
+          .addAliases('h')
+          .setSummary('Print where the copies of earlier configs are, and the newest of them.')
+          // The command that restores one, as the user writes it: `app config restore <file>`
+          .setAction((_opts, ctx) => {
+            printConfigHistory(configFile, history, `${ctx.path.join(' ')} restore <file>`, ctx.logger)
+          })
+      )
+    })
+    .addCommand('restore', (sub) => {
+      return sub
         .addAliases('r')
         .setSummary(
           'Replace the config with a file, such as a copy in the history. The current one is kept as a copy.'
         )
         .addArgument('<file>', { description: 'The path of the file, or the name of a copy in the history.' })
         .addOption('-y, --yes', { description: 'Do not ask before replacing the config.' })
-        .setAction((file, opts, ctx) => {return restoreConfig(configFile, history, file, opts.yes, ctx.logger)})}
-    )
-    .addCommand('reset', (sub) =>
-      {return sub
+        .setAction((file, opts, ctx) => {
+          return restoreConfig(configFile, history, file, opts.yes, ctx.logger)
+        })
+    })
+    .addCommand('reset', (sub) => {
+      return sub
         .addAliases('R')
         .setSummary('Reset the config to the defaults. The current one is kept as a copy.')
         .addOption('-y, --yes', { description: 'Do not ask before resetting the config.' })
-        .setAction((opts, ctx) => {return resetConfig(configFile, history, opts.yes, ctx.logger)})}
-    )
+        .setAction((opts, ctx) => {
+          return resetConfig(configFile, history, opts.yes, ctx.logger)
+        })
+    })
 }

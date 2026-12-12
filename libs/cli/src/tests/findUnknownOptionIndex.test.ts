@@ -4,14 +4,14 @@ import { expect } from 'vitest'
 import { findUnknownOptionIndex } from '../findUnknownOptionIndex'
 import { it } from 'vitest'
 
-const root = new Command('dk').addCommand('lint', (cmd) =>
-  {return cmd
+const root = new Command('dk').addCommand('lint', (cmd) => {
+  return cmd
     .addArgument('[globs...]', { description: 'globs' })
     .addOption('-p, --plan', { description: 'plan' })
     .addOption('-f, --force', { description: 'force' })
     .addOption('-d, --dry-run', { description: 'dry run' })
-    .addOption('-c, --concurrency <n>', { description: 'concurrency' })}
-)
+    .addOption('-c, --concurrency <n>', { description: 'concurrency' })
+})
 const lint = root.commands.lint
 
 describe(findUnknownOptionIndex.name, () => {

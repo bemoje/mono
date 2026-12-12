@@ -13,7 +13,9 @@ import { tagProblems } from '@bemoje/tags/tagProblems'
 
 // The keys that the check knows are those of the types: one that the type has and the list not, or the other way
 // round, does not compile
-const keysOf = <T>(keys: Record<keyof T, true>) => {return Object.keys(keys)}
+const keysOf = <T>(keys: Record<keyof T, true>) => {
+  return Object.keys(keys)
+}
 const CONFIG_KEYS = keysOf<RepoConfig>({ tags: true, tools: true, programs: true })
 const TOOLS_KEYS = keysOf<RepoConfig['tools']>({
   eslint: true,
@@ -76,7 +78,9 @@ export function parseRepoConfig(
   file: string = RepoRootFile.repoConfig
 ): { config: RepoConfig; problems: ConfigProblem[] } {
   const problems: ConfigProblem[] = []
-  const problem = (key: string, text: string) => {return problems.push({ file, key, message: `${file}: ${text}` })}
+  const problem = (key: string, text: string) => {
+    return problems.push({ file, key, message: `${file}: ${text}` })
+  }
   if (value === undefined) {
     problem(
       'default',
@@ -109,7 +113,12 @@ export function parseRepoConfig(
   }
   // A list of strings. Empty, and a problem, when it is not one or not there.
   const stringsAt = (at: unknown, key: string): string[] => {
-    if (!Array.isArray(at) || !at.every((item) => {return typeof item === 'string'})) {
+    if (
+      !Array.isArray(at) ||
+      !at.every((item) => {
+        return typeof item === 'string'
+      })
+    ) {
       problem(key, `${key} has to be a list of strings. devkit takes it as empty.`)
       return []
     }
@@ -132,7 +141,11 @@ export function parseRepoConfig(
   ) as Record<string, TagDefinition>
   const names = new Set([...Object.keys(tags), ...PROVIDED])
   // The definitions as @bemoje/tags reads them, those devkit provides by any glob: only their names count here
-  const provided = Object.fromEntries(PROVIDED.map((name) => {return [name, '**']}))
+  const provided = Object.fromEntries(
+    PROVIDED.map((name) => {
+      return [name, '**']
+    })
+  )
   for (const { tag, message } of tagProblems(defineTags({ ...tags, ...provided }))) {
     problem(`tags.${tag}`, `tags.${tag}: ${message}`)
   }
@@ -168,13 +181,14 @@ export function parseRepoConfig(
     })
   }
   // The names of a list that are tags, each other one a problem
-  const configuredByAt = (at: unknown, key: string): string[] =>
-    {return stringsAt(at, key).filter((name) => {
+  const configuredByAt = (at: unknown, key: string): string[] => {
+    return stringsAt(at, key).filter((name) => {
       if (!names.has(name)) {
         problem(key, `${key} names ${JSON.stringify(name)}, which is no tag, so it is left out.`)
       }
       return names.has(name)
-    })}
+    })
+  }
 
   const toolsAt = objectAt(top.tools, 'tools', TOOLS_KEYS)
   const toolFilesOf = (name: 'eslint' | 'prettier' | 'knip'): RepoToolFiles => {
@@ -234,7 +248,10 @@ function programOf(value: unknown, key: string, problem: Problem, objectAt: Obje
   for (const [name, field] of Object.entries(at)) {
     const isArgs = name === 'args'
     const isValid = isArgs
-      ? Array.isArray(field) && field.every((arg) => {return typeof arg === 'string'})
+      ? Array.isArray(field) &&
+        field.every((arg) => {
+          return typeof arg === 'string'
+        })
       : typeof field === 'string' && field !== ''
     if (!isValid) {
       const what = isArgs ? 'a list of strings' : 'a string that is not empty'

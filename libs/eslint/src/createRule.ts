@@ -7,4 +7,6 @@ export const createRule = ESLintUtils.RuleCreator<{
   description: string
   recommended?: boolean
   requiresTypeChecking?: boolean
-}>((name) => {return `https://github.com/bemoje/mono/blob/dev/libs/eslint/README.md#${name}`})
+}>((name) => {
+  return `https://github.com/bemoje/mono/blob/dev/libs/eslint/README.md#${name}`
+})

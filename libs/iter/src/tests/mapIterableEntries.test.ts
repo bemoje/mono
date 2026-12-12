@@ -13,7 +13,9 @@ describe(mapIterableEntries.name, () => {
         ['c', 3],
       ]
       const mapped = [
-        ...mapIterableEntries(entries, ([key, value]) => {return [key.toUpperCase(), value * 2] as [string, number]}),
+        ...mapIterableEntries(entries, ([key, value]) => {
+          return [key.toUpperCase(), value * 2] as [string, number]
+        }),
       ]
       assert.deepStrictEqual(
         mapped,
@@ -34,7 +36,9 @@ describe(mapIterableEntries.name, () => {
       ['c', 3],
     ]
     const result = [
-      ...mapIterableEntries(entries, ([key, value]) => {return [key.toUpperCase(), value * 2] as [string, number]}),
+      ...mapIterableEntries(entries, ([key, value]) => {
+        return [key.toUpperCase(), value * 2] as [string, number]
+      }),
     ]
     expect(result).toEqual([
       ['A', 2],
@@ -44,7 +48,11 @@ describe(mapIterableEntries.name, () => {
   })
 
   it('should handle empty iterable', () => {
-    const result = [...mapIterableEntries([], (entry: [string, number]) => {return entry})]
+    const result = [
+      ...mapIterableEntries([], (entry: [string, number]) => {
+        return entry
+      }),
+    ]
     expect(result).toEqual([])
   })
 
@@ -54,7 +62,9 @@ describe(mapIterableEntries.name, () => {
       [2, 'b'],
     ]
     const result = [
-      ...mapIterableEntries(entries, ([key, value]) => {return [String(key), value.toUpperCase()] as [string, string]}),
+      ...mapIterableEntries(entries, ([key, value]) => {
+        return [String(key), value.toUpperCase()] as [string, string]
+      }),
     ]
     expect(result).toEqual([
       ['1', 'A'],

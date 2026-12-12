@@ -15,7 +15,9 @@ RuleTester.describe = vitest.describe
 // The rule lists real files, from ESLint's cwd, so the test makes them. The RuleTester lints from the folder of
 // `tsconfigRootDir` when the filename of a test is relative.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'unique-export-names-')))
-vitest.afterAll(() => {return fs.rmSync(root, { recursive: true, force: true })})
+vitest.afterAll(() => {
+  return fs.rmSync(root, { recursive: true, force: true })
+})
 
 const write = (file: string, content = '') => {
   fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
@@ -50,8 +52,9 @@ const ruleTester = new RuleTester({ languageOptions: { parserOptions: { tsconfig
 
 const FILES = ['libs/*/src/*.{ts,mts}', 'libs/*/src/types/*.{ts,mts}', '!libs/x/**']
 const options = [{ files: FILES }] as const
-const duplicate = (name: string, others: string) =>
-  {return { messageId: 'duplicate-export-name', data: { name, others } } as const}
+const duplicate = (name: string, others: string) => {
+  return { messageId: 'duplicate-export-name', data: { name, others } } as const
+}
 
 ruleTester.run('unique-export-names', uniqueExportNames, {
   valid: [
@@ -119,10 +122,12 @@ ruleTester.run('unique-export-names', uniqueExportNames, {
 })
 
 vitest.describe('the listing of the files', () => {
-  vitest.afterEach(() => {return vitest.vi.restoreAllMocks()})
+  vitest.afterEach(() => {
+    return vitest.vi.restoreAllMocks()
+  })
 
-  const lint = (files: string[], filename: string) =>
-    {return new Linter({ cwd: root })
+  const lint = (files: string[], filename: string) => {
+    return new Linter({ cwd: root })
       .verify(
         `export const fresh = 1`,
         [
@@ -134,7 +139,10 @@ vitest.describe('the listing of the files', () => {
         ],
         path.join(root, filename)
       )
-      .map((message) => {return message.message})}
+      .map((message) => {
+        return message.message
+      })
+  }
 
   vitest.it('is made once and used for five seconds, then made again', () => {
     const files = ['fresh/*/*.ts']

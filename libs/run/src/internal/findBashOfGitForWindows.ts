@@ -18,7 +18,9 @@ export default function findBashOfGitForWindows(name: 'bash' | 'sh', options: Op
   }
   for (let folder = path.dirname(git), level = 0; level < 3; folder = path.dirname(folder), level++) {
     const shell = [path.join(folder, 'bin', `${name}.exe`), path.join(folder, 'usr', 'bin', `${name}.exe`)].find(
-      (file) => {return fs.existsSync(file)}
+      (file) => {
+        return fs.existsSync(file)
+      }
     )
     if (shell) {
       return shell

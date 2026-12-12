@@ -20,5 +20,7 @@ export function runBashCommandSync(
   args: readonly string[] = [],
   options: RunBashCommandSyncOptions = {}
 ): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => {return callPosixShell('bash', { code }, args, execaOptions)})
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callPosixShell('bash', { code }, args, execaOptions)
+  })
 }

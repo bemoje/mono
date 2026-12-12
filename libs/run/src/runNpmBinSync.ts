@@ -21,7 +21,7 @@ export function runNpmBinSync(
   options: RunNpmBinSyncOptions = {}
 ): unknown {
   const { of, ...syncOptions } = options
-  return startChildAsRunSyncDoes(syncOptions, (execaOptions) =>
-    {return callBinOfInstalledPackage(bin, of ?? bin, args, execaOptions)}
-  )
+  return startChildAsRunSyncDoes(syncOptions, (execaOptions) => {
+    return callBinOfInstalledPackage(bin, of ?? bin, args, execaOptions)
+  })
 }

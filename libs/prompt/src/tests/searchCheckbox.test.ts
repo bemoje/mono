@@ -80,7 +80,9 @@ describe('searchCheckbox', () => {
   })
 
   it('should show as many choices as the page size, around the cursor', async () => {
-    const choices = Array.from({ length: 20 }, (_, index) => {return `choice ${index}`})
+    const choices = Array.from({ length: 20 }, (_, index) => {
+      return `choice ${index}`
+    })
     const { events, getScreen } = await render(searchCheckbox, { message: 'Which?', choices, pageSize: 5 })
     expect(getScreen()).toContain('choice 4')
     expect(getScreen()).not.toContain('choice 5')

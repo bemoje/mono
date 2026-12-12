@@ -48,10 +48,18 @@ vi.mock('@bemoje/run/runFile', () => {
   }
 })
 vi.mock('@bemoje/monorepo/getImportedPackageNames', () => {
-  return { getImportedPackageNames: async () => {return []} }
+  return {
+    getImportedPackageNames: async () => {
+      return []
+    },
+  }
 })
 vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
-  return { getPublishedVersion: async () => {return undefined} }
+  return {
+    getPublishedVersion: async () => {
+      return undefined
+    },
+  }
 })
 vi.mock('@bemoje/monorepo/createAppPublishedPackageJson', () => {
   return {
@@ -77,8 +85,12 @@ describe(buildApp.name, () => {
   let workspace: Workspace
   let context: BuildContext
   const log = { log: vi.fn(), error: vi.fn(), line: vi.fn() }
-  const built = () => {return upath.join(root, 'apps/app/dist')}
-  const finished = () => {return upath.join(root, '.dist/apps/app')}
+  const built = () => {
+    return upath.join(root, 'apps/app/dist')
+  }
+  const finished = () => {
+    return upath.join(root, '.dist/apps/app')
+  }
   // Whether the finished build was in .dist when the build record was saved
   const record = { current: false, savedWithFinishedBuild: undefined as boolean | undefined }
 
@@ -93,9 +105,15 @@ describe(buildApp.name, () => {
     Object.assign(record, { current: false, savedWithFinishedBuild: undefined })
     vi.mocked(createBuildRecord).mockImplementation(() => {
       return {
-        commitOfInputs: () => {return 'commit'},
-        inputs: () => {return []},
-        isCurrent: () => {return record.current},
+        commitOfInputs: () => {
+          return 'commit'
+        },
+        inputs: () => {
+          return []
+        },
+        isCurrent: () => {
+          return record.current
+        },
         save: () => {
           record.savedWithFinishedBuild = fs.existsSync(upath.join(finished(), 'app.cjs'))
         },

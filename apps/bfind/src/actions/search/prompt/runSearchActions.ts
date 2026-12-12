@@ -14,8 +14,12 @@ const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | vo
   print: printPaths,
   copyPaths,
   copyCommand,
-  openInEditor: ({ fspaths }) => {return openInEditor(fspaths)},
-  openWithDefaultApp: ({ fspaths }) => {return openWithDefaultApp(fspaths)},
+  openInEditor: ({ fspaths }) => {
+    return openInEditor(fspaths)
+  },
+  openWithDefaultApp: ({ fspaths }) => {
+    return openWithDefaultApp(fspaths)
+  },
 }
 
 /** Does the actions with the files selected in the prompt of the search, of which `input` is what was typed. */

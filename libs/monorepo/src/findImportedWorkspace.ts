@@ -17,5 +17,7 @@ export function findImportedWorkspace(
   workspaces: Workspace[] = getWorkspaces()
 ): Workspace | undefined {
   const name = getDependencyName(specifier)
-  return workspaces.find((ws) => {return ws.name === name})
+  return workspaces.find((ws) => {
+    return ws.name === name
+  })
 }

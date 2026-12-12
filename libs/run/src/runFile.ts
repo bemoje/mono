@@ -25,5 +25,7 @@ export function runFile<OptionsType extends RunFileOptions>(
   options?: OptionsType
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runFile(file: string, args: readonly string[] = [], options: RunFileOptions = {}): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => {return callFileByExtension(file, args, execaOptions)})
+  return startChildAsRunDoes(options, (execaOptions) => {
+    return callFileByExtension(file, args, execaOptions)
+  })
 }

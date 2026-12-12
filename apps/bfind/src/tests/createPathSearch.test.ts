@@ -32,7 +32,11 @@ const NAMES = [
 
 describe(createPathSearch.name, () => {
   const indexDirpath = makeTempDir('createPathSearch', {
-    [FILE_LIST_FILENAME]: JSON.stringify(NAMES.map((name) => {return `${ROOT}/${name}`})),
+    [FILE_LIST_FILENAME]: JSON.stringify(
+      NAMES.map((name) => {
+        return `${ROOT}/${name}`
+      })
+    ),
   })
   beforeAll(() => {
     vi.spyOn(process, 'cwd').mockReturnValue(ROOT)
@@ -45,7 +49,9 @@ describe(createPathSearch.name, () => {
   /** The names below the root of the paths found, with those found as they are when they are not below it. */
   function search(options: SearchOptions, settings: Partial<Config> = {}): string[] {
     const found = createPathSearch(testConfig(settings), indexDirpath)(options)
-    return found.map((fspath) => {return (fspath.startsWith(`${ROOT}/`) ? fspath.slice(ROOT.length + 1) : fspath)})
+    return found.map((fspath) => {
+      return fspath.startsWith(`${ROOT}/`) ? fspath.slice(ROOT.length + 1) : fspath
+    })
   }
 
   it('should find every path without options, in the order of the index', () => {
@@ -120,7 +126,9 @@ describe(createPathSearch.name, () => {
 
   describe('the directory', () => {
     it('should find only what is in the directory or below it, not in one that starts with its name', () => {
-      const inSrc = NAMES.filter((name) => {return name.startsWith('src/')})
+      const inSrc = NAMES.filter((name) => {
+        return name.startsWith('src/')
+      })
       expect(search({ cwd: `${ROOT}/src` })).toEqual(inSrc)
       expect(search({ cwd: `${ROOT}/src/` })).toEqual(inSrc)
       expect(search({ cwd: `${ROOT}/sr` })).toEqual([])

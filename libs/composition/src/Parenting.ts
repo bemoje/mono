@@ -98,5 +98,7 @@ export class Parenting<TP extends object | null = object | null> extends View<Pa
   private static readonly parentWeakRefMap = new DefaultMap<
     FunctionPrototype,
     WeakMap<ParentingTarget, object | null>
-  >(() => {return new WeakMap<ParentingTarget, object | null>()})
+  >(() => {
+    return new WeakMap<ParentingTarget, object | null>()
+  })
 }

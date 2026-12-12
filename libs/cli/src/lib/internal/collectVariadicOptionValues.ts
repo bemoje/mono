@@ -15,7 +15,9 @@ export function collectVariadicOptionValues(
   options: Option[]
 ): { values: Record<string, string[]>; positionals: string[] } {
   const isVariadic = (name: string) => {
-    const option = options.find((o) => {return o.name === name})
+    const option = options.find((o) => {
+      return o.name === name
+    })
     return !!option?.variadic && option.type === 'string'
   }
   const values: Record<string, string[]> = {}

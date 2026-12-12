@@ -12,7 +12,9 @@ function expected(content: string, index: number) {
 
 describe(lineColumnFinder.name, () => {
   it('should count lines from 1 and columns from 0', () => {
-    const find = lineColumnFinder(() => {return 'ab\ncd'})
+    const find = lineColumnFinder(() => {
+      return 'ab\ncd'
+    })
     expect(find(0)).toEqual({ line: 1, column: 0 })
     expect(find(1)).toEqual({ line: 1, column: 1 })
     expect(find(3)).toEqual({ line: 2, column: 0 })
@@ -20,34 +22,58 @@ describe(lineColumnFinder.name, () => {
   })
 
   it('should count a line break as the last column of the line it ends', () => {
-    const find = lineColumnFinder(() => {return 'ab\n\ncd'})
+    const find = lineColumnFinder(() => {
+      return 'ab\n\ncd'
+    })
     expect(find(2)).toEqual({ line: 1, column: 2 })
     expect(find(3)).toEqual({ line: 2, column: 0 })
     expect(find(4)).toEqual({ line: 3, column: 0 })
   })
 
   it('should give the end of the content, and what is past it, as columns of the last line', () => {
-    const find = lineColumnFinder(() => {return 'ab\ncd'})
+    const find = lineColumnFinder(() => {
+      return 'ab\ncd'
+    })
     expect(find(5)).toEqual({ line: 2, column: 2 })
     expect(find(9)).toEqual({ line: 2, column: 6 })
-    expect(lineColumnFinder(() => {return 'ab\n'})(3)).toEqual({ line: 2, column: 0 })
+    expect(
+      lineColumnFinder(() => {
+        return 'ab\n'
+      })(3)
+    ).toEqual({ line: 2, column: 0 })
   })
 
   it('should give line 1 for content without a line break, and for empty content', () => {
-    expect(lineColumnFinder(() => {return 'abc'})(2)).toEqual({ line: 1, column: 2 })
-    expect(lineColumnFinder(() => {return ''})(0)).toEqual({ line: 1, column: 0 })
+    expect(
+      lineColumnFinder(() => {
+        return 'abc'
+      })(2)
+    ).toEqual({ line: 1, column: 2 })
+    expect(
+      lineColumnFinder(() => {
+        return ''
+      })(0)
+    ).toEqual({ line: 1, column: 0 })
   })
 
   it('should answer in any order of indices', () => {
-    const find = lineColumnFinder(() => {return 'a\nb\nc\nd'})
-    expect([6, 0, 4, 2, 4].map((index) => {return find(index).line})).toEqual([4, 1, 3, 2, 3])
+    const find = lineColumnFinder(() => {
+      return 'a\nb\nc\nd'
+    })
+    expect(
+      [6, 0, 4, 2, 4].map((index) => {
+        return find(index).line
+      })
+    ).toEqual([4, 1, 3, 2, 3])
   })
 
   it('should give the same answer for an index whatever was asked before it', () => {
     const content = 'one\ntwo\n\nfour\nfive and six\n\n\nlast'
     for (let first = 0; first <= content.length; first++) {
       for (let second = 0; second <= content.length; second++) {
-        const find = lineColumnFinder(() => {return content})
+        const find = lineColumnFinder(() => {
+          return content
+        })
         find(first)
         expect(find(second), `${second} after ${first}`).toEqual(expected(content, second))
         expect(find(first), `${first} after ${second}`).toEqual(expected(content, first))
@@ -56,7 +82,9 @@ describe(lineColumnFinder.name, () => {
   })
 
   it('should count an index before the content as columns before the first line', () => {
-    const find = lineColumnFinder(() => {return 'ab\ncd'})
+    const find = lineColumnFinder(() => {
+      return 'ab\ncd'
+    })
     expect(find(4)).toEqual({ line: 2, column: 1 })
     expect(find(-1)).toEqual({ line: 1, column: -1 })
   })
@@ -65,7 +93,9 @@ describe(lineColumnFinder.name, () => {
     const content = 'ab\n'.repeat(1000)
     const indexOf = vi.spyOn(String.prototype, 'indexOf')
     try {
-      const find = lineColumnFinder(() => {return content})
+      const find = lineColumnFinder(() => {
+        return content
+      })
       expect(indexOf).not.toHaveBeenCalled()
 
       // Index 4 is in the second line: its end is looked for, and nothing after it
@@ -105,7 +135,9 @@ describe(lineColumnFinder.name, () => {
       'x\n'.repeat(33),
     ]
     for (const content of contents) {
-      const find = lineColumnFinder(() => {return content})
+      const find = lineColumnFinder(() => {
+        return content
+      })
       for (let index = 0; index <= content.length + 1; index++) {
         expect(find(index), `${JSON.stringify(content)} at ${index}`).toEqual(expected(content, index))
       }

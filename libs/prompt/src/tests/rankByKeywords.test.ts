@@ -8,7 +8,11 @@ import { rankByKeywords } from '../rankByKeywords'
 
 describe(rankByKeywords.name, () => {
   const NAMES = ['apple pie', 'pineapple', 'Apple', 'cherry']
-  const ranked = (term: string) => {return rankByKeywords(term, NAMES).map(({ name }) => {return colors.unstyle(name)})}
+  const ranked = (term: string) => {
+    return rankByKeywords(term, NAMES).map(({ name }) => {
+      return colors.unstyle(name)
+    })
+  }
 
   const colorsWereEnabled = colors.enabled
   beforeAll(() => {
@@ -20,7 +24,11 @@ describe(rankByKeywords.name, () => {
 
   it('should give every name as it is, with its index, for a term without keywords', () => {
     for (const term of ['', '   ', '!C']) {
-      expect(rankByKeywords(term, NAMES)).toEqual(NAMES.map((name, index) => {return { index, name }}))
+      expect(rankByKeywords(term, NAMES)).toEqual(
+        NAMES.map((name, index) => {
+          return { index, name }
+        })
+      )
     }
   })
 
@@ -32,7 +40,11 @@ describe(rankByKeywords.name, () => {
   })
 
   it('should give the index of each name in the names', () => {
-    expect(rankByKeywords('apple', NAMES).map(({ index }) => {return index})).toEqual([0, 2, 1])
+    expect(
+      rankByKeywords('apple', NAMES).map(({ index }) => {
+        return index
+      })
+    ).toEqual([0, 2, 1])
   })
 
   it('should take spaces only as what separates the keywords', () => {
@@ -52,6 +64,10 @@ describe(rankByKeywords.name, () => {
   })
 
   it('should take a keyword that is not a valid regular expression literally', () => {
-    expect(rankByKeywords('!R (', ['a (b']).map(({ index }) => {return index})).toEqual([0])
+    expect(
+      rankByKeywords('!R (', ['a (b']).map(({ index }) => {
+        return index
+      })
+    ).toEqual([0])
   })
 })

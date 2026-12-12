@@ -14,7 +14,11 @@ const isCaseInsensitiveFs = fs.existsSync(os.tmpdir().toUpperCase()) && fs.exist
 describe(expandGlobs.name, () => {
   let base: string
   let root: string
-  const write = (...files: string[]) => {return files.forEach((file) => {return fs.outputFileSync(upath.join(base, file), file)})}
+  const write = (...files: string[]) => {
+    return files.forEach((file) => {
+      return fs.outputFileSync(upath.join(base, file), file)
+    })
+  }
 
   beforeEach(() => {
     base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'expand-globs-')))

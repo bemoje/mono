@@ -16,7 +16,9 @@ export default function isCaseInsensitive(root: string): boolean {
 }
 
 function ask(root: string): boolean {
-  const toggled = [...root].map((char) => {return (char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase())})
+  const toggled = [...root].map((char) => {
+    return char === char.toLowerCase() ? char.toUpperCase() : char.toLowerCase()
+  })
   const other = toggled.join('')
   if (other === root) {
     return false

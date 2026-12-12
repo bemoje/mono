@@ -22,11 +22,17 @@ const tool = write(isWindows ? 'bin/tool.cmd' : 'bin/tool')
 const local = write(isWindows ? 'repo/node_modules/.bin/local.cmd' : 'repo/node_modules/.bin/local')
 const script = write('bin/script.sh')
 // Windows gives the extension in the case of PATHEXT
-const lower = (file: string | undefined) => {return file?.toLowerCase()}
+const lower = (file: string | undefined) => {
+  return file?.toLowerCase()
+}
 
 describe(findProgramOnPathOfChild.name, () => {
-  afterEach(() => {return vi.restoreAllMocks()})
-  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
+  afterEach(() => {
+    return vi.restoreAllMocks()
+  })
+  afterAll(() => {
+    return fs.rmSync(base, { recursive: true, force: true })
+  })
 
   it('should find a program on the PATH of the environment the child gets', () => {
     const env = { PATH: path.join(base, 'bin') }

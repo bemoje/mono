@@ -10,12 +10,16 @@ import { updateJsonFile } from '../updateJsonFile'
 
 describe(updateJsonFile.name, () => {
   let dir: string
-  const file = (name: string) => {return path.join(dir, name)}
+  const file = (name: string) => {
+    return path.join(dir, name)
+  }
 
   beforeAll(() => {
     dir = fs.mkdtempSync(path.join(os.tmpdir(), 'updateJsonFile-'))
   })
-  afterAll(() => {return fs.removeSync(dir)})
+  afterAll(() => {
+    return fs.removeSync(dir)
+  })
 
   it('examples', async () => {
     const testFile = file('examples.json')
@@ -66,7 +70,13 @@ describe(updateJsonFile.name, () => {
   it('should create the file also when the update returns the default value as it is', async () => {
     const testFile = file('unchanged-default.json')
 
-    await updateJsonFile(testFile, (data) => {return data}, { created: true })
+    await updateJsonFile(
+      testFile,
+      (data) => {
+        return data
+      },
+      { created: true }
+    )
 
     expect(fs.readJsonSync(testFile)).toEqual({ created: true })
   })
@@ -93,7 +103,9 @@ describe(updateJsonFile.name, () => {
     const result = await updateJsonFile(
       testFile,
       async (data) => {
-        await new Promise((resolve) => {return setTimeout(resolve, 10)})
+        await new Promise((resolve) => {
+          return setTimeout(resolve, 10)
+        })
         return { ...data, async: true }
       },
       { initial: true }

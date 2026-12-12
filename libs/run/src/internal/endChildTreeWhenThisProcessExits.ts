@@ -14,12 +14,16 @@ let stopListening: () => void
  */
 const endEveryChildTreeThatStillRuns = () => {
   const running = [...childrenWhoseTreeEndsOnExit]
-    .filter(
-      ([child, isEndedOtherwise]) => {return child.exitCode === null && child.signalCode === null && !isEndedOtherwise()}
-    )
-    .map(([child]) => {return child})
+    .filter(([child, isEndedOtherwise]) => {
+      return child.exitCode === null && child.signalCode === null && !isEndedOtherwise()
+    })
+    .map(([child]) => {
+      return child
+    })
   if (running.length) {
-    const pidArguments = running.flatMap((child) => {return ['/pid', String(child.pid)]})
+    const pidArguments = running.flatMap((child) => {
+      return ['/pid', String(child.pid)]
+    })
     cp.spawnSync(getFullPathOfWindowsTaskkill(), [...pidArguments, '/T', '/F'], {
       stdio: 'ignore',
       windowsHide: true,

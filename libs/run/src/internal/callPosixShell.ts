@@ -29,9 +29,15 @@ export default function callPosixShell<OptionsType extends Options | SyncOptions
   // A file runs as Git's bash runs it: by bash, with the flags, the file and `args` as its arguments
   const [code, flags, parameters] =
     'code' in script ? [script.code, STRICT_FLAGS[name], args] : ['exec "$BASH" "$@"', [], fileWithItsArguments]
-  const names = parameters.map((_, index) => {return `BEMOJE_RUN_ARG_${index + 1}`})
+  const names = parameters.map((_, index) => {
+    return `BEMOJE_RUN_ARG_${index + 1}`
+  })
   const unset = names.length > 0 ? `; unset ${names.join(' ')}` : ''
-  const moveToParameters = `set --${names.map((variable) => {return ` "$${variable}"`}).join('')}${unset}`
+  const moveToParameters = `set --${names
+    .map((variable) => {
+      return ` "$${variable}"`
+    })
+    .join('')}${unset}`
   return {
     file: findBashOfGitForWindows(name, options),
     fileArguments: [...flags, '-c', `${moveToParameters}\n${code}`, name],
@@ -39,7 +45,11 @@ export default function callPosixShell<OptionsType extends Options | SyncOptions
       ...options,
       env: {
         ...options.env,
-        ...Object.fromEntries(names.map((variable, index) => {return [variable, parameters[index]]})),
+        ...Object.fromEntries(
+          names.map((variable, index) => {
+            return [variable, parameters[index]]
+          })
+        ),
       },
     },
     orphansWhatItStarts: true,

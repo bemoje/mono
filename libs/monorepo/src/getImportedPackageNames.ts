@@ -27,7 +27,9 @@ export async function getImportedPackageNames(
   const { cruise } = await loadDependencyCruiser()
 
   const { output } = await cruise(
-    filepaths.map((filepath) => {return upath.relative(base, upath.resolve(base, filepath))}),
+    filepaths.map((filepath) => {
+      return upath.relative(base, upath.resolve(base, filepath))
+    }),
     {
       baseDir: base,
       // A declaration file imports types only, and those count

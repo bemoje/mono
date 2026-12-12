@@ -30,24 +30,57 @@ const GRANULARITIES: ReadonlySet<unknown> = new Set<Granularity>(['file', 'relat
 /** For each option that is checked alone: whether a value given is valid, and what is said when it is not. */
 const VALUE_CHECKS: Readonly<Record<string, readonly [(value: unknown) => boolean, string]>> = {
   alias: [
-    (value) => {return typeof value === 'string' && /^\S+$/.test(value)},
+    (value) => {
+      return typeof value === 'string' && /^\S+$/.test(value)
+    },
     '`alias` must be a non-empty string without whitespace',
   ],
   summary: [isOneLine, '`summary` must be a string of one line'],
   description: [
-    (value) => {return isOneLine(value) || (Array.isArray(value) && value.length > 0 && value.every(isOneLine))},
+    (value) => {
+      return isOneLine(value) || (Array.isArray(value) && value.length > 0 && value.every(isOneLine))
+    },
     '`description` must be a line of text, or a list of them',
   ],
-  run: [(value) => {return typeof value === 'function'}, '`run` must be a function'],
-  granularity: [(value) => {return GRANULARITIES.has(value)}, "`granularity` must be 'file', 'related' or 'whole'"],
-  isSafeToKill: [(value) => {return typeof value === 'boolean'}, '`isSafeToKill` must be a boolean'],
-  takesToolArgs: [(value) => {return typeof value === 'boolean'}, '`takesToolArgs` must be a boolean'],
+  run: [
+    (value) => {
+      return typeof value === 'function'
+    },
+    '`run` must be a function',
+  ],
+  granularity: [
+    (value) => {
+      return GRANULARITIES.has(value)
+    },
+    "`granularity` must be 'file', 'related' or 'whole'",
+  ],
+  isSafeToKill: [
+    (value) => {
+      return typeof value === 'boolean'
+    },
+    '`isSafeToKill` must be a boolean',
+  ],
+  takesToolArgs: [
+    (value) => {
+      return typeof value === 'boolean'
+    },
+    '`takesToolArgs` must be a boolean',
+  ],
   timeoutMs: [
-    (value) => {return typeof value === 'number' && value > 0 && Number.isFinite(value)},
+    (value) => {
+      return typeof value === 'number' && value > 0 && Number.isFinite(value)
+    },
     '`timeoutMs` must be a positive number',
   ],
   emptyBeforeRun: [
-    (value) => {return Array.isArray(value) && value.every((one) => {return typeof one === 'string' && one !== ''})},
+    (value) => {
+      return (
+        Array.isArray(value) &&
+        value.every((one) => {
+          return typeof one === 'string' && one !== ''
+        })
+      )
+    },
     '`emptyBeforeRun` must be a list of folders from the root',
   ],
 }
@@ -133,7 +166,9 @@ function filesOf(
     configFiles: globsOf(options.configFiles, 'configFiles', refuse),
     outputFiles: globsOf(options.outputFiles, 'outputFiles', refuse),
   }
-  const given = Object.entries(files).filter(([, value]) => {return value !== undefined})
+  const given = Object.entries(files).filter(([, value]) => {
+    return value !== undefined
+  })
   if (options.run === undefined && given.length > 0) {
     refuse(`a group (a task without \`run\`) cannot have \`${given[0][0]}\``)
   }
@@ -156,7 +191,9 @@ function refuseInBoth(
     [after, 'after', fixAfter, 'fixable.after'],
   ] as const
   for (const [tasks, key, others, otherKey] of pairs) {
-    const both = tasks.find((task) => {return others.includes(task)})
+    const both = tasks.find((task) => {
+      return others.includes(task)
+    })
     if (both) {
       refuse(`${both.name} is both in \`${key}\` and in \`${otherKey}\``)
     }
@@ -172,7 +209,9 @@ function fixableOf(options: TaskOptions, refuse: (message: string) => never): Pi
   if (typeof fixable !== 'object' || fixable === null || Array.isArray(fixable)) {
     return refuse('`fixable` must be an object')
   }
-  const unknown = Object.keys(fixable).find((key) => {return !FIXABLE_NAMES.has(key)})
+  const unknown = Object.keys(fixable).find((key) => {
+    return !FIXABLE_NAMES.has(key)
+  })
   if (unknown !== undefined) {
     refuse(`unknown option \`fixable.${unknown}\``)
   }
@@ -193,7 +232,12 @@ function tasksOf(value: unknown, key: string, refuse: (message: string) => never
   if (value === undefined) {
     return Object.freeze([])
   }
-  if (!Array.isArray(value) || !value.every((one: Task) => {return definedTasks.has(one)})) {
+  if (
+    !Array.isArray(value) ||
+    !value.every((one: Task) => {
+      return definedTasks.has(one)
+    })
+  ) {
     return refuse(`\`${key}\` must be a list of tasks made by defineTask`)
   }
   return Object.freeze([...(value as Task[])])
@@ -204,7 +248,9 @@ function globsOf(value: unknown, key: string, refuse: (message: string) => never
   if (value === undefined || typeof value === 'function') {
     return value as FileGlobs | undefined
   }
-  const isGlob = (one: unknown) => {return typeof one === 'string' && one !== '' && one !== '!'}
+  const isGlob = (one: unknown) => {
+    return typeof one === 'string' && one !== '' && one !== '!'
+  }
   return !Array.isArray(value) || value.length === 0 || !value.every(isGlob)
     ? refuse(`\`${key}\` must be a non-empty list of globs, or a function that gives them`)
     : Object.freeze([...(value as string[])])

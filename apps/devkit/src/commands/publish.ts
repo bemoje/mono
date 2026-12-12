@@ -60,9 +60,17 @@ export async function publishAction(
   } catch (error) {
     return fail((error as Error).message)
   }
-  const notPublished = selected.filter((ws) => {return !ws.kind})
+  const notPublished = selected.filter((ws) => {
+    return !ws.kind
+  })
   if (notPublished.length) {
-    return fail(notPublished.map((ws) => {return `${ws.path} is neither a lib nor an app: it is not published`}).join('\n'))
+    return fail(
+      notPublished
+        .map((ws) => {
+          return `${ws.path} is neither a lib nor an app: it is not published`
+        })
+        .join('\n')
+    )
   }
 
   // What each would need, asked of npm for all at once: nothing is published before every answer is in
@@ -102,42 +110,82 @@ export async function publishAction(
   }
 
   const planOf = (ws: Workspace) => {
-    const report = plans.find((r) => {return r.workspace === ws})!
+    const report = plans.find((r) => {
+      return r.workspace === ws
+    })!
     return report.state === 'done' ? report.result : undefined
   }
-  const toPublish = selected.filter((ws) => {return planOf(ws)?.status === 'publish'})
+  const toPublish = selected.filter((ws) => {
+    return planOf(ws)?.status === 'publish'
+  })
   const summarize = (published: WorkspaceTaskReport<boolean>[], notStartedReason?: string) => {
-    const names = (keep: (ws: Workspace) => boolean) => {return selected.filter(keep).map((ws) => {return ws.name})}
-    const publishReport = (ws: Workspace) => {return published.find((r) => {return r.workspace === ws})}
+    const names = (keep: (ws: Workspace) => boolean) => {
+      return selected.filter(keep).map((ws) => {
+        return ws.name
+      })
+    }
+    const publishReport = (ws: Workspace) => {
+      return published.find((r) => {
+        return r.workspace === ws
+      })
+    }
     logger.log('')
     for (const line of formatRunSummary([
-      [opts.dryRun ? 'published, dry run' : 'published', names((ws) => {return publishReport(ws)?.state === 'done'})],
-      ['already on npm', names((ws) => {return planOf(ws)?.status === 'already on npm'})],
-      ['private', names((ws) => {return planOf(ws)?.status === 'private'})],
+      [
+        opts.dryRun ? 'published, dry run' : 'published',
+        names((ws) => {
+          return publishReport(ws)?.state === 'done'
+        }),
+      ],
+      [
+        'already on npm',
+        names((ws) => {
+          return planOf(ws)?.status === 'already on npm'
+        }),
+      ],
+      [
+        'private',
+        names((ws) => {
+          return planOf(ws)?.status === 'private'
+        }),
+      ],
       [
         'failed',
-        names(
-          (ws) =>
-            {return plans.find((r) => {return r.workspace === ws})!.state === 'failed' || publishReport(ws)?.state === 'failed'}
-        ),
+        names((ws) => {
+          return (
+            plans.find((r) => {
+              return r.workspace === ws
+            })!.state === 'failed' || publishReport(ws)?.state === 'failed'
+          )
+        }),
       ],
       [
         `not started${notStartedReason ? `, ${notStartedReason}` : ''}`,
-        names(
-          (ws) =>
-            {return toPublish.includes(ws) &&
-            (notStartedReason !== undefined || publishReport(ws)?.state === 'not started')}
-        ),
+        names((ws) => {
+          return (
+            toPublish.includes(ws) &&
+            (notStartedReason !== undefined || publishReport(ws)?.state === 'not started')
+          )
+        }),
       ],
     ])) {
       logger.log(line.startsWith('failed') || line.startsWith('not started') ? colors.red(line) : line)
     }
-    if (published.some((r) => {return r.state !== 'done'}) || notStartedReason !== undefined) {
+    if (
+      published.some((r) => {
+        return r.state !== 'done'
+      }) ||
+      notStartedReason !== undefined
+    ) {
       process.exitCode = 1
     }
   }
 
-  if (plans.some((report) => {return report.state === 'failed'})) {
+  if (
+    plans.some((report) => {
+      return report.state === 'failed'
+    })
+  ) {
     process.exitCode = 1
     return summarize([], toPublish.length ? 'an earlier step failed' : undefined)
   }
@@ -188,7 +236,15 @@ export async function publishAction(
         }
         return result.failed
       },
-      { concurrency, dependenciesFirst: true, stopAfterFailure: true, workspaces, isFailure: (failed) => {return failed} }
+      {
+        concurrency,
+        dependenciesFirst: true,
+        stopAfterFailure: true,
+        workspaces,
+        isFailure: (failed) => {
+          return failed
+        },
+      }
     )
     summarize(published)
   } finally {
@@ -218,8 +274,12 @@ async function getPendingVersionBumps(root: string): Promise<string[] | undefine
       releases: { name: string; type: string; oldVersion: string; newVersion: string }[]
     }
     return releases
-      .filter((release) => {return release.type !== 'none'})
-      .map((r) => {return `  ${r.name}: ${r.oldVersion} -> ${r.newVersion} (${r.type})`})
+      .filter((release) => {
+        return release.type !== 'none'
+      })
+      .map((r) => {
+        return `  ${r.name}: ${r.oldVersion} -> ${r.newVersion} (${r.type})`
+      })
   } finally {
     fs.removeSync(statusFile)
   }

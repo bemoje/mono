@@ -8,8 +8,9 @@ import { parseConcurrency } from '../lib/buildWorkspaces'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { summarizeBuilds } from '../lib/buildWorkspaces'
 
-const workspace = (name: string, relativePath: string) =>
-  {return new Workspace({ path: relativePath, root: '/repo', packageJson: { name } })}
+const workspace = (name: string, relativePath: string) => {
+  return new Workspace({ path: relativePath, root: '/repo', packageJson: { name } })
+}
 const array = workspace('@fix/array', 'libs/array')
 const string = workspace('@fix/string', 'libs/string')
 const cli = workspace('@fix/cli', 'libs/cli')
@@ -18,23 +19,29 @@ const scripts = workspace('scripts', 'scripts')
 
 describe(checkBuildSelection.name, () => {
   it('should take workspaces of the kind that the command builds', () => {
-    expect(() => {return checkBuildSelection('lib', [array, string])}).not.toThrow()
-    expect(() => {return checkBuildSelection('app', [devkit])}).not.toThrow()
+    expect(() => {
+      return checkBuildSelection('lib', [array, string])
+    }).not.toThrow()
+    expect(() => {
+      return checkBuildSelection('app', [devkit])
+    }).not.toThrow()
   })
 
   it('should refuse a workspace of the other kind, and say which command builds it', () => {
-    expect(() => {return checkBuildSelection('lib', [array, devkit])}).toThrow(
-      'apps/devkit is not a lib: build it with yarn dk build-app devkit'
-    )
-    expect(() => {return checkBuildSelection('app', [devkit, array, string])}).toThrow(
+    expect(() => {
+      return checkBuildSelection('lib', [array, devkit])
+    }).toThrow('apps/devkit is not a lib: build it with yarn dk build-app devkit')
+    expect(() => {
+      return checkBuildSelection('app', [devkit, array, string])
+    }).toThrow(
       'libs/array is not an app: build it with yarn dk build-lib array\nlibs/string is not an app: build it with yarn dk build-lib string'
     )
   })
 
   it('should refuse a workspace that is neither a lib nor an app', () => {
-    expect(() => {return checkBuildSelection('lib', [scripts])}).toThrow(
-      'scripts is neither a lib nor an app: it is not built'
-    )
+    expect(() => {
+      return checkBuildSelection('lib', [scripts])
+    }).toThrow('scripts is neither a lib nor an app: it is not built')
   })
 })
 
@@ -46,9 +53,9 @@ describe(parseConcurrency.name, () => {
 
   it('should refuse anything but a whole number from 1', () => {
     for (const value of ['0', '-1', '1.5', 'many']) {
-      expect(() => {return parseConcurrency(value)}).toThrow(
-        `--concurrency has to be a whole number from 1, not "${value}"`
-      )
+      expect(() => {
+        return parseConcurrency(value)
+      }).toThrow(`--concurrency has to be a whole number from 1, not "${value}"`)
     }
   })
 })
@@ -61,9 +68,17 @@ describe(summarizeBuilds.name, () => {
       '@fix/cli': { status: 'skipped', reason: 'dist is current' },
       '@fix/devkit': { status: 'built' },
     }
-    const reports = await runWorkspaceTasks([array, string, cli, devkit], async (ws) => {return outcomes[ws.name]}, {
-      isFailure: (outcome) => {return outcome.status === 'failed'},
-    })
+    const reports = await runWorkspaceTasks(
+      [array, string, cli, devkit],
+      async (ws) => {
+        return outcomes[ws.name]
+      },
+      {
+        isFailure: (outcome) => {
+          return outcome.status === 'failed'
+        },
+      }
+    )
     expect(summarizeBuilds(reports)).toEqual([
       'built (2): @fix/array, @fix/devkit',
       'skipped, dist is current (1): @fix/cli',

@@ -49,7 +49,9 @@ describe(createSearch.name, () => {
   const dirpath = makeTempDir('createSearch', { 'guide.md': 'a guide of things', 'README.md': 'nothing here' })
   const guide = `${dirpath}/guide.md`
   const readme = `${dirpath}/README.md`
-  afterAll(() => {return fs.rmSync(dirpath, { recursive: true, force: true })})
+  afterAll(() => {
+    return fs.rmSync(dirpath, { recursive: true, force: true })
+  })
 
   /** An index of the two files, that tells what it was asked for. */
   function indexOf(paths: string[] | undefined) {
@@ -59,8 +61,12 @@ describe(createSearch.name, () => {
         asked.push(options)
         return paths
       },
-      status: () => {return undefined},
-      failed: () => {return false},
+      status: () => {
+        return undefined
+      },
+      failed: () => {
+        return false
+      },
       close: () => {},
     }
     return { index, asked }
@@ -88,7 +94,9 @@ describe(createSearch.name, () => {
     const { index } = indexOf([guide, readme])
     const onProgress = vi.fn()
     const { content } = createSearch(index, 1, onProgress).find({ path: ['md'], file: ['guide'] })
-    await vi.waitFor(() => {return expect(content?.done).toBe(true)})
+    await vi.waitFor(() => {
+      return expect(content?.done).toBe(true)
+    })
     expect(content).toEqual({ matches: [guide], searched: 2, total: 2, done: true })
     expect(onProgress).toHaveBeenCalled()
   })
@@ -98,7 +106,9 @@ describe(createSearch.name, () => {
     const search = createSearch(index, 1, () => {})
     const { content } = search.find({ file: ['guide'] })
     search.stop()
-    await new Promise((resolve) => {return setTimeout(resolve, 50)})
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 50)
+    })
     expect(content).toMatchObject({ matches: [], done: false })
   })
 })

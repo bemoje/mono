@@ -29,7 +29,9 @@ export async function removeEmptyFiles(
 
   if (!isFix) {
     if (empty.length) {
-      empty.forEach((file) => {return log.error(file)})
+      empty.forEach((file) => {
+        return log.error(file)
+      })
       throw new CheckFailedError(`These files are empty:\n${empty.join('\n')}`)
     }
     return []

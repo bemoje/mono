@@ -17,7 +17,9 @@ describe(withTaskCode.name, () => {
   const dirs: string[] = []
   afterEach(() => {
     process.argv[1] = argv1
-    dirs.splice(0).forEach((dir) => {return fs.removeSync(dir)})
+    dirs.splice(0).forEach((dir) => {
+      return fs.removeSync(dir)
+    })
   })
   const tempDir = () => {
     const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'with-task-code-')))
@@ -62,7 +64,9 @@ describe(withTaskCode.name, () => {
     const root = tempDir()
     fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'repo', workspaces: [] })
     fs.outputFileSync(upath.join(root, 'task.ts'), '')
-    const configFiles = withTaskCode(pathToFileURL(upath.join(root, 'task.ts')).href, (from) => {return [`${from}/a.json`]})
+    const configFiles = withTaskCode(pathToFileURL(upath.join(root, 'task.ts')).href, (from) => {
+      return [`${from}/a.json`]
+    })
     expect(configFiles({ root })).toEqual([`${root}/a.json`, 'task.ts'])
   })
 

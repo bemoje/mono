@@ -25,8 +25,12 @@ export function eslintPluginBemoje(): EslintPluginBemoje {
           plugins,
           rules: Object.fromEntries(
             Object.keys(rules)
-              .filter((name) => {return !FOR_CHOSEN_FILES.has(name)})
-              .map((name) => {return [`eslint-plugin-bemoje/${name}`, 'error' as const]})
+              .filter((name) => {
+                return !FOR_CHOSEN_FILES.has(name)
+              })
+              .map((name) => {
+                return [`eslint-plugin-bemoje/${name}`, 'error' as const]
+              })
           ),
         }
       },

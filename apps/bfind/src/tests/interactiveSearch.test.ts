@@ -19,7 +19,9 @@ import { stripVTControlCharacters } from 'node:util'
 import { testConfig } from './helpers/testConfig'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
+const appData = await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
 
 /** The prompt as the search made it, in place of one on the terminal: the test is the user. */
 type FakePrompt = {
@@ -40,52 +42,68 @@ type FakePrompt = {
   answer: (selected: string[] | symbol) => void
 }
 
-const ui = vi.hoisted(() => {return {
-  prompts: [] as unknown[],
-  /** what the prompt resolves to when the user cancels it */
-  cancelled: Symbol('cancelled'),
-  chooseActions: vi.fn(),
-  runSearchActions: vi.fn(),
-  warn: vi.fn(),
-  builds: [] as unknown[],
-}})
+const ui = vi.hoisted(() => {
+  return {
+    prompts: [] as unknown[],
+    /** what the prompt resolves to when the user cancels it */
+    cancelled: Symbol('cancelled'),
+    chooseActions: vi.fn(),
+    runSearchActions: vi.fn(),
+    warn: vi.fn(),
+    builds: [] as unknown[],
+  }
+})
 
-vi.mock('@bemoje/prompt/AutocompleteMultiselectPrompt', () => {return {
-  AutocompleteMultiselectPrompt: class {
-    userInput: string
-    selectedValues: string[] = []
-    confirmedWithSecond = false
-    refresh = vi.fn()
-    answer!: (selected: unknown) => void
-    constructor(readonly opts: { initialUserInput: string }) {
-      this.userInput = opts.initialUserInput
-      ui.prompts.push(this)
-    }
-    start() {
-      return new Promise((resolve) => {
-        this.answer = resolve
-      })
-    }
-  },
-}})
-vi.mock('@bemoje/prompt/isCancel', () => {return { isCancel: (value: unknown) => {return value === ui.cancelled} }})
-vi.mock('../actions/search/prompt/chooseActions', async (original) => {return {
-  ...(await original<typeof import('../actions/search/prompt/chooseActions')>()),
-  chooseActions: ui.chooseActions,
-}})
-vi.mock('../actions/search/prompt/runSearchActions', () => {return { runSearchActions: ui.runSearchActions }})
+vi.mock('@bemoje/prompt/AutocompleteMultiselectPrompt', () => {
+  return {
+    AutocompleteMultiselectPrompt: class {
+      userInput: string
+      selectedValues: string[] = []
+      confirmedWithSecond = false
+      refresh = vi.fn()
+      answer!: (selected: unknown) => void
+      constructor(readonly opts: { initialUserInput: string }) {
+        this.userInput = opts.initialUserInput
+        ui.prompts.push(this)
+      }
+      start() {
+        return new Promise((resolve) => {
+          this.answer = resolve
+        })
+      }
+    },
+  }
+})
+vi.mock('@bemoje/prompt/isCancel', () => {
+  return {
+    isCancel: (value: unknown) => {
+      return value === ui.cancelled
+    },
+  }
+})
+vi.mock('../actions/search/prompt/chooseActions', async (original) => {
+  return {
+    ...(await original<typeof import('../actions/search/prompt/chooseActions')>()),
+    chooseActions: ui.chooseActions,
+  }
+})
+vi.mock('../actions/search/prompt/runSearchActions', () => {
+  return { runSearchActions: ui.runSearchActions }
+})
 vi.mock('@clack/prompts', async (original) => {
   const clack = await original<typeof import('@clack/prompts')>()
   return { ...clack, log: { ...clack.log, warn: ui.warn } }
 })
 // No process in a test: the index is there already, so none is started
-vi.mock('../indexStore/startBackgroundIndex', () => {return {
-  startBackgroundIndex: () => {
-    const build = new EventEmitter()
-    ui.builds.push(build)
-    return build
-  },
-}})
+vi.mock('../indexStore/startBackgroundIndex', () => {
+  return {
+    startBackgroundIndex: () => {
+      const build = new EventEmitter()
+      ui.builds.push(build)
+      return build
+    },
+  }
+})
 
 describe(interactiveSearch.name, () => {
   const root = makeTempDir('interactiveSearch', {
@@ -94,7 +112,9 @@ describe(interactiveSearch.name, () => {
     'docs/notes.txt': 'notes',
     'src/index.ts': '',
   })
-  const [GUIDE, README, NOTES] = ['guide.md', 'README.md', 'notes.txt'].map((name) => {return `${root}/docs/${name}`})
+  const [GUIDE, README, NOTES] = ['guide.md', 'README.md', 'notes.txt'].map((name) => {
+    return `${root}/docs/${name}`
+  })
   const FSPATHS = [GUIDE, README, NOTES, `${root}/src/index.ts`]
   const columnsBefore = process.stdout.columns
   const colorsBefore = colors.enabled
@@ -103,11 +123,21 @@ describe(interactiveSearch.name, () => {
   function open(typed: string, settings: Partial<Config> = {}) {
     const config = testConfig({ defaultActions: ['print'], ...settings })
     const done = interactiveSearch(config, typed, {
-      parse: (words) => {return parseSearchInput(searchOptions, words)},
-      help: (width) => {return `the help, ${width} wide`},
+      parse: (words) => {
+        return parseSearchInput(searchOptions, words)
+      },
+      help: (width) => {
+        return `the help, ${width} wide`
+      },
     })
     const prompt = ui.prompts.at(-1) as FakePrompt
-    return { prompt, done, options: () => {return prompt.opts.options.call(prompt)} }
+    return {
+      prompt,
+      done,
+      options: () => {
+        return prompt.opts.options.call(prompt)
+      },
+    }
   }
 
   beforeEach(async () => {
@@ -129,7 +159,9 @@ describe(interactiveSearch.name, () => {
     process.stdout.columns = columnsBefore
     colors.enabled = colorsBefore
   })
-  afterAll(() => {return fs.removeSync(root)})
+  afterAll(() => {
+    return fs.removeSync(root)
+  })
 
   it('should open the prompt with what is given typed, and what was searched before as its history', () => {
     saveToSearchHistory('src index')
@@ -142,7 +174,11 @@ describe(interactiveSearch.name, () => {
   describe('the options', () => {
     it('should be the paths found for what is typed, with what the terms match in red', () => {
       const { options } = open('docs gui|read')
-      expect(options().map((option) => {return option.value})).toEqual([GUIDE, README])
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([GUIDE, README])
       expect(options()[0].label).toBe(GUIDE.replace('docs', colors.red('docs')).replace('gui', colors.red('gui')))
     })
 
@@ -150,7 +186,11 @@ describe(interactiveSearch.name, () => {
       const { prompt, options } = open('docs')
       expect(options()).toHaveLength(3)
       prompt.userInput = 'docs notes'
-      expect(options().map((option) => {return option.value})).toEqual([NOTES])
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([NOTES])
     })
 
     it('should be none while too little is typed to search', () => {
@@ -162,15 +202,27 @@ describe(interactiveSearch.name, () => {
       const { prompt, options } = open('docs')
       prompt.selectedValues = [NOTES]
       prompt.userInput = 'docs md'
-      expect(options().map((option) => {return option.value})).toEqual([NOTES, GUIDE, README])
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([NOTES, GUIDE, README])
       expect(options()[0].label).toBe(colors.green(NOTES))
     })
 
     it('should be at most as many as the config says, beside what is selected', () => {
       const { prompt, options } = open('docs', { maxResults: 1 })
-      expect(options().map((option) => {return option.value})).toEqual([GUIDE])
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([GUIDE])
       prompt.selectedValues = [NOTES]
-      expect(options().map((option) => {return option.value})).toEqual([NOTES, GUIDE])
+      expect(
+        options().map((option) => {
+          return option.value
+        })
+      ).toEqual([NOTES, GUIDE])
     })
 
     it('should be the files whose content has the terms of the content, as they are found', async () => {
@@ -178,7 +230,11 @@ describe(interactiveSearch.name, () => {
       expect(options()).toEqual([])
       await vi.waitFor(() => {
         expect(prompt.refresh).toHaveBeenCalled()
-        expect(options().map((option) => {return option.value})).toEqual([GUIDE])
+        expect(
+          options().map((option) => {
+            return option.value
+          })
+        ).toEqual([GUIDE])
         expect(prompt.opts.footer()).toBe('1 match\n.md 1')
       })
     })

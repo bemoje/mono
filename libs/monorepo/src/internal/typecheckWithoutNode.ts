@@ -59,15 +59,20 @@ export function typecheckWithoutNode(
     }
     return parsedFiles.get(fileName)
   }
-  const createProgram = (ofLibs: string[]) =>
-    {return ts.createProgram({
-      rootNames: ofLibs.flatMap((lib) => {return filesOf.get(lib)!.map((file) => {return upath.join(root, file)})}),
+  const createProgram = (ofLibs: string[]) => {
+    return ts.createProgram({
+      rootNames: ofLibs.flatMap((lib) => {
+        return filesOf.get(lib)!.map((file) => {
+          return upath.join(root, file)
+        })
+      }),
       options,
       host,
-    })}
+    })
+  }
 
-  const diagnose = (program: ts.Program, lib: string): NodeTie[] =>
-    {return filesOf.get(lib)!.flatMap((file) => {
+  const diagnose = (program: ts.Program, lib: string): NodeTie[] => {
+    return filesOf.get(lib)!.flatMap((file) => {
       const sourceFile = program.getSourceFile(upath.join(root, file))!
       return [...program.getSyntacticDiagnostics(sourceFile), ...program.getSemanticDiagnostics(sourceFile)].map(
         (diagnostic) => {
@@ -79,22 +84,28 @@ export function typecheckWithoutNode(
           }
         }
       )
-    })}
+    })
+  }
 
   // The packages and files of the repo that reference node's types, or undefined when they are not loaded
   const nodeTypesReferrers = (program: ts.Program): string[] | undefined => {
-    const files = program.getSourceFiles().filter((file) => {return !file.fileName.includes(NODE_TYPES)})
+    const files = program.getSourceFiles().filter((file) => {
+      return !file.fileName.includes(NODE_TYPES)
+    })
     if (files.length === program.getSourceFiles().length) {
       return undefined
     }
     const referrers = files
-      .filter(
-        (file) =>
-          {return file.typeReferenceDirectives.some((reference) => {return reference.fileName === 'node'}) ||
-          file.referencedFiles.some((reference) =>
-            {return upath.resolve(upath.dirname(file.fileName), reference.fileName).includes(NODE_TYPES)}
-          )}
-      )
+      .filter((file) => {
+        return (
+          file.typeReferenceDirectives.some((reference) => {
+            return reference.fileName === 'node'
+          }) ||
+          file.referencedFiles.some((reference) => {
+            return upath.resolve(upath.dirname(file.fileName), reference.fileName).includes(NODE_TYPES)
+          })
+        )
+      })
       .map(({ fileName }) => {
         const installed = splitNodeModulesPath(fileName)
         return installed ? getDependencyName(installed[1]) : upath.relative(root, fileName)
@@ -104,13 +115,21 @@ export function typecheckWithoutNode(
 
   const all = createProgram(libs)
   const problems = [error, ...parsed.errors, ...all.getOptionsDiagnostics(), ...all.getGlobalDiagnostics()]
-    .filter((diagnostic) => {return diagnostic !== undefined})
-    .map((diagnostic) => {return ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')})
+    .filter((diagnostic) => {
+      return diagnostic !== undefined
+    })
+    .map((diagnostic) => {
+      return ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')
+    })
   if (problems.length) {
     throw new Error(`The typecheck without node's types cannot run:\n${problems.join('\n')}`)
   }
   if (!nodeTypesReferrers(all)) {
-    return new Map(libs.map((lib) => {return [lib, diagnose(all, lib)]}))
+    return new Map(
+      libs.map((lib) => {
+        return [lib, diagnose(all, lib)]
+      })
+    )
   }
 
   // Each lib after the libs it imports from, so that one that imports a tied lib is known to be tied through it
@@ -127,7 +146,11 @@ export function typecheckWithoutNode(
 
   const ties = new Map<string, NodeTie[]>()
   for (const lib of ordered) {
-    if ([...importsOf.get(lib)!].some((other) => {return ties.get(other)?.length})) {
+    if (
+      [...importsOf.get(lib)!].some((other) => {
+        return ties.get(other)?.length
+      })
+    ) {
       ties.set(lib, [])
       continue
     }
@@ -135,5 +158,9 @@ export function typecheckWithoutNode(
     const referrers = nodeTypesReferrers(program)
     ties.set(lib, referrers ? [{ kind: 'node-types', referrers }] : diagnose(program, lib))
   }
-  return new Map(libs.map((lib) => {return [lib, ties.get(lib)!]}))
+  return new Map(
+    libs.map((lib) => {
+      return [lib, ties.get(lib)!]
+    })
+  )
 }

@@ -17,13 +17,19 @@ export const workspaceImports = defineTask({
   summary: 'Fail on an import of a workspace by its own package name.',
   description: 'With --fix, replace each with a relative import.',
   // The source files of every lib and app, as `Workspace.files` finds them (the playground too)
-  inputFiles: ({ root }) => {return repoGlobsOf(root).sourceFiles},
+  inputFiles: ({ root }) => {
+    return repoGlobsOf(root).sourceFiles
+  },
   // The names of the workspaces
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).packageJsons}),
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).packageJsons
+  }),
   // Without fix it only reads
   isSafeToKill: true,
   fixable: {
-    outputFiles: ({ root }) => {return repoGlobsOf(root).sourceFiles},
+    outputFiles: ({ root }) => {
+      return repoGlobsOf(root).sourceFiles
+    },
     after: [install, emptyFiles, dashChars, indexTs],
   },
   run: async ({ log, isFix }) => {

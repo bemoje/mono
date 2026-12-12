@@ -38,10 +38,12 @@ function readOptionWord(word: string, options: Option[]): OptionWord {
 /** `name`, `name=value` or `no-name`: by the long name of the option or its camelCased one */
 function readLong(written: string, options: Option[]): OptionWord {
   const [name, value] = written.split(/=(.*)/s)
-  const option = options.find((o) => {return o.long === name || o.name === name})
-  const isNegated = options.some(
-    (o) => {return o.type === 'boolean' && (`no-${o.long}` === name || `no-${o.name}` === name)}
-  )
+  const option = options.find((o) => {
+    return o.long === name || o.name === name
+  })
+  const isNegated = options.some((o) => {
+    return o.type === 'boolean' && (`no-${o.long}` === name || `no-${o.name}` === name)
+  })
   const awaitsValue = option?.type === 'string' && value === undefined ? option : undefined
   return { isKnown: !!option || isNegated, awaitsValue }
 }
@@ -50,7 +52,9 @@ function readLong(written: string, options: Option[]): OptionWord {
 function readShorts(letters: string, options: Option[]): OptionWord {
   let isKnown = true
   for (let at = 0; at < letters.length; at++) {
-    const option = options.find((o) => {return o.short === letters[at]})
+    const option = options.find((o) => {
+      return o.short === letters[at]
+    })
     if (option?.type === 'string') {
       const isLast = at === letters.length - 1
       return { isKnown, awaitsValue: isLast ? option : undefined }

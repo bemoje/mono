@@ -35,7 +35,11 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   protected typedBeforeHistory = ''
 
   constructor(opts: AutocompleteMultiselectPromptOptions<Value>) {
-    const filter = opts.filter ?? ((search: string, opt: Option<Value>) => {return getFilteredOption(search, opt)})
+    const filter =
+      opts.filter ??
+      ((search: string, opt: Option<Value>) => {
+        return getFilteredOption(search, opt)
+      })
     super({
       options: opts.options,
       multiple: true,
@@ -88,7 +92,9 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     if (this.isNavigating) {
       return this.focusedValue === undefined ? [] : [this.focusedValue]
     }
-    return this.filteredOptions.map((option) => {return option.value})
+    return this.filteredOptions.map((option) => {
+      return option.value
+    })
   }
 
   /** Whether the key of `secondConfirm` submits now. */
@@ -106,7 +112,9 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       return
     }
     const search = this.userInput
-    this.filteredOptions = this.options.filter((option) => {return !search || this.filter(search, option)})
+    this.filteredOptions = this.options.filter((option) => {
+      return !search || this.filter(search, option)
+    })
     this.focusedValue = this.filteredOptions[this.cursor]?.value
     // A private method to TypeScript only: the prompt draws itself with it
     ;(this as unknown as { render(): void }).render()
@@ -124,7 +132,9 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
   protected addCtrlAKeypressListener() {
     this.input.on('keypress', (_, key: Key) => {
       if (key.name === 'a' && key.ctrl) {
-        const allSelected = this.filteredOptions.every((option) => {return this.selectedValues.includes(option.value)})
+        const allSelected = this.filteredOptions.every((option) => {
+          return this.selectedValues.includes(option.value)
+        })
         if (allSelected) {
           this.selectedValues.forEach((value) => {
             this.toggleSelected(value)
@@ -169,7 +179,9 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
       this.selectedValues = this.valuesToConfirm()
       // Enter, marked as this key's, once the prompt has read this key
       const enter = { name: 'return', sequence: '\r', ctrl: false, meta: false, shift: false, secondConfirm: true }
-      process.nextTick(() => {return this.input.emit('keypress', '\r', enter)})
+      process.nextTick(() => {
+        return this.input.emit('keypress', '\r', enter)
+      })
     })
   }
 }
@@ -249,7 +261,14 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
 
         // No results message
         const noMatches =
-          this.filteredOptions.length === 0 && userInput ? (opts.noMatches ?? (() => {return 'No matches'}))() : ''
+          this.filteredOptions.length === 0 && userInput
+            ? (
+                opts.noMatches ??
+                (() => {
+                  return 'No matches'
+                })
+              )()
+            : ''
         const noResults = noMatches ? [`${styleText(barStyle, S_BAR)}  ${styleText('yellow', noMatches)}`] : []
 
         const errorMessage =
@@ -265,9 +284,13 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
         const footer = opts.footer?.()
         const footerLines = [
           ...(footer
-            ? footer.split('\n').map((line) => {return `${styleText(barStyle, S_BAR)}  ${styleText('dim', line)}`})
+            ? footer.split('\n').map((line) => {
+                return `${styleText(barStyle, S_BAR)}  ${styleText('dim', line)}`
+              })
             : []),
-          ...joinInLines(instructions, ' | ', columns - 3).map((line) => {return `${styleText(barStyle, S_BAR)}  ${line}`}),
+          ...joinInLines(instructions, ' | ', columns - 3).map((line) => {
+            return `${styleText(barStyle, S_BAR)}  ${line}`
+          }),
           styleText(barStyle, S_BAR_END),
         ]
 
@@ -275,7 +298,9 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
         const displayOptions = limitOptions({
           cursor: this.cursor,
           options: this.filteredOptions,
-          style: (option, active) => {return formatOptionDefault(option, active, this.selectedValues)},
+          style: (option, active) => {
+            return formatOptionDefault(option, active, this.selectedValues)
+          },
           maxItems: opts.maxItems,
           output: opts.output,
           rowPadding: headerLines.length + footerLines.length,
@@ -284,7 +309,9 @@ function renderAutocompleteMultiselect<Value>(opts: AutocompleteMultiselectPromp
         // Build the prompt display
         return [
           ...headerLines,
-          ...displayOptions.map((option) => {return `${styleText(barStyle, S_BAR)}  ${option}`}),
+          ...displayOptions.map((option) => {
+            return `${styleText(barStyle, S_BAR)}  ${option}`
+          }),
           ...footerLines,
         ].join('\n')
       }

@@ -16,7 +16,9 @@ export function rankByKeywords(term: string, names: readonly string[]): { index:
   const keywords = term.split(' ').filter(Boolean)
   const flags = keywords[0]?.startsWith('!') ? keywords.shift()! : ''
   if (!keywords.length) {
-    return names.map((name, index) => {return { index, name }})
+    return names.map((name, index) => {
+      return { index, name }
+    })
   }
   const options = { isCaseSensitive: flags.includes('C'), isRegExp: flags.includes('R') }
   const ranked: { index: number; name: string }[] = []
@@ -25,16 +27,34 @@ export function rankByKeywords(term: string, names: readonly string[]): { index:
     ['start', colors.bold.magenta],
     ['anywhere', colors.bold.cyan],
   ] as const) {
-    const regExps = keywords.map((keyword) => {return keywordRegExp(keyword, where, options)})
+    const regExps = keywords.map((keyword) => {
+      return keywordRegExp(keyword, where, options)
+    })
     names.forEach((name, index) => {
       const words = name.split(' ')
-      if (ranked.some((match) => {return match.index === index})) {
+      if (
+        ranked.some((match) => {
+          return match.index === index
+        })
+      ) {
         return
       }
-      if (regExps.every((regExp) => {return words.some((word) => {return regExp.test(word)})})) {
+      if (
+        regExps.every((regExp) => {
+          return words.some((word) => {
+            return regExp.test(word)
+          })
+        })
+      ) {
         const highlighted = words.map((word) => {
-          const regExp = regExps.find((re) => {return re.test(word)})
-          return regExp ? word.replace(regExp, (match) => {return color(match)}) : word
+          const regExp = regExps.find((re) => {
+            return re.test(word)
+          })
+          return regExp
+            ? word.replace(regExp, (match) => {
+                return color(match)
+              })
+            : word
         })
         ranked.push({ index, name: highlighted.join(' ') })
       }

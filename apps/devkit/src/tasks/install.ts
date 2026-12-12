@@ -16,8 +16,12 @@ export const install = defineTask({
   alias: 'i',
   summary: 'Install the packages from yarn.lock as it is.',
   description: ['Runs yarn install --immutable.', 'With --fix, update yarn.lock (yarn install).'],
-  inputFiles: ({ root }) => {return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile]},
-  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).globsOf('yarn')}),
+  inputFiles: ({ root }) => {
+    return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile]
+  },
+  configFiles: withTaskCode(import.meta.url, (root) => {
+    return repoGlobsOf(root).globsOf('yarn')
+  }),
   // yarn.lock is named also without fix, when it is left as it is: it stands for what is installed, so every task that
   // uses the installed packages reads it and runs after this one. The install state changes with what is installed:
   // when it is gone (node_modules was removed), it runs again

@@ -31,7 +31,9 @@ import upath from 'upath'
 export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promise<Map<string, NodeTie[]>> {
   const root = upath.resolve(options.root ?? getRepoRootDirpath())
   const workspaces = options.workspaces ?? getWorkspaces(root)
-  const libs = workspaces.filter((ws) => {return ws.kind === 'lib'})
+  const libs = workspaces.filter((ws) => {
+    return ws.kind === 'lib'
+  })
   const graph = await createDependencyGraph({
     root,
     workspaces,
@@ -41,16 +43,28 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
   })
   const reachedFrom = builtinsReachedFrom(graph)
 
-  const ties = new Map(libs.map((ws) => {return [ws.name, [] as NodeTie[]]}))
+  const ties = new Map(
+    libs.map((ws) => {
+      return [ws.name, [] as NodeTie[]]
+    })
+  )
   const filesOf = new Map<string, string[]>()
   // The files by which each lib imports from each other lib
-  const importsOf = new Map(libs.map((ws) => {return [ws.name, new Map<string, string[]>()]}))
+  const importsOf = new Map(
+    libs.map((ws) => {
+      return [ws.name, new Map<string, string[]>()]
+    })
+  )
 
   for (const ws of libs) {
-    const own = getWorkspaceModules(ws, graph).filter((module) => {return module.path.startsWith(`${ws.srcDir}/`)})
+    const own = getWorkspaceModules(ws, graph).filter((module) => {
+      return module.path.startsWith(`${ws.srcDir}/`)
+    })
     filesOf.set(
       ws.name,
-      own.map((module) => {return module.path})
+      own.map((module) => {
+        return module.path
+      })
     )
     for (const { path: file, dependencies } of own) {
       for (const dependency of dependencies) {
@@ -71,12 +85,25 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
 
   // The libs that have a tie, and the libs that import from one of them, and so on. Cycles of imports end there.
   const spread = () => {
-    const tied = new Set([...ties].filter(([, list]) => {return list.length}).map(([name]) => {return name}))
+    const tied = new Set(
+      [...ties]
+        .filter(([, list]) => {
+          return list.length
+        })
+        .map(([name]) => {
+          return name
+        })
+    )
     let grew: boolean
     do {
       grew = false
       for (const [lib, imported] of importsOf) {
-        if (!tied.has(lib) && [...imported.keys()].some((other) => {return tied.has(other)})) {
+        if (
+          !tied.has(lib) &&
+          [...imported.keys()].some((other) => {
+            return tied.has(other)
+          })
+        ) {
           tied.add(lib)
           grew = true
         }
@@ -86,12 +113,22 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
   }
 
   const tiedSoFar = spread()
-  const untied = libs.map((ws) => {return ws.name}).filter((lib) => {return !tiedSoFar.has(lib)})
+  const untied = libs
+    .map((ws) => {
+      return ws.name
+    })
+    .filter((lib) => {
+      return !tiedSoFar.has(lib)
+    })
   const typechecked = typecheckWithoutNode(
     root,
     untied,
     filesOf,
-    new Map(untied.map((lib) => {return [lib, new Set(importsOf.get(lib)!.keys())]}))
+    new Map(
+      untied.map((lib) => {
+        return [lib, new Set(importsOf.get(lib)!.keys())]
+      })
+    )
   )
   for (const [lib, found] of typechecked) {
     ties.get(lib)!.push(...found)
@@ -119,14 +156,17 @@ export async function getLibNodeTies(options: GetLibNodeTiesOptions = {}): Promi
 function builtinsReachedFrom(graph: DependencyGraph): (start: string) => [string, string[]][] {
   const remembered = new Map<string, [string, string[]][]>()
   // Every file of the chain is a file of a package
-  const inNodeModules = (path: string) => {return splitNodeModulesPath(path)![1]}
+  const inNodeModules = (path: string) => {
+    return splitNodeModulesPath(path)![1]
+  }
 
   return (start: string) => {
     if (!remembered.has(start)) {
       const chains = new Map<string, string[]>()
       const parentOf = new Map<string, string>()
-      const chainTo = (path: string): string[] =>
-        {return parentOf.has(path) ? [...chainTo(parentOf.get(path)!), inNodeModules(path)] : [inNodeModules(path)]}
+      const chainTo = (path: string): string[] => {
+        return parentOf.has(path) ? [...chainTo(parentOf.get(path)!), inNodeModules(path)] : [inNodeModules(path)]
+      }
       const queue = [start]
       const seen = new Set(queue)
       for (const path of queue) {
@@ -142,7 +182,9 @@ function builtinsReachedFrom(graph: DependencyGraph): (start: string) => [string
       }
       remembered.set(
         start,
-        [...chains].sort(([a], [b]) => {return (a < b ? -1 : 1)})
+        [...chains].sort(([a], [b]) => {
+          return a < b ? -1 : 1
+        })
       )
     }
     return remembered.get(start)!

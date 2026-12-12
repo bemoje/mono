@@ -38,18 +38,19 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   const workspaces = options.workspaces ?? getWorkspaces(root)
   const graph: DependencyGraph = { root, workspaces, modules: new Map() }
 
-  const entries = (options.entries ?? getWorkspaceSrcDirpaths(workspaces)).map((entry) =>
-    {return upath.relative(root, upath.resolve(root, entry))}
-  )
+  const entries = (options.entries ?? getWorkspaceSrcDirpaths(workspaces)).map((entry) => {
+    return upath.relative(root, upath.resolve(root, entry))
+  })
   if (!entries.length) {
     return graph
   }
 
-  const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter(
-    (prefix) =>
-      {return !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix)) &&
-      !(options.includeConfigs && prefix === SemanticExtnamePrefix.config)}
-  )
+  const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter((prefix) => {
+    return (
+      !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix)) &&
+      !(options.includeConfigs && prefix === SemanticExtnamePrefix.config)
+    )
+  })
   const tsConfigPath = upath.join(root, RepoRootFile.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
@@ -80,7 +81,9 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
   }
 
   // The innermost workspace, when one is nested in another
-  const findWorkspace = (filepath: string) => {return findWorkspaceContaining(filepath, workspaces)}
+  const findWorkspace = (filepath: string) => {
+    return findWorkspaceContaining(filepath, workspaces)
+  }
 
   for (const { source, coreModule, couldNotResolve, dependencies } of output.modules) {
     // The output also lists what the repo's files depend on. Only the repo's own files are modules of the graph, and
@@ -92,7 +95,9 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     const module: GraphModule = {
       path: source,
       ...(workspace && { workspace }),
-      dependencies: dependencies.map((dependency) => {return toGraphDependency(dependency, workspace, findWorkspace)}),
+      dependencies: dependencies.map((dependency) => {
+        return toGraphDependency(dependency, workspace, findWorkspace)
+      }),
     }
     graph.modules.set(source, module)
   }

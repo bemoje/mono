@@ -59,11 +59,19 @@ export function getRepoFileProblems(
   for (const [tag, definition] of Object.entries(config.tags)) {
     const isLong = typeof definition === 'object' && !Array.isArray(definition)
     const written = isLong ? (definition as { files?: unknown }).files : definition
-    const globs = [written ?? []].flat().filter((glob): glob is string => {return typeof glob === 'string'})
+    const globs = [written ?? []].flat().filter((glob): glob is string => {
+      return typeof glob === 'string'
+    })
     const named = globs
-      .filter((glob) => {return !glob.startsWith('!') && !glob.includes('<')})
-      .flatMap((glob) => {return braceExpand(glob)})
-      .filter((path) => {return !hasMagic(path)})
+      .filter((glob) => {
+        return !glob.startsWith('!') && !glob.includes('<')
+      })
+      .flatMap((glob) => {
+        return braceExpand(glob)
+      })
+      .filter((path) => {
+        return !hasMagic(path)
+      })
     for (const path of named) {
       if (!fs.existsSync(upath.join(root, path)) && !isTagged(tags, path, 'ignored')) {
         problems.push({
@@ -79,7 +87,11 @@ export function getRepoFileProblems(
       const isOfPlace = !place.startsWith('**/') && (place.includes('<') || hasMagic(place))
       if (isOfPlace && expanded !== undefined) {
         const matcher = new Minimatch(expanded, { dot: true })
-        if (!files.some((file) => {return matcher.match(file)})) {
+        if (
+          !files.some((file) => {
+            return matcher.match(file)
+          })
+        ) {
           problems.push({
             file: RepoRootFile.repoConfig,
             key: `tags.${tag}`,

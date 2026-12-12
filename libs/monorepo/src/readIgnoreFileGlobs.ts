@@ -30,13 +30,17 @@ export function readIgnoreFileGlobs(root: string, file: string): { globs: string
     .map((line, index) => {
       return { pattern: line.trim(), key: `line ${index + 1}` }
     })
-    .filter(({ pattern }) => {return pattern && !pattern.startsWith('#')})
+    .filter(({ pattern }) => {
+      return pattern && !pattern.startsWith('#')
+    })
   const globs: string[] = []
   const problems: ConfigProblem[] = []
   for (const { pattern, key } of lines) {
     const glob = convertIgnorePatternToMinimatch(pattern)
     if (pattern.startsWith('!')) {
-      const index = globs.findLastIndex((one) => {return foldedInto(one, glob.slice(1)) !== undefined})
+      const index = globs.findLastIndex((one) => {
+        return foldedInto(one, glob.slice(1)) !== undefined
+      })
       if (index < 0) {
         problems.push({
           file,

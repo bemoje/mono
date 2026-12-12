@@ -35,7 +35,9 @@ export function createBuildRecord(
   const distDir = workspace.distDir
   const recordFile = upath.join(distDir, RECORD_FILE)
 
-  const git = (...args: string[]) => {return runProgramSync('git', args, { cwd: rootDirpath }).stdout}
+  const git = (...args: string[]) => {
+    return runProgramSync('git', args, { cwd: rootDirpath }).stdout
+  }
 
   const inputs = () => {
     const workspaces = getWorkspaces(rootDirpath)
@@ -43,7 +45,9 @@ export function createBuildRecord(
     if (!own) {
       throw new Error(`${workspace.path} is not a workspace of ${rootDirpath}`)
     }
-    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map((ws) => {return ws.path})
+    const dirs = [own, ...getWorkspaceDependencyClosure(own, workspaces)].map((ws) => {
+      return ws.path
+    })
     return [...new Set(dirs), ...sharedInputs]
   }
 
@@ -60,7 +64,11 @@ export function createBuildRecord(
     inputs,
 
     isCurrent() {
-      if (![RECORD_FILE, ...builtFiles].every((file) => {return fs.existsSync(upath.join(rootDirpath, distDir, file))})) {
+      if (
+        ![RECORD_FILE, ...builtFiles].every((file) => {
+          return fs.existsSync(upath.join(rootDirpath, distDir, file))
+        })
+      ) {
         return false
       }
       const commit = fs.readFileSync(upath.join(rootDirpath, recordFile), 'utf8').trim()

@@ -6,8 +6,12 @@ import type { Option } from '../../types/Option'
  */
 export function camelCaseOptionNames(argv: string[], options: Option[]): string[] {
   const end = argv.includes('--') ? argv.indexOf('--') : argv.length
-  const renamed = options.filter((option) => {return option.long !== option.name})
-  const camelCased = argv.slice(0, end).map((word) => {return renamed.reduce(withNameOf, word)})
+  const renamed = options.filter((option) => {
+    return option.long !== option.name
+  })
+  const camelCased = argv.slice(0, end).map((word) => {
+    return renamed.reduce(withNameOf, word)
+  })
   return [...camelCased, ...argv.slice(end)]
 }
 

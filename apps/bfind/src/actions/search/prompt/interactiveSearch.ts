@@ -61,7 +61,9 @@ export async function interactiveSearch(
     found = undefined
     prompt.refresh()
   })
-  const search = createSearch(index, config.contentSearchMaxSizeMB, () => {return prompt.refresh()})
+  const search = createSearch(index, config.contentSearchMaxSizeMB, () => {
+    return prompt.refresh()
+  })
   // The prompt asks again for the same input when the contents search goes on
   let found: FoundFor | undefined
   const find = (input: string): FoundFor => {
@@ -81,7 +83,9 @@ export async function interactiveSearch(
       : {
           key: 'o',
           label: 'choose what to do',
-          when: (values) => {return values.length > 0},
+          when: (values) => {
+            return values.length > 0
+          },
         },
     options() {
       // The help of the options shows in place of the paths
@@ -94,8 +98,12 @@ export async function interactiveSearch(
       return pathOptions(found, this.selectedValues, maxShown)
     },
     // The options are what is found for what is typed
-    filter: () => {return true},
-    noMatches: () => {return (asksForHelp(prompt.userInput) ? undefined : 'No matches')},
+    filter: () => {
+      return true
+    },
+    noMatches: () => {
+      return asksForHelp(prompt.userInput) ? undefined : 'No matches'
+    },
     footer: () => {
       const status = index.status()
       if (asksForHelp(prompt.userInput)) {
@@ -105,7 +113,9 @@ export async function interactiveSearch(
     },
   })
 
-  const selected = await prompt.start().finally(() => {return index.close()})
+  const selected = await prompt.start().finally(() => {
+    return index.close()
+  })
 
   search.stop()
   if (isCancel(selected)) {
@@ -145,12 +155,18 @@ function pathOptions(
 ): { value: string; label: string }[] {
   const selected = new Set(selectedValues)
   const others = matchesOf(found)
-    .filter((fspath) => {return !selected.has(fspath)})
+    .filter((fspath) => {
+      return !selected.has(fspath)
+    })
     .slice(0, maxShown)
   const keywords = found.terms.flatMap(alternatives)
   return [
-    ...[...selected].map((fspath) => {return { value: fspath, label: colors.green(fspath) }}),
-    ...others.map((fspath) => {return { value: fspath, label: colorMatchingParts(fspath, keywords) }}),
+    ...[...selected].map((fspath) => {
+      return { value: fspath, label: colors.green(fspath) }
+    }),
+    ...others.map((fspath) => {
+      return { value: fspath, label: colorMatchingParts(fspath, keywords) }
+    }),
   ]
 }
 
@@ -187,7 +203,9 @@ function pathRows(): number {
 function defaultsOf(config: Config): Defaults {
   return {
     asks: config.defaultActions.includes('ask'),
-    actions: config.defaultActions.filter((action): action is SearchAction => {return action !== 'ask'}),
+    actions: config.defaultActions.filter((action): action is SearchAction => {
+      return action !== 'ask'
+    }),
   }
 }
 

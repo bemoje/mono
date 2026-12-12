@@ -22,10 +22,9 @@ describe(choosePathsForToolCommandLine.name, () => {
   })
 
   it('should give folders in place of files when the list is longer than 30,000 characters', () => {
-    const files = Array.from(
-      { length: 1500 },
-      (_, index) => {return `libs/lib${index % 20}/src/folder/${'x'.repeat(20)}${index}.ts`}
-    )
+    const files = Array.from({ length: 1500 }, (_, index) => {
+      return `libs/lib${index % 20}/src/folder/${'x'.repeat(20)}${index}.ts`
+    })
     expect(files.join(' ').length).toBeGreaterThan(30_000)
     const chosen = choosePathsForToolCommandLine(files, false)!
     expect(chosen.paths.join(' ').length).toBeLessThanOrEqual(30_000)
@@ -34,7 +33,9 @@ describe(choosePathsForToolCommandLine.name, () => {
   })
 
   it('should give what works on every file when not even the folders fit', () => {
-    const files = Array.from({ length: 1000 }, (_, index) => {return `${'x'.repeat(30)}${index}/file.ts`})
+    const files = Array.from({ length: 1000 }, (_, index) => {
+      return `${'x'.repeat(30)}${index}/file.ts`
+    })
     expect(choosePathsForToolCommandLine(files, false, ['.'])).toEqual({
       paths: ['.'],
       said: ' . (1000 files do not fit on a command line, even as folders: all of them)',

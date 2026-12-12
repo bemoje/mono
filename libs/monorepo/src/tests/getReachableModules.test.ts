@@ -19,8 +19,11 @@ describe(getReachableModules.name, () => {
     }
   )
 
-  const reach = (entries: string[], follow?: DependencyKind[]) =>
-    {return getReachableModules(graph, entries, follow).map((module) => {return module.path})}
+  const reach = (entries: string[], follow?: DependencyKind[]) => {
+    return getReachableModules(graph, entries, follow).map((module) => {
+      return module.path
+    })
+  }
 
   it('should return the entries and everything they import, in order of discovery', () => {
     expect(reach(['libs/a/src/index.ts'])).toEqual([

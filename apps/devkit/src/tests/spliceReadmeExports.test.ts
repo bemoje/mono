@@ -16,10 +16,14 @@ describe(spliceReadmeExports.name, () => {
   })
 
   it('should throw when a marker is missing, and not put the exports at the top', () => {
-    expect(() => {return spliceReadmeExports('# lib\n<!-- EXPORTS_END -->\n', ['- one'], 'libs/x/README.md')}).toThrow(
-      '<!-- EXPORTS_START --> and <!-- EXPORTS_END -->, in that order, are not both in libs/x/README.md'
-    )
-    expect(() => {return spliceReadmeExports('# lib\n<!-- EXPORTS_START -->\n', ['- one'], 'README.md')}).toThrow()
-    expect(() => {return spliceReadmeExports('<!-- EXPORTS_END -->\n<!-- EXPORTS_START -->', [], 'README.md')}).toThrow()
+    expect(() => {
+      return spliceReadmeExports('# lib\n<!-- EXPORTS_END -->\n', ['- one'], 'libs/x/README.md')
+    }).toThrow('<!-- EXPORTS_START --> and <!-- EXPORTS_END -->, in that order, are not both in libs/x/README.md')
+    expect(() => {
+      return spliceReadmeExports('# lib\n<!-- EXPORTS_START -->\n', ['- one'], 'README.md')
+    }).toThrow()
+    expect(() => {
+      return spliceReadmeExports('<!-- EXPORTS_END -->\n<!-- EXPORTS_START -->', [], 'README.md')
+    }).toThrow()
   })
 })

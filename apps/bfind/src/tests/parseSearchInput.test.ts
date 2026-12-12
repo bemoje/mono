@@ -5,7 +5,9 @@ import { parseSearchInput } from '../actions/search/prompt/parseSearchInput'
 import { searchOptions } from './helpers/searchCommand'
 import { splitWords } from '../util/splitWords'
 
-const parse = (input: string) => {return parseSearchInput(searchOptions, splitWords(input))}
+const parse = (input: string) => {
+  return parseSearchInput(searchOptions, splitWords(input))
+}
 
 describe(parseSearchInput.name, () => {
   it('should read nothing from nothing', () => {

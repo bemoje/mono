@@ -16,6 +16,8 @@ export async function useTempAppData(): Promise<string> {
   if (!APPDATA_DIRPATH.startsWith(`${root}/`)) {
     throw new Error(`bfind keeps its data in ${APPDATA_DIRPATH}, not in the temp directory of the test: ${root}`)
   }
-  afterAll(() => {return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })})
+  afterAll(() => {
+    return fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 })
+  })
   return APPDATA_DIRPATH
 }

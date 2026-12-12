@@ -184,9 +184,15 @@ describe(confirmPrompt.name, () => {
   describe('edge cases', () => {
     it('should handle multiple consecutive prompts', async () => {
       mockRl.question
-        .mockImplementationOnce((message, callback) => {return callback('y')})
-        .mockImplementationOnce((message, callback) => {return callback('n')})
-        .mockImplementationOnce((message, callback) => {return callback('Y')})
+        .mockImplementationOnce((message, callback) => {
+          return callback('y')
+        })
+        .mockImplementationOnce((message, callback) => {
+          return callback('n')
+        })
+        .mockImplementationOnce((message, callback) => {
+          return callback('Y')
+        })
 
       const result1 = await confirmPrompt('First question?')
       const result2 = await confirmPrompt('Second question?')

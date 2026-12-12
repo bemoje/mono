@@ -22,11 +22,11 @@ vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
 // `changeset status` finds no changesets, and npm publishes
 vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return {
-    runRepoProgram: vi.fn(async (name: string) =>
-      {return name === 'changeset'
+    runRepoProgram: vi.fn(async (name: string) => {
+      return name === 'changeset'
         ? { failed: true, exitCode: 1, all: 'no changesets were found' }
-        : { failed: false, exitCode: 0, all: '', stdout: '', stderr: '' }}
-    ),
+        : { failed: false, exitCode: 0, all: '', stdout: '', stderr: '' }
+    }),
   }
 })
 
@@ -37,7 +37,9 @@ vi.mocked(getRepoRootDirpath).mockReturnValue(root)
 
 describe(publishAction.name, () => {
   const logger = { log: vi.fn(), error: vi.fn() } as unknown as ConsoleLike
-  const errors = () => {return vi.mocked(logger.error).mock.calls.flat().map(String).join('\n')}
+  const errors = () => {
+    return vi.mocked(logger.error).mock.calls.flat().map(String).join('\n')
+  }
   afterEach(() => {
     vi.clearAllMocks()
     vi.restoreAllMocks()
@@ -45,7 +47,9 @@ describe(publishAction.name, () => {
     fs.removeSync(upath.join(root, '.dist'))
     fs.removeSync(upath.join(root, 'libs/a/dist'))
   })
-  afterAll(() => {return fs.removeSync(root)})
+  afterAll(() => {
+    return fs.removeSync(root)
+  })
 
   it('should publish the finished build in .dist, and run npm there', async () => {
     vi.stubEnv('NPM_TOKEN', 'not-a-real-token')
@@ -53,7 +57,9 @@ describe(publishAction.name, () => {
     await publishAction(['a'], { dryRun: true }, { logger })
     vi.unstubAllEnvs()
     expect(getPublishedVersion).toHaveBeenCalledWith('@fix/a', '2.0.0')
-    const npm = vi.mocked(runRepoProgram).mock.calls.find(([command]) => {return command === 'npm'})
+    const npm = vi.mocked(runRepoProgram).mock.calls.find(([command]) => {
+      return command === 'npm'
+    })
     expect(npm?.[2]?.cwd).toBe(upath.join(root, '.dist/libs/a'))
     expect(process.exitCode).toBeUndefined()
   })
@@ -83,7 +89,9 @@ describe(publishAction.name, () => {
         vi.unstubAllEnvs()
         fs.removeSync(envFile)
       }
-      const npm = vi.mocked(runRepoProgram).mock.calls.find(([command]) => {return command === 'npm'})
+      const npm = vi.mocked(runRepoProgram).mock.calls.find(([command]) => {
+        return command === 'npm'
+      })
       return npm?.[2]?.env?.NPM_TOKEN
     }
 

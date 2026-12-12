@@ -20,5 +20,7 @@ export function runPwshCommandSync(
   args: readonly string[] = [],
   options: RunPwshCommandSyncOptions = {}
 ): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => {return callPowerShell({ code }, args, execaOptions)})
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callPowerShell({ code }, args, execaOptions)
+  })
 }

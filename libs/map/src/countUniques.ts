@@ -11,10 +11,14 @@ export function countUniques<V>(input: Iterable<V>): Map<V, number> {
     new Map(
       reduce(
         new MultiSet<V>(), //
-        (acc, imp) => {return acc.add(imp)},
+        (acc, imp) => {
+          return acc.add(imp)
+        },
         input
       ).multiplicities()
     ),
-    (a, b) => {return b - a}
+    (a, b) => {
+      return b - a
+    }
   )
 }

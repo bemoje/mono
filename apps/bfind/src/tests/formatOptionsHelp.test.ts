@@ -25,11 +25,19 @@ describe(formatOptionsHelp.name, () => {
       '  -g, --glob [pattern]   A glob the path must match, at any depth',
       '                         unless absolute.',
     ])
-    expect(Math.max(...lines.map((line) => {return line.length}))).toBeLessThanOrEqual(70)
+    expect(
+      Math.max(
+        ...lines.map((line) => {
+          return line.length
+        })
+      )
+    ).toBeLessThanOrEqual(70)
   })
 
   it('should list only the options it is given', () => {
-    const [relative] = searchOptions.filter((option) => {return option.name === 'relative'})
+    const [relative] = searchOptions.filter((option) => {
+      return option.name === 'relative'
+    })
     expect(formatOptionsHelp(searchCommand, [relative], 200).split('\n')).toEqual([
       '  [terms...]      Terms of the path.',
       '  -R, --relative',

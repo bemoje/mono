@@ -296,7 +296,9 @@ describe(promptInput.name, () => {
 
   describe('complex validation scenarios', () => {
     it('should handle validation that transforms input', async () => {
-      const upperCaseValidator = (input: string) => {return (input.length > 0 ? input.toUpperCase() : '')}
+      const upperCaseValidator = (input: string) => {
+        return input.length > 0 ? input.toUpperCase() : ''
+      }
 
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {
         callback('hello world')
@@ -351,7 +353,9 @@ describe(promptInput.name, () => {
 
   describe('async callback behavior', () => {
     it('should handle synchronous callback correctly', async () => {
-      const syncCallback = (input: string) => {return input.trim().toLowerCase()}
+      const syncCallback = (input: string) => {
+        return input.trim().toLowerCase()
+      }
 
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {
         callback('  HELLO WORLD  ')
@@ -363,7 +367,9 @@ describe(promptInput.name, () => {
     })
 
     it('should work with callback that always returns empty (infinite loop protection)', async () => {
-      const alwaysFailCallback = () => {return ''}
+      const alwaysFailCallback = () => {
+        return ''
+      }
 
       let callCount = 0
       mockRl.question.mockImplementation((question: string, callback: (answer: string) => void) => {

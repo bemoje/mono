@@ -15,5 +15,7 @@ export function runYarnSync<OptionsType extends RunPackageManagerSyncOptions>(
   options?: OptionsType
 ): SyncResult<OptionsType>
 export function runYarnSync(args: readonly string[] = [], options: RunPackageManagerSyncOptions = {}): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => {return callPackageManager('yarn', args, execaOptions)})
+  return startChildAsRunSyncDoes(options, (execaOptions) => {
+    return callPackageManager('yarn', args, execaOptions)
+  })
 }

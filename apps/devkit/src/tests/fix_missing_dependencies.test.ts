@@ -23,7 +23,11 @@ vi.mock('@bemoje/run/runYarn', () => {
 })
 // The repo of the fixture, /repo, uses yarn
 vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
-  return { findPackageManagerOfFolder: vi.fn(() => {return 'yarn'}) }
+  return {
+    findPackageManagerOfFolder: vi.fn(() => {
+      return 'yarn'
+    }),
+  }
 })
 // The playground is a tag of repo.config.ts
 vi.mock('@bemoje/monorepo/findRepoConfig', () => {
@@ -47,15 +51,19 @@ const packageJsons: Record<string, { name: string; dependencies?: Record<string,
   'apps/app': { name: 'app', dependencies: { '@fix/a': 'workspace:^' } },
   'apps/playground': { name: 'playground', dependencies: {} },
 }
-const workspaces = Object.entries(packageJsons).map(
-  ([relativePath, packageJson]) => {return new Workspace({ path: relativePath, root: '/repo', packageJson })}
-)
+const workspaces = Object.entries(packageJsons).map(([relativePath, packageJson]) => {
+  return new Workspace({ path: relativePath, root: '/repo', packageJson })
+})
 
 const logger = { info: vi.fn(), log: vi.fn(), error: vi.fn() } as unknown as Logger
 // The commands of yarn, in the order they ran
-const executed = () => {return vi.mocked(runYarn).mock.calls.map(([args]) => {return ['yarn', ...(args ?? [])].join(' ')})}
-const exits = (exitCode: number) =>
-  {return {
+const executed = () => {
+  return vi.mocked(runYarn).mock.calls.map(([args]) => {
+    return ['yarn', ...(args ?? [])].join(' ')
+  })
+}
+const exits = (exitCode: number) => {
+  return {
     failed: exitCode !== 0,
     exitCode,
     stdout: '',
@@ -63,7 +71,8 @@ const exits = (exitCode: number) =>
     isCanceled: false,
     timedOut: false,
     signal: undefined,
-  } as never}
+  } as never
+}
 
 describe(fixMissingDependencies.name, () => {
   beforeEach(() => {
@@ -79,10 +88,12 @@ describe(fixMissingDependencies.name, () => {
     }) as never)
     vi.mocked(runYarn).mockResolvedValue(exits(0))
     vi.spyOn(fs, 'existsSync').mockReturnValue(true)
-    vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => {return (dir === 'libs' ? ['a'] : ['app'])}) as never)
-    vi.spyOn(fs, 'readJsonSync').mockImplementation(
-      ((file: string) => {return packageJsons[file.replace('/package.json', '')]}) as never
-    )
+    vi.spyOn(fs, 'readdirSync').mockImplementation(((dir: string) => {
+      return dir === 'libs' ? ['a'] : ['app']
+    }) as never)
+    vi.spyOn(fs, 'readJsonSync').mockImplementation(((file: string) => {
+      return packageJsons[file.replace('/package.json', '')]
+    }) as never)
   })
 
   it('should add each missing dependency once: a lib of the repo as a workspace: dependency, a package with its version', async () => {

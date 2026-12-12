@@ -18,14 +18,24 @@ describe(createContentSearch.name, () => {
     'photo.png': 'no zero byte\n',
   })
   fs.writeFileSync(`${root}/binary.bin`, Buffer.from([1, 0, 117, 115, 101, 77, 101, 109, 111]))
-  const file = (name: string) => {return `${root}/${name}`}
+  const file = (name: string) => {
+    return `${root}/${name}`
+  }
   const ALL = ['hook.ts', 'guide.md', 'empty.txt', 'large.txt', 'binary.bin', 'nosuch.txt'].map(file)
-  afterAll(() => {return fs.rmSync(root, { recursive: true, force: true })})
+  afterAll(() => {
+    return fs.rmSync(root, { recursive: true, force: true })
+  })
 
   /** The names of the matches of a search, once it is done. */
   async function matchesOf(progress: ContentSearchProgress): Promise<string[]> {
-    await vi.waitFor(() => {return expect(progress.done).toBe(true)})
-    return progress.matches.map((fspath) => {return fspath.slice(root.length + 1)}).sort()
+    await vi.waitFor(() => {
+      return expect(progress.done).toBe(true)
+    })
+    return progress.matches
+      .map((fspath) => {
+        return fspath.slice(root.length + 1)
+      })
+      .sort()
   }
 
   it('should find the files whose text has the term, in any case and as a part of a word', async () => {
@@ -82,7 +92,9 @@ describe(createContentSearch.name, () => {
     const search = createContentSearch(1, onProgress)
     const progress = search.start(ALL, ['usememo'])
     search.stop()
-    await new Promise((resolve) => {return setTimeout(resolve, 50)})
+    await new Promise((resolve) => {
+      return setTimeout(resolve, 50)
+    })
     expect(progress).toMatchObject({ matches: [], done: false })
     expect(onProgress).not.toHaveBeenCalled()
   })

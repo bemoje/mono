@@ -6,7 +6,9 @@ import { objPropertyValueToGetter } from '../objPropertyValueToGetter'
 describe('objPropertyValueToGetter', () => {
   it('should throw an error if the property does not exist on the object', () => {
     const obj = {}
-    expect(() => {return objPropertyValueToGetter(obj, 'prop')}).toThrow()
+    expect(() => {
+      return objPropertyValueToGetter(obj, 'prop')
+    }).toThrow()
   })
 
   it('should set the property as a getter', () => {
@@ -40,7 +42,9 @@ describe('objPropertyValueToGetter', () => {
 
   it('should throw an error if property descriptor is not found', () => {
     const obj = { a: 1, b: 2, c: 3 }
-    expect(() => {return objPropertyValueToGetter(obj, 'd')}).toThrowError("Property descriptor for 'd' not found.")
+    expect(() => {
+      return objPropertyValueToGetter(obj, 'd')
+    }).toThrowError("Property descriptor for 'd' not found.")
   })
 
   it('should handle symbol properties', () => {

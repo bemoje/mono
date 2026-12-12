@@ -5,14 +5,26 @@ import { it } from 'vitest'
 import { openInEditor } from '../actions/search/prompt/openInEditor'
 import { vi } from 'vitest'
 
-const os = vi.hoisted(() => {return { command: 'code -w', runProgram: vi.fn() }})
+const os = vi.hoisted(() => {
+  return { command: 'code -w', runProgram: vi.fn() }
+})
 
 // No editor in a test: what would be started is looked at
-vi.mock('@bemoje/os/defaultOpenInEditorCommand', () => {return { defaultOpenInEditorCommand: () => {return os.command} }})
-vi.mock('@bemoje/run/runProgram', () => {return { runProgram: os.runProgram }})
+vi.mock('@bemoje/os/defaultOpenInEditorCommand', () => {
+  return {
+    defaultOpenInEditorCommand: () => {
+      return os.command
+    },
+  }
+})
+vi.mock('@bemoje/run/runProgram', () => {
+  return { runProgram: os.runProgram }
+})
 
 describe(openInEditor.name, () => {
-  beforeEach(() => {return os.runProgram.mockReset()})
+  beforeEach(() => {
+    return os.runProgram.mockReset()
+  })
 
   it('should start the editor for each file, in the background, without its flag to wait', async () => {
     os.command = 'code -w'

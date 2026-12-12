@@ -22,7 +22,11 @@ describe('initColorSettings', () => {
     async (supported) => {
       vi.resetModules()
       vi.doMock('../isTerminalColorSupported', () => {
-        return { isTerminalColorSupported: () => {return supported} }
+        return {
+          isTerminalColorSupported: () => {
+            return supported
+          },
+        }
       })
       const { initColorSettings } = await import('../initColorSettings')
       expect(initColorSettings()).toBe(supported)
@@ -33,7 +37,9 @@ describe('initColorSettings', () => {
 
   it('should do its work only once', async () => {
     vi.resetModules()
-    const isTerminalColorSupported = vi.fn(() => {return false})
+    const isTerminalColorSupported = vi.fn(() => {
+      return false
+    })
     vi.doMock('../isTerminalColorSupported', () => {
       return { isTerminalColorSupported }
     })

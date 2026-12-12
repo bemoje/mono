@@ -10,5 +10,7 @@ import { getWorkspaceDirpaths } from './getWorkspaceDirpaths'
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export function getWorkspaces(root: string = getRepoRootDirpath()): Workspace[] {
-  return getWorkspaceDirpaths(root).flatMap((dirpath) => {return Workspace.read(dirpath, root) ?? []})
+  return getWorkspaceDirpaths(root).flatMap((dirpath) => {
+    return Workspace.read(dirpath, root) ?? []
+  })
 }

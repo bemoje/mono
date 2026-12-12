@@ -12,18 +12,24 @@ import { saveIndex } from '../actions/buildIndex/saveIndex'
 import { testConfig } from './helpers/testConfig'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
+const appData = await vi.hoisted(async () => {
+  return (await import('./helpers/useTempAppData')).useTempAppData()
+})
 
 /** The builds that were started in the background: no process in a test, each ends when the test says so. */
-const builds = vi.hoisted(() => {return { started: [] as EventEmitter[] }})
+const builds = vi.hoisted(() => {
+  return { started: [] as EventEmitter[] }
+})
 
-vi.mock('../indexStore/startBackgroundIndex', () => {return {
-  startBackgroundIndex: () => {
-    const build = new EventEmitter()
-    builds.started.push(build)
-    return build
-  },
-}})
+vi.mock('../indexStore/startBackgroundIndex', () => {
+  return {
+    startBackgroundIndex: () => {
+      const build = new EventEmitter()
+      builds.started.push(build)
+      return build
+    },
+  }
+})
 
 describe(printSearch.name, () => {
   const root = makeTempDir('printSearch', {
@@ -41,15 +47,21 @@ describe(printSearch.name, () => {
     builds.started = []
     printed.out = []
     printed.err = []
-    vi.spyOn(console, 'log').mockImplementation((line) => {return void printed.out.push(line)})
-    vi.spyOn(console, 'error').mockImplementation((line) => {return void printed.err.push(line)})
+    vi.spyOn(console, 'log').mockImplementation((line) => {
+      return void printed.out.push(line)
+    })
+    vi.spyOn(console, 'error').mockImplementation((line) => {
+      return void printed.err.push(line)
+    })
   })
   afterEach(() => {
     vi.restoreAllMocks()
     vi.useRealTimers()
     process.exitCode = exitCodeBefore
   })
-  afterAll(() => {return fs.removeSync(root)})
+  afterAll(() => {
+    return fs.removeSync(root)
+  })
 
   it('should print the paths found, a line each, and leave the exit code', async () => {
     await saveIndex(config, Date.now(), FSPATHS)

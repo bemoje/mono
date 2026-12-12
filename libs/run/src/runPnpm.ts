@@ -20,5 +20,7 @@ export function runPnpm<OptionsType extends RunPackageManagerOptions>(
   options?: OptionsType
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runPnpm(args: readonly string[] = [], options: RunPackageManagerOptions = {}): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => {return callPackageManager('pnpm', args, execaOptions)})
+  return startChildAsRunDoes(options, (execaOptions) => {
+    return callPackageManager('pnpm', args, execaOptions)
+  })
 }
