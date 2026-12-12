@@ -24,10 +24,10 @@ const pnpmRepo = repo('pnpm', {
 })
 const npmRepo = repo('npm', { 'package.json': { name: 'root' }, 'package-lock.json': {} })
 const yarnRepo = repo('yarn', { 'package.json': { name: 'root' }, 'yarn.lock': {} })
-const of = ({ packageManager, args }: ProgramCall) => [packageManager, ...args]
+const of = ({ packageManager, args }: ProgramCall) => {return [packageManager, ...args]}
 
 describe(getPackageManager.name, () => {
-  afterAll(() => fs.removeSync(base))
+  afterAll(() => {return fs.removeSync(base)})
 
   it('should be the one of the repo that a folder is in, by default the current working directory', () => {
     expect(getPackageManager(upath.join(pnpmRepo, 'libs/a')).name).toBe('pnpm')

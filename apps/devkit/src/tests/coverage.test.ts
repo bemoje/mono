@@ -14,14 +14,14 @@ vi.mock('@bemoje/run/runNpmBin', () => {
     }),
   }
 })
-vi.mock('../commands/missing_coverage_files', () => ({ checkCoverage: vi.fn(async () => {}) }))
+vi.mock('../commands/missing_coverage_files', () => {return { checkCoverage: vi.fn(async () => {}) }})
 
 const lines: string[] = []
 const context = (toolArgs: string[] = []) => {
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
   vi.mocked(checkCoverage).mockClear()
-  const log = { log: (line: string) => lines.push(line), line: vi.fn() }
+  const log = { log: (line: string) => {return lines.push(line)}, line: vi.fn() }
   return {
     root: '/repo',
     files: ['a.test.ts'],

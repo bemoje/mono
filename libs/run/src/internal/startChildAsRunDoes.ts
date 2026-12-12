@@ -73,7 +73,7 @@ function startChild(
   const childTree = prepareToEndChildTree(call.options, isMsys)
   const startOptions = endWholeTreeByDefault(childTree.options, ctrlC)
   const subprocess = startChildAskingItToEndByCtrlCOnWindows(program, startOptions, isMsys, () =>
-    execa(fileThatMakesExecaStartProgram(call, program), call.fileArguments, startOptions)
+    {return execa(fileThatMakesExecaStartProgram(call, program), call.fileArguments, startOptions)}
   )
   callOnceChildHasClosedOrDidNotStart(subprocess.nodeChildProcess, stopKeepingThisProcess)
   childTree.followChild(subprocess)

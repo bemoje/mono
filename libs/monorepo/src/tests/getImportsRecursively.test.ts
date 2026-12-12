@@ -14,7 +14,7 @@ describe(getImportsRecursively.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
   })
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should follow the imports of an entry point and list what is depended on', async () => {
     const result = await getImportsRecursively(['libs/a/src/index.ts'], { root: fixture.root })
@@ -50,7 +50,7 @@ describe(getImportsRecursively.name, () => {
   })
 
   it('should accept absolute entry points and several of them', async () => {
-    const entryPoints = ['libs/a/src/two.ts', 'libs/a/src/one.ts'].map((entry) => upath.join(fixture.root, entry))
+    const entryPoints = ['libs/a/src/two.ts', 'libs/a/src/one.ts'].map((entry) => {return upath.join(fixture.root, entry)})
     const result = await getImportsRecursively(entryPoints, { root: fixture.root })
     expect(result.filepaths).toEqual([
       'libs/a/src/two.ts',

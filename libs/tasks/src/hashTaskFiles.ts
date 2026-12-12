@@ -55,7 +55,7 @@ export async function hashTaskFiles(
     return hashes
   }
   const filesOf = async (globs: readonly string[] | undefined) =>
-    globs ? await expandGlobs(globs, { root, ...(options.ignore ? { ignore: options.ignore } : {}) }) : []
+    {return globs ? await expandGlobs(globs, { root, ...(options.ignore ? { ignore: options.ignore } : {}) }) : []}
 
   const inputFiles = await filesOf(resolveGlobs(task, 'inputFiles', root))
   const configFiles = await filesOf(resolveGlobs(task, 'configFiles', root))
@@ -64,7 +64,7 @@ export async function hashTaskFiles(
   const own = new Set([...inputFiles, ...configFiles])
   const starts = [...configFiles, ...(task.granularity === 'related' ? inputFiles : [])]
   const importedFiles = importGraph
-    ? [...reachable(starts, (file) => importGraph.get(file) ?? [])].filter((file) => !own.has(file)).sort()
+    ? [...reachable(starts, (file) => {return importGraph.get(file) ?? []})].filter((file) => {return !own.has(file)}).sort()
     : []
   return {
     inputFileHashes: await hashesOf(inputFiles),

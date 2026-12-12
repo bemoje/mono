@@ -14,7 +14,7 @@ export default function configFileKeys(
   hashOf: (file: string) => string | undefined,
   graph: ImportGraph | undefined
 ): FileHashes {
-  const inGraph = configFiles.filter((file) => graph?.has(file) && hashOf(file) !== undefined)
+  const inGraph = configFiles.filter((file) => {return graph?.has(file) && hashOf(file) !== undefined})
   const fingerprints = graph ? closureFingerprints(inGraph, hashOf, graph) : {}
   return Object.fromEntries(
     configFiles.flatMap((file) => {

@@ -14,18 +14,18 @@ export async function checkTsdoc(log: ConsoleLike): Promise<void> {
 
   if (notDocumented.length) {
     log.error(`${notDocumented.length} named exports missing TSDoc in libs:`)
-    notDocumented.forEach((filepath) => log.error(` ${filepath}`))
+    notDocumented.forEach((filepath) => {return log.error(` ${filepath}`)})
   } else {
     log.info('0 named exports missing TSDoc in libs.')
   }
   if (notInDedicatedFile.length) {
     log.error(`${notInDedicatedFile.length} named exports without dedicated files:`)
-    notInDedicatedFile.forEach((line) => log.error(`  ${line}`))
+    notInDedicatedFile.forEach((line) => {return log.error(`  ${line}`)})
   } else {
     log.info('0 named exports without dedicated files.')
   }
   log.info(
-    `${exports.filter((exported) => exported.hasOwnFile && exported.summary).length} TSDoc summaries parsed in libs.`
+    `${exports.filter((exported) => {return exported.hasOwnFile && exported.summary}).length} TSDoc summaries parsed in libs.`
   )
 
   if (notDocumented.length || notInDedicatedFile.length) {

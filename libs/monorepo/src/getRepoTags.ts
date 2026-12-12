@@ -35,32 +35,32 @@ export function getRepoTags<Tag extends string>(
   const file = RepoRootFile.repoConfig
   const workspaces = getWorkspaces(root)
   const folders = (filter: (ws: (typeof workspaces)[number]) => boolean) =>
-    workspaces.filter(filter).map((ws) => ws.path)
+    {return workspaces.filter(filter).map((ws) => {return ws.path})}
   const placeholders: Record<string, string[]> = {
-    workspace: folders(() => true),
+    workspace: folders(() => {return true}),
     ...Object.fromEntries(
-      (Object.keys(WorkspaceKind) as WorkspaceKind[]).map((kind) => [kind, folders((ws) => ws.kind === kind)])
+      (Object.keys(WorkspaceKind) as WorkspaceKind[]).map((kind) => {return [kind, folders((ws) => {return ws.kind === kind})]})
     ),
   }
 
   // A glob with each placeholder made one glob of its folders; undefined when one is not known or has no folder
   const expand = (glob: string, tag: string): string | undefined =>
-    expandTagGlob(glob, placeholders, (written) =>
-      problems.push({
+    {return expandTagGlob(glob, placeholders, (written) =>
+      {return problems.push({
         file,
         key: `tags.${tag}`,
         message: `${file}: tags.${tag}: ${written} is no placeholder, so the glob ${glob} is left out. Known: ${Object.keys(
           placeholders
         )
-          .map((one) => `<${one}>`)
+          .map((one) => {return `<${one}>`})
           .join(', ')}.`,
-      })
-    )
+      })}
+    )}
   const expandAll = (globs: string | readonly string[], tag: string) =>
-    [globs]
+    {return [globs]
       .flat()
-      .map((glob) => (typeof glob === 'string' ? expand(glob, tag) : glob))
-      .filter((glob) => glob !== undefined)
+      .map((glob) => {return (typeof glob === 'string' ? expand(glob, tag) : glob)})
+      .filter((glob) => {return glob !== undefined})}
   const definitions: Record<string, TagDefinition> = Object.fromEntries(
     Object.entries<TagDefinition>(config.tags).map(([tag, definition]) => {
       if (typeof definition === 'string' || Array.isArray(definition)) {
@@ -79,20 +79,20 @@ export function getRepoTags<Tag extends string>(
   const ignored = readIgnoreFileGlobs(root, RepoRootFile.gitignore)
   problems.push(...ignored.problems)
   // What is in the folders, as one glob: none for no folder
-  const under = (dirs: readonly string[]) => (dirs.length ? [`${braceOf(dirs)}/**`] : [])
-  const what = (name: RepoProvidedTag) => RepoProvidedTag[name]
+  const under = (dirs: readonly string[]) => {return (dirs.length ? [`${braceOf(dirs)}/**`] : [])}
+  const what = (name: RepoProvidedTag) => {return RepoProvidedTag[name]}
   const provided: Record<RepoProvidedTag, TagDefinition> = {
     ignored: { files: ignored.globs, what: what('ignored') },
     workspace: { files: under(placeholders.workspace), what: what('workspace') },
     root: { not: ['workspace'], what: what('root') },
     lib: { files: under(placeholders.lib), what: what('lib') },
     app: { files: under(placeholders.app), what: what('app') },
-    private: { files: under(folders((ws) => ws.isPrivate)), what: what('private') },
-    published: { files: under(folders((ws) => !ws.isPrivate)), what: what('published') },
+    private: { files: under(folders((ws) => {return ws.isPrivate})), what: what('private') },
+    published: { files: under(folders((ws) => {return !ws.isPrivate})), what: what('published') },
   }
   const packageJsons = [
     RepoRootFile.packageJson,
-    ...placeholders.workspace.map((dir) => `${escapeOf(dir)}/${BuiltPackageFile.packageJson}`),
+    ...placeholders.workspace.map((dir) => {return `${escapeOf(dir)}/${BuiltPackageFile.packageJson}`}),
   ]
   const readFrom: Partial<Record<RepoProvidedTag, string[]>> = {
     ignored: [RepoRootFile.gitignore],

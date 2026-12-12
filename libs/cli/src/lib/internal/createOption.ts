@@ -13,7 +13,7 @@ export function createOption<Long extends string>(
   const option: Option = { flags, short, long, name, description: '', ...valueTraits(flags, argName) }
   return Object.assign(
     option,
-    filterObject(opts, (value) => value !== undefined)
+    filterObject(opts, (value) => {return value !== undefined})
   )
 }
 

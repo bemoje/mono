@@ -33,7 +33,7 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
       fspaths: [],
       fileExtensions: opts.counts ? {} : undefined,
     }
-    const walk = limitAsync((dirpath: string) => walkDirectory(build, dirpath), WALKS_AT_ONCE)
+    const walk = limitAsync((dirpath: string) => {return walkDirectory(build, dirpath)}, WALKS_AT_ONCE)
     await Promise.all(resolveDirpathGlobs(config.rootdirs).map(walk))
     if (config.rootdirsIncludePATH) {
       addFilesOfPATH(build)

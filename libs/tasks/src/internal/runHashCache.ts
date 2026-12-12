@@ -22,8 +22,8 @@ export default function runHashCache(
     return writable.get(absolute)!
   }
   return {
-    get: (absolute) => (isWritable(absolute) ? undefined : hashes.get(absolute)),
-    set: (absolute, hash) => (isWritable(absolute) ? undefined : hashes.set(absolute, hash)),
-    clear: () => hashes.clear(),
+    get: (absolute) => {return (isWritable(absolute) ? undefined : hashes.get(absolute))},
+    set: (absolute, hash) => {return (isWritable(absolute) ? undefined : hashes.set(absolute, hash))},
+    clear: () => {return hashes.clear()},
   }
 }

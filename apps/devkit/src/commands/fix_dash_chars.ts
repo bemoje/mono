@@ -20,16 +20,16 @@ export async function replaceDashChars(
   cwd: string,
   { isFix }: { readonly isFix: boolean }
 ): Promise<string[]> {
-  const fixed = await Promise.all(files.map((filepath) => withHyphens(filepath, cwd)))
+  const fixed = await Promise.all(files.map((filepath) => {return withHyphens(filepath, cwd)}))
   const found = files.flatMap((filepath, index) =>
-    fixed[index] === undefined ? [] : [{ filepath, res: fixed[index] }]
+    {return fixed[index] === undefined ? [] : [{ filepath, res: fixed[index] }]}
   )
 
   if (!isFix) {
     if (found.length) {
-      found.forEach(({ filepath }) => log.error(filepath))
+      found.forEach(({ filepath }) => {return log.error(filepath)})
       throw new CheckFailedError(
-        `These files have an em dash:\n${found.map(({ filepath }) => filepath).join('\n')}`
+        `These files have an em dash:\n${found.map(({ filepath }) => {return filepath}).join('\n')}`
       )
     }
     return []
@@ -40,15 +40,15 @@ export async function replaceDashChars(
       log.info(`Replaced bad dash char in ${filepath}`)
     })
   )
-  return found.map(({ filepath }) => filepath)
+  return found.map(({ filepath }) => {return filepath})
 }
 
 /** The text of a file with a hyphen for each em dash, or undefined when it has none, or is not a UTF-8 text file. */
 async function withHyphens(filepath: string, cwd: string): Promise<string | undefined> {
   // A file that git tracks can be deleted from the folder, and a repo inside the repo is listed as its folder
   const isFile = await fs.stat(upath.join(cwd, filepath)).then(
-    (stat) => stat.isFile(),
-    () => false
+    (stat) => {return stat.isFile()},
+    () => {return false}
   )
   if (!isFile) {
     return undefined

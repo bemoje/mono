@@ -21,7 +21,7 @@ export function writeChangeset(
   const file = `${RepoFolder.changesets}/${prefix}-${time}.md`
   fs.outputFileSync(
     upath.join(root, file),
-    `---\n${names.map((name) => `'${name}': ${bump}`).join('\n')}\n---\n\n${summary}\n`
+    `---\n${names.map((name) => {return `'${name}': ${bump}`}).join('\n')}\n---\n\n${summary}\n`
   )
   return file
 }

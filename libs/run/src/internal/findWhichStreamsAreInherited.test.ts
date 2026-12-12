@@ -22,7 +22,7 @@ describe(findWhichStreamsAreInherited.name, () => {
   })
 
   it('should tell an entry of stdio past the standard three that the child inherits', () => {
-    const other = (stdio: unknown[]) => findWhichStreamsAreInherited({ stdio } as never).other
+    const other = (stdio: unknown[]) => {return findWhichStreamsAreInherited({ stdio } as never).other}
     expect(other(['ignore', 'pipe', 'pipe', 'pipe'])).toBe(false)
     expect(other(['ignore', 'pipe', 'pipe', 'ignore', 7])).toBe(true)
     expect(other(['ignore', 'pipe', 'pipe', ['inherit']])).toBe(true)

@@ -22,9 +22,9 @@ describe(getPublishedDependencyRange.name, () => {
   })
 
   it('should throw for a workspace: range of a name that no workspace with a version has', () => {
-    expect(() => getPublishedDependencyRange('@fix/c', 'workspace:^', workspaces)).toThrow(
+    expect(() => {return getPublishedDependencyRange('@fix/c', 'workspace:^', workspaces)}).toThrow(
       '@fix/c has the range workspace:^, but no workspace with a version has that name'
     )
-    expect(() => getPublishedDependencyRange('app', 'workspace:^', workspaces)).toThrow('no workspace')
+    expect(() => {return getPublishedDependencyRange('app', 'workspace:^', workspaces)}).toThrow('no workspace')
   })
 })

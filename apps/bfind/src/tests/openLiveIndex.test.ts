@@ -13,18 +13,18 @@ import { saveIndex } from '../actions/buildIndex/saveIndex'
 import { testConfig } from './helpers/testConfig'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
 
 /** The builds that were started in the background: no process in a test, each ends when the test says so. */
-const builds = vi.hoisted(() => ({ started: [] as EventEmitter[] }))
+const builds = vi.hoisted(() => {return { started: [] as EventEmitter[] }})
 
-vi.mock('../indexStore/startBackgroundIndex', () => ({
+vi.mock('../indexStore/startBackgroundIndex', () => {return {
   startBackgroundIndex: () => {
     const build = new EventEmitter()
     builds.started.push(build)
     return build
   },
-}))
+}})
 
 const POLL_MS = 500
 const BUILDING = 'Building the index: the search starts when it is done...'
@@ -40,7 +40,7 @@ describe(openLiveIndex.name, () => {
     opened.push(index)
     return index
   }
-  const poll = () => vi.advanceTimersByTime(POLL_MS)
+  const poll = () => {return vi.advanceTimersByTime(POLL_MS)}
 
   beforeEach(() => {
     fs.emptyDirSync(appData)
@@ -49,7 +49,7 @@ describe(openLiveIndex.name, () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
   })
   afterEach(() => {
-    opened.splice(0).forEach((index) => index.close())
+    opened.splice(0).forEach((index) => {return index.close()})
     vi.useRealTimers()
   })
 
@@ -98,8 +98,8 @@ describe(openLiveIndex.name, () => {
 
   it('should say that the index could not be built when the build fails, or cannot be started', () => {
     for (const end of [
-      (build: EventEmitter) => build.emit('exit', 1),
-      (build: EventEmitter) => build.emit('error', new Error('x')),
+      (build: EventEmitter) => {return build.emit('exit', 1)},
+      (build: EventEmitter) => {return build.emit('error', new Error('x'))},
     ]) {
       const index = open()
       end(builds.started.at(-1)!)

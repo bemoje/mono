@@ -12,12 +12,12 @@ export const platformCheck = defineTask({
   alias: 'pfc',
   summary: 'Check that the platform-neutral libs reach nothing of node.',
   description: 'Warns for each lib that declares no platform.',
-  inputFiles: ({ root }) => [
+  inputFiles: ({ root }) => {return [
     ...repoGlobsOf(root).libSourceFiles,
     ...repoGlobsOf(root).libPackageJsons,
     ...repoGlobsOf(root).gitIgnored,
-  ],
-  configFiles: withTaskCode(import.meta.url, (root) => repoGlobsOf(root).typescript.config),
+  ]},
+  configFiles: withTaskCode(import.meta.url, (root) => {return repoGlobsOf(root).typescript.config}),
   isSafeToKill: true,
   run: async ({ log }) => {
     const { checkPlatforms } = await import('../commands/platform_check')

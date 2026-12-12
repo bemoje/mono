@@ -44,7 +44,7 @@ export const oneNamedExport = createRule<
     return {
       Program(program) {
         const exports = namedExports(program, context.sourceCode)
-        const names = new Set(exports.map((named) => named.name))
+        const names = new Set(exports.map((named) => {return named.name}))
         const first = exports[0]
         if (first) {
           // The name that stays: the file's own, where the option asks for it and the file exports it, else the first
@@ -82,8 +82,8 @@ function defaultExportsOfOtherNames(program: TSESTree.Program, names: Set<string
       // `export { foo as default }` of a name of the file; one from another module is that module's name
       return statement.specifiers.filter(
         (specifier) =>
-          moduleExportName(specifier.exported) === 'default' &&
-          (statement.source !== null || !names.has(moduleExportName(specifier.local)))
+          {return moduleExportName(specifier.exported) === 'default' &&
+          (statement.source !== null || !names.has(moduleExportName(specifier.local)))}
       )
     }
     return []

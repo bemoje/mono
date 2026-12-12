@@ -37,10 +37,10 @@ export function createLibPublishedPackageJson(options: {
   const peerDependencies = pkg.peerDependencies ?? {}
 
   const dependencies: Record<string, string> = Object.fromEntries(
-    Object.entries(pkg.dependencies ?? {}).map(([name, range]) => [
+    Object.entries(pkg.dependencies ?? {}).map(([name, range]) => {return [
       name,
       getPublishedDependencyRange(name, range!, workspaces),
-    ])
+    ]})
   )
   const unlisted: string[] = []
   for (const name of imported) {
@@ -83,8 +83,8 @@ export function createLibPublishedPackageJson(options: {
       ...(node ? { engines: { node } } : {}),
       main: exportDef.default,
       types: exportDef.types,
-      files: Object.values(LibBuiltFile).map((file) => `./${file}`),
-      exports: Object.fromEntries(['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => [subpath, exportDef])),
+      files: Object.values(LibBuiltFile).map((file) => {return `./${file}`}),
+      exports: Object.fromEntries(['.', ...Object.keys(pkg.exports ?? {})].map((subpath) => {return [subpath, exportDef]})),
       repository: { ...(root.repository as object), directory: workspace.path },
       author: root.author,
       license: root.license,

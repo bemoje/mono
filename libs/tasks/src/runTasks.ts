@@ -67,7 +67,7 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
   }
 
   // A file that a task of the run may write is never taken from the cache
-  const writes = plan.tasks.map(({ task }) => taskInMode(task, plan.isFix).writesOf(root))
+  const writes = plan.tasks.map(({ task }) => {return taskInMode(task, plan.isFix).writesOf(root)})
   return new TaskRun({
     plan,
     record: readTaskRecord(recordFile),
@@ -75,11 +75,11 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
     ignore,
     concurrency: options.concurrency ?? 4,
     stopGracePeriodMs: options.stopGracePeriodMs ?? 3000,
-    hashCache: runHashCache(hashes, (absolute) => writes.some((isWritten) => isWritten(absolute))),
+    hashCache: runHashCache(hashes, (absolute) => {return writes.some((isWritten) => {return isWritten(absolute)})}),
     importGraph,
     getImportGraph: options.getImportGraph,
     stopSignal: options.stopSignal,
-    print: options.print ?? ((line, stream) => (stream === 'stdout' ? console.log(line) : console.error(line))),
+    print: options.print ?? ((line, stream) => {return (stream === 'stdout' ? console.log(line) : console.error(line))}),
     formatPrefix: options.formatPrefix,
   }).run()
 }

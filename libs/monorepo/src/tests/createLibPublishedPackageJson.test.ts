@@ -6,7 +6,7 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 
 const workspace = (path: string, packageJson: PackageJson): Workspace =>
-  new Workspace({ path, root: '/repo', packageJson })
+  {return new Workspace({ path, root: '/repo', packageJson })}
 
 const root: PackageJson = {
   name: 'root',

@@ -38,14 +38,14 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
   const checked = checkOptionValues(camelCaseOptionNames(argv, options), options)
   const parsed = parseArgs({
     args: checked.argv,
-    options: Object.fromEntries(options.map((option) => [option.name, parseArgsOption(option)])),
+    options: Object.fromEntries(options.map((option) => {return [option.name, parseArgsOption(option)]})),
     allowPositionals: true,
     tokens: true,
     strict: false,
     allowNegative: true,
   })
-  const named = parsed.tokens.filter((token) => token.kind === 'option')
-  const given = new Set(named.map((token) => token.name))
+  const named = parsed.tokens.filter((token) => {return token.kind === 'option'})
+  const given = new Set(named.map((token) => {return token.name}))
   const variadic = collectVariadicOptionValues(parsed.tokens, options)
   // A later one wins. parseArgs gives the default of an option that is not given, and the environment has a value
   // only for such an option: it wins over the default
@@ -57,7 +57,7 @@ export function readCommandLine(cmd: ICommand, argv: string[]): CommandLine {
     positionals: variadic.positionals,
     args: resolveArguments(variadic.positionals, cmd.arguments),
     given,
-    rawNames: Object.fromEntries(named.map((token) => [token.name, token.rawName])),
+    rawNames: Object.fromEntries(named.map((token) => {return [token.name, token.rawName]})),
     valueErrors: checked.errors,
     invalid: checked.invalid,
   }

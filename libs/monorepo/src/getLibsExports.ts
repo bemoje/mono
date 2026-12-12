@@ -18,8 +18,8 @@ export const getLibsExports = memoize(
   (root: string = getRepoRootDirpath()): Map<string, WorkspaceExport[]> => {
     const libs = getLibWorkspaces(root)
 
-    const dirnameOf = (workspace: { path: string }) => upath.basename(workspace.path)
-    const exportsByLib = new Map(libs.map((lib) => [dirnameOf(lib), [] as WorkspaceExport[]]))
+    const dirnameOf = (workspace: { path: string }) => {return upath.basename(workspace.path)}
+    const exportsByLib = new Map(libs.map((lib) => {return [dirnameOf(lib), [] as WorkspaceExport[]]}))
     for (const exported of getWorkspaceExports(libs, root)) {
       if (!exported.isTypeOnly && exported.name !== 'default') {
         exportsByLib.get(dirnameOf(exported.workspace))!.push(exported)
@@ -27,5 +27,5 @@ export const getLibsExports = memoize(
     }
     return exportsByLib
   },
-  { getCacheKey: (root: string = getRepoRootDirpath()) => root }
+  { getCacheKey: (root: string = getRepoRootDirpath()) => {return root} }
 )

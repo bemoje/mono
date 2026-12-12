@@ -39,14 +39,14 @@ describe(selectWorkspaces.name, () => {
 
   it('should throw when nothing is selected', () => {
     for (const selectors of [[], [''], [',', ' , ,']]) {
-      expect(() => selectWorkspaces(selectors, workspaces)).toThrow(
+      expect(() => {return selectWorkspaces(selectors, workspaces)}).toThrow(
         `No workspace is selected by "${selectors.join(' ')}".`
       )
     }
   })
 
   it('should throw when a selector matches no workspace, and name it', () => {
-    expect(() => selectWorkspaces(['string,nothing'], workspaces)).toThrow('No workspace matches "nothing".')
-    expect(() => selectWorkspaces(['libs/x*'], workspaces)).toThrow('No workspace matches "libs/x*".')
+    expect(() => {return selectWorkspaces(['string,nothing'], workspaces)}).toThrow('No workspace matches "nothing".')
+    expect(() => {return selectWorkspaces(['libs/x*'], workspaces)}).toThrow('No workspace matches "libs/x*".')
   })
 })

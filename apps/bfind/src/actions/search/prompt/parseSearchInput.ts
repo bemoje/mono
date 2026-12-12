@@ -34,7 +34,7 @@ function splitAtOptions(options: Option[], words: string[]): TypedOption[] {
   let last: TypedOption = { word: '', following: [] }
   const typed = [last]
   for (const word of words) {
-    const option = options.find((candidate) => isTyped(candidate, word))
+    const option = options.find((candidate) => {return isTyped(candidate, word)})
     if (option) {
       last = { option, word, following: [] }
       typed.push(last)

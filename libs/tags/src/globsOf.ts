@@ -32,12 +32,12 @@ export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery
     if (all.length) {
       return `${name} has all, which globs do not say.`
     }
-    const firstOut = files.findIndex((glob) => glob.startsWith('!'))
-    if (firstOut >= 0 && files.slice(firstOut).some((glob) => !glob.startsWith('!'))) {
+    const firstOut = files.findIndex((glob) => {return glob.startsWith('!')})
+    if (firstOut >= 0 && files.slice(firstOut).some((glob) => {return !glob.startsWith('!')})) {
       return `${name} takes a path back after a ! glob, which a list to take and a list to leave out do not say.`
     }
     const at = firstOut < 0 ? files.length : firstOut
-    const own = { include: files.slice(0, at), exclude: files.slice(at).map((glob) => glob.slice(1)) }
+    const own = { include: files.slice(0, at), exclude: files.slice(at).map((glob) => {return glob.slice(1)}) }
     const taken =
       files.length || any.length ? union([own, ...any.map(ofTag)], name) : { include: ['**'], exclude: [] }
     return without(taken, not, `${name}: not`)
@@ -68,14 +68,14 @@ export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery
     return arg.startsWith('!') ? `${arg} is a ! only at the top of a query.` : ofTag(arg)
   }
 
-  const isOut = (arg: TagQuery) => typeof arg === 'string' && arg.startsWith('!')
-  const positive = query.filter((arg) => !isOut(arg))
+  const isOut = (arg: TagQuery) => {return typeof arg === 'string' && arg.startsWith('!')}
+  const positive = query.filter((arg) => {return !isOut(arg)})
   if (positive.length > 1) {
-    const named = positive.map((arg) => JSON.stringify(arg)).join(' and ')
+    const named = positive.map((arg) => {return JSON.stringify(arg)}).join(' and ')
     return { ok: false, reason: `${named} both have to match, which globs do not say.` }
   }
   const taken = positive.length ? ofArg(positive[0]) : { include: ['**'], exclude: [] }
-  const left = query.filter(isOut).map((arg) => (arg as string).slice(1))
+  const left = query.filter(isOut).map((arg) => {return (arg as string).slice(1)})
   const globs = without(taken, left, 'the query leaves out')
   if (typeof globs === 'string') {
     return { ok: false, reason: globs }
@@ -86,12 +86,12 @@ export function globsOf<Name extends string>(tags: Tags<Name>, ...args: TagQuery
 
 /** The globs of parts that any of them takes: when more than one takes paths, none may leave out with a `!` glob. */
 function union(parts: (Globs | string)[], name: string): Globs | string {
-  const reason = parts.find((part) => typeof part === 'string')
+  const reason = parts.find((part) => {return typeof part === 'string'})
   if (reason !== undefined) {
     return reason
   }
-  const taking = (parts as Globs[]).filter((part) => part.include.length)
-  return taking.length > 1 && taking.some((part) => part.exclude.length)
+  const taking = (parts as Globs[]).filter((part) => {return part.include.length})
+  return taking.length > 1 && taking.some((part) => {return part.exclude.length})
     ? `${name}: one part leaves out with a ! glob what another may take, which globs do not say.`
-    : { include: taking.flatMap((part) => part.include), exclude: taking.flatMap((part) => part.exclude) }
+    : { include: taking.flatMap((part) => {return part.include}), exclude: taking.flatMap((part) => {return part.exclude}) }
 }

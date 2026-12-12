@@ -13,7 +13,7 @@ describe(getCoverageSummaryFilepath.name, () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'coverage-summary-')))
   const config = upath.join(root, 'vitest.config.ts')
   const jsConfig = upath.join(root, 'vitest.config.js')
-  afterAll(() => fs.removeSync(root))
+  afterAll(() => {return fs.removeSync(root)})
 
   it('should give the summary in the folder that vitest.config.ts names for the report', () => {
     fs.outputFileSync(config, '  coverage: {\n    reportsDirectory: `.dist/coverage`,\n  },\n')
@@ -38,11 +38,11 @@ describe(getCoverageSummaryFilepath.name, () => {
 
   it('should fail when the config names no folder, or is not there', () => {
     fs.outputFileSync(config, 'no directory here\n')
-    expect(() => getCoverageSummaryFilepath(root)).toThrow(
+    expect(() => {return getCoverageSummaryFilepath(root)}).toThrow(
       `Could not find reportsDirectory in Vitest config at ${config}`
     )
     fs.removeSync(config)
-    expect(() => getCoverageSummaryFilepath(root)).toThrow(
+    expect(() => {return getCoverageSummaryFilepath(root)}).toThrow(
       `Vitest config file not found at ${root}/vitest.config.{ts,mts,cts,js,mjs,cjs}`
     )
   })

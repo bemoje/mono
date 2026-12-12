@@ -22,12 +22,12 @@ describe(walkDirectory.name, () => {
     '.git/config': '',
   })
   fs.mkdirSync(`${root}/empty`)
-  afterAll(() => fs.rmSync(root, { recursive: true, force: true }))
+  afterAll(() => {return fs.rmSync(root, { recursive: true, force: true })})
 
   /** Walks a directory in a build of its own, and gives the build with what was logged. */
   async function walk(dirpath: string, settings: Partial<Config> = {}, counts = false) {
     const logged: string[] = []
-    const log = (line: string) => logged.push(line)
+    const log = (line: string) => {return logged.push(line)}
     const config = testConfig(settings)
     const build: IndexBuild = {
       config,
@@ -37,7 +37,7 @@ describe(walkDirectory.name, () => {
       fileExtensions: counts ? {} : undefined,
     }
     await walkDirectory(build, dirpath)
-    return { build, logged, found: build.fspaths.map((fspath) => fspath.slice(root.length + 1)).sort() }
+    return { build, logged, found: build.fspaths.map((fspath) => {return fspath.slice(root.length + 1)}).sort() }
   }
 
   it('should add every file in the directory and below it, with forward slashes, and no directory', async () => {
@@ -51,13 +51,13 @@ describe(walkDirectory.name, () => {
       'src/deep/c.json',
       'src/deep/x.log',
     ])
-    expect(build.fspaths.every((fspath) => fspath.startsWith(`${root}/`))).toBe(true)
+    expect(build.fspaths.every((fspath) => {return fspath.startsWith(`${root}/`)})).toBe(true)
   })
 
   it('should add to what the build has found already', async () => {
     const { build } = await walk(`${root}/src/deep`)
     await walkDirectory(build, `${root}/.git`)
-    expect(build.fspaths.map((fspath) => fspath.slice(root.length + 1)).sort()).toEqual([
+    expect(build.fspaths.map((fspath) => {return fspath.slice(root.length + 1)}).sort()).toEqual([
       '.git/config',
       'src/deep/c.json',
       'src/deep/x.log',
@@ -107,17 +107,17 @@ describe(walkDirectory.name, () => {
         return false
       }
     })()
-    afterAll(() => fs.rmSync(linked, { recursive: true, force: true }))
+    afterAll(() => {return fs.rmSync(linked, { recursive: true, force: true })})
 
     /** The names below the directory of the links that a walk of it added. */
     const walked = async () => {
       const { build } = await walk(linked, {}, true)
-      return { build, found: build.fspaths.map((fspath) => fspath.slice(linked.length + 1)).sort() }
+      return { build, found: build.fspaths.map((fspath) => {return fspath.slice(linked.length + 1)}).sort() }
     }
 
     it('should not add a link to a directory, nor what is in that directory by the link', async () => {
       const { found } = await walked()
-      expect(found.filter((name) => name.startsWith('link.dir'))).toEqual([])
+      expect(found.filter((name) => {return name.startsWith('link.dir')})).toEqual([])
       expect(found).toContain('target/x.ts')
     })
 

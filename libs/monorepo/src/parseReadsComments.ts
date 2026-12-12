@@ -25,7 +25,7 @@ const READS = /^\s*\/\/\s*@reads\b(.*)$/
 export function parseReadsComments(code: string, file: string): { globs: string[]; problems: ConfigProblem[] } {
   const globs: string[] = []
   const problems: ConfigProblem[] = []
-  const problem = (key: string, text: string) => problems.push({ file, key, message: `${file}: ${key}: ${text}` })
+  const problem = (key: string, text: string) => {return problems.push({ file, key, message: `${file}: ${key}: ${text}` })}
   let isHeader = true
   for (const [index, line] of code.split(/\r?\n/).entries()) {
     const reads = READS.exec(line)

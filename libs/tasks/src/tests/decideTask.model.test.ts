@@ -15,7 +15,7 @@ type ModelFile = { text: string; imports: string[] }
 const ROOT = upath.resolve('/model')
 const FILES = ['d0/a.ts', 'd0/b.ts', 'd0/c.ts', 'd1/a.ts', 'd1/b.ts', 'lib/x.ts', 'lib/y.ts', 'lib/z.ts']
 const SELECTIONS = [[], [], ['d0/**'], ['d1/**'], ['d0/a.ts'], ['d0/**', 'lib/**'], ['lib/**']]
-const isInput = (file: string) => file.startsWith('d')
+const isInput = (file: string) => {return file.startsWith('d')}
 const CONFIG = 'cfg.ts'
 
 /**
@@ -28,16 +28,16 @@ const CONFIG = 'cfg.ts'
  */
 function runModel(granularity: Granularity, seed: number, steps: number): string | undefined {
   let state = seed
-  const random = () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32
-  const pick = <T>(items: readonly T[]): T => items[Math.floor(random() * items.length)]
+  const random = () => {return (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 2 ** 32}
+  const pick = <T>(items: readonly T[]): T => {return items[Math.floor(random() * items.length)]}
   // Some runs keep an import of a file that is gone in the graph, some leave it out
   const keepsImportsOfGoneFiles = random() < 0.5
 
   const files = new Map<string, ModelFile>()
-  const importsOf = (file: string) => [
-    ...new Set(Array.from({ length: Math.floor(random() * 3) }, () => pick(FILES)).filter((one) => one !== file)),
-  ]
-  for (const file of FILES.filter(() => random() < 0.8)) {
+  const importsOf = (file: string) => {return [
+    ...new Set(Array.from({ length: Math.floor(random() * 3) }, () => {return pick(FILES)}).filter((one) => {return one !== file})),
+  ]}
+  for (const file of FILES.filter(() => {return random() < 0.8})) {
     files.set(file, { text: '1', imports: [] })
   }
   for (const [file, model] of files) {
@@ -47,17 +47,17 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
   let config = 'c1'
   let configImports = importsOf(CONFIG)
   const hashOf = (file: string) =>
-    file === CONFIG
+    {return file === CONFIG
       ? `${config}|${configImports.join(',')}`
-      : `${files.get(file)!.text}|${files.get(file)!.imports.join(',')}`
-  const isThere = (file: string) => file === CONFIG || files.has(file)
+      : `${files.get(file)!.text}|${files.get(file)!.imports.join(',')}`}
+  const isThere = (file: string) => {return file === CONFIG || files.has(file)}
   const graph = () =>
-    new Map(
-      [...files, [CONFIG, { text: config, imports: configImports }] as const].map(([file, { imports }]) => [
+    {return new Map(
+      [...files, [CONFIG, { text: config, imports: configImports }] as const].map(([file, { imports }]) => {return [
         file,
-        keepsImportsOfGoneFiles ? imports : imports.filter((one) => files.has(one)),
-      ])
-    )
+        keepsImportsOfGoneFiles ? imports : imports.filter((one) => {return files.has(one)}),
+      ]})
+    )}
   const closureOf = (file: string, of: Map<string, string[]>) => {
     const seen = new Set<string>()
     const todo = [file]
@@ -72,7 +72,7 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
   /** What a passed run must have seen of an input file for it to be skipped now. */
   const stateOf = (input: string, inputs: readonly string[]) => {
     const states = (of: Iterable<string>) =>
-      [...of].sort().map((file) => `${file}=${isThere(file) ? hashOf(file) : '-'}`)
+      {return [...of].sort().map((file) => {return `${file}=${isThere(file) ? hashOf(file) : '-'}`})}
     const configState = states(closureOf(CONFIG, graph())).join(';')
     if (granularity === 'file') {
       return `${configState}#${hashOf(input)}`
@@ -118,11 +118,11 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
     const inputs = [...files.keys()].filter(isInput).sort()
     // What the inputs reach, for a related task, and what the config file reaches, for any task
     const reached = new Set([
-      ...(granularity === 'related' ? inputs.flatMap((input) => [...closureOf(input, importGraph)]) : []),
+      ...(granularity === 'related' ? inputs.flatMap((input) => {return [...closureOf(input, importGraph)]}) : []),
       ...closureOf(CONFIG, importGraph),
     ])
-    const imported = [...reached].filter((file) => !isInput(file) && file !== CONFIG && files.has(file))
-    const hashes = (of: readonly string[]) => Object.fromEntries(of.map((file) => [file, hashOf(file)]))
+    const imported = [...reached].filter((file) => {return !isInput(file) && file !== CONFIG && files.has(file)})
+    const hashes = (of: readonly string[]) => {return Object.fromEntries(of.map((file) => {return [file, hashOf(file)]}))}
     const filesNow = {
       inputFileHashes: hashes(inputs),
       configFileHashes: { [CONFIG]: hashOf(CONFIG) },
@@ -130,7 +130,7 @@ function runModel(granularity: Granularity, seed: number, steps: number): string
       importedFileHashes: hashes(imported),
     }
     const decision = decideTask({ task, entry, files: filesNow, selection, root: ROOT, isForced, importGraph })
-    const states = new Map(inputs.map((input) => [input, stateOf(input, inputs)]))
+    const states = new Map(inputs.map((input) => {return [input, stateOf(input, inputs)]}))
     log.push(`step ${step} ${JSON.stringify(selection)} forced=${isForced} fails=${fails}: ${decision.kind}`)
     if (decision.kind === 'run' && fails) {
       continue

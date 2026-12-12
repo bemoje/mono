@@ -19,7 +19,7 @@ export class SchemaValidationError extends Error {
         ? Array.from(errors)
         : Array.from(Value.Errors(errors, value))
     // The first violation of each place: a property that is not there is also not of its type
-    const first = list.filter((error, i) => list.findIndex((other) => other.path === error.path) === i)
+    const first = list.filter((error, i) => {return list.findIndex((other) => {return other.path === error.path}) === i})
     super([message, ...first.map(describeError)].join('\n'))
     this.name = 'SchemaValidationError'
     this.value = value
@@ -31,8 +31,8 @@ export class SchemaValidationError extends Error {
 function describeError({ path, message, value, schema }: ValueError): string {
   // The values of a union of literals say more than that one of a union was expected
   const anyOf = schema.anyOf as TSchema[] | undefined
-  const literals = anyOf?.every((option) => 'const' in option)
-    ? anyOf.map((option) => show(option.const))
+  const literals = anyOf?.every((option) => {return 'const' in option})
+    ? anyOf.map((option) => {return show(option.const)})
     : undefined
   const expected = literals ? `Expected one of ${literals.join(', ')}` : message
   return `  ${path.slice(1) || 'the value'}: ${expected}${value === undefined ? '' : `, got ${show(value)}`}`

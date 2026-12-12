@@ -59,10 +59,10 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     const names = fs.existsSync(workspace.absolute(dirpath))
       ? fs
           .readdirSync(workspace.absolute(dirpath), { withFileTypes: true })
-          .filter((entry) => entry.isFile() && entry.name.endsWith('.ts'))
-          .map((entry) => entry.name)
-          .filter((name) => name !== WorkspaceEntryFile.lib && !hasExtnamePrefix(name, NOT_PUBLISHED_PREFIXES))
-          .map((basename) => basename.slice(0, -'.ts'.length))
+          .filter((entry) => {return entry.isFile() && entry.name.endsWith('.ts')})
+          .map((entry) => {return entry.name})
+          .filter((name) => {return name !== WorkspaceEntryFile.lib && !hasExtnamePrefix(name, NOT_PUBLISHED_PREFIXES)})
+          .map((basename) => {return basename.slice(0, -'.ts'.length)})
           .sort()
       : []
     return names.map((name) => {
@@ -106,9 +106,9 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
 
   // An entry of the exports is the name of a file without its folder: a name in both folders is one entry
   const packageJson = workspace.packageJsonPath
-  for (const [name, same] of Map.groupBy(files, (file) => file.name)) {
+  for (const [name, same] of Map.groupBy(files, (file) => {return file.name})) {
     if (same.length > 1) {
-      const [value, type] = same.map((file) => file.fromRoot)
+      const [value, type] = same.map((file) => {return file.fromRoot})
       problems.push({
         file: packageJson,
         key: `exports["./${name}"]`,
@@ -137,7 +137,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     indexTestTs: INDEX_TEST_TS,
     exports: {
       '.': `./${WorkspaceFolder.src}/${WorkspaceEntryFile.lib}`,
-      ...Object.fromEntries(files.map((file) => [`./${file.name}`, `./${WorkspaceFolder.src}/${file.path}.ts`])),
+      ...Object.fromEntries(files.map((file) => {return [`./${file.name}`, `./${WorkspaceFolder.src}/${file.path}.ts`]})),
     },
     problems,
   }

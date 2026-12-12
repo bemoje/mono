@@ -10,12 +10,12 @@ import { it } from 'vitest'
  * ESLint's own config type takes the entries as they are, with no cast: the type checker holds this line to it
  * (`yarn typecheck`), which is what a typed eslint.config.ts does with them.
  */
-const asConfig = (...entries: Linter.Config[]) => entries
+const asConfig = (...entries: Linter.Config[]) => {return entries}
 
 describe('the ready-made config entries', () => {
   it('enforceSplitImports alone turns the rule on, under the name bemoje/split-imports', () => {
     const messages = new Linter().verify(`import { a, b } from "mod";`, asConfig(enforceSplitImports), 'file.js')
-    expect(messages.map((message) => message.ruleId)).toEqual(['bemoje/split-imports'])
+    expect(messages.map((message) => {return message.ruleId})).toEqual(['bemoje/split-imports'])
     expect(messages[0]?.severity).toBe(2)
   })
 
@@ -23,7 +23,7 @@ describe('the ready-made config entries', () => {
     // The file is in the repo root, where node_modules links this package as a workspace
     const code = `import { splitImports } from "@bemoje/eslint";`
     const messages = new Linter().verify(code, asConfig(enforceNoIndexImports), 'file.js')
-    expect(messages.map((message) => message.ruleId)).toEqual(['bemoje/no-index-imports'])
+    expect(messages.map((message) => {return message.ruleId})).toEqual(['bemoje/no-index-imports'])
     expect(messages[0]?.severity).toBe(2)
     expect(new Linter().verifyAndFix(code, asConfig(enforceNoIndexImports), 'file.js').output).toBe(
       `import { splitImports } from "@bemoje/eslint/splitImports";`
@@ -33,7 +33,7 @@ describe('the ready-made config entries', () => {
   it('enforceNoBlankLineBetweenCommentAndDeclaration alone turns its rule on', () => {
     const code = [`export const before = 0`, `/**`, ` * Blah`, ` */`, ``, `export const a = 1`].join('\n')
     const messages = new Linter().verify(code, asConfig(enforceNoBlankLineBetweenCommentAndDeclaration), 'file.js')
-    expect(messages.map((message) => message.ruleId)).toEqual([
+    expect(messages.map((message) => {return message.ruleId})).toEqual([
       'bemoje/no-blank-line-between-comment-and-declaration',
     ])
   })

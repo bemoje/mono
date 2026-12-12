@@ -6,7 +6,7 @@ import { isOptionWord } from '../../../util/isOptionWord'
  * word typed after it in the prompt is not read as its value.
  */
 export function writeImplicitValues(words: string[], options: Option[]): string[] {
-  const optionOf = (word: string) => options.find((option) => isOptionWord(word, option))
+  const optionOf = (word: string) => {return options.find((option) => {return isOptionWord(word, option)})}
   return words.flatMap((word, i) => {
     const implicitValue = optionOf(word)?.implicitValue
     const hasValue = i < words.length - 1 && !optionOf(words[i + 1])

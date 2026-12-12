@@ -104,7 +104,7 @@ describe('openInDefaultBrowserCommand', () => {
   it('should throw error for unknown OS', () => {
     mockGetOS.mockReturnValue('unknown')
 
-    expect(() => openInDefaultBrowserCommand()).toThrow('Unknown OS: unknown')
+    expect(() => {return openInDefaultBrowserCommand()}).toThrow('Unknown OS: unknown')
     expect(mockGetDefaultBrowserWindows).not.toHaveBeenCalled()
   })
 })

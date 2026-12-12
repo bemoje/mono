@@ -8,8 +8,8 @@ import upath from 'upath'
  */
 export function dirpathsOfPATH(PATH: string = process.env.PATH ?? ''): string[] {
   const dirpaths = PATH.split(path.delimiter)
-    .map((dirpath) => dirpath.trim().replace(/^"(.*)"$/, '$1'))
-    .filter((dirpath) => upath.isAbsolute(dirpath) && fs.existsSync(dirpath) && fs.statSync(dirpath).isDirectory())
-    .map((dirpath) => upath.toUnix(fs.realpathSync.native(dirpath)))
+    .map((dirpath) => {return dirpath.trim().replace(/^"(.*)"$/, '$1')})
+    .filter((dirpath) => {return upath.isAbsolute(dirpath) && fs.existsSync(dirpath) && fs.statSync(dirpath).isDirectory()})
+    .map((dirpath) => {return upath.toUnix(fs.realpathSync.native(dirpath))})
   return [...new Set(dirpaths)]
 }

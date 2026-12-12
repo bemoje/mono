@@ -54,8 +54,8 @@ describe(getReportedTags.name, { timeout: 60_000 }, () => {
   it('should give each tag, those of repo.config.ts first, with what it is, its definition and its files', async () => {
     const tags = await getReportedTags(root)
     const index = await loadRepoIndex(root)
-    expect(tags.map(({ name }) => name)).toEqual(index.tags.names)
-    const byName = Object.fromEntries(tags.map((tag) => [tag.name, tag]))
+    expect(tags.map(({ name }) => {return name})).toEqual(index.tags.names)
+    const byName = Object.fromEntries(tags.map((tag) => {return [tag.name, tag]}))
     expect(byName.test).toEqual({
       name: 'test',
       what: 'vitest test suite (`.test.` or `.spec.`)',
@@ -82,13 +82,13 @@ describe(getReportedTags.name, { timeout: 60_000 }, () => {
 describe(getReportedPrograms.name, () => {
   it('should give every program devkit starts, the built-in way where repo.config.ts declares none', () => {
     const programs = getReportedPrograms({ editor: { run: 'program', command: 'idea' } })
-    expect(programs.map(({ name }) => name)).toEqual(Object.keys(BuiltInRepoPrograms))
-    expect(programs.find(({ name }) => name === 'editor')).toEqual({
+    expect(programs.map(({ name }) => {return name})).toEqual(Object.keys(BuiltInRepoPrograms))
+    expect(programs.find(({ name }) => {return name === 'editor'})).toEqual({
       name: 'editor',
       program: { run: 'program', command: 'idea' },
       isDeclared: true,
     })
-    expect(programs.find(({ name }) => name === 'attw')).toEqual({
+    expect(programs.find(({ name }) => {return name === 'attw'})).toEqual({
       name: 'attw',
       program: BuiltInRepoPrograms.attw,
       isDeclared: false,
@@ -96,7 +96,7 @@ describe(getReportedPrograms.name, () => {
   })
 
   it('should give the built-in way of each without programs', () => {
-    expect(getReportedPrograms().every(({ isDeclared }) => !isDeclared)).toBe(true)
+    expect(getReportedPrograms().every(({ isDeclared }) => {return !isDeclared})).toBe(true)
   })
 
   it('should be in the report, from the programs of repo.config.ts', { timeout: 60_000 }, async () => {
@@ -111,6 +111,6 @@ describe(workspacesOf.name, () => {
     const workspaces = workspacesOf(getRepoRootDirpath())
     expect(workspaces).toContainEqual({ path: 'libs/tasks', name: '@bemoje/tasks', kind: 'lib' })
     expect(workspaces).toContainEqual({ path: 'apps/devkit', name: '@bemoje/devkit', kind: 'app' })
-    expect(workspaces.map(({ path }) => path)).toEqual(workspaces.map(({ path }) => path).toSorted())
+    expect(workspaces.map(({ path }) => {return path})).toEqual(workspaces.map(({ path }) => {return path}).toSorted())
   })
 })

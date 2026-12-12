@@ -16,18 +16,18 @@ import type { PlannedTask } from './types/PlannedTask'
  */
 export function formatPlan(plan: Plan): string[] {
   if (plan.refusals.length > 0) {
-    return ['refused:', ...plan.refusals.map((refusal) => `  ${refusal}`)]
+    return ['refused:', ...plan.refusals.map((refusal) => {return `  ${refusal}`})]
   }
-  const countOf = (kind: string) => plan.tasks.filter(({ decision }) => decision.kind === kind).length
+  const countOf = (kind: string) => {return plan.tasks.filter(({ decision }) => {return decision.kind === kind}).length}
   const groupCount = countOf('group')
   const groups = groupCount === 0 ? '' : `, ${groupCount} group${groupCount === 1 ? '' : 's'}`
   const header = `plan: ${countOf('run')} to run, ${countOf('skip')} skipped${groups}`
-  const width = Math.max(0, ...plan.tasks.map(({ task }) => task.name.length)) + 3
+  const width = Math.max(0, ...plan.tasks.map(({ task }) => {return task.name.length})) + 3
   return [
     header,
     ...(plan.foldersToEmpty.length > 0 ? [`  empties first: ${plan.foldersToEmpty.join(', ')}`] : []),
-    ...plan.tasks.map((planned) => `  ${planned.task.name.padEnd(width)}${whatItDoes(planned, plan)}`),
-    ...plan.notes.map(({ task, option, glob }) => `  note: the ${option} glob ${glob} of ${task} matches no file`),
+    ...plan.tasks.map((planned) => {return `  ${planned.task.name.padEnd(width)}${whatItDoes(planned, plan)}`}),
+    ...plan.notes.map(({ task, option, glob }) => {return `  note: the ${option} glob ${glob} of ${task} matches no file`}),
   ]
 }
 

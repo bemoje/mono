@@ -40,7 +40,7 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
   const isRelated = task.granularity === 'related' && importGraph !== undefined
   const isWhole = task.granularity === 'whole' || (task.granularity === 'related' && !isRelated)
   // A whole task cannot be narrowed: it counts every change
-  const isCounted = isWhole ? () => true : (file: string) => isSelected(file, selection, root)
+  const isCounted = isWhole ? () => {return true} : (file: string) => {return isSelected(file, selection, root)}
   const { changed, removed } = changesOf(input, inputs, readNow, isRelated, isCounted)
 
   if (input.isTeardown) {
@@ -100,13 +100,13 @@ function changesOf(
   isCounted: (file: string) => boolean
 ): { changed: string[]; removed: string[] } {
   const now = isRelated
-    ? closureFingerprints(inputs, (file) => hashOf(readNow, file), importGraph!)
+    ? closureFingerprints(inputs, (file) => {return hashOf(readNow, file)}, importGraph!)
     : files.inputFileHashes
   const recorded = entry?.inputFileHashes ?? {}
   return {
-    changed: inputs.filter((file) => isCounted(file) && hashOf(now, file) !== hashOf(recorded, file)),
+    changed: inputs.filter((file) => {return isCounted(file) && hashOf(now, file) !== hashOf(recorded, file)}),
     removed: Object.keys(recorded)
-      .filter((file) => isCounted(file) && hashOf(now, file) === undefined)
+      .filter((file) => {return isCounted(file) && hashOf(now, file) === undefined})
       .sort(),
   }
 }
@@ -120,7 +120,7 @@ function configOrOutputChangeOf(
 ): string | undefined {
   const configNow = configFileKeys(
     Object.keys(files.configFileHashes),
-    (file) => hashOf(readNow, file),
+    (file) => {return hashOf(readNow, file)},
     importGraph
   )
   const configFiles = [...new Set([...Object.keys(entry.configFileHashes), ...Object.keys(configNow)])]
@@ -135,7 +135,7 @@ function configOrOutputChangeOf(
     }
   }
   const isRead = (file: string) =>
-    hashOf(readNow, file) !== undefined || hashOf(entry.inputFileHashes, file) !== undefined
+    {return hashOf(readNow, file) !== undefined || hashOf(entry.inputFileHashes, file) !== undefined}
   for (const file of Object.keys(entry.outputFileHashes).sort()) {
     const now = hashOf(files.outputFileHashes, file)
     if (!isRead(file) && now !== hashOf(entry.outputFileHashes, file)) {

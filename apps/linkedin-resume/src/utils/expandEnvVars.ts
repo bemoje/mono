@@ -4,5 +4,5 @@
  * Unresolved variables are replaced with an empty string.
  */
 export function expandEnvVars(filepath: string): string {
-  return filepath.replaceAll(/\${(\w+)}|\$(\w+)/g, (_, a, b) => process.env[a || b] ?? '')
+  return filepath.replaceAll(/\${(\w+)}|\$(\w+)/g, (_, a, b) => {return process.env[a || b] ?? ''})
 }

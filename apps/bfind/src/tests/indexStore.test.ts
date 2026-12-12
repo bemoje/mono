@@ -19,7 +19,7 @@ import { testConfig } from './helpers/testConfig'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
 
 /** Makes the directory of an index: one that is complete has the config it was built by. */
 function makeIndex(name: string, isComplete = true): string {
@@ -31,10 +31,10 @@ function makeIndex(name: string, isComplete = true): string {
   return dirpath
 }
 
-const indexNames = () => fs.readdirSync(INDEX_DATA_DIRPATH).sort()
+const indexNames = () => {return fs.readdirSync(INDEX_DATA_DIRPATH).sort()}
 
-beforeEach(() => fs.emptyDirSync(appData))
-afterEach(() => vi.restoreAllMocks())
+beforeEach(() => {return fs.emptyDirSync(appData)})
+afterEach(() => {return vi.restoreAllMocks()})
 
 describe(findIndexes.name, () => {
   it('should find none before one is built', () => {
@@ -135,7 +135,7 @@ describe(acquireIndexLock.name, () => {
 })
 
 describe(isIndexBeingBuilt.name, () => {
-  const lockOf = (pid: string) => fs.writeFileSync(INDEX_LOCK_FILEPATH, pid)
+  const lockOf = (pid: string) => {return fs.writeFileSync(INDEX_LOCK_FILEPATH, pid)}
 
   it('should not be built without a lock', () => {
     expect(isIndexBeingBuilt()).toBe(false)

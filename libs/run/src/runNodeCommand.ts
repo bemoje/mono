@@ -25,5 +25,5 @@ export function runNodeCommand(
   args: readonly string[] = [],
   options: RunNodeCommandOptions = {}
 ): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => callNode('-e', [code, '--', ...args], execaOptions, []))
+  return startChildAsRunDoes(options, (execaOptions) => {return callNode('-e', [code, '--', ...args], execaOptions, [])})
 }

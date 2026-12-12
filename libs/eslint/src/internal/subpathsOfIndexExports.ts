@@ -18,7 +18,7 @@ export function subpathsOfIndexExports(packageDir: string): Map<string, string> 
   const cached = cache.get(packageDir)
   if (
     cached &&
-    [...cached.mtimes].every(([file, mtime]) => fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs === mtime)
+    [...cached.mtimes].every(([file, mtime]) => {return fs.statSync(file, { throwIfNoEntry: false })?.mtimeMs === mtime})
   ) {
     return cached.subpaths
   }
@@ -64,9 +64,9 @@ function findSubpaths(packageDir: string, read: (file: string) => string, exists
   const indexFile = path.resolve(packageDir, index)
   for (const [name, chain] of exportChains(indexFile, read, exists)) {
     const subpath = chain
-      .filter((link) => link.file !== indexFile && link.name === name)
-      .map((link) => subpathOfFile.get(link.file))
-      .findLast((found) => found !== undefined)
+      .filter((link) => {return link.file !== indexFile && link.name === name})
+      .map((link) => {return subpathOfFile.get(link.file)})
+      .findLast((found) => {return found !== undefined})
     if (subpath !== undefined) {
       subpaths.set(name, subpath)
     }

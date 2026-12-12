@@ -38,7 +38,7 @@ export async function renderResumeHtml(logger: Logger): Promise<void> {
     .join('\n')
     .replaceAll(/> *</g, '>\n<')
     .split('\n')
-    .map((line) => line.trimStart())
+    .map((line) => {return line.trimStart()})
     .filter(Boolean)
     .join('\n')
 
@@ -70,7 +70,7 @@ function renderProfile(resume: Resume): string {
         </div>
         <div class="profile-links">
           ${(b.social ?? [])
-            .map((p) => `<a href="${esc(p.url)}" class="profile-link">${esc(p.network)}</a>`)
+            .map((p) => {return `<a href="${esc(p.url)}" class="profile-link">${esc(p.network)}</a>`})
             .join(' ')}
         </div>
       </div>
@@ -128,7 +128,7 @@ function renderExperience(resume: Resume): string {
   <div class="card">
     <h2>Experience</h2>
     <div class="entries">
-      ${groups.map((g) => renderExperienceGroup(g)).join('\n')}
+      ${groups.map((g) => {return renderExperienceGroup(g)}).join('\n')}
     </div>
   </div>`
 }
@@ -158,7 +158,7 @@ function renderExperienceGroup(group: ExperienceGroup): string {
         <h3 class="entry-title">${esc(group.company)}</h3>
         <p class="entry-meta">${formatDateRange(last.startDate, first.endDate)}</p>
         <div class="sub-roles">
-          ${group.roles.map((job) => renderSubRole(job)).join('\n')}
+          ${group.roles.map((job) => {return renderSubRole(job)}).join('\n')}
         </div>
       </div>
     </div>`
@@ -184,11 +184,11 @@ function renderJobBody(job: ResumeWork): string {
     html += `<p class="entry-description">${esc(job.summary)}</p>`
   }
   if (job.highlights?.length) {
-    html += `<ul class="entry-highlights">${job.highlights.map((h) => `<li>${esc(h)}</li>`).join('\n')}</ul>`
+    html += `<ul class="entry-highlights">${job.highlights.map((h) => {return `<li>${esc(h)}</li>`}).join('\n')}</ul>`
   }
   if (job.skills?.length) {
-    const names = job.skills.map((s) => (typeof s === 'string' ? s : (s as { name: string }).name))
-    html += `<div class="skill-pills">${names.map((s) => `<span class="pill">${esc(s)}</span>`).join('\n')}</div>`
+    const names = job.skills.map((s) => {return (typeof s === 'string' ? s : (s as { name: string }).name)})
+    html += `<div class="skill-pills">${names.map((s) => {return `<span class="pill">${esc(s)}</span>`}).join('\n')}</div>`
   }
   return html
 }
@@ -203,7 +203,7 @@ function renderEducation(resume: Resume): string {
     <div class="entries">
       ${resume.education
         .map(
-          (edu) => `
+          (edu) => {return `
         <div class="entry">
           <div class="entry-logo">${entryLogo(edu)}</div>
           <div class="entry-content">
@@ -215,12 +215,12 @@ function renderEducation(resume: Resume): string {
             ${
               edu.skills?.length
                 ? `<div class="skill-pills">${edu.skills
-                    .map((s) => `<span class="pill">${esc(s)}</span>`)
+                    .map((s) => {return `<span class="pill">${esc(s)}</span>`})
                     .join('\n')}</div>`
                 : ''
             }
           </div>
-        </div>`
+        </div>`}
         )
         .join('\n')}
     </div>
@@ -237,7 +237,7 @@ function renderSkills(resume: Resume): string {
     <div class="skills-sections">
       <div class="skill-category">
         <div class="skill-pills">
-          ${resume.skills.map((skill) => `<span class="pill">${esc(skill.name)}</span>`).join('\n')}
+          ${resume.skills.map((skill) => {return `<span class="pill">${esc(skill.name)}</span>`}).join('\n')}
         </div>
       </div>
     </div>
@@ -254,7 +254,7 @@ function renderProjects(resume: Resume): string {
     <div class="entries">
       ${resume.projects
         .map(
-          (proj) => `
+          (proj) => {return `
         <div class="entry">
           <div class="entry-logo">${entryLogo(proj)}</div>
           <div class="entry-content">
@@ -265,14 +265,14 @@ function renderProjects(resume: Resume): string {
             ${
               proj.highlights?.length
                 ? `<ul class="entry-highlights">${proj.highlights
-                    .map((h) => `<li>${esc(h)}</li>`)
+                    .map((h) => {return `<li>${esc(h)}</li>`})
                     .join('\n')}</ul>`
                 : ''
             }
             ${
               proj.skills?.length
                 ? `<div class="skill-pills">${proj.skills
-                    .map((s) => `<span class="pill">${esc(s)}</span>`)
+                    .map((s) => {return `<span class="pill">${esc(s)}</span>`})
                     .join('\n')}</div>`
                 : ''
             }
@@ -281,13 +281,13 @@ function renderProjects(resume: Resume): string {
                 ? `<div class="media-links">${proj.mediaLinks
                     .map(
                       (m) =>
-                        `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`
+                        {return `<a href="${esc(m.url)}" class="media-link" target="_blank" rel="noopener">${esc(m.title)} ↗</a>`}
                     )
                     .join('\n')}</div>`
                 : ''
             }
           </div>
-        </div>`
+        </div>`}
         )
         .join('\n')}
     </div>
@@ -305,7 +305,7 @@ function renderLanguages(resume: Resume): string {
       ${resume.languages
         .map(
           (l) =>
-            `<div class="language-item"><span class="language-name">${esc(l.language)}</span><span class="language-fluency">${esc(l.fluency)}</span></div>`
+            {return `<div class="language-item"><span class="language-name">${esc(l.language)}</span><span class="language-fluency">${esc(l.fluency)}</span></div>`}
         )
         .join('\n')}
     </div>
@@ -325,7 +325,7 @@ function renderRecommendations(resume: Resume): string {
     <div class="entries">
       ${resume.recommendations
         .map(
-          (rec) => `
+          (rec) => {return `
         <div class="entry">
           <div class="entry-logo">${rec.logoUrl ? `<img class="entry-logo-img recommendation-photo" src="${esc(rec.logoUrl)}" alt="${esc(rec.name)}" />` : companyInitial(rec.name)}</div>
           <div class="entry-content">
@@ -334,7 +334,7 @@ function renderRecommendations(resume: Resume): string {
             ${rec.date ? `<p class="entry-meta">${esc(rec.date)}</p>` : ''}
             ${rec.relationship ? `<p class="entry-meta recommendation-relationship">${esc(rec.relationship)}</p>` : ''}
           </div>
-        </div>`
+        </div>`}
         )
         .join('\n')}
     </div>
@@ -367,7 +367,7 @@ function formatDateRange(start: string, end: string | undefined): string {
 function nl2p(text: string): string {
   return text
     .split(/\n+/)
-    .map((p) => `<p>${esc(p)}</p>`)
+    .map((p) => {return `<p>${esc(p)}</p>`})
     .join('\n')
 }
 

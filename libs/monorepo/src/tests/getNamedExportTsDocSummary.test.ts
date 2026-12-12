@@ -99,7 +99,7 @@ describe(getNamedExportTsDocSummary.name, () => {
   })
 
   it('should find a name that a file re-exports, also renamed, and not one it only starts', () => {
-    const doc = (line: string) => ['/**', ' * Docs.', ' */', line].join('\n')
+    const doc = (line: string) => {return ['/**', ' * Docs.', ' */', line].join('\n')}
     expect(getNamedExportTsDocSummary('round', doc("export { round } from 'es-toolkit'"))).toBe('Docs.')
     expect(getNamedExportTsDocSummary('round', doc("export { a, roundUp as round } from 'x'"))).toBe('Docs.')
     expect(getNamedExportTsDocSummary('Type', doc("export type { Type } from './types'"))).toBe('Docs.')

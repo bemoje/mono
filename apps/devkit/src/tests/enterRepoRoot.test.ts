@@ -11,7 +11,7 @@ import upath from 'upath'
 import { vi } from 'vitest'
 
 describe(enterRepoRoot.name, () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {return vi.restoreAllMocks()})
 
   it('should make the repo root the current working directory, from a directory inside the repo', () => {
     const root = getRepoRootDirpath()
@@ -30,7 +30,7 @@ describe(enterRepoRoot.name, () => {
       const root = getRepoRootDirpath()
       const chdir = vi.spyOn(process, 'chdir').mockImplementation(() => {})
       vi.spyOn(process, 'cwd').mockReturnValue(
-        upath.join(root, 'apps/devkit/src').replace(/^[A-Z]:/, (d) => d.toLowerCase())
+        upath.join(root, 'apps/devkit/src').replace(/^[A-Z]:/, (d) => {return d.toLowerCase()})
       )
 
       expect(enterRepoRoot()).toBe(root)

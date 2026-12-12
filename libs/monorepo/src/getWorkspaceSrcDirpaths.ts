@@ -6,5 +6,5 @@ import fs from 'fs-extra'
  * dependency graph of the workspaces starts (`createDependencyGraph`).
  */
 export function getWorkspaceSrcDirpaths(workspaces: Workspace[]): string[] {
-  return workspaces.filter((ws) => fs.existsSync(ws.absolute(ws.srcDir))).map((ws) => ws.srcDir)
+  return workspaces.filter((ws) => {return fs.existsSync(ws.absolute(ws.srcDir))}).map((ws) => {return ws.srcDir})
 }

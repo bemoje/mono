@@ -10,10 +10,10 @@ import upath from 'upath'
  */
 export function resolveDirpathGlobs(globs: readonly string[]): string[] {
   const dirpaths = globSync(
-    globs.map((glob) => `${glob}/`),
+    globs.map((glob) => {return `${glob}/`}),
     { dot: true, windowsPathsNoEscape: process.platform === 'win32' }
   )
-  const unique = [...new Set(dirpaths.map((dirpath) => upath.toUnix(fs.realpathSync.native(dirpath))))]
+  const unique = [...new Set(dirpaths.map((dirpath) => {return upath.toUnix(fs.realpathSync.native(dirpath))}))]
   return unique
     .filter((dirpath) => {
       return !unique.some((other) => {

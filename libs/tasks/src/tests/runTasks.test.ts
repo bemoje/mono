@@ -20,11 +20,11 @@ import { vi } from 'vitest'
 type Seen = Pick<TaskContext, 'files' | 'changedFiles' | 'removedFiles' | 'isEverything'>
 
 const stateOf = (report: RunReport, name: string): TaskRunReport => {
-  const found = report.tasks.find((task) => task.name === name)
+  const found = report.tasks.find((task) => {return task.name === name})
   assert.ok(found, name)
   return found
 }
-const statesOf = (report: RunReport) => Object.fromEntries(report.tasks.map(({ name, state }) => [name, state]))
+const statesOf = (report: RunReport) => {return Object.fromEntries(report.tasks.map(({ name, state }) => {return [name, state]}))}
 const seenOf = ({ files, changedFiles, removedFiles, isEverything }: TaskContext): Seen => {
   return {
     files,
@@ -33,35 +33,35 @@ const seenOf = ({ files, changedFiles, removedFiles, isEverything }: TaskContext
     isEverything,
   }
 }
-const fails = (message: string) => () => {
+const fails = (message: string) => {return () => {
   throw new Error(message)
-}
+}}
 /**
  * A point that one task reaches and another waits for. Tests order what tasks do with these, never with a time: on a
  * busy machine a sleep can end in any order.
  */
 const handOff = () => {
   let reach!: () => void
-  const reached = new Promise<void>((resolve) => (reach = resolve))
+  const reached = new Promise<void>((resolve) => {return (reach = resolve)})
   return { reach, reached }
 }
 /** Resolves when the signal is aborted. */
 const abortOf = (signal: AbortSignal) =>
-  new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }))
+  {return new Promise<void>((resolve) => {return signal.addEventListener('abort', () => {return resolve()}, { once: true })})}
 /** A run that never ends by itself. */
-const forever = () => new Promise<void>(() => {})
+const forever = () => {return new Promise<void>(() => {})}
 
 describe(runTasks.name, () => {
   let root: string
   let lines: string[]
-  const write = (file: string, content = file) => fs.outputFileSync(upath.join(root, file), content)
-  const read = (file: string) => fs.readFileSync(upath.join(root, file), 'utf8')
-  const recordFile = () => upath.join(root, '.cache/tasks/record.json')
+  const write = (file: string, content = file) => {return fs.outputFileSync(upath.join(root, file), content)}
+  const read = (file: string) => {return fs.readFileSync(upath.join(root, file), 'utf8')}
+  const recordFile = () => {return upath.join(root, '.cache/tasks/record.json')}
   const run = (options: Omit<Parameters<typeof runTasks>[0], 'root'>) =>
-    runTasks({ root, print: (line, stream) => lines.push(`${stream} ${line}`), ...options })
+    {return runTasks({ root, print: (line, stream) => {return lines.push(`${stream} ${line}`)}, ...options })}
   /** The lines without those the run prints when a task starts and ends. */
   const linesOfTasks = () =>
-    lines.filter((line) => !/ (started|(passed in|(failed|stopped) after) \S+ m?s)$/.test(line))
+    {return lines.filter((line) => {return !/ (started|(passed in|(failed|stopped) after) \S+ m?s)$/.test(line)})}
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-tasks-')))
@@ -104,7 +104,7 @@ describe(runTasks.name, () => {
         name: 'lint',
         inputFiles: ['src/**'],
         granularity: 'file',
-        run: (context) => void contexts.push(context),
+        run: (context) => {return void contexts.push(context)},
       })
       await run({ tasks: [lint], selection: ['src/a.ts'] })
       expect(contexts).toHaveLength(1)
@@ -123,7 +123,7 @@ describe(runTasks.name, () => {
     it('should give isFix to a fixable task in a run with fix on, and to no other', async () => {
       const isFixOf: Record<string, boolean> = {}
       const task = (name: string, fixable?: object) =>
-        defineTask({ name, run: ({ isFix }) => void (isFixOf[name] = isFix), ...(fixable ? { fixable } : {}) })
+        {return defineTask({ name, run: ({ isFix }) => {return void (isFixOf[name] = isFix)}, ...(fixable ? { fixable } : {}) })}
       const tasks = [task('fixer', {}), task('other')]
       await run({ tasks, isFix: true })
       expect(isFixOf).toEqual({ fixer: true, other: false })
@@ -137,16 +137,16 @@ describe(runTasks.name, () => {
         name: 'lint',
         inputFiles: ['src/**'],
         granularity: 'file',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
       await run({ tasks: [lint] })
       const generate = defineTask({
         name: 'generate',
         outputFiles: ['src/a.ts'],
-        run: () => write('src/a.ts', 'new'),
+        run: () => {return write('src/a.ts', 'new')},
       })
       const report = await run({ tasks: [lint, generate] })
-      expect(report.tasks.map(({ name }) => name)).toEqual(['generate', 'lint'])
+      expect(report.tasks.map(({ name }) => {return name})).toEqual(['generate', 'lint'])
       expect(seen.at(-1)).toEqual({
         files: ['src/a.ts'],
         changedFiles: ['src/a.ts'],
@@ -161,7 +161,7 @@ describe(runTasks.name, () => {
         name: 'lint',
         inputFiles: ['src/**'],
         granularity: 'file',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
       await run({ tasks: [lint], ignore: ['src/b.ts'] })
       expect(seen).toEqual([
@@ -175,7 +175,7 @@ describe(runTasks.name, () => {
         name: 'lint',
         inputFiles: ['src/**'],
         granularity: 'file',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
       await run({ tasks: [lint] })
       const report = await run({ tasks: [lint], isForced: true })
@@ -212,7 +212,7 @@ describe(runTasks.name, () => {
 
     it('should print when the run of a task starts, and when it ends with how long it took', async () => {
       const outside = new AbortController()
-      const pass = defineTask({ name: 'pass', run: ({ log }) => log.log('working') })
+      const pass = defineTask({ name: 'pass', run: ({ log }) => {return log.log('working')} })
       const fail = defineTask({
         name: 'fail',
         after: [pass],
@@ -222,7 +222,7 @@ describe(runTasks.name, () => {
       })
       const group = defineTask({ name: 'group', dependsOn: [pass] })
       await run({ tasks: [group, fail] })
-      expect(lines.map((line) => line.replace(/\d+(\.\d)? m?s$/, '<time>'))).toEqual([
+      expect(lines.map((line) => {return line.replace(/\d+(\.\d)? m?s$/, '<time>')})).toEqual([
         'stdout [pass]: started',
         'stdout [pass]: working',
         'stdout [pass]: passed in <time>',
@@ -253,7 +253,7 @@ describe(runTasks.name, () => {
           log.line('err', 'stderr')
         },
       })
-      await run({ tasks: [task], formatPrefix: (name) => `<${name}>` })
+      await run({ tasks: [task], formatPrefix: (name) => {return `<${name}>`} })
       expect(linesOfTasks()).toEqual(['stdout <talk> one', 'stdout <talk> two', 'stderr <talk> err'])
       expect(lines[0]).toBe('stdout <talk> started')
     })
@@ -277,7 +277,7 @@ describe(runTasks.name, () => {
   describe('the plan', () => {
     it('should give the plan before any task starts', async () => {
       const events: string[] = []
-      const task = defineTask({ name: 'a', run: () => void events.push('ran') })
+      const task = defineTask({ name: 'a', run: () => {return void events.push('ran')} })
       const report = await run({
         tasks: [task],
         onPlan: async (plan) => {
@@ -286,7 +286,7 @@ describe(runTasks.name, () => {
         },
       })
       expect(events).toEqual(['plan of 1', 'ran'])
-      expect(report.plan.tasks.map(({ task: { name } }) => name)).toEqual(['a'])
+      expect(report.plan.tasks.map(({ task: { name } }) => {return name})).toEqual(['a'])
     })
 
     it('should empty the folders of the named tasks before it plans', async () => {
@@ -329,7 +329,7 @@ describe(runTasks.name, () => {
       const b = defineTask({
         name: 'b',
         dependsOn: [a],
-        run: () => void (entriesSeenByB = Object.keys(readTaskRecord(recordFile()).passed)),
+        run: () => {return void (entriesSeenByB = Object.keys(readTaskRecord(recordFile()).passed))},
       })
       await run({ tasks: [b] })
       expect(entriesSeenByB).toEqual(['a'])
@@ -401,7 +401,7 @@ describe(runTasks.name, () => {
       const install = defineTask({
         name: 'install',
         inputFiles: ['src/a.ts'],
-        run: ({ toolArgs }) => void (seen.install = toolArgs),
+        run: ({ toolArgs }) => {return void (seen.install = toolArgs)},
       })
       const lint = defineTask({
         name: 'lint',
@@ -506,11 +506,11 @@ describe(runTasks.name, () => {
       const long = defineTask({
         name: 'long',
         run: ({ stopSignal }) =>
-          new Promise<void>((resolve) => {
+          {return new Promise<void>((resolve) => {
             signal = stopSignal
-            stopSignal.addEventListener('abort', () => resolve())
+            stopSignal.addEventListener('abort', () => {return resolve()})
             outside.abort()
-          }),
+          })},
       })
       const next = defineTask({ name: 'next', dependsOn: [long], run() {} })
       const report = await run({ tasks: [next], stopSignal: outside.signal })
@@ -542,7 +542,7 @@ describe(runTasks.name, () => {
           return forever()
         },
       })
-      const bad = defineTask({ name: 'bad', run: async () => stuckStarted.reached.then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => {return stuckStarted.reached.then(fails('bad'))} })
       const report = await run({ tasks: [stuck, bad], stopGracePeriodMs: 20 })
       expect(stateOf(report, 'stuck').state).toBe('stopped')
       expect(report.leftRunning).toEqual(['stuck'])
@@ -556,12 +556,12 @@ describe(runTasks.name, () => {
         name: 'careful',
         timeoutMs: 80,
         run: ({ stopSignal }) => {
-          stopSignal.addEventListener('abort', () => void (wasAsked = true))
+          stopSignal.addEventListener('abort', () => {return void (wasAsked = true)})
           carefulStarted.reach()
           return forever()
         },
       })
-      const bad = defineTask({ name: 'bad', run: async () => carefulStarted.reached.then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => {return carefulStarted.reached.then(fails('bad'))} })
       const report = await run({ tasks: [careful, bad], stopGracePeriodMs: 5 })
       expect(wasAsked).toBe(true)
       expect(stateOf(report, 'careful')).toMatchObject({ state: 'stopped' })
@@ -581,7 +581,7 @@ describe(runTasks.name, () => {
           return forever()
         },
       })
-      const bad = defineTask({ name: 'bad', run: async () => fixerStarted.reached.then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => {return fixerStarted.reached.then(fails('bad'))} })
       const report = await run({ tasks: [fixer, bad], stopGracePeriodMs: 5, isFix: true })
       expect(stateOf(report, 'fixer').durationMs).toBeGreaterThanOrEqual(70)
     })
@@ -618,7 +618,7 @@ describe(runTasks.name, () => {
       write('src/c.ts')
       const handled: string[] = []
       const firstFileHandled = handOff()
-      const bad = defineTask({ name: 'bad', run: async () => firstFileHandled.reached.then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => {return firstFileHandled.reached.then(fails('bad'))} })
       const report = await run({ tasks: [politeLint(handled, ['src/**'], firstFileHandled), bad] })
       expect(stateOf(report, 'lint').state).toBe('stopped')
       expect(handled).toEqual(['src/a.ts'])
@@ -628,7 +628,7 @@ describe(runTasks.name, () => {
         name: 'lint',
         inputFiles: ['src/**'],
         granularity: 'file',
-        run: ({ files }) => void next.push(...files),
+        run: ({ files }) => {return void next.push(...files)},
       })
       await run({ tasks: [quick] })
       expect(next).toEqual(['src/a.ts', 'src/b.ts', 'src/c.ts'])
@@ -664,9 +664,9 @@ describe(runTasks.name, () => {
         }
         return new Map()
       }
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => write('gen/y.ts') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => {return write('gen/y.ts')} })
       let started = false
-      const late = defineTask({ name: 'late', dependsOn: [writer], run: () => void (started = true) })
+      const late = defineTask({ name: 'late', dependsOn: [writer], run: () => {return void (started = true)} })
       const report = await run({ tasks: [late], getImportGraph, stopSignal: outside.signal })
       expect(started).toBe(false)
       expect(stateOf(report, 'late').state).toBe('stopped')
@@ -683,9 +683,9 @@ describe(runTasks.name, () => {
         decisionWaits.reach()
         return new Promise<Map<string, string[]>>(() => {})
       }
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => write('gen/y.ts') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => {return write('gen/y.ts')} })
       const deciding = defineTask({ name: 'deciding', isSafeToKill: true, dependsOn: [writer], run() {} })
-      const bad = defineTask({ name: 'bad', run: async () => decisionWaits.reached.then(fails('bad')) })
+      const bad = defineTask({ name: 'bad', run: async () => {return decisionWaits.reached.then(fails('bad'))} })
       const report = await run({ tasks: [writer, bad, deciding], getImportGraph, stopGracePeriodMs: 10 })
       expect(report.leftRunning).toEqual(['deciding'])
       expect(report.fatalReason).toBe('deciding does not stop')
@@ -695,10 +695,10 @@ describe(runTasks.name, () => {
   describe('teardown', () => {
     it('should run after the task and all that comes after it, and leave no entry', async () => {
       const order: string[] = []
-      const step = (name: string) => () => void order.push(name)
+      const step = (name: string) => {return () => {return void order.push(name)}}
       const stop = defineTask({ name: 'stop', run: step('stop') })
       const server = defineTask({ name: 'server', run: step('server'), teardown: [stop] })
-      const test = defineTask({ name: 'test', dependsOn: [server], run: async () => sleep(10).then(step('test')) })
+      const test = defineTask({ name: 'test', dependsOn: [server], run: async () => {return sleep(10).then(step('test'))} })
       const report = await run({ tasks: [test] })
       expect(order).toEqual(['server', 'test', 'stop'])
       expect(statesOf(report)).toEqual({ server: 'passed', test: 'passed', stop: 'passed' })
@@ -721,7 +721,7 @@ describe(runTasks.name, () => {
 
     it('should be skipped when the task that names it did not start', async () => {
       let stopRuns = 0
-      const stop = defineTask({ name: 'stop', run: () => void stopRuns++ })
+      const stop = defineTask({ name: 'stop', run: () => {return void stopRuns++} })
       const server = defineTask({ name: 'server', inputFiles: ['src/**'], run() {}, teardown: [stop] })
       await run({ tasks: [server] })
       const report = await run({ tasks: [server] })
@@ -764,7 +764,7 @@ describe(runTasks.name, () => {
 
   describe('a task that wrote what another read', () => {
     // gen/ is there when the run is planned, so only the files tell what a writer writes
-    beforeEach(() => write('gen/other.md'))
+    beforeEach(() => {return write('gen/other.md')})
 
     it('should run the reader again on what changed, when nothing ordered it after the writer', async () => {
       const seen: Seen[] = []
@@ -773,9 +773,9 @@ describe(runTasks.name, () => {
         name: 'reader',
         inputFiles: ['gen/*.txt', 'src/**'],
         granularity: 'file',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/*.txt'], run: () => write('gen/x.txt') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/*.txt'], run: () => {return write('gen/x.txt')} })
       const report = await run({ tasks: [reader, writer], concurrency: 1 })
       expect(seen).toEqual([
         {
@@ -792,12 +792,12 @@ describe(runTasks.name, () => {
     it('should run again a reader of a config file it wrote, and leave a task that reads none of it', async () => {
       let readerRuns = 0
       let bystanderRuns = 0
-      const reader = defineTask({ name: 'reader', configFiles: ['gen/config.json'], run: () => void readerRuns++ })
-      const bystander = defineTask({ name: 'bystander', inputFiles: ['src/**'], run: () => void bystanderRuns++ })
+      const reader = defineTask({ name: 'reader', configFiles: ['gen/config.json'], run: () => {return void readerRuns++} })
+      const bystander = defineTask({ name: 'bystander', inputFiles: ['src/**'], run: () => {return void bystanderRuns++} })
       const writer = defineTask({
         name: 'writer',
         outputFiles: ['gen/*.json'],
-        run: () => write('gen/config.json'),
+        run: () => {return write('gen/config.json')},
       })
       const report = await run({ tasks: [reader, bystander, writer], concurrency: 1 })
       expect([readerRuns, bystanderRuns]).toEqual([2, 1])
@@ -811,10 +811,10 @@ describe(runTasks.name, () => {
         name: 'test',
         inputFiles: ['test/**'],
         granularity: 'related',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => write('gen/y.ts') })
-      const getImportGraph = () => new Map([['test/a.test.ts', ['gen/y.ts']]])
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => {return write('gen/y.ts')} })
+      const getImportGraph = () => {return new Map([['test/a.test.ts', ['gen/y.ts']]])}
       const report = await run({ tasks: [test, writer], concurrency: 1, getImportGraph })
       expect(stateOf(report, 'test').rerunCount).toBe(1)
       expect(seen.at(-1)).toMatchObject({ files: ['test/a.test.ts'], changedFiles: ['test/a.test.ts'] })
@@ -826,9 +826,9 @@ describe(runTasks.name, () => {
         name: 'reader',
         inputFiles: ['gen/*.txt'],
         granularity: 'file',
-        run: ({ files }) => void runs.push(...files),
+        run: ({ files }) => {return void runs.push(...files)},
       })
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/*.txt'], run: () => write('gen/x.txt') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/*.txt'], run: () => {return write('gen/x.txt')} })
       const report = await run({ tasks: [reader, writer], concurrency: 1, selection: ['src'] })
       expect(stateOf(report, 'reader')).toMatchObject({ state: 'passed', rerunCount: 1 })
       expect(runs).toEqual([])
@@ -836,12 +836,12 @@ describe(runTasks.name, () => {
 
     it('should let a declared order stand: a reader declared before the writer is not run again', async () => {
       let readerRuns = 0
-      const reader = defineTask({ name: 'reader', inputFiles: ['gen/**'], run: () => void readerRuns++ })
+      const reader = defineTask({ name: 'reader', inputFiles: ['gen/**'], run: () => {return void readerRuns++} })
       const writer = defineTask({
         name: 'writer',
         dependsOn: [reader],
         outputFiles: ['gen/**'],
-        run: () => write('gen/x.txt'),
+        run: () => {return write('gen/x.txt')},
       })
       const report = await run({ tasks: [writer] })
       expect(readerRuns).toBe(1)
@@ -855,7 +855,7 @@ describe(runTasks.name, () => {
       const reader = defineTask({
         name: 'reader',
         inputFiles: ['gen/**'],
-        run: async () => sleep(10).then(() => void order.push('reader')),
+        run: async () => {return sleep(10).then(() => {return void order.push('reader')})},
       })
       const writer = defineTask({
         name: 'writer',
@@ -876,12 +876,12 @@ describe(runTasks.name, () => {
 
     it('should take what a fixable task writes as written by it only with fix on', async () => {
       const reads: string[] = []
-      const reader = defineTask({ name: 'reader', inputFiles: ['gen/**'], run: () => void reads.push('reader') })
+      const reader = defineTask({ name: 'reader', inputFiles: ['gen/**'], run: () => {return void reads.push('reader')} })
       // It writes the file also with fix off, where it does not say it writes it
       const fixer = defineTask({
         name: 'fixer',
         fixable: { outputFiles: ['gen/**'], after: [reader] },
-        run: () => write('gen/x.txt', String(reads.length)),
+        run: () => {return write('gen/x.txt', String(reads.length))},
       })
       const fixing = await run({ tasks: [fixer, reader], isFix: true })
       expect(fixing.notes).toEqual([
@@ -904,12 +904,12 @@ describe(runTasks.name, () => {
           stopped.reach()
         },
       })
-      const server = defineTask({ name: 'server', run: () => void events.push('server'), teardown: [stop] })
+      const server = defineTask({ name: 'server', run: () => {return void events.push('server')}, teardown: [stop] })
       const e2e = defineTask({
         name: 'e2e',
         dependsOn: [server],
         inputFiles: ['gen/*.txt'],
-        run: () => void events.push('e2e'),
+        run: () => {return void events.push('e2e')},
       })
       // It writes what e2e reads only once the server's teardown has run
       const generate = defineTask({
@@ -950,12 +950,12 @@ describe(runTasks.name, () => {
       const one = defineTask({
         name: 'one',
         outputFiles: ['gen/one/**'],
-        run: async () => sleep(20).then(() => write('gen/one/x.txt')),
+        run: async () => {return sleep(20).then(() => {return write('gen/one/x.txt')})},
       })
       const two = defineTask({
         name: 'two',
         outputFiles: ['gen/two/**'],
-        run: async () => sleep(60).then(() => write('gen/two/y.txt')),
+        run: async () => {return sleep(60).then(() => {return write('gen/two/y.txt')})},
       })
       const report = await run({ tasks: [reader, one, two] })
       expect(report.isPassed).toBe(true)
@@ -964,12 +964,12 @@ describe(runTasks.name, () => {
 
     it('should end the run when a reader would be run again a second time', async () => {
       const reader = defineTask({ name: 'reader', inputFiles: ['gen/*.txt'], granularity: 'file', run() {} })
-      const one = defineTask({ name: 'one', outputFiles: ['gen/one.txt'], run: () => write('gen/one.txt') })
+      const one = defineTask({ name: 'one', outputFiles: ['gen/one.txt'], run: () => {return write('gen/one.txt')} })
       const two = defineTask({
         name: 'two',
         dependsOn: [one],
         outputFiles: ['gen/two.txt'],
-        run: () => write('gen/two.txt'),
+        run: () => {return write('gen/two.txt')},
       })
       const report = await run({ tasks: [reader, two], concurrency: 1 })
       expect(report.isPassed).toBe(false)
@@ -985,14 +985,14 @@ describe(runTasks.name, () => {
         name: 'reader',
         inputFiles: ['src/**'],
         granularity: 'file',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
       await run({ tasks: [reader] })
       // The writer rewrites src/a.ts with content of the same size, at once: only its hash tells
       const writer = defineTask({
         name: 'writer',
         outputFiles: ['src/a.ts'],
-        run: () => write('src/a.ts', 'src/a.TS'),
+        run: () => {return write('src/a.ts', 'src/a.TS')},
       })
       await run({ tasks: [reader, writer] })
       expect(seen.at(-1)?.files).toEqual(['src/a.ts'])
@@ -1002,16 +1002,16 @@ describe(runTasks.name, () => {
     it('should hash again after a task ran: it may have written a file without saying so', async () => {
       const seen: Seen[] = []
       const check = (dependsOn: ReturnType<typeof defineTask>[] = []) =>
-        defineTask({
+        {return defineTask({
           name: 'check',
           dependsOn,
           inputFiles: ['src/a.ts'],
           granularity: 'file',
-          run: (context) => void seen.push(seenOf(context)),
-        })
+          run: (context) => {return void seen.push(seenOf(context))},
+        })}
       await run({ tasks: [check()] })
       // sneaky changes src/a.ts without declaring it: the check after it still sees the change at its turn
-      const sneaky = defineTask({ name: 'sneaky', run: () => write('src/a.ts', 'sneaky') })
+      const sneaky = defineTask({ name: 'sneaky', run: () => {return write('src/a.ts', 'sneaky')} })
       const report = await run({ tasks: [check([sneaky])] })
       expect(stateOf(report, 'check').state).toBe('passed')
       expect(seen.at(-1)?.files).toEqual(['src/a.ts'])
@@ -1027,19 +1027,19 @@ describe(runTasks.name, () => {
         new Map([['test/a.test.ts', ['lib/x.ts', 'gen/y.ts']]]),
       ]
       let asked = 0
-      const getImportGraph = vi.fn(async () => graphs[Math.min(asked++, 1)])
+      const getImportGraph = vi.fn(async () => {return graphs[Math.min(asked++, 1)]})
       const seen: Seen[] = []
       const test = defineTask({
         name: 'test',
         inputFiles: ['test/**'],
         granularity: 'related',
-        run: (context) => void seen.push(seenOf(context)),
+        run: (context) => {return void seen.push(seenOf(context))},
       })
       await run({ tasks: [test], getImportGraph })
       expect(getImportGraph).toHaveBeenCalledTimes(1)
 
       write('lib/x.ts', 'changed')
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => write('gen/y.ts') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => {return write('gen/y.ts')} })
       const quiet = defineTask({ name: 'quiet', run() {} })
       const report = await run({ tasks: [writer, quiet, test], getImportGraph, concurrency: 1 })
       expect(report.isPassed).toBe(true)
@@ -1057,16 +1057,16 @@ describe(runTasks.name, () => {
       write('test/b.test.ts', 'B0')
       write('lib/x.ts', 'X0')
       const getImportGraph = () =>
-        new Map([
+        {return new Map([
           ['test/a.test.ts', ['lib/x.ts']],
           ['test/b.test.ts', ['lib/x.ts']],
-        ])
+        ])}
       const tested: string[][] = []
       const test = defineTask({
         name: 'test',
         inputFiles: ['test/**'],
         granularity: 'related',
-        run: ({ files }) => void tested.push([...files]),
+        run: ({ files }) => {return void tested.push([...files])},
       })
       await run({ tasks: [test], getImportGraph })
       write('test/a.test.ts', 'A1')
@@ -1092,9 +1092,9 @@ describe(runTasks.name, () => {
         name: 'test',
         inputFiles: ['test/**'],
         granularity: 'related',
-        run: ({ files }) => void tested.push([...files]),
+        run: ({ files }) => {return void tested.push([...files])},
       })
-      const getImportGraph = () => graph
+      const getImportGraph = () => {return graph}
       await run({ tasks: [test], getImportGraph })
       write('lib/x.ts', 'X1')
       await run({ tasks: [test], getImportGraph, selection: ['test/b.test.ts'] })
@@ -1110,12 +1110,12 @@ describe(runTasks.name, () => {
     it('should follow a graph given in another form, also one asked for again during the run', async () => {
       write('test/a.test.ts')
       write('lib/x.ts')
-      const backslashed = (file: string) => upath.join(root, file).replaceAll('/', '\\')
-      const getImportGraph = () => new Map([[backslashed('test/a.test.ts'), [backslashed('lib/x.ts')]]])
+      const backslashed = (file: string) => {return upath.join(root, file).replaceAll('/', '\\')}
+      const getImportGraph = () => {return new Map([[backslashed('test/a.test.ts'), [backslashed('lib/x.ts')]]])}
       const test = defineTask({ name: 'test', inputFiles: ['test/**'], granularity: 'related', run() {} })
       await run({ tasks: [test], getImportGraph })
       // A writer makes the run ask for the graph again before the test's turn
-      const writer = defineTask({ name: 'writer', outputFiles: ['out/**'], run: () => write('out/x.txt') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['out/**'], run: () => {return write('out/x.txt')} })
       const report = await run({ tasks: [writer, test], getImportGraph, concurrency: 1 })
       expect(stateOf(report, 'test').state).toBe('skipped')
       write('lib/x.ts', 'changed')
@@ -1127,7 +1127,7 @@ describe(runTasks.name, () => {
         .fn<() => Promise<Map<string, string[]>>>()
         .mockResolvedValueOnce(new Map())
         .mockRejectedValue(new Error('no graph'))
-      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => write('gen/y.ts') })
+      const writer = defineTask({ name: 'writer', outputFiles: ['gen/**'], run: () => {return write('gen/y.ts')} })
       const after = defineTask({ name: 'after', dependsOn: [writer], run() {} })
       const report = await run({ tasks: [after], getImportGraph })
       expect(stateOf(report, 'after')).toMatchObject({ state: 'failed', reason: 'no graph' })

@@ -38,7 +38,7 @@ export async function wsForeachAction(selectors: string, args: string[], paralle
   const root = getRepoRootDirpath()
   let names: string[]
   try {
-    names = selectWorkspaces([selectors], getWorkspaces(root)).map((ws) => ws.name)
+    names = selectWorkspaces([selectors], getWorkspaces(root)).map((ws) => {return ws.name})
   } catch (error) {
     logger.error((error as Error).message)
     process.exitCode = 1

@@ -38,8 +38,8 @@ export function checkOptionValues(
   }
   return {
     argv: [...kept, ...argv.slice(index)],
-    errors: problems.map((problem) => problem.message),
-    invalid: new Set(problems.map((problem) => problem.optionName)),
+    errors: problems.map((problem) => {return problem.message}),
+    invalid: new Set(problems.map((problem) => {return problem.optionName})),
   }
 }
 
@@ -55,8 +55,8 @@ function checkLong(word: string, next: string | undefined, options: Option[]): C
   const equalsAt = word.indexOf('=')
   const hasValue = equalsAt !== -1
   const name = hasValue ? word.slice(2, equalsAt) : word.slice(2)
-  const option = options.find((o) => o.name === name)
-  const negated = !option && name.startsWith('no-') ? options.find((o) => o.name === name.slice(3)) : undefined
+  const option = options.find((o) => {return o.name === name})
+  const negated = !option && name.startsWith('no-') ? options.find((o) => {return o.name === name.slice(3)}) : undefined
 
   if (option?.type === 'boolean' && hasValue) {
     const written = `--${option.long}${word.slice(equalsAt)}`
@@ -74,7 +74,7 @@ function checkLong(word: string, next: string | undefined, options: Option[]): C
 /** Check a short flag, or flags given together: the first that takes a value takes the rest of the word, or the next one */
 function checkShorts(word: string, next: string | undefined, options: Option[]): Checked {
   for (let at = 1; at < word.length; at++) {
-    const option = options.find((o) => o.short === word[at])
+    const option = options.find((o) => {return o.short === word[at]})
     if (option?.type !== 'string') {
       continue
     }

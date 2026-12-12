@@ -10,7 +10,7 @@ import tagTester from './internal/tagTester'
  */
 export function indexTags<Name extends string>(tags: Tags<Name>, paths: Iterable<string>): TagIndex<Name> {
   const unique = [...new Set(paths)]
-  const byTag = new Map<Name, Set<string>>(tags.names.map((name) => [name, new Set()]))
+  const byTag = new Map<Name, Set<string>>(tags.names.map((name) => {return [name, new Set()]}))
   const testerOf = tagTester(tags)
   for (const path of unique) {
     const has = testerOf(path)

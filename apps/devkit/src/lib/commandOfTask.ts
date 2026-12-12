@@ -46,7 +46,7 @@ export function commandOfTask(task: Task) {
       .addOption('-c, --concurrency <n>', { description: 'How many tasks run at once.', defaultValue: '4' })
       .setAction(
         async (globs, opts, ctx) =>
-          await (await import('../commands/run')).runAction([task.name, ...globs], opts, ctx)
+          {return await (await import('../commands/run')).runAction([task.name, ...globs], opts, ctx)}
       )
   }
 }

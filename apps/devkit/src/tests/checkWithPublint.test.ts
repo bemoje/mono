@@ -27,7 +27,7 @@ vi.mock('@bemoje/monorepo/runRepoProgram', () => {
 
 describe(checkWithPublint.name, () => {
   const log: WorkspaceLog = { log: vi.fn(), error: vi.fn(), line: vi.fn() }
-  const callsOf = (name: string) => vi.mocked(runRepoProgram).mock.calls.filter(([called]) => called === name)
+  const callsOf = (name: string) => {return vi.mocked(runRepoProgram).mock.calls.filter(([called]) => {return called === name})}
 
   beforeEach(() => {
     Object.assign(programs, { npmExitCode: 0, npmPacks: true, publintExitCode: 0 })

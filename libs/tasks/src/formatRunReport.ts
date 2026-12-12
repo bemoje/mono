@@ -21,16 +21,16 @@ const STATES: readonly TaskEndState[] = ['passed', 'skipped', 'failed', 'stopped
 export function formatRunReport(report: RunReport): string[] {
   const { refusals } = report.plan
   if (refusals.length > 0) {
-    return ['refused:', ...refusals.map((refusal) => `  ${refusal}`)]
+    return ['refused:', ...refusals.map((refusal) => {return `  ${refusal}`})]
   }
   const lines: string[] = []
   for (const state of STATES) {
-    const tasks = report.tasks.filter((task) => task.state === state)
+    const tasks = report.tasks.filter((task) => {return task.state === state})
     if (tasks.length > 0) {
-      lines.push(`${state} (${tasks.length}): ${tasks.map(({ name }) => name).join(', ')}`)
+      lines.push(`${state} (${tasks.length}): ${tasks.map(({ name }) => {return name}).join(', ')}`)
     }
     if (state === 'failed') {
-      for (const { name, reason } of tasks.filter((task) => task.reason !== undefined)) {
+      for (const { name, reason } of tasks.filter((task) => {return task.reason !== undefined})) {
         lines.push(`  ${name}: ${reason!.split(/\r?\n/)[0]}`)
       }
     }

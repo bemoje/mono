@@ -15,7 +15,7 @@ describe(getFileImports.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
   })
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   /** Writes the code to a file of the fixture and reads its imports. */
   const importsOf = (code: string, filename = 'tricky.ts'): FileImport[] => {
@@ -27,10 +27,10 @@ describe(getFileImports.name, () => {
   it('should read every import statement of the file', () => {
     const filepath = upath.join(fixture.root, 'libs/a/src/one.ts')
     const imports = getFileImports(filepath)
-    expect(imports.map((imp) => imp.filepath)).toEqual([filepath, filepath, filepath])
-    expect(imports.map((imp) => imp.specifier)).toEqual(['node:fs', 'ext-one', './two'])
-    expect(imports.map((imp) => imp.specifierType)).toEqual(['builtin', 'package', 'relative'])
-    expect(imports.map((imp) => imp.kind)).toEqual(['import', 'import', 'import'])
+    expect(imports.map((imp) => {return imp.filepath})).toEqual([filepath, filepath, filepath])
+    expect(imports.map((imp) => {return imp.specifier})).toEqual(['node:fs', 'ext-one', './two'])
+    expect(imports.map((imp) => {return imp.specifierType})).toEqual(['builtin', 'package', 'relative'])
+    expect(imports.map((imp) => {return imp.kind})).toEqual(['import', 'import', 'import'])
     expect(imports[0].defaultName).toBe('fs')
     expect(imports[1].named).toEqual([{ name: 'ext', propertyName: undefined, isTypeOnly: false }])
   })
@@ -45,7 +45,7 @@ describe(getFileImports.name, () => {
   it('should give an indented import, two imports on one line, and the text and place of each', () => {
     const code = "if (true) {}\n  import { a } from './a'\nimport b from 'b'; import * as c from 'node:path'\n"
     const imports = importsOf(code)
-    expect(imports.map(({ code }) => code)).toEqual([
+    expect(imports.map(({ code }) => {return code})).toEqual([
       "import { a } from './a'",
       "import b from 'b';",
       "import * as c from 'node:path'",
@@ -146,7 +146,7 @@ describe(getFileImports.name, () => {
       '',
     ].join('\n')
     const imports = importsOf(code)
-    expect(imports.map(({ kind, specifier }) => [kind, specifier])).toEqual([
+    expect(imports.map(({ kind, specifier }) => {return [kind, specifier]})).toEqual([
       ['require', 'fs'],
       ['require', './types'],
       ['dynamic', './lazy'],
@@ -186,7 +186,7 @@ describe(getFileImports.name, () => {
       ].join('\n'),
       'view.tsx'
     )
-    expect([unix, windows, scoped, parent].map((imp) => imp.specifierType)).toEqual([
+    expect([unix, windows, scoped, parent].map((imp) => {return imp.specifierType})).toEqual([
       'absolute',
       'absolute',
       'package',

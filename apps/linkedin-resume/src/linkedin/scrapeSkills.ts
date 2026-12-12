@@ -66,7 +66,7 @@ export async function scrapeSkills(browser: Browser, options: CliOptions, logger
         continue
       }
 
-      const associations = spans.slice(1).filter((s) => s !== name)
+      const associations = spans.slice(1).filter((s) => {return s !== name})
 
       skills.push({ name, associations })
     }

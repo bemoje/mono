@@ -131,9 +131,9 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   let index: ReturnType<typeof indexTags> | undefined
   const globsOf = (...query: TagQuery[]): string[] => {
     // A tag that devkit asks of and the repo does not declare selects nothing: a task would have no files
-    for (const name of namesIn(query).filter((one) => !tags.tags.names.includes(one))) {
+    for (const name of namesIn(query).filter((one) => {return !tags.tags.names.includes(one)})) {
       const key = `tags.${name}`
-      if (!problems.some((one) => one.key === key)) {
+      if (!problems.some((one) => {return one.key === key})) {
         problems.push({
           file: RepoRootFile.repoConfig,
           key,
@@ -146,7 +146,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
       return [...globs.include, ...not(globs.exclude)]
     }
     const key = `tags: ${formatTagQuery(query)}`
-    if (!problems.some((one) => one.key === key)) {
+    if (!problems.some((one) => {return one.key === key})) {
       problems.push({
         file: RepoRootFile.repoConfig,
         key,
@@ -158,14 +158,14 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   }
   // The files of the tags devkit provides that a query reaches: they decide what it selects
   const readFromOf = (query: readonly TagQuery[]) =>
-    tagsReachedBy(tags.tags, ...query).flatMap((name) => tags.readFrom[name] ?? [])
+    {return tagsReachedBy(tags.tags, ...query).flatMap((name) => {return tags.readFrom[name] ?? []})}
   // The config files of some tags, the files those a query reaches are read from, and what every tool depends on: the
   // config of the repo and the versions installed
   const decidedBy = (
     configuredBy: readonly string[],
     query: readonly TagQuery[],
     more: readonly string[] = []
-  ) => [
+  ) => {return [
     ...new Set([
       ...(configuredBy.length ? globsOf({ or: configuredBy }) : []),
       ...readFromOf(query),
@@ -174,9 +174,9 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
       RepoRootFile.packageJson,
       RepoRootFile.lockfile,
     ]),
-  ]
+  ]}
   // A test decides the result of no tool
-  const notTests = not(globsOf('test').filter((glob) => !glob.startsWith('!')))
+  const notTests = not(globsOf('test').filter((glob) => {return !glob.startsWith('!')}))
   const toolGlobs = ({ files, configuredBy }: RepoToolFiles): ToolGlobs => {
     return {
       files: globsOf(...files),
@@ -202,7 +202,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     prettier: toolGlobs(tools.prettier),
     knip: toolGlobs(tools.knip),
     typescript: {
-      files: tools.typescript.projects.flatMap((project) => projectFiles(root, project, typescript)),
+      files: tools.typescript.projects.flatMap((project) => {return projectFiles(root, project, typescript)}),
       config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects),
     },
     tests: {
@@ -221,7 +221,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
       const files = [WorkspaceEntryFile.lib, LIB_INDEX_TEST_FILE, testFileOf(WorkspaceEntryFile.lib)]
       return `${workspace.srcDir}/{${files.join(',')}}`
     }),
-    libExportFiles: libs.map((workspace) => `${workspace.srcDir}/{*,types/*}.ts`),
+    libExportFiles: libs.map((workspace) => {return `${workspace.srcDir}/{*,types/*}.ts`}),
     readmes: getReadmeFiles(root),
     coverageReport,
     coverageSummary,
@@ -248,13 +248,13 @@ export function repoGlobsOf(root: string): RepoGlobs {
 /** The names of the tags a query names. */
 function namesIn(query: readonly TagQuery[]): string[] {
   return query.flatMap((arg) =>
-    typeof arg === 'string' ? [arg.replace(/^!/, '')] : namesIn('or' in arg ? arg.or : arg.and)
+    {return typeof arg === 'string' ? [arg.replace(/^!/, '')] : namesIn('or' in arg ? arg.or : arg.and)}
   )
 }
 
 /** Globs that exclude what the given globs name. */
 function not(globs: readonly string[]): string[] {
-  return globs.map((glob) => `!${glob}`)
+  return globs.map((glob) => {return `!${glob}`})
 }
 
 /**

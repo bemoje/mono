@@ -8,7 +8,7 @@ const FSPATHS = ['/a/x.ts', '/b/x.ts', '/a/y.TS', '/a/Makefile', '/a/README.md',
 
 /** The types that have files. */
 const counted = (counts: Record<string, number>) =>
-  Object.fromEntries(Object.entries(counts).filter(([, n]) => n > 0))
+  {return Object.fromEntries(Object.entries(counts).filter(([, n]) => {return n > 0}))}
 
 describe(countFileTypes.name, () => {
   it('should count a file for every type it is of, and files of the same name each', () => {

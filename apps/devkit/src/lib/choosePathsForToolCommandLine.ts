@@ -25,7 +25,7 @@ export function choosePathsForToolCommandLine(
     return {
       paths: [...pathsForEveryFile],
       said: [...pathsForEveryFile, why]
-        .map((word) => ` ${word}`)
+        .map((word) => {return ` ${word}`})
         .join('')
         .trimEnd(),
     }
@@ -41,7 +41,7 @@ export function choosePathsForToolCommandLine(
     return forEveryFile(`(${files.length} files do not fit on a command line, even as folders: all of them)`)
   }
   const count = `${files.length} file${files.length === 1 ? '' : 's'}`
-  const folders = fitted.filter((path) => path.endsWith('/')).length
+  const folders = fitted.filter((path) => {return path.endsWith('/')}).length
   return {
     paths: fitted,
     said: folders ? ` <${count}, as ${fitted.length} paths of which ${folders} folders>` : ` <${count}>`,

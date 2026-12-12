@@ -44,7 +44,7 @@ const EXPECTED: [string, TCryptoAlgorithm, string][] = [
   ],
 ]
 
-const bytesOf = (hex: string) => Array.from(hex.match(/../g) ?? [], (byte) => Number.parseInt(byte, 16))
+const bytesOf = (hex: string) => {return Array.from(hex.match(/../g) ?? [], (byte) => {return Number.parseInt(byte, 16)})}
 
 describe(strHashToUint8Array.name, () => {
   it('examples', async () => {

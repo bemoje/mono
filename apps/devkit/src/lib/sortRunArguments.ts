@@ -15,8 +15,8 @@ export async function sortRunArguments(
   tasks: readonly Task[],
   root: string
 ): Promise<{ tasks: Task[]; selection: string[] }> {
-  const byName = new Map(tasks.map((task) => [task.name, task]))
-  const theTasks = `The tasks are: ${tasks.map(({ name }) => name).join(', ')}`
+  const byName = new Map(tasks.map((task) => {return [task.name, task]}))
+  const theTasks = `The tasks are: ${tasks.map(({ name }) => {return name}).join(', ')}`
   const named: Task[] = []
   const selection: string[] = []
   for (const arg of args) {

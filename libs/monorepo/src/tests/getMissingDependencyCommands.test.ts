@@ -10,7 +10,7 @@ const workspace = createTestWorkspace
 // The package manager of this repo, yarn: those of pnpm and npm are told apart by getPackageManager's tests
 const yarn = getPackageManager()
 const typedOf = (...args: Parameters<typeof getMissingDependencyCommands>) =>
-  getMissingDependencyCommands(...args).map(({ typed }) => typed)
+  {return getMissingDependencyCommands(...args).map(({ typed }) => {return typed})}
 
 describe(getMissingDependencyCommands.name, () => {
   it('should add a lib of the repo to the dependencies of a lib, and a package with its installed version', () => {

@@ -56,12 +56,12 @@ describe(indexTags.name, () => {
 
   describe('against a slow reference, for random tags and paths (seeded)', () => {
     // A small seeded generator (mulberry32): the same cases each run
-    const random = (seed: number) => () => {
+    const random = (seed: number) => {return () => {
       seed = (seed + 0x6d2b79f5) | 0
       let t = Math.imul(seed ^ (seed >>> 15), 1 | seed)
       t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
       return ((t ^ (t >>> 14)) >>> 0) / 4_294_967_296
-    }
+    }}
     const SEGMENTS = ['a', 'b', 'src', '.x', 'lib']
     const NAMES = ['a.ts', 'b.test.ts', 'c.js', 'd.temp.ts', '.e', 'src', 'x.d.ts']
     const GLOBS = [
@@ -84,10 +84,10 @@ describe(indexTags.name, () => {
       let withGlobs = 0
       for (let seed = 1; seed <= 300; seed++) {
         const next = random(seed)
-        const pick = <T>(items: readonly T[]) => items[Math.floor(next() * items.length)]
+        const pick = <T>(items: readonly T[]) => {return items[Math.floor(next() * items.length)]}
         const some = <T>(items: readonly T[], most: number) =>
-          Array.from({ length: Math.floor(next() * (most + 1)) }, () => pick(items))
-        const pathOf = () => [...some(SEGMENTS, 3), pick(NAMES)].join('/')
+          {return Array.from({ length: Math.floor(next() * (most + 1)) }, () => {return pick(items)})}
+        const pathOf = () => {return [...some(SEGMENTS, 3), pick(NAMES)].join('/')}
         const paths = Array.from({ length: 40 }, pathOf)
         // Each tag is made of tags before it only: no cycle
         const names = ['t0', 't1', 't2', 't3', 't4', 't5']
@@ -109,18 +109,18 @@ describe(indexTags.name, () => {
         const argOf = (depth: number): TagQuery => {
           const roll = next()
           if (roll < 0.15 && depth < 2) {
-            return { or: Array.from({ length: 1 + Math.floor(next() * 3) }, () => argOf(depth + 1)) }
+            return { or: Array.from({ length: 1 + Math.floor(next() * 3) }, () => {return argOf(depth + 1)}) }
           }
           if (roll < 0.25 && depth < 2) {
-            return { and: Array.from({ length: 1 + Math.floor(next() * 3) }, () => argOf(depth + 1)) }
+            return { and: Array.from({ length: 1 + Math.floor(next() * 3) }, () => {return argOf(depth + 1)}) }
           }
           return roll < 0.45 ? `!${pick(names)}` : pick(names)
         }
-        const query = Array.from({ length: Math.floor(next() * 4) }, () => argOf(0))
+        const query = Array.from({ length: Math.floor(next() * 4) }, () => {return argOf(0)})
 
         const index = indexTags(all, paths)
         const found = filesTagged(index, ...query)
-        expect(found, `seed ${seed}`).toEqual(index.paths.filter((path) => reference(all, path, query)))
+        expect(found, `seed ${seed}`).toEqual(index.paths.filter((path) => {return reference(all, path, query)}))
         const elsewhere = pathOf()
         expect(isTagged(all, elsewhere, ...query), `seed ${seed}: ${elsewhere}`).toBe(
           reference(all, elsewhere, query)
@@ -130,9 +130,9 @@ describe(indexTags.name, () => {
         if (globs.ok) {
           withGlobs++
           const matches = (path: string, list: readonly string[]) =>
-            list.some((glob) => minimatch(path, glob, { dot: true }))
+            {return list.some((glob) => {return minimatch(path, glob, { dot: true })})}
           expect(
-            index.paths.filter((path) => matches(path, globs.include) && !matches(path, globs.exclude)),
+            index.paths.filter((path) => {return matches(path, globs.include) && !matches(path, globs.exclude)}),
             `seed ${seed}`
           ).toEqual(found)
         }

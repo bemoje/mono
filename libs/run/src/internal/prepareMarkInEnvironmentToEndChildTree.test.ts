@@ -13,7 +13,7 @@ const { stopListening } = vi.hoisted(() => {
   return { stopListening: vi.fn() }
 })
 vi.mock('signal-exit', () => {
-  return { onExit: vi.fn(() => stopListening) }
+  return { onExit: vi.fn(() => {return stopListening}) }
 })
 vi.mock('./endEveryProcessWhoseEnvironmentHoldsVariable', () => {
   return { default: vi.fn() }
@@ -21,7 +21,7 @@ vi.mock('./endEveryProcessWhoseEnvironmentHoldsVariable', () => {
 
 const procFolder = os.tmpdir()
 const markOf = (env: Record<string, string | undefined> = {}) =>
-  Object.keys(env).find((name) => /^BEMOJE_RUN_TREE_[\da-f]{16}$/.test(name) && !(name in process.env))!
+  {return Object.keys(env).find((name) => {return /^BEMOJE_RUN_TREE_[\da-f]{16}$/.test(name) && !(name in process.env)})!}
 
 describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
   afterEach(() => {
@@ -43,7 +43,7 @@ describe(prepareMarkInEnvironmentToEndChildTree.name, () => {
   it('should keep the marks of this process with extendEnv: false, and only those', () => {
     vi.stubEnv('BEMOJE_RUN_TREE_0123456789abcdef', '1')
     vi.stubEnv('OTHER', '1')
-    const marks = Object.keys(process.env).filter((name) => name.startsWith('BEMOJE_RUN_TREE_'))
+    const marks = Object.keys(process.env).filter((name) => {return name.startsWith('BEMOJE_RUN_TREE_')})
     const { env } = prepareMarkInEnvironmentToEndChildTree({ extendEnv: false }, true, procFolder)!.options
     expect(Object.keys(env!)).toEqual([...marks, markOf(env)])
     expect(marks).toContain('BEMOJE_RUN_TREE_0123456789abcdef')

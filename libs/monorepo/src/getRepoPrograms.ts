@@ -10,6 +10,6 @@ import type { RepoPrograms } from './types/RepoPrograms'
  * @param programs - The `programs` of the repo's config, as `parseRepoConfig` gives them.
  */
 export function getRepoPrograms(programs: RepoPrograms = {}): Record<RepoProgramName, RepoProgram> {
-  const declared = Object.entries(programs).filter(([, program]) => program !== undefined)
+  const declared = Object.entries(programs).filter(([, program]) => {return program !== undefined})
   return { ...BuiltInRepoPrograms, ...Object.fromEntries(declared) }
 }

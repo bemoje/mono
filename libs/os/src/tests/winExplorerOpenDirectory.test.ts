@@ -29,7 +29,7 @@ const mockIsWindows = vi.mocked(isWindows)
 const exists = (isFile: boolean) => {
   mockIsWindows.mockReturnValue(true)
   mockFs.exists.mockResolvedValue(true as never)
-  mockFs.stat.mockResolvedValue({ isFile: () => isFile } as never)
+  mockFs.stat.mockResolvedValue({ isFile: () => {return isFile} } as never)
 }
 
 const unref = vi.fn()
@@ -39,7 +39,7 @@ describe(winExplorerOpenDirectory.name, () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mockRun.mockImplementation(
-      () => Object.assign(Promise.resolve({ exitCode: 1 }), { nodeChildProcess: { unref } }) as never
+      () => {return Object.assign(Promise.resolve({ exitCode: 1 }), { nodeChildProcess: { unref } }) as never}
     )
   })
 

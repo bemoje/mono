@@ -49,12 +49,12 @@ import { vi } from 'vitest'
 // Each function gives the call it builds, not a child: the start that every function shares is what run.test.ts tests
 vi.mock('../internal/startChildAsRunDoes', () => {
   return {
-    default: (options: object, callOf: (options: object) => unknown) => callOf(options),
+    default: (options: object, callOf: (options: object) => unknown) => {return callOf(options)},
   }
 })
 vi.mock('../internal/startChildAsRunSyncDoes', () => {
   return {
-    default: (options: object, callOf: (options: object) => unknown) => callOf(options),
+    default: (options: object, callOf: (options: object) => unknown) => {return callOf(options)},
   }
 })
 type Call = { file: string; fileArguments: string[]; options: Options; orphansWhatItStarts?: boolean }
@@ -85,19 +85,19 @@ const tsx = pathToFileURL(createRequire(path.join(process.cwd(), 'package.json')
 const isWindows = process.platform === 'win32'
 
 describe('the call that each function of run builds', () => {
-  beforeEach(() => vi.stubEnv('COREPACK_ROOT', undefined))
+  beforeEach(() => {return vi.stubEnv('COREPACK_ROOT', undefined)})
   afterEach(() => {
     vi.unstubAllEnvs()
     vi.restoreAllMocks()
   })
-  afterAll(() => fs.rmSync(base, { recursive: true, force: true }))
+  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
 
   it('should give a program as execa takes it, with the options as they are', () => {
     const options = { cwd: base, all: true }
     expect(
       callOf(
-        () => runProgram('git', ['status'], options),
-        () => runProgramSync('git', ['status'], options)
+        () => {return runProgram('git', ['status'], options)},
+        () => {return runProgramSync('git', ['status'], options)}
       )
     ).toEqual({ file: 'git', fileArguments: ['status'], options })
   })
@@ -106,8 +106,8 @@ describe('the call that each function of run builds', () => {
     const file = (name: string, options: RunFileOptions & RunFileSyncOptions = { cwd: base }) => {
       write(name)
       return callOf(
-        () => runFile(name, ['x'], options),
-        () => runFileSync(name, ['x'], options)
+        () => {return runFile(name, ['x'], options)},
+        () => {return runFileSync(name, ['x'], options)}
       )
     }
     expect(file('a.mjs')).toEqual({
@@ -125,13 +125,13 @@ describe('the call that each function of run builds', () => {
     const ts = (name: string) => {
       const options = { nodeOptions: ['--no-warnings'] }
       return callOf(
-        () => runFile(write(name), [], options),
-        () => runFileSync(path.join(base, name), [], options)
+        () => {return runFile(write(name), [], options)},
+        () => {return runFileSync(path.join(base, name), [], options)}
       ).options.nodeOptions
     }
     expect(ts('b.ts')).toEqual(['--import', tsx, '--no-warnings'])
     expect(ts('b.cts')).toEqual(['--import', tsx, '--no-warnings'])
-    expect(() => file('c.ts')).toThrow(
+    expect(() => {return file('c.ts')}).toThrow(
       `A TypeScript file is run with tsx, which is not installed in ${base} or a folder above it.`
     )
     // A bash file: by bash with the file as its argument, and on Windows by Git's bash, arguments by the environment
@@ -151,11 +151,11 @@ describe('the call that each function of run builds', () => {
     if (findProgramOnPathOfChild('pwsh', {})) {
       expect(file('a.ps1').fileArguments.slice(-3)).toEqual(['-File', path.join(base, 'a.ps1'), 'x'])
     } else {
-      expect(() => file('a.ps1')).toThrow('PowerShell 7 (pwsh) is not on the PATH')
+      expect(() => {return file('a.ps1')}).toThrow('PowerShell 7 (pwsh) is not on the PATH')
     }
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(file('a.cmd')).toEqual({ file: path.join(base, 'a.cmd'), fileArguments: ['x'], options: { cwd: base } })
-    expect(() => runFile('missing.js', [], { cwd: base })).toThrow(
+    expect(() => {return runFile('missing.js', [], { cwd: base })}).toThrow(
       `The file ${path.join(base, 'missing.js')} is not found.`
     )
   })
@@ -167,8 +167,8 @@ describe('the call that each function of run builds', () => {
       return {
         file,
         call: callOf(
-          () => runFile(file, ['x'], options),
-          () => runFileSync(file, ['x'], options)
+          () => {return runFile(file, ['x'], options)},
+          () => {return runFileSync(file, ['x'], options)}
         ),
       }
     }
@@ -195,7 +195,7 @@ describe('the call that each function of run builds', () => {
       fileArguments: ['--flag', other.file, 'x'],
       options: { env },
     })
-    expect(() => callOfShebang('#!/usr/bin/env my-interpreter\n')).toThrow(
+    expect(() => {return callOfShebang('#!/usr/bin/env my-interpreter\n')}).toThrow(
       `The file ${path.join(base, 'shebang', 'tool-4')} names my-interpreter in its shebang, and my-interpreter is not on the PATH.`
     )
   })
@@ -203,8 +203,8 @@ describe('the call that each function of run builds', () => {
   it.runIf(isWindows)('should run a file with a shebang of bash or sh on Windows by the shell of Git', () => {
     const file = write('shebang/posix', '#!/bin/sh -e\n')
     const call = callOf(
-      () => runFile(file, ['x']),
-      () => runFileSync(file, ['x'])
+      () => {return runFile(file, ['x'])},
+      () => {return runFileSync(file, ['x'])}
     )
     expect(call.file).toBe(findBashOfGitForWindows('sh', {}))
     expect(call.fileArguments.at(-2)).toBe(
@@ -216,12 +216,12 @@ describe('the call that each function of run builds', () => {
   it('should throw for a file with no shebang that the system does not start itself', () => {
     const notes = write('notes.txt', 'hello')
     const fileOf = (file: string, options: RunFileOptions = {}) =>
-      (runFile(file, [], options) as unknown as Call).file
+      {return (runFile(file, [], options) as unknown as Call).file}
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
-    expect(() => fileOf(notes)).toThrow(
+    expect(() => {return fileOf(notes)}).toThrow(
       `The file ${notes} is not a program that Windows starts: it has no shebang, and its extension is not one of PATHEXT.`
     )
-    expect(() => fileOf(write('plain', 'hello'))).toThrow('its extension is not one of PATHEXT.')
+    expect(() => {return fileOf(write('plain', 'hello'))}).toThrow('its extension is not one of PATHEXT.')
     // By the PATHEXT of the child's environment, or else cmd.exe's own
     expect(fileOf(notes, { env: { PATHEXT: '.COM;.TXT' } })).toBe(notes)
     const exe = write('tool.exe', 'MZ')
@@ -233,18 +233,18 @@ describe('the call that each function of run builds', () => {
     vi.spyOn(fs, 'accessSync').mockImplementation(() => {
       throw new Error('EACCES')
     })
-    expect(() => fileOf(notes)).toThrow(
+    expect(() => {return fileOf(notes)}).toThrow(
       `The file ${notes} is not a program that the system starts: it has no shebang, and no exec bit.`
     )
   })
 
   it('should run the bin of an installed package as a file: a node script by node, a native one itself', () => {
     const cwd = path.join(base, 'bins')
-    const bin = (name: string) => path.join(cwd, 'node_modules', name)
+    const bin = (name: string) => {return path.join(cwd, 'node_modules', name)}
     expect(
       callOf(
-        () => runNpmBin('js-bin', ['x'], { cwd }),
-        () => runNpmBinSync('js-bin', ['x'], { cwd })
+        () => {return runNpmBin('js-bin', ['x'], { cwd })},
+        () => {return runNpmBinSync('js-bin', ['x'], { cwd })}
       )
     ).toEqual({
       file: path.join(bin('js-bin'), 'cli.js'),
@@ -254,8 +254,8 @@ describe('the call that each function of run builds', () => {
     // With the arguments of its shebang, and `of`, which execa is not handed
     expect(
       callOf(
-        () => runNpmBin('sb', [], { of: 'shebang-bin', cwd }),
-        () => runNpmBinSync('sb', [], { of: 'shebang-bin', cwd })
+        () => {return runNpmBin('sb', [], { of: 'shebang-bin', cwd })},
+        () => {return runNpmBinSync('sb', [], { of: 'shebang-bin', cwd })}
       ).options
     ).toEqual({ cwd, node: true, nodeOptions: ['--no-warnings'], ipc: false })
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
@@ -264,15 +264,15 @@ describe('the call that each function of run builds', () => {
       fileArguments: ['x'],
       options: { cwd },
     })
-    expect(() => runNpmBin('not-installed', [], { cwd })).toThrow('is not installed in')
+    expect(() => {return runNpmBin('not-installed', [], { cwd })}).toThrow('is not installed in')
   })
 
   it('should run a script by the package manager of the repo that cwd is in', () => {
     const script = (manager: string, args: string[]) => {
       const options = { cwd: path.join(base, manager) }
       const { file, fileArguments } = callOf(
-        () => runPkgScript('test', args, options),
-        () => runPkgScriptSync('test', args, options)
+        () => {return runPkgScript('test', args, options)},
+        () => {return runPkgScriptSync('test', args, options)}
       )
       return [file, ...fileArguments]
     }
@@ -286,8 +286,8 @@ describe('the call that each function of run builds', () => {
     const dlx = (manager: string, packageSpec: string, bin?: string) => {
       const cwd = path.join(base, manager)
       const call = callOf(
-        () => runDlx(packageSpec, ['.'], { cwd, ...(bin ? { bin } : {}) }),
-        () => runDlxSync(packageSpec, ['.'], { cwd, ...(bin ? { bin } : {}) })
+        () => {return runDlx(packageSpec, ['.'], { cwd, ...(bin ? { bin } : {}) })},
+        () => {return runDlxSync(packageSpec, ['.'], { cwd, ...(bin ? { bin } : {}) })}
       )
       // `bin` is the function's, not execa's
       expect(call.options).toEqual({ cwd })
@@ -310,21 +310,21 @@ describe('the call that each function of run builds', () => {
     const options = { cwd: path.join(base, 'npm') }
     expect(
       callOf(
-        () => runYarn(['install', '--immutable'], options),
-        () => runYarnSync(['install', '--immutable'], options)
+        () => {return runYarn(['install', '--immutable'], options)},
+        () => {return runYarnSync(['install', '--immutable'], options)}
       )
     ).toEqual({ file: 'yarn', fileArguments: ['install', '--immutable'], options })
     expect(
       callOf(
-        () => runNpm(['ci']),
-        () => runNpmSync(['ci'])
+        () => {return runNpm(['ci'])},
+        () => {return runNpmSync(['ci'])}
       )
     ).toEqual({ file: 'npm', fileArguments: ['ci'], options: {} })
     vi.stubEnv('COREPACK_ROOT', '/corepack')
     expect(
       callOf(
-        () => runPnpm(['install']),
-        () => runPnpmSync(['install'])
+        () => {return runPnpm(['install'])},
+        () => {return runPnpmSync(['install'])}
       )
     ).toEqual({
       file: process.execPath,
@@ -336,8 +336,8 @@ describe('the call that each function of run builds', () => {
   it('should run JavaScript code by node, with what follows -- as its arguments', () => {
     expect(
       callOf(
-        () => runNodeCommand('code', ['--x']),
-        () => runNodeCommandSync('code', ['--x'])
+        () => {return runNodeCommand('code', ['--x'])},
+        () => {return runNodeCommandSync('code', ['--x'])}
       )
     ).toEqual({
       file: '-e',
@@ -349,8 +349,8 @@ describe('the call that each function of run builds', () => {
   it('should run the script of this process again by its node, with its flags', () => {
     expect(
       callOf(
-        () => runSelf(['--x']),
-        () => runSelfSync(['--x'])
+        () => {return runSelf(['--x'])},
+        () => {return runSelfSync(['--x'])}
       )
     ).toEqual({
       file: process.argv[1],
@@ -361,12 +361,12 @@ describe('the call that each function of run builds', () => {
 
   it('should not run this process again where it runs no script', () => {
     vi.spyOn(process, 'argv', 'get').mockReturnValue([process.execPath])
-    expect(() => runSelf()).toThrow('This process runs no script: there is nothing to start again.')
+    expect(() => {return runSelf()}).toThrow('This process runs no script: there is nothing to start again.')
   })
 
   it('should give a node child an IPC channel only when the caller asks for one, also by what needs it', () => {
     const ipc = (options: RunNodeCommandOptions) =>
-      (runNodeCommand('', [], options) as unknown as Call).options.ipc
+      {return (runNodeCommand('', [], options) as unknown as Call).options.ipc}
     expect([
       ipc({}),
       ipc({ ipc: true }),
@@ -380,8 +380,8 @@ describe('the call that each function of run builds', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(false)
     expect(
       callOf(
-        () => runBashCommand('echo "$1"', ['a b']),
-        () => runBashCommandSync('echo "$1"', ['a b'])
+        () => {return runBashCommand('echo "$1"', ['a b'])},
+        () => {return runBashCommandSync('echo "$1"', ['a b'])}
       )
     ).toEqual({
       file: 'bash',
@@ -390,8 +390,8 @@ describe('the call that each function of run builds', () => {
     })
     expect(
       callOf(
-        () => runShCommand('echo'),
-        () => runShCommandSync('echo')
+        () => {return runShCommand('echo')},
+        () => {return runShCommandSync('echo')}
       ).fileArguments
     ).toEqual(['-e', '-c', 'echo', 'sh'])
     expect(runFile(write('d.sh'), ['x'])).toEqual({
@@ -438,12 +438,12 @@ describe('the call that each function of run builds', () => {
   it('should run PowerShell 7 code encoded, without profile and CLIXML, non-interactive unless it reads the terminal', () => {
     const pwsh = findProgramOnPathOfChild('pwsh', {})
     if (!pwsh) {
-      expect(() => runPwshCommand('1')).toThrow('PowerShell 7 (pwsh) is not on the PATH')
+      expect(() => {return runPwshCommand('1')}).toThrow('PowerShell 7 (pwsh) is not on the PATH')
       return
     }
     const { file, fileArguments } = callOf(
-      () => runPwshCommand('1'),
-      () => runPwshCommandSync('1')
+      () => {return runPwshCommand('1')},
+      () => {return runPwshCommandSync('1')}
     )
     expect([file, ...fileArguments.slice(0, -1)]).toEqual([
       pwsh,
@@ -456,7 +456,7 @@ describe('the call that each function of run builds', () => {
     expect((runPwshCommand('1', [], { stdin: 'inherit' }) as unknown as Call).fileArguments).not.toContain(
       '-NonInteractive'
     )
-    expect(() => runPwshCommand('1', [], { env: { PATH: '' }, extendEnv: false })).toThrow(
+    expect(() => {return runPwshCommand('1', [], { env: { PATH: '' }, extendEnv: false })}).toThrow(
       'PowerShell 7 (pwsh) is not on the PATH: install it, https://aka.ms/install-powershell.'
     )
   })
@@ -466,8 +466,8 @@ describe('the call that each function of run builds', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(true)
     expect(
       callOf(
-        () => runCmdCommand('echo %OS%'),
-        () => runCmdCommandSync('echo %OS%')
+        () => {return runCmdCommand('echo %OS%')},
+        () => {return runCmdCommandSync('echo %OS%')}
       )
     ).toEqual({
       file: 'C:\\Windows\\system32\\cmd.exe',
@@ -488,10 +488,10 @@ describe('the call that each function of run builds', () => {
     }
     vi.stubEnv('ComSpec', undefined)
     expect((runCmdCommand('echo') as unknown as Call).file).toBe('cmd.exe')
-    expect(() => runCmdCommand(`echo ${'x'.repeat(8200)}`)).toThrow(
+    expect(() => {return runCmdCommand(`echo ${'x'.repeat(8200)}`)}).toThrow(
       'The cmd code is 8205 characters long: cmd.exe runs a command line of 8191 at most.'
     )
     vi.mocked(platform.isWindows).mockReturnValue(false)
-    expect(() => runCmdCommand('echo')).toThrow('cmd code runs on Windows only.')
+    expect(() => {return runCmdCommand('echo')}).toThrow('cmd code runs on Windows only.')
   })
 })

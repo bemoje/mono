@@ -58,9 +58,9 @@ export async function runAction(
     return
   }
   if (opts.list) {
-    const width = Math.max(...GATE_TASKS.map(({ name }) => name.length)) + 3
+    const width = Math.max(...GATE_TASKS.map(({ name }) => {return name.length})) + 3
     printLines(
-      GATE_TASKS.map(({ name, summary }) => `${name.padEnd(width)}${summary ?? ''}`),
+      GATE_TASKS.map(({ name, summary }) => {return `${name.padEnd(width)}${summary ?? ''}`}),
       logger
     )
     return
@@ -121,11 +121,11 @@ export async function runAction(
       toolArgs,
       concurrency,
       stopSignal: controller.signal,
-      getImportGraph: () => createImportGraph(root),
-      onPlan: (plan) => printLines([...formatPlan(plan), ''], logger),
+      getImportGraph: () => {return createImportGraph(root)},
+      onPlan: (plan) => {return printLines([...formatPlan(plan), ''], logger)},
       // The task's name in cyan in front of each line, as `createWorkspaceLog` prints it
-      formatPrefix: (name) => colors.cyan(`[${name}]:`),
-      print: (line, stream) => (stream === 'stdout' ? logger.log(line) : logger.error(line)),
+      formatPrefix: (name) => {return colors.cyan(`[${name}]:`)},
+      print: (line, stream) => {return (stream === 'stdout' ? logger.log(line) : logger.error(line))},
     })
   } finally {
     process.off('SIGINT', onSigint)
@@ -151,19 +151,19 @@ export async function runAction(
  * given are picked already. Undefined when none is picked, or the prompt is cancelled.
  */
 async function selectTasks(words: string[]): Promise<string[] | undefined> {
-  const isTask = (word: string) => GATE_TASKS.some(({ name }) => name === word)
+  const isTask = (word: string) => {return GATE_TASKS.some(({ name }) => {return name === word})}
   const { searchCheckbox } = await import('@bemoje/prompt/searchCheckbox')
   const answer = searchCheckbox({
     message: 'The tasks to run:',
-    choices: GATE_TASKS.map(({ name, summary }) => ({
+    choices: GATE_TASKS.map(({ name, summary }) => {return {
       value: name,
       description: summary,
       checked: words.includes(name),
-    })),
+    }}),
     pageSize: 50,
   })
   const picked = await unlessCancelled(answer)
-  return picked?.length ? [...picked, ...words.filter((word) => !isTask(word))] : undefined
+  return picked?.length ? [...picked, ...words.filter((word) => {return !isTask(word)})] : undefined
 }
 
 function printLines(lines: readonly string[], logger: ConsoleLike): void {

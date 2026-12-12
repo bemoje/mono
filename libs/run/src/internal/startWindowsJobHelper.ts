@@ -40,7 +40,7 @@ export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT
     }
   )
   // Also when no status is read after it was written
-  process.once('exit', () => fs.rmSync(statusFile, { force: true }))
+  process.once('exit', () => {return fs.rmSync(statusFile, { force: true })})
   let status: Status = 'starting'
   let isCtrlCTaken = false
   const readStatus = () => {
@@ -52,7 +52,7 @@ export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT
     }
     return status
   }
-  const canAsk = () => readStatus() === 'ready' && isCtrlCTaken
+  const canAsk = () => {return readStatus() === 'ready' && isCtrlCTaken}
   const fail = () => {
     status = 'failed'
     fs.rm(statusFile, { force: true }, () => {})
@@ -76,9 +76,9 @@ export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT
       return status
     },
     add: (pid, startedAtMs, endsWithThisProcess) =>
-      send(`add ${pid} ${startedAtMs} ${endsWithThisProcess ? 1 : 0}`),
-    end: (pid) => send(`end ${pid}`),
-    release: (pid) => send(`release ${pid}`),
+      {return send(`add ${pid} ${startedAtMs} ${endsWithThisProcess ? 1 : 0}`)},
+    end: (pid) => {return send(`end ${pid}`)},
+    release: (pid) => {return send(`release ${pid}`)},
     canAsk,
     ask: (pid, startedAtMs) => {
       const can = canAsk()

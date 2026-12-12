@@ -28,12 +28,12 @@ const ACTIONS: OfferedAction[] = [
  * that opens more files than it may. Nothing when they can.
  */
 export function actionsProblem(actions: readonly SearchAction[], count: number): string | undefined {
-  const chosen = ACTIONS.filter((action) => actions.includes(action.value))
-  const crowded = GROUPS.find((group) => chosen.filter((action) => action.group === group.id).length > 1)
+  const chosen = ACTIONS.filter((action) => {return actions.includes(action.value)})
+  const crowded = GROUPS.find((group) => {return chosen.filter((action) => {return action.group === group.id}).length > 1})
   if (crowded) {
     return `Choose one action of the ${crowded.name} at most.`
   }
-  const over = chosen.find((action) => !canBeDoneWith(action, count))
+  const over = chosen.find((action) => {return !canBeDoneWith(action, count)})
   return over && `${over.label}: at most ${over.max} files.`
 }
 
@@ -45,7 +45,7 @@ export async function chooseActions(
   count: number,
   preselected: readonly SearchAction[] = []
 ): Promise<SearchAction[] | undefined> {
-  const offered = new Set(ACTIONS.filter((action) => canBeDoneWith(action, count)).map((action) => action.value))
+  const offered = new Set(ACTIONS.filter((action) => {return canBeDoneWith(action, count)}).map((action) => {return action.value}))
   const chosen = await multiselect({
     message: `What to do with ${countOf(count, 'file')}?`,
     options: ACTIONS.map((action) => {
@@ -56,7 +56,7 @@ export async function chooseActions(
         hint: action.max === undefined ? undefined : `at most ${action.max} files`,
       }
     }),
-    initialValues: preselected.filter((value) => offered.has(value)),
+    initialValues: preselected.filter((value) => {return offered.has(value)}),
     required: true,
   })
   if (isCancel(chosen)) {

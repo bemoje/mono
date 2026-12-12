@@ -3,7 +3,7 @@
  * object, that it runs on that system.
  */
 const platform = {
-  isWindows: (): boolean => process.platform === 'win32',
+  isWindows: (): boolean => {return process.platform === 'win32'},
 }
 
 export default platform

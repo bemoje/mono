@@ -22,5 +22,5 @@ export function acquireIndexLock(): (() => void) | undefined {
     }
     throw error
   }
-  return () => fs.rmSync(INDEX_LOCK_FILEPATH, { force: true })
+  return () => {return fs.rmSync(INDEX_LOCK_FILEPATH, { force: true })}
 }

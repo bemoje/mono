@@ -10,5 +10,5 @@
  * ```
  */
 export function arrTableEachToString<T>(table: T[][]): string[][] {
-  return table.map((row) => row.map((cell) => (cell === undefined ? '' : String(cell))))
+  return table.map((row) => {return row.map((cell) => {return (cell === undefined ? '' : String(cell))})})
 }

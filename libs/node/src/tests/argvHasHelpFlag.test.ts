@@ -332,11 +332,11 @@ describe(argvHasHelpFlag.name, () => {
     })
 
     it('should handle null input gracefully', () => {
-      expect(() => argvHasHelpFlag(null as any)).toThrow()
+      expect(() => {return argvHasHelpFlag(null as any)}).toThrow()
     })
 
     it('should handle non-array input gracefully', () => {
-      expect(() => argvHasHelpFlag('not an array' as any)).toThrow()
+      expect(() => {return argvHasHelpFlag('not an array' as any)}).toThrow()
     })
   })
 })

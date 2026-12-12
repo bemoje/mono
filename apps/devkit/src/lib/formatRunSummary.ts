@@ -4,6 +4,6 @@
  */
 export function formatRunSummary(groups: [label: string, names: string[]][]): string[] {
   return groups
-    .filter(([, names]) => names.length)
-    .map(([label, names]) => `${label} (${names.length}): ${names.join(', ')}`)
+    .filter(([, names]) => {return names.length})
+    .map(([label, names]) => {return `${label} (${names.length}): ${names.join(', ')}`})
 }

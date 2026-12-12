@@ -45,12 +45,12 @@ const FILES: Record<string, string | object> = {
 function createRepo() {
   const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'changeset-status-'))))
   const git = (...args: string[]) =>
-    runProgramSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: root })
-      .stdout
+    {return runProgramSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: root })
+      .stdout}
   const write = (file: string, content: string | object) =>
-    typeof content === 'string'
+    {return typeof content === 'string'
       ? fs.outputFileSync(upath.join(root, file), content)
-      : fs.outputJsonSync(upath.join(root, file), content, { spaces: 2 })
+      : fs.outputJsonSync(upath.join(root, file), content, { spaces: 2 })}
   const update = (file: string, change: (json: Record<string, unknown>) => void) => {
     const json = fs.readJsonSync(upath.join(root, file))
     change(json)
@@ -66,9 +66,9 @@ function createRepo() {
   git('init', '-q')
   commit('release')
   const status = (sharedBuildFiles: string[] = ['tools/build.ts']) =>
-    getChangesetStatus(root, { sharedBuildFiles })
-  const row = (name: string) => status().rows.find((r) => r.name === name)
-  return { root, write, update, commit, status, row, cleanup: () => fs.removeSync(root) }
+    {return getChangesetStatus(root, { sharedBuildFiles })}
+  const row = (name: string) => {return status().rows.find((r) => {return r.name === name})}
+  return { root, write, update, commit, status, row, cleanup: () => {return fs.removeSync(root)} }
 }
 
 describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
@@ -93,7 +93,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
       repo.write('libs/a/src/new.ts', 'export const n = 1\n')
       repo.commit()
       const { rows } = repo.status()
-      expect(rows.map((r) => [r.name, r.verdict, r.bundleOnly])).toEqual([
+      expect(rows.map((r) => {return [r.name, r.verdict, r.bundleOnly]})).toEqual([
         ['@fix/a', 'NEEDS A CHANGESET', false],
         ['app', 'NEEDS A CHANGESET', true],
       ])
@@ -153,7 +153,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
         packageFields: ['keywords'],
       })
       expect(repo.row('@fix/b')?.unreleased.packageFields).toEqual(['description'])
-      expect(repo.status().rows.map((r) => r.name)).toEqual(['@fix/a', '@fix/b', 'app'])
+      expect(repo.status().rows.map((r) => {return r.name})).toEqual(['@fix/a', '@fix/b', 'app'])
       expect(repo.row('app')?.unreleased).toMatchObject({
         ownFiles: ['schema.json'],
         packageFields: ['devkit.build'],
@@ -273,7 +273,7 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
       repo.update('apps/app/package.json', (json) => {
         json.version = '2.0.0'
       })
-      expect(repo.status().rows.map((r) => [r.verdict, r.name])).toEqual([
+      expect(repo.status().rows.map((r) => {return [r.verdict, r.name]})).toEqual([
         ['NEEDS A CHANGESET', '@fix/b'],
         ['ok: bumped by hand', 'app'],
         ['ok: changeset', '@fix/a'],
@@ -308,8 +308,8 @@ describe(getChangesetStatus.name, { timeout: 60_000 }, () => {
         json.devkit = { build: { cpy: ['schema.json'], copy: 'schema.json' } }
       })
       const { rows, problems } = repo.status()
-      expect(rows.map((r) => r.name)).toContain('app')
-      expect(problems.map((problem) => problem.message)).toEqual([
+      expect(rows.map((r) => {return r.name})).toContain('app')
+      expect(problems.map((problem) => {return problem.message})).toEqual([
         'apps/app/package.json (app): devkit.build.cpy is unknown to this version of devkit, which leaves it out. It knows: bundleDependencies, external, optionalImport, copy.',
         'apps/app/package.json (app): devkit.build.copy has to be a list of strings.',
       ])

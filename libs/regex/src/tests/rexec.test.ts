@@ -29,18 +29,18 @@ describe(rexec.name, () => {
 
   it('should give the line and the column within that line for a match after the first line', () => {
     const res = rexec(/b/g, 'a\nxb\n\nb')
-    expect(res.map((r) => r.location)).toEqual([
+    expect(res.map((r) => {return r.location})).toEqual([
       [2, 1],
       [4, 0],
     ])
   })
 
   it('should find every match of a regex that has no g flag', () => {
-    expect(rexec(/a/, 'aba').map((r) => r.index)).toEqual([0, 2])
+    expect(rexec(/a/, 'aba').map((r) => {return r.index})).toEqual([0, 2])
   })
 
   it('should step past a match that is empty', () => {
-    expect(rexec(/x*/g, 'ab').map((r) => [r.index, r.lastIndex, r.match])).toEqual([
+    expect(rexec(/x*/g, 'ab').map((r) => {return [r.index, r.lastIndex, r.match]})).toEqual([
       [0, 0, ''],
       [1, 1, ''],
       [2, 2, ''],

@@ -20,7 +20,7 @@ describe(skipUnneededBuild.name, () => {
     root: 'C:/repo',
     packageJson: { name: '@x/a', version: '1.0.0' },
   })
-  const notCurrent = { isCurrent: () => false } as unknown as BuildRecord
+  const notCurrent = { isCurrent: () => {return false} } as unknown as BuildRecord
   afterEach(() => {
     vi.unstubAllEnvs()
   })

@@ -4,7 +4,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /** What does not keep this process waiting for the child: no stream between them. */
-const isApart = (value: unknown) => value === 'ignore' || value === 'inherit' || typeof value === 'number'
+const isApart = (value: unknown) => {return value === 'ignore' || value === 'inherit' || typeof value === 'number'}
 
 /**
  * The options for a child that goes on when this process ends (`background`), and what to do once it is started: it

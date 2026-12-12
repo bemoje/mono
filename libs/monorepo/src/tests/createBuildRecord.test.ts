@@ -17,18 +17,18 @@ describe(createBuildRecord.name, () => {
   // Where a build is made and checked, and where it is moved when it passed
   let builtDirpath: string
   let finishedDirpath: string
-  const git = (...args: string[]) => runProgramSync('git', args, { cwd: root })
+  const git = (...args: string[]) => {return runProgramSync('git', args, { cwd: root })}
   const commitAll = () => {
     git('add', '--all')
     git('-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'commit')
   }
   const record = () =>
-    createBuildRecord(
+    {return createBuildRecord(
       root,
       new Workspace({ path: wsDirpath, root, packageJson: { name: '@fix/a' } }),
       ['package.json'],
       ['tsconfig.json']
-    )
+    )}
   const build = () => {
     const buildRecord = record()
     const commit = buildRecord.commitOfInputs()
@@ -46,7 +46,7 @@ describe(createBuildRecord.name, () => {
     git('init', '-q')
     commitAll()
   })
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should read the workspace, the workspaces it depends on, however deep, and the shared inputs', () => {
     expect(record().inputs()).toEqual(['libs/a', 'libs/b', 'tsconfig.json'])
@@ -113,7 +113,7 @@ describe(createBuildRecord.name, () => {
       [],
       []
     )
-    expect(() => notAWorkspace.inputs()).toThrow('is not a workspace of')
+    expect(() => {return notAWorkspace.inputs()}).toThrow('is not a workspace of')
     expect(notAWorkspace.commitOfInputs()).toBeUndefined()
   })
 })

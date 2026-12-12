@@ -21,5 +21,5 @@ export function runCmdCommand<OptionsType extends RunCmdCommandOptions>(
   options?: OptionsType
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runCmdCommand(code: string, options: RunCmdCommandOptions = {}): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => callCmd(code, execaOptions))
+  return startChildAsRunDoes(options, (execaOptions) => {return callCmd(code, execaOptions)})
 }

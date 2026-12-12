@@ -16,10 +16,10 @@ const { helper, stopFallback } = vi.hoisted(() => {
   }
 })
 vi.mock('./startWindowsJobHelper', () => {
-  return { default: vi.fn(() => helper) }
+  return { default: vi.fn(() => {return helper}) }
 })
 vi.mock('./endChildTreeWhenThisProcessExits', () => {
-  return { default: vi.fn(() => stopFallback) }
+  return { default: vi.fn(() => {return stopFallback}) }
 })
 
 const child = {} as ChildProcess
@@ -29,7 +29,7 @@ describe(prepareWindowsJobToEndChildTree.name, () => {
     vi.clearAllMocks()
     helper.status.mockReturnValue('ready')
   })
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {return vi.restoreAllMocks()})
 
   it('should start the helper once, and wait for it only for a child that orphans what it starts', () => {
     const options = {}

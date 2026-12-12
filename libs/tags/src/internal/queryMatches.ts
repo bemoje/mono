@@ -7,7 +7,7 @@ import type { TagQuery } from '../types/TagQuery'
 export default function queryMatches(query: readonly TagQuery[], has: (name: string) => boolean): boolean {
   return query.every((arg) => {
     if (typeof arg !== 'string') {
-      return 'or' in arg ? arg.or.some((one) => queryMatches([one], has)) : queryMatches(arg.and, has)
+      return 'or' in arg ? arg.or.some((one) => {return queryMatches([one], has)}) : queryMatches(arg.and, has)
     }
     return arg.startsWith('!') ? !has(arg.slice(1)) : has(arg)
   })

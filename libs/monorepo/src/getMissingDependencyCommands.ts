@@ -26,29 +26,29 @@ export function getMissingDependencyCommands(
   packageManager: PackageManager
 ): ProgramCall[] {
   const { name, packageJson } = workspace
-  const isListed = (dep: string) => !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
-  const libs = [...new Set(internal.map((dep) => getDependencyName(dep)))]
+  const isListed = (dep: string) => {return !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]}
+  const libs = [...new Set(internal.map((dep) => {return getDependencyName(dep)}))]
   const libCommands =
     workspace.kind === 'lib'
       ? libs.flatMap((dep) =>
-          packageJson.dependencies?.[dep]
+          {return packageJson.dependencies?.[dep]
             ? []
             : [
                 // A package manager leaves a package where it is listed already: from devDependencies it has to be
                 // removed first
                 ...(packageJson.devDependencies?.[dep] ? [packageManager.remove(name, [dep])] : []),
                 packageManager.add(name, [`${dep}@${packageManager.workspaceRange}`]),
-              ]
+              ]}
         )
-      : libs.filter((dep) => !isListed(dep)).map((dep) => packageManager.add(name, [dep], { dev: true }))
+      : libs.filter((dep) => {return !isListed(dep)}).map((dep) => {return packageManager.add(name, [dep], { dev: true })})
   return [
     ...libCommands,
     ...Object.keys(external)
-      .filter((dep) => !isListed(dep))
+      .filter((dep) => {return !isListed(dep)})
       .map((dep) =>
-        packageManager.add(name, [`${dep}@${external[dep]}`], {
+        {return packageManager.add(name, [`${dep}@${external[dep]}`], {
           dev: isTypesPackageName(dep) || typeOnly.includes(dep),
-        })
+        })}
       ),
   ]
 }

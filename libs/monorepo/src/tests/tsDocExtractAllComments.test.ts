@@ -76,7 +76,7 @@ describe(tsDocExtractAllComments.name, () => {
       'export const b = 2',
       '  /** Three. */',
     ].join('\n')
-    expect([...tsDocExtractAllComments(code)].map(({ start, end }) => [start, end])).toEqual([
+    expect([...tsDocExtractAllComments(code)].map(({ start, end }) => {return [start, end]})).toEqual([
       [0, 0],
       [2, 4],
       [6, 6],

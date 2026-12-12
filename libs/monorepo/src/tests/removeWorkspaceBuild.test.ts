@@ -13,7 +13,7 @@ import { vi } from 'vitest'
 describe(removeWorkspaceBuild.name, () => {
   let root: string
   let workspace: Workspace
-  const finished = () => upath.join(root, '.dist/libs/a')
+  const finished = () => {return upath.join(root, '.dist/libs/a')}
 
   beforeEach(() => {
     root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'remove-build-')))

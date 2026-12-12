@@ -26,7 +26,7 @@ function renderStack(error: Error, options: { omitStack?: boolean; omitProps?: b
   const frames: StackFrame[] = parse(error.stack)
 
   // width of the first column = the longest frame.cell string
-  const offset = frames.reduce((acc: number, frame) => Math.max(acc, frame.methodName.length), 0)
+  const offset = frames.reduce((acc: number, frame) => {return Math.max(acc, frame.methodName.length)}, 0)
 
   const stack = frames.map((frame) => {
     if (frame.file) {
@@ -64,7 +64,7 @@ function renderProps(error: Error, options: { omitStack?: boolean; omitProps?: b
     return ''
   }
   const ignore = new Set(['name', 'message', 'frames', 'stack'])
-  const keys = Object.getOwnPropertyNames(error).filter((key) => !ignore.has(key))
+  const keys = Object.getOwnPropertyNames(error).filter((key) => {return !ignore.has(key)})
   if (!keys.length) {
     return ''
   }

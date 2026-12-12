@@ -8,7 +8,7 @@ import path from 'node:path'
 import { subpathsOfIndexExports } from './subpathsOfIndexExports'
 
 const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'subpaths-of-index-exports-')))
-afterAll(() => fs.rmSync(dir, { recursive: true, force: true }))
+afterAll(() => {return fs.rmSync(dir, { recursive: true, force: true })})
 
 const write = (file: string, content: string) => {
   fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true })

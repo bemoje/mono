@@ -35,9 +35,9 @@ export default function prepareMarkInEnvironmentToEndChildTree(
   const mark = PREFIX_OF_MARK + crypto.randomBytes(8).toString('hex')
   const marksOfThisProcess =
     options.extendEnv === false
-      ? Object.fromEntries(Object.entries(process.env).filter(([name]) => name.startsWith(PREFIX_OF_MARK)))
+      ? Object.fromEntries(Object.entries(process.env).filter(([name]) => {return name.startsWith(PREFIX_OF_MARK)}))
       : {}
-  const endTree = () => endEveryProcessWhoseEnvironmentHoldsVariable(mark, procFolder)
+  const endTree = () => {return endEveryProcessWhoseEnvironmentHoldsVariable(mark, procFolder)}
   return {
     options: { ...options, env: { ...marksOfThisProcess, ...options.env, [mark]: '1' } },
     follow: () => {

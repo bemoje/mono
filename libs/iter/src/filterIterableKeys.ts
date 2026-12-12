@@ -26,5 +26,5 @@ export function filterIterableKeys<K, V>(
   mapLike: Iterable<[K, V]>,
   predicate: (key: K, value: V) => boolean
 ): Iterable<[K, V]> {
-  return filter(([k, v]: [K, V]) => predicate(k, v), mapLike)
+  return filter(([k, v]: [K, V]) => {return predicate(k, v)}, mapLike)
 }

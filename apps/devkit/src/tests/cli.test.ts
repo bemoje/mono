@@ -21,7 +21,7 @@ describe('cli', () => {
   })
 
   it('should give a workspace runner the words after the workspace as they are, also an option of devkit', async () => {
-    vi.spyOn(process.stderr, 'write').mockImplementation(() => true)
+    vi.spyOn(process.stderr, 'write').mockImplementation(() => {return true})
     const parsed = cli.parseArgv(['for', 'ws', 'string', 'add', '-D', 'vitest', '--help'])
     expect(parsed.errors).toBeUndefined()
     expect(parsed.optionAction).toBeUndefined()
@@ -45,6 +45,6 @@ describe('cli', () => {
   })
 
   it('should have a command under tasks for each task of GATE_TASKS, in their order, and no other', () => {
-    expect(Object.keys(cli.commands.tasks.commands)).toEqual(GATE_TASKS.map(({ name }) => name))
+    expect(Object.keys(cli.commands.tasks.commands)).toEqual(GATE_TASKS.map(({ name }) => {return name}))
   })
 })

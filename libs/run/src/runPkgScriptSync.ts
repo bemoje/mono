@@ -21,6 +21,6 @@ export function runPkgScriptSync(
   options: RunPkgScriptSyncOptions = {}
 ): unknown {
   return startChildAsRunSyncDoes(options, (execaOptions) =>
-    callPackageManagerToRunScript(script, args, execaOptions)
+    {return callPackageManagerToRunScript(script, args, execaOptions)}
   )
 }

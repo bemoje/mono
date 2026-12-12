@@ -6,7 +6,7 @@ export function createFilterMemoized(names: string[]) {
   const getKeywordsMemoized = memoizee(
     (search: string) => {
       const sets = search.split('|').map((set) => {
-        const split = set.split(/\s+/).sort((a, b) => b.length - a.length)
+        const split = set.split(/\s+/).sort((a, b) => {return b.length - a.length})
 
         const escaped = split.map((keyword) => {
           const escaped = escapeRegExp(keyword)
@@ -15,18 +15,18 @@ export function createFilterMemoized(names: string[]) {
         })
 
         const keywords = escaped.filter(
-          (kw) => !escaped.some((otherKw) => otherKw !== kw && kw.regex.test(otherKw.keyword))
+          (kw) => {return !escaped.some((otherKw) => {return otherKw !== kw && kw.regex.test(otherKw.keyword)})}
         )
 
-        const isValid = (value: string) => keywords.every((kw) => kw.regex.test(value))
+        const isValid = (value: string) => {return keywords.every((kw) => {return kw.regex.test(value)})}
 
         return { keywords, isValid }
       })
 
-      const isValid = (value: string) => sets.some(({ isValid }) => isValid(value))
+      const isValid = (value: string) => {return sets.some(({ isValid }) => {return isValid(value)})}
 
       const regexReplace = new RegExp(
-        sets.flatMap((set) => set.keywords.map((kw) => kw.escaped)).join('|'),
+        sets.flatMap((set) => {return set.keywords.map((kw) => {return kw.escaped})}).join('|'),
 
         'ig'
       )

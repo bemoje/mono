@@ -10,7 +10,7 @@ import { vi } from 'vitest'
 
 describe(dirpathsOfPATH.name, () => {
   const root = makeTempDir('dirpathsOfPATH', { 'bin1/tool': '', 'bin2/tool': '', 'file.txt': '' })
-  const PATH = (...dirpaths: string[]) => dirpaths.join(path.delimiter)
+  const PATH = (...dirpaths: string[]) => {return dirpaths.join(path.delimiter)}
   afterAll(() => {
     vi.unstubAllEnvs()
     fs.rmSync(root, { recursive: true, force: true })

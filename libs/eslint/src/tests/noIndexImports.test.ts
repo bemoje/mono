@@ -14,7 +14,7 @@ RuleTester.describe = vitest.describe
 // yarn links a workspace), an installed package, and packages whose package.json the rule cannot use. The real path:
 // the rule compares real paths.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'no-index-imports-')))
-vitest.afterAll(() => fs.rmSync(root, { recursive: true, force: true }))
+vitest.afterAll(() => {return fs.rmSync(root, { recursive: true, force: true })})
 
 const write = (file: string, content: string) => {
   fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })

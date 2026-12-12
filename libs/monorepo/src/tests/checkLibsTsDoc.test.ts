@@ -42,21 +42,21 @@ describe(checkLibsTsDoc.name, () => {
     fs.removeSync(upath.join(fixture.root, 'libs/b/src/bee.ts'))
     result = checkLibsTsDoc(fixture.root)
   }, 60_000)
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should read the summary of each export from the file that declares it, @ and all', () => {
-    expect(result.exports.find((exported) => exported.name === 'documented')).toEqual({
+    expect(result.exports.find((exported) => {return exported.name === 'documented'})).toEqual({
       lib: 'b',
       name: 'documented',
       filepath: 'libs/b/src/documented.ts',
       hasOwnFile: true,
       summary: 'Is documented, with `@types/` in it.',
     })
-    expect(result.exports.map((exported) => exported.name)).not.toContain('OnlyAType')
+    expect(result.exports.map((exported) => {return exported.name})).not.toContain('OnlyAType')
   })
 
   it('should take a file named after an export that re-exports it as its own file', () => {
-    expect(result.exports.find((exported) => exported.name === 'reexported')).toMatchObject({
+    expect(result.exports.find((exported) => {return exported.name === 'reexported'})).toMatchObject({
       filepath: 'libs/b/src/reexported.ts',
       hasOwnFile: true,
       summary: 'Is re-exported.',

@@ -16,7 +16,7 @@ export class TableFormatter {
     color: {
       separator: colors.dim.gray,
       columnHeader: colors.cyan,
-      rowHeader: (s: string) => s,
+      rowHeader: (s: string) => {return s},
       string: colors.green,
       positiveNumber: colors.yellow,
       negativeNumber: colors.yellow,
@@ -37,7 +37,7 @@ export class TableFormatter {
   get numberColumnPrecisions(): (number | undefined)[] {
     return this.table.reduce(
       (acc: (number | undefined)[], row) =>
-        row.map((cell, c) => {
+        {return row.map((cell, c) => {
           if (typeof cell !== 'number') {
             return
           }
@@ -46,20 +46,20 @@ export class TableFormatter {
           }
           const digits = cell.toString().split('.')[1].length
           return Math.max(acc[c] || 0, digits)
-        }),
+        })},
       []
     ) as (number | undefined)[]
   }
 
   @lazyProp
   get stringsTable(): string[][] {
-    return this.table.map((row) => row.map((cell, c) => this.cellToString(cell, c)))
+    return this.table.map((row) => {return row.map((cell, c) => {return this.cellToString(cell, c)})})
   }
 
   @lazyProp
   get columnWidths(): number[] {
     return this.stringsTable.reduce(
-      (acc: number[], row) => row.map((cell, c) => Math.max(acc[c] || 0, cell.length)),
+      (acc: number[], row) => {return row.map((cell, c) => {return Math.max(acc[c] || 0, cell.length)})},
       [] as number[]
     )
   }
@@ -67,7 +67,7 @@ export class TableFormatter {
   @lazyProp
   get tableWidth(): number {
     const separatorsWidth = (this.columnWidths.length - 1) * this.options.columnSeparator.length
-    const columnsWidth = this.columnWidths.reduce((acc, width) => acc + width, 0)
+    const columnsWidth = this.columnWidths.reduce((acc, width) => {return acc + width}, 0)
     return columnsWidth + separatorsWidth
   }
 
@@ -83,20 +83,20 @@ export class TableFormatter {
 
   @lazyProp
   get formattedRows(): string[][] {
-    const result = this.stringsTable.map((row, r) => row.map((cell, c) => this.formatCell(cell, c, r)))
+    const result = this.stringsTable.map((row, r) => {return row.map((cell, c) => {return this.formatCell(cell, c, r)})})
 
     return this.options.color && this.options.grayOutRow
       ? result.map((row, r) =>
-          this.options.grayOutRow!(this.table[r])
-            ? row.map((cell) => this.options.color.separator(colors.stripColor(cell)))
-            : row
+          {return this.options.grayOutRow!(this.table[r])
+            ? row.map((cell) => {return this.options.color.separator(colors.stripColor(cell))})
+            : row}
         )
       : result
   }
 
   @lazyProp
   get formattedLines() {
-    const lines = this.formattedRows.map((row) => row.join(this.columnSeparatorFormatted))
+    const lines = this.formattedRows.map((row) => {return row.join(this.columnSeparatorFormatted)})
     lines.splice(1, 0, this.headerRowSeparatorLineFormatted)
     const headersLine = lines[0]
     lines.push(this.headerRowSeparatorLineFormatted)
@@ -215,12 +215,12 @@ interface FormatTableOptionsMerged {
 }
 
 const defaultColorsNoop: FormatTableColors = {
-  separator: (s: string) => s,
-  columnHeader: (s: string) => s,
-  rowHeader: (s: string) => s,
-  string: (s: string) => s,
-  positiveNumber: (s: string) => s,
-  negativeNumber: (s: string) => s,
-  booleanTrue: (s: string) => s,
-  booleanFalse: (s: string) => s,
+  separator: (s: string) => {return s},
+  columnHeader: (s: string) => {return s},
+  rowHeader: (s: string) => {return s},
+  string: (s: string) => {return s},
+  positiveNumber: (s: string) => {return s},
+  negativeNumber: (s: string) => {return s},
+  booleanTrue: (s: string) => {return s},
+  booleanFalse: (s: string) => {return s},
 }

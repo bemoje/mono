@@ -57,7 +57,7 @@ function renderProfile(resume: Resume): string {
   }
 
   if (b.social?.length) {
-    lines.push(b.social.map((p) => `[${p.network}](${p.url})`).join(' | '))
+    lines.push(b.social.map((p) => {return `[${p.network}](${p.url})`}).join(' | '))
     lines.push('')
   }
 
@@ -74,7 +74,7 @@ function renderAbout(resume: Resume): string {
   lines.push(resume.basics.summary)
   if (resume.basics.topSkills?.length) {
     lines.push('')
-    lines.push(resume.basics.topSkills.map((s) => `\`${s}\``).join(' - '))
+    lines.push(resume.basics.topSkills.map((s) => {return `\`${s}\``}).join(' - '))
   }
   return lines.join('\n').trimEnd()
 }
@@ -103,7 +103,7 @@ function renderExperience(resume: Resume): string {
   const lines: string[] = []
   lines.push(`## Experience`)
   lines.push('')
-  lines.push(groups.map((g) => renderExperienceGroup(g)).join('\n\n'))
+  lines.push(groups.map((g) => {return renderExperienceGroup(g)}).join('\n\n'))
   return lines.join('\n').trimEnd()
 }
 
@@ -128,7 +128,7 @@ function renderExperienceGroup(group: ExperienceGroup): string {
   lines.push('')
   lines.push(`${formatDateRange(last.startDate, first.endDate)}`)
   lines.push('')
-  lines.push(group.roles.map((job) => renderSubRole(job)).join('\n\n'))
+  lines.push(group.roles.map((job) => {return renderSubRole(job)}).join('\n\n'))
   return lines.join('\n').trimEnd()
 }
 
@@ -158,9 +158,9 @@ function renderJobBody(job: ResumeWork): string {
     }
   }
   if (job.skills?.length) {
-    const names = job.skills.map((s) => (typeof s === 'string' ? s : (s as { name: string }).name))
+    const names = job.skills.map((s) => {return (typeof s === 'string' ? s : (s as { name: string }).name)})
     lines.push('')
-    lines.push(names.map((s) => `\`${s}\``).join(' - '))
+    lines.push(names.map((s) => {return `\`${s}\``}).join(' - '))
   }
   return lines.join('\n')
 }
@@ -191,7 +191,7 @@ function renderEducation(resume: Resume): string {
     }
     if (edu.skills?.length) {
       parts.push('')
-      parts.push(edu.skills.map((s) => `\`${s}\``).join(' - '))
+      parts.push(edu.skills.map((s) => {return `\`${s}\``}).join(' - '))
     }
     return parts.join('\n').trimEnd()
   })
@@ -206,7 +206,7 @@ function renderSkills(resume: Resume): string {
   const lines: string[] = []
   lines.push(`## Skills`)
   lines.push('')
-  lines.push(resume.skills.map((skill) => `\`${skill.name}\``).join(' - '))
+  lines.push(resume.skills.map((skill) => {return `\`${skill.name}\``}).join(' - '))
   return lines.join('\n').trimEnd()
 }
 
@@ -238,11 +238,11 @@ function renderProjects(resume: Resume): string {
     }
     if (proj.skills?.length) {
       parts.push('')
-      parts.push(proj.skills.map((s) => `\`${s}\``).join(' - '))
+      parts.push(proj.skills.map((s) => {return `\`${s}\``}).join(' - '))
     }
     if (proj.mediaLinks?.length) {
       parts.push('')
-      parts.push(proj.mediaLinks.map((m) => `[${m.title}](${m.url})`).join(' | '))
+      parts.push(proj.mediaLinks.map((m) => {return `[${m.title}](${m.url})`}).join(' | '))
     }
     return parts.join('\n').trimEnd()
   })

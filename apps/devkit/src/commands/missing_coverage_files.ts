@@ -39,11 +39,11 @@ export async function checkCoverage(log: ConsoleLike): Promise<void> {
 
   const coverageSummary: Record<string, CoverageEntry> = fs.readJsonSync(coverageSummaryJsonFilepath)
   const result = Object.entries(coverageSummary)
-    .filter(([filepath]) => filepath !== 'total')
-    .filter(([_, metrics]) => metrics.lines.total > 0)
-    .filter(([_, metrics]) => Object.values(metrics).some((metric) => metric.pct < 100 && metric.total > 0))
+    .filter(([filepath]) => {return filepath !== 'total'})
+    .filter(([_, metrics]) => {return metrics.lines.total > 0})
+    .filter(([_, metrics]) => {return Object.values(metrics).some((metric) => {return metric.pct < 100 && metric.total > 0})})
     // A path from the repo root, also where the summary names the drive letter in another case than the root has
-    .map(([filepath]) => upath.relative(repoRoot, upath.toUnix(filepath)))
+    .map(([filepath]) => {return upath.relative(repoRoot, upath.toUnix(filepath))})
 
   result.forEach((filepath) => {
     log.log(filepath)

@@ -31,8 +31,8 @@ import upath from 'upath'
 describe('GATE_TASKS', () => {
   const root = getRepoRootDirpath()
   // The globs of the tasks are made from the repo when a run starts
-  beforeAll(() => loadRepoGlobs(root))
-  const byName = (name: string) => GATE_TASKS.find((task) => task.name === name)!
+  beforeAll(() => {return loadRepoGlobs(root)})
+  const byName = (name: string) => {return GATE_TASKS.find((task) => {return task.name === name})!}
   const globsOf = (task: Task, key: 'inputFiles' | 'configFiles' | 'outputFiles') => {
     const value = task[key]
     return typeof value === 'function' ? value({ root }) : (value ?? [])
@@ -46,7 +46,7 @@ describe('GATE_TASKS', () => {
       }
     }
     visit(task)
-    return [...reached].map(({ name }) => name).sort()
+    return [...reached].map(({ name }) => {return name}).sort()
   }
 
   it('should hold the task of each file of src/tasks, exported under the name of its file, and no other', async () => {
@@ -59,7 +59,7 @@ describe('GATE_TASKS', () => {
       // eslint-disable-next-line no-restricted-syntax
       const module = (await import(/* @vite-ignore */ upath.join(root, file))) as Record<string, Task>
       expect(Object.keys(module), file).toEqual([name])
-      expect(module[name].name, file).toBe(name.replaceAll(/[A-Z]/g, (char) => `-${char.toLowerCase()}`))
+      expect(module[name].name, file).toBe(name.replaceAll(/[A-Z]/g, (char) => {return `-${char.toLowerCase()}`}))
       fromFiles.push(module[name])
     }
     expect(new Set(fromFiles)).toEqual(new Set(GATE_TASKS))
@@ -67,7 +67,7 @@ describe('GATE_TASKS', () => {
   })
 
   it('should give each task a name of its own and a summary', () => {
-    expect(new Set(GATE_TASKS.map(({ name }) => name)).size).toBe(GATE_TASKS.length)
+    expect(new Set(GATE_TASKS.map(({ name }) => {return name})).size).toBe(GATE_TASKS.length)
     for (const task of GATE_TASKS) {
       expect(task.summary, task.name).toMatch(/\S/)
     }
@@ -76,7 +76,7 @@ describe('GATE_TASKS', () => {
   it('should have every glob of every task name a file of the repo, or a file that a task creates', async () => {
     for (const task of GATE_TASKS) {
       for (const key of ['inputFiles', 'configFiles', 'outputFiles'] as const) {
-        for (const glob of globsOf(task, key).filter((one) => !one.startsWith('!'))) {
+        for (const glob of globsOf(task, key).filter((one) => {return !one.startsWith('!')})) {
           // What tsc takes in is read from the tsconfig files as they are written: tsc does not mind a glob there that
           // names nothing
           const { createdByTasks, typescript } = repoGlobsOf(root)
@@ -128,9 +128,9 @@ describe('GATE_TASKS', () => {
 
   it('should leave what single tests read to their @reads lines: the test task runs only those again, the coverage run all', () => {
     const { testReads, tests, gitIgnored } = repoGlobsOf(root)
-    const declared = [...new Set(Object.values(testReads).flat())].filter((glob) => !gitIgnored.includes(glob))
+    const declared = [...new Set(Object.values(testReads).flat())].filter((glob) => {return !gitIgnored.includes(glob)})
     expect(declared.length).toBeGreaterThan(10)
-    for (const glob of declared.filter((one) => !tests.config.includes(one))) {
+    for (const glob of declared.filter((one) => {return !tests.config.includes(one)})) {
       expect(globsOf(byName('test'), 'configFiles'), glob).not.toContain(glob)
     }
     const coverage = byName('coverage')
@@ -142,7 +142,7 @@ describe('GATE_TASKS', () => {
   it('should typecheck as tsc finds files: its ** enters no folder and takes no file whose name begins with a dot', async () => {
     const globs = globsOf(byName('typecheck'), 'inputFiles')
     const files = await expandGlobs(globs, { root })
-    expect(files.filter((file) => file.split('/').some((segment) => segment.startsWith('.')))).toEqual([])
+    expect(files.filter((file) => {return file.split('/').some((segment) => {return segment.startsWith('.')})})).toEqual([])
     expect(globs).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
@@ -162,7 +162,7 @@ describe('GATE_TASKS', () => {
       async (gate, isFix) => {
         const plan = await planRun({ root, tasks: [byName(gate)], importGraph, isForced: true, isFix })
         expect(plan.refusals).toEqual([])
-        expect(plan.tasks.map(({ task }) => task.name).sort()).toEqual(reachOf(byName(gate)))
+        expect(plan.tasks.map(({ task }) => {return task.name}).sort()).toEqual(reachOf(byName(gate)))
       },
       60_000
     )
@@ -181,7 +181,7 @@ describe('GATE_TASKS', () => {
         expect(reached[file], file).toBeDefined()
       }
       const decide = (now: TaskFilesNow, entry?: TaskRecordEntry) =>
-        decideTask({ task, entry, files: now, selection: [], root, isForced: !entry, importGraph })
+        {return decideTask({ task, entry, files: now, selection: [], root, isForced: !entry, importGraph })}
       const entry = entryAfterPass({
         task,
         decision: decide(files),
@@ -216,8 +216,8 @@ describe('GATE_TASKS', () => {
     const ignored = new Set(git(['check-ignore', '--no-index', '--stdin', '-z'], listed.join('\0')))
     const skipped = new Set(['dist', '.dist', '.yarn', 'node_modules'])
     const expected = listed
-      .filter((file) => !ignored.has(file) && !file.split('/').some((segment) => skipped.has(segment)))
-      .filter((file) => fs.statSync(upath.join(root, file), { throwIfNoEntry: false })?.isFile())
+      .filter((file) => {return !ignored.has(file) && !file.split('/').some((segment) => {return skipped.has(segment)})})
+      .filter((file) => {return fs.statSync(upath.join(root, file), { throwIfNoEntry: false })?.isFile()})
       .sort()
     expect(await expandGlobs(globsOf(byName('dash-chars'), 'inputFiles'), { root })).toEqual(expected)
   }, 60_000)

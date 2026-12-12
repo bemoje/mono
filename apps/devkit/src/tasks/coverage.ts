@@ -18,11 +18,11 @@ export const coverage = defineTask({
   // The tests, and the files whose coverage it counts (before what the coverage leaves out: the tests import those too)
   inputFiles: ({ root }) => {
     const { tests, coverage } = repoGlobsOf(root)
-    const isTaken = (glob: string) => !glob.startsWith('!')
+    const isTaken = (glob: string) => {return !glob.startsWith('!')}
     return [
       ...tests.files.filter(isTaken),
       ...coverage.filter(isTaken),
-      ...tests.files.filter((glob) => !isTaken(glob)),
+      ...tests.files.filter((glob) => {return !isTaken(glob)}),
     ]
   },
   // It runs every test, so what any test reads while it runs too
@@ -30,7 +30,7 @@ export const coverage = defineTask({
     const { tests, testReads } = repoGlobsOf(root)
     return [...tests.config, ...new Set(Object.values(testReads).flat())]
   }),
-  outputFiles: ({ root }) => [`${repoGlobsOf(root).coverageReport}/**`],
+  outputFiles: ({ root }) => {return [`${repoGlobsOf(root).coverageReport}/**`]},
   timeoutMs: 30 * 60_000,
   takesToolArgs: true,
   run: async ({ root, log, stopSignal, toolArgs }) => {

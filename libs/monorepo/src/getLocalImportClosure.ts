@@ -31,7 +31,7 @@ export function getLocalImportClosure(
       return
     }
     seen.add(filepath)
-    for (const { specifier, specifierType } of getFileImports(filepath).filter((imp) => !imp.isTypeOnly)) {
+    for (const { specifier, specifierType } of getFileImports(filepath).filter((imp) => {return !imp.isTypeOnly})) {
       const resolved =
         specifierType === 'relative'
           ? resolveFile(upath.resolve(upath.dirname(filepath), specifier))
@@ -44,12 +44,12 @@ export function getLocalImportClosure(
   for (const entry of entries) {
     visit(upath.resolve(root, entry))
   }
-  return [...seen].map((filepath) => upath.relative(root, filepath)).sort()
+  return [...seen].map((filepath) => {return upath.relative(root, filepath)}).sort()
 }
 
 function resolveFile(base: string): string | undefined {
   return [base, `${base}.ts`, `${base}.tsx`, upath.join(base, 'index.ts')].find(
-    (candidate) => fs.existsSync(candidate) && fs.statSync(candidate).isFile()
+    (candidate) => {return fs.existsSync(candidate) && fs.statSync(candidate).isFile()}
   )
 }
 

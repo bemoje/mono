@@ -6,8 +6,8 @@ import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
  * does not match in the color codes of another.
  */
 export function colorMatchingParts(filepath: string, keywords: string[]): string {
-  const terms = keywords.filter(Boolean).sort((a, b) => b.length - a.length)
+  const terms = keywords.filter(Boolean).sort((a, b) => {return b.length - a.length})
   return terms.length
-    ? filepath.replaceAll(new RegExp(terms.map(escapeRegExp).join('|'), 'gi'), (match) => colors.red(match))
+    ? filepath.replaceAll(new RegExp(terms.map(escapeRegExp).join('|'), 'gi'), (match) => {return colors.red(match)})
     : filepath
 }

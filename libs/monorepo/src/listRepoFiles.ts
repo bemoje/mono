@@ -23,5 +23,5 @@ export function listRepoFiles(root: string, options: { isHeld?: boolean } = {}):
     reject: false,
     stripFinalNewline: false,
   })
-  return [...new Set(stdout.split('\0'))].filter((file) => file && fs.existsSync(upath.join(root, file))).sort()
+  return [...new Set(stdout.split('\0'))].filter((file) => {return file && fs.existsSync(upath.join(root, file))}).sort()
 }

@@ -79,7 +79,7 @@ export function OptionsConfigurator<
         Reflect.set(
           acc,
           key,
-          (typeof prop.default === 'function' ? prop.default : () => prop.default) as () => Options[keyof Options]
+          (typeof prop.default === 'function' ? prop.default : () => {return prop.default}) as () => Options[keyof Options]
         )
       }
       return acc
@@ -88,7 +88,7 @@ export function OptionsConfigurator<
   )
 
   const requiredKeys = schema.required as RequiredKeysOf<Options>[]
-  const optionalKeys = keysOf(props).filter((k) => !requiredKeys.includes(k as never)) as OptionalKeysOf<Options>[]
+  const optionalKeys = keysOf(props).filter((k) => {return !requiredKeys.includes(k as never)}) as OptionalKeysOf<Options>[]
 
   const create = createConfigurator<Options>({ defaults, requiredKeys, optionalKeys })
 
@@ -98,13 +98,13 @@ export function OptionsConfigurator<
     return options as MergedOptions
   }
 
-  build.getSchemaProps = () => props
-  build.getSchema = () => schema
-  build.getDefaults = () => defaults
-  build.getDefaultKeys = () => defaultKeys
-  build.cast = (v?: unknown) => v as MergedOptions
-  build.getCreate = () => create
-  build.getBuild = () => build
+  build.getSchemaProps = () => {return props}
+  build.getSchema = () => {return schema}
+  build.getDefaults = () => {return defaults}
+  build.getDefaultKeys = () => {return defaultKeys}
+  build.cast = (v?: unknown) => {return v as MergedOptions}
+  build.getCreate = () => {return create}
+  build.getBuild = () => {return build}
 
   type Builder = Parameters<typeof build>[0]
 
@@ -129,7 +129,7 @@ export function OptionsConfigurator<
   }
 
   build.createBaseClass = () =>
-    class Base {
+    {return class Base {
       static get OptionsConfigurator() {
         return build
       }
@@ -157,7 +157,7 @@ export function OptionsConfigurator<
       assertValidOptions() {
         assertValidSchema(schema, this.options, 'Invalid options')
       }
-    }
+    }}
 
   return build
 }

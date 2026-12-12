@@ -10,6 +10,6 @@ export function arrTableRemoveColumns(table: string[][], ...removeColumnNames: s
   if (!removeColumnNames.length || !table.length) {
     return table
   }
-  const set = new Set(removeColumnNames.flatMap((col) => arrIndicesOf(table[0], col)))
-  return table.map((row) => row.filter((_, i) => !set.has(i)))
+  const set = new Set(removeColumnNames.flatMap((col) => {return arrIndicesOf(table[0], col)}))
+  return table.map((row) => {return row.filter((_, i) => {return !set.has(i)})})
 }

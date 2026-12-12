@@ -17,7 +17,7 @@ async function answerAfter(...keys: string[]): Promise<unknown> {
   const answer = prompt.start()
   for (const key of keys) {
     input.write(key)
-    await new Promise((resolve) => setTimeout(resolve, 5))
+    await new Promise((resolve) => {return setTimeout(resolve, 5)})
   }
   return answer
 }

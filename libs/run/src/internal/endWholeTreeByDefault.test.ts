@@ -7,7 +7,7 @@ import platform from './platform'
 import { vi } from 'vitest'
 
 describe(endWholeTreeByDefault.name, () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {return vi.restoreAllMocks()})
 
   it('should end the tree by execa elsewhere when Ctrl+C is the parent only, unless the caller says', () => {
     vi.spyOn(platform, 'isWindows').mockReturnValue(false)

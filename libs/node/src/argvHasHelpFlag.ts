@@ -2,5 +2,5 @@
  * Checks if the command line arguments contain a help flag (--help or -h).
  */
 export function argvHasHelpFlag(args: string[] = process.argv): boolean {
-  return args.some((arg) => arg === '--help' || arg === '-h')
+  return args.some((arg) => {return arg === '--help' || arg === '-h'})
 }

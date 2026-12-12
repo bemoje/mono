@@ -14,13 +14,13 @@ import { vi } from 'vitest'
 
 const { tree, way } = vi.hoisted(() => {
   const tree = { end: vi.fn(), release: vi.fn(), stopFollowing: vi.fn() }
-  return { tree, way: { options: { env: { MARK: '1' } }, follow: vi.fn(() => tree) } }
+  return { tree, way: { options: { env: { MARK: '1' } }, follow: vi.fn(() => {return tree}) } }
 })
 vi.mock('./prepareWindowsJobToEndChildTree', () => {
-  return { default: vi.fn(() => way) }
+  return { default: vi.fn(() => {return way}) }
 })
 vi.mock('./prepareMarkInEnvironmentToEndChildTree', () => {
-  return { default: vi.fn(() => way) }
+  return { default: vi.fn(() => {return way}) }
 })
 
 /** Prepares, starts a fake child of pid 7, and gives what ends and closes it. */
@@ -33,14 +33,14 @@ const follow = (options: Options) => {
     stdout: null as { readableEnded: boolean } | null,
     stderr: null as { readableEnded: boolean } | null,
   })
-  const kill = vi.fn((..._args: unknown[]) => true)
+  const kill = vi.fn((..._args: unknown[]) => {return true})
   const subprocess = { nodeChildProcess: child as unknown as ChildProcess, kill }
   followChild(subprocess as unknown as Parameters<typeof followChild>[0])
   const exit = (exitCode: number | null, signalCode: string | null = null) => {
     Object.assign(child, { exitCode, signalCode })
     child.emit('exit')
   }
-  const settle = () => child.emit('close')
+  const settle = () => {return child.emit('close')}
   return { child, subprocess, kill, exit, settle }
 }
 

@@ -28,7 +28,7 @@ export function parseTagQuery(
     const parts = word
       .split('+')
       .map(argOf)
-      .filter((part) => part !== undefined)
+      .filter((part) => {return part !== undefined})
     if (word.includes('+')) {
       return parts.length ? [{ or: parts }] : []
     }

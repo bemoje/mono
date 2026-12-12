@@ -175,7 +175,7 @@ describe(ConfigFile.name, () => {
 
       const configFile = new ConfigFile(appConfigSchema, testConfigPath)
 
-      expect(() => configFile.load()).toThrow(testConfigPath)
+      expect(() => {return configFile.load()}).toThrow(testConfigPath)
       expect(fs.readFileSync(testConfigPath, 'utf8')).toBe('invalid json')
     })
   })
@@ -320,14 +320,14 @@ describe(ConfigFile.name, () => {
       return new ConfigFile(appConfigSchema, testConfigPath, { history: { dirpath: historyDir, max } })
     }
     const copies = (configFile: ConfigFile<typeof appConfigSchema>) => {
-      return configFile.history!.filepaths().map((filepath) => fs.readJsonSync(filepath).appName)
+      return configFile.history!.filepaths().map((filepath) => {return fs.readJsonSync(filepath).appName})
     }
 
     it('should keep a copy of each config it loads or saves, when it differs from the newest one', () => {
       const configFile = create()
       configFile.load()
       configFile.load()
-      configFile.update((config) => ({ ...config, appName: 'B' }))
+      configFile.update((config) => {return { ...config, appName: 'B' }})
       fs.writeJsonSync(testConfigPath, { appName: 'C' })
       configFile.load()
       expect(copies(configFile)).toEqual(['C', 'B', 'My App'])
@@ -336,7 +336,7 @@ describe(ConfigFile.name, () => {
     it('should keep no copy of a file that is not valid JSON', () => {
       const configFile = create()
       fs.outputFileSync(testConfigPath, '{')
-      expect(() => configFile.load()).toThrow()
+      expect(() => {return configFile.load()}).toThrow()
       expect(configFile.history!.filepaths()).toEqual([])
     })
 
@@ -351,9 +351,9 @@ describe(ConfigFile.name, () => {
 
     it('should restore a copy, and keep the config it replaces', () => {
       const configFile = create()
-      configFile.update((config) => ({ ...config, appName: 'A' }))
+      configFile.update((config) => {return { ...config, appName: 'A' }})
       const [copyOfA] = configFile.history!.filepaths()
-      configFile.update((config) => ({ ...config, appName: 'B' }))
+      configFile.update((config) => {return { ...config, appName: 'B' }})
       expect(configFile.restore(copyOfA).appName).toBe('A')
       expect(configFile.load().appName).toBe('A')
       expect(copies(configFile)).toEqual(['A', 'B', 'A', 'My App'])
@@ -361,10 +361,10 @@ describe(ConfigFile.name, () => {
 
     it('should not restore a file that is not a valid config, and leave the config as it is', () => {
       const configFile = create()
-      configFile.update((config) => ({ ...config, appName: 'A' }))
+      configFile.update((config) => {return { ...config, appName: 'A' }})
       const invalid = upath.join(testDir, 'invalid.json')
       fs.writeJsonSync(invalid, { port: 0 })
-      expect(() => configFile.restore(invalid)).toThrow()
+      expect(() => {return configFile.restore(invalid)}).toThrow()
       expect(configFile.load().appName).toBe('A')
     })
 
@@ -383,7 +383,7 @@ describe(ConfigFile.name, () => {
         history.add(file)
         vi.useRealTimers()
       }
-      expect(history.filepaths().map((filepath) => fs.readFileSync(filepath, 'utf8'))).toEqual([
+      expect(history.filepaths().map((filepath) => {return fs.readFileSync(filepath, 'utf8')})).toEqual([
         '4',
         '2',
         '1',
@@ -394,7 +394,7 @@ describe(ConfigFile.name, () => {
     it('should keep only the newest max copies', () => {
       const configFile = create(2)
       for (const appName of ['A', 'B', 'C']) {
-        configFile.update((config) => ({ ...config, appName }))
+        configFile.update((config) => {return { ...config, appName }})
       }
       expect(copies(configFile)).toEqual(['C', 'B'])
     })
@@ -415,7 +415,7 @@ describe(ConfigFile.name, () => {
     it('should save the schema also when the config is not valid', () => {
       const configFile = new ConfigFile(strictSchema, testConfigPath)
       fs.writeJsonSync(testConfigPath, { name: 1 })
-      expect(() => configFile.load()).toThrow()
+      expect(() => {return configFile.load()}).toThrow()
       expect(fs.readJsonSync(schemaPath).properties.name.default).toBe('x')
     })
 
@@ -425,7 +425,7 @@ describe(ConfigFile.name, () => {
       fs.writeJsonSync(copy, { $schema: './elsewhere.json', name: 'y' })
       expect(configFile.restore(copy)).toEqual({ name: 'y' })
       const missing = upath.join(testDir, 'missing.json')
-      expect(() => configFile.restore(missing)).toThrow(missing)
+      expect(() => {return configFile.restore(missing)}).toThrow(missing)
       expect(configFile.load()).toEqual({ name: 'y' })
     })
   })

@@ -48,7 +48,7 @@ function bundleFilesOf(entry: string): string[] {
   const dir = upath.dirname(upath.resolve(entry))
   return fs
     .readdirSync(dir)
-    .filter((file) => /\.[cm]js$/.test(file))
+    .filter((file) => {return /\.[cm]js$/.test(file)})
     .sort()
-    .map((file) => upath.join(dir, file))
+    .map((file) => {return upath.join(dir, file)})
 }

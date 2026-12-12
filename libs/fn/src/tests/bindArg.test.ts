@@ -86,7 +86,7 @@ describe(bindArg.name, () => {
 
       const testObj = { key: 'value' }
       const boundFn = bindArg(typeTest, 0, testObj)
-      const testFn = () => 'test'
+      const testFn = () => {return 'test'}
       const result = boundFn([1, 2, 3], testFn)
 
       expect(result).toEqual({ obj: testObj, arr: [1, 2, 3], fn: testFn })

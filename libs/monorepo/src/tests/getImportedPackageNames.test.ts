@@ -55,7 +55,7 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
       fs.outputFileSync(upath.join(dir, 'dist/lib', name), code)
     }
   })
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should name the packages that the files import, sorted, whether they are installed or not', async () => {
     expect(await getImportedPackageNames(['dist/lib/index.js'], dir)).toEqual([
@@ -111,7 +111,7 @@ describe(getImportedPackageNames.name, { timeout: 60_000 }, () => {
   })
 
   it('should take absolute paths, and name each package once for all the files', async () => {
-    const files = Object.keys(BUILT).map((name) => upath.join(dir, 'dist/lib', name))
+    const files = Object.keys(BUILT).map((name) => {return upath.join(dir, 'dist/lib', name)})
     expect(await getImportedPackageNames(files, dir)).toEqual([
       '@scope/pkg',
       '@types-scope/inline',

@@ -10,14 +10,14 @@ import upath from 'upath'
 
 describe(listRepoFiles.name, () => {
   const dirs: string[] = []
-  afterAll(() => dirs.forEach((dir) => fs.removeSync(dir)))
+  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
   const dir = () => {
     const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'list-repo-files-')))
     dirs.push(root)
     return root
   }
   const git = (root: string, ...args: string[]) =>
-    runProgramSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root })
+    {return runProgramSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { cwd: root })}
 
   it('should give what git holds and what it does not ignore, each there on disk, sorted', () => {
     const root = dir()

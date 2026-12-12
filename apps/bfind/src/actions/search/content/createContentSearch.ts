@@ -76,11 +76,15 @@ export function createContentSearch(
       const before = last && narrows(termAlternatives, last.terms) ? last : undefined
       const now = { terms: termAlternatives, searched: new Set<string>(), matched: new Set<string>() }
       last = now
+
       const hasTerms = (words: string) => {
         return termAlternatives.every((alts) => {
-          return alts.some((alt) => words.includes(alt))
+          return alts.some((alt) => {
+            return words.includes(alt)
+          })
         })
       }
+
       const countSearched = (fspath: string, words: string | null) => {
         progress.searched++
         now.searched.add(fspath)
@@ -89,19 +93,22 @@ export function createContentSearch(
           now.matched.add(fspath)
         }
       }
+
       const isKnownMiss = (fspath: string) => {
-        const missedBefore = before?.searched.has(fspath) && !before.matched.has(fspath)
-        return cache.isUnsearchable(fspath) || missedBefore
+        return cache.isUnsearchable(fspath) || (before?.searched.has(fspath) && !before.matched.has(fspath))
       }
+
       const unread: string[] = []
       for (const fspath of paths) {
-        const words = cache.wordsOf(fspath)
         if (isKnownMiss(fspath)) {
           countSearched(fspath, null)
-        } else if (words === undefined) {
-          unread.push(fspath)
         } else {
-          countSearched(fspath, words)
+          const words = cache.wordsOf(fspath)
+          if (words === undefined) {
+            unread.push(fspath)
+          } else {
+            countSearched(fspath, words)
+          }
         }
       }
       progress.done = !unread.length
@@ -185,7 +192,9 @@ function narrows(terms: string[][], before: string[][]): boolean {
   return before.every((beforeAlts) => {
     return terms.some((alts) => {
       return alts.every((alt) => {
-        return beforeAlts.some((beforeAlt) => alt.includes(beforeAlt))
+        return beforeAlts.some((beforeAlt) => {
+          return alt.includes(beforeAlt)
+        })
       })
     })
   })

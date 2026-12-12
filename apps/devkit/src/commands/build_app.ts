@@ -75,7 +75,7 @@ export async function buildApp(
   const buildOptions = workspace.buildOptions
   const { bundleDependencies, external: wantedExternal, optionalImport, copy } = buildOptions.options
   // What cannot be read of the build settings is left out, and the build goes on as if it were not there
-  const warn = ({ message }: ConfigProblem) => log.log(colors.yellow(`warning: ${message}`))
+  const warn = ({ message }: ConfigProblem) => {return log.log(colors.yellow(`warning: ${message}`))}
   buildOptions.problems.forEach(warn)
 
   let tsup: typeof import('tsup')
@@ -209,7 +209,7 @@ export async function buildApp(
     const { failed, stdout } = await runFile(workspace.absolute(filepath), ['--help'], {
       cwd: repoRootDirpath,
       reject: false,
-      onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
+      onLine: (line, stream) => {return stream === 'stderr' && log.line(line, stream)},
     })
     if (failed || !stdout.trim().includes(wsDirname)) {
       return fail(`The build did not produce a file that runs: ${filepath}\n${stdout.trim()}`)

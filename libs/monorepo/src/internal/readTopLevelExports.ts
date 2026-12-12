@@ -84,9 +84,9 @@ function readExportDeclaration(statement: ts.ExportDeclaration, exports: TopLeve
 /** Reads a declaration with the `export` keyword, and nothing of any other statement. */
 function readExportedStatement(statement: ts.Statement, exports: TopLevelExports, source: ts.SourceFile): void {
   const modifiers = (ts.canHaveModifiers(statement) && ts.getModifiers(statement)) || []
-  const has = (kind: ts.SyntaxKind) => modifiers.some((modifier) => modifier.kind === kind)
+  const has = (kind: ts.SyntaxKind) => {return modifiers.some((modifier) => {return modifier.kind === kind})}
   // A function or class without a name is not valid code: the parser gives it no name, or an empty one
-  const nameOf = () => ts.getNameOfDeclaration(statement as ts.DeclarationStatement)?.getText(source)
+  const nameOf = () => {return ts.getNameOfDeclaration(statement as ts.DeclarationStatement)?.getText(source)}
   if (!has(ts.SyntaxKind.ExportKeyword)) {
     return
   }
@@ -95,7 +95,7 @@ function readExportedStatement(statement: ts.Statement, exports: TopLevelExports
     setDefault(exports, nameOf())
   } else if (ts.isVariableStatement(statement)) {
     for (const declaration of statement.declarationList.declarations) {
-      namesIn(declaration.name).forEach((name) => add(exports, name, 'value'))
+      namesIn(declaration.name).forEach((name) => {return add(exports, name, 'value')})
     }
   } else if (ts.isInterfaceDeclaration(statement) || ts.isTypeAliasDeclaration(statement)) {
     add(exports, statement.name.text, 'type')
@@ -112,5 +112,5 @@ function readExportedStatement(statement: ts.Statement, exports: TopLevelExports
 function namesIn(name: ts.BindingName): string[] {
   return ts.isIdentifier(name)
     ? [name.text]
-    : name.elements.flatMap((element) => (ts.isOmittedExpression(element) ? [] : namesIn(element.name)))
+    : name.elements.flatMap((element) => {return (ts.isOmittedExpression(element) ? [] : namesIn(element.name))})
 }

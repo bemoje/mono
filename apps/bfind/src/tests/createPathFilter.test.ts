@@ -46,7 +46,7 @@ describe(createPathFilter.name, () => {
       () => {}
     )
     const ignored = ['/a/gen/b.ts', '/a/dist/x.js', '/a/~x', '/a/x.log', '/a/x.bak', '/a/x.md']
-    expect(ignored.map(filter.file)).toEqual(ignored.map(() => false))
+    expect(ignored.map(filter.file)).toEqual(ignored.map(() => {return false}))
     expect(['/a/b.ts', '/a/dist/b/x.js', '/a/x~', '/a/log', '/a/README'].map(filter.file)).toEqual([
       true,
       true,
@@ -78,7 +78,7 @@ describe(createPathFilter.name, () => {
     const settings = { ignoreDirnamesGlob: ['.git'], ignoreFileExtensionsGlob: ['log'], ignoreTypes: ['markdown'] }
     const logged: string[] = []
     const telling = createPathFilter(testConfig({ ...settings, printScanIgnored: true }), (line) =>
-      logged.push(line)
+      {return logged.push(line)}
     )
     telling.dir('/a/.git')
     telling.file('/a/x.log')
@@ -90,13 +90,13 @@ describe(createPathFilter.name, () => {
       'Ignored by file type: /a/x.md',
     ])
 
-    const silent = createPathFilter(testConfig(settings), (line) => logged.push(line))
+    const silent = createPathFilter(testConfig(settings), (line) => {return logged.push(line)})
     silent.dir('/a/.git')
     expect(logged).toHaveLength(3)
   })
 
   it('should throw for file types to ignore that are not known, and name them', () => {
-    expect(() => createPathFilter(testConfig({ ignoreTypes: ['nosuch', 'ts', 'nope'] }), () => {})).toThrow(
+    expect(() => {return createPathFilter(testConfig({ ignoreTypes: ['nosuch', 'ts', 'nope'] }), () => {})}).toThrow(
       'Unknown file types in ignoreTypes of the config: nosuch, nope. See bfind config types.'
     )
   })

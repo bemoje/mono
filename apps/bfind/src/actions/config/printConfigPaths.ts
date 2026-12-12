@@ -25,8 +25,8 @@ const BYTES_PER_MB = 1024 ** 2
 /** Prints what is in the folder of the config: each file, what it is, its size and when it changed. */
 export function printConfigPaths(): void {
   const filepaths = listedFilepaths()
-  const nameWidth = Math.max(...filepaths.map((filepath) => upath.basename(filepath).length)) + 3
-  const descriptionWidth = Math.max(...Object.values(DESCRIPTIONS).map((description) => description.length)) + 2
+  const nameWidth = Math.max(...filepaths.map((filepath) => {return upath.basename(filepath).length})) + 3
+  const descriptionWidth = Math.max(...Object.values(DESCRIPTIONS).map((description) => {return description.length})) + 2
   console.log(colors.cyan(APPDATA_DIRPATH))
   for (const filepath of filepaths) {
     const stat = fs.existsSync(filepath) ? fs.statSync(filepath) : undefined
@@ -40,7 +40,7 @@ export function printConfigPaths(): void {
 /** What is in the folder, and what bfind makes there also when it is not there, sorted. */
 function listedFilepaths(): string[] {
   const names = fs.existsSync(APPDATA_DIRPATH) ? fs.readdirSync(APPDATA_DIRPATH) : []
-  const present = names.map((name) => upath.join(APPDATA_DIRPATH, name))
+  const present = names.map((name) => {return upath.join(APPDATA_DIRPATH, name)})
   return [...new Set([...Object.keys(DESCRIPTIONS), ...present])].sort()
 }
 
@@ -51,8 +51,8 @@ function sizeOf(filepath: string, stat: fs.Stats): string {
   }
   const files = fs
     .readdirSync(filepath, { recursive: true, withFileTypes: true })
-    .filter((entry) => entry.isFile())
-  const bytes = files.reduce((sum, file) => sum + fs.statSync(upath.join(file.parentPath, file.name)).size, 0)
+    .filter((entry) => {return entry.isFile()})
+  const bytes = files.reduce((sum, file) => {return sum + fs.statSync(upath.join(file.parentPath, file.name)).size}, 0)
   return `${countOf(files.length, 'file')}, ${formatBytes(bytes)}`
 }
 
@@ -67,7 +67,7 @@ function formatBytes(bytes: number): string {
 
 /** A time as `2026-01-31 09:05`, in the time zone of the machine. */
 function formatTime(date: Date): string {
-  const pad = (n: number) => String(n).padStart(2, '0')
+  const pad = (n: number) => {return String(n).padStart(2, '0')}
   const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
   return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }

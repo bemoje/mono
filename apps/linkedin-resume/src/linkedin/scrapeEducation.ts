@@ -49,7 +49,7 @@ export async function scrapeEducation(browser: Browser, options: CliOptions, log
       return topLevelItems.map((li) => {
         const { mediaLinks, mediaTexts } = extractMedia(li)
         const mediaTextSet = new Set(mediaTexts)
-        const spans = getVisibleSpans(li).filter((text) => !mediaTextSet.has(text))
+        const spans = getVisibleSpans(li).filter((text) => {return !mediaTextSet.has(text)})
         return { spans, logoUrl: li.querySelector('img')?.src ?? '', mediaLinks }
       })
     })
@@ -111,7 +111,7 @@ export async function scrapeEducation(browser: Browser, options: CliOptions, log
         ? skillsStr
             .replace(/^Skills:\s*/, '')
             .split(' · ')
-            .map((s) => s.trim())
+            .map((s) => {return s.trim()})
             .filter(Boolean)
         : []
 

@@ -20,11 +20,11 @@
 export function arrTableToCsv<T>(input: T[][], delimiter = ';', replaceLinebreakWith = '<br>'): string {
   return input
     .map((row) =>
-      row
+      {return row
         .map((item) =>
-          String(item).replaceAll(new RegExp(';', 'g'), '').replaceAll(/\r*\n/g, replaceLinebreakWith)
+          {return String(item).replaceAll(new RegExp(';', 'g'), '').replaceAll(/\r*\n/g, replaceLinebreakWith)}
         )
-        .join(delimiter)
+        .join(delimiter)}
     )
     .join('\n')
 }

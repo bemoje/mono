@@ -50,18 +50,18 @@ export const noIndexImports = createRule({
           const subpath = subpaths.get(name)
           return subpath === undefined ? undefined : { name, source: `${source}/${subpath}` }
         })
-        const moves = moved.flatMap((move) => (move ? [`${move.name} from '${move.source}'`] : []))
+        const moves = moved.flatMap((move) => {return (move ? [`${move.name} from '${move.source}'`] : [])})
         if (!moves.length) {
           return
         }
 
         const sourceCode = context.sourceCode
         const quote = node.source.raw[0]
-        const sources = moved.map((move) => move?.source ?? source)
+        const sources = moved.map((move) => {return move?.source ?? source})
 
         const fix = (fixer: TSESLint.RuleFixer) => {
           // All to one subpath: only the module path changes, and everything else stays as written
-          if (sources.every((moveTo) => moveTo === sources[0])) {
+          if (sources.every((moveTo) => {return moveTo === sources[0]})) {
             return fixer.replaceText(node.source, `${quote}${sources[0]}${quote}`)
           }
 
@@ -69,7 +69,7 @@ export const noIndexImports = createRule({
           // them. Each name gets a declaration of its own, from where it goes.
           const afterSource = sourceCode.getText(node).slice(node.source.range[1] - node.range[0])
           const declarations = node.specifiers.map((specifier, i) =>
-            importDeclarationText(sourceCode, node, specifier, `${quote}${sources[i]}${quote}${afterSource}`)
+            {return importDeclarationText(sourceCode, node, specifier, `${quote}${sources[i]}${quote}${afterSource}`)}
           )
           return fixer.replaceText(node, declarations.join('\n'))
         }

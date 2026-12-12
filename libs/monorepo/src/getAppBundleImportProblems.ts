@@ -18,15 +18,15 @@ export function getAppBundleImportProblems(options: {
   optionalImports?: string[]
 }): AppBundleImportProblems {
   const { imported, workspaces, packageJson, optionalImports = [] } = options
-  const isWorkspace = (name: string) => !!findImportedWorkspace(name, workspaces)
+  const isWorkspace = (name: string) => {return !!findImportedWorkspace(name, workspaces)}
   return {
     notBundled: imported.filter(isWorkspace),
     unlisted: imported.filter(
       (name) =>
-        !isWorkspace(name) &&
+        {return !isWorkspace(name) &&
         !packageJson.dependencies?.[name] &&
         !packageJson.peerDependencies?.[name] &&
-        !optionalImports.includes(name)
+        !optionalImports.includes(name)}
     ),
   }
 }

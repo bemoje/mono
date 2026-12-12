@@ -6,7 +6,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 describe(getFullPathOfWindowsTaskkill.name, () => {
-  afterEach(() => vi.unstubAllEnvs())
+  afterEach(() => {return vi.unstubAllEnvs()})
 
   it('should give the full path in the Windows folder, when it is known', () => {
     vi.stubEnv('SystemRoot', 'C:\\Windows')

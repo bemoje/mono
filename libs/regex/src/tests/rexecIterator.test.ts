@@ -6,7 +6,7 @@ import { rexecIterator } from '../rexecIterator'
 import { vi } from 'vitest'
 
 // A match or a group as the plain data it gives for JSON. A group that took no part in the match is left out of it.
-const plain = (value: unknown) => JSON.parse(JSON.stringify(value))
+const plain = (value: unknown) => {return JSON.parse(JSON.stringify(value))}
 
 describe(rexecIterator.name, () => {
   it('should give where each match starts and ends, as index and as line and column, and its text', () => {
@@ -42,7 +42,7 @@ describe(rexecIterator.name, () => {
   it('should give every match whatever flags the regex has, also g and d', () => {
     for (const regex of [/a/, /a/g, /a/d, /a/dg, /A/i, /a/gimsu]) {
       expect(
-        [...rexecIterator(regex, 'a\na')].map((result) => result.index),
+        [...rexecIterator(regex, 'a\na')].map((result) => {return result.index}),
         String(regex)
       ).toEqual([0, 2])
     }
@@ -86,7 +86,7 @@ describe(rexecIterator.name, () => {
   })
 
   it('should step past a match that is empty, and end', () => {
-    expect([...rexecIterator(/x*/, 'ab')].map((result) => [result.index, result.lastIndex])).toEqual([
+    expect([...rexecIterator(/x*/, 'ab')].map((result) => {return [result.index, result.lastIndex]})).toEqual([
       [0, 0],
       [1, 1],
       [2, 2],
@@ -95,7 +95,7 @@ describe(rexecIterator.name, () => {
 
   it('should step past an empty match by a whole character with the u or v flag, by half of one without', () => {
     // An emoji is two code units
-    const indices = (regex: RegExp) => [...rexecIterator(regex, '😀')].map((result) => result.index)
+    const indices = (regex: RegExp) => {return [...rexecIterator(regex, '😀')].map((result) => {return result.index})}
     expect(indices(/(?:)/u)).toEqual([0, 2])
     expect(indices(/(?:)/v)).toEqual([0, 2])
     expect(indices(/(?:)/)).toEqual([0, 1, 2])
@@ -112,7 +112,7 @@ describe(rexecIterator.name, () => {
     const exec = vi.spyOn(RegExp.prototype, 'exec')
     try {
       // Other code searches with a regex too, so only the searches for this one are counted
-      const searches = () => exec.mock.contexts.filter((regex) => (regex as RegExp).source === 'needle').length
+      const searches = () => {return exec.mock.contexts.filter((regex) => {return (regex as RegExp).source === 'needle'}).length}
       const iterator = rexecIterator(/needle/, 'needle needle needle')
       expect(searches()).toBe(0)
       expect(iterator.next().value.index).toBe(0)
@@ -129,7 +129,7 @@ describe(rexecIterator.name, () => {
     const indexOf = vi.spyOn(String.prototype, 'indexOf')
     try {
       const results = [...rexecIterator(/(?<letter>b)/, 'a\nb\nb')]
-      expect(results.map((result) => [result.index, result.lastIndex, result.match])).toEqual([
+      expect(results.map((result) => {return [result.index, result.lastIndex, result.match]})).toEqual([
         [2, 3, 'b'],
         [4, 5, 'b'],
       ])

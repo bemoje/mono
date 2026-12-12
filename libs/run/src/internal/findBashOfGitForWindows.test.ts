@@ -23,7 +23,7 @@ const onPath = (folder: string) => {
 }
 
 describe.runIf(process.platform === 'win32')(findBashOfGitForWindows.name, () => {
-  afterAll(() => fs.rmSync(base, { recursive: true, force: true }))
+  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
 
   it('should find the bash or sh of the Git for Windows whose git is on the PATH', () => {
     expect(findBashOfGitForWindows('bash', onPath('Git/cmd'))).toBe(bash)
@@ -33,10 +33,10 @@ describe.runIf(process.platform === 'win32')(findBashOfGitForWindows.name, () =>
   })
 
   it('should throw when no git is on the PATH, or it has no such shell', () => {
-    expect(() => findBashOfGitForWindows('bash', onPath('none'))).toThrow(
+    expect(() => {return findBashOfGitForWindows('bash', onPath('none'))}).toThrow(
       'bash code runs on Windows by the bash of Git for Windows, and no git is on the PATH.'
     )
-    expect(() => findBashOfGitForWindows('sh', onPath('lonely/a/b/c'))).toThrow(
+    expect(() => {return findBashOfGitForWindows('sh', onPath('lonely/a/b/c'))}).toThrow(
       `sh code runs on Windows by the sh of Git for Windows, and the git at ${lonelyGit} has none.`
     )
   })

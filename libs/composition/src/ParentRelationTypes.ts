@@ -77,14 +77,14 @@ export class ParentRelationTypes<P extends object | null = object | null> extend
       ...Array.from(this.parentTypesStats.keys()),
     ])
     return Array.from(classes).map((cls) => {
-      const parents = Array.from(this.parentTypesStats.get(cls).multiplicities()).map(([cls, count]) => [
+      const parents = Array.from(this.parentTypesStats.get(cls).multiplicities()).map(([cls, count]) => {return [
         cls.name,
         count,
-      ])
-      const children = Array.from(this.childTypesStats.get(cls).multiplicities()).map(([cls, count]) => [
+      ]})
+      const children = Array.from(this.childTypesStats.get(cls).multiplicities()).map(([cls, count]) => {return [
         cls.name,
         count,
-      ])
+      ]})
       const result = { class: cls.name } as Any
       if (parents.length) {
         result.parents = Object.fromEntries(parents)
@@ -119,6 +119,6 @@ export class ParentRelationTypes<P extends object | null = object | null> extend
     }
   }
 
-  static childTypesStats = new DefaultMap<FunctionPrototype, MultiSet<FunctionPrototype>>(() => new MultiSet())
-  static parentTypesStats = new DefaultMap<FunctionPrototype, MultiSet<FunctionPrototype>>(() => new MultiSet())
+  static childTypesStats = new DefaultMap<FunctionPrototype, MultiSet<FunctionPrototype>>(() => {return new MultiSet()})
+  static parentTypesStats = new DefaultMap<FunctionPrototype, MultiSet<FunctionPrototype>>(() => {return new MultiSet()})
 }

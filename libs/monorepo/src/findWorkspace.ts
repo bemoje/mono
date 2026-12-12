@@ -20,10 +20,10 @@ export function findWorkspace(query: string, workspaces: Workspace[] = getWorksp
   // 'libs/string/', '.\libs\string\' and 'string/' are paths like any other
   const normalized = normalizeWorkspacePath(query)
   return (
-    workspaces.find((ws) => ws.name === query) ??
+    workspaces.find((ws) => {return ws.name === query}) ??
     workspaces.find(
-      (ws) => (upath.isAbsolute(normalized) ? upath.relative(ws.root, normalized) : normalized) === ws.path
+      (ws) => {return (upath.isAbsolute(normalized) ? upath.relative(ws.root, normalized) : normalized) === ws.path}
     ) ??
-    workspaces.find((ws) => upath.basename(ws.path) === normalized)
+    workspaces.find((ws) => {return upath.basename(ws.path) === normalized})
   )
 }

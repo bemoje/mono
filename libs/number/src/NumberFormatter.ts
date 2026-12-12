@@ -105,7 +105,7 @@ export class NumberFormatter {
       .replace(this.decimalSeparator, '.')
       .replaceAll(/[^\d.-]/g, '')
       .split('.')
-      .map((s) => parseInt(s))
+      .map((s) => {return parseInt(s)})
       .join('.')
     const n = Number(string)
     return n

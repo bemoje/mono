@@ -84,7 +84,7 @@ describe(JsonFileStrategy.name, () => {
       fs.writeFileSync(testFilePath, 'invalid json content')
 
       const strategy = new JsonFileStrategy(testFilePath)
-      expect(() => strategy.load()).toThrow(testFilePath)
+      expect(() => {return strategy.load()}).toThrow(testFilePath)
     })
   })
 

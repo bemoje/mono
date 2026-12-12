@@ -12,12 +12,12 @@ import { rankByKeywords } from './rankByKeywords'
 export function keywordSource<Value>(
   choices: ReadonlyArray<Value | Choice<Value>>
 ): (term: string | undefined) => Choice<Value>[] {
-  const all = choices.map((choice) => asChoice<Value>(choice))
-  const names = all.map((choice) => choice.name ?? String(choice.value))
+  const all = choices.map((choice) => {return asChoice<Value>(choice)})
+  const names = all.map((choice) => {return choice.name ?? String(choice.value)})
   return (term) =>
-    rankByKeywords(term ?? '', names).map(({ index, name }) => ({
+    {return rankByKeywords(term ?? '', names).map(({ index, name }) => {return {
       ...all[index],
       name,
       short: all[index].short ?? names[index],
-    }))
+    }})}
 }

@@ -34,7 +34,7 @@ import { runYarn } from '../runYarn'
 import { runYarnSync } from '../runYarnSync'
 
 // Never called: the types are what is checked, by the typecheck
-const typeOnly = (check: () => unknown) => expectTypeOf(check).toBeFunction()
+const typeOnly = (check: () => unknown) => {return expectTypeOf(check).toBeFunction()}
 
 describe('type inference of the functions of run', () => {
   it('should infer the result as execa does, from the options', () => {
@@ -55,13 +55,13 @@ describe('type inference of the functions of run', () => {
   it('should name the result of the options as RunResult and RunSyncResult, also for options of a generic', () => {
     typeOnly(async () => {
       const runX = async <O extends RunProgramOptions = {}>(o?: O): Promise<RunResult<O>> =>
-        await runProgram('x', [], o)
+        {return await runProgram('x', [], o)}
       const runSyncX = <O extends RunProgramSyncOptions = {}>(o?: O): RunSyncResult<O> =>
-        runProgramSync('x', [], o)
+        {return runProgramSync('x', [], o)}
       const runBashX = async <O extends RunBashCommandOptions = {}>(o?: O): Promise<RunResult<O>> =>
-        await runBashCommand('x', [], o)
+        {return await runBashCommand('x', [], o)}
       const runCmdSyncX = <O extends RunCmdCommandSyncOptions = {}>(o?: O): RunSyncResult<O> =>
-        runCmdCommandSync('x', o)
+        {return runCmdCommandSync('x', o)}
       expectTypeOf((await runX()).stdout).toEqualTypeOf<string>()
       expectTypeOf((await runX({ lines: true })).stdout).toEqualTypeOf<string[]>()
       expectTypeOf(runSyncX({ encoding: 'buffer' }).stdout).toEqualTypeOf<Uint8Array>()
@@ -75,25 +75,25 @@ describe('type inference of the functions of run', () => {
   })
 
   it('should type a callback in the options by them, in every function', () => {
-    typeOnly(() => [
-      runProgramSync('git', [], { verbose: (line) => void expectTypeOf(line).toEqualTypeOf<string>() }),
-      runPwshCommandSync('1', [], { verbose: (line) => void expectTypeOf(line).toEqualTypeOf<string>() }),
-      runPkgScript('x', [], { verbose: (line) => void expectTypeOf(line).toEqualTypeOf<string>() }),
-      runNpm([], { verbose: (line) => void expectTypeOf(line).toEqualTypeOf<string>() }),
-    ])
+    typeOnly(() => {return [
+      runProgramSync('git', [], { verbose: (line) => {return void expectTypeOf(line).toEqualTypeOf<string>()} }),
+      runPwshCommandSync('1', [], { verbose: (line) => {return void expectTypeOf(line).toEqualTypeOf<string>()} }),
+      runPkgScript('x', [], { verbose: (line) => {return void expectTypeOf(line).toEqualTypeOf<string>()} }),
+      runNpm([], { verbose: (line) => {return void expectTypeOf(line).toEqualTypeOf<string>()} }),
+    ]})
   })
 
   it('should tell onLine the line and its stream, in every function', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       runProgram('git', [], {
         onLine: (line, stream) => {
           expectTypeOf(line).toEqualTypeOf<string>()
           expectTypeOf(stream).toEqualTypeOf<'stdout' | 'stderr'>()
         },
       }),
-      runFile('x', [], { onLine: (line) => expectTypeOf(line).toEqualTypeOf<string>() }),
-      runCmdCommand('x', { onLine: (_, stream) => expectTypeOf(stream).toEqualTypeOf<'stdout' | 'stderr'>() }),
-    ])
+      runFile('x', [], { onLine: (line) => {return expectTypeOf(line).toEqualTypeOf<string>()} }),
+      runCmdCommand('x', { onLine: (_, stream) => {return expectTypeOf(stream).toEqualTypeOf<'stdout' | 'stderr'>()} }),
+    ]})
   })
 
   it('should give execa subprocess, with no stdin unless the caller says what the child reads', () => {
@@ -109,14 +109,14 @@ describe('type inference of the functions of run', () => {
 
 describe('an option that the function makes wrong does not compile', () => {
   it('should take every option of execa for a program', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       runProgram('x', [], { node: true, shell: true, windowsVerbatimArguments: true, nodeOptions: [], ipc: true }),
       runProgramSync('x', [], { node: true, shell: true, windowsVerbatimArguments: true, nodeOptions: [] }),
-    ])
+    ]})
   })
 
   it('should take no node where the function decides how its target starts', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       runFile('x', [], { shell: true, windowsVerbatimArguments: true, nodeOptions: [], ipc: true }),
       runNpmBin('x', [], { of: 'y', shell: true, nodePath: 'node' }),
       runFileSync('x', [], { shell: true, nodeOptions: [] }),
@@ -133,11 +133,11 @@ describe('an option that the function makes wrong does not compile', () => {
       runPkgScriptSync('x', [], { node: true }),
       // @ts-expect-error node
       runNodeCommand('x', [], { node: true }),
-    ])
+    ]})
   })
 
   it('should take no shell and no windowsVerbatimArguments for code: its command line is built by run', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       runNodeCommand('x', [], { nodeOptions: [], ipc: true }),
       runNodeCommandSync('x', [], { nodePath: 'node' }),
       // @ts-expect-error shell
@@ -154,11 +154,11 @@ describe('an option that the function makes wrong does not compile', () => {
       runCmdCommand('x', { windowsVerbatimArguments: false }),
       // @ts-expect-error shell
       runCmdCommandSync('x', { shell: true }),
-    ])
+    ]})
   })
 
   it('should take no nodePath and no nodeOptions where execa starts no node', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       runBashCommand('x', [], { ipc: true, ipcInput: 'x', serialization: 'json' }),
       runPwshCommand('x', [], { gracefulCancel: true, cancelSignal: AbortSignal.abort() }),
       runPkgScript('x', [], { shell: true, windowsVerbatimArguments: true }),
@@ -178,11 +178,11 @@ describe('an option that the function makes wrong does not compile', () => {
       runPnpmSync([], { nodePath: 'node' }),
       // @ts-expect-error nodeOptions
       runDlxSync('x', [], { nodeOptions: [] }),
-    ])
+    ]})
   })
 
   it('should take no IPC option where no channel reaches the child: cmd and a package manager', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       // @ts-expect-error ipc
       runCmdCommand('x', { ipc: true }),
       // @ts-expect-error ipcInput
@@ -191,20 +191,20 @@ describe('an option that the function makes wrong does not compile', () => {
       runNpm([], { serialization: 'json' }),
       // @ts-expect-error gracefulCancel
       runDlx('x', [], { gracefulCancel: true }),
-    ])
+    ]})
   })
 
   it('should take no args for cmd code', () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       // @ts-expect-error args
       runCmdCommand('x', ['a']),
       // @ts-expect-error args
       runCmdCommandSync('x', ['a']),
-    ])
+    ]})
   })
 
   it("should take ctrlC: 'parent' synchronously only for cmd code, and no onLine", () => {
-    typeOnly(() => [
+    typeOnly(() => {return [
       runCmdCommandSync('x', { ctrlC: 'parent' }),
       runNodeCommandSync('x', [], { ctrlC: 'both' }),
       // @ts-expect-error ctrlC: 'parent'
@@ -217,6 +217,6 @@ describe('an option that the function makes wrong does not compile', () => {
       runProgramSync('x', [], { onLine: () => {} }),
       // @ts-expect-error onLine
       runCmdCommandSync('x', { onLine: () => {} }),
-    ])
+    ]})
   })
 })

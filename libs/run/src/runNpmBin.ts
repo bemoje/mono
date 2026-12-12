@@ -25,6 +25,6 @@ export function runNpmBin<OptionsType extends RunNpmBinOptions>(
 export function runNpmBin(bin: string, args: readonly string[] = [], options: RunNpmBinOptions = {}): unknown {
   const { of, ...runOptions } = options
   return startChildAsRunDoes(runOptions, (execaOptions) =>
-    callBinOfInstalledPackage(bin, of ?? bin, args, execaOptions)
+    {return callBinOfInstalledPackage(bin, of ?? bin, args, execaOptions)}
   )
 }

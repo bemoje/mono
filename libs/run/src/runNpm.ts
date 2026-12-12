@@ -19,5 +19,5 @@ export function runNpm<OptionsType extends RunPackageManagerOptions>(
   options?: OptionsType
 ): ResultPromise<ExecaOptionsOfRun<OptionsType>>
 export function runNpm(args: readonly string[] = [], options: RunPackageManagerOptions = {}): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => callPackageManager('npm', args, execaOptions))
+  return startChildAsRunDoes(options, (execaOptions) => {return callPackageManager('npm', args, execaOptions)})
 }

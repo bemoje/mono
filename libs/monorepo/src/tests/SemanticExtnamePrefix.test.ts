@@ -22,10 +22,10 @@ import upath from 'upath'
  */
 describe('SemanticExtnamePrefix', () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'semantic-extname-prefix-')))
-  afterAll(() => fs.removeSync(root))
+  afterAll(() => {return fs.removeSync(root)})
   fs.outputJsonSync(upath.join(root, 'package.json'), { name: 'fixture', workspaces: ['libs/*'] })
   fs.outputJsonSync(upath.join(root, 'libs/a/package.json'), { name: '@fix/a' })
-  const prefixed = Object.values(SemanticExtnamePrefix).map((prefix) => `src/one.${prefix}.ts`)
+  const prefixed = Object.values(SemanticExtnamePrefix).map((prefix) => {return `src/one.${prefix}.ts`})
   fs.outputFileSync(upath.join(root, 'libs/a/src/one.ts'), 'export const one = 1\n')
   for (const file of prefixed) {
     fs.outputFileSync(upath.join(root, 'libs/a', file), "import { one } from './one'\nexport const other = one\n")
@@ -52,7 +52,7 @@ describe('SemanticExtnamePrefix', () => {
   })
 
   it('should count every prefix but d as not published', () => {
-    expect(NOT_PUBLISHED_PREFIXES).toEqual(Object.values(SemanticExtnamePrefix).filter((prefix) => prefix !== 'd'))
+    expect(NOT_PUBLISHED_PREFIXES).toEqual(Object.values(SemanticExtnamePrefix).filter((prefix) => {return prefix !== 'd'}))
     expect(hasExtnamePrefix('src/one.spec.ts', NOT_PUBLISHED_PREFIXES)).toBe(true)
     expect(hasExtnamePrefix('src/one.config.ts', NOT_PUBLISHED_PREFIXES)).toBe(true)
     expect(hasExtnamePrefix('src/one.d.ts', NOT_PUBLISHED_PREFIXES)).toBe(false)
@@ -79,15 +79,15 @@ describe('SemanticExtnamePrefix', () => {
   describe('a test, by its prefix', () => {
     it('should be marked by test and spec alike, and by nothing else', () => {
       expect(TestExtnamePrefixes).toEqual(['test', 'spec'])
-      const tests = prefixed.filter((file) => isTestFile(file))
+      const tests = prefixed.filter((file) => {return isTestFile(file)})
       expect(tests).toEqual(['src/one.test.ts', 'src/one.spec.ts'])
     })
 
     it('should be among the test files of a workspace, as a spec file', () => {
       const files = Workspace.read('libs/a', root)!
         .files()
-        .filter((file) => isTestFile(file))
-        .map((file) => upath.basename(file))
+        .filter((file) => {return isTestFile(file)})
+        .map((file) => {return upath.basename(file)})
       expect(files.sort()).toEqual(['one.spec.ts', 'one.test.ts'])
     })
   })

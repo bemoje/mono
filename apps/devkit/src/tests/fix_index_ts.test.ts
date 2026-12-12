@@ -26,7 +26,7 @@ describe(fixIndexTs.name, () => {
   fs.outputFileSync(upath.join(root, 'libs/a b/src/index.test.ts'), 'old test\n')
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)
   const logger = { log: vi.fn() } as unknown as Logger
-  afterAll(() => fs.removeSync(root))
+  afterAll(() => {return fs.removeSync(root)})
 
   it('should write the index, its test and the exports, remove the old test, and name each file from the root', async () => {
     await fixIndexTs({ isFix: true }, { logger })
@@ -68,7 +68,7 @@ describe(fixIndexTs.name, () => {
     // In the second round, the removal found nothing to delete, and fixIndexTs nothing to write
     expect(info).toHaveBeenCalledTimes(1)
     expect(
-      vi.mocked(logger.log).mock.calls.filter(([file]) => String(file).includes('none/src/index.ts'))
+      vi.mocked(logger.log).mock.calls.filter(([file]) => {return String(file).includes('none/src/index.ts')})
     ).toHaveLength(1)
     expect(fs.readFileSync(upath.join(root, 'libs/none/src/index.ts'), 'utf8')).toBe('export {}\n')
   })

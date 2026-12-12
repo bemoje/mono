@@ -56,7 +56,7 @@ describe(parseOptionFlags.name, () => {
 
   it('should throw for a long name with a dash that is not between two words', () => {
     for (const flags of ['--a--b', '--a---b', '--a-', '--no-', '-x, --a- <v>', '-x, --a--b [v...]']) {
-      expect(() => parseOptionFlags(flags as never), flags).toThrow(`Invalid option format: ${flags}`)
+      expect(() => {return parseOptionFlags(flags as never)}, flags).toThrow(`Invalid option format: ${flags}`)
     }
   })
 
@@ -65,7 +65,7 @@ describe(parseOptionFlags.name, () => {
   })
 
   it('should throw for invalid option format', () => {
-    expect(() => parseOptionFlags('-v --verbose' as never)).toThrow('Invalid option format')
-    expect(() => parseOptionFlags('invalid' as never)).toThrow('Invalid option format')
+    expect(() => {return parseOptionFlags('-v --verbose' as never)}).toThrow('Invalid option format')
+    expect(() => {return parseOptionFlags('invalid' as never)}).toThrow('Invalid option format')
   })
 })

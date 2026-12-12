@@ -29,7 +29,7 @@ export async function loadResumeJson(options?: { applyIgnoreRules?: boolean }): 
         rules === true
           ? undefined
           : entries.filter(
-              (item) => !rules.some((rule) => entriesOf(rule).every(([key, value]) => item[key] === value))
+              (item) => {return !rules.some((rule) => {return entriesOf(rule).every(([key, value]) => {return item[key] === value})})}
             )
 
       Reflect.set(resume, section, filteredSection)

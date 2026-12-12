@@ -14,8 +14,8 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
   for (const comment of tsDocExtractAllComments(
     code
       .split('\n')
-      .map((line) => line.trim())
-      .filter((line) => line && !/^(@|\/\/)/.test(line))
+      .map((line) => {return line.trim()})
+      .filter((line) => {return line && !/^(@|\/\/)/.test(line)})
       .join('\n')
   )) {
     if (!comment.nextLine || comment.nextLine.startsWith('export default ') || !declares.test(comment.nextLine)) {
@@ -26,9 +26,9 @@ export function getNamedExportTsDocSummary(name: string, code: string): string |
       ? comment.match
           .split('\n')
           .slice(1, -1)
-          .map((line) => line.slice(2).trim())
+          .map((line) => {return line.slice(2).trim()})
       : [comment.match.slice(3, -2).trim()]
-    const blockTag = lines.findIndex((line) => line.startsWith('@'))
+    const blockTag = lines.findIndex((line) => {return line.startsWith('@')})
     return (blockTag === -1 ? lines : lines.slice(0, blockTag)).filter(Boolean).join(' ').trim()
   }
 }

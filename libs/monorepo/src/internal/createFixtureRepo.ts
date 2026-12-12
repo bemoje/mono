@@ -124,5 +124,5 @@ export function createFixtureRepo(files: Record<string, string | object> = FILES
     }
   }
 
-  return { root, cleanup: () => fs.removeSync(root) }
+  return { root, cleanup: () => {return fs.removeSync(root)} }
 }

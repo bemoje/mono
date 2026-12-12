@@ -19,7 +19,7 @@ import upath from 'upath'
 export function getExternalDependencyVersions(modules: GraphModule[], root: string): Record<string, string> {
   const versions: Record<string, string> = {}
 
-  for (const dependency of modules.flatMap((module) => module.dependencies)) {
+  for (const dependency of modules.flatMap((module) => {return module.dependencies})) {
     if (dependency.kind !== 'external' || !dependency.name || dependency.name in versions) {
       continue
     }
@@ -40,7 +40,7 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
     }
   }
 
-  return Object.fromEntries(Object.entries(versions).sort(([a], [b]) => a.localeCompare(b)))
+  return Object.fromEntries(Object.entries(versions).sort(([a], [b]) => {return a.localeCompare(b)}))
 }
 
 interface InstalledPackageJson {

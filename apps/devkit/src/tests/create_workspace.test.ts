@@ -71,7 +71,7 @@ describe(createLibsWorkspaceAction.name, () => {
   )
   vi.mocked(getRepoRootDirpath).mockReturnValue(root)
   const logger = { info: vi.fn(), log: vi.fn(), debug: vi.fn(), warn: vi.fn() } as unknown as Logger
-  afterAll(() => fs.removeSync(root))
+  afterAll(() => {return fs.removeSync(root)})
 
   it('should write nothing on a dry run: no lib folder, and the tsconfig paths as they were', async () => {
     const pathsBefore = fs.readFileSync(upath.join(root, 'tsconfig.paths.json'), 'utf8')
@@ -125,7 +125,7 @@ describe(createLibsWorkspaceAction.name, () => {
 
     it('should give the lib a README that the task readme can write the exports into', () => {
       const readme = fs.readFileSync(upath.join(root, 'libs/new/README.md'), 'utf8')
-      expect(() => spliceReadmeExports(readme, ['- one'], 'README.md')).not.toThrow()
+      expect(() => {return spliceReadmeExports(readme, ['- one'], 'README.md')}).not.toThrow()
     })
 
     it('should install the repo once, in its root, with the output to the terminal', () => {

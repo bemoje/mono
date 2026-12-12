@@ -11,8 +11,8 @@ describe(readChangesets.name, () => {
   it('should read the packages that each changeset names, with its bump and the commit that added it', () => {
     const root = upath.normalize(fs.realpathSync(fs.mkdtempSync(upath.join(os.tmpdir(), 'read-changesets-'))))
     const git = (...args: string[]) =>
-      runProgramSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: root })
-        .stdout
+      {return runProgramSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args], { cwd: root })
+        .stdout}
     try {
       fs.outputFileSync(upath.join(root, '.changeset/config.json'), '{}')
       fs.outputFileSync(upath.join(root, '.changeset/README.md'), "---\n'readme': patch\n---\n")

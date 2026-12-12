@@ -10,10 +10,10 @@ export function keywordRegExp(
   { isCaseSensitive, isRegExp }: { isCaseSensitive: boolean; isRegExp: boolean }
 ): RegExp {
   const of = (source: string) =>
-    new RegExp(
+    {return new RegExp(
       `${where === 'anywhere' ? '' : '^'}${source}${where === 'exact' ? '$' : ''}`,
       isCaseSensitive ? '' : 'i'
-    )
+    )}
   if (isRegExp) {
     try {
       return of(keyword)

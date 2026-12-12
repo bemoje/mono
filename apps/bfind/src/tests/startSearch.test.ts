@@ -10,16 +10,16 @@ import { it } from 'vitest'
 import { startSearch } from '../actions/search/startSearch'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
 
 /** How the search was started: no prompt and no search in a test. */
-const started = vi.hoisted(() => ({ interactiveSearch: vi.fn(), printSearch: vi.fn() }))
+const started = vi.hoisted(() => {return { interactiveSearch: vi.fn(), printSearch: vi.fn() }})
 
-vi.mock('../actions/search/prompt/interactiveSearch', () => ({ interactiveSearch: started.interactiveSearch }))
-vi.mock('../actions/search/printSearch', () => ({ printSearch: started.printSearch }))
+vi.mock('../actions/search/prompt/interactiveSearch', () => {return { interactiveSearch: started.interactiveSearch }})
+vi.mock('../actions/search/printSearch', () => {return { printSearch: started.printSearch }})
 
 const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (cmd) =>
-  cmd
+  {return cmd
     .addAliases('s')
     .addArgument('[terms...]', { description: 'Terms of the path.' })
     .addOption('-p, --path [terms...]')
@@ -28,13 +28,13 @@ const cli = new Command('bfind').addOption('-D, --debug').addCommand('search', (
     .addOption('-R, --relative')
     .addOption('-l, --last')
     .addOption('-I, --no-interactive')
-    .setAction((_terms, _opts, ctx) => startSearch(ctx))
+    .setAction((_terms, _opts, ctx) => {return startSearch(ctx)})}
 )
 
-const search = (...words: string[]) => cli.parseArgv(['s', ...words]).execute()
+const search = (...words: string[]) => {return cli.parseArgv(['s', ...words]).execute()}
 
 /** What the prompt was started with typed. */
-const typed = () => started.interactiveSearch.mock.calls[0][1]
+const typed = () => {return started.interactiveSearch.mock.calls[0][1]}
 
 describe(startSearch.name, () => {
   beforeEach(() => {

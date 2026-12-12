@@ -45,8 +45,8 @@ describe(checkCoverage.name, () => {
       [upath.join(root, 'libs/a/src/whole.ts')]: entry(100),
     })
   })
-  afterEach(() => vi.clearAllMocks())
-  afterAll(() => fs.removeSync(root))
+  afterEach(() => {return vi.clearAllMocks()})
+  afterAll(() => {return fs.removeSync(root)})
 
   it('should throw when files are listed, after it has printed them, and leave the exit code alone', async () => {
     const result = checkCoverage(logger)
@@ -60,9 +60,9 @@ describe(checkCoverage.name, () => {
   it('should name each file with missing coverage from the repo root, whatever the case of the drive letter', async () => {
     // The summary names the files with a drive letter of the other case, and backslashes
     const swapCase = (path: string) =>
-      path.replace(/^[a-z]/i, (letter) =>
-        letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()
-      )
+      {return path.replace(/^[a-z]/i, (letter) =>
+        {return letter === letter.toLowerCase() ? letter.toUpperCase() : letter.toLowerCase()}
+      )}
     fs.outputJsonSync(summary, {
       total: entry(50),
       [swapCase(upath.join(root, 'libs/a/src/half.ts')).replaceAll('/', '\\')]: entry(50),

@@ -25,5 +25,5 @@ export function runShCommand(
   args: readonly string[] = [],
   options: RunShCommandOptions = {}
 ): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => callPosixShell('sh', { code }, args, execaOptions))
+  return startChildAsRunDoes(options, (execaOptions) => {return callPosixShell('sh', { code }, args, execaOptions)})
 }

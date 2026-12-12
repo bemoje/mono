@@ -17,11 +17,11 @@ import upath from 'upath'
 /** The globs of the tasks of this repo, made from its repo.config.ts and the files it names. */
 describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
   const root = getRepoRootDirpath()
-  const not = (globs: string[]) => globs.map((glob) => `!${glob}`)
+  const not = (globs: string[]) => {return globs.map((glob) => {return `!${glob}`})}
   const gitignore = readIgnoreFileGlobs(root, '.gitignore').globs
 
   it('should not give the globs of a root before they are made, and then the same each time', async () => {
-    expect(() => repoGlobsOf('C:/nowhere')).toThrow('are made when a run starts (loadRepoGlobs), and were not')
+    expect(() => {return repoGlobsOf('C:/nowhere')}).toThrow('are made when a run starts (loadRepoGlobs), and were not')
     const globs = await loadRepoGlobs(root)
     expect(await loadRepoGlobs(root)).toBe(globs)
     expect(repoGlobsOf(root)).toBe(globs)
@@ -85,7 +85,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
 
   describe('a query that has no globs, or names a tag the repo does not declare', () => {
     const fixture = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'repo-globs-')))
-    afterAll(() => fs.removeSync(fixture))
+    afterAll(() => {return fs.removeSync(fixture)})
     const files: Record<string, string> = {
       'package.json': JSON.stringify({ name: 'fixture', workspaces: ['libs/*'] }),
       'libs/a/package.json': JSON.stringify({ name: '@fix/a' }),
@@ -113,7 +113,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
       const { eslint, sourceFiles, problems } = await loadRepoGlobs(fixture)
       expect(eslint.files).toEqual(['libs/a/src/one.test.ts', 'libs/a/src/one.ts'])
       expect(sourceFiles).toEqual([])
-      expect(problems.map(({ key }) => key)).toEqual([
+      expect(problems.map(({ key }) => {return key})).toEqual([
         'tags.config',
         'tags: ts lib',
         'tags.package',

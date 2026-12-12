@@ -13,7 +13,7 @@ describe(filterIterableEntries.name, () => {
         ['b', 2],
         ['c', 3],
       ]
-      const filtered = [...filterIterableEntries(entries, ([key, value]) => value > 1)]
+      const filtered = [...filterIterableEntries(entries, ([key, value]) => {return value > 1})]
       assert.deepStrictEqual(
         filtered,
         [
@@ -24,7 +24,7 @@ describe(filterIterableEntries.name, () => {
       )
 
       // filter entries by key
-      const filtered2 = [...filterIterableEntries(entries, ([key, value]) => key !== 'b')]
+      const filtered2 = [...filterIterableEntries(entries, ([key, value]) => {return key !== 'b'})]
       assert.deepStrictEqual(
         filtered2,
         [
@@ -35,7 +35,7 @@ describe(filterIterableEntries.name, () => {
       )
 
       // empty result
-      const empty = [...filterIterableEntries(entries, () => false)]
+      const empty = [...filterIterableEntries(entries, () => {return false})]
       assert.deepStrictEqual(empty, [], 'empty result')
     }).not.toThrow()
   })
@@ -47,7 +47,7 @@ describe(filterIterableEntries.name, () => {
       ['c', 3],
       ['d', 4],
     ]
-    const result = [...filterIterableEntries(entries, ([_, value]) => value % 2 === 0)]
+    const result = [...filterIterableEntries(entries, ([_, value]) => {return value % 2 === 0})]
     expect(result).toEqual([
       ['b', 2],
       ['d', 4],
@@ -60,7 +60,7 @@ describe(filterIterableEntries.name, () => {
       ['banana', 2],
       ['apricot', 3],
     ]
-    const result = [...filterIterableEntries(entries, ([key, _]) => key.startsWith('a'))]
+    const result = [...filterIterableEntries(entries, ([key, _]) => {return key.startsWith('a')})]
     expect(result).toEqual([
       ['apple', 1],
       ['apricot', 3],
@@ -73,12 +73,12 @@ describe(filterIterableEntries.name, () => {
       ['b', 20],
       ['c', 30],
     ]
-    const result = [...filterIterableEntries(entries, ([key, value]) => value > 15 && key !== 'c')]
+    const result = [...filterIterableEntries(entries, ([key, value]) => {return value > 15 && key !== 'c'})]
     expect(result).toEqual([['b', 20]])
   })
 
   it('should handle empty iterable', () => {
-    const result = [...filterIterableEntries([], () => true)]
+    const result = [...filterIterableEntries([], () => {return true})]
     expect(result).toEqual([])
   })
 
@@ -87,7 +87,7 @@ describe(filterIterableEntries.name, () => {
       ['a', 1],
       ['b', 2],
     ]
-    const result = [...filterIterableEntries(entries, ([_, value]) => value > 10)]
+    const result = [...filterIterableEntries(entries, ([_, value]) => {return value > 10})]
     expect(result).toEqual([])
   })
 
@@ -97,7 +97,7 @@ describe(filterIterableEntries.name, () => {
       ['y', 200],
       ['z', 300],
     ])
-    const result = [...filterIterableEntries(map, ([_, value]) => value >= 200)]
+    const result = [...filterIterableEntries(map, ([_, value]) => {return value >= 200})]
     expect(result).toEqual([
       ['y', 200],
       ['z', 300],
@@ -110,7 +110,7 @@ describe(filterIterableEntries.name, () => {
       [2, 'two'],
       [3, 'three'],
     ]
-    const result = [...filterIterableEntries(entries, ([key, _]) => key % 2 === 1)]
+    const result = [...filterIterableEntries(entries, ([key, _]) => {return key % 2 === 1})]
     expect(result).toEqual([
       [1, 'one'],
       [3, 'three'],

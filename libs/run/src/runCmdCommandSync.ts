@@ -15,5 +15,5 @@ export function runCmdCommandSync<OptionsType extends RunCmdCommandSyncOptions>(
   options?: OptionsType
 ): SyncResult<OptionsType>
 export function runCmdCommandSync(code: string, options: RunCmdCommandSyncOptions = {}): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => callCmd(code, execaOptions), true)
+  return startChildAsRunSyncDoes(options, (execaOptions) => {return callCmd(code, execaOptions)}, true)
 }

@@ -9,19 +9,19 @@ import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
 
 /** What the actions did, in the order they did it. */
-const done = vi.hoisted(() => ({ steps: [] as string[], isWindows: false }))
+const done = vi.hoisted(() => {return { steps: [] as string[], isWindows: false }})
 
 // No clipboard, editor or app in a test: what each would be given is looked at
-vi.mock('clipboardy', () => ({
-  default: { write: async (text: string) => void done.steps.push(`copied: ${text}`) },
-}))
-vi.mock('../actions/search/prompt/openInEditor', () => ({
-  openInEditor: async (fspaths: string[]) => void done.steps.push(`in editor: ${fspaths.join(', ')}`),
-}))
-vi.mock('../actions/search/prompt/openWithDefaultApp', () => ({
-  openWithDefaultApp: async (fspaths: string[]) => void done.steps.push(`with app: ${fspaths.join(', ')}`),
-}))
-vi.mock('@bemoje/os/isWindows', () => ({ isWindows: () => done.isWindows }))
+vi.mock('clipboardy', () => {return {
+  default: { write: async (text: string) => {return void done.steps.push(`copied: ${text}`)} },
+}})
+vi.mock('../actions/search/prompt/openInEditor', () => {return {
+  openInEditor: async (fspaths: string[]) => {return void done.steps.push(`in editor: ${fspaths.join(', ')}`)},
+}})
+vi.mock('../actions/search/prompt/openWithDefaultApp', () => {return {
+  openWithDefaultApp: async (fspaths: string[]) => {return void done.steps.push(`with app: ${fspaths.join(', ')}`)},
+}})
+vi.mock('@bemoje/os/isWindows', () => {return { isWindows: () => {return done.isWindows} }})
 
 describe(runSearchActions.name, () => {
   const print = vi.spyOn(console, 'log').mockImplementation((line: string) => {
@@ -31,7 +31,7 @@ describe(runSearchActions.name, () => {
     done.steps = []
     done.isWindows = false
   })
-  afterAll(() => print.mockRestore())
+  afterAll(() => {return print.mockRestore()})
 
   it('should do nothing without actions', async () => {
     await runSearchActions([], ['/a/b.ts'], 'src')

@@ -8,7 +8,7 @@ import diskCaseOf from './diskCaseOf'
  */
 export default function normalizeImportGraph(graph: ImportGraph, root: string): ImportGraph {
   const diskCase = diskCaseOf(root)
-  const keyOf = (file: string) => diskCase(file.replaceAll('\\', '/'))
+  const keyOf = (file: string) => {return diskCase(file.replaceAll('\\', '/'))}
   const normalized = new Map<string, string[]>()
   for (const [file, imports] of graph) {
     const key = keyOf(file)

@@ -88,7 +88,7 @@ describe(decrypt.name, () => {
     // Three blocks of text, so that a change in the first block of the data is far from its end
     const encrypted = await encrypt('key', 'a message that is longer than two blocks')
     const withOtherDigitAt = (index: number) =>
-      encrypted.slice(0, index) + (encrypted[index] === '0' ? '1' : '0') + encrypted.slice(index + 1)
+      {return encrypted.slice(0, index) + (encrypted[index] === '0' ? '1' : '0') + encrypted.slice(index + 1)}
     const parts = { salt: 4, iv: 36, tag: 60, firstByteOfData: 92, lastByteOfData: encrypted.length - 1 }
     for (const [part, index] of Object.entries(parts)) {
       await expect(decrypt('key', withOtherDigitAt(index)), part).rejects.toThrow(WRONG_KEY_OR_CHANGED)

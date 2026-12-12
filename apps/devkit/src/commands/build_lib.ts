@@ -90,11 +90,11 @@ export async function buildLib(
   // Besides the packages, node's own modules by their node: name. The declaration build of tsup knows `util` as a
   // module of node but not `node:util`: it looks for that one among the installed packages, and fails on a type that
   // a lib imports from it.
-  const nodeModules = builtinModules.map((name) => (name.startsWith('node:') ? name : `node:${name}`))
+  const nodeModules = builtinModules.map((name) => {return (name.startsWith('node:') ? name : `node:${name}`)})
   const externalArgs = [
-    ...getLibBundleExternals(pkg, rootPackageJson).flatMap((dep) => [dep, `${dep}/*`]),
+    ...getLibBundleExternals(pkg, rootPackageJson).flatMap((dep) => {return [dep, `${dep}/*`]}),
     ...nodeModules,
-  ].map((dep) => `--external=${dep}`)
+  ].map((dep) => {return `--external=${dep}`})
   // tsup gets a tsconfig without the paths of the repo: it bundles whatever a path names, before it looks at what is
   // external, so with them every lib of the repo that this one imports would be bundled into it. Without them a lib
   // of the repo is found where yarn installs it, and stays out.
@@ -103,7 +103,7 @@ export async function buildLib(
     { baseUrl: null, paths: {} },
     async (tsconfig) =>
       // Each line it prints with the lib's name in front
-      await runRepoProgram(
+      {return await runRepoProgram(
         'tsup',
         [
           '--dts-resolve',
@@ -116,7 +116,7 @@ export async function buildLib(
           ...externalArgs,
         ],
         { cwd: workspace.absolute(wsDir), reject: false, onLine: log.line }
-      )
+      )}
   )
   if (tsup.failed) {
     return fail(`tsup ${describeFailedRun(tsup)}`)
@@ -138,7 +138,7 @@ export async function buildLib(
     rootPackageJson,
     workspaces,
     imported: await getImportedPackageNames(
-      codeFiles.map((file) => workspace.absolute(upath.joinSafe(buildDir, file))),
+      codeFiles.map((file) => {return workspace.absolute(upath.joinSafe(buildDir, file))}),
       workspace.absolute(wsDir)
     ),
   })
@@ -201,7 +201,7 @@ export async function buildLib(
       env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print
-      onLine: (line, stream) => stream === 'stderr' && log.line(line, stream),
+      onLine: (line, stream) => {return stream === 'stderr' && log.line(line, stream)},
     })
     if (failed || stdout.trim() !== 'OK') {
       return fail(

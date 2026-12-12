@@ -28,7 +28,7 @@ import upath from 'upath'
 
 describe(getRepoTags.name, () => {
   const dirs: string[] = []
-  afterAll(() => dirs.forEach((dir) => fs.removeSync(dir)))
+  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
   const repoOf = (files: Record<string, unknown>) => {
     const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'repo-tags-')))
     dirs.push(root)
@@ -76,7 +76,7 @@ describe(getRepoTags.name, () => {
     expect(tags.definitions.wrong).toEqual(['y', 3])
     expect(tags.definitions.made).toEqual({ any: ['src'] })
     expect(tags.definitions.none).toBe(3)
-    expect(problems.map(({ message }) => message)).toEqual([
+    expect(problems.map(({ message }) => {return message})).toEqual([
       'repo.config.ts: tags.wrong: <nope> is no placeholder, so the glob <nope>/x is left out. Known: <workspace>, <lib>, <app>.',
       '.gitignore: line 2: !keep takes back what no pattern before it names as <start>*, which a list of globs to leave out cannot say. It is left out.',
     ])
@@ -100,7 +100,7 @@ describe(getRepoTags.name, () => {
       'libs/a(1)/package.json': { name: '@f/a', private: true },
     })
     const { tags } = getRepoTags(magic, { tags: { src: '<lib>/src/**' } })
-    const has = (path: string, name: string) => isTagged(tags, path, name as never)
+    const has = (path: string, name: string) => {return isTagged(tags, path, name as never)}
     expect([has('libs/[x]/src/y.ts', 'src'), has('libs/x/src/y.ts', 'src')]).toEqual([true, false])
     expect([has('libs/[x]/y', 'lib'), has('libs/x/y', 'lib'), has('libs/[x]/y', 'published')]).toEqual([
       true,
@@ -117,19 +117,19 @@ describe(getRepoTags.name, () => {
       'libs/c/package.json': { name: '@f/c' },
     })
     const { tags } = getRepoTags(comma, { tags: { src: '<lib>/src/**' } })
-    const has = (path: string, name: string) => isTagged(tags, path, name as never)
+    const has = (path: string, name: string) => {return isTagged(tags, path, name as never)}
     expect(
-      ['libs/a,b/src/y.ts', 'libs/c/src/y.ts', 'libs/a/src/y.ts', 'b/src/y.ts'].map((path) => has(path, 'src'))
+      ['libs/a,b/src/y.ts', 'libs/c/src/y.ts', 'libs/a/src/y.ts', 'b/src/y.ts'].map((path) => {return has(path, 'src')})
     ).toEqual([true, true, false, false])
     expect([has('libs/a,b/y', 'lib'), has('libs/a/y', 'lib'), has('b/y', 'lib')]).toEqual([true, false, false])
   })
 
   it('should provide the tags of .gitignore and of the workspaces as globs, with the files they are read from', () => {
     const { tags, readFrom } = getRepoTags(root, { tags: {} })
-    const has = (path: string, name: string) => isTagged(tags, path, name as never)
+    const has = (path: string, name: string) => {return isTagged(tags, path, name as never)}
     expect(tags.names).toEqual(['ignored', 'workspace', 'root', 'lib', 'app', 'private', 'published'])
     expect(has('libs/a/dist/x.js', 'ignored')).toBe(true)
-    expect(['libs/a/x', 'apps/x/x', 'tools/t/x', 'held.ts'].map((path) => has(path, 'workspace'))).toEqual([
+    expect(['libs/a/x', 'apps/x/x', 'tools/t/x', 'held.ts'].map((path) => {return has(path, 'workspace')})).toEqual([
       true,
       true,
       true,
@@ -167,10 +167,10 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   // Every file git sees, tagged: those it holds, and those not yet added that it does not ignore
   const index = indexTags(getRepoTags(root, config).tags, listRepoFiles(root))
   const files = index.paths
-  const has = (file: string, ...names: string[]) => names.some((name) => index.byTag.get(name)?.has(file))
+  const has = (file: string, ...names: string[]) => {return names.some((name) => {return index.byTag.get(name)?.has(file)})}
   const disagreeing = (decides: (file: string) => boolean, byTags: (file: string) => boolean, among = files) =>
-    among.filter((file) => decides(file) !== byTags(file))
-  const prefix = (name: SemanticExtnamePrefix) => (file: string) => hasExtnamePrefix(file, name)
+    {return among.filter((file) => {return decides(file) !== byTags(file)})}
+  const prefix = (name: SemanticExtnamePrefix) => {return (file: string) => {return hasExtnamePrefix(file, name)}}
 
   it('should hold every file, and tags of each kind of file', () => {
     expect(files.length).toBeGreaterThan(1500)
@@ -178,31 +178,31 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   })
 
   it('should make a test what isTestFile makes one', () => {
-    expect(disagreeing(isTestFile, (file) => has(file, 'test'))).toEqual([])
+    expect(disagreeing(isTestFile, (file) => {return has(file, 'test')})).toEqual([])
   })
 
   it('should make a temp file, a benchmark and a declaration what their name part makes them', () => {
-    expect(disagreeing(prefix(SemanticExtnamePrefix.temp), (file) => has(file, 'temp'))).toEqual([])
-    expect(disagreeing(prefix(SemanticExtnamePrefix.benchmark), (file) => has(file, 'benchmark'))).toEqual([])
-    expect(disagreeing(prefix(SemanticExtnamePrefix.d), (file) => has(file, 'declaration'))).toEqual([])
+    expect(disagreeing(prefix(SemanticExtnamePrefix.temp), (file) => {return has(file, 'temp')})).toEqual([])
+    expect(disagreeing(prefix(SemanticExtnamePrefix.benchmark), (file) => {return has(file, 'benchmark')})).toEqual([])
+    expect(disagreeing(prefix(SemanticExtnamePrefix.d), (file) => {return has(file, 'declaration')})).toEqual([])
   })
 
   it('should make an example what the name part and the examples folder of a workspace make one', () => {
-    const folders = getWorkspaces(root).map((ws) => `${ws.examplesDir}/`)
+    const folders = getWorkspaces(root).map((ws) => {return `${ws.examplesDir}/`})
     const isExample = (file: string) =>
-      hasExtnamePrefix(file, SemanticExtnamePrefix.example) || folders.some((folder) => file.startsWith(folder))
-    expect(disagreeing(isExample, (file) => has(file, 'example'))).toEqual([])
+      {return hasExtnamePrefix(file, SemanticExtnamePrefix.example) || folders.some((folder) => {return file.startsWith(folder)})}
+    expect(disagreeing(isExample, (file) => {return has(file, 'example')})).toEqual([])
   })
 
   it('should make a source file what isSourceFile makes one: in a src folder, with no name part', () => {
     const notSource = ['test', 'example', 'benchmark', 'temp', 'config', 'declaration']
-    expect(disagreeing(isSourceFile, (file) => has(file, 'source') && !has(file, ...notSource))).toEqual([])
+    expect(disagreeing(isSourceFile, (file) => {return has(file, 'source') && !has(file, ...notSource)})).toEqual([])
   })
 
   it('should publish of a lib what the changeset status and a build take: its src without NOT_PUBLISHED_PREFIXES', () => {
     const ofLibs = filesTagged(index, 'lib', 'source')
-    const isPublished = (file: string) => !hasExtnamePrefix(file, NOT_PUBLISHED_PREFIXES)
-    expect(disagreeing(isPublished, (file) => has(file, 'shipped'), ofLibs)).toEqual([])
+    const isPublished = (file: string) => {return !hasExtnamePrefix(file, NOT_PUBLISHED_PREFIXES)}
+    expect(disagreeing(isPublished, (file) => {return has(file, 'shipped')}, ofLibs)).toEqual([])
   })
 
   it('should give the index of a lib the files of its libSourceTs that are neither left out nor internal', () => {
@@ -210,15 +210,15 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
     for (const ws of getLibWorkspaces(root)) {
       const { exports } = createLibIndexFiles(ws)
       // The index itself, of src/ and of src/types/, is no export
-      const indexes = ['', 'types/'].map((folder) => `${ws.path}/src/${folder}${WorkspaceEntryFile.lib}`)
+      const indexes = ['', 'types/'].map((folder) => {return `${ws.path}/src/${folder}${WorkspaceEntryFile.lib}`})
       const byTags = filesTagged(index, 'libSourceTs').filter(
-        (file) => file.startsWith(`${ws.path}/`) && !has(file, ...leftOut) && !indexes.includes(file)
+        (file) => {return file.startsWith(`${ws.path}/`) && !has(file, ...leftOut) && !indexes.includes(file)}
       )
       // By the name of each export: a file of src/ and one of src/types/ with one name are one entry of the exports
-      const namesByTags = [...new Set(byTags.map((file) => upath.basename(file).replace(/\.ts$/, '')))]
+      const namesByTags = [...new Set(byTags.map((file) => {return upath.basename(file).replace(/\.ts$/, '')}))]
       const exportedNames = Object.keys(exports)
-        .filter((entry) => entry !== '.')
-        .map((entry) => entry.slice(2))
+        .filter((entry) => {return entry !== '.'})
+        .map((entry) => {return entry.slice(2)})
       expect(exportedNames.sort(), ws.path).toEqual(namesByTags.sort())
     }
   })
@@ -226,9 +226,9 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   it('should give a workspace the files of sourceTs that Workspace.files finds in its src folder', () => {
     for (const ws of getWorkspaces(root)) {
       const found = ws.files()
-      const byTags = filesTagged(index, 'sourceTs').filter((file) => file.startsWith(`${ws.path}/`))
+      const byTags = filesTagged(index, 'sourceTs').filter((file) => {return file.startsWith(`${ws.path}/`)})
       expect(
-        found.filter((file) => index.paths.includes(file)),
+        found.filter((file) => {return index.paths.includes(file)}),
         ws.path
       ).toEqual(byTags)
     }
@@ -236,20 +236,20 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
 
   it('should make lib and app what Workspace.kind makes the workspace of a file', () => {
     for (const ws of getWorkspaces(root)) {
-      const ofWorkspace = files.filter((file) => file.startsWith(`${ws.path}/`))
+      const ofWorkspace = files.filter((file) => {return file.startsWith(`${ws.path}/`)})
       const kind = ws.kind
       expect(
         disagreeing(
-          () => kind === 'lib',
-          (file) => has(file, 'lib'),
+          () => {return kind === 'lib'},
+          (file) => {return has(file, 'lib')},
           ofWorkspace
         ),
         ws.path
       ).toEqual([])
       expect(
         disagreeing(
-          () => kind === 'app',
-          (file) => has(file, 'app'),
+          () => {return kind === 'app'},
+          (file) => {return has(file, 'app')},
           ofWorkspace
         ),
         ws.path
@@ -259,7 +259,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
 
   it('should give the tags that say with one glob what other tags say together the same files', () => {
     const same = (tag: string, ...query: string[]) =>
-      expect(filesTagged(index, tag), tag).toEqual(filesTagged(index, ...query))
+      {return expect(filesTagged(index, tag), tag).toEqual(filesTagged(index, ...query))}
     same('sourceTs', 'source', 'ts')
     same('libSourceTs', 'lib', 'source', 'ts')
     same('libPackage', 'lib', 'package')

@@ -13,8 +13,8 @@ import upath from 'upath'
  */
 export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): Workspace[] {
   const patterns = selectors
-    .flatMap((selector) => selector.split(/,(?![^{}]*\})/))
-    .map((selector) => selector.trim())
+    .flatMap((selector) => {return selector.split(/,(?![^{}]*\})/)})
+    .map((selector) => {return selector.trim()})
     .filter(Boolean)
   if (!patterns.length) {
     throw new Error(`No workspace is selected by "${selectors.join(' ')}".`)
@@ -24,7 +24,7 @@ export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): 
     // 'libs/string/', './libs/string' and 'libs\string' are paths like any other
     const pattern = normalizeWorkspacePath(selector)
     const matches = workspaces.filter((ws) =>
-      [ws.name, ws.path, upath.basename(ws.path)].some((name) => path.posix.matchesGlob(name, pattern))
+      {return [ws.name, ws.path, upath.basename(ws.path)].some((name) => {return path.posix.matchesGlob(name, pattern)})}
     )
     if (!matches.length) {
       throw new Error(`No workspace matches "${selector}".`)
@@ -33,5 +33,5 @@ export function selectWorkspaces(selectors: string[], workspaces: Workspace[]): 
       selected.add(ws)
     }
   }
-  return workspaces.filter((ws) => selected.has(ws))
+  return workspaces.filter((ws) => {return selected.has(ws)})
 }

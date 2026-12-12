@@ -9,7 +9,7 @@ import { test } from './test'
 
 /** Those of the gate before a commit but the tests that a change affects, the checks, and all the tests with coverage. */
 const tasksOfPrepush = [
-  ...precommit.dependsOn.filter((task) => task !== test),
+  ...precommit.dependsOn.filter((task) => {return task !== test}),
   missingTsdocFiles,
   knip,
   platformCheck,
@@ -25,6 +25,6 @@ export const prepush = defineTask({
   name: 'prepush',
   alias: 'prep',
   summary: 'The gate before a push.',
-  description: `Runs ${tasksOfPrepush.map(({ name }) => name).join(', ')}.`,
+  description: `Runs ${tasksOfPrepush.map(({ name }) => {return name}).join(', ')}.`,
   dependsOn: tasksOfPrepush,
 })

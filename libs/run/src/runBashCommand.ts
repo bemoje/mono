@@ -26,5 +26,5 @@ export function runBashCommand(
   args: readonly string[] = [],
   options: RunBashCommandOptions = {}
 ): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => callPosixShell('bash', { code }, args, execaOptions))
+  return startChildAsRunDoes(options, (execaOptions) => {return callPosixShell('bash', { code }, args, execaOptions)})
 }

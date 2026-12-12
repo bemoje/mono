@@ -68,7 +68,7 @@ describe('SchemaValidationError', () => {
   })
 
   it('should say what a value that is not an object is, the start of a long one, and one that JSON has no form of', () => {
-    const message = (value: unknown) => new SchemaValidationError(Type.String(), value, 'Invalid.').message
+    const message = (value: unknown) => {return new SchemaValidationError(Type.String(), value, 'Invalid.').message}
     expect(message(1)).toBe('Invalid.\n  the value: Expected string, got 1')
     expect(message({ text: 'x'.repeat(100) })).toBe(
       `Invalid.\n  the value: Expected string, got {"text":"${'x'.repeat(51)}...`

@@ -24,7 +24,7 @@ export class ConfigHistory {
     return keyed
       .sort()
       .reverse()
-      .map((key) => upath.join(this.dirpath, key.slice(key.indexOf(' ') + 1)))
+      .map((key) => {return upath.join(this.dirpath, key.slice(key.indexOf(' ') + 1))})
   }
 
   /**
@@ -53,14 +53,14 @@ export class ConfigHistory {
   /** A path for a copy taken now: one more in the same second gets `_2`, `_3` and so on. */
   protected nameCopy(ext: string): string {
     const d = new Date()
-    const pad = (n: number) => String(n).padStart(2, '0')
+    const pad = (n: number) => {return String(n).padStart(2, '0')}
     const taken = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}-${pad(d.getMinutes())}-${pad(d.getSeconds())}`
     const nth = Math.max(
       0,
       ...this.filepaths()
-        .map((filepath) => order(upath.basename(filepath)))
-        .filter((o) => o.taken === taken)
-        .map((o) => o.nth)
+        .map((filepath) => {return order(upath.basename(filepath))})
+        .filter((o) => {return o.taken === taken})
+        .map((o) => {return o.nth})
     )
     return upath.join(this.dirpath, `${taken}${nth ? `_${nth + 1}` : ''}${ext}`)
   }

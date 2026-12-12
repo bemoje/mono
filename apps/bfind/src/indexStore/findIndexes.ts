@@ -12,9 +12,9 @@ export function findIndexes(): string[] {
   return fs.existsSync(INDEX_DATA_DIRPATH)
     ? fs
         .readdirSync(INDEX_DATA_DIRPATH)
-        .filter((name) => INDEX_DIRNAME.test(name))
-        .sort((a, b) => Number(b) - Number(a))
-        .map((name) => upath.join(INDEX_DATA_DIRPATH, name))
-        .filter((dirpath) => fs.existsSync(upath.join(dirpath, INDEX_CONFIG_FILENAME)))
+        .filter((name) => {return INDEX_DIRNAME.test(name)})
+        .sort((a, b) => {return Number(b) - Number(a)})
+        .map((name) => {return upath.join(INDEX_DATA_DIRPATH, name)})
+        .filter((dirpath) => {return fs.existsSync(upath.join(dirpath, INDEX_CONFIG_FILENAME))})
     : []
 }

@@ -116,7 +116,7 @@ describe(defineValue.name, () => {
       expect(obj.obj).toBe(objValue)
 
       // Function
-      const fnValue = () => 'function-result'
+      const fnValue = () => {return 'function-result'}
       defineValue(obj, 'fn', fnValue)
       expect(obj.fn).toBe(fnValue)
 

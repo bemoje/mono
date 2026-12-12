@@ -14,15 +14,15 @@ import upath from 'upath'
 export function getEmptyWorkspaceFiles(root: string = getRepoRootDirpath()): string[] {
   return getWorkspaces(root)
     .flatMap((workspace) =>
-      globSync(`${workspace.path}/**/*`, {
+      {return globSync(`${workspace.path}/**/*`, {
         cwd: root,
         dot: true,
         withFileTypes: true,
         stat: true,
         ignore: [`**/${NODE_MODULES}**`, `**/${WorkspaceFolder.build}/**`],
-      })
+      })}
     )
-    .filter((entry) => entry.isFile() && entry.size === 0)
-    .map((entry) => upath.relative(root, entry.fullpath()))
+    .filter((entry) => {return entry.isFile() && entry.size === 0})
+    .map((entry) => {return upath.relative(root, entry.fullpath())})
     .sort()
 }

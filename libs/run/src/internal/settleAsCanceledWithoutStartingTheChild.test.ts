@@ -15,17 +15,17 @@ import { vi } from 'vitest'
 // A node that takes the null byte of argv0: the child that should not start, starts
 vi.mock('execa', async (importOriginal) => {
   const actual = await importOriginal<typeof import('execa')>()
-  return { ...actual, execa: vi.fn((...args: Parameters<typeof actual.execa>) => actual.execa(...args)) }
+  return { ...actual, execa: vi.fn((...args: Parameters<typeof actual.execa>) => {return actual.execa(...args)}) }
 })
 const { execa: actualExeca } = await vi.importActual<typeof import('execa')>('execa')
 const startsDespiteTheNullByte = (waitFor?: string) =>
-  vi.mocked(execa).mockImplementationOnce(((file: string, args: string[], options: object) => {
+  {return vi.mocked(execa).mockImplementationOnce(((file: string, args: string[], options: object) => {
     const started = actualExeca(file, args, { ...options, argv0: undefined })
     for (let tries = 0; waitFor && !fs.existsSync(waitFor) && tries < 200; tries++) {
       Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50)
     }
     return started
-  }) as never)
+  }) as never)}
 
 const base = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'settle-as-canceled-')))
 // A child that starts a grandchild, says it did, and after 2 s both write that they ran on. Not checked by their ids:
@@ -45,8 +45,8 @@ fs.writeFileSync(
 )
 
 describe(settleAsCanceledWithoutStartingTheChild.name, () => {
-  afterEach(() => vi.restoreAllMocks())
-  afterAll(() => fs.rmSync(base, { recursive: true, force: true }))
+  afterEach(() => {return vi.restoreAllMocks()})
+  afterAll(() => {return fs.rmSync(base, { recursive: true, force: true })})
 
   it(
     'should end at once, with its tree, a child that started despite the null byte',
@@ -61,7 +61,7 @@ describe(settleAsCanceledWithoutStartingTheChild.name, () => {
       )
       expect([subprocess.pid, fs.existsSync(startedFile)]).toEqual([expect.any(Number), true])
       await expect(subprocess).rejects.toMatchObject({ isCanceled: true })
-      await new Promise((resolve) => setTimeout(resolve, 3000))
+      await new Promise((resolve) => {return setTimeout(resolve, 3000)})
       expect(fs.existsSync(marker)).toBe(false)
     }
   )
@@ -77,7 +77,7 @@ describe(settleAsCanceledWithoutStartingTheChild.name, () => {
     )
     expect(subprocess.pid).toBeTypeOf('number')
     expect(await subprocess).toBeInstanceOf(ExecaError)
-    await new Promise((resolve) => setTimeout(resolve, 1500))
+    await new Promise((resolve) => {return setTimeout(resolve, 1500)})
     expect(fs.existsSync(marker)).toBe(false)
   })
 })

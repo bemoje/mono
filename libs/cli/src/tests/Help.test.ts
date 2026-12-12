@@ -109,7 +109,7 @@ describe(Help.name, () => {
           a: mockCmd({ name: 'a', group: 'A' }),
         },
       })
-      expect(new Help(cmd).visibleCommands().map((c) => c.name)).toEqual(['b', 'a', 'c', 'd'])
+      expect(new Help(cmd).visibleCommands().map((c) => {return c.name})).toEqual(['b', 'a', 'c', 'd'])
     })
   })
 
@@ -124,7 +124,7 @@ describe(Help.name, () => {
     }
 
     it('should list every subcommand, indented, with the alias path of its ancestors', () => {
-      const root = tree().helpConfiguration((help) => (help.recursive = true))
+      const root = tree().helpConfiguration((help) => {return (help.recursive = true)})
       const commands = root.renderHelp({ noColor: true }).split('Commands:\n')[1].split('\n').slice(0, 4)
       expect(commands).toEqual([
         '      | beta [opts]        beta',
@@ -135,7 +135,7 @@ describe(Help.name, () => {
     })
 
     it('should put the name of an ancestor without an alias in the alias path', () => {
-      const root = new Command('root').helpConfiguration((help) => (help.recursive = true))
+      const root = new Command('root').helpConfiguration((help) => {return (help.recursive = true)})
       ;(root.command('beta') as Command).command('kid').setAliases('k').setSummary('kid')
       expect(root.renderHelp({ noColor: true })).toContain('  beta k |   kid')
     })
@@ -146,11 +146,11 @@ describe(Help.name, () => {
     })
 
     it('should list the groups in the order of the commands when sortSubcommands is false', () => {
-      const root = tree().helpConfiguration((help) => (help.sortSubcommands = false))
+      const root = tree().helpConfiguration((help) => {return (help.sortSubcommands = false)})
       const headings = root
         .renderHelp({ noColor: true })
         .split('\n')
-        .filter((line) => /^\S/.test(line))
+        .filter((line) => {return /^\S/.test(line)})
       expect(headings.slice(-2)).toEqual(['Z', 'Commands:'])
     })
   })
@@ -199,7 +199,7 @@ describe(Help.name, () => {
       const help = new Help(cmd)
       help.sortOptions = false
       const result = help.visibleOptions()
-      expect(result.map((option) => option.name)).toEqual(['beta', 'alpha'])
+      expect(result.map((option) => {return option.name})).toEqual(['beta', 'alpha'])
     })
   })
 
@@ -529,7 +529,7 @@ describe(Help.name, () => {
       const cmd = mockCmd()
       const help = new Help(cmd)
       const items = [mockOption({ name: 'a', group: 'A' }), mockOption({ name: 'b', group: 'B' })]
-      const result = help.groupItems(items, items, (o) => o.group ?? 'default')
+      const result = help.groupItems(items, items, (o) => {return o.group ?? 'default'})
       expect(result.size).toBe(2)
       expect(result.get('A')).toHaveLength(1)
     })
@@ -539,7 +539,7 @@ describe(Help.name, () => {
       const help = new Help(cmd)
       const unsorted = [mockOption({ name: 'a', group: 'A' })]
       const visible = [mockOption({ name: 'a', group: 'A' }), mockOption({ name: 'c', group: 'C' })]
-      const result = help.groupItems(unsorted, visible, (o) => o.group ?? 'default')
+      const result = help.groupItems(unsorted, visible, (o) => {return o.group ?? 'default'})
       expect(result.has('C')).toBe(true)
       expect(result.get('C')).toHaveLength(1)
     })
@@ -832,7 +832,7 @@ describe(Help.name, () => {
       expect(help.visibleOptions()).toHaveLength(2)
       expect(help.padWidth()).toBeGreaterThan(widthBefore)
       help.sortOptions = false
-      expect(help.visibleOptions().map((o) => o.short)).toEqual(['v', 'o'])
+      expect(help.visibleOptions().map((o) => {return o.short})).toEqual(['v', 'o'])
     })
   })
 })

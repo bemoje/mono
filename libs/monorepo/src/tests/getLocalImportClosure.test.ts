@@ -58,7 +58,7 @@ describe(getLocalImportClosure.name, () => {
       }
     }
   })
-  afterAll(() => fs.removeSync(root))
+  afterAll(() => {return fs.removeSync(root)})
 
   it('should follow what runs: relative files, the exports of workspaces, re-exports, side effects, import() and require()', () => {
     expect(getLocalImportClosure(['apps/tool/src/command.ts'], root)).toEqual([

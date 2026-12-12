@@ -10,7 +10,7 @@ import { withTaskCode } from '../lib/withTaskCode'
  * The files of the repo that git does not ignore, dot folders such as .changeset and .claude included, but not what is
  * built or installed.
  */
-const repoFilesOf = (root: string) => ['**/*', ...repoGlobsOf(root).gitIgnored, `!${RepoFolder.yarn}/**`]
+const repoFilesOf = (root: string) => {return ['**/*', ...repoGlobsOf(root).gitIgnored, `!${RepoFolder.yarn}/**`]}
 
 /**
  * Fails on an em dash in the files of the repo, each changed file on its own. With fix, it replaces each with a
@@ -21,11 +21,11 @@ export const dashChars = defineTask({
   alias: 'dc',
   summary: 'Fail on an em dash in the files of the repo.',
   description: 'With --fix, replace each with a hyphen.',
-  inputFiles: ({ root }) => repoFilesOf(root),
+  inputFiles: ({ root }) => {return repoFilesOf(root)},
   configFiles: withTaskCode(import.meta.url, []),
   // Without fix it only reads
   isSafeToKill: true,
-  fixable: { outputFiles: ({ root }) => repoFilesOf(root), after: [install, emptyFiles] },
+  fixable: { outputFiles: ({ root }) => {return repoFilesOf(root)}, after: [install, emptyFiles] },
   granularity: 'file',
   run: async ({ files, root, log, isFix }) => {
     const { replaceDashChars } = await import('../commands/fix_dash_chars')

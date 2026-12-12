@@ -11,7 +11,7 @@ import { vi } from 'vitest'
 
 describe(removeEmptyFiles.name, () => {
   const dirs: string[] = []
-  afterEach(() => dirs.splice(0).forEach((dir) => fs.removeSync(dir)))
+  afterEach(() => {return dirs.splice(0).forEach((dir) => {return fs.removeSync(dir)})})
 
   it('should delete the empty files among those given, and only those, and say which', async () => {
     const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'fix-empty-files-')))

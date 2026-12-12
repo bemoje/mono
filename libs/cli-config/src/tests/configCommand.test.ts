@@ -16,11 +16,11 @@ import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/run/runProgram', () => ({ runProgram: vi.fn(async () => undefined) }))
-vi.mock('@bemoje/os/defaultOpenInEditorCommand', () => ({ defaultOpenInEditorCommand: () => 'code -w' }))
+vi.mock('@bemoje/run/runProgram', () => {return { runProgram: vi.fn(async () => {return undefined}) }})
+vi.mock('@bemoje/os/defaultOpenInEditorCommand', () => {return { defaultOpenInEditorCommand: () => {return 'code -w'} }})
 // The answer is given by the test: a symbol is a prompt that was cancelled
 vi.mock('@clack/prompts', () => {
-  return { confirm: vi.fn(), isCancel: (answer: unknown) => typeof answer === 'symbol' }
+  return { confirm: vi.fn(), isCancel: (answer: unknown) => {return typeof answer === 'symbol'} }
 })
 
 const Schema = Type.Object({ name: Type.String({ default: 'x' }) })
@@ -34,7 +34,7 @@ function create(schema: typeof Schema = Schema) {
   const historyDir = upath.join(dirpath, 'history')
   const configFile = new ConfigFile(schema, filepath, { history: { dirpath: historyDir } })
   const logged: string[] = []
-  const log = (line: unknown) => void logged.push(stripVTControlCharacters(String(line)))
+  const log = (line: unknown) => {return void logged.push(stripVTControlCharacters(String(line)))}
   const logger = { log, info: log, warn: log, error: log, debug: log }
   const command = configCommand(configFile).setLogger(logger)
   return {
@@ -62,11 +62,11 @@ describe(configCommand.name, () => {
     process.stdin.isTTY = isTTY
   })
 
-  afterAll(() => fs.removeSync(testDir))
+  afterAll(() => {return fs.removeSync(testDir)})
 
   it('should refuse a config file that keeps no history', () => {
     const filepath = upath.join(testDir, 'no-history', 'config.json')
-    expect(() => configCommand(new ConfigFile(Schema, filepath))).toThrow(filepath)
+    expect(() => {return configCommand(new ConfigFile(Schema, filepath))}).toThrow(filepath)
   })
 
   it('should print the path of the config file', async () => {
@@ -95,8 +95,8 @@ describe(configCommand.name, () => {
     it('should print where the copies are, the newest first, and which is the current config', async () => {
       const { run, configFile, historyDir } = create()
       configFile.load()
-      configFile.update((config) => ({ ...config, name: 'y' }))
-      const [newest, older] = configFile.history!.filepaths().map((filepath) => upath.basename(filepath))
+      configFile.update((config) => {return { ...config, name: 'y' }})
+      const [newest, older] = configFile.history!.filepaths().map((filepath) => {return upath.basename(filepath)})
       expect(await run('history')).toBe(
         [
           'Each config that differs from the one before is kept here as a plain copy, named by when it was taken.',
@@ -113,7 +113,7 @@ describe(configCommand.name, () => {
       const { configFile } = create()
       const logged: string[] = []
       const cli = new Command('app')
-        .setLogger({ ...console, log: (line: string) => void logged.push(line) })
+        .setLogger({ ...console, log: (line: string) => {return void logged.push(line)} })
         .addCommand('config', configCommand(configFile))
       await cli.parseArgv(['config', 'history']).execute()
       expect(logged.join('\n')).toContain('then: app config restore <file>')
@@ -129,11 +129,11 @@ describe(configCommand.name, () => {
     it('should print the newest copies, and how many older there are', async () => {
       const { run, configFile } = create()
       for (let i = 0; i < 17; i++) {
-        configFile.update((config) => ({ ...config, name: `n${i}` }))
+        configFile.update((config) => {return { ...config, name: `n${i}` }})
       }
       const copies = configFile.history!.filepaths().length
       const printed = await run('history')
-      expect(printed.split('\n').filter((line) => /^ {2}\d{4}-/.test(line))).toHaveLength(15)
+      expect(printed.split('\n').filter((line) => {return /^ {2}\d{4}-/.test(line)})).toHaveLength(15)
       expect(printed).toContain(`  and ${copies - 15} older`)
     })
 
@@ -148,7 +148,7 @@ describe(configCommand.name, () => {
     it('should replace the config with a file or a copy of the history, with -y', async () => {
       const { run, configFile, filepath } = create()
       configFile.load()
-      configFile.update((config) => ({ ...config, name: 'y' }))
+      configFile.update((config) => {return { ...config, name: 'y' }})
       const first = configFile.history!.filepaths().at(-1)!
       expect(await run('restore', upath.basename(first), '-y')).toBe(`The config is replaced with ${first}`)
       expect(configFile.load().name).toBe('x')
@@ -192,7 +192,7 @@ describe(configCommand.name, () => {
   describe('reset', () => {
     it('should replace the config with the defaults, with -y or when the answer is yes', async () => {
       const { run, configFile } = create()
-      configFile.update((config) => ({ ...config, name: 'y' }))
+      configFile.update((config) => {return { ...config, name: 'y' }})
       process.stdin.isTTY = true
       vi.mocked(confirm).mockResolvedValueOnce(false)
       expect(await run('reset')).toBe('')

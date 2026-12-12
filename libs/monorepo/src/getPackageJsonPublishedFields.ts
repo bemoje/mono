@@ -32,7 +32,7 @@ const APP_FIELDS_LEFT_OUT = new Set(['scripts', 'devkit', 'devDependencies', 'pa
 export function getPackageJsonPublishedFields(packageJson: PackageJson, origin: string): Record<string, unknown> {
   const fields =
     origin === WorkspaceKind.lib
-      ? LIB_FIELDS.map((field) => [field, packageJson[field]] as const)
-      : Object.entries(packageJson).filter(([field]) => !APP_FIELDS_LEFT_OUT.has(field))
-  return Object.fromEntries(fields.filter(([, value]) => value !== undefined))
+      ? LIB_FIELDS.map((field) => {return [field, packageJson[field]] as const})
+      : Object.entries(packageJson).filter(([field]) => {return !APP_FIELDS_LEFT_OUT.has(field)})
+  return Object.fromEntries(fields.filter(([, value]) => {return value !== undefined}))
 }

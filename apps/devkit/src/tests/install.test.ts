@@ -21,7 +21,7 @@ const lines: string[] = []
 const context = (isFix: boolean) => {
   lines.length = 0
   vi.mocked(runInstall).mockClear()
-  const log = { log: (line: string) => lines.push(line), line: vi.fn() }
+  const log = { log: (line: string) => {return lines.push(line)}, line: vi.fn() }
   return { root, isFix, stopSignal: new AbortController().signal, log } as unknown as TaskContext
 }
 

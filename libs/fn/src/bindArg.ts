@@ -15,7 +15,7 @@ export function bindArg<
   return setNameAndLength(
     fn,
     (...args: ParametersWithout<T, Index>) =>
-      fn(...args.slice(0, boundArgIndex), boundArgValue, ...args.slice(boundArgIndex)),
+      {return fn(...args.slice(0, boundArgIndex), boundArgValue, ...args.slice(boundArgIndex))},
     -1
   ) as Ret
 }

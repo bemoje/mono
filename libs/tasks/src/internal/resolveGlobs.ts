@@ -15,7 +15,7 @@ export default function resolveGlobs(task: Task, key: FilesKey, root: string): r
     return globs
   }
   const given: unknown = globs({ root })
-  if (!Array.isArray(given) || !given.every((one) => typeof one === 'string')) {
+  if (!Array.isArray(given) || !given.every((one) => {return typeof one === 'string'})) {
     throw new TypeError(`The ${key} of ${task.name} must be a list of globs, got ${String(given)}`)
   }
   return given

@@ -39,7 +39,7 @@ describe(arrTableToMarkdown.name, () => {
   })
 
   it('should throw on empty table', () => {
-    expect(() => arrTableToMarkdown([])).toThrow('Invalid table')
+    expect(() => {return arrTableToMarkdown([])}).toThrow('Invalid table')
   })
 
   it('should throw on rows with mismatched column counts', () => {
@@ -47,6 +47,6 @@ describe(arrTableToMarkdown.name, () => {
       ['A', 'B'],
       ['C', 'D', 'E'],
     ]
-    expect(() => arrTableToMarkdown(table)).toThrow('Invalid table')
+    expect(() => {return arrTableToMarkdown(table)}).toThrow('Invalid table')
   })
 })

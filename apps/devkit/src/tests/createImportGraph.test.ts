@@ -15,7 +15,7 @@ vi.mock('@bemoje/monorepo/createDependencyGraph', () => {
   return { createDependencyGraph: vi.fn() }
 })
 vi.mock('@bemoje/monorepo/getWorkspaces', () => {
-  return { getWorkspaces: vi.fn(() => WORKSPACES) }
+  return { getWorkspaces: vi.fn(() => {return WORKSPACES}) }
 })
 
 const WORKSPACES = [new Workspace({ path: 'libs/a', root: 'C:/repo', packageJson: { name: '@x/a' } })]

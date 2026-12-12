@@ -50,13 +50,13 @@ export class Help implements IHelp {
    * Get an array of the visible subcommands.
    */
   visibleCommands(cmd: ICommand = this.cmd): ICommand[] {
-    const visible = Object.values(cmd.commands).filter((c) => !c.hidden)
+    const visible = Object.values(cmd.commands).filter((c) => {return !c.hidden})
     if (this.sortSubcommands) {
       visible.sort(
         (a: ICommand, b: ICommand) =>
-          Number(!!a.group) - Number(!!b.group) ||
+          {return Number(!!a.group) - Number(!!b.group) ||
           this.commandGroup(a).localeCompare(this.commandGroup(b)) ||
-          a.name.localeCompare(b.name)
+          a.name.localeCompare(b.name)}
       )
     }
     return visible
@@ -73,7 +73,7 @@ export class Help implements IHelp {
    * Get the subcommand, followed by its visible descendants depth first when `recursive`.
    */
   withDescendants(sub: ICommand): ICommand[] {
-    return [sub, ...(this.recursive ? this.visibleCommands(sub).flatMap((c) => this.withDescendants(c)) : [])]
+    return [sub, ...(this.recursive ? this.visibleCommands(sub).flatMap((c) => {return this.withDescendants(c)}) : [])]
   }
 
   /**
@@ -95,7 +95,7 @@ export class Help implements IHelp {
     if (!sub.aliases[0]) {
       return ''
     }
-    const segments = this.commandPath(sub).map((c) => c.aliases[0] || c.name)
+    const segments = this.commandPath(sub).map((c) => {return c.aliases[0] || c.name})
     return this.styleAncestorPath(segments, C.green.dim)
   }
 
@@ -114,7 +114,7 @@ export class Help implements IHelp {
   compareOptions(a: Option, b: Option): number {
     // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
     const sortKey = (option: Option): string =>
-      option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')
+      {return option.short ? option.short.replace(/^-/, '') : option.long.replace(/^--/, '')}
 
     return sortKey(a).localeCompare(sortKey(b))
   }
@@ -123,7 +123,7 @@ export class Help implements IHelp {
    * Get an array of the visible options.
    */
   visibleOptions(): Option[] {
-    const visible = getCommandOptions(this.cmd).filter((option: Option) => !option.hidden)
+    const visible = getCommandOptions(this.cmd).filter((option: Option) => {return !option.hidden})
     if (this.sortOptions) {
       visible.sort(this.compareOptions)
     }
@@ -148,7 +148,7 @@ export class Help implements IHelp {
     const alias = aliasWidth ? `${subAlias}${' '.repeat(aliasWidth - this.displayWidth(subAlias))} | ` : ''
     const name = '  '.repeat(this.commandPath(sub).length - 1) + sub.name
     const options = getCommandOptions(sub).length ? ` ${this.usageDisplayOptionsAs}` : ''
-    const args = sub.arguments.map((arg) => arg.usage).join(' ')
+    const args = sub.arguments.map((arg) => {return arg.usage}).join(' ')
     return `${alias}${name}${options}${args ? ` ${args}` : ''}`
   }
 
@@ -170,14 +170,14 @@ export class Help implements IHelp {
    * Get the longest subcommand primary alias length.
    */
   longestSubcommandAliasLength(): number {
-    return Math.max(0, ...this.commandTree().map((c) => this.displayWidth(this.subcommandAlias(c))))
+    return Math.max(0, ...this.commandTree().map((c) => {return this.displayWidth(this.subcommandAlias(c))}))
   }
 
   /**
    * Get the longest subcommand term length.
    */
   longestSubcommandTermLength(): number {
-    const widthOf = (sub: ICommand) => this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(sub)))
+    const widthOf = (sub: ICommand) => {return this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(sub)))}
     return Math.max(0, ...this.commandTree().map(widthOf))
   }
 
@@ -185,14 +185,14 @@ export class Help implements IHelp {
    * Get the visible subcommands, and their descendants when `recursive`.
    */
   commandTree(): ICommand[] {
-    return this.visibleCommands().flatMap((c) => this.withDescendants(c))
+    return this.visibleCommands().flatMap((c) => {return this.withDescendants(c)})
   }
 
   /**
    * Get the longest option term length.
    */
   longestOptionTermLength(): number {
-    const widthOf = (option: Option) => this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))
+    const widthOf = (option: Option) => {return this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))}
     return Math.max(0, ...this.visibleOptions().map(widthOf))
   }
 
@@ -200,7 +200,7 @@ export class Help implements IHelp {
    * Get the longest argument term length.
    */
   longestArgumentTermLength(): number {
-    const widthOf = (argument: Argument) => this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument)))
+    const widthOf = (argument: Argument) => {return this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument)))}
     return Math.max(0, ...this.visibleArguments().map(widthOf))
   }
 
@@ -265,7 +265,7 @@ export class Help implements IHelp {
     getGroup: (item: T) => string
   ): Map<string, T[]> {
     // The groups in order of appearance in unsortedItems, each with its items in order of appearance in visibleItems.
-    const groups = new Map<string, T[]>(unsortedItems.map((item) => [getGroup(item), []]))
+    const groups = new Map<string, T[]>(unsortedItems.map((item) => {return [getGroup(item), []]}))
     for (const item of visibleItems) {
       const group = getGroup(item)
       const items = groups.get(group) ?? []
@@ -461,10 +461,10 @@ export class Help implements IHelp {
     if (width < this.minWidthToWrap) {
       return str
     }
-    const displayWidth = (text: string) => this.displayWidth(text)
+    const displayWidth = (text: string) => {return this.displayWidth(text)}
     return str
       .split(/\r\n|\n/)
-      .flatMap((line) => wrapLine(line, width, displayWidth))
+      .flatMap((line) => {return wrapLine(line, width, displayWidth)})
       .join('\n')
   }
 
@@ -560,7 +560,7 @@ function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   const groups = help.groupItems(
     getCommandOptions(cmd),
     help.visibleOptions(),
-    (option) => option.group ?? 'Options:'
+    (option) => {return option.group ?? 'Options:'}
   )
   return [...groups].flatMap(([group, options]) => {
     const items = options.map((option) => {
@@ -575,10 +575,10 @@ function optionLines(help: Help, cmd: ICommand, termWidth: number): string[] {
 function commandLines(help: Help, cmd: ICommand, termWidth: number): string[] {
   const visible = help.visibleCommands()
   const inOrderOfGroups = help.sortSubcommands ? visible : Object.values(cmd.commands)
-  const groups = help.groupItems(inOrderOfGroups, visible, (sub) => help.commandGroup(sub))
+  const groups = help.groupItems(inOrderOfGroups, visible, (sub) => {return help.commandGroup(sub)})
   return [...groups].flatMap(([group, commands]) => {
     const items = commands
-      .flatMap((sub) => help.withDescendants(sub))
+      .flatMap((sub) => {return help.withDescendants(sub)})
       .map((sub) => {
         const term = help.styleSubcommandTerm(help.subcommandTerm(sub))
         return help.formatItem(term, termWidth, help.styleSubcommandDescription(help.subcommandDescription(sub)))

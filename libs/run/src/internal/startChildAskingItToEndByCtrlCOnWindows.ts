@@ -40,7 +40,7 @@ export default function startChildAskingItToEndByCtrlCOnWindows(
     options.shell ||
     /(^|\\)cmd\.exe$|\.(cmd|bat)$/i.test(program) ||
     isMsys ||
-    ['msys-2.0.dll', 'cygwin1.dll'].some((dll) => fs.existsSync(path.join(path.dirname(program), dll)))
+    ['msys-2.0.dll', 'cygwin1.dll'].some((dll) => {return fs.existsSync(path.join(path.dirname(program), dll))})
   ) {
     return startChild()
   }

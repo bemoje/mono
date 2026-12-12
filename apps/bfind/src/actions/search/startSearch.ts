@@ -33,14 +33,14 @@ export async function startSearch(run: SearchRun): Promise<void> {
   // A space after it: the next word is typed at once
   const typed = input ? `${input} ` : ''
   await interactiveSearch(config, typed, {
-    parse: (words) => parseSearchInput(promptOptions, words),
-    help: (width) => formatOptionsHelp(run.cmd, promptOptions, width),
+    parse: (words) => {return parseSearchInput(promptOptions, words)},
+    help: (width) => {return formatOptionsHelp(run.cmd, promptOptions, width)},
   })
 }
 
 /** The options that the prompt reads too: those of the command itself that do not say how the search is started. */
 function promptOptionsOf(cmd: ICommand): Option[] {
-  return cmd.options.filter((option) => !option.builtin && !START_OPTION_NAMES.has(option.name))
+  return cmd.options.filter((option) => {return !option.builtin && !START_OPTION_NAMES.has(option.name)})
 }
 
 /**
@@ -48,8 +48,8 @@ function promptOptionsOf(cmd: ICommand): Option[] {
  * options that the prompt does not read, as `--debug` of bfind itself.
  */
 function writtenForPrompt({ cmd, argv, opts }: SearchRun, promptOptions: Option[]): string {
-  const otherOptions = getCommandOptions(cmd).filter((option) => !promptOptions.includes(option))
-  const isOfPrompt = (word: string) => !otherOptions.some((option) => isOptionWord(word, option))
+  const otherOptions = getCommandOptions(cmd).filter((option) => {return !promptOptions.includes(option)})
+  const isOfPrompt = (word: string) => {return !otherOptions.some((option) => {return isOptionWord(word, option)})}
   const searchedLast = opts.last ? readSearchHistory().at(-1) : undefined
   const words = writeImplicitValues(argv.filter(isOfPrompt), promptOptions)
   return [searchedLast, ...words].filter(Boolean).join(' ')

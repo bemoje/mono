@@ -21,7 +21,7 @@ const mockRun = vi.mocked(runProgram)
 const mockGetOS = vi.mocked(getOS)
 
 describe(isLinuxProgramInstalled.name, () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {return vi.clearAllMocks()})
 
   it('examples', async () => {
     mockGetOS.mockReturnValue('linux')

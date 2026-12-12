@@ -15,5 +15,5 @@ export function runPnpmSync<OptionsType extends RunPackageManagerSyncOptions>(
   options?: OptionsType
 ): SyncResult<OptionsType>
 export function runPnpmSync(args: readonly string[] = [], options: RunPackageManagerSyncOptions = {}): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => callPackageManager('pnpm', args, execaOptions))
+  return startChildAsRunSyncDoes(options, (execaOptions) => {return callPackageManager('pnpm', args, execaOptions)})
 }

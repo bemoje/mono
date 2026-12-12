@@ -21,8 +21,8 @@ export function createWorkspaceLog(name: string, logger: ConsoleLike): Workspace
     }
   }
   return {
-    log: (message) => print((text) => logger.log(text), message),
-    error: (message) => print((text) => logger.error(text), message),
-    line: (line, stream) => print((text) => (stream === 'stdout' ? logger.log(text) : logger.error(text)), line),
+    log: (message) => {return print((text) => {return logger.log(text)}, message)},
+    error: (message) => {return print((text) => {return logger.error(text)}, message)},
+    line: (line, stream) => {return print((text) => {return (stream === 'stdout' ? logger.log(text) : logger.error(text))}, line)},
   }
 }

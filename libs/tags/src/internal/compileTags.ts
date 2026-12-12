@@ -24,30 +24,30 @@ export default function compileTags(tags: Tags<string>): CompiledTags {
     return done
   }
   const problems: TagProblem[] = []
-  const problem = (tag: string, text: string) => problems.push({ tag, message: `The tag ${tag} ${text}` })
+  const problem = (tag: string, text: string) => {return problems.push({ tag, message: `The tag ${tag} ${text}` })}
   const byName = new Map<string, CompiledTag>()
   for (const [name, value] of Object.entries(tags.definitions)) {
     const { definition, problems: wrong } = normalizeDefinition(value)
-    wrong.forEach((text) => problem(name, text))
+    wrong.forEach((text) => {return problem(name, text)})
     for (const key of ['any', 'all', 'not'] as const) {
-      for (const other of definition[key].filter((other) => !Object.hasOwn(tags.definitions, other))) {
+      for (const other of definition[key].filter((other) => {return !Object.hasOwn(tags.definitions, other)})) {
         problem(name, `names ${other} in ${key}, which is no tag: it has no path.`)
       }
     }
     byName.set(name, definition.isEmpty ? undefined : { definition, files: filesOf(definition.files) })
   }
   const edges = new Map(
-    [...byName].map(([name, tag]) => [
+    [...byName].map(([name, tag]) => {return [
       name,
       tag ? [...tag.definition.any, ...tag.definition.all, ...tag.definition.not] : [],
-    ])
+    ]})
   )
   for (const cycle of findCycles(edges)) {
     problem(
       cycle[0],
       `is made of itself, through ${[...cycle, cycle[0]].join(' -> ')}: each tag of it has no path.`
     )
-    cycle.forEach((name) => byName.set(name, undefined))
+    cycle.forEach((name) => {return byName.set(name, undefined)})
   }
   const result = { byName, problems }
   compiled.set(tags, result)
@@ -59,7 +59,7 @@ function filesOf(globs: string[]): (path: string) => boolean {
   const tests = globs.map((glob) => {
     const isIn = !glob.startsWith('!')
     const matcher = new Minimatch(isIn ? glob : glob.slice(1), { dot: true })
-    return { isIn, matches: (path: string) => matcher.match(path) }
+    return { isIn, matches: (path: string) => {return matcher.match(path)} }
   })
-  return (path) => tests.reduce((isIn, test) => (test.matches(path) ? test.isIn : isIn), false)
+  return (path) => {return tests.reduce((isIn, test) => {return (test.matches(path) ? test.isIn : isIn)}, false)}
 }

@@ -103,7 +103,7 @@ export async function changesetAddAction(
   if (bundleOnly.length) {
     logger.log(`Only carries a changed lib, a patch:\n${indented(bundleOnly)}`)
   }
-  const git = async (...args: string[]) => (await runProgram('git', args, { cwd: root })).stdout
+  const git = async (...args: string[]) => {return (await runProgram('git', args, { cwd: root })).stdout}
   if (!changed.length && !bundleOnly.length) {
     logger.log('No workspace needs a changeset. Nothing written.')
     if (!(await git('status', '--porcelain'))) {
@@ -173,10 +173,10 @@ export async function changesetVersionAction(_opts: unknown, { logger }: Ctx) {
 
 /** The names of the workspaces that step 1 marks NEEDS A CHANGESET, apart by why */
 function needingChangeset({ rows }: ChangesetStatus) {
-  const needing = rows.filter((row) => row.verdict === 'NEEDS A CHANGESET')
+  const needing = rows.filter((row) => {return row.verdict === 'NEEDS A CHANGESET'})
   return {
-    changed: needing.filter((row) => !row.bundleOnly).map((row) => row.name),
-    bundleOnly: needing.filter((row) => row.bundleOnly).map((row) => row.name),
+    changed: needing.filter((row) => {return !row.bundleOnly}).map((row) => {return row.name}),
+    bundleOnly: needing.filter((row) => {return row.bundleOnly}).map((row) => {return row.name}),
   }
 }
 
@@ -198,7 +198,7 @@ function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, log
     )
   }
 
-  if (rows.some((row) => row.verdict === 'DOUBLE BUMP')) {
+  if (rows.some((row) => {return row.verdict === 'DOUBLE BUMP'})) {
     logger.log(
       '\nDOUBLE BUMP: `changeset version` would bump these once more. Take the package out of the changeset it is named\nin (delete the file if that leaves it empty), or set its version back and let the changeset bump it.'
     )
@@ -210,7 +210,7 @@ function printStatus({ rows, unchanged, shared, problems }: ChangesetStatus, log
 /** The words that go with the verdict of a row */
 function detailOf(row: ChangesetStatusRow): string {
   const files = (namings: ChangesetStatusRow['changesets']) =>
-    namings.map((cs) => `${cs.file} (${cs.bump})`).join(', ')
+    {return namings.map((cs) => {return `${cs.file} (${cs.bump})`}).join(', ')}
   const handBump = row.bumpedFrom === undefined ? '' : `${row.bumpedFrom} -> ${row.version}, not committed`
   switch (row.verdict) {
     case 'DOUBLE BUMP': {
@@ -244,7 +244,7 @@ function detailOf(row: ChangesetStatusRow): string {
 }
 
 function indented(names: string[]) {
-  return names.map((name) => `  ${name}`).join('\n')
+  return names.map((name) => {return `  ${name}`}).join('\n')
 }
 
 function fail(logger: ConsoleLike, message: string) {

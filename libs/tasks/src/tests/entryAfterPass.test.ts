@@ -35,7 +35,7 @@ const run = (
 }
 
 const taskOf = (granularity: Granularity = 'file') =>
-  defineTask({ name: 't', run() {}, inputFiles: ['**'], granularity })
+  {return defineTask({ name: 't', run() {}, inputFiles: ['**'], granularity })}
 
 const after = (input: Omit<EntryAfterPassInput, 'task' | 'passedAtMs'> & { granularity?: Granularity }) => {
   const { granularity, ...rest } = input
@@ -213,20 +213,20 @@ describe(entryAfterPass.name, () => {
     ])
     /** The fingerprint of a file's closure in the graph, with the hashes given. */
     const fingerprintOf = (file: string, hashes: Record<string, string>, graph = importGraph) =>
-      closureFingerprints([file], (one) => hashes[one], graph)[file]
+      {return closureFingerprints([file], (one) => {return hashes[one]}, graph)[file]}
     const PREVIOUS_RELATED = {
       ...PREVIOUS,
       inputFileHashes: { a: 'old a', b: 'old b', c: 'old c' },
     }
     const related = (decision: TaskDecision, input: Record<string, string>, imported: Record<string, string>) =>
-      after({
+      {return after({
         granularity: 'related',
         importGraph,
         decision,
         previousEntry: PREVIOUS_RELATED,
         filesAtTurn: filesOf(input, {}, {}, imported),
         outputFileHashesAfterRun: {},
-      })?.inputFileHashes
+      })?.inputFileHashes}
 
     it('should keep for each input file it worked on the fingerprint of its closure, and leave the rest as it was', () => {
       const hashes = { a: '1', b: '1', c: '1', x: '2' }

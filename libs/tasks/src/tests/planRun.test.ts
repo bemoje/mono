@@ -18,18 +18,18 @@ import upath from 'upath'
 import { writeTaskRecord } from '../writeTaskRecord'
 
 const run = () => {}
-const namesOf = (plan: Plan) => plan.tasks.map(({ task }) => task.name)
+const namesOf = (plan: Plan) => {return plan.tasks.map(({ task }) => {return task.name})}
 /** The file system of the temp folder finds a path whatever its case (Windows, macOS). */
 const isCaseInsensitiveFs = fs.existsSync(os.tmpdir().toUpperCase()) && fs.existsSync(os.tmpdir().toLowerCase())
 const plannedOf = (plan: Plan, name: string) => {
-  const planned = plan.tasks.find(({ task }) => task.name === name)
+  const planned = plan.tasks.find(({ task }) => {return task.name === name})
   assert.ok(planned, name)
   return planned
 }
 
 describe(planRun.name, () => {
   let root: string
-  const write = (...files: string[]) => files.forEach((file) => fs.outputFileSync(upath.join(root, file), file))
+  const write = (...files: string[]) => {return files.forEach((file) => {return fs.outputFileSync(upath.join(root, file), file)})}
 
   /** Records a pass of the task on all its files as they are now, as a run would. */
   const recordPass = async (task: Task, importGraph?: ImportGraph) => {
@@ -89,13 +89,13 @@ describe(planRun.name, () => {
       const test = defineTask({ name: 'test', run, dependsOn: [server, install] })
       const plan = await planRun({ root, tasks: [test, install] })
       expect(namesOf(plan)).toEqual(['install', 'server', 'test', 'stop'])
-      expect(plan.tasks.map(({ isNamed }) => isNamed)).toEqual([true, false, true, false])
+      expect(plan.tasks.map(({ isNamed }) => {return isNamed})).toEqual([true, false, true, false])
       expect(plannedOf(plan, 'stop').teardownOf).toEqual(['server'])
       expect(plannedOf(plan, 'test').teardownOf).toEqual([])
     })
 
     it('should keep the order the tasks are named in where nothing orders them', async () => {
-      const [a, b, c] = ['a', 'b', 'c'].map((name) => defineTask({ name, run }))
+      const [a, b, c] = ['a', 'b', 'c'].map((name) => {return defineTask({ name, run })})
       expect(namesOf(await planRun({ root, tasks: [c, a, b] }))).toEqual(['c', 'a', 'b'])
     })
 
@@ -140,7 +140,7 @@ describe(planRun.name, () => {
       const after = defineTask({ name: 'after', run, dependsOn: [reader] })
       const plan = await planRun({ root, tasks: [server, after] })
       expect(namesOf(plan)).toEqual(['server', 'reader', 'after', 'stop'])
-      expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => before)).toEqual(['server', 'reader', 'after'])
+      expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => {return before})).toEqual(['server', 'reader', 'after'])
     })
 
     it('should put a teardown after the teardowns of what comes after its task, and reach it through edges', async () => {
@@ -163,7 +163,7 @@ describe(planRun.name, () => {
       const tornDownClient = defineTask({ name: 'client', run, inputFiles: ['gen/a.txt'], teardown: [stopClient] })
       const chained = await planRun({ root, tasks: [server, tornDownClient] })
       expect(namesOf(chained)).toEqual(['server', 'client', 'stop-client', 'stop-server'])
-      expect(plannedOf(chained, 'stop-server').runsAfter.map(({ before }) => before)).toEqual([
+      expect(plannedOf(chained, 'stop-server').runsAfter.map(({ before }) => {return before})).toEqual([
         'server',
         'client',
         'stop-client',
@@ -176,7 +176,7 @@ describe(planRun.name, () => {
       const server = defineTask({ name: 'server', run, teardown: [stopA, stopB] })
       const plan = await planRun({ root, tasks: [server] })
       expect(plan.refusals).toEqual([])
-      expect(plannedOf(plan, 'stop-b').runsAfter.map(({ before }) => before)).toEqual(['server'])
+      expect(plannedOf(plan, 'stop-b').runsAfter.map(({ before }) => {return before})).toEqual(['server'])
     })
 
     it('should keep both orders of a teardown that also depends on something', async () => {
@@ -185,7 +185,7 @@ describe(planRun.name, () => {
       const named = defineTask({ name: 'named', run, dependsOn: [server], teardown: [stop] })
       const plan = await planRun({ root, tasks: [named] })
       expect(plan.refusals).toEqual([])
-      expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => before)).toEqual(['server', 'named'])
+      expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => {return before})).toEqual(['server', 'named'])
     })
 
     describe('writer before reader', () => {
@@ -268,7 +268,7 @@ describe(planRun.name, () => {
     })
 
     describe('after', () => {
-      const a = () => defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
+      const a = () => {return defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })}
 
       it('should put the task after one in the run, and bring none into the run', async () => {
         const first = defineTask({ name: 'first', run })
@@ -325,7 +325,7 @@ describe(planRun.name, () => {
         const client = defineTask({ name: 'client', run, after: [server] })
         const plan = await planRun({ root, tasks: [client, server] })
         expect(namesOf(plan)).toEqual(['server', 'client', 'stop'])
-        expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => before)).toEqual(['server', 'client'])
+        expect(plannedOf(plan, 'stop').runsAfter.map(({ before }) => {return before})).toEqual(['server', 'client'])
       })
 
       it('should refuse a cycle through after, naming the link', async () => {
@@ -339,7 +339,7 @@ describe(planRun.name, () => {
     })
 
     describe('fixable', () => {
-      const first = () => defineTask({ name: 'first', run })
+      const first = () => {return defineTask({ name: 'first', run })}
 
       it('should put a task after one of its fixable.after in the run only when fixing, and bring none in', async () => {
         const before = first()
@@ -369,7 +369,7 @@ describe(planRun.name, () => {
       it('should refuse two that each write what the other reads only when fixing, unless fixable.after orders them', async () => {
         const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
         const b = (after: Task[]) =>
-          defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], fixable: { outputFiles: ['src/a.ts'], after } })
+          {return defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], fixable: { outputFiles: ['src/a.ts'], after } })}
         expect((await planRun({ root, tasks: [a, b([])], isFix: true })).refusals).toHaveLength(1)
         expect((await planRun({ root, tasks: [a, b([])] })).refusals).toEqual([])
         const ordered = await planRun({ root, tasks: [b([a]), a], isFix: true })
@@ -486,7 +486,7 @@ describe(planRun.name, () => {
       })
       write('src/c.ts')
       const decisionOf = async (options: { selection?: string[]; isForced?: boolean }) =>
-        plannedOf(await planRun({ root, tasks: [lint], recordFile, ...options }), 'lint').decision
+        {return plannedOf(await planRun({ root, tasks: [lint], recordFile, ...options }), 'lint').decision}
 
       expect(await decisionOf({})).toMatchObject({ kind: 'run', files: ['src/c.ts'] })
       expect(await decisionOf({ selection: ['src/a.ts'] })).toMatchObject({ kind: 'skip' })
@@ -506,7 +506,7 @@ describe(planRun.name, () => {
       const test = defineTask({ name: 'test', run, inputFiles: ['src/**'], granularity: 'related' })
       await recordPass(test, importGraph)
       const decisionOf = async (tasks: Task[]) =>
-        plannedOf(await planRun({ root, tasks, importGraph }), 'test').decision
+        {return plannedOf(await planRun({ root, tasks, importGraph }), 'test').decision}
       expect(await decisionOf([test])).toMatchObject({ kind: 'skip' })
       // src/a.ts imports dist/a.js, which is in a folder to empty
       const emptyDist = defineTask({ name: 'empty-dist', run, emptyBeforeRun: ['dist'] })
@@ -586,7 +586,7 @@ describe(planRun.name, () => {
 
     it('should go to one task named, which takes them: else the run is refused', async () => {
       const refusalsOf = async (tasks: Task[], toolArgs: string[]) =>
-        (await planRun({ root, tasks, toolArgs })).refusals
+        {return (await planRun({ root, tasks, toolArgs })).refusals}
       expect(await refusalsOf([lint, other], ['-x'])).toEqual([
         'name one task to give tool arguments to: 2 are named',
       ])

@@ -12,7 +12,7 @@ import { vitest } from 'vitest'
 describe('profilerWrap', () => {
   const functionSpyMock = vitest
     .spyOn(functionSpyModule, 'functionSpy')
-    .mockImplementation(((arg: unknown) => arg) as typeof functionSpyModule.functionSpy)
+    .mockImplementation(((arg: unknown) => {return arg}) as typeof functionSpyModule.functionSpy)
 
   beforeEach(() => {
     vitest.clearAllMocks()

@@ -42,13 +42,13 @@ describe(eslintPluginBemoje.name, () => {
     const registered: Linter.Config[] = [
       { plugins: { bemoje: plugin }, rules: { 'bemoje/split-imports': 'error' } },
     ]
-    expect(new Linter().verify(`import { a, b } from "mod";`, registered, 'file.js').map((m) => m.ruleId)).toEqual(
+    expect(new Linter().verify(`import { a, b } from "mod";`, registered, 'file.js').map((m) => {return m.ruleId})).toEqual(
       ['bemoje/split-imports']
     )
 
     const recommended: Linter.Config[] = [plugin.configs.recommended]
     expect(
-      new Linter().verify(`import { a, b } from "mod";`, recommended, 'file.js').map((m) => m.ruleId)
+      new Linter().verify(`import { a, b } from "mod";`, recommended, 'file.js').map((m) => {return m.ruleId})
     ).toEqual(['eslint-plugin-bemoje/split-imports'])
   })
 })

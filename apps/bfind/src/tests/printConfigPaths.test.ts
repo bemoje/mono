@@ -12,7 +12,7 @@ import { stripVTControlCharacters } from 'node:util'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
 
 describe(printConfigPaths.name, () => {
   let printed: string[] = []
@@ -20,14 +20,14 @@ describe(printConfigPaths.name, () => {
     fs.emptyDirSync(appData)
     printed = []
     vi.spyOn(console, 'log').mockImplementation(
-      (line: string) => void printed.push(stripVTControlCharacters(line))
+      (line: string) => {return void printed.push(stripVTControlCharacters(line))}
     )
   })
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {return vi.restoreAllMocks()})
 
   /** The line printed for a name, in its three columns. */
   const lineOf = (name: string) => {
-    const line = printed.find((candidate) => candidate.startsWith(`  ${name}`))
+    const line = printed.find((candidate) => {return candidate.startsWith(`  ${name}`)})
     return line?.trim().split(/\s{2,}/)
   }
 
@@ -35,14 +35,14 @@ describe(printConfigPaths.name, () => {
     fs.removeSync(appData)
     printConfigPaths()
     expect(printed[0]).toBe(appData)
-    expect(printed.slice(1).map((line) => line.trim().split(/\s{2,}/)[0])).toEqual([
+    expect(printed.slice(1).map((line) => {return line.trim().split(/\s{2,}/)[0]})).toEqual([
       'config-history',
       'config.json',
       'index',
       'index.lock',
       'index.log',
     ])
-    expect(printed.slice(1).every((line) => line.endsWith('not there'))).toBe(true)
+    expect(printed.slice(1).every((line) => {return line.endsWith('not there')})).toBe(true)
   })
 
   it('should print what each is, its size and when it changed', () => {

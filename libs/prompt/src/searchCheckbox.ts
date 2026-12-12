@@ -21,25 +21,25 @@ const prompt = createPrompt((config: SearchCheckboxConfig<unknown>, done: (value
   const theme = makeTheme({})
   const all = useMemo(
     () =>
-      config.choices.map((given) => {
+      {return config.choices.map((given) => {
         const choice = asChoice<unknown, Choice<unknown> & { checked?: boolean }>(given)
         const name = choice.name ?? String(choice.value)
         return { ...choice, name, short: choice.short ?? name }
-      }),
+      })},
     [config.choices]
   )
   const [status, setStatus] = useState<'idle' | 'done'>('idle')
   const [term, setTerm] = useState('')
   const [cursor, setCursor] = useState(0)
   const [checked, setChecked] = useState(
-    () => new Set(all.flatMap((choice, index) => (choice.checked ? [index] : [])))
+    () => {return new Set(all.flatMap((choice, index) => {return (choice.checked ? [index] : [])}))}
   )
   const [error, setError] = useState<string | undefined>(undefined)
   const prefix = usePrefix({ status, theme })
 
   const matches = rankByKeywords(
     term,
-    all.map((choice) => choice.name)
+    all.map((choice) => {return choice.name})
   )
   const active = matches[Math.min(cursor, matches.length - 1)]
 
@@ -52,7 +52,7 @@ const prompt = createPrompt((config: SearchCheckboxConfig<unknown>, done: (value
         return
       }
       setStatus('done')
-      done(all.filter((_, index) => checked.has(index)).map((choice) => choice.value))
+      done(all.filter((_, index) => {return checked.has(index)}).map((choice) => {return choice.value}))
       return
     }
     if (isUpKey(key) || isDownKey(key) || isTabKey(key)) {
@@ -84,8 +84,8 @@ const prompt = createPrompt((config: SearchCheckboxConfig<unknown>, done: (value
   const message = theme.style.message(config.message, status)
   if (status === 'done') {
     const answer = all
-      .filter((_, index) => checked.has(index))
-      .map((choice) => choice.short)
+      .filter((_, index) => {return checked.has(index)})
+      .map((choice) => {return choice.short})
       .join(', ')
     return [prefix, message, theme.style.answer(answer)].filter(Boolean).join(' ')
   }

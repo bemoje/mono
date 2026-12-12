@@ -10,6 +10,6 @@ import upath from 'upath'
  */
 export function renderLibExportLines(libPath: string, exports: LibExportTsDoc[]): string[] {
   return exports.map(
-    ({ name, filepath, summary }) => `- [**${name}**](./${upath.relative(libPath, filepath)}): ${summary ?? '?'}`
+    ({ name, filepath, summary }) => {return `- [**${name}**](./${upath.relative(libPath, filepath)}): ${summary ?? '?'}`}
   )
 }

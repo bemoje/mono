@@ -9,7 +9,7 @@ import upath from 'upath'
 
 describe(getReadmeFiles.name, () => {
   const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'get-readme-files-')))
-  afterAll(() => fs.removeSync(root))
+  afterAll(() => {return fs.removeSync(root)})
   fs.outputJsonSync(upath.join(root, 'package.json'), { workspaces: ['libs/*', 'tools'] })
   fs.outputJsonSync(upath.join(root, 'libs/a/package.json'), { name: 'a' })
   fs.outputFileSync(upath.join(root, 'libs/a/README.md'), '# a\n')

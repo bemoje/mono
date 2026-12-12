@@ -64,9 +64,9 @@ export class Inspector extends View<InspectorTarget> {
       }
       if (Array.isArray(value)) {
         return value.map((v) =>
-          (v as InspectorTarget).inspector && (v as InspectorTarget).inspector instanceof Inspector
+          {return (v as InspectorTarget).inspector && (v as InspectorTarget).inspector instanceof Inspector
             ? v.inspector.toObject(depth + 1)
-            : v
+            : v}
         )
       }
       if ((value as InspectorTarget).inspector && (value as InspectorTarget).inspector instanceof Inspector) {
@@ -105,48 +105,48 @@ export class Inspector extends View<InspectorTarget> {
     const keys = new Set(options.keys)
     if (options.autoAddBooleanKeys) {
       const insBooleanValueKeys = Object.entries(this.target)
-        .filter(([_key, value]) => typeof value === 'boolean')
-        .map(([key]) => key)
+        .filter(([_key, value]) => {return typeof value === 'boolean'})
+        .map(([key]) => {return key})
 
       const protoGetterKeys = getClassChain(this.target, { includeSelf: false })
         .map((cls) =>
-          Object.getOwnPropertyNames(cls.prototype).filter((key) =>
-            hasOwnProperty(Reflect.getOwnPropertyDescriptor(cls.prototype, key)!, 'get')
-          )
+          {return Object.getOwnPropertyNames(cls.prototype).filter((key) =>
+            {return hasOwnProperty(Reflect.getOwnPropertyDescriptor(cls.prototype, key)!, 'get')}
+          )}
         )
         .flat(2)
 
       const booleanKeys = insBooleanValueKeys
         .concat(protoGetterKeys)
-        .filter((key) => /^(is|was|has|should)[A-Z]/.test(key))
+        .filter((key) => {return /^(is|was|has|should)[A-Z]/.test(key)})
 
-      booleanKeys.forEach((key) => keys.add(key))
+      booleanKeys.forEach((key) => {return keys.add(key)})
     }
 
     const ignoreFilters = Object.entries(options.ignoreValues)
-      .filter(([_name, enabled]) => enabled)
-      .map(([name]) => ignoreValuesFilterDefaults[name as keyof IgnoreValuesOptions])
+      .filter(([_name, enabled]) => {return enabled})
+      .map(([name]) => {return ignoreValuesFilterDefaults[name as keyof IgnoreValuesOptions]})
 
     const objectValues: (() => void)[] = []
     const arrayValues: (() => void)[] = []
     for (const key of keys) {
       const value = this.target[key as keyof InspectorTarget]
-      if (!ignoreFilters.every((filter) => filter(value))) {
+      if (!ignoreFilters.every((filter) => {return filter(value)})) {
         continue
       }
-      if (!options.filters.every((filter) => filter.call(this.target, value, key, depth, output))) {
+      if (!options.filters.every((filter) => {return filter.call(this.target, value, key, depth, output)})) {
         continue
       }
       if (Array.isArray(value)) {
-        arrayValues.push(() => defineValue(output, key, value))
+        arrayValues.push(() => {return defineValue(output, key, value)})
       } else if (isObjectType(value)) {
-        objectValues.push(() => defineValue(output, key, value))
+        objectValues.push(() => {return defineValue(output, key, value)})
       } else {
         defineValue(output, key, value)
       }
     }
-    objectValues.forEach((fn) => fn())
-    arrayValues.forEach((fn) => fn())
+    objectValues.forEach((fn) => {return fn()})
+    arrayValues.forEach((fn) => {return fn()})
 
     return { output, inspectOptions: options.inspect }
   }
@@ -167,24 +167,24 @@ export class Inspector extends View<InspectorTarget> {
     // walk prototype chain and collect options where defined
     const prototypeChainOptions = getClassChain(this.target.constructor, { includeSelf: true })
       .reverse()
-      .map((cls) => (cls as unknown as ClassInspectorMixin).inspector ?? {}) as InspectorOptions[]
+      .map((cls) => {return (cls as unknown as ClassInspectorMixin).inspector ?? {}}) as InspectorOptions[]
 
     // iterate prototype and let the next subclass' options override its superclasses
     for (const options of prototypeChainOptions) {
       if (options.inspect) {
         inspectOptions = { ...inspectOptions, ...options.inspect }
       }
-      options.keys?.forEach((elem) => keys.add(elem))
+      options.keys?.forEach((elem) => {return keys.add(elem)})
       if (options.autoAddBooleanKeys != null) {
         autoAddBooleanKeys = options.autoAddBooleanKeys
       }
-      keys.forEach((elem) => ignoreKeys.delete(elem))
-      options.ignoreKeys?.forEach((elem) => ignoreKeys.add(elem))
-      ignoreKeys.forEach((elem) => keys.delete(elem))
+      keys.forEach((elem) => {return ignoreKeys.delete(elem)})
+      options.ignoreKeys?.forEach((elem) => {return ignoreKeys.add(elem)})
+      ignoreKeys.forEach((elem) => {return keys.delete(elem)})
       if (options.ignoreValues) {
         Object.assign(ignoreValues, options.ignoreValues)
       }
-      options.filters?.forEach((filter) => customFilters.push(filter))
+      options.filters?.forEach((filter) => {return customFilters.push(filter)})
     }
 
     return {

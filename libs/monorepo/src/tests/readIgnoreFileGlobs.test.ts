@@ -11,7 +11,7 @@ import upath from 'upath'
 
 describe(readIgnoreFileGlobs.name, () => {
   const dirs: string[] = []
-  afterAll(() => dirs.forEach((dir) => fs.removeSync(dir)))
+  afterAll(() => {return dirs.forEach((dir) => {return fs.removeSync(dir)})})
   const tempDir = () => {
     const dir = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'read-ignore-file-globs-')))
     dirs.push(dir)
@@ -142,7 +142,7 @@ describe(readIgnoreFileGlobs.name, () => {
         .filter(Boolean)
     )
     const { globs } = readIgnoreFileGlobs(root, '.gitignore')
-    const ignoredByGlobs = files.filter((file) => globs.some((glob) => minimatch(file, glob, { dot: true })))
+    const ignoredByGlobs = files.filter((file) => {return globs.some((glob) => {return minimatch(file, glob, { dot: true })})})
     expect(ignoredByGlobs.sort()).toEqual([...ignoredByGit].sort())
     expect(ignoredByGit.has('.env.yarn')).toBe(false)
     expect(ignoredByGit.size).toBeGreaterThan(15)

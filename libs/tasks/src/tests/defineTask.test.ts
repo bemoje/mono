@@ -48,7 +48,7 @@ describe(defineTask.name, () => {
       const stop = defineTask({ name: 'stop', run() {} })
       const first = defineTask({ name: 'first', run() {} })
       const lint = defineTask({ name: 'lint', run() {} })
-      const globs = () => ['x']
+      const globs = () => {return ['x']}
       const run = () => {}
       const task = defineTask({
         name: 'a',
@@ -117,17 +117,17 @@ describe(defineTask.name, () => {
     const run = () => {}
 
     it('should refuse what is not an object', () => {
-      expect(() => defineTask(null as never)).toThrow('defineTask: expected an object of options, got null')
+      expect(() => {return defineTask(null as never)}).toThrow('defineTask: expected an object of options, got null')
     })
 
     it('should refuse an option that it does not know', () => {
-      expect(() => defineTask({ name: 'a', run, dependOn: [] } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, dependOn: [] } as never)}).toThrow(
         'defineTask(a): unknown option `dependOn`'
       )
     })
 
     it.each([[''], ['a b'], [' a'], [1]])('should refuse the name %j', (name) => {
-      expect(() => defineTask({ name, run } as never)).toThrow(
+      expect(() => {return defineTask({ name, run } as never)}).toThrow(
         'defineTask: `name` must be a non-empty string without whitespace'
       )
     })
@@ -147,7 +147,7 @@ describe(defineTask.name, () => {
       expect(defineTask({ name: 'a', run, alias: 'x' }).alias).toBe('x')
       expect(defineTask({ name: 'a', run })).not.toHaveProperty('alias')
       for (const alias of [1, '', 'a b', ['x']]) {
-        expect(() => defineTask({ name: 'a', run, alias } as never)).toThrow(
+        expect(() => {return defineTask({ name: 'a', run, alias } as never)}).toThrow(
           'defineTask(a): `alias` must be a non-empty string without whitespace'
         )
       }
@@ -155,7 +155,7 @@ describe(defineTask.name, () => {
 
     it('should refuse a summary that is not one line of text', () => {
       for (const summary of [1, 'a\nb', ['a']]) {
-        expect(() => defineTask({ name: 'a', run, summary } as never)).toThrow(
+        expect(() => {return defineTask({ name: 'a', run, summary } as never)}).toThrow(
           'defineTask(a): `summary` must be a string of one line'
         )
       }
@@ -163,14 +163,14 @@ describe(defineTask.name, () => {
 
     it('should refuse a description that is not a line of text, or a list of them', () => {
       for (const description of [1, 'a\nb', [], ['a', 2], ['a', 'b\nc']]) {
-        expect(() => defineTask({ name: 'a', run, description } as never)).toThrow(
+        expect(() => {return defineTask({ name: 'a', run, description } as never)}).toThrow(
           'defineTask(a): `description` must be a line of text, or a list of them'
         )
       }
     })
 
     it('should refuse a run that is not a function', () => {
-      expect(() => defineTask({ name: 'a', run: 'yarn x' } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run: 'yarn x' } as never)}).toThrow(
         'defineTask(a): `run` must be a function'
       )
     })
@@ -178,10 +178,10 @@ describe(defineTask.name, () => {
     it.each([['dependsOn'], ['teardown'], ['after']])(
       'should refuse a %s that is not a list of tasks',
       (option) => {
-        expect(() => defineTask({ name: 'a', run, [option]: 'b' } as never)).toThrow(
+        expect(() => {return defineTask({ name: 'a', run, [option]: 'b' } as never)}).toThrow(
           `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
         )
-        expect(() => defineTask({ name: 'a', run, [option]: [{ name: 'b' }] } as never)).toThrow(
+        expect(() => {return defineTask({ name: 'a', run, [option]: [{ name: 'b' }] } as never)}).toThrow(
           `defineTask(a): \`${option}\` must be a list of tasks made by defineTask`
         )
       }
@@ -189,46 +189,46 @@ describe(defineTask.name, () => {
 
     it('should refuse a task that is both a dependency and a teardown', () => {
       const b = defineTask({ name: 'b', run })
-      expect(() => defineTask({ name: 'a', run, dependsOn: [b], teardown: [b] })).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, dependsOn: [b], teardown: [b] })}).toThrow(
         'defineTask(a): b is both in `dependsOn` and in `teardown`'
       )
     })
 
     it('should refuse a task that is both a dependency and in after', () => {
       const b = defineTask({ name: 'b', run })
-      expect(() => defineTask({ name: 'a', run, dependsOn: [b], after: [b] })).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, dependsOn: [b], after: [b] })}).toThrow(
         'defineTask(a): b is both in `dependsOn` and in `after`'
       )
     })
 
     it('should refuse a task that is both in after and in fixable.after, or a dependency and in it', () => {
       const b = defineTask({ name: 'b', run })
-      expect(() => defineTask({ name: 'a', run, after: [b], fixable: { after: [b] } })).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, after: [b], fixable: { after: [b] } })}).toThrow(
         'defineTask(a): b is both in `after` and in `fixable.after`'
       )
-      expect(() => defineTask({ name: 'a', run, dependsOn: [b], fixable: { after: [b] } })).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, dependsOn: [b], fixable: { after: [b] } })}).toThrow(
         'defineTask(a): b is both in `dependsOn` and in `fixable.after`'
       )
     })
 
     it('should refuse a fixable that is not an object of what it knows', () => {
       const message = 'defineTask(a): `fixable` must be an object'
-      expect(() => defineTask({ name: 'a', run, fixable: true } as never)).toThrow(message)
-      expect(() => defineTask({ name: 'a', run, fixable: null } as never)).toThrow(message)
-      expect(() => defineTask({ name: 'a', run, fixable: [] } as never)).toThrow(message)
-      expect(() => defineTask({ name: 'a', run, fixable: { outputFile: ['x'] } } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, fixable: true } as never)}).toThrow(message)
+      expect(() => {return defineTask({ name: 'a', run, fixable: null } as never)}).toThrow(message)
+      expect(() => {return defineTask({ name: 'a', run, fixable: [] } as never)}).toThrow(message)
+      expect(() => {return defineTask({ name: 'a', run, fixable: { outputFile: ['x'] } } as never)}).toThrow(
         'defineTask(a): unknown option `fixable.outputFile`'
       )
-      expect(() => defineTask({ name: 'a', run, fixable: { outputFiles: [] } })).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, fixable: { outputFiles: [] } })}).toThrow(
         'defineTask(a): `fixable.outputFiles` must be a non-empty list of globs, or a function that gives them'
       )
-      expect(() => defineTask({ name: 'a', run, fixable: { after: [{ name: 'b' }] } } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, fixable: { after: [{ name: 'b' }] } } as never)}).toThrow(
         'defineTask(a): `fixable.after` must be a list of tasks made by defineTask'
       )
     })
 
     it('should refuse a fixable group', () => {
-      expect(() => defineTask({ name: 'a', fixable: {} })).toThrow(
+      expect(() => {return defineTask({ name: 'a', fixable: {} })}).toThrow(
         'defineTask(a): a group (a task without `run`) cannot have `fixable`'
       )
     })
@@ -237,37 +237,37 @@ describe(defineTask.name, () => {
       'should refuse %s that are not globs or a function',
       (option) => {
         const message = `defineTask(a): \`${option}\` must be a non-empty list of globs, or a function that gives them`
-        expect(() => defineTask({ name: 'a', run, [option]: 'src/**' } as never)).toThrow(message)
-        expect(() => defineTask({ name: 'a', run, [option]: [] } as never)).toThrow(message)
-        expect(() => defineTask({ name: 'a', run, [option]: [''] } as never)).toThrow(message)
-        expect(() => defineTask({ name: 'a', run, [option]: ['!'] } as never)).toThrow(message)
-        expect(() => defineTask({ name: 'a', run, [option]: [1] } as never)).toThrow(message)
+        expect(() => {return defineTask({ name: 'a', run, [option]: 'src/**' } as never)}).toThrow(message)
+        expect(() => {return defineTask({ name: 'a', run, [option]: [] } as never)}).toThrow(message)
+        expect(() => {return defineTask({ name: 'a', run, [option]: [''] } as never)}).toThrow(message)
+        expect(() => {return defineTask({ name: 'a', run, [option]: ['!'] } as never)}).toThrow(message)
+        expect(() => {return defineTask({ name: 'a', run, [option]: [1] } as never)}).toThrow(message)
       }
     )
 
     it('should refuse a granularity it does not know', () => {
-      expect(() => defineTask({ name: 'a', run, inputFiles: ['x'], granularity: 'line' } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, inputFiles: ['x'], granularity: 'line' } as never)}).toThrow(
         "defineTask(a): `granularity` must be 'file', 'related' or 'whole'"
       )
     })
 
     it('should refuse a granularity without input files', () => {
-      expect(() => defineTask({ name: 'a', run, granularity: 'file' })).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, granularity: 'file' })}).toThrow(
         'defineTask(a): `granularity` needs `inputFiles`: it says how the result depends on them'
       )
     })
 
     it('should refuse an isSafeToKill that is not a boolean', () => {
-      expect(() => defineTask({ name: 'a', run, isSafeToKill: 'yes' } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, isSafeToKill: 'yes' } as never)}).toThrow(
         'defineTask(a): `isSafeToKill` must be a boolean'
       )
     })
 
     it('should refuse a takesToolArgs that is not a boolean, and one on a group', () => {
-      expect(() => defineTask({ name: 'a', run, takesToolArgs: 'yes' } as never)).toThrow(
+      expect(() => {return defineTask({ name: 'a', run, takesToolArgs: 'yes' } as never)}).toThrow(
         'defineTask(a): `takesToolArgs` must be a boolean'
       )
-      expect(() => defineTask({ name: 'a', takesToolArgs: true })).toThrow(
+      expect(() => {return defineTask({ name: 'a', takesToolArgs: true })}).toThrow(
         'defineTask(a): a group (a task without `run`) starts no tool: it cannot have `takesToolArgs`'
       )
     })
@@ -275,7 +275,7 @@ describe(defineTask.name, () => {
     it.each([[0], [-1], [Number.NaN], [Number.POSITIVE_INFINITY], ['1000']])(
       'should refuse the timeoutMs %j',
       (timeoutMs) => {
-        expect(() => defineTask({ name: 'a', run, timeoutMs } as never)).toThrow(
+        expect(() => {return defineTask({ name: 'a', run, timeoutMs } as never)}).toThrow(
           'defineTask(a): `timeoutMs` must be a positive number'
         )
       }
@@ -283,15 +283,15 @@ describe(defineTask.name, () => {
 
     it('should refuse an emptyBeforeRun that is not a list of folders', () => {
       const message = 'defineTask(a): `emptyBeforeRun` must be a list of folders from the root'
-      expect(() => defineTask({ name: 'a', run, emptyBeforeRun: '.cache' } as never)).toThrow(message)
-      expect(() => defineTask({ name: 'a', run, emptyBeforeRun: [''] })).toThrow(message)
+      expect(() => {return defineTask({ name: 'a', run, emptyBeforeRun: '.cache' } as never)}).toThrow(message)
+      expect(() => {return defineTask({ name: 'a', run, emptyBeforeRun: [''] })}).toThrow(message)
     })
 
     it('should refuse files on a group: a task without run reads and writes nothing', () => {
-      expect(() => defineTask({ name: 'a', outputFiles: ['x'] })).toThrow(
+      expect(() => {return defineTask({ name: 'a', outputFiles: ['x'] })}).toThrow(
         'defineTask(a): a group (a task without `run`) cannot have `outputFiles`'
       )
-      expect(() => defineTask({ name: 'a', inputFiles: ['x'] })).toThrow(
+      expect(() => {return defineTask({ name: 'a', inputFiles: ['x'] })}).toThrow(
         'defineTask(a): a group (a task without `run`) cannot have `inputFiles`'
       )
     })

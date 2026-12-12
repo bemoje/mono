@@ -4,7 +4,7 @@ import { isOptionWord } from '../util/isOptionWord'
 import { it } from 'vitest'
 import { searchOptions } from './helpers/searchCommand'
 
-const option = (name: string) => searchOptions.find((candidate) => candidate.name === name)!
+const option = (name: string) => {return searchOptions.find((candidate) => {return candidate.name === name})!}
 
 describe(isOptionWord.name, () => {
   it('should be the option written long or short', () => {

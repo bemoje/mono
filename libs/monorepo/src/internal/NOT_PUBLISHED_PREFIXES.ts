@@ -5,5 +5,5 @@ import { SemanticExtnamePrefix } from '../SemanticExtnamePrefix'
  * configs and temp files. Every prefix but `d`: a declaration file in src is part of the types that are built.
  */
 export const NOT_PUBLISHED_PREFIXES = Object.values(SemanticExtnamePrefix).filter(
-  (prefix) => prefix !== SemanticExtnamePrefix.d
+  (prefix) => {return prefix !== SemanticExtnamePrefix.d}
 )

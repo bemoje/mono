@@ -3,6 +3,6 @@
  * brace.
  */
 export function braceOfExtnames(extnames: readonly string[]): string {
-  const names = extnames.map((extname) => extname.replace(/^\./, ''))
+  const names = extnames.map((extname) => {return extname.replace(/^\./, '')})
   return names.length === 1 ? names[0] : `{${names.join(',')}}`
 }

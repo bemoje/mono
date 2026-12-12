@@ -12,8 +12,8 @@ export function findPackageManagerOfFolder(folder: string): 'yarn' | 'pnpm' | 'n
   for (let current = path.resolve(folder); ; current = path.dirname(current)) {
     const field = readPackageManagerField(path.join(current, 'package.json'))
     const found =
-      names.find((name) => field?.startsWith(`${name}@`)) ??
-      names.find((name) => fs.existsSync(path.join(current, PACKAGE_MANAGER_LOCKFILES[name])))
+      names.find((name) => {return field?.startsWith(`${name}@`)}) ??
+      names.find((name) => {return fs.existsSync(path.join(current, PACKAGE_MANAGER_LOCKFILES[name]))})
     if (found) {
       return found
     }

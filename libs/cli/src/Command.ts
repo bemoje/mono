@@ -61,11 +61,18 @@ import { withAddedOption } from './lib/internal/withAddedOption'
 import { withoutShort } from './lib/internal/withoutShort'
 
 /** Logs the help of the command that matched: what `--help` does, and a command that has no action of its own. */
-const printHelp: OptionActionHandler = ({ cmd, logger }) => logger.log(cmd.renderHelp())
+const printHelp: OptionActionHandler = ({ cmd, logger }) => {
+  return logger.log(cmd.renderHelp())
+}
 
 /** Logs the version of the command that matched, or of the nearest one above it that has one: what `--version` does. */
-const printVersion: OptionActionHandler = ({ cmd, logger }) =>
-  logger.log(getCommandAndAncestors(cmd).find((command) => command.version)?.version)
+const printVersion: OptionActionHandler = ({ cmd, logger }) => {
+  return logger.log(
+    getCommandAndAncestors(cmd).find((command) => {
+      return command.version
+    })?.version
+  )
+}
 
 /** a command of any arguments, options and subcommands */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -89,9 +96,15 @@ function assertCanAddSubcommand(parent: AnyCommand, name: string): void {
     throw new Error(`Cannot add subcommand "${name}" to "${parent.name}" because it has an action.`)
   }
   const siblings: ICommand[] = valuesOf(parent.commands)
-  if (siblings.some((sibling) => isCalled(sibling, name))) {
+  if (
+    siblings.some((sibling) => {
+      return isCalled(sibling, name)
+    })
+  ) {
     const path = [...namesFromRoot(parent), name].join(' ')
-    const taken = siblings.flatMap((sibling) => [sibling.name, ...sibling.aliases])
+    const taken = siblings.flatMap((sibling) => {
+      return [sibling.name, ...sibling.aliases]
+    })
     throw new Error(
       `Command name "${path}" is already used by a sibling command or its aliases: ${taken.join(', ')}`
     )
@@ -116,7 +129,9 @@ function assertArgumentCanFollow(argument: Argument, previous: Argument | undefi
 
 /** Throws when one of the options, of the user, has the long name or the short flag of the option. */
 function assertOptionNamesAreFree(option: Option, others: Option[]): void {
-  for (const other of others.filter((o) => !o.builtin)) {
+  for (const other of others.filter((o) => {
+    return !o.builtin
+  })) {
     if (other.long === option.long) {
       throw new Error(`Option long name, --${option.long} already in use by: ${other.flags}`)
     }
@@ -254,10 +269,14 @@ export class Command<
       if (isCalled(this, alias)) {
         continue
       }
-      const owner = siblings.find((sibling) => isCalled(sibling, alias))
+      const owner = siblings.find((sibling) => {
+        return isCalled(sibling, alias)
+      })
       if (owner) {
         const aliasesOfAll = getCommandAndSiblings(this.asICommand())
-          .map((command) => `${command.name}: ${command.aliases.join(', ')}`)
+          .map((command) => {
+            return `${command.name}: ${command.aliases.join(', ')}`
+          })
           .join('\n')
         throw new Error(
           `Could not add alias for the command, '${this.name}'. Alias, "${alias}" is already used by a sibling command, '${owner.name}'.\n${aliasesOfAll}`
@@ -265,7 +284,9 @@ export class Command<
       }
       this.aliases.push(alias)
     }
-    this.aliases.sort((a, b) => a.length - b.length)
+    this.aliases.sort((a, b) => {
+      return a.length - b.length
+    })
     return this
   }
 
@@ -384,10 +405,14 @@ export class Command<
     if (getCommandAndAncestors(this.asICommand()).includes(made)) {
       refuse(`"${this.name}" is below it`)
     }
-    const isOfUser = (option: Option) => !option.builtin
+    const isOfUser = (option: Option) => {
+      return !option.builtin
+    }
     const inherited = getCommandOptions(this).filter(isOfUser)
     for (const own of [...made.options, ...made.optionsBelow()].filter(isOfUser)) {
-      const hasNameOfOwn = (o: Option) => o.long === own.long || (own.short !== undefined && o.short === own.short)
+      const hasNameOfOwn = (o: Option) => {
+        return o.long === own.long || (own.short !== undefined && o.short === own.short)
+      }
       const other = inherited.find(hasNameOfOwn)
       if (other) {
         refuse(`its option ${own.flags} has the long name or the short flag of ${other.flags}`)
@@ -395,15 +420,23 @@ export class Command<
     }
     const siblings: ICommand[] = valuesOf(this.commands)
     for (const alias of made.aliases) {
-      const owner = siblings.find((sibling) => isCalled(sibling, alias))
+      const owner = siblings.find((sibling) => {
+        return isCalled(sibling, alias)
+      })
       if (owner) {
         refuse(`its alias "${alias}" is used by the command "${owner.name}"`)
       }
     }
 
-    const isHelpOfRoot = (option: Option) => option.builtin && option.name === 'help'
-    made.options = made.options.filter((option) => !isHelpOfRoot(option))
-    made.aliases = made.aliases.filter((alias) => alias !== name)
+    const isHelpOfRoot = (option: Option) => {
+      return option.builtin && option.name === 'help'
+    }
+    made.options = made.options.filter((option) => {
+      return !isHelpOfRoot(option)
+    })
+    made.aliases = made.aliases.filter((alias) => {
+      return alias !== name
+    })
     made.name = name
     made.parent = this as never
   }
@@ -501,7 +534,9 @@ export class Command<
 
   /** the options added to the commands below this one */
   protected optionsBelow(): Option[] {
-    return Object.values(this.commands).flatMap((sub) => [...sub.options, ...sub.optionsBelow()])
+    return Object.values(this.commands).flatMap((sub) => {
+      return [...sub.options, ...sub.optionsBelow()]
+    })
   }
 
   /** adds a built-in option, with its action if any; it goes without its short flag when an option already has that */
@@ -511,7 +546,9 @@ export class Command<
     action?: OptionActionHandler
   ): this {
     const option: Option = { ...createOption(flags, { description, action }), builtin: true }
-    const isShortTaken = this.options.some((own) => own.short === option.short)
+    const isShortTaken = this.options.some((own) => {
+      return own.short === option.short
+    })
     this.options.push(isShortTaken ? withoutShort(option) : option)
     return this
   }
@@ -557,7 +594,9 @@ export class Command<
     if (subIndex !== -1) {
       // there is one: the index is of a word that names it
       const sub = findCommand(this, words[subIndex])!
-      const wordsOfSub = words.filter((_, i) => i !== subIndex)
+      const wordsOfSub = words.filter((_, i) => {
+        return i !== subIndex
+      })
       return sub.parseArgv(wordsOfSub) as unknown as Result
     }
 
@@ -565,18 +604,24 @@ export class Command<
     const line = readCommandLine(this, argv)
     const data = {
       path: getCommandAncestors(this)
-        .map((ancestor) => ancestor.name)
+        .map((ancestor) => {
+          return ancestor.name
+        })
         .reverse(),
       name: this.name,
       argv,
       args: line.args as Arguments,
-      opts: filterObject(line.values, (value) => value !== undefined) as Options & O,
+      opts: filterObject(line.values, (value) => {
+        return value !== undefined
+      }) as Options & O,
       errors: findCommandLineErrors(this, line),
       cmd: this as Command<Arguments, Options & O>,
     }
     const optionAction = findOptionAction(line)
     const logger = this.logger
-    const execute = () => this.runParsed({ ...data, logger } as unknown as RunContext, optionAction?.action)
+    const execute = () => {
+      return this.runParsed({ ...data, logger } as unknown as RunContext, optionAction?.action)
+    }
 
     return { ...data, optionAction, execute } as unknown as Result
   }
@@ -589,7 +634,9 @@ export class Command<
     const ends = [
       this.unknownOptionsAsArguments ? findUnknownOptionIndex(this, words) : -1,
       this.firstArgumentEndsOptions ? findFirstArgumentIndex(this, words) : -1,
-    ].filter((index) => index !== -1)
+    ].filter((index) => {
+      return index !== -1
+    })
     if (!ends.length) {
       return words
     }

@@ -33,7 +33,7 @@ function filesIn(dirpath: string, { config, log }: IndexBuild): string[] {
       .filter((entry) => {
         return entry.isSymbolicLink() ? leadsToFile(upath.join(dirpath, entry.name)) : !entry.isDirectory()
       })
-      .map((entry) => upath.join(dirpath, entry.name))
+      .map((entry) => {return upath.join(dirpath, entry.name)})
   } catch (error) {
     if (config.printScanErrors) {
       log((error as Error).message)

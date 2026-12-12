@@ -6,7 +6,7 @@ import { it } from 'vitest'
 import { testConfig } from './helpers/testConfig'
 
 function buildWith(fileExtensions?: Record<string, number>): IndexBuild {
-  const filter = { dir: () => true, file: () => true }
+  const filter = { dir: () => {return true}, file: () => {return true} }
   return { config: testConfig(), filter, log: () => {}, fspaths: [], fileExtensions }
 }
 

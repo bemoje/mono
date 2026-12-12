@@ -16,7 +16,7 @@ import { workspacePatternsOf } from './internal/workspacePatternsOf'
  */
 export const getRepoRootDirpath = memoize(
   (fspath: string = process.cwd()) =>
-    (function recurse(dirpath: string): string {
+    {return (function recurse(dirpath: string): string {
       dirpath = upath.normalizeSafe(dirpath)
       const pkgpath = upath.joinSafe(dirpath, RepoRootFile.packageJson)
       if (fs.existsSync(pkgpath) && workspacePatternsOf(fs.readJsonSync(pkgpath, { throws: false })).length) {
@@ -27,7 +27,7 @@ export const getRepoRootDirpath = memoize(
         throw new Error(`No package.json with "workspaces" in ${fspath} or in a directory above it.`)
       }
       return recurse(parent)
-    })(fspath),
+    })(fspath)},
   // Without an argument the answer is that of the current working directory, so that is what it is remembered by
-  { getCacheKey: (fspath: string = process.cwd()) => fspath }
+  { getCacheKey: (fspath: string = process.cwd()) => {return fspath} }
 )

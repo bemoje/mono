@@ -21,7 +21,7 @@ describe(expandTagGlob.name, () => {
 
   it('should give none for a placeholder that is not known, and name it to the callback when there is one', () => {
     const unknown: string[] = []
-    expect(expandTagGlob('<nope>/<lib>/<other>', placeholders, (written) => unknown.push(written))).toBeUndefined()
+    expect(expandTagGlob('<nope>/<lib>/<other>', placeholders, (written) => {return unknown.push(written)})).toBeUndefined()
     expect(unknown).toEqual(['<nope>', '<other>'])
     expect(expandTagGlob('<nope>/src', placeholders)).toBeUndefined()
   })

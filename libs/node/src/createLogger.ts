@@ -22,13 +22,13 @@ export function createLogger(name: string): Logger {
 
   return {
     // status lines, on stderr: on stdout they would end up in what the output of a command is piped into
-    start: (...args: unknown[]) => console.error(...START, ...args),
-    done: (...args: unknown[]) => console.error(...DONE, ...args),
-    info: (...args: unknown[]) => console.info(...INFO, ...grayArgs(args)),
-    log: (...args: unknown[]) => console.log(...(NAME ? [NAME, ...args] : args)),
-    warn: (...args: unknown[]) => console.warn(...WARN, ...yellowArgs(args)),
-    debug: (...args: unknown[]) => console.debug(...DEBUG, ...cyanArgs(args)),
-    error: (...args: unknown[]) => args.forEach((arg) => console.error(...ERROR, arg)),
+    start: (...args: unknown[]) => {return console.error(...START, ...args)},
+    done: (...args: unknown[]) => {return console.error(...DONE, ...args)},
+    info: (...args: unknown[]) => {return console.info(...INFO, ...grayArgs(args))},
+    log: (...args: unknown[]) => {return console.log(...(NAME ? [NAME, ...args] : args))},
+    warn: (...args: unknown[]) => {return console.warn(...WARN, ...yellowArgs(args))},
+    debug: (...args: unknown[]) => {return console.debug(...DEBUG, ...cyanArgs(args))},
+    error: (...args: unknown[]) => {return args.forEach((arg) => {return console.error(...ERROR, arg)})},
   }
 }
 
@@ -38,7 +38,7 @@ export function createLogger(name: string): Logger {
  */
 function createColoredArgs(colorFn: (str: string) => string) {
   return (args: unknown[]) =>
-    args.map((arg) => {
+    {return args.map((arg) => {
       if (isString(arg)) {
         return arg === colors.stripColor(arg) ? colorFn(arg) : arg
       } else if (isPrimitive(arg)) {
@@ -46,5 +46,5 @@ function createColoredArgs(colorFn: (str: string) => string) {
       } else {
         return arg
       }
-    })
+    })}
 }

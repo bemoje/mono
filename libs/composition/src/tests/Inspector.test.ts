@@ -41,7 +41,7 @@ describe(Inspector.name, () => {
 
     const instances = [new A(), new B(), new A(), new B()]
     const inspectStrings = instances.map((x) =>
-      (x as unknown as InspectorTarget).inspector.inspect(0, { colors: false })
+      {return (x as unknown as InspectorTarget).inspector.inspect(0, { colors: false })}
     )
     const [a1, b1, a2, b2] = inspectStrings
 
@@ -51,7 +51,7 @@ describe(Inspector.name, () => {
     expect(b2).toBe(`[B] { one: 1, two: 2, three: 3, b: 'b' }`)
 
     instances
-      .map((x) => (x as unknown as InspectorTarget).inspector.toObject())
+      .map((x) => {return (x as unknown as InspectorTarget).inspector.toObject()})
       .forEach((obj) => {
         expect(obj).toBeTypeOf('object')
       })
@@ -226,7 +226,7 @@ describe(Inspector.name, () => {
       class Filtered {
         static inspector = Inspector.compose(Filtered, {
           keys: ['a', 'b', 'c'],
-          filters: [(_value: unknown, key: string | symbol) => key !== 'b'],
+          filters: [(_value: unknown, key: string | symbol) => {return key !== 'b'}],
         })
         a = 1
         b = 2

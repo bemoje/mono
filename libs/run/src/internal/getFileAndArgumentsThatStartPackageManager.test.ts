@@ -7,7 +7,7 @@ import path from 'node:path'
 import { vi } from 'vitest'
 
 describe(getFileAndArgumentsThatStartPackageManager.name, () => {
-  afterEach(() => vi.unstubAllEnvs())
+  afterEach(() => {return vi.unstubAllEnvs()})
 
   it('should start the package manager on the PATH by its name', () => {
     vi.stubEnv('COREPACK_ROOT', undefined)

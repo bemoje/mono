@@ -4,7 +4,7 @@ import { it } from 'vitest'
 import { searchOptions } from './helpers/searchCommand'
 import { writeImplicitValues } from '../actions/search/prompt/writeImplicitValues'
 
-const write = (...words: string[]) => writeImplicitValues(words, searchOptions)
+const write = (...words: string[]) => {return writeImplicitValues(words, searchOptions)}
 
 describe(writeImplicitValues.name, () => {
   it('should write the implicit value after an option that is last or before another option', () => {

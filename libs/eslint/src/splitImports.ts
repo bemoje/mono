@@ -25,7 +25,7 @@ export const splitImports = createRule({
           const fromModule = sourceCode.getText(node).slice(node.source.range[0] - node.range[0])
 
           const importStrings = node.specifiers.map((specifier) =>
-            importDeclarationText(sourceCode, node, specifier, fromModule)
+            {return importDeclarationText(sourceCode, node, specifier, fromModule)}
           )
 
           // A comment inside the declaration would be lost by the rewrite, so such a declaration is reported and
@@ -33,7 +33,7 @@ export const splitImports = createRule({
           const hasCommentInside = sourceCode.getCommentsInside(node).length > 0
 
           context.report({
-            fix: hasCommentInside ? null : (fixer) => fixer.replaceText(node, importStrings.join('\n')),
+            fix: hasCommentInside ? null : (fixer) => {return fixer.replaceText(node, importStrings.join('\n'))},
             messageId: 'split-import',
             node,
           })

@@ -55,7 +55,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  * @param options.sharedBuildFiles - What every build reads besides the workspaces, as paths from the repo root.
  */
 export function getChangesetStatus(root: string, options: { sharedBuildFiles: string[] }): ChangesetStatus {
-  const git = (...args: string[]) => runProgramSync('git', args, { cwd: root }).stdout
+  const git = (...args: string[]) => {return runProgramSync('git', args, { cwd: root }).stdout}
   // The last commit that changed a version line of the given files: '' when none did, or there is no commit at all
   const lastVersionCommit = (...files: string[]) => {
     try {
@@ -64,7 +64,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       return ''
     }
   }
-  const lines = (text: string) => text.split('\n').filter(Boolean)
+  const lines = (text: string) => {return text.split('\n').filter(Boolean)}
   const packageJsonAt = (commit: string, dir: string): WorkspacePackageJson | undefined => {
     try {
       return JSON.parse(git('show', `${commit}:${upath.join(dir, BuiltPackageFile.packageJson)}`))
@@ -81,12 +81,12 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     }
   }
 
-  const workspaces = getWorkspaces(root).filter((ws) => ws.kind)
-  const published = workspaces.filter((ws) => !ws.isPrivate)
+  const workspaces = getWorkspaces(root).filter((ws) => {return ws.kind})
+  const published = workspaces.filter((ws) => {return !ws.isPrivate})
   const changesets = readChangesets(root)
   const problems: ConfigProblem[] = []
   const untracked = lines(
-    git('ls-files', '--others', '--exclude-standard', '--', ...workspaces.map((ws) => ws.path))
+    git('ls-files', '--others', '--exclude-standard', '--', ...workspaces.map((ws) => {return ws.path}))
   )
 
   const findUnreleased = (workspace: Workspace): UnreleasedChanges => {
@@ -95,12 +95,12 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     const versionCommit = lastVersionCommit(workspace.packageJsonPath)
     const bundledLibs = workspace.kind === 'app' ? getWorkspaceDependencyClosure(workspace, workspaces) : []
     // Each with the slash that ends it, so that a path in it starts with it
-    const srcDirOf = (ws: Workspace) => `${ws.srcDir}/`
+    const srcDirOf = (ws: Workspace) => {return `${ws.srcDir}/`}
     const srcDirs = [workspace, ...bundledLibs].map(srcDirOf)
     const buildOptions = workspace.buildOptions
     problems.push(...buildOptions.problems)
-    const buildFiles = [...BUILD_FILES, ...buildOptions.options.copy].map((file) => `${dir}/${file}`)
-    const bundledPackageJsons = bundledLibs.map((lib) => lib.packageJsonPath)
+    const buildFiles = [...BUILD_FILES, ...buildOptions.options.copy].map((file) => {return `${dir}/${file}`})
+    const bundledPackageJsons = bundledLibs.map((lib) => {return lib.packageJsonPath})
 
     const changed = [
       ...lines(
@@ -118,11 +118,11 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     ]
     const changedSrc = changed.filter(
       (file) =>
-        srcDirs.some((srcDir) => file.startsWith(srcDir)) && !hasExtnamePrefix(file, NOT_PUBLISHED_PREFIXES)
+        {return srcDirs.some((srcDir) => {return file.startsWith(srcDir)}) && !hasExtnamePrefix(file, NOT_PUBLISHED_PREFIXES)}
     )
 
     const bundled = bundledLibs.flatMap((lib) => {
-      const files = changedSrc.filter((file) => file.startsWith(srcDirOf(lib))).length
+      const files = changedSrc.filter((file) => {return file.startsWith(srcDirOf(lib))}).length
       // A carried lib's dependencies become the app's own when it is published. A lib that was not there at the
       // release is new as a whole, and its src files already count.
       const before =
@@ -137,8 +137,8 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     const released = versionCommit ? packageJsonAt(versionCommit, dir) : undefined
     return {
       versionCommit,
-      ownSrc: changedSrc.filter((file) => file.startsWith(srcDirs[0])),
-      ownFiles: changed.filter((file) => buildFiles.includes(file)).map((file) => file.slice(dir.length + 1)),
+      ownSrc: changedSrc.filter((file) => {return file.startsWith(srcDirs[0])}),
+      ownFiles: changed.filter((file) => {return buildFiles.includes(file)}).map((file) => {return file.slice(dir.length + 1)}),
       packageFields: released
         ? changedFields(builtFields(workspace.origin, released), builtFields(workspace.origin, pkg))
         : [],
@@ -157,8 +157,8 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
     const { versionCommit } = unreleased
     const bumpedAfter = named.filter(
       (cs) =>
-        bumpedFrom !== undefined ||
-        (cs.added && versionCommit && cs.added !== versionCommit && isAncestor(cs.added, versionCommit))
+        {return bumpedFrom !== undefined ||
+        (cs.added && versionCommit && cs.added !== versionCommit && isAncestor(cs.added, versionCommit))}
     )
     const own = unreleased.ownSrc.length + unreleased.ownFiles.length + unreleased.packageFields.length
     const verdict: ChangesetVerdict | undefined = bumpedAfter.length
@@ -185,10 +185,10 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       bundleOnly: !own && unreleased.bundled.length > 0,
     })
   }
-  rows.sort((a, b) => ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1))
+  rows.sort((a, b) => {return ORDER.indexOf(a.verdict) - ORDER.indexOf(b.verdict) || (a.name < b.name ? -1 : 1)})
 
   // What every build reads: since the last release of any lib or app
-  const commit = workspaces.length ? lastVersionCommit(...workspaces.map((ws) => ws.packageJsonPath)) : ''
+  const commit = workspaces.length ? lastVersionCommit(...workspaces.map((ws) => {return ws.packageJsonPath})) : ''
   let shared: ChangesetStatus['shared']
   if (commit) {
     const changed = options.sharedBuildFiles.length
@@ -196,7 +196,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       : []
     const before = packageJsonAt(commit, '.')
     const now = fs.readJsonSync(upath.join(root, RepoRootFile.packageJson)) as PackageJson
-    const fields = SHARED_ROOT_FIELDS.filter((field) => comparable(before?.[field]) !== comparable(now[field]))
+    const fields = SHARED_ROOT_FIELDS.filter((field) => {return comparable(before?.[field]) !== comparable(now[field])})
     if (fields.length) {
       changed.push(`${RepoRootFile.packageJson} (${fields.join(', ')})`)
     }
@@ -221,7 +221,7 @@ function builtFields(origin: string, pkg: WorkspacePackageJson): Record<string, 
 /** The names of the fields that differ between two sets of them, sorted. */
 function changedFields(before: Record<string, unknown>, after: Record<string, unknown>): string[] {
   return [...new Set([...Object.keys(before), ...Object.keys(after)])]
-    .filter((field) => comparable(before[field]) !== comparable(after[field]))
+    .filter((field) => {return comparable(before[field]) !== comparable(after[field])})
     .sort()
 }
 
@@ -237,7 +237,7 @@ function comparable(value: unknown): string | undefined {
     if (Array.isArray(part)) {
       return part.length ? part : undefined
     }
-    const entries = Object.entries(part).sort(([a], [b]) => (a < b ? -1 : 1))
+    const entries = Object.entries(part).sort(([a], [b]) => {return (a < b ? -1 : 1)})
     return entries.length ? Object.fromEntries(entries) : undefined
   })
 }

@@ -18,7 +18,7 @@ const lines: string[] = []
 const context = (toolArgs: string[] = []) => {
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
-  const log = { log: (line: string) => lines.push(line), line: vi.fn() }
+  const log = { log: (line: string) => {return lines.push(line)}, line: vi.fn() }
   return { root: '/repo', toolArgs, stopSignal: new AbortController().signal, log } as unknown as TaskContext
 }
 

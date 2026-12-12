@@ -44,7 +44,7 @@ function entryOf(value: unknown): TaskRecordEntry | undefined {
 }
 
 function isFileHashes(value: unknown): value is FileHashes {
-  return isPlainObject(value) && Object.values(value).every((hash) => typeof hash === 'string')
+  return isPlainObject(value) && Object.values(value).every((hash) => {return typeof hash === 'string'})
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {

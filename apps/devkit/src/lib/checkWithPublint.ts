@@ -23,7 +23,7 @@ export async function checkWithPublint(distDir: string, log: WorkspaceLog): Prom
       log.error(String(packed.stderr))
       return `npm pack ${describeFailedRun(packed)}`
     }
-    const tarball = (await fs.readdir(packDir)).find((file) => file.endsWith('.tgz'))
+    const tarball = (await fs.readdir(packDir)).find((file) => {return file.endsWith('.tgz')})
     if (tarball === undefined) {
       return 'npm pack wrote no tarball'
     }

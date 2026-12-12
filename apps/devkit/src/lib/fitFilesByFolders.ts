@@ -17,7 +17,7 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
   if (!(maxChars > 0)) {
     throw new TypeError(`maxChars must be a positive number, got ${maxChars}`)
   }
-  let chars = files.reduce((sum, file) => sum + file.length + 3, 0)
+  let chars = files.reduce((sum, file) => {return sum + file.length + 3}, 0)
   if (chars <= maxChars) {
     return [...files]
   }
@@ -46,8 +46,8 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
     if (folders === undefined) {
       return undefined
     }
-    const sizeOf = (folder: string) => pathsByFolder.get(folder)!.size
-    for (const folder of folders.toSorted((a, b) => sizeOf(b) - sizeOf(a))) {
+    const sizeOf = (folder: string) => {return pathsByFolder.get(folder)!.size}
+    for (const folder of folders.toSorted((a, b) => {return sizeOf(b) - sizeOf(a)})) {
       if (chars <= maxChars) {
         break
       }
@@ -58,7 +58,7 @@ export function fitFilesByFolders(files: readonly string[], maxChars: number): s
       chars += put(folder) ? folder.length + 3 : 0
     }
   }
-  return [...atTop, ...[...pathsByFolder.values()].flatMap((paths) => [...paths])].sort()
+  return [...atTop, ...[...pathsByFolder.values()].flatMap((paths) => {return [...paths]})].sort()
 }
 
 /** The folder a path is in, with a `/` at the end. Undefined for a path at the top. */

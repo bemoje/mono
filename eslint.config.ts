@@ -61,7 +61,7 @@ const RELAXED_FILES = filesOf({ or: ['test', 'playground', 'config'] })
  * glob of `files` makes ESLint lint what it matches when it is given a folder, so a block's `files` names code only (the
  * tags of RELAXED_FILES take a package.json and a tsconfig.json too).
  */
-const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => [...TS_FILES, ...JS_FILES].map((code) => [glob, code]))
+const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => {return [...TS_FILES, ...JS_FILES].map((code) => {return [glob, code]})})
 
 /** The files that are a lib's exports: those of its src/ and src/types/, one export a file, named as the file. */
 const LIB_EXPORT_FILES = ['libs/*/src/*.ts', 'libs/*/src/types/*.ts']

@@ -22,7 +22,7 @@ describe(Command.name, () => {
     it('should run in place of the action of the command, and give what it returns', async () => {
       const action = vi.fn()
       const cmd = new Command('test')
-        .addOption('-v, --verbose', { description: 'verbose', action: () => 'printed' })
+        .addOption('-v, --verbose', { description: 'verbose', action: () => {return 'printed'} })
         .setAction(action)
       expect(await cmd.parseArgv(['-v']).execute()).toBe('printed')
       expect(action).not.toHaveBeenCalled()

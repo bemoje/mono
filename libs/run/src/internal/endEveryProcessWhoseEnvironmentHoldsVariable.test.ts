@@ -17,7 +17,7 @@ const writeEnviron = (entry: string, environment?: string) => {
 }
 
 describe(endEveryProcessWhoseEnvironmentHoldsVariable.name, () => {
-  afterAll(() => fs.rmSync(procFolder, { recursive: true, force: true }))
+  afterAll(() => {return fs.rmSync(procFolder, { recursive: true, force: true })})
 
   it('should SIGKILL every other process whose environment holds the variable, and pass what cannot be read', () => {
     writeEnviron('11', 'MARK=1\0A=1\0')

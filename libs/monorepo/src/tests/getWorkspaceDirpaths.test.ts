@@ -15,7 +15,7 @@ describe(getWorkspaceDirpaths.name, () => {
   beforeAll(() => {
     fixture = createFixtureRepo()
   })
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should give the folders that the workspaces patterns match, from the repo root, sorted', () => {
     expect(getWorkspaceDirpaths(fixture.root)).toEqual(['apps/app', 'libs/a', 'libs/b'])
@@ -43,7 +43,7 @@ describe(getWorkspaceDirpaths.name, () => {
   )
 
   it('should be where getWorkspaces reads the workspaces', () => {
-    expect(getWorkspaces(fixture.root).map((ws) => ws.path)).toEqual(getWorkspaceDirpaths(fixture.root))
+    expect(getWorkspaces(fixture.root).map((ws) => {return ws.path})).toEqual(getWorkspaceDirpaths(fixture.root))
   })
 
   it('should read the patterns of the object form of workspaces', () => {
@@ -61,7 +61,7 @@ describe(getWorkspaceDirpaths.name, () => {
   })
 
   it('should throw if the root package.json has no workspaces', () => {
-    expect(() => getWorkspaceDirpaths(upath.join(fixture.root, 'libs/a'))).toThrow("missing 'workspaces' field")
+    expect(() => {return getWorkspaceDirpaths(upath.join(fixture.root, 'libs/a'))}).toThrow("missing 'workspaces' field")
   })
 
   it('should default to the repo that contains the current working directory', () => {

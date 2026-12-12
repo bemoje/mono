@@ -15,7 +15,7 @@ export default function findWhichStreamsAreInherited(options: Options | SyncOpti
 } {
   const stdio: readonly unknown[] = Array.isArray(options.stdio) ? options.stdio : []
   const [input, ...output] = NAMES.map((name, fd) =>
-    isInherited(options[name] ?? (Array.isArray(options.stdio) ? stdio[fd] : options.stdio))
+    {return isInherited(options[name] ?? (Array.isArray(options.stdio) ? stdio[fd] : options.stdio))}
   )
   return { input, output: output.includes(true), other: stdio.slice(3).some(isInherited) }
 }

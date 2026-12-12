@@ -21,7 +21,7 @@ export function namedExports(
         const moduleScope = sourceCode.getScope(statement)
         return sourceCode
           .getDeclaredVariables(statement.declaration)
-          .filter((variable) => variable.scope === moduleScope)
+          .filter((variable) => {return variable.scope === moduleScope})
           .map((variable) => {
             return { name: variable.name, node: statement }
           })
@@ -30,7 +30,7 @@ export function namedExports(
         .map((specifier) => {
           return { name: moduleExportName(specifier.exported), node: specifier }
         })
-        .filter((named) => named.name !== 'default')
+        .filter((named) => {return named.name !== 'default'})
     }
     return statement.type === AST_NODE_TYPES.ExportAllDeclaration && statement.exported
       ? [{ name: moduleExportName(statement.exported), node: statement }]

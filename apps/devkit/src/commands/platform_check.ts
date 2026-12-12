@@ -34,35 +34,35 @@ export async function checkPlatforms(log: ConsoleLike): Promise<void> {
   const workspaces = getWorkspaces(root)
   const tiesOf = await getLibNodeTies({ root, workspaces })
 
-  const invalid = (await getConfigProblems(root, workspaces)).map((problem) => problem.message)
-  const ofFiles = (await getFileProblems(root)).map((problem) => problem.message)
+  const invalid = (await getConfigProblems(root, workspaces)).map((problem) => {return problem.message})
+  const ofFiles = (await getFileProblems(root)).map((problem) => {return problem.message})
   // A lib whose declaration is not valid is in none of the lists: its problem says what is wrong
   const declared = new Map<string, LibPlatform | undefined>()
-  for (const ws of workspaces.filter((ws) => tiesOf.has(ws.name))) {
+  for (const ws of workspaces.filter((ws) => {return tiesOf.has(ws.name)})) {
     const { platform, problems } = ws.platform
     if (!problems.length) {
       declared.set(ws.name, platform)
     }
   }
   const libsWhere = (platform: LibPlatform | undefined, tied?: boolean) =>
-    [...declared]
-      .filter(([, declaredPlatform]) => declaredPlatform === platform)
-      .map(([lib]) => lib)
-      .filter((lib) => tied === undefined || tied === tiesOf.get(lib)!.length > 0)
+    {return [...declared]
+      .filter(([, declaredPlatform]) => {return declaredPlatform === platform})
+      .map(([lib]) => {return lib})
+      .filter((lib) => {return tied === undefined || tied === tiesOf.get(lib)!.length > 0})}
 
-  const section = (heading: string, lines: string[]) => [
+  const section = (heading: string, lines: string[]) => {return [
     heading,
-    ...(lines.length ? lines : ['none']).map((line) => `  ${line}`),
-  ]
-  const withReasons = (lib: string, label = lib) => [
+    ...(lines.length ? lines : ['none']).map((line) => {return `  ${line}`}),
+  ]}
+  const withReasons = (lib: string, label = lib) => {return [
     label,
-    ...reasonsOf(tiesOf.get(lib)!).map((line) => `  ${line}`),
-  ]
+    ...reasonsOf(tiesOf.get(lib)!).map((line) => {return `  ${line}`}),
+  ]}
 
   // TODO: every lib is to declare its platform, and the undeclared ones are to be cleaned up or declared. Until then a
   // lib that declares nothing counts as node.
-  const platformOf = (lib: string): LibPlatform => declared.get(lib) ?? 'node'
-  const failing = [...declared.keys()].filter((lib) => platformOf(lib) === 'neutral' && tiesOf.get(lib)!.length)
+  const platformOf = (lib: string): LibPlatform => {return declared.get(lib) ?? 'node'}
+  const failing = [...declared.keys()].filter((lib) => {return platformOf(lib) === 'neutral' && tiesOf.get(lib)!.length})
 
   const node = libsWhere('node')
   const neutral = libsWhere('neutral')
@@ -73,7 +73,7 @@ export async function checkPlatforms(log: ConsoleLike): Promise<void> {
         '',
         ...section(
           `Declared neutral (${neutral.length}):`,
-          neutral.flatMap((lib) => (tiesOf.get(lib)!.length ? withReasons(lib, `✗ ${lib}`) : [`✓ ${lib}`]))
+          neutral.flatMap((lib) => {return (tiesOf.get(lib)!.length ? withReasons(lib, `✗ ${lib}`) : [`✓ ${lib}`])})
         ),
       ].join('\n')
     )
@@ -136,9 +136,9 @@ async function getConfigProblems(root: string, workspaces: Workspace[]): Promise
   return [
     ...ofRun,
     ...getWorkspaceProblems(root),
-    ...workspaces.flatMap((ws) => ws.devkitSettings.problems),
+    ...workspaces.flatMap((ws) => {return ws.devkitSettings.problems}),
     ...workspaces
-      .filter((ws) => ws.kind === 'app')
+      .filter((ws) => {return ws.kind === 'app'})
       .flatMap((ws) => {
         const { bundleDependencies, external } = ws.buildOptions.options
         return getAppBundleExternals({ workspace: ws, workspaces, bundleDependencies, external }).problems
@@ -163,28 +163,28 @@ async function getFileProblems(root: string) {
 function reasonsOf(ties: NodeTie[]): string[] {
   const groupBy = <T extends NodeTie, K>(kind: T['kind'], keyOf: (tie: T) => K) => {
     const groups = new Map<K, T[]>()
-    for (const tie of ties.filter((tie): tie is T => tie.kind === kind)) {
+    for (const tie of ties.filter((tie): tie is T => {return tie.kind === kind})) {
       groups.set(keyOf(tie), [...(groups.get(keyOf(tie)) ?? []), tie])
     }
     return [...groups]
   }
-  const unique = (items: string[]) => [...new Set(items)]
+  const unique = (items: string[]) => {return [...new Set(items)]}
 
-  const builtins = groupBy<Extract<NodeTie, { kind: 'builtin' }>, string>('builtin', (tie) => tie.builtin)
-    .sort(([a], [b]) => (a < b ? -1 : 1))
+  const builtins = groupBy<Extract<NodeTie, { kind: 'builtin' }>, string>('builtin', (tie) => {return tie.builtin})
+    .sort(([a], [b]) => {return (a < b ? -1 : 1)})
     .map(([builtin, group]) => {
-      const files = unique(group.map((tie) => tie.file)).map((file) =>
-        group.some((tie) => tie.file === file && !tie.typeOnly) ? file : `${file} (type only)`
+      const files = unique(group.map((tie) => {return tie.file})).map((file) =>
+        {return group.some((tie) => {return tie.file === file && !tie.typeOnly}) ? file : `${file} (type only)`}
       )
       return `built-in ${builtin}: ${files.join(', ')}`
     })
 
-  const packages = groupBy<Extract<NodeTie, { kind: 'package' }>, string>('package', (tie) => tie.package).flatMap(
+  const packages = groupBy<Extract<NodeTie, { kind: 'package' }>, string>('package', (tie) => {return tie.package}).flatMap(
     ([name, group]) => {
-      const files = unique(group.map((tie) => tie.file)).length
-      const shortest = group.reduce((a, b) => (b.chain.length < a.chain.length ? b : a))
+      const files = unique(group.map((tie) => {return tie.file})).length
+      const shortest = group.reduce((a, b) => {return (b.chain.length < a.chain.length ? b : a)})
       return [
-        `package ${name} reaches ${unique(group.map((tie) => tie.builtin))
+        `package ${name} reaches ${unique(group.map((tie) => {return tie.builtin}))
           .sort()
           .join(', ')}, imported by ${files} file${files === 1 ? '' : 's'}, e.g.:`,
         `  ${shortest.chain.join(' -> ')}`,
@@ -193,20 +193,20 @@ function reasonsOf(ties: NodeTie[]): string[] {
   )
 
   const diagnostics = ties.flatMap((tie) =>
-    tie.kind === 'typecheck' ? [`  ${tie.file}:${tie.line} ${tie.message.replaceAll(/\s*\n\s*/g, ' ')}`] : []
+    {return tie.kind === 'typecheck' ? [`  ${tie.file}:${tie.line} ${tie.message.replaceAll(/\s*\n\s*/g, ' ')}`] : []}
   )
   const typecheck = diagnostics.length ? ["does not typecheck without node's types:", ...diagnostics] : []
 
   const nodeTypes = ties.flatMap((tie) =>
-    tie.kind === 'node-types'
+    {return tie.kind === 'node-types'
       ? [
           `node's types are loaded when it is typechecked, ${tie.referrers.length ? `referenced by ${tie.referrers.join(', ')}` : 'by a reference that could not be named'}`,
         ]
-      : []
+      : []}
   )
 
-  const libs = groupBy<Extract<NodeTie, { kind: 'lib' }>, string>('lib', (tie) => tie.lib).map(
-    ([lib, group]) => `imports ${lib}, which is tied to node: ${unique(group.map((tie) => tie.file)).join(', ')}`
+  const libs = groupBy<Extract<NodeTie, { kind: 'lib' }>, string>('lib', (tie) => {return tie.lib}).map(
+    ([lib, group]) => {return `imports ${lib}, which is tied to node: ${unique(group.map((tie) => {return tie.file})).join(', ')}`}
   )
 
   return [...builtins, ...packages, ...typecheck, ...nodeTypes, ...libs]

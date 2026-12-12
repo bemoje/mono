@@ -16,5 +16,5 @@ export function getPrivateWorkspaceDependencies(
   workspaces: Pick<Workspace, 'name' | 'isPrivate'>[]
 ): string[] {
   const needed = new Set(Object.keys({ ...packageJson.dependencies, ...packageJson.peerDependencies }))
-  return workspaces.filter((ws) => ws.isPrivate && needed.has(ws.name)).map((ws) => ws.name)
+  return workspaces.filter((ws) => {return ws.isPrivate && needed.has(ws.name)}).map((ws) => {return ws.name})
 }

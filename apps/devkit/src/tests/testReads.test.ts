@@ -18,7 +18,7 @@ import upath from 'upath'
 describe(readTestReads.name, () => {
   describe('on a repo of its own', () => {
     const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'read-test-reads-')))
-    afterAll(() => fs.removeSync(root))
+    afterAll(() => {return fs.removeSync(root)})
     fs.outputFileSync(upath.join(root, 'src/reads.test.ts'), '// what it reads\n// @reads a.json\n// @reads b/*\n')
     fs.outputFileSync(upath.join(root, 'src/reads.spec.ts'), '// @reads a.json\n')
     fs.outputFileSync(upath.join(root, 'src/whole.test.ts'), '// @reads **/*\n')
@@ -42,7 +42,7 @@ describe(readTestReads.name, () => {
       try {
         const { testReads, problems } = await readTestReads(root, tests, notTests, [])
         expect(Object.keys(testReads)).toEqual(['src/reads.spec.ts', 'src/reads.test.ts', 'src/whole.test.ts'])
-        expect(problems.map(({ message }) => message)).toEqual([
+        expect(problems.map(({ message }) => {return message})).toEqual([
           'src/broken.test.ts: line 1: an @reads line names the globs of the files the test reads, and this one names none. It is left out.',
         ])
       } finally {
@@ -54,7 +54,7 @@ describe(readTestReads.name, () => {
   /** The declarations of this repo, against the repo as it is: every test file's lines were read when the run started. */
   describe('on this repo', () => {
     const root = getRepoRootDirpath()
-    beforeAll(() => loadRepoGlobs(root))
+    beforeAll(() => {return loadRepoGlobs(root)})
 
     it('should find no problem in the @reads lines of this repo', () => {
       expect(repoGlobsOf(root).problems).toEqual([])
@@ -69,7 +69,7 @@ describe(readTestReads.name, () => {
         if (globs.includes('**/*')) {
           continue
         }
-        const tests = (await expandGlobs(globs, { root })).filter((file) => file.endsWith('.test.ts'))
+        const tests = (await expandGlobs(globs, { root })).filter((file) => {return file.endsWith('.test.ts')})
         expect(tests, testFile).toEqual([])
       }
     }, 60_000)
@@ -77,7 +77,7 @@ describe(readTestReads.name, () => {
     it('should have every glob of an @reads line name a file of the repo', async () => {
       const { gitIgnored, testReads } = repoGlobsOf(root)
       for (const [testFile, globs] of Object.entries(testReads)) {
-        for (const glob of globs.filter((one) => !one.startsWith('!'))) {
+        for (const glob of globs.filter((one) => {return !one.startsWith('!')})) {
           expect(
             (await expandGlobs([glob, ...gitIgnored], { root })).length,
             `${testFile}: ${glob}`

@@ -31,7 +31,7 @@ describe(isClass.name, () => {
       ]
       for (const code of valid) {
         const mock = Object.defineProperty(new Function(), 'toString', {
-          value: () => code,
+          value: () => {return code},
         })
         expect(isClass(mock)).toBe(true)
       }
@@ -90,7 +90,7 @@ describe(isClass.name, () => {
       ]
       for (const code of invalid) {
         const mock = Object.defineProperty(new Function(), 'toString', {
-          value: () => code,
+          value: () => {return code},
         })
         expect(isClass(mock)).toBe(false)
       }

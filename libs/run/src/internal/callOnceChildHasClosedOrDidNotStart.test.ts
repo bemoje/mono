@@ -7,7 +7,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 
 const fakeChild = (pid: number | undefined) =>
-  Object.assign(new EventEmitter(), { pid }) as unknown as ChildProcess
+  {return Object.assign(new EventEmitter(), { pid }) as unknown as ChildProcess}
 
 describe(callOnceChildHasClosedOrDidNotStart.name, () => {
   it('should call back when a started child has closed, once', () => {

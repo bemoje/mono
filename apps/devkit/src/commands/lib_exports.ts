@@ -7,9 +7,9 @@ export async function libExportsAction(_opts: unknown, { logger: log }: { logger
     Array.from(getLibsExports().entries())
       .map(
         ([lib, exports]) =>
-          `${colors.magenta(lib)}: {\n${exports
-            .map((exported) => `  ${exported.name}: ${colors.yellow.dim(`[${exported.kind}]`)}`)
-            .join(',\n')}\n}`
+          {return `${colors.magenta(lib)}: {\n${exports
+            .map((exported) => {return `  ${exported.name}: ${colors.yellow.dim(`[${exported.kind}]`)}`})
+            .join(',\n')}\n}`}
       )
       .join('\n\n')
   )

@@ -21,6 +21,6 @@ export function runNodeCommandSync(
   options: RunNodeCommandSyncOptions = {}
 ): unknown {
   return startChildAsRunSyncDoes(options, (execaOptions) =>
-    callNode('-e', [code, '--', ...args], execaOptions, [])
+    {return callNode('-e', [code, '--', ...args], execaOptions, [])}
   )
 }

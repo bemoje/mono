@@ -32,7 +32,7 @@ export function arrTableToObjects<T>(
     if (rows.length <= 1) {
       return []
     }
-    headers = rows[0].map((header) => (header === null || header === undefined ? '' : String(header)))
+    headers = rows[0].map((header) => {return (header === null || header === undefined ? '' : String(header))})
     rows = rows.slice(1)
   }
   const _headers = headers

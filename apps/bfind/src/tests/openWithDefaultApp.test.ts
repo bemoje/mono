@@ -5,17 +5,17 @@ import { it } from 'vitest'
 import { openWithDefaultApp } from '../actions/search/prompt/openWithDefaultApp'
 import { vi } from 'vitest'
 
-const os = vi.hoisted(() => ({ name: 'linux', runProgram: vi.fn() }))
+const os = vi.hoisted(() => {return { name: 'linux', runProgram: vi.fn() }})
 
 // No app in a test, and each OS in turn: what would be started is looked at
-vi.mock('@bemoje/os/isWindows', () => ({ isWindows: () => os.name === 'windows' }))
-vi.mock('@bemoje/os/isOSX', () => ({ isOSX: () => os.name === 'osx' }))
-vi.mock('@bemoje/run/runProgram', () => ({ runProgram: os.runProgram }))
+vi.mock('@bemoje/os/isWindows', () => {return { isWindows: () => {return os.name === 'windows'} }})
+vi.mock('@bemoje/os/isOSX', () => {return { isOSX: () => {return os.name === 'osx'} }})
+vi.mock('@bemoje/run/runProgram', () => {return { runProgram: os.runProgram }})
 
 const OPTIONS = { background: true, reject: false }
 
 describe(openWithDefaultApp.name, () => {
-  beforeEach(() => os.runProgram.mockReset())
+  beforeEach(() => {return os.runProgram.mockReset()})
 
   it('should open each file with the opener of Linux', async () => {
     os.name = 'linux'

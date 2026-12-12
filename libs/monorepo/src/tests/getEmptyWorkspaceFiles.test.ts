@@ -9,7 +9,7 @@ import upath from 'upath'
 
 describe(getEmptyWorkspaceFiles.name, () => {
   const fixture = createFixtureRepo()
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should find the empty files of the workspaces, but none in node_modules, dist or outside a workspace', () => {
     for (const file of [

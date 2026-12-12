@@ -17,7 +17,7 @@ export function* tsDocExtractAllComments(code: string): Generator<TsDocComment> 
         from++
         continue
       }
-      end = lines.findIndex((line, index) => index > start && reEnd.test(line))
+      end = lines.findIndex((line, index) => {return index > start && reEnd.test(line)})
       if (end === -1) {
         break
       }

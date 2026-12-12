@@ -4,14 +4,14 @@ import { fitFilesByFolders } from '../lib/fitFilesByFolders'
 import { it } from 'vitest'
 
 /** The characters a list takes on a command line, as the function counts them. */
-const charsOf = (paths: readonly string[]) => paths.reduce((sum, path) => sum + path.length + 3, 0)
+const charsOf = (paths: readonly string[]) => {return paths.reduce((sum, path) => {return sum + path.length + 3}, 0)}
 /** Whether a path of the result is the file, or a folder (ending in /) above it. */
-const covers = (path: string, file: string) => path === file || (path.endsWith('/') && file.startsWith(path))
+const covers = (path: string, file: string) => {return path === file || (path.endsWith('/') && file.startsWith(path))}
 
 describe(fitFilesByFolders.name, () => {
   const many = Array.from(
     { length: 1200 },
-    (_, index) => `libs/lib${index % 12}/src/folder${index % 5}/deeper${index % 3}/file${index}.ts`
+    (_, index) => {return `libs/lib${index % 12}/src/folder${index % 5}/deeper${index % 3}/file${index}.ts`}
   )
 
   it('should keep a list that fits as it is', () => {
@@ -26,10 +26,10 @@ describe(fitFilesByFolders.name, () => {
       expect(paths).toBeDefined()
       expect(charsOf(paths)).toBeLessThanOrEqual(limit)
       for (const file of many) {
-        expect(paths.some((path) => covers(path, file))).toBe(true)
+        expect(paths.some((path) => {return covers(path, file)})).toBe(true)
       }
       for (const path of paths) {
-        expect(paths.some((other) => other !== path && covers(other, path))).toBe(false)
+        expect(paths.some((other) => {return other !== path && covers(other, path)})).toBe(false)
       }
     }
   })
@@ -69,6 +69,6 @@ describe(fitFilesByFolders.name, () => {
   })
 
   it('should refuse a limit that is not a positive number', () => {
-    expect(() => fitFilesByFolders(['a.ts'], 0)).toThrow(TypeError)
+    expect(() => {return fitFilesByFolders(['a.ts'], 0)}).toThrow(TypeError)
   })
 })

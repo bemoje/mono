@@ -8,6 +8,6 @@ import type { SyncOptions } from 'execa'
 export default function ignoreStdinUnlessInputIsGiven<OptionsType extends Options | SyncOptions>(
   options: OptionsType
 ): OptionsType {
-  const isInputGiven = ['stdin', 'stdio', 'input', 'inputFile'].some((name) => name in options)
+  const isInputGiven = ['stdin', 'stdio', 'input', 'inputFile'].some((name) => {return name in options})
   return isInputGiven ? options : { ...options, stdin: 'ignore' }
 }

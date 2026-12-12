@@ -10,9 +10,9 @@ import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
 import upath from 'upath'
 
-const NOT_FOUND_IN_TYPES = (name: string) => expect.stringContaining(`Cannot find name '${name}'.`)
+const NOT_FOUND_IN_TYPES = (name: string) => {return expect.stringContaining(`Cannot find name '${name}'.`)}
 
-const deepPkg = (file: string): NodeTie[] => [
+const deepPkg = (file: string): NodeTie[] => {return [
   {
     kind: 'package',
     file,
@@ -34,7 +34,7 @@ const deepPkg = (file: string): NodeTie[] => [
     builtin: 'path',
     chain: [file, 'deep-pkg/index.js', 'deep-pkg/inner.js', 'path'],
   },
-]
+]}
 
 // What every lib of the fixture that loads no node's types is tied by
 const EXPECTED: Record<string, NodeTie[]> = {
@@ -59,7 +59,7 @@ describe(getLibNodeTies.name, () => {
   beforeAll(() => {
     fixture = createPlatformFixtureRepo()
   })
-  afterAll(() => fixture.cleanup())
+  afterAll(() => {return fixture.cleanup()})
 
   it('should tell, for every lib, what ties it to node, also when node types are loaded for some of them', async () => {
     const ties = await getLibNodeTies({ root: fixture.root })
@@ -74,7 +74,7 @@ describe(getLibNodeTies.name, () => {
 
   it('should typecheck all the libs at once when no node types are loaded for any of them', async () => {
     const workspaces = getWorkspaces(fixture.root).filter(
-      (ws) => !['@fix/nodetypes', '@fix/unnamed'].includes(ws.name)
+      (ws) => {return !['@fix/nodetypes', '@fix/unnamed'].includes(ws.name)}
     )
     const ties = await getLibNodeTies({ root: fixture.root, workspaces })
     expect(Object.fromEntries(ties)).toEqual(EXPECTED)

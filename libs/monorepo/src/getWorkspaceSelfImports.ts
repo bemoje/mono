@@ -14,18 +14,18 @@ import upath from 'upath'
  */
 export function getWorkspaceSelfImports(workspace: Workspace): WorkspaceSelfImport[] {
   const sourceFilesByName = new Map(
-    workspace.sourceFiles().map((filepath) => [upath.parse(filepath).name, filepath])
+    workspace.sourceFiles().map((filepath) => {return [upath.parse(filepath).name, filepath]})
   )
   const indexFilepath = upath.join(workspace.srcDir, WorkspaceEntryFile.lib)
 
   return workspace.files().flatMap((filepath) =>
-    getFileImports(workspace.absolute(filepath))
-      .filter((imp) => imp.specifier === workspace.name)
+    {return getFileImports(workspace.absolute(filepath))
+      .filter((imp) => {return imp.specifier === workspace.name})
       .map((imp) => {
         const firstName = imp.named[0] ? (imp.named[0].propertyName ?? imp.named[0].name) : imp.defaultName
         const target = (firstName && sourceFilesByName.get(firstName)) || indexFilepath
         return { ...imp, withValue: toRelativeSpecifier(filepath, target) }
-      })
+      })}
   )
 }
 

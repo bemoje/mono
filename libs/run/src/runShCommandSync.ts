@@ -20,5 +20,5 @@ export function runShCommandSync(
   args: readonly string[] = [],
   options: RunShCommandSyncOptions = {}
 ): unknown {
-  return startChildAsRunSyncDoes(options, (execaOptions) => callPosixShell('sh', { code }, args, execaOptions))
+  return startChildAsRunSyncDoes(options, (execaOptions) => {return callPosixShell('sh', { code }, args, execaOptions)})
 }

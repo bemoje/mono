@@ -12,15 +12,15 @@ describe(getFirstFileInDir.name, () => {
     const mockDirents = [
       {
         name: 'file1.txt',
-        isFile: () => true,
+        isFile: () => {return true},
       },
       {
         name: 'file2.txt',
-        isFile: () => true,
+        isFile: () => {return true},
       },
       {
         name: 'subdir',
-        isFile: () => false,
+        isFile: () => {return false},
       },
     ]
     vi.mocked(fs.readdir).mockResolvedValue(mockDirents as never)
@@ -33,7 +33,7 @@ describe(getFirstFileInDir.name, () => {
     const mockDirents = [
       {
         name: 'subdir',
-        isFile: () => false,
+        isFile: () => {return false},
       },
     ]
     vi.mocked(fs.readdir).mockResolvedValue(mockDirents as never)

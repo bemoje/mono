@@ -1,5 +1,5 @@
 export function createHints(names: string[], scripts: Record<string, string>) {
-  const padLen = Math.max(...names.map((k) => k.length))
+  const padLen = Math.max(...names.map((k) => {return k.length}))
 
   return new Map(
     names.map((name) => {
@@ -24,7 +24,7 @@ export function createHints(names: string[], scripts: Record<string, string>) {
             arr.push(current)
           }
         })
-        hint += arr.map((line, i) => (i === 0 ? line : `${''.padEnd(padLen + 3, ' ')}${line}`)).join('\n')
+        hint += arr.map((line, i) => {return (i === 0 ? line : `${''.padEnd(padLen + 3, ' ')}${line}`)}).join('\n')
       } else {
         hint += body
       }

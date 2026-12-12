@@ -12,7 +12,7 @@ describe(mapMap.name, () => {
         ['b', 2],
         ['c', 3],
       ])
-      const doubled = mapMap(map, (value) => value * 2)
+      const doubled = mapMap(map, (value) => {return value * 2})
       assert.deepStrictEqual(
         [...doubled],
         [
@@ -31,7 +31,7 @@ describe(mapMap.name, () => {
       ['b', 2],
       ['c', 3],
     ])
-    const result = mapMap(map, (value) => value * 2)
+    const result = mapMap(map, (value) => {return value * 2})
     expect([...result]).toEqual([
       ['a', 2],
       ['b', 4],
@@ -40,7 +40,7 @@ describe(mapMap.name, () => {
   })
 
   it('should handle empty map', () => {
-    const result = mapMap(new Map(), (value: number) => value)
+    const result = mapMap(new Map(), (value: number) => {return value})
     expect([...result]).toEqual([])
   })
 
@@ -49,7 +49,7 @@ describe(mapMap.name, () => {
       ['a', 1],
       ['b', 2],
     ])
-    const result = mapMap(map, (value) => String(value))
+    const result = mapMap(map, (value) => {return String(value)})
     expect([...result]).toEqual([
       ['a', '1'],
       ['b', '2'],
@@ -61,7 +61,7 @@ describe(mapMap.name, () => {
       ['a', 1],
       ['b', 2],
     ])
-    const result = mapMap(map, (value) => value * 2)
+    const result = mapMap(map, (value) => {return value * 2})
     expect([...result]).toEqual([
       ['a', 2],
       ['b', 4],
@@ -74,7 +74,7 @@ describe(mapMap.name, () => {
       ['b', 2],
     ])
     const original = [...map]
-    mapMap(map, (value) => value * 2)
+    mapMap(map, (value) => {return value * 2})
     expect([...map]).toEqual(original)
   })
 })

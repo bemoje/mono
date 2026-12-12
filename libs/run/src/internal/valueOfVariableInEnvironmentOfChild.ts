@@ -20,7 +20,7 @@ export default function valueOfVariableInEnvironmentOfChild(
   const key = platform.isWindows()
     ? Object.keys(env)
         .sort()
-        .find((key) => key.toUpperCase() === name)
+        .find((key) => {return key.toUpperCase() === name})
     : name
   return key === undefined ? undefined : env[key]
 }

@@ -16,7 +16,7 @@ import { vi } from 'vitest'
 // A repo whose READMEs are files of a folder of its own
 const root = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'build-readme-')))
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
-  return { getRepoRootDirpath: () => root }
+  return { getRepoRootDirpath: () => {return root} }
 })
 vi.mock('@bemoje/monorepo/runRepoProgram', () => {
   return { runRepoProgram: vi.fn() }
@@ -26,22 +26,22 @@ vi.mock('../lib/renderReadmes', () => {
 })
 
 // As Prettier formats a README here: the text with a line end after it
-const formatted = (text: string) => `${text}\n`
+const formatted = (text: string) => {return `${text}\n`}
 const prettierFormats = () =>
-  vi.mocked(runRepoProgram).mockImplementation((async (
+  {return vi.mocked(runRepoProgram).mockImplementation((async (
     _name: string,
     _args: string[],
     { input }: { input: string }
   ) => {
     return { failed: false, exitCode: 0, stdout: formatted(input) }
-  }) as never)
+  }) as never)}
 const readmes = { 'README.md': '# mono', 'libs/a/README.md': '# a' }
 const write = (files: Record<string, string>) => {
   for (const [file, text] of Object.entries(files)) {
     fs.outputFileSync(upath.join(root, file), text)
   }
 }
-const read = (file: string) => fs.readFileSync(upath.join(root, file), 'utf8')
+const read = (file: string) => {return fs.readFileSync(upath.join(root, file), 'utf8')}
 const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() }
 
 beforeEach(() => {
@@ -50,7 +50,7 @@ beforeEach(() => {
   prettierFormats()
   write({ 'README.md': formatted('# mono'), 'libs/a/README.md': formatted('# a') })
 })
-afterAll(() => fs.removeSync(root))
+afterAll(() => {return fs.removeSync(root)})
 
 describe(buildReadme.name, () => {
   it('should leave each README that is as it is written, as Prettier formats it', async () => {

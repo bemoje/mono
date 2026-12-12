@@ -99,7 +99,7 @@ export class Workspace {
    */
   get kind(): WorkspaceKind | undefined {
     const folder = upath.dirname(this.path)
-    return (Object.keys(WorkspaceKind) as WorkspaceKind[]).find((kind) => WorkspaceKind[kind] === folder)
+    return (Object.keys(WorkspaceKind) as WorkspaceKind[]).find((kind) => {return WorkspaceKind[kind] === folder})
   }
 
   /** Whether its package.json says it is private: then it is not published. */
@@ -150,7 +150,7 @@ export class Workspace {
     const file = this.packageJsonPath
     const problems: ConfigProblem[] = []
     const problem = (key: string, text: string) =>
-      problems.push({ file, key, message: `${file} (${this.name}): ${text}` })
+      {return problems.push({ file, key, message: `${file} (${this.name}): ${text}` })}
     // The known keys of an object, each unknown one a problem. Undefined when it is not an object.
     const objectAt = (
       value: unknown,
@@ -192,7 +192,7 @@ export class Workspace {
     const build = objectAt(devkit.build, BUILD, BUILD_KEYS)
     if (build && devkit.build !== undefined) {
       const checked: Partial<AppBuildOptions> = {}
-      for (const key of BUILD_KEYS.filter((name) => build[name] !== undefined)) {
+      for (const key of BUILD_KEYS.filter((name) => {return build[name] !== undefined})) {
         const value = build[key]
         if (key === 'bundleDependencies') {
           if (typeof value === 'boolean') {
@@ -200,7 +200,7 @@ export class Workspace {
           } else {
             problem(`${BUILD}.${key}`, `${BUILD}.${key} has to be true or false.`)
           }
-        } else if (Array.isArray(value) && value.every((item) => typeof item === 'string')) {
+        } else if (Array.isArray(value) && value.every((item) => {return typeof item === 'string'})) {
           checked[key] = value
         } else {
           problem(`${BUILD}.${key}`, `${BUILD}.${key} has to be a list of strings.`)
@@ -216,7 +216,7 @@ export class Workspace {
     const { settings, problems } = this.devkitSettings
     return {
       platform: settings.platform,
-      problems: problems.filter(({ key }) => key === DEVKIT || key === PLATFORM),
+      problems: problems.filter(({ key }) => {return key === DEVKIT || key === PLATFORM}),
     }
   }
 
@@ -231,7 +231,7 @@ export class Workspace {
         optionalImport: build.optionalImport ?? [],
         copy: build.copy ?? [],
       },
-      problems: problems.filter(({ key }) => key === DEVKIT || key.startsWith(BUILD)),
+      problems: problems.filter(({ key }) => {return key === DEVKIT || key.startsWith(BUILD)}),
     }
   }
 
@@ -246,6 +246,6 @@ export class Workspace {
 
   /** Reads its source files (`files` without a semantic extname prefix: no tests, examples, declarations). */
   sourceFiles(): string[] {
-    return this.files().filter((filepath) => isSourceFile(filepath))
+    return this.files().filter((filepath) => {return isSourceFile(filepath)})
   }
 }

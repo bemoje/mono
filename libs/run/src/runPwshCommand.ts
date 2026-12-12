@@ -26,5 +26,5 @@ export function runPwshCommand(
   args: readonly string[] = [],
   options: RunPwshCommandOptions = {}
 ): unknown {
-  return startChildAsRunDoes(options, (execaOptions) => callPowerShell({ code }, args, execaOptions))
+  return startChildAsRunDoes(options, (execaOptions) => {return callPowerShell({ code }, args, execaOptions)})
 }

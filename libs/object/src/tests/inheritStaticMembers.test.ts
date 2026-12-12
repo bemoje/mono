@@ -59,7 +59,7 @@ describe('inheritStaticMembers, a source that names a key it does not have', () 
         return 'real'
       }
     }
-    const Source = new Proxy(Plain, { ownKeys: (target) => [...Reflect.ownKeys(target), 'ghost'] })
+    const Source = new Proxy(Plain, { ownKeys: (target) => {return [...Reflect.ownKeys(target), 'ghost']} })
     class Target {}
 
     inheritStaticMembers(Target, Source)

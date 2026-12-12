@@ -51,7 +51,9 @@ export function createSearch(
     find(options) {
       contentSearch.stop()
       // The paths have forward slashes: a term may be written with either
-      const terms = (options.path ?? []).map((term) => upath.toUnix(term))
+      const terms = (options.path ?? []).map((term) => {
+        return upath.toUnix(term)
+      })
       const paths = searchesTooMuch(options) ? undefined : index.search({ ...options, path: terms })
       if (!paths) {
         return { terms }
@@ -59,6 +61,8 @@ export function createSearch(
       const content = options.file?.length ? contentSearch.start(paths, options.file) : undefined
       return { terms, paths, content }
     },
-    stop: () => contentSearch.stop(),
+    stop: () => {
+      return contentSearch.stop()
+    },
   }
 }

@@ -8,7 +8,7 @@ import { printFileTypes } from '../actions/config/printFileTypes'
 import { stripVTControlCharacters } from 'node:util'
 import { vi } from 'vitest'
 
-const appData = await vi.hoisted(async () => (await import('./helpers/useTempAppData')).useTempAppData())
+const appData = await vi.hoisted(async () => {return (await import('./helpers/useTempAppData')).useTempAppData()})
 
 describe(printFileTypes.name, () => {
   it('should print each type with its globs, a line each, and mark those of the config', () => {
@@ -21,7 +21,7 @@ describe(printFileTypes.name, () => {
     expect(lines).toContain('mine: *.x, Minefile  (config)')
     expect(lines).toContain('ts: only.ts  (config)')
     expect(lines).toContain('rust: *.rs')
-    expect(lines.some((line) => line.startsWith('md:'))).toBe(false)
+    expect(lines.some((line) => {return line.startsWith('md:')})).toBe(false)
     expect(lines).toEqual(lines.toSorted())
   })
 })

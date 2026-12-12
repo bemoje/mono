@@ -22,8 +22,8 @@ const cli = new Command('bfind')
     help.recursive = true
   })
 
-  .addCommand('search', (cmd) =>
-    cmd
+  .addCommand('search', (cmd) => {
+    return cmd
       .addAliases('s')
       .setSummary('Search files, in a prompt that searches as you type: the options fill in what it starts with.')
       .setDescription(
@@ -67,11 +67,13 @@ const cli = new Command('bfind')
       .addOption('-I, --no-interactive', {
         description: 'Print the paths found, a line each, without the prompt: for a pipe. Exit code 1 when none.',
       })
-      .setAction((_terms, _opts, ctx) => startSearch(ctx))
-  )
+      .setAction((_terms, _opts, ctx) => {
+        return startSearch(ctx)
+      })
+  })
 
-  .addCommand('index', (cmd) =>
-    cmd
+  .addCommand('index', (cmd) => {
+    return cmd
       .addAliases('i')
       .setSummary('Build the search index anew, now: scan all configured directories. A search does so by itself.')
       .addOption('-c, --counts', {
@@ -80,29 +82,35 @@ const cli = new Command('bfind')
       .addOption('-J, --json', {
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
-      .setAction((opts) => buildIndex(opts))
-  )
+      .setAction((opts) => {
+        return buildIndex(opts)
+      })
+  })
 
   // What every config file has (configCommand), and what is bfind's own
   .addCommand(
     'config',
     configCommand(configFile)
       .setGroup('Configuration Commands')
-      .addCommand('paths', (sub) =>
-        sub
+      .addCommand('paths', (sub) => {
+        return sub
           .addAliases('ps')
           .setSummary(
             'Print what is in the folder of the config file: what each is, its size and when it changed.'
           )
           .setAction(printConfigPaths)
-      )
-      .addCommand('types', (sub) =>
-        sub
+      })
+      .addCommand('types', (sub) => {
+        return sub
           .addAliases('t')
           .setSummary('Print the file types that -t and ignoreTypes know, each with globs of the file name.')
           .setAction(printFileTypes)
-      )
+      })
   )
 
 // An error shows only its message, unless --debug
-void runCli(cli, { stack: (opts) => !!opts.debug })
+void runCli(cli, {
+  stack: (opts) => {
+    return !!opts.debug
+  },
+})

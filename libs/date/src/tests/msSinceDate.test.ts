@@ -7,8 +7,8 @@ import { msSinceDate } from '../msSinceDate'
 import { vi } from 'vitest'
 
 describe(msSinceDate.name, () => {
-  beforeAll(() => vi.useFakeTimers())
-  afterAll(() => vi.useRealTimers())
+  beforeAll(() => {return vi.useFakeTimers()})
+  afterAll(() => {return vi.useRealTimers()})
 
   it('should return the correct milliseconds for a Date object', () => {
     const now = new Date()

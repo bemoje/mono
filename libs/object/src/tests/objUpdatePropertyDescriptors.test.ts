@@ -23,14 +23,14 @@ describe(objUpdatePropertyDescriptors.name, () => {
   it('should throw an error if a specified property does not exist on the object', () => {
     const object = { name: 'John', age: 30 }
     expect(() => {
-      objUpdatePropertyDescriptors(object, ['address'], (descriptor, property) => descriptor)
+      objUpdatePropertyDescriptors(object, ['address'], (descriptor, property) => {return descriptor})
     }).toThrowError("Property, 'address' does not exist on object.")
   })
 
   it('should throw an error if any of the specified properties do not exist on the object', () => {
     const object = { name: 'John', age: 30 }
     expect(() => {
-      objUpdatePropertyDescriptors(object, ['name', 'address'], (descriptor, property) => descriptor)
+      objUpdatePropertyDescriptors(object, ['name', 'address'], (descriptor, property) => {return descriptor})
     }).toThrowError("Property, 'address' does not exist on object.")
   })
 })

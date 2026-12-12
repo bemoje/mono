@@ -16,5 +16,5 @@ export function filesTagged<Name extends string>(
   ...query: TagQuery<NoInfer<Name>>[]
 ): string[] {
   const { byTag } = index
-  return index.paths.filter((path) => queryMatches(query, (name) => byTag.get(name as Name)?.has(path) ?? false))
+  return index.paths.filter((path) => {return queryMatches(query, (name) => {return byTag.get(name as Name)?.has(path) ?? false})})
 }

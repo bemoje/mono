@@ -16,7 +16,7 @@ import { loadRepoGlobs } from '../lib/repoGlobs'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
-  return { getRepoRootDirpath: () => '/repo' }
+  return { getRepoRootDirpath: () => {return '/repo'} }
 })
 vi.mock('@bemoje/monorepo/getWorkspaces', () => {
   return { getWorkspaces: vi.fn() }
@@ -25,7 +25,7 @@ vi.mock('@bemoje/monorepo/getLibNodeTies', () => {
   return { getLibNodeTies: vi.fn() }
 })
 vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => {
-  return { getWorkspaceProblems: vi.fn(() => []) }
+  return { getWorkspaceProblems: vi.fn(() => {return []}) }
 })
 vi.mock('../lib/repoGlobs', () => {
   return {
@@ -37,14 +37,14 @@ vi.mock('../lib/repoGlobs', () => {
 
 // A platform as it could be on disk, also one that is not a platform: the check is what is tested
 const lib = (dirname: string, platform?: string) =>
-  new Workspace({
+  {return new Workspace({
     path: `libs/${dirname}`,
     root: '/repo',
     packageJson: {
       name: `@fix/${dirname}`,
       ...(platform === undefined ? {} : { devkit: { platform: platform as LibPlatform } }),
     },
-  })
+  })}
 
 const chain = (file: string, builtin: string, ...through: string[]): NodeTie => {
   return {
@@ -78,9 +78,9 @@ const TIES: NodeTie[] = [
 describe(`${checkPlatforms.name}: what it prints`, () => {
   const lines: string[] = []
   const logger = {
-    log: (...args: unknown[]) => lines.push(args.join(' ')),
-    warn: (...args: unknown[]) => lines.push(`WARN ${args.join(' ')}`),
-    error: (...args: unknown[]) => lines.push(`ERROR ${args.join(' ')}`),
+    log: (...args: unknown[]) => {return lines.push(args.join(' '))},
+    warn: (...args: unknown[]) => {return lines.push(`WARN ${args.join(' ')}`)},
+    error: (...args: unknown[]) => {return lines.push(`ERROR ${args.join(' ')}`)},
   } as unknown as Logger
   afterEach(() => {
     lines.length = 0
@@ -91,7 +91,7 @@ describe(`${checkPlatforms.name}: what it prints`, () => {
     vi.mocked(getWorkspaces).mockReturnValue(workspaces)
     vi.mocked(getLibNodeTies).mockResolvedValue(new Map(Object.entries(ties)))
     const isFailed = await checkPlatforms(logger).then(
-      () => false,
+      () => {return false},
       (error) => {
         if (!(error instanceof CheckFailedError)) {
           throw error
@@ -190,9 +190,9 @@ describe(`${checkPlatforms.name}: what it prints`, () => {
 describe(checkPlatforms.name, () => {
   const lines: string[] = []
   const logger = {
-    log: (...args: unknown[]) => lines.push(args.join(' ')),
-    warn: (...args: unknown[]) => lines.push(`WARN ${args.join(' ')}`),
-    error: (...args: unknown[]) => lines.push(`ERROR ${args.join(' ')}`),
+    log: (...args: unknown[]) => {return lines.push(args.join(' '))},
+    warn: (...args: unknown[]) => {return lines.push(`WARN ${args.join(' ')}`)},
+    error: (...args: unknown[]) => {return lines.push(`ERROR ${args.join(' ')}`)},
   } as unknown as Logger
   afterEach(() => {
     process.exitCode = undefined
@@ -222,7 +222,7 @@ describe(checkPlatforms.name, () => {
     await expect(result).rejects.toThrow(
       '1 problem in the config that devkit reads: the commands leave it out, with a warning.'
     )
-    expect(lines.filter((line) => line.startsWith('ERROR'))).toHaveLength(1)
+    expect(lines.filter((line) => {return line.startsWith('ERROR')})).toHaveLength(1)
     expect(process.exitCode).toBeUndefined()
   })
 
@@ -238,11 +238,11 @@ describe(checkPlatforms.name, () => {
   it('should fail on every problem of the config that the commands leave out: an unknown key, a wrong value, an external that is no dependency, a pattern that names the root', async () => {
     // A devkit field as it could be on disk, with what this version of devkit does not take
     const withDevkit = (ws: Workspace, devkit: unknown) =>
-      new Workspace({
+      {return new Workspace({
         path: ws.path,
         root: ws.root,
         packageJson: { name: ws.name, devkit: devkit as DevkitSettings },
-      })
+      })}
     const app = new Workspace({
       path: 'apps/app',
       root: '/repo',
@@ -260,7 +260,7 @@ describe(checkPlatforms.name, () => {
       { '@fix/array': [], '@fix/map': [] }
     )
     await expect(result).rejects.toThrow('4 problems in the config that devkit reads')
-    expect(lines.filter((line) => line.startsWith('ERROR'))).toEqual([
+    expect(lines.filter((line) => {return line.startsWith('ERROR')})).toEqual([
       'ERROR package.json: workspaces: "." names the repo root',
       'ERROR libs/array/package.json (@fix/array): devkit.biuld is unknown to this version of devkit, which leaves it out. It knows: build, platform.',
       'ERROR libs/map/package.json (@fix/map): devkit.build.copy has to be a list of strings.',
@@ -278,7 +278,7 @@ describe(checkPlatforms.name, () => {
     await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
       '2 problems in the config that devkit reads'
     )
-    expect(lines.filter((line) => line.startsWith('ERROR')).slice(0, 2)).toEqual([
+    expect(lines.filter((line) => {return line.startsWith('ERROR')}).slice(0, 2)).toEqual([
       'ERROR repo.config.ts: ignoreFiles is unknown',
       'ERROR a.test.ts: line 1: an @reads line names no glob',
     ])
@@ -287,7 +287,7 @@ describe(checkPlatforms.name, () => {
     await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
       '1 problem in the config that devkit reads'
     )
-    expect(lines.filter((line) => line.startsWith('ERROR'))[0]).toBe(
+    expect(lines.filter((line) => {return line.startsWith('ERROR')})[0]).toBe(
       'ERROR There is no repo.config.ts in the root of the repo'
     )
   })
@@ -296,8 +296,8 @@ describe(checkPlatforms.name, () => {
     await expect(
       check([lib('free'), lib('tied')], { '@fix/free': [], '@fix/tied': TIES })
     ).resolves.toBeUndefined()
-    expect(lines.filter((line) => line.startsWith('WARN'))).toHaveLength(2)
-    expect(lines.filter((line) => line.startsWith('ERROR'))).toHaveLength(0)
+    expect(lines.filter((line) => {return line.startsWith('WARN')})).toHaveLength(2)
+    expect(lines.filter((line) => {return line.startsWith('ERROR')})).toHaveLength(0)
     expect(process.exitCode).toBeUndefined()
   })
 })
