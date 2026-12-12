@@ -5,6 +5,9 @@ import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { splitWords } from '../../../util/splitWords'
 import upath from 'upath'
 
+/** A megabyte, in bytes. */
+const BYTES_PER_MB = 1024 * 1024
+
 /** How many files are read at once. */
 const CONCURRENCY = 16
 
@@ -44,38 +47,16 @@ export function createContentSearch(
   start: (paths: string[], terms: string[]) => ContentSearchProgress
   stop: () => void
 } {
-  // The unique words of each file read, lower case, a line each: the files read first are the first
-  const wordsOf = new Map<string, string>()
-  let keptChars = 0
-  // The files that are not searched: too large, binary or unreadable
-  const unsearchable = new Set<string>()
-  const keep = (fspath: string, words: string | null) => {
-    if (words === null) {
-      unsearchable.add(fspath)
-      return
-    }
-    wordsOf.set(fspath, words)
-    keptChars += words.length
-    for (const [oldest, oldestWords] of wordsOf) {
-      if (keptChars <= MAX_KEPT_CHARS) {
-        break
-      }
-      wordsOf.delete(oldest)
-      keptChars -= oldestWords.length
-    }
-  }
+  const cache = createWordsCache()
   // Each search has a number: one that is not the last stops
   let current = 0
+  const isStopped = (search: number) => {
+    return search !== current
+  }
+  const maxBytes = maxMB * BYTES_PER_MB
   const read = limitAsync(async (fspath: string, search: number): Promise<string | null> => {
-    if (search !== current || unsearchable.has(fspath)) {
-      return null
-    }
-    let words = wordsOf.get(fspath) ?? null
-    if (words === null) {
-      words = await readWords(fspath, maxMB * 1024 * 1024)
-      keep(fspath, words)
-    }
-    return words
+    const isSkipped = isStopped(search) || cache.isUnsearchable(fspath)
+    return isSkipped ? null : (cache.wordsOf(fspath) ?? cache.keep(fspath, await readWords(fspath, maxBytes)))
   }, CONCURRENCY)
   // The search before this one: its terms, the files it searched, and those of them that matched
   let last: { terms: string[][]; searched: Set<string>; matched: Set<string> } | undefined
@@ -84,13 +65,23 @@ export function createContentSearch(
     start(paths, terms) {
       const search = ++current
       // Each term is found when one of its alternatives is (`class|abstract`)
-      const lowered = terms.map((term) => alternatives(term.toLowerCase())).filter((alts) => alts.length)
+      const termAlternatives = terms
+        .map((term) => {
+          return alternatives(term.toLowerCase())
+        })
+        .filter((alts) => {
+          return alts.length
+        })
       const progress: ContentSearchProgress = { matches: [], searched: 0, total: paths.length, done: false }
-      const before = last && narrows(lowered, last.terms) ? last : undefined
-      const now = { terms: lowered, searched: new Set<string>(), matched: new Set<string>() }
+      const before = last && narrows(termAlternatives, last.terms) ? last : undefined
+      const now = { terms: termAlternatives, searched: new Set<string>(), matched: new Set<string>() }
       last = now
-      const hasTerms = (words: string) => lowered.every((alts) => alts.some((alt) => words.includes(alt)))
-      const check = (fspath: string, words: string | null) => {
+      const hasTerms = (words: string) => {
+        return termAlternatives.every((alts) => {
+          return alts.some((alt) => words.includes(alt))
+        })
+      }
+      const countSearched = (fspath: string, words: string | null) => {
         progress.searched++
         now.searched.add(fspath)
         if (words !== null && hasTerms(words)) {
@@ -98,16 +89,19 @@ export function createContentSearch(
           now.matched.add(fspath)
         }
       }
+      const isKnownMiss = (fspath: string) => {
+        const missedBefore = before?.searched.has(fspath) && !before.matched.has(fspath)
+        return cache.isUnsearchable(fspath) || missedBefore
+      }
       const unread: string[] = []
       for (const fspath of paths) {
-        if (unsearchable.has(fspath) || (before?.searched.has(fspath) && !before.matched.has(fspath))) {
-          // No match, without a look at it
-          check(fspath, null)
-        } else if (wordsOf.has(fspath)) {
-          // Read before: searched at once
-          check(fspath, wordsOf.get(fspath)!)
-        } else {
+        const words = cache.wordsOf(fspath)
+        if (isKnownMiss(fspath)) {
+          countSearched(fspath, null)
+        } else if (words === undefined) {
           unread.push(fspath)
+        } else {
+          countSearched(fspath, words)
         }
       }
       progress.done = !unread.length
@@ -118,17 +112,17 @@ export function createContentSearch(
       void Promise.all(
         unread.map(async (fspath) => {
           const words = await read(fspath, search)
-          if (search !== current) {
+          if (isStopped(search)) {
             return
           }
-          check(fspath, words)
+          countSearched(fspath, words)
           if (Date.now() - reported >= PROGRESS_MS) {
             reported = Date.now()
             onProgress()
           }
         })
       ).then(() => {
-        if (search === current) {
+        if (!isStopped(search)) {
           progress.done = true
           onProgress()
         }
@@ -142,12 +136,58 @@ export function createContentSearch(
 }
 
 /**
+ * The unique words of the files read, and the files that are not searched: too large, binary or unreadable. Over
+ * `MAX_KEPT_CHARS`, the words of the files read first are forgotten.
+ */
+function createWordsCache(): {
+  wordsOf: (fspath: string) => string | undefined
+  isUnsearchable: (fspath: string) => boolean
+  keep: (fspath: string, words: string | null) => string | null
+} {
+  // In the order the files were read
+  const wordsByPath = new Map<string, string>()
+  let keptChars = 0
+  const unsearchable = new Set<string>()
+  const forgetOldest = () => {
+    for (const [oldest, oldestWords] of wordsByPath) {
+      if (keptChars <= MAX_KEPT_CHARS) {
+        return
+      }
+      wordsByPath.delete(oldest)
+      keptChars -= oldestWords.length
+    }
+  }
+  return {
+    wordsOf: (fspath) => {
+      return wordsByPath.get(fspath)
+    },
+    isUnsearchable: (fspath) => {
+      return unsearchable.has(fspath)
+    },
+    keep(fspath, words) {
+      if (words === null) {
+        unsearchable.add(fspath)
+        return null
+      }
+      wordsByPath.set(fspath, words)
+      keptChars += words.length
+      forgetOldest()
+      return words
+    },
+  }
+}
+
+/**
  * Whether a file that has the terms has those of `before` too: each term of `before` has a term here whose every
  * alternative has an alternative of it in it. As `usem` before `useme`, and one term before two.
  */
 function narrows(terms: string[][], before: string[][]): boolean {
   return before.every((beforeAlts) => {
-    return terms.some((alts) => alts.every((alt) => beforeAlts.some((beforeAlt) => alt.includes(beforeAlt))))
+    return terms.some((alts) => {
+      return alts.every((alt) => {
+        return beforeAlts.some((beforeAlt) => alt.includes(beforeAlt))
+      })
+    })
   })
 }
 
@@ -155,17 +195,21 @@ function narrows(terms: string[][], before: string[][]): boolean {
 async function readWords(fspath: string, maxBytes: number): Promise<string | null> {
   try {
     // An extension that is known to be binary is not read; one that is not known is
-    if (isBinary(upath.basename(fspath)) || (await fs.stat(fspath)).size > maxBytes) {
+    const isKnownBinary = isBinary(upath.basename(fspath))
+    if (isKnownBinary || (await fs.stat(fspath)).size > maxBytes) {
       return null
     }
     const buffer = await fs.readFile(fspath)
-    if (buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)) {
-      return null
-    }
-    // Split as what is typed is: a term is in the file exactly when it is in one of these words
-    const words = new Set(splitWords(buffer.toString('utf8').toLowerCase()))
-    return `\n${[...words].join('\n')}\n`
+    const hasZeroByte = buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)
+    return hasZeroByte ? null : uniqueWords(buffer.toString('utf8'))
   } catch {
     return null
   }
+}
+
+/** The unique words of a text, lower case, a line each, with a line break before the first and after the last. */
+function uniqueWords(text: string): string {
+  // Split as what is typed is: a term is in the file exactly when it is in one of these words
+  const words = new Set(splitWords(text.toLowerCase()))
+  return `\n${[...words].join('\n')}\n`
 }
