@@ -64,7 +64,7 @@ Two things keep this workable:
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository.
 - For the changes you make, write/update changesets in `.changeset`.
-- Do not run checks (eg. lint, typecheck) by themselves. Use `yarn precommit` for running gates required before committing. When your given tasks are completed, finally ensure `yarn prepush` also passes.
+- Do not run checks (eg. lint, typecheck) by themselves: run a gate. `yarn precommit` before a commit. `yarn prepush` when your given tasks are completed: it is `yarn precommit` with more checks, so it replaces it, and the two are never run one after the other. `yarn prepublish` only in `/release`, after `yarn prepush` passes.
 - A gate run (`yarn precommit`, `yarn prepush`, `yarn prepublish`) writes its whole output to `.work/gate.log`, the same file for all three and every time, so the owner can follow it live (`Get-Content .work/gate.log -Wait`): `set -o pipefail; yarn precommit 2>&1 | tee .work/gate.log | tail -15`. When it fails, read the log; do not run the gate again to see the error.
 
 ## Docs
