@@ -38,7 +38,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     expect(problems).toEqual([])
     expect(gitIgnored).toEqual(not(gitignore))
     expect(notTests).toEqual(['!**/*.{test,spec}.ts'])
-    expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,mjs,cjs,jsx}', ...not(gitignore)])
+    expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,mjs,cjs,jsx}', '**/*.vue', ...not(gitignore)])
     expect(eslint.config).toEqual([
       ...globsOf({ or: ['eslint', 'typescript'] }),
       '.gitignore',
@@ -50,10 +50,10 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
     expect(knip.files).toEqual([...globsOf('code'), ...globsOf('package'), ...not(gitignore)])
   })
 
-  it('should take what tsc takes in from each project: its include, or the default, without its exclude', async () => {
+  it('should take what the checker takes in from each project: its include, or the default (the .vue files too for vue-tsc), without its exclude', async () => {
     const { typescript } = await loadRepoGlobs(root)
     expect(typescript.files).toEqual([
-      '**/*.{ts,tsx,mts,cts}',
+      '**/*.{ts,tsx,mts,cts,vue}',
       '!**/.*',
       '!**/.*/**',
       '!**/dist/',

@@ -182,6 +182,29 @@ describe(parseRepoConfig.name, () => {
       'repo.config.ts: tools.typescript.configuredBy names "nowhere", which is no tag, so it is left out.',
     ])
   })
+  it('should take vue-tsc or tsc as the checker, and none as tsc, an unknown one with a problem', () => {
+    const withChecker = (checker: unknown) => {
+      return parseRepoConfig({
+        ...config,
+        tools: { ...config.tools, typescript: { ...config.tools.typescript, checker } },
+      })
+    }
+    expect(withChecker('vue-tsc')).toMatchObject({ config: { tools: { typescript: { checker: 'vue-tsc' } } } })
+    expect(withChecker('tsc').problems).toEqual([])
+    expect(withChecker('tsc').config.tools.typescript.checker).toBe('tsc')
+    expect(withChecker(undefined).config.tools.typescript).not.toHaveProperty('checker')
+    expect(withChecker(undefined).problems).toEqual([])
+    const unknown = withChecker('tsgo')
+    expect(unknown.config.tools.typescript).not.toHaveProperty('checker')
+    expect(
+      unknown.problems.map(({ message }) => {
+        return message
+      })
+    ).toEqual([
+      'repo.config.ts: tools.typescript.checker is "tsgo", which devkit does not start. It knows: tsc, vue-tsc. devkit uses tsc.',
+    ])
+  })
+
   it('should leave out a program that devkit does not start, or of no form its launcher takes, so that it is started the built-in way', () => {
     const { config: parsed, problems } = parseRepoConfig({
       ...config,

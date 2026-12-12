@@ -10,6 +10,7 @@ export default defineRepoConfig({
     // what a file is
     ts: `**/*.${TS}`,
     js: `**/*.${braceOfExtnames(JS_EXTENSIONS)}`,
+    vue: { files: '**/*.vue', what: 'Vue single-file components' },
     code: { any: ['ts', 'js'] },
     declaration: { files: '**/*.d.{ts,mts,cts}', what: 'declarations' },
     test: { files: '**/*.{test,spec}.ts', what: 'vitest test suite (`.test.` or `.spec.`)' },
@@ -94,10 +95,10 @@ export default defineRepoConfig({
     },
   },
   tools: {
-    eslint: { files: ['code', '!ignored'], configuredBy: ['eslint', 'typescript'] },
+    eslint: { files: [{ or: ['code', 'vue'] }, '!ignored'], configuredBy: ['eslint', 'typescript'] },
     prettier: { files: ['formatted', '!ignored'], configuredBy: ['prettier', 'editorconfig'] },
     knip: { files: [{ or: ['code', 'package'] }, '!ignored'], configuredBy: ['knip', 'typescript', 'vitest'] },
-    typescript: { projects: ['tsconfig.json'], configuredBy: ['typescript'] },
+    typescript: { projects: ['tsconfig.json'], checker: 'vue-tsc', configuredBy: ['typescript'] },
     vitest: {
       tests: ['test', '!playground', '!ignored'],
       coverage: ['libSourceTs', '!temp', '!benchmark'],

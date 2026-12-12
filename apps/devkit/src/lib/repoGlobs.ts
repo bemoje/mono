@@ -222,7 +222,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     knip: toolGlobs(tools.knip),
     typescript: {
       files: tools.typescript.projects.flatMap((project) => {
-        return projectFiles(root, project, typescript)
+        return projectFiles(root, project, typescript, tools.typescript.checker === 'vue-tsc')
       }),
       config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects),
     },
@@ -285,10 +285,12 @@ function not(globs: readonly string[]): string[] {
 /**
  * What tsc takes in for a project, read as TypeScript reads a tsconfig file (with comments): its `include`, or without
  * one TypeScript's default, whose `**` enters no folder and takes no file whose name begins with a dot; without its
- * `exclude`. An `include` or `exclude` that it only inherits by `extends` is not looked at.
+ * `exclude`. An `include` or `exclude` that it only inherits by `extends` is not looked at. The `.vue` files too, where
+ * vue-tsc is the checker: it takes them in by default.
  */
-function projectFiles(root: string, project: string, typescript: typeof ts): string[] {
+function projectFiles(root: string, project: string, typescript: typeof ts, withVue: boolean): string[] {
   const { config } = typescript.readConfigFile(upath.join(root, project), typescript.sys.readFile)
   const { include, exclude } = (config ?? {}) as { include?: string[]; exclude?: string[] }
-  return [...(include ?? [`**/*.${braceOfExtnames(TS_EXTENSIONS)}`, '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
+  const extnames = withVue ? [...TS_EXTENSIONS, '.vue'] : TS_EXTENSIONS
+  return [...(include ?? [`**/*.${braceOfExtnames(extnames)}`, '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
 }

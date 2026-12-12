@@ -15,10 +15,12 @@ import globals from 'globals'
 import { globsOf } from '@bemoje/tags/globsOf'
 import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import pluginJs from '@eslint/js'
+import pluginVue from 'eslint-plugin-vue'
 import repo from './repo.config.ts'
 import splitAndSortImports from '@sngn/eslint-plugin-split-and-sort-imports'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
+import vueParser from 'vue-eslint-parser'
 
 // The globs are those of the tags of repo.config.ts, from the repo root. In ESLint a glob names a folder at any depth
 // only with `**/` in front: `*.ts` is the TypeScript files of the root folder alone.
@@ -43,6 +45,9 @@ const TS_FILES = filesOf('ts')
 
 /** Every JavaScript file (the tag `js`). */
 const JS_FILES = filesOf('js')
+
+/** Every Vue single-file component (the tag `vue`). */
+const VUE_FILES = filesOf('vue')
 
 /** The source of the apps and the libs (the tag `sourceTs`): what the strict rules are for. */
 const SOURCE_FILES = filesOf('sourceTs')
@@ -81,6 +86,7 @@ export default defineConfig([
   globalIgnores([...eslintFiles.exclude], 'mono/ignored'),
   pluginJs.configs.recommended,
   tseslint.configs.recommended,
+  pluginVue.configs['flat/recommended'],
   // Turns off the rules that Prettier's formatting would fight with. Last of the presets, so it wins over them.
   eslintConfigPrettier,
 
@@ -88,7 +94,18 @@ export default defineConfig([
     name: 'mono/language',
     languageOptions: {
       globals: { ...globals.node },
-      parserOptions: { project: './tsconfig.json' },
+      // The .vue files too: one program of tsconfig.json serves every file, whichever is parsed first
+      parserOptions: { project: './tsconfig.json', extraFileExtensions: ['.vue'] },
+    },
+  },
+
+  {
+    // The script of a component is TypeScript: the Vue parser hands it to the TypeScript one
+    name: 'mono/vue',
+    files: VUE_FILES,
+    languageOptions: {
+      parser: vueParser,
+      parserOptions: { parser: tseslint.parser },
     },
   },
 

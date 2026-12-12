@@ -13,17 +13,25 @@ vi.mock('@bemoje/run/runNpmBin', () => {
     }),
   }
 })
-// The projects of repo.config.ts
+// The projects of repo.config.ts, and its checker, which is none unless a test sets it
+const repo = vi.hoisted(() => {
+  return { checker: undefined as string | undefined }
+})
 vi.mock('../lib/repoGlobs', () => {
   return {
     repoGlobsOf: () => {
-      return { config: { tools: { typescript: { projects: ['tsconfig.json', 'tsconfig.other.json'] } } } }
+      return {
+        config: {
+          tools: { typescript: { projects: ['tsconfig.json', 'tsconfig.other.json'], checker: repo.checker } },
+        },
+      }
     },
   }
 })
 
 const lines: string[] = []
 const context = (toolArgs: string[] = []) => {
+  repo.checker = undefined
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
   const log = {
@@ -51,6 +59,20 @@ describe(typecheck.name, () => {
       ['tsc', ['-p', 'tsconfig.other.json', '--noEmit'], options],
     ])
     expect(lines).toEqual(['tsc -p tsconfig.json --noEmit', 'tsc -p tsconfig.other.json --noEmit'])
+  })
+
+  it('should start vue-tsc, from its own package, where repo.config.ts names it the checker', async () => {
+    const ctx = context()
+    repo.checker = 'vue-tsc'
+    await typecheck.run!(ctx)
+    expect(vi.mocked(runNpmBin).mock.calls[0]).toEqual([
+      'vue-tsc',
+      ['-p', 'tsconfig.json', '--noEmit'],
+      expect.objectContaining({ of: 'vue-tsc' }),
+    ])
+    expect(lines[0]).toBe('vue-tsc -p tsconfig.json --noEmit')
+    vi.mocked(runNpmBin).mockResolvedValueOnce({ failed: true, exitCode: 1 } as never)
+    await expect(typecheck.run!(ctx)).rejects.toThrow('vue-tsc -p tsconfig.json failed with exit code 1')
   })
 
   it('should take arguments for tsc, after its own, for each project, and show them', async () => {

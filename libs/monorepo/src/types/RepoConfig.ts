@@ -34,6 +34,8 @@ export type RepoConfig<Tag extends string = string> = {
        * TypeScript's own default, without its `exclude`).
        */
       readonly projects: readonly string[]
+      /** The program that checks them: `tsc`, or `vue-tsc` to check the `.vue` files too. Without it, `tsc`. */
+      readonly checker?: 'tsc' | 'vue-tsc'
       readonly configuredBy: readonly (NoInfer<Tag> | RepoProvidedTag)[]
     }
     readonly vitest: {

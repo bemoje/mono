@@ -25,7 +25,12 @@ const TOOLS_KEYS = keysOf<RepoConfig['tools']>({
   vitest: true,
 })
 const TOOL_FILES_KEYS = keysOf<RepoToolFiles>({ files: true, configuredBy: true })
-const TYPESCRIPT_KEYS = keysOf<RepoConfig['tools']['typescript']>({ projects: true, configuredBy: true })
+const TYPESCRIPT_KEYS = keysOf<RepoConfig['tools']['typescript']>({
+  projects: true,
+  checker: true,
+  configuredBy: true,
+})
+const CHECKERS = ['tsc', 'vue-tsc']
 const VITEST_KEYS = keysOf<RepoConfig['tools']['vitest']>({ configuredBy: true, tests: true, coverage: true })
 const PROVIDED = Object.keys(RepoProvidedTag)
 const PROGRAM_NAMES = Object.keys(BuiltInRepoPrograms)
@@ -200,6 +205,20 @@ export function parseRepoConfig(
     }
   }
   const typescriptAt = objectAt(toolsAt.typescript, 'tools.typescript', TYPESCRIPT_KEYS)
+  // The program that typechecks: one that devkit does not start is a problem, and tsc is used
+  const checkerOf = (at: unknown): { checker?: 'tsc' | 'vue-tsc' } => {
+    if (at === undefined) {
+      return {}
+    }
+    if (!CHECKERS.includes(at as string)) {
+      problem(
+        'tools.typescript.checker',
+        `tools.typescript.checker is ${JSON.stringify(at)}, which devkit does not start. It knows: ${CHECKERS.join(', ')}. devkit uses tsc.`
+      )
+      return {}
+    }
+    return { checker: at as 'tsc' | 'vue-tsc' }
+  }
   const vitestAt = objectAt(toolsAt.vitest, 'tools.vitest', VITEST_KEYS)
   const tools: RepoConfig['tools'] = {
     eslint: toolFilesOf('eslint'),
@@ -207,6 +226,7 @@ export function parseRepoConfig(
     knip: toolFilesOf('knip'),
     typescript: {
       projects: stringsAt(typescriptAt.projects, 'tools.typescript.projects'),
+      ...checkerOf(typescriptAt.checker),
       configuredBy: configuredByAt(typescriptAt.configuredBy, 'tools.typescript.configuredBy'),
     },
     vitest: {

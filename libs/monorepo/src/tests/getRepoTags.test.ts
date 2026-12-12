@@ -250,10 +250,18 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
 
   it('should make a source file what isSourceFile makes one: in a src folder, with no name part', () => {
     const notSource = ['test', 'example', 'benchmark', 'temp', 'config', 'declaration']
+    // The site of a workspace is a Vue app with a src folder of its own, which is not the src of the workspace
+    const notSites = files.filter((file) => {
+      return !/^(apps|libs)\/[^/]+\/site\//.test(file)
+    })
     expect(
-      disagreeing(isSourceFile, (file) => {
-        return has(file, 'source') && !has(file, ...notSource)
-      })
+      disagreeing(
+        isSourceFile,
+        (file) => {
+          return has(file, 'source') && !has(file, ...notSource)
+        },
+        notSites
+      )
     ).toEqual([])
   })
 
