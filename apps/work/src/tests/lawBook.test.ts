@@ -1,6 +1,5 @@
 // @reads **/*
 
-import { LAW_BOOK } from '../repo/lawBook'
 import { citationProblems } from '../laws/lawCitations'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -8,10 +7,14 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { lawsFileNowAndMade } from '../commands/lawSectionsCommand'
 import path from 'node:path'
+import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 
 /** The checkout this test is in: a worktree checks its own files. */
 const ROOT = runGit(['rev-parse', '--show-toplevel'], import.meta.dirname).trim()
+
+/** The law book of the repository, read and checked: a file that is no law book fails every test here. */
+const LAW_BOOK = readLawBook(ROOT)
 
 /** The text files git holds or would hold (none it ignores) that have what reads as a citation of a law, with their text. */
 function filesThatCiteALaw(): { file: string; text: string }[] {
@@ -24,7 +27,7 @@ function filesThatCiteALaw(): { file: string; text: string }[] {
     })
 }
 
-describe('LAW_BOOK', () => {
+describe('.claude/laws.json', () => {
   it('should give no number to two laws, and name only situations it describes', () => {
     const numbers = LAW_BOOK.laws.map((law) => {
       return law.number

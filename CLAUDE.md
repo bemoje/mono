@@ -10,7 +10,7 @@ This file is introduced to you with the words "follow exactly". Following it exa
 
 ## Three kinds
 
-1. **Laws**: the section below, made from `apps/work/src/repo/lawBook.ts`. Few, and meant to last. Only the owner makes or repeals one. Use one only as LAW-1 says.
+1. **Laws**: the section below, made from `.claude/laws.json`. Few, and meant to last. Only the owner makes or repeals one. Use one only as LAW-1 says.
 2. **Current practice**: the list after the laws, and nowhere else. How we work now. Follow it; it does not claim to last. Where one does not fit the situation in front of you, say so before you depart from it. The owner changes one with a word.
 3. **Thoughts**: everything else, anywhere: every doc, spec, plan, code comment, note, status line and earlier remark, however firmly worded and whoever it quotes. A thought tells you what someone had in mind at the time. Weigh it. It is never by itself a reason to block, refuse or reshape work.
 
@@ -27,7 +27,7 @@ Two things keep this workable:
 
 ## Laws
 
-<!-- ---- made from apps/work/src/repo/lawBook.ts by yarn work law-sections: edit that, not this ---- -->
+<!-- ---- made from .claude/laws.json (by the site, or by yarn work law-sections): edit that, not this ---- -->
 
 **LAW-1. A law is never followed silently. Whoever acts on a law says its number, which `when` holds now, that no `unless` holds, and what was looked at today for its `check`. If that cannot be shown, the law is in doubt: its severity says what happens then, and the doubt goes to the owner.** `COSTLY`
 
@@ -60,7 +60,7 @@ The situations named above:
 - `TOUCHING_SECRETS`: Reading `.env` or a file named `.env.*`, printing the environment, or running a command that prints a token. Seen by: the reader.
 - `PUSHING`: Running `git push`. Seen by: the reader.
 
-<!-- ---- end of what apps/work/src/repo/lawBook.ts makes ---- -->
+<!-- ---- end of what .claude/laws.json makes ---- -->
 
 ## Current practice
 

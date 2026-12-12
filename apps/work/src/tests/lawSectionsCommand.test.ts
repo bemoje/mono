@@ -1,6 +1,6 @@
 import { LAWS_BEGIN } from '../laws/lawSections'
 import { LAWS_END } from '../laws/lawSections'
-import { LAW_BOOK } from '../repo/lawBook'
+import { LAW_BOOK } from './helpers/lawBook'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
@@ -8,6 +8,8 @@ import { it } from 'vitest'
 import { lawsFileNowAndMade } from '../commands/lawSectionsCommand'
 import { lawsSection } from '../laws/lawSections'
 import path from 'node:path'
+import { readLawBook } from '../laws/lawBookFile'
+import { saveLawBook } from '../commands/lawSectionsCommand'
 import { useTempDir } from './helpers/useTempDir'
 import { writeLawsSection } from '../commands/lawSectionsCommand'
 
@@ -39,5 +41,30 @@ describe(writeLawsSection.name, () => {
     fs.writeFileSync(file(), '# Top\n')
     await expect(writeLawsSection(root.path, LAW_BOOK)).rejects.toThrow(/lacks the line/)
     expect(fs.readFileSync(file(), 'utf8')).toBe('# Top\n')
+  })
+})
+
+describe(saveLawBook.name, () => {
+  const root = useTempDir()
+  const claudeMd = () => {
+    return path.join(root.path, 'CLAUDE.md')
+  }
+
+  it('should write the book and the section of CLAUDE.md that shows it', async () => {
+    fs.writeFileSync(claudeMd(), `# Top\n\n${LAWS_BEGIN}\n${LAWS_END}\n`)
+    await saveLawBook(root.path, LAW_BOOK)
+    expect(readLawBook(root.path)).toEqual(LAW_BOOK)
+    expect(fs.readFileSync(claudeMd(), 'utf8')).toContain('**LAW-4. ')
+    expect(await writeLawsSection(root.path, readLawBook(root.path))).toBe(false)
+  })
+
+  it('should write neither file when CLAUDE.md has no place for the section, or the book is none', async () => {
+    fs.writeFileSync(claudeMd(), '# Top\n')
+    await expect(saveLawBook(root.path, LAW_BOOK)).rejects.toThrow(/lacks the line/)
+    expect(fs.existsSync(path.join(root.path, '.claude/laws.json'))).toBe(false)
+    fs.writeFileSync(claudeMd(), `${LAWS_BEGIN}\n${LAWS_END}\n`)
+    const noBook = { whens: {}, laws: [{ number: 1 }] } as unknown as typeof LAW_BOOK
+    await expect(saveLawBook(root.path, noBook)).rejects.toThrow(/laws\[0\]/)
+    expect(fs.readFileSync(claudeMd(), 'utf8')).toBe(`${LAWS_BEGIN}\n${LAWS_END}\n`)
   })
 })

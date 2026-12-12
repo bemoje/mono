@@ -1,8 +1,13 @@
 import { LAWS_FILE } from '../laws/lawSections'
+import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import type { LawBook } from '../laws/Law'
 import { format } from 'prettier'
-/** `yarn work law-sections`: the laws section of CLAUDE.md, made from the law book (README, "Laws"). */
+/**
+ * The two files of the laws (README, "Laws"): the law book, and the section of CLAUDE.md made from it. `yarn work
+ * law-sections` writes the section; the site saves both when the owner changes a law.
+ */
 import fs from 'node:fs'
+import { lawBookText } from '../laws/lawBookFile'
 import { lawsSection } from '../laws/lawSections'
 import path from 'node:path'
 import { resolveConfig } from 'prettier'
@@ -36,4 +41,17 @@ export async function writeLawsSection(root: string, book: LawBook): Promise<boo
   }
   fs.writeFileSync(path.join(root, LAWS_FILE), made)
   return true
+}
+
+/**
+ * Saves a law book the owner changed: the book's file, and the section of CLAUDE.md that shows it. Both texts are
+ * made before either is written, so a book or a CLAUDE.md that cannot be written as it has to be changes nothing.
+ */
+export async function saveLawBook(root: string, book: LawBook): Promise<void> {
+  const bookFile = path.join(root, LAW_BOOK_FILE)
+  const bookText = await formattedAs(bookFile, lawBookText(book))
+  const { made } = await lawsFileNowAndMade(root, book)
+  fs.mkdirSync(path.dirname(bookFile), { recursive: true })
+  fs.writeFileSync(bookFile, bookText)
+  fs.writeFileSync(path.join(root, LAWS_FILE), made)
 }

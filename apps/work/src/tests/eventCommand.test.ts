@@ -1,12 +1,17 @@
 import { Command } from '@bemoje/cli/Command'
 import { EVENT_FIELDS } from '../events/workEvents'
+import { LAW_BOOK } from './helpers/lawBook'
+import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import type { WorkContext } from '../commands/workContext'
 import { addEventCommands } from '../commands/eventCommand'
 import { appendEvents } from '../events/eventStore'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommand'
 import { expect } from 'vitest'
+import fs from 'node:fs'
 import { it } from 'vitest'
+import { lawBookText } from '../laws/lawBookFile'
+import path from 'node:path'
 import { recordEvent } from '../commands/eventCommand'
 import { useTempDir } from './helpers/useTempDir'
 import { workEvent } from './helpers/workEvent'
@@ -116,7 +121,8 @@ describe(recordEvent.name, () => {
   })
 
   it('should print the laws of the situation an event is: a doubt of a law is using one', () => {
-    appendEvents(main.path, [])
+    fs.mkdirSync(path.join(main.path, '.claude'))
+    fs.writeFileSync(path.join(main.path, LAW_BOOK_FILE), lawBookText(LAW_BOOK))
     const lines = recordEvent(context({ main: main.path }), {
       type: 'law-doubted',
       by: 'lead',

@@ -1,4 +1,4 @@
-import { LAW_BOOK } from '../repo/lawBook'
+import { LAW_BOOK } from './helpers/lawBook'
 import type { Law } from '../laws/Law'
 /**
  * Citations of laws: whole numbers after the word, once each, and a citation of a law that does not exist or was

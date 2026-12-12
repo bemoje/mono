@@ -1,5 +1,4 @@
 import { Command } from '@bemoje/cli/Command'
-import { LAW_BOOK } from './repo/lawBook'
 import { STATUS_TEXT } from './status/statusViews'
 import { addEventCommands } from './commands/eventCommand'
 import { closeWork } from './commands/pieceCommands'
@@ -10,6 +9,7 @@ import { newPaperPath } from './commands/pieceCommands'
 import { openWork } from './commands/pieceCommands'
 import { pieceLines } from './commands/pieceCommands'
 import pkg from '../package.json' with { type: 'json' }
+import { readLawBook } from './laws/lawBookFile'
 import { runGit } from './git/runGit'
 import { workContext } from './commands/workContext'
 import { writeLawsSection } from './commands/lawSectionsCommand'
@@ -86,16 +86,17 @@ export const cli = new Command('work')
   .addCommand('views', (cmd) => {
     return cmd.setSummary('Make the text view again: .work/status.md.').setAction(() => {
       const { main } = workContext()
-      makeViews(main, { run: runGit, laws: LAW_BOOK.laws })
+      makeViews(main, { run: runGit, laws: readLawBook(main).laws })
       console.log(STATUS_TEXT)
     })
   })
 
   .addCommand('law-sections', (cmd) => {
     return cmd
-      .setSummary('Write the laws section of CLAUDE.md from the law book (apps/work/src/repo/lawBook.ts).')
+      .setSummary('Write the laws section of CLAUDE.md from the law book (.claude/laws.json).')
       .setAction(async () => {
-        const isWritten = await writeLawsSection(workContext().main, LAW_BOOK)
+        const { main } = workContext()
+        const isWritten = await writeLawsSection(main, readLawBook(main))
         console.log(
           isWritten ? 'CLAUDE.md: the laws section is written.' : 'CLAUDE.md: the laws section is current.'
         )

@@ -1,4 +1,3 @@
-import { LAW_BOOK } from '../repo/lawBook'
 import type { RunGit } from '../git/runGit'
 import { STATUS_TEXT } from '../status/statusViews'
 import { appendEvents } from '../events/eventStore'
@@ -7,6 +6,7 @@ import fs from 'node:fs'
 import { isObject } from './hookAnswer'
 import { makeViews } from '../status/statusViews'
 import path from 'node:path'
+import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 
 /** The most the hook prints: Claude Code cuts a hook's print at 10,000 characters. */
@@ -30,7 +30,7 @@ export function sessionStart(input: unknown, main: string, run: RunGit = runGit)
   }
   let attention: string[] = []
   try {
-    attention = attentionLines(makeViews(main, { run, laws: LAW_BOOK.laws }).attention, 'lead')
+    attention = attentionLines(makeViews(main, { run, laws: readLawsOrNone(main) }).attention, 'lead')
   } catch {
     // The views as they were last made
   }

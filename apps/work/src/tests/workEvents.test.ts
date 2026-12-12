@@ -1,4 +1,4 @@
-import { LAW_BOOK } from '../repo/lawBook'
+import { LAW_BOOK } from './helpers/lawBook'
 import type { NewWorkEvent } from '../events/workEvents'
 import type { WorkEvent } from '../events/workEvents'
 import { afterEach } from 'vitest'

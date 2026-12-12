@@ -1,10 +1,10 @@
-import { LAW_BOOK } from '../repo/lawBook'
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../events/eventStore'
 import { isObject } from './hookAnswer'
 import { makeViews } from '../status/statusViews'
 import { readEvents } from '../events/eventStore'
+import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { settledBy } from '../events/workAnswers'
 
@@ -21,7 +21,7 @@ export function userPromptSubmit(input: unknown, main: string, run: RunGit = run
   if (events.length > 0) {
     appendEvents(main, events)
     try {
-      makeViews(main, { run, laws: LAW_BOOK.laws })
+      makeViews(main, { run, laws: readLawsOrNone(main) })
     } catch {
       // Made again by the next command or hook
     }

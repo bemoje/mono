@@ -1,4 +1,3 @@
-import { LAW_BOOK } from '../repo/lawBook'
 import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvents'
 import { attentionLines } from '../status/statusAttention'
@@ -7,6 +6,7 @@ import { makeViews } from '../status/statusViews'
 /** Where a command runs, and what every command ends with. */
 import path from 'node:path'
 import { readEvents } from '../events/eventStore'
+import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 
 export type WorkContext = {
@@ -31,7 +31,7 @@ export function workContext(cwd: string = process.cwd(), run: RunGit = runGit): 
  */
 export function endWorkCommand(main: string, run: RunGit = runGit): string[] {
   try {
-    const lines = attentionLines(makeViews(main, { run, laws: LAW_BOOK.laws }).attention, 'lead')
+    const lines = attentionLines(makeViews(main, { run, laws: readLawBook(main).laws }).attention, 'lead')
     return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
   } catch (error) {
     return [`The views were not made again: ${error instanceof Error ? error.message : String(error)}`]

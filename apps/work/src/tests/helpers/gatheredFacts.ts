@@ -1,4 +1,4 @@
-import { LAW_BOOK } from '../../repo/lawBook'
+import { LAW_BOOK } from './lawBook'
 import type { LoggedCommit } from './gitLogOf'
 import type { NewWorkEvent } from '../../events/workEvents'
 import type { RunGit } from '../../git/runGit'

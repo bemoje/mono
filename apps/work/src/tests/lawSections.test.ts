@@ -1,6 +1,6 @@
 import { LAWS_BEGIN } from '../laws/lawSections'
 import { LAWS_END } from '../laws/lawSections'
-import { LAW_BOOK } from '../repo/lawBook'
+import { LAW_BOOK } from './helpers/lawBook'
 import type { Law } from '../laws/Law'
 import type { LawBook } from '../laws/Law'
 import { describe } from 'vitest'

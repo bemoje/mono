@@ -1,4 +1,3 @@
-import { LAW_BOOK } from '../repo/lawBook'
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../events/eventStore'
@@ -12,6 +11,8 @@ import { makeViews } from '../status/statusViews'
  */
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../events/eventStore'
+import { readLawBook } from '../laws/lawBookFile'
+import { readLawsOrNone } from '../laws/lawBookFile'
 import { reportedOf } from '../pieces/agentWork'
 import { runGit } from '../git/runGit'
 import { subAgentHookAnswer } from '../laws/lawSections'
@@ -43,7 +44,7 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
   const event = reportedOf(input, readEvents(main))
   if (event) {
     appendEvents(main, [event])
-    makeViews(main, { run, laws: LAW_BOOK.laws })
+    makeViews(main, { run, laws: readLawsOrNone(main) })
   }
   return ''
 }
@@ -52,7 +53,7 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
  * The `SubagentStart` hook: gives every sub agent the laws as added context. A general-purpose sub agent is given
  * CLAUDE.md already; the Explore and Plan agents are not, and they can run commands.
  */
-export function agentStarted(input: unknown): string {
-  const answer = subAgentHookAnswer(input, LAW_BOOK)
+export function agentStarted(input: unknown, main: string): string {
+  const answer = subAgentHookAnswer(input, readLawBook(main))
   return answer ? `${answer}\n` : ''
 }

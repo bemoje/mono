@@ -1,3 +1,5 @@
+import { LAW_BOOK } from './helpers/lawBook'
+import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { agentDispatched } from '../hooks/agentHooks'
 import { agentJoined } from '../hooks/agentHooks'
 import { agentReported } from '../hooks/agentHooks'
@@ -9,6 +11,7 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gitThatSays } from './helpers/gatheredFacts'
 import { it } from 'vitest'
+import { lawBookText } from '../laws/lawBookFile'
 import path from 'node:path'
 import { readAllLive } from '../status/statusLive'
 import { readEvents } from '../events/eventStore'
@@ -149,8 +152,12 @@ describe('the hooks', () => {
     })
 
     it('should give a sub agent that has a type the laws, and one of no type nothing', () => {
-      expect(contextOf(agentStarted({ agent_type: 'Explore' }))).toMatch(/^The laws of this repository /)
-      expect(agentStarted({ agent_type: '' })).toBe('')
+      fs.mkdirSync(path.join(main.path, '.claude'))
+      fs.writeFileSync(path.join(main.path, LAW_BOOK_FILE), lawBookText(LAW_BOOK))
+      const context = contextOf(agentStarted({ agent_type: 'Explore' }, main.path))
+      expect(context).toMatch(/^The laws of this repository /)
+      expect(context).toContain('**LAW-1. ')
+      expect(agentStarted({ agent_type: '' }, main.path)).toBe('')
     })
   })
 

@@ -5,7 +5,6 @@
 import type { Command } from '@bemoje/cli/Command'
 import { EVENT_FIELDS } from '../events/workEvents'
 import type { EventField } from '../events/workEvents'
-import { LAW_BOOK } from '../repo/lawBook'
 import type { NewWorkEvent } from '../events/workEvents'
 import { WHEN_OF_EVENT } from '../laws/lawReminders'
 import type { WorkContext } from './workContext'
@@ -18,6 +17,7 @@ import { lawsAt } from '../laws/lawReminders'
 import { oneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
 import { questionOf } from '../events/workEvents'
+import { readLawBook } from '../laws/lawBookFile'
 import { workContext } from './workContext'
 
 /** What each type of event is for, as its command's summary. */
@@ -179,7 +179,7 @@ export function recordEvent(context: WorkContext, event: NewWorkEvent): string[]
   const written = appendEvents(context.main, [event])[0]!
   const number = 'q' in written ? written.q : undefined
   const when = WHEN_OF_EVENT[written.type]
-  const laws = when ? lawsAt(when, LAW_BOOK.laws) : ''
+  const laws = when ? lawsAt(when, readLawBook(context.main).laws) : ''
   return [`${written.id}${number === undefined ? '' : ` Q${number}`}`, ...(laws ? [laws] : [])]
 }
 

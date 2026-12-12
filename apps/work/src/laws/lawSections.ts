@@ -9,8 +9,8 @@ import { standingLaws } from './Law'
 /** The file that holds the section, relative to the repository. */
 export const LAWS_FILE = 'CLAUDE.md'
 export const LAWS_BEGIN =
-  '<!-- ---- made from apps/work/src/repo/lawBook.ts by yarn work law-sections: edit that, not this ---- -->'
-export const LAWS_END = '<!-- ---- end of what apps/work/src/repo/lawBook.ts makes ---- -->'
+  '<!-- ---- made from .claude/laws.json (by the site, or by yarn work law-sections): edit that, not this ---- -->'
+export const LAWS_END = '<!-- ---- end of what .claude/laws.json makes ---- -->'
 
 function keptBy(law: Law): string {
   const { by, through } = law.enforced

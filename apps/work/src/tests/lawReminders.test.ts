@@ -1,4 +1,4 @@
-import { LAW_BOOK } from '../repo/lawBook'
+import { LAW_BOOK } from './helpers/lawBook'
 import type { Law } from '../laws/Law'
 import { WHEN_OF_EVENT } from '../laws/lawReminders'
 import { describe } from 'vitest'

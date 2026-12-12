@@ -1,10 +1,6 @@
-import type { LawBook } from '../laws/Law'
+import type { LawBook } from '../../laws/Law'
 
-/**
- * The laws of this repository: the one list. CLAUDE.md shows the standing ones as a section made from it
- * (`yarn work law-sections`), a sub agent is given the same text, and a test fails on a section that is stale and on
- * a citation of a law that does not stand. Only the owner makes, changes or repeals one.
- */
+/** A law book for the tests: four laws, as the repository had them when its law book was made. */
 export const LAW_BOOK: LawBook = {
   whens: {
     USING_A_LAW: {

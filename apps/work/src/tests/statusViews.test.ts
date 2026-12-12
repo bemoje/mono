@@ -1,4 +1,4 @@
-import { LAW_BOOK } from '../repo/lawBook'
+import { LAW_BOOK } from './helpers/lawBook'
 import { STATUS_TEXT } from '../status/statusViews'
 import { appendEvents } from '../events/eventStore'
 import { describe } from 'vitest'
