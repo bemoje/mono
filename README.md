@@ -75,6 +75,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | --- | --- | --- |
 | `ts` |  | `**/*.{ts,tsx,mts,cts}` |
 | `js` |  | `**/*.{js,mjs,cjs,jsx}` |
+| `vue` | Vue single-file components | `**/*.vue` |
 | `code` |  | `any: ts js` |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` |
 | `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` |
