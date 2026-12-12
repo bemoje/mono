@@ -44,37 +44,50 @@ const cli = new Command('bfind')
       })
       .addOption('-p, --path [globs...]', {
         description: 'More globs of the path, after other options. Combined with the arguments.',
+        group: 'Path Options',
       })
       .addOption('-P, --ignore-path [globs...]', {
         description: 'Globs of which none may match the file path: as !glob among the others.',
+        group: 'Path Options',
       })
-      .addOption('-f, --file [regexes...]', {
-        description:
-          'Regexes that each must match file content, ignoring case unless -s. ^ and $ are the ends of a line; \\s for a space.',
+
+      .addOption('-e, --ext [exts...]', {
+        description: 'Search only files with these extensions, eg. ts json, or ts|json. All when not given.',
+        group: 'Type Options',
       })
-      .addOption('-s, --case-sensitive', {
-        description: 'The regexes of the content (-f) match the case too.',
+      .addOption('-E, --ignore-ext [exts...]', {
+        description: 'Search no files with these extensions.',
+        group: 'Type Options',
       })
+      .addOption('-t, --type [types...]', {
+        description: 'Search only files of these types, eg. ts css, or ts|css: bfind config types lists them.',
+        group: 'Type Options',
+      })
+      .addOption('-T, --ignore-type [types...]', {
+        description: 'Search no files of these types.',
+        group: 'Type Options',
+      })
+
       .addOption('-c, --cwd [dir]', {
         description: 'Search only this directory: the current working directory when none is given.',
         implicitValue: '.',
+        group: 'Root Options',
       })
       .addOption('-R, --relative', {
         description:
           'Show the paths relative to the current working directory, and search only it unless -c gives another.',
+        group: 'Root Options',
       })
-      .addOption('-e, --ext [exts...]', {
-        description: 'Search only files with these extensions, eg. ts json, or ts|json. All when not given.',
+
+      .addOption('-f, --file [regexes...]', {
+        description: 'Regexes that each must match file content.',
+        group: 'Content Options',
       })
-      .addOption('-E, --ignore-ext [exts...]', {
-        description: 'Search no files with these extensions.',
+      .addOption('-s, --case-sensitive', {
+        description: 'The regexes of the content (-f) match the case too.',
+        group: 'Content Options',
       })
-      .addOption('-t, --type [types...]', {
-        description: 'Search only files of these types, eg. ts css, or ts|css: bfind config types lists them.',
-      })
-      .addOption('-T, --ignore-type [types...]', {
-        description: 'Search no files of these types.',
-      })
+
       .addOption('-l, --last', {
         description: 'Start with what was searched last typed, and what else is given after it.',
       })
