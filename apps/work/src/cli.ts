@@ -12,7 +12,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readLawBook } from './laws/lawBookFile'
 import { runGit } from './git/runGit'
 import { workContext } from './commands/workContext'
-import { writeLawsSection } from './commands/lawSectionsCommand'
+import { saveLawBook } from './laws/saveLawBook'
 
 function printAttention(main: string): void {
   for (const line of endWorkCommand(main)) {
@@ -91,14 +91,12 @@ export const cli = new Command('work')
     })
   })
 
-  .addCommand('law-sections', (cmd) => {
+  .addCommand('laws', (cmd) => {
     return cmd
-      .setSummary('Write the laws section of CLAUDE.md from the law book (.claude/laws.json).')
+      .setSummary('Write the laws as text for Claude (.claude/laws.md) from the law book (.claude/laws.json).')
       .setAction(async () => {
         const { main } = workContext()
-        const isWritten = await writeLawsSection(main, readLawBook(main))
-        console.log(
-          isWritten ? 'CLAUDE.md: the laws section is written.' : 'CLAUDE.md: the laws section is current.'
-        )
+        const written = await saveLawBook(main, readLawBook(main))
+        console.log(written.join('\n'))
       })
   })

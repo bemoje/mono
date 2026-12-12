@@ -179,7 +179,7 @@ export function recordEvent(context: WorkContext, event: NewWorkEvent): string[]
   const written = appendEvents(context.main, [event])[0]!
   const number = 'q' in written ? written.q : undefined
   const when = WHEN_OF_EVENT[written.type]
-  const laws = when ? lawsAt(when, readLawBook(context.main).laws) : ''
+  const laws = when ? lawsAt(when, readLawBook(context.main)) : ''
   return [`${written.id}${number === undefined ? '' : ` Q${number}`}`, ...(laws ? [laws] : [])]
 }
 

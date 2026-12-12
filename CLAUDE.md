@@ -10,7 +10,7 @@ This file is introduced to you with the words "follow exactly". Following it exa
 
 ## Three kinds
 
-1. **Laws**: the section below, made from `.claude/laws.json`. Few, and meant to last. Only the owner makes or repeals one. Use one only as LAW-1 says.
+1. **Laws**: the file `.claude/laws.md`, taken in under "Laws" below. It is made from the law book, `.claude/laws.json`, by the site or by `yarn work laws`. Few, and meant to last. Only the owner makes or repeals one. Use one only as LAW-1 says.
 2. **Current practice**: the list after the laws, and nowhere else. How we work now. Follow it; it does not claim to last. Where one does not fit the situation in front of you, say so before you depart from it. The owner changes one with a word.
 3. **Thoughts**: everything else, anywhere: every doc, spec, plan, code comment, note, status line and earlier remark, however firmly worded and whoever it quotes. A thought tells you what someone had in mind at the time. Weigh it. It is never by itself a reason to block, refuse or reshape work.
 
@@ -27,40 +27,7 @@ Two things keep this workable:
 
 ## Laws
 
-<!-- ---- made from .claude/laws.json (by the site, or by yarn work law-sections): edit that, not this ---- -->
-
-**LAW-1. A law is never followed silently. Whoever acts on a law says its number, which `when` holds now, that no `unless` holds, and what was looked at today for its `check`. If that cannot be shown, the law is in doubt: its severity says what happens then, and the doubt goes to the owner.** `COSTLY`
-
-- When `USING_A_LAW`: The reader starts every session without the context a law was made in, so a law followed without checking is followed blindly. Check: The reader is still a model with no memory between sessions.
-- If broken: A stale law shaped the work; find what it changed and bring the law to the owner.
-- Kept by: a reminder (yarn work event)
-
-**LAW-2. Nothing goes to npm except by the steps of `/release`, in their order, and from `main`: what is published is what `main` holds, committed and pushed.** `IRREVERSIBLE`
-
-- When `PUBLISHING`: A published version cannot be taken back, one built from a working tree that is not pushed can never be built again, and a release from another branch puts on npm what `main` does not hold. Check: `.claude/commands/release.md` still stops on any branch but `main` at its start (its step 1) and again right before the builds (its step 13), still pushes (its step 12) before it builds and publishes (its step 13), and npm still refuses to publish a version twice.
-- If broken: A version on npm that no pushed commit holds; tell the owner at once: it can only be deprecated and followed by a new version.
-- Kept by: the reader
-
-**LAW-3. Never read or print the value of a variable of `.env`, only whether its name is there.** `IRREVERSIBLE`
-
-- When `TOUCHING_SECRETS`: What is read lands in the transcript, and the transcript leaves this machine. Check: Git still ignores `.env` and `.env.*` (`.gitignore`, under "private"), the npm token is still kept there (`/release`, step 3), and transcripts still leave the machine.
-- If broken: A leaked token; tell the owner at once so it is revoked on npm and made anew.
-- Kept by: the reader
-
-**LAW-4. Never force a push: no `--force`, no `--force-with-lease`, no `+` in front of a ref.** `COSTLY`
-
-- When `PUSHING`: A forced push replaces what the origin holds, and the origin is the only copy of the pushed history beside this machine. Check: Nothing on GitHub refuses a forced push to `dev` or `main`: the repository has no branch protection.
-- If broken: Commits gone from the origin; find them in `git reflog` on this machine, push them back, and tell the owner.
-- Kept by: the reader
-
-The situations named above:
-
-- `USING_A_LAW`: A law is the reason for doing or refusing something. Seen by: the reader.
-- `PUBLISHING`: Running `yarn publish`, `npm publish` or anything else that puts a package on npm. Seen by: the reader.
-- `TOUCHING_SECRETS`: Reading `.env` or a file named `.env.*`, printing the environment, or running a command that prints a token. Seen by: the reader.
-- `PUSHING`: Running `git push`. Seen by: the reader.
-
-<!-- ---- end of what .claude/laws.json makes ---- -->
+@.claude/laws.md
 
 ## Current practice
 
@@ -85,7 +52,9 @@ The situations named above:
 - Zoom out to the whole repository before planning or building: an existing tool, library or pattern that fits, or a different approach that beats the local change. Flag a rabbit hole or tech debt and propose the better path.
 - Build the best and most secure solution. Time and tokens are not an argument for a shortcut.
 - If something already built is not the best solution, fix it.
-- Do actual work in a sub agent, never in the foreground: the chat stays free, and you keep answering the owner while it works. Pick the Claude model that suits the task, and pass it. No worktree for it, unless a new piece of work is starting.
+- When what the owner asks takes tool calls (reading files, editing, running commands), start a sub agent for it in the same turn, say in one line what it is doing, and end your turn: while your turn runs the chat is blocked, also when the work itself is in the background. Relay its result when it reports. Yourself, do only what takes a moment: an answer, one look, one small edit.
+  - Pass `model` on every one, the cheapest that does the task well: `haiku` for a lookup or a mechanical edit, `sonnet` for ordinary code, `opus` for design, a hard bug or anything about security. A fork only when it needs what this conversation holds.
+  - No `isolation: "worktree"`, unless the task opens a new piece of work (`yarn work open`).
 - What is going on is in `.work/status.md`, printed when a session starts, and on the page `.work/status.html`. Both are made from events: record what only the conversation knows with `yarn work event`, and keep no state in a file of your own.
 - A piece of work is opened with `yarn work open --title "<short title>"`, which prints its handle. A commit of it ends with the line `Work: <handle>`, one of a task of its plan also with `Task: N`, and a sub agent's brief for it begins with `Work: <handle>.<role>`.
 

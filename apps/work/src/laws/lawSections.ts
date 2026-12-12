@@ -1,84 +1,53 @@
 /**
- * The laws as text: the section CLAUDE.md holds between two marker lines, with the situations the laws name, and the
- * same text for a sub agent's context. What is outside the marker lines is the file's own and stays as it is.
+ * The laws as text for Claude (README, "Laws"): the file `.claude/laws.md`, which CLAUDE.md takes in, and the same
+ * text for a sub agent's context. Only the standing laws, and of each what a reader needs to keep it: what it says,
+ * where it holds and why, what to look at today, what a breach breaks. When it was made and how it is kept stay in
+ * the law book.
  */
 import type { Law } from './Law'
 import type { LawBook } from './Law'
 import { standingLaws } from './Law'
 
-/** The file that holds the section, relative to the repository. */
-export const LAWS_FILE = 'CLAUDE.md'
-export const LAWS_BEGIN =
-  '<!-- ---- made from .claude/laws.json (by the site, or by yarn work law-sections): edit that, not this ---- -->'
-export const LAWS_END = '<!-- ---- end of what .claude/laws.json makes ---- -->'
+/** The file of the laws as text, from the root of the checkout. Made, never written by hand. */
+export const LAWS_FILE = '.claude/laws.md'
 
-function keptBy(law: Law): string {
-  const { by, through } = law.enforced
-  if (by === 'reader') {
-    return 'the reader'
+const MADE_NOTICE =
+  '<!-- Made from .claude/laws.json by the site (yarn work serve) or by yarn work laws: edit that, not this. -->'
+
+const WHEN_IN_DOUBT = [
+  'A law is in doubt when its check cannot be shown today. In doubt, an `IRREVERSIBLE` law is kept, and the owner is asked.',
+  'A `COSTLY` or `UNTIDY` law in doubt: go by judgment, say so, and record it (`yarn work event law-doubted`).',
+]
+
+/** One law as Markdown: its sentence and severity, each situation with why and what to check, then what a breach breaks. */
+export function lawMarkdown(law: Law, whens: LawBook['whens']): string {
+  const covers = (when: string) => {
+    return whens[when]?.what ?? ''
   }
-  return `${by === 'reminder' ? 'a reminder' : 'a refusal'} (${through})`
-}
-
-/** One law as Markdown: its sentence and severity, then its situations, its consequence and how it is kept. */
-export function lawMarkdown(law: Law): string {
   return [
     `**LAW-${law.number}. ${law.law}** \`${law.severity}\``,
     '',
-    ...law.when.map((one) => {
-      return `- When \`${one.when}\`: ${one.reason} Check: ${one.check}`
+    ...law.when.flatMap((one) => {
+      return [`- When \`${one.when}\`: ${covers(one.when)}`, `  - Why: ${one.reason}`, `  - Check: ${one.check}`]
     }),
-    ...law.unless.map((one) => {
-      return `- Unless \`${one.when}\`${one.reason ? `: ${one.reason}` : ''}`
+    ...law.unless.flatMap((one) => {
+      return [`- Unless \`${one.when}\`: ${covers(one.when)}`, ...(one.reason ? [`  - Why: ${one.reason}`] : [])]
     }),
     `- If broken: ${law.consequence}`,
-    `- Kept by: ${keptBy(law)}`,
   ].join('\n')
 }
 
-/** The standing laws as Markdown, then the situations they name. */
-export function lawsSection(book: LawBook): string {
-  const standing = standingLaws(book.laws)
-  const named = new Set(
-    standing.flatMap((law) => {
-      return [...law.when, ...law.unless].map((one) => {
-        return one.when
-      })
-    })
-  )
-  const situations = Object.entries(book.whens)
-    .filter(([when]) => {
-      return named.has(when)
-    })
-    .map(([when, spec]) => {
-      return `- \`${when}\`: ${spec.what} Seen by: ${spec.seenBy}.`
-    })
-  return [standing.map(lawMarkdown).join('\n\n'), '', 'The situations named above:', '', ...situations].join('\n')
+/** What to do when a law is in doubt, then the standing laws by number. */
+function lawsBody(book: LawBook): string {
+  const laws = standingLaws(book.laws).map((law) => {
+    return lawMarkdown(law, book.whens)
+  })
+  return [...WHEN_IN_DOUBT, ...laws].join('\n\n')
 }
 
-/**
- * `text` with what is between the two marker lines replaced by `section`.
- *
- * @throws {Error} When a marker line is missing or the end comes first: a section is never appended.
- */
-export function withLawsSection(text: string, section: string): string {
-  const begin = text.indexOf(LAWS_BEGIN)
-  const end = text.indexOf(LAWS_END)
-  if (begin === -1) {
-    throw new Error(`${LAWS_FILE} lacks the line ${LAWS_BEGIN}`)
-  }
-  if (end === -1) {
-    throw new Error(`${LAWS_FILE} lacks the line ${LAWS_END}`)
-  }
-  if (end < begin) {
-    throw new Error(`${LAWS_FILE} has the line ${LAWS_END} before the line ${LAWS_BEGIN}`)
-  }
-  return `${text.slice(0, begin)}${LAWS_BEGIN}\n\n${section}\n\n${LAWS_END}${text.slice(end + LAWS_END.length)}`
-}
-
-/** The standing laws as plain text for a sub agent's context. */
-export function lawsForSubAgent(book: LawBook): string {
-  return `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsSection(book)}`
+/** The text of `.claude/laws.md`: that it is made, then the laws. It has no heading: it stands under one of CLAUDE.md. */
+export function lawsText(book: LawBook): string {
+  return `${MADE_NOTICE}\n\n${lawsBody(book)}\n`
 }
 
 /**
@@ -91,7 +60,6 @@ export function subAgentHookAnswer(input: unknown, book: LawBook): string {
   if (typeof type !== 'string' || !type) {
     return ''
   }
-  return JSON.stringify({
-    hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: lawsForSubAgent(book) },
-  })
+  const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsBody(book)}`
+  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: laws } })
 }
