@@ -5,59 +5,80 @@ import { it } from 'vitest'
 import { regexProblem } from '../actions/search/content/contentTerms'
 
 describe(contentTermsOf.name, () => {
-  it('should give a regex as it is written, ignoring case, with ^ and $ as the ends of a line', () => {
-    expect(contentTermsOf({ file: ['^a.b$', 'x(y|z)', 'c\\('] })).toEqual([
-      { regex: /^a.b$/im },
-      { regex: /x(y|z)/im },
-      { regex: /c\(/im },
+  it('should give a plain regex as it is written, matching the case, with ^ and $ as the ends of a line', () => {
+    expect(contentTermsOf({ text: ['^a.b$', 'x(y|z)', 'c\\('] })).toEqual([
+      { regex: /^a.b$/m },
+      { regex: /x(y|z)/m },
+      { regex: /c\(/m },
+    ])
+  })
+
+  it('should give a regex written as in JavaScript with its flags, and m', () => {
+    expect(contentTermsOf({ text: ['/^export class/i', '/a.b/su', '/a/m', '/x/'] })).toEqual([
+      { regex: /^export class/im },
+      { regex: /a.b/msu },
+      { regex: /a/m, alternatives: ['a'] },
+      { regex: /x/m, alternatives: ['x'] },
+    ])
+  })
+
+  it('should take a regex written as in JavaScript after a backslash too, which Git Bash leaves as it is', () => {
+    expect(contentTermsOf({ text: ['\\/^export\\sclass/i', '\\/x/'] })).toEqual([
+      { regex: /^export\sclass/im },
+      { regex: /x/m, alternatives: ['x'] },
+    ])
+    // Not after two backslashes, nor without a slash at its end
+    expect(contentTermsOf({ text: ['\\\\/x/i', '\\/x'] })).toEqual([{ regex: /\\\/x\/i/m }, { regex: /\/x/m }])
+  })
+
+  it('should leave out the flags g and y, which make a regex go on from where it last matched', () => {
+    expect(contentTermsOf({ text: ['/a./gyi'] })).toEqual([{ regex: /a./im }])
+  })
+
+  it('should take it as a plain regex when there is nothing between the slashes, or no slash at its end', () => {
+    expect(contentTermsOf({ text: ['//', '/a', 'a/'] })).toEqual([
+      { regex: /\/\//m, alternatives: ['//'] },
+      { regex: /\/a/m, alternatives: ['/a'] },
+      { regex: /a\//m, alternatives: ['a/'] },
     ])
   })
 
   it('should give a regex that is plain text its alternatives too, without those that are empty', () => {
-    expect(contentTermsOf({ file: ['Foo', 'class|abstract|', 'a-b/c#d'] })).toEqual([
-      { regex: /Foo/im, alternatives: ['Foo'] },
-      { regex: /class|abstract/im, alternatives: ['class', 'abstract'] },
-      { regex: /a-b\/c#d/im, alternatives: ['a-b/c#d'] },
+    expect(contentTermsOf({ text: ['Foo', 'class|abstract|', '/a|B/i'] })).toEqual([
+      { regex: /Foo/m, alternatives: ['Foo'] },
+      { regex: /class|abstract/m, alternatives: ['class', 'abstract'] },
+      { regex: /a|B/im, alternatives: ['a', 'B'] },
     ])
   })
 
   it('should leave out plain text that has no alternative', () => {
-    expect(contentTermsOf({ file: ['|', '', 'a'] })).toEqual([{ regex: /a/im, alternatives: ['a'] }])
-  })
-
-  it('should match the case too when the options say so', () => {
-    expect(contentTermsOf({ file: ['Foo', '^a'], caseSensitive: true })).toEqual([
-      { regex: /Foo/m, alternatives: ['Foo'] },
-      { regex: /^a/m },
-    ])
-    expect(contentTermsOf({ file: ['Foo'], caseSensitive: false })).toEqual([
-      { regex: /Foo/im, alternatives: ['Foo'] },
-    ])
+    expect(contentTermsOf({ text: ['|', '', '/|/i', 'a'] })).toEqual([{ regex: /a/m, alternatives: ['a'] }])
   })
 
   it('should give no terms without options of the content', () => {
-    expect(contentTermsOf({ path: ['a'], caseSensitive: true })).toEqual([])
+    expect(contentTermsOf({ filepath: ['a'] })).toEqual([])
   })
 
-  it('should throw for a regex that is none', () => {
+  it('should throw for a regex that is none, and for flags that are none', () => {
     expect(() => {
-      return contentTermsOf({ file: ['a('] })
+      return contentTermsOf({ text: ['a('] })
+    }).toThrow(SyntaxError)
+    expect(() => {
+      return contentTermsOf({ text: ['/a/q'] })
     }).toThrow(SyntaxError)
   })
 })
 
 describe(regexProblem.name, () => {
   it('should say what is wrong with the first regex that is none', () => {
-    expect(regexProblem({ file: ['ok', 'a(', '['] })).toBe(
-      'SyntaxError: Invalid regular expression: /a(/im: Unterminated group'
-    )
-    expect(regexProblem({ file: ['a('], caseSensitive: true })).toBe(
+    expect(regexProblem({ text: ['ok', 'a(', '['] })).toBe(
       'SyntaxError: Invalid regular expression: /a(/m: Unterminated group'
     )
+    expect(regexProblem({ text: ['/a/q'] })).toBe("SyntaxError: Invalid flags supplied to RegExp constructor 'qm'")
   })
 
   it('should say nothing when every regex is one, or there is none', () => {
-    expect(regexProblem({ file: ['a(b)', '^x$', '|'] })).toBeUndefined()
-    expect(regexProblem({ path: ['a('] })).toBeUndefined()
+    expect(regexProblem({ text: ['a(b)', '^x$', '|', '/a/i'] })).toBeUndefined()
+    expect(regexProblem({ filepath: ['a('] })).toBeUndefined()
   })
 })

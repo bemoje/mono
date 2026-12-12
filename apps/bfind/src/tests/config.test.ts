@@ -25,6 +25,22 @@ describe('configFile', () => {
     expect(configFile.load()).toMatchObject({ reindexAfterMinutes: 3, defaultActions: ['ask', 'copyCommand'] })
   })
 
+  it('should load presets by their names, and not a name that starts with - or +, or has whitespace', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { presets: { 'docs': '-f docs', 'ts.src': '' } })
+    expect(configFile.load().presets).toEqual({ 'docs': '-f docs', 'ts.src': '' })
+    for (const name of ['-x', '+x', 'a b', '']) {
+      fs.outputJsonSync(CONFIG_FILEPATH, { presets: { [name]: '' } })
+      expect(() => {
+        return configFile.load()
+      }, name).toThrow()
+    }
+  })
+
+  it('should still load a config of before, which has the settings of the file types that are gone', () => {
+    fs.outputJsonSync(CONFIG_FILEPATH, { ignoreTypes: ['ts'], types: { mine: ['*.x'] }, maxResults: 3 })
+    expect(configFile.load()).toMatchObject({ maxResults: 3 })
+  })
+
   it('should not load a config with a default action that is not known', () => {
     fs.outputJsonSync(CONFIG_FILEPATH, { defaultActions: ['delete'] })
     expect(() => {
@@ -49,16 +65,14 @@ describe(indexedConfig.name, () => {
         'ignoreFilenamesRegex',
         'ignoreFilepathsGlob',
         'ignoreFilepathsRegex',
-        'ignoreTypes',
         'rootdirs',
         'rootdirsIncludePATH',
-        'types',
       ].sort()
     )
   })
 
   it('should have each setting as the config has it', () => {
-    const config = testConfig({ rootdirs: ['/a'], types: { mine: ['*.x'] } })
-    expect(indexedConfig(config)).toMatchObject({ rootdirs: ['/a'], types: { mine: ['*.x'] } })
+    const config = testConfig({ rootdirs: ['/a'], ignoreFilenamesGlob: ['*.x'] })
+    expect(indexedConfig(config)).toMatchObject({ rootdirs: ['/a'], ignoreFilenamesGlob: ['*.x'] })
   })
 })

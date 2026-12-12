@@ -33,7 +33,7 @@ describe(PathFilter.name, () => {
     ])
   })
 
-  it('should ignore a file by its path, its name, its extension or its type', () => {
+  it('should ignore a file by its path, its name or its extension', () => {
     const filter = new PathFilter(
       testConfig({
         ignoreFilepathsRegex: ['/gen/'],
@@ -41,11 +41,10 @@ describe(PathFilter.name, () => {
         ignoreFilenamesRegex: ['^~'],
         ignoreFilenamesGlob: ['*.log'],
         ignoreFileExtensionsRegex: ['^b.k$'],
-        ignoreTypes: ['markdown'],
       }),
       () => {}
     )
-    const ignored = ['/a/gen/b.ts', '/a/dist/x.js', '/a/~x', '/a/x.log', '/a/x.bak', '/a/x.md']
+    const ignored = ['/a/gen/b.ts', '/a/dist/x.js', '/a/~x', '/a/x.log', '/a/x.bak']
     expect(ignored.map(filter.file)).toEqual(
       ignored.map(() => {
         return false
@@ -79,7 +78,11 @@ describe(PathFilter.name, () => {
   })
 
   it('should tell what is ignored and by what, only when the config says so', () => {
-    const settings = { ignoreDirnamesGlob: ['.git'], ignoreFileExtensionsGlob: ['log'], ignoreTypes: ['markdown'] }
+    const settings = {
+      ignoreDirnamesGlob: ['.git'],
+      ignoreFileExtensionsGlob: ['log'],
+      ignoreFilenamesGlob: ['*.md'],
+    }
     const logged: string[] = []
     const telling = new PathFilter(testConfig({ ...settings, printScanIgnored: true }), (line) => {
       return logged.push(line)
@@ -91,7 +94,7 @@ describe(PathFilter.name, () => {
     expect(logged).toEqual([
       'Ignored by directory name: /a/.git',
       'Ignored by file extension: /a/x.log',
-      'Ignored by file type: /a/x.md',
+      'Ignored by file name: /a/x.md',
     ])
 
     const silent = new PathFilter(testConfig(settings), (line) => {
@@ -99,11 +102,5 @@ describe(PathFilter.name, () => {
     })
     silent.dir('/a/.git')
     expect(logged).toHaveLength(3)
-  })
-
-  it('should throw for file types to ignore that are not known, and name them', () => {
-    expect(() => {
-      return new PathFilter(testConfig({ ignoreTypes: ['nosuch', 'ts', 'nope'] }), () => {})
-    }).toThrow('Unknown file types in ignoreTypes of the config: nosuch, nope. See bfind config types.')
   })
 })

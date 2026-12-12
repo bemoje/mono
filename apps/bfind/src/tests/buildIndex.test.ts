@@ -89,20 +89,12 @@ describe(buildIndex.name, () => {
     expect(printed.err).toEqual([`Ignored by directory name: ${root}/bin`])
   })
 
-  it('should count the files of each extension and of each type, the most first, when asked to', async () => {
+  it('should count the files of each extension, the most first, when asked to', async () => {
     await buildIndex({ counts: true })
-    const [summary] = printed.out as {
-      fileExtensions: Record<string, number>
-      fileTypes: Record<string, number>
-    }[]
+    const [summary] = printed.out as { fileExtensions: Record<string, number> }[]
     expect(summary.fileExtensions).toEqual({ '.ts': 2, '.md': 1, '': 1, '.js': 1 })
     expect(Object.keys(summary.fileExtensions)[0]).toBe('.ts')
-    expect(Object.entries(summary.fileTypes).slice(0, 3)).toEqual([
-      ['ts', 2],
-      ['typescript', 2],
-      ['typoscript', 2],
-    ])
-    expect(summary.fileTypes).toMatchObject({ make: 1, markdown: 1, js: 1, rust: 0 })
+    expect(summary).not.toHaveProperty('fileTypes')
   })
 
   it('should index a directory once that the config has twice, also as a glob', async () => {
@@ -137,8 +129,8 @@ describe(buildIndex.name, () => {
   it('should give the lock back, when it is done and when it fails', async () => {
     await buildIndex()
     expect(isIndexBeingBuilt()).toBe(false)
-    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, ignoreTypes: ['nosuch'] })
-    await expect(buildIndex()).rejects.toThrow('Unknown file types')
+    fs.outputJsonSync(CONFIG_FILEPATH, { ...SETTINGS, ignoreDirpathsRegex: ['('] })
+    await expect(buildIndex()).rejects.toThrow('Invalid regular expression')
     expect(isIndexBeingBuilt()).toBe(false)
   })
 })

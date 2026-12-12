@@ -137,6 +137,10 @@ describe(interactiveSearch.name, () => {
       help: (width) => {
         return `the help, ${width} wide`
       },
+      // The words of the command line, as the search gives them: here, those typed after the name of the command
+      commandLine: (words) => {
+        return ['search', ...words]
+      },
     })
     const prompt = ui.prompts.at(-1) as FakePrompt
     return {
@@ -191,7 +195,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should color what a glob with wildcards is written with, and nothing of what is ignored', () => {
-      const { options } = open('docs/*.md !read -P notes')
+      const { options } = open('docs/*.md !read -F notes')
       expect(options()).toEqual([
         { value: GUIDE, label: GUIDE.replace('docs/', colors.red('docs/')).replace('.md', colors.red('.md')) },
       ])
@@ -241,7 +245,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should be the files whose content has the terms of the content, as they are found', async () => {
-      const { prompt, options } = open('docs -f guide')
+      const { prompt, options } = open('docs -t guide')
       expect(options()).toEqual([])
       await vi.waitFor(() => {
         expect(prompt.refresh).toHaveBeenCalled()
@@ -257,7 +261,7 @@ describe(interactiveSearch.name, () => {
 
   describe('while the search of the contents has not told of itself', () => {
     it('should keep what was found before, until it has', async () => {
-      const { prompt, options } = open('docs -f guide')
+      const { prompt, options } = open('docs -t guide')
       const values = () => {
         return options().map((option) => {
           return option.value
@@ -266,7 +270,7 @@ describe(interactiveSearch.name, () => {
       await vi.waitFor(() => {
         return expect(values()).toEqual([GUIDE])
       })
-      prompt.userInput = 'docs -f nothing'
+      prompt.userInput = 'docs -t nothing'
       expect(values()).toEqual([GUIDE])
       expect(prompt.opts.footer()).toBe('1 match\n.md 1')
       await vi.waitFor(() => {
@@ -275,7 +279,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should show at once what is found without a search of the contents', async () => {
-      const { prompt, options } = open('docs -f guide')
+      const { prompt, options } = open('docs -t guide')
       await vi.waitFor(() => {
         return expect(options()).toHaveLength(1)
       })
@@ -304,7 +308,7 @@ describe(interactiveSearch.name, () => {
 
     it('should say how many files the search of the contents gave up, as a regex took too long', async () => {
       await saveIndex(testConfig(), Date.now() + 1000, [...FSPATHS, `${root}/docs/slow.txt`])
-      const { prompt, options } = open('docs -f (a+)+$|^nothing')
+      const { prompt, options } = open('docs -t (a+)+$|^nothing')
       await vi.waitFor(() => {
         options()
         expect(prompt.opts.footer()).toBe('1 match, 1 file skipped: a regex took too long in it\n.md 1')
@@ -334,9 +338,9 @@ describe(interactiveSearch.name, () => {
 
   describe('a regex that is none', () => {
     it('should say what is wrong with it in place of the paths', () => {
-      const { prompt, options } = open('docs -f a(')
+      const { prompt, options } = open('docs -t a(')
       expect(options()).toEqual([])
-      expect(prompt.opts.noMatches()).toBe('SyntaxError: Invalid regular expression: /a(/im: Unterminated group')
+      expect(prompt.opts.noMatches()).toBe('SyntaxError: Invalid regular expression: /a(/m: Unterminated group')
     })
   })
 
@@ -355,7 +359,7 @@ describe(interactiveSearch.name, () => {
       prompt.userInput = 'docs guide ?'
       prompt.answer([GUIDE])
       await done
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE], 'docs guide')
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE], ['search', 'docs', 'guide'])
       expect(ui.chooseActions).not.toHaveBeenCalled()
       expect(readSearchHistory()).toEqual(['docs guide'])
     })
@@ -366,7 +370,7 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE, README])
       await done
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(2, ['copyPaths'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE, README], 'docs')
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], [GUIDE, README], ['search', 'docs'])
       expect(ui.warn).not.toHaveBeenCalled()
     })
 
@@ -385,10 +389,50 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE, README, NOTES, `${root}/src/index.ts`])
       await done
       expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
-        'The default actions cannot be done: Open each with the default app of its type: at most 3 files.'
+        'The actions cannot be done: Open each with the default app of its type: at most 3 files.'
       )
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, ['openWithDefaultApp'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], expect.any(Array), 'docs')
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['print'], expect.any(Array), ['search', 'docs'])
+    })
+
+    it('should do the actions of -a, in place of the default ones, without asking', async () => {
+      const { prompt, done } = open('docs', { defaultActions: ['ask', 'print'] })
+      prompt.userInput = 'docs -a copyPaths openInEditor'
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.chooseActions).not.toHaveBeenCalled()
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['copyPaths', 'openInEditor'],
+        [GUIDE],
+        ['search', 'docs', '-a', 'copyPaths', 'openInEditor']
+      )
+    })
+
+    it('should say which of -a are no actions, and ask with the others chosen already', async () => {
+      const { prompt, done } = open('docs -a print nosuch src', { defaultActions: ['copyPaths'] })
+      ui.chooseActions.mockResolvedValueOnce(['print'])
+      prompt.answer([GUIDE])
+      await done
+      expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
+        'Not an action: nosuch, src. The actions are copyPaths, copyCommand, print, openInEditor, openWithDefaultApp.'
+      )
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(
+        ['print'],
+        [GUIDE],
+        ['search', 'docs', '-a', 'print', 'nosuch', 'src']
+      )
+    })
+
+    it('should say why and ask when the actions of -a cannot be done with so many files', async () => {
+      const { prompt, done } = open('docs -a openWithDefaultApp')
+      ui.chooseActions.mockResolvedValueOnce(['print'])
+      prompt.answer([GUIDE, README, NOTES, `${root}/src/index.ts`])
+      await done
+      expect(ui.warn).toHaveBeenCalledExactlyOnceWith(
+        'The actions cannot be done: Open each with the default app of its type: at most 3 files.'
+      )
+      expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(4, ['openWithDefaultApp'])
     })
 
     it('should ask when it is confirmed with the key that chooses what to do', async () => {
@@ -398,7 +442,7 @@ describe(interactiveSearch.name, () => {
       prompt.answer([GUIDE])
       await done
       expect(ui.chooseActions).toHaveBeenCalledExactlyOnceWith(1, ['print'])
-      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['copyPaths'], [GUIDE], 'docs')
+      expect(ui.runSearchActions).toHaveBeenCalledExactlyOnceWith(['copyPaths'], [GUIDE], ['search', 'docs'])
     })
   })
 

@@ -28,12 +28,22 @@ const BRACKET_EXPRESSION = /\[[^\]]*\]/g
 /** What of a glob is not a text of the path: its wildcards, with the slashes of `**`. */
 const WILDCARDS = /(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/
 
-/**
- * The globs of the path that the options ask for: those of `path` are wanted and those of `ignorePath` ignored, but
- * one that starts with `!` is of the other side. A backslash is a slash. One without alternatives is left out.
- */
+/** The globs of the path that the options ask for: those of `filepath`, and of `ignoreFilepath` (`globsOf`). */
 export function pathGlobsOf(options: SearchOptions): PathGlobs {
-  const sided = [...sidedGlobs(options.path, 'wanted'), ...sidedGlobs(options.ignorePath, 'ignored')]
+  return globsOf(options.filepath, options.ignoreFilepath)
+}
+
+/** The globs of the name of a file that the options ask for: those of `basename`, and of `ignoreBasename` (`globsOf`). */
+export function basenameGlobsOf(options: SearchOptions): PathGlobs {
+  return globsOf(options.basename, options.ignoreBasename)
+}
+
+/**
+ * The globs written to be wanted and to be ignored, but one that starts with `!` is of the other side. A backslash is
+ * a slash. One without alternatives is left out.
+ */
+function globsOf(wantedWritten: string[] | undefined, ignoredWritten: string[] | undefined): PathGlobs {
+  const sided = [...sidedGlobs(wantedWritten, 'wanted'), ...sidedGlobs(ignoredWritten, 'ignored')]
   const alternativesOf = (side: Side) => {
     return sided
       .filter((glob) => {

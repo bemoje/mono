@@ -39,18 +39,11 @@ describe(summarizeBuild.name, () => {
 
   it('should say the counts first, the most first, of a build that counted', async () => {
     const summary = await summarize(['/a/x.md', '/a/y.ts', '/a/z.ts'], { '.md': 1, '.ts': 2 })
-    expect(Object.keys(summary)).toEqual([
-      'fileExtensions',
-      'fileTypes',
-      'filesIndexed',
-      'indexSizeMB',
-      'completedInSeconds',
-    ])
+    expect(Object.keys(summary)).toEqual(['fileExtensions', 'filesIndexed', 'indexSizeMB', 'completedInSeconds'])
     expect(Object.entries(summary.fileExtensions as object)).toEqual([
       ['.ts', 2],
       ['.md', 1],
     ])
-    expect(Object.entries(summary.fileTypes as object)[0]).toEqual(['ts', 2])
   })
 
   it('should say the counts of a build that counted and found nothing', async () => {

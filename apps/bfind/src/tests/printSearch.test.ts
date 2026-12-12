@@ -73,7 +73,7 @@ describe(printSearch.name, () => {
 
   it('should print the paths found, a line each, and leave the exit code', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { path: ['docs'] })
+    await printSearch(config, { filepath: ['docs'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`, `${root}/docs/README.md`])
     expect(printed.err).toEqual([])
     expect(process.exitCode).toBe(exitCodeBefore)
@@ -82,47 +82,58 @@ describe(printSearch.name, () => {
 
   it('should print only the files whose content the regexes match, once all are searched', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { path: ['docs'], file: ['^a\\s', 'things$'] })
+    await printSearch(config, { filepath: ['docs'], text: ['^a\\s', 'things$'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 
-  it('should match the case of the content only when the options say so', async () => {
+  it('should match the case of the content, unless a regex says otherwise', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { path: ['docs'], file: ['GUIDE|nothing'], caseSensitive: true })
+    await printSearch(config, { filepath: ['docs'], text: ['GUIDE|nothing'] })
     expect(printed.out).toEqual([`${root}/docs/README.md`])
+    printed.out = []
+    await printSearch(config, { filepath: ['docs'], text: ['/GUIDE/i'] })
+    expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 
   it('should not print the files that an option ignores', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { ext: ['md', 'ts'], ignoreExt: ['ts'], ignorePath: ['readme'] })
+    await printSearch(config, { ext: ['.md', 'ts'], ignoreExt: ['ts'], ignoreFilepath: ['readme'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 
   it('should tell on stderr of the files that a regex took too long in, and print the others', async () => {
     await saveIndex(config, Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
-    await printSearch(config, { path: ['docs'], file: ['(a+)+$|^nothing'] })
+    await printSearch(config, { filepath: ['docs'], text: ['(a+)+$|^nothing'] })
     expect(printed.out).toEqual([`${root}/docs/README.md`])
     expect(printed.err).toEqual(['1 file skipped: a regex took too long in it'])
   })
 
   it('should fail for a regex that is none', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await expect(printSearch(config, { path: ['docs'], file: ['a('] })).rejects.toThrow(
-      'SyntaxError: Invalid regular expression: /a(/im: Unterminated group'
+    await expect(printSearch(config, { filepath: ['docs'], text: ['a('] })).rejects.toThrow(
+      'SyntaxError: Invalid regular expression: /a(/m: Unterminated group'
+    )
+    expect(printed.out).toEqual([])
+  })
+
+  it('should fail for -a, which says what enter in the prompt does', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await expect(printSearch(config, { filepath: ['docs'], action: ['print'] })).rejects.toThrow(
+      '-a says what enter in the prompt does: without the prompt, the paths are printed.'
     )
     expect(printed.out).toEqual([])
   })
 
   it('should print nothing and set the exit code to 1 when nothing is found', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { path: ['zzz'] })
+    await printSearch(config, { filepath: ['zzz'] })
     expect(printed.out).toEqual([])
     expect(process.exitCode).toBe(1)
   })
 
   it('should not search for what would find too much', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await expect(printSearch(config, { path: ['a'] })).rejects.toThrow(
+    await expect(printSearch(config, { filepath: ['a'] })).rejects.toThrow(
       'Give two characters or more of the path, or another option to search by.'
     )
     expect(printed.out).toEqual([])
@@ -130,7 +141,7 @@ describe(printSearch.name, () => {
 
   it('should wait for the index to be built when there is none, and say so on stderr', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const search = printSearch(config, { path: ['docs'] })
+    const search = printSearch(config, { filepath: ['docs'] })
     expect(printed.err).toEqual(['Building the index: the search starts when it is done...'])
     expect(printed.out).toEqual([])
 
@@ -143,7 +154,7 @@ describe(printSearch.name, () => {
 
   it('should fail when there is no index and it cannot be built', async () => {
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] })
-    const search = printSearch(config, { path: ['docs'] })
+    const search = printSearch(config, { filepath: ['docs'] })
     builds.started[0].emit('exit', 1)
     vi.advanceTimersByTime(500)
     await expect(search).rejects.toThrow('The index could not be built: see ')

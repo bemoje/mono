@@ -4,10 +4,9 @@ import { countOf } from '../../../util/countOf'
 import { isWindows } from '@bemoje/os/isWindows'
 import { openInEditor } from './openInEditor'
 import { openWithDefaultApp } from './openWithDefaultApp'
-import { splitWords } from '../../../util/splitWords'
 
-/** What was selected in the prompt of the search: the files, and what was typed to find them. */
-type Selection = { fspaths: string[]; input: string }
+/** What was selected in the prompt of the search: the files, and the words of the command line that finds them. */
+type Selection = { fspaths: string[]; commandLine: string[] }
 
 /** What each action does. They are done in this order, in whichever order they are chosen. */
 const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | void> = {
@@ -22,12 +21,19 @@ const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | vo
   },
 }
 
-/** Does the actions with the files selected in the prompt of the search, of which `input` is what was typed. */
-export async function runSearchActions(actions: SearchAction[], fspaths: string[], input: string): Promise<void> {
+/**
+ * Does the actions with the files selected in the prompt of the search. `commandLine` is the words of the command
+ * line of `bfind file` that searches for what was typed.
+ */
+export async function runSearchActions(
+  actions: SearchAction[],
+  fspaths: string[],
+  commandLine: string[]
+): Promise<void> {
   const chosen: ReadonlySet<string> = new Set(actions)
   for (const [action, run] of Object.entries(RUNNERS)) {
     if (chosen.has(action)) {
-      await run({ fspaths, input })
+      await run({ fspaths, commandLine })
     }
   }
 }
@@ -42,8 +48,8 @@ async function copyPaths({ fspaths }: Selection): Promise<void> {
   await copyToClipboard(fspaths.join('\n'), countOf(fspaths.length, 'path'))
 }
 
-async function copyCommand({ input }: Selection): Promise<void> {
-  const command = ['bfind', 's', ...splitWords(input).map(quoteForShell)].join(' ')
+async function copyCommand({ commandLine }: Selection): Promise<void> {
+  const command = ['bfind', 'f', ...commandLine.map(quoteForShell)].join(' ')
   await copyToClipboard(command, `the command: ${command}`)
 }
 

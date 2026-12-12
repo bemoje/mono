@@ -112,7 +112,7 @@ describe(isIndexOutdated.name, () => {
 
   it('should be outdated when a setting of what is indexed changed, and not by another setting', () => {
     const dirpath = makeIndex('1')
-    expect(isIndexOutdated(testConfig({ ignoreTypes: ['ts'] }), dirpath)).toBe(true)
+    expect(isIndexOutdated(testConfig({ ignoreFilenamesGlob: ['*.ts'] }), dirpath)).toBe(true)
     expect(isIndexOutdated(testConfig({ rootdirs: ['/elsewhere'] }), dirpath)).toBe(true)
     expect(isIndexOutdated(testConfig({ maxResults: 5, defaultActions: ['print'] }), dirpath)).toBe(false)
   })

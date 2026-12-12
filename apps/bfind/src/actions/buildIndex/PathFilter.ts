@@ -1,10 +1,9 @@
 import type { Config } from '../../config'
 import { createMatcher } from '../../util/createMatcher'
-import { getFileTypes } from '../../util/getFileTypes'
 import upath from 'upath'
 
 /** What of a path an ignore setting of the config is about. */
-type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name' | 'file extension' | 'file type'
+type IgnoredBy = 'directory path' | 'directory name' | 'file path' | 'file name' | 'file extension'
 
 /**
  * Whether a directory or a file is to be indexed, by the ignore settings of the config. `log` is told what is
@@ -35,8 +34,7 @@ export class PathFilter {
     return (
       !this.ignored('file path', filepath, filepath) &&
       !this.ignored('file name', filename, filepath) &&
-      !this.ignored('file extension', upath.extname(filename).slice(1), filepath) &&
-      !this.ignored('file type', filename, filepath)
+      !this.ignored('file extension', upath.extname(filename).slice(1), filepath)
     )
   }
 
@@ -54,15 +52,6 @@ export class PathFilter {
 /** What matches the ignore settings of the config, each by what of a path it is about. */
 function ignoresOf(config: Config): Record<IgnoredBy, (text: string) => boolean> {
   const nocase = config.caseInsensitive
-  const types = getFileTypes(config)
-  const unknown = config.ignoreTypes.filter((name) => {
-    return !types[name]
-  })
-  if (unknown.length) {
-    throw new Error(
-      `Unknown file types in ignoreTypes of the config: ${unknown.join(', ')}. See bfind config types.`
-    )
-  }
   return {
     'directory path': createMatcher(config.ignoreDirpathsRegex, config.ignoreDirpathsGlob, nocase),
     'directory name': createMatcher(config.ignoreDirnamesRegex, config.ignoreDirnamesGlob, nocase),
@@ -74,13 +63,6 @@ function ignoresOf(config: Config): Record<IgnoredBy, (text: string) => boolean>
         return glob.replace(/^\./, '')
       }),
       true
-    ),
-    'file type': createMatcher(
-      [],
-      config.ignoreTypes.flatMap((name) => {
-        return types[name]
-      }),
-      nocase
     ),
   }
 }

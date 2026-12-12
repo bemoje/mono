@@ -1,11 +1,10 @@
 import type { Config } from '../../../config'
 import { FILE_LIST_FILENAME } from '../../../constants'
 import type { PathGlob } from './pathGlobs'
+import type { PathGlobs } from './pathGlobs'
 import type { SearchOptions } from '../SearchOptions'
-import { alternatives } from '../../../util/alternatives'
-import { createMatcher } from '../../../util/createMatcher'
+import { basenameGlobsOf } from './pathGlobs'
 import fs from 'fs-extra'
-import { getFileTypes } from '../../../util/getFileTypes'
 import { isWindows } from '@bemoje/os/isWindows'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
 import { pathGlobsOf } from './pathGlobs'
@@ -23,9 +22,9 @@ type GlobMatcher = (casedPath: string, casedBelow: string) => boolean
 
 /**
  * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has every glob of
- * `path` and none of `ignorePath` (`pathGlobsOf`), of the extensions and types wanted and of none ignored, in the
- * directory of the search. Every path is looked at for every search: nothing is missed, and it takes a few
- * milliseconds for 50 000 paths. Not by the contents of the files (`file`): `ContentSearch` reads the files found
+ * `filepath` and none of `ignoreFilepath` (`pathGlobsOf`), whose name has every glob of `basename` and none of
+ * `ignoreBasename`, of the extensions wanted and of none ignored, in the directory of the search. Every path is looked at for every search: nothing is missed, and it takes a few
+ * milliseconds for 50 000 paths. Not by the contents of the files (`text`): `ContentSearch` reads the files found
  * here.
  */
 export function createPathSearch(config: Config, indexDirpath: string): (options: SearchOptions) => string[] {
@@ -35,10 +34,10 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
   }
   const fspaths = fs.readJsonSync(upath.join(indexDirpath, FILE_LIST_FILENAME)) as string[]
   const casedPaths = caseInsensitive ? fspaths.map(cased) : fspaths
-  const types = getFileTypes(config)
 
   return (options) => {
-    const { hasEveryWanted, hasAnIgnored } = globMatchersOf(options, caseInsensitive)
+    const { hasEveryWanted, hasAnIgnored } = globMatchersOf(pathGlobsOf(options), caseInsensitive)
+    const name = globMatchersOf(basenameGlobsOf(options), caseInsensitive)
     // A path that has a glob below the directory searched has it in all of it, which is cased already
     const withWanted = hasEveryWanted
       ? fspaths.filter((_, i) => {
@@ -53,14 +52,20 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
         return hasGlobs(casedPath, dirpath ? cased(upath.relative(dirpath, fspath)) : casedPath)
       }
     }
+    const matcherByName = (hasGlobs: GlobMatcher): PathMatcher => {
+      return (fspath) => {
+        const casedName = cased(upath.basename(fspath))
+        return hasGlobs(casedName, casedName)
+      }
+    }
     const matchers = [
       matcherOfExtensions(options.ext ?? []),
       not(matcherOfExtensions(options.ignoreExt ?? [])),
-      matcherOfTypes(options.type ?? [], types, caseInsensitive),
-      not(matcherOfTypes(options.ignoreType ?? [], types, caseInsensitive)),
       dirpath ? matcherOfDirectory(dirpath) : undefined,
       dirpath && hasEveryWanted ? matcherBy(hasEveryWanted) : undefined,
       hasAnIgnored ? not(matcherBy(hasAnIgnored)) : undefined,
+      name.hasEveryWanted ? matcherByName(name.hasEveryWanted) : undefined,
+      name.hasAnIgnored ? not(matcherByName(name.hasAnIgnored)) : undefined,
     ].filter((isMatch) => {
       return isMatch !== undefined
     })
@@ -86,14 +91,13 @@ function not(isMatch: PathMatcher | undefined): PathMatcher | undefined {
 }
 
 /**
- * What tells whether a path has every glob of the path that the options want, by any of its alternatives, and whether
- * it has one that they ignore. Nothing for a side without globs.
+ * What tells whether a path or a name has every glob wanted, by any of its alternatives, and whether it has one that
+ * is ignored. Nothing for a side without globs.
  */
 function globMatchersOf(
-  options: SearchOptions,
+  globs: PathGlobs,
   caseInsensitive: boolean
 ): { hasEveryWanted?: GlobMatcher; hasAnIgnored?: GlobMatcher } {
-  const globs = pathGlobsOf(options)
   const wanted = globs.wanted.map((alternatives) => {
     return alternatives.map((glob) => {
       return matcherOfGlob(glob, caseInsensitive)
@@ -138,36 +142,14 @@ function matcherOfGlob({ pattern, isPlain }: PathGlob, caseInsensitive: boolean)
   }
 }
 
-/** Whether a path has one of the extensions: each may be alternatives (`ts|json`). Nothing without extensions. */
+/** Whether a path has one of the extensions, with or without the dot, in any case. Nothing without extensions. */
 function matcherOfExtensions(exts: string[]): PathMatcher | undefined {
-  const wanted = new Set(exts.flatMap(alternatives).map(normalizeFileExtension).filter(Boolean))
+  const wanted = new Set(exts.map(normalizeFileExtension).filter(Boolean))
   return wanted.size
     ? (fspath) => {
         return wanted.has(upath.extname(fspath).toLowerCase())
       }
     : undefined
-}
-
-/**
- * Whether a path is a file of one of the types, each of which may be alternatives (`ts|css`): the name of the file
- * matches a glob of the type. A type that is not known, as one not typed to its end, has no files. Nothing without
- * types.
- */
-function matcherOfTypes(
-  names: string[],
-  types: Record<string, readonly string[]>,
-  caseInsensitive: boolean
-): PathMatcher | undefined {
-  if (!names.length) {
-    return undefined
-  }
-  const globs = names.flatMap(alternatives).flatMap((name) => {
-    return types[name] ?? []
-  })
-  const isOfType = createMatcher([], globs, caseInsensitive)
-  return (fspath) => {
-    return isOfType(upath.basename(fspath))
-  }
 }
 
 /** Whether a path is the directory or below it. */

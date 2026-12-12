@@ -64,15 +64,6 @@ const ConfigSchema = Type.Object(
       description: 'Globs of file extensions (without the dot) to ignore when indexing.',
       default: [],
     }),
-    ignoreTypes: Type.Array(Type.String(), {
-      description: 'File types to ignore when indexing: bfind config types lists them.',
-      default: [],
-    }),
-    types: Type.Record(Type.String(), Type.Array(Type.String()), {
-      description:
-        'File types of your own, each a name and globs of the file name. One of a name that is built in replaces it, and [] removes it.',
-      default: {},
-    }),
     caseInsensitive: Type.Boolean({
       description: 'Whether or not to ignore case when searching file paths.',
       default: !!isWindows(),
@@ -110,6 +101,12 @@ const ConfigSchema = Type.Object(
         minItems: 1,
       }
     ),
+    presets: Type.Record(Type.String({ pattern: '^[^\\s+-]\\S*$' }), Type.String(), {
+      description:
+        'Presets of bfind file, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind file <name> types before what is given, as -l does. In the prompt, +<name> searches with a preset.',
+      default: {},
+      additionalProperties: false,
+    }),
     maxResults: Type.Integer({
       description: 'The maximum number of search results to display. Set to zero to disable.',
       default: 0,
@@ -137,8 +134,6 @@ const INDEX_CONFIG_KEYS = [
   'ignoreFilenamesGlob',
   'ignoreFileExtensionsRegex',
   'ignoreFileExtensionsGlob',
-  'ignoreTypes',
-  'types',
   'caseInsensitive',
 ] as const satisfies (keyof Config)[]
 

@@ -49,7 +49,7 @@ describe(ThreadedContentSearch.name, () => {
   describe(ThreadedContentSearch.prototype.start.name, () => {
     it('should return the progress with nothing found yet, which grows as the thread tells of it', async () => {
       const onProgress = vi.fn()
-      const progress = open(onProgress).start(ALL, contentTermsOf({ file: ['usememo'] }))
+      const progress = open(onProgress).start(ALL, contentTermsOf({ text: ['/usememo/i'] }))
       expect(progress).toEqual({ matches: [], searched: 0, tooSlow: 0, total: 3, done: false })
       expect(onProgress).not.toHaveBeenCalled()
       await done(progress)
@@ -64,22 +64,22 @@ describe(ThreadedContentSearch.name, () => {
     })
 
     it('should search by regexes as they are, sent to the thread', async () => {
-      const progress = open().start(ALL, contentTermsOf({ file: ['^class\\s', 'use\\w+'] }))
+      const progress = open().start(ALL, contentTermsOf({ text: ['^class\\s', 'use\\w+'] }))
       expect((await done(progress)).matches).toEqual([HOOK])
     })
 
     it('should start no thread before the first search, and one thread for all searches', async () => {
       const search = open()
       expect(threads).toHaveLength(0)
-      await done(search.start(ALL, contentTermsOf({ file: ['usememo'] })))
-      await done(search.start(ALL, contentTermsOf({ file: ['things'] })))
+      await done(search.start(ALL, contentTermsOf({ text: ['/usememo/i'] })))
+      await done(search.start(ALL, contentTermsOf({ text: ['things'] })))
       expect(threads).toHaveLength(1)
     })
 
     it('should stop the search before it: only the last grows', async () => {
       const search = open()
-      const first = search.start(ALL, contentTermsOf({ file: ['usememo'] }))
-      const second = search.start(ALL, contentTermsOf({ file: ['things'] }))
+      const first = search.start(ALL, contentTermsOf({ text: ['/usememo/i'] }))
+      const second = search.start(ALL, contentTermsOf({ text: ['things'] }))
       expect((await done(second)).matches).toEqual([GUIDE])
       expect(first).toMatchObject({ matches: [], searched: 0, done: false })
     })
@@ -89,7 +89,7 @@ describe(ThreadedContentSearch.name, () => {
     it('should stop the search that goes on, and not tell of it', async () => {
       const onProgress = vi.fn()
       const search = open(onProgress)
-      const progress = search.start(ALL, contentTermsOf({ file: ['usememo'] }))
+      const progress = search.start(ALL, contentTermsOf({ text: ['/usememo/i'] }))
       search.stop()
       await new Promise((resolve) => {
         return setTimeout(resolve, 50)
@@ -108,7 +108,7 @@ describe(ThreadedContentSearch.name, () => {
   describe(ThreadedContentSearch.prototype.close.name, () => {
     it('should end the thread, and the search that goes on', async () => {
       const search = open()
-      const progress = search.start(ALL, contentTermsOf({ file: ['usememo'] }))
+      const progress = search.start(ALL, contentTermsOf({ text: ['/usememo/i'] }))
       search.close()
       expect(threads[0].terminate).toHaveBeenCalledOnce()
       await new Promise((resolve) => {
@@ -119,9 +119,9 @@ describe(ThreadedContentSearch.name, () => {
 
     it('should start a new thread for a search after it', async () => {
       const search = open()
-      await done(search.start(ALL, contentTermsOf({ file: ['usememo'] })))
+      await done(search.start(ALL, contentTermsOf({ text: ['/usememo/i'] })))
       search.close()
-      const again = await done(search.start(ALL, contentTermsOf({ file: ['things'] })))
+      const again = await done(search.start(ALL, contentTermsOf({ text: ['things'] })))
       expect(again.matches).toEqual([GUIDE])
       expect(threads).toHaveLength(2)
     })

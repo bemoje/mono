@@ -1,10 +1,17 @@
 import type { SearchOptions } from '../SearchOptions'
 import { alternatives } from '../../../util/alternatives'
 
-/** The flags of every regex of the content: `^` and `$` are the ends of a line. */
-const FLAGS = 'm'
+/** The flag that every regex of the content has: `^` and `$` are the ends of a line. */
+const LINE_FLAG = 'm'
 
-const IGNORE_CASE = 'i'
+/** The flags that make a regex go on from where it last matched (`lastIndex`): of no use when a file only has to match. */
+const STATEFUL_FLAGS = /[gy]/g
+
+/**
+ * A regex written as in JavaScript, `/regex/flags`, with something between the slashes. It may start `\/`, which Git
+ * Bash leaves as it is: it turns a word that starts with `/` into a path.
+ */
+const REGEX_LITERAL = /^\\?\/(.+)\/([a-z]*)$/s
 
 /** What makes a pattern more than plain text, beside the `|` between its alternatives. */
 const REGEX_OPERATOR = /[\\^$.*+?()[\]{}]/
@@ -17,13 +24,14 @@ export type ContentTerm = {
 }
 
 /**
- * The terms of the content that the options ask for: the regexes of `file`, which ignore the case unless
- * `caseSensitive`. One that is plain text without an alternative (`|`) is left out. Throws for a regex that is none:
- * ask `regexProblem` first.
+ * The terms of the content that the options ask for: the regexes of `text`. One is written plain (`^export`), which
+ * matches the case, or as in JavaScript with its flags (`/^export/i`, or `\/^export/i`). Each has the flag `m`, and
+ * not `g` or `y`. One that is plain text without an alternative (`|`) is left out. Throws for a regex that is none: ask `regexProblem`
+ * first.
  */
 export function contentTermsOf(options: SearchOptions): ContentTerm[] {
-  const flags = options.caseSensitive ? FLAGS : `${IGNORE_CASE}${FLAGS}`
-  return (options.file ?? []).flatMap((pattern) => {
+  return (options.text ?? []).flatMap((written) => {
+    const { pattern, flags } = readRegex(written)
     if (REGEX_OPERATOR.test(pattern)) {
       return [{ regex: new RegExp(pattern, flags) }]
     }
@@ -40,4 +48,11 @@ export function regexProblem(options: SearchOptions): string | undefined {
   } catch (error) {
     return String(error)
   }
+}
+
+/** The pattern and the flags of a regex as it is written: plain, or as in JavaScript. */
+function readRegex(written: string): { pattern: string; flags: string } {
+  const [, pattern = written, writtenFlags = ''] = REGEX_LITERAL.exec(written) ?? []
+  const flags = new Set(`${writtenFlags.replaceAll(STATEFUL_FLAGS, '')}${LINE_FLAG}`)
+  return { pattern, flags: [...flags].join('') }
 }

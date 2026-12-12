@@ -58,57 +58,57 @@ describe(runSearchActions.name, () => {
   })
 
   it('should do nothing without actions', async () => {
-    await runSearchActions([], ['/a/b.ts'], 'src')
+    await runSearchActions([], ['/a/b.ts'], ['-f', 'src'])
     expect(done.steps).toEqual([])
   })
 
   it('should print each path on a line of its own', async () => {
-    await runSearchActions(['print'], ['/a/b.ts', '/c d/e.ts'], 'src')
+    await runSearchActions(['print'], ['/a/b.ts', '/c d/e.ts'], ['-f', 'src'])
     expect(done.steps).toEqual(['printed: /a/b.ts', 'printed: /c d/e.ts'])
   })
 
   it('should copy the paths, a line each, and say how many', async () => {
-    await runSearchActions(['copyPaths'], ['/a/b.ts', '/c d/e.ts'], 'src')
+    await runSearchActions(['copyPaths'], ['/a/b.ts', '/c d/e.ts'], ['-f', 'src'])
     expect(done.steps).toEqual(['copied: /a/b.ts\n/c d/e.ts', 'printed: Copied 2 paths to the clipboard.'])
   })
 
   it('should say one path as one', async () => {
-    await runSearchActions(['copyPaths'], ['/a/b.ts'], 'src')
+    await runSearchActions(['copyPaths'], ['/a/b.ts'], ['-f', 'src'])
     expect(done.steps.at(-1)).toBe('printed: Copied 1 path to the clipboard.')
   })
 
   it('should copy the command that searches for what was typed, and say it', async () => {
-    await runSearchActions(['copyCommand'], ['/a/b.ts'], '  src  index.ts -f useMemo ')
-    const command = 'bfind s src index.ts -f useMemo'
+    await runSearchActions(['copyCommand'], ['/a/b.ts'], ['docs', '-f', 'src', 'index.ts', '-t', 'useMemo'])
+    const command = 'bfind f docs -f src index.ts -t useMemo'
     expect(done.steps).toEqual([`copied: ${command}`, `printed: Copied the command: ${command} to the clipboard.`])
   })
 
   it('should quote a word of the command that a shell would read otherwise, as a POSIX shell takes it', async () => {
-    await runSearchActions(['copyCommand'], [], `a|b *.ts it's C:/x-y_z@1%+=,.ts`)
-    expect(done.steps[0]).toBe(`copied: bfind s 'a|b' '*.ts' 'it'\\''s' C:/x-y_z@1%+=,.ts`)
+    await runSearchActions(['copyCommand'], [], ['-f', 'a|b', '*.ts', `it's`, 'C:/x-y_z@1%+=,.ts'])
+    expect(done.steps[0]).toBe(`copied: bfind f -f 'a|b' '*.ts' 'it'\\''s' C:/x-y_z@1%+=,.ts`)
   })
 
   it('should double a single quote in a quoted word on Windows', async () => {
     done.isWindows = true
-    await runSearchActions(['copyCommand'], [], `it's`)
-    expect(done.steps[0]).toBe(`copied: bfind s 'it''s'`)
+    await runSearchActions(['copyCommand'], [], ['-f', `it's`])
+    expect(done.steps[0]).toBe(`copied: bfind f -f 'it''s'`)
   })
 
   it('should open the files in the editor, and with the app of their type', async () => {
-    await runSearchActions(['openInEditor'], ['/a/b.ts', '/c.ts'], 'src')
-    await runSearchActions(['openWithDefaultApp'], ['/a/b.pdf'], 'src')
+    await runSearchActions(['openInEditor'], ['/a/b.ts', '/c.ts'], ['-f', 'src'])
+    await runSearchActions(['openWithDefaultApp'], ['/a/b.pdf'], ['-f', 'src'])
     expect(done.steps).toEqual(['in editor: /a/b.ts, /c.ts', 'with app: /a/b.pdf'])
   })
 
   it('should do the actions in its own order, whichever order they are chosen in', async () => {
     const chosen: SearchAction[] = ['openWithDefaultApp', 'openInEditor', 'copyCommand', 'copyPaths', 'print']
-    await runSearchActions(chosen, ['/a.ts'], 'src')
+    await runSearchActions(chosen, ['/a.ts'], ['-f', 'src'])
     expect(done.steps).toEqual([
       'printed: /a.ts',
       'copied: /a.ts',
       'printed: Copied 1 path to the clipboard.',
-      'copied: bfind s src',
-      'printed: Copied the command: bfind s src to the clipboard.',
+      'copied: bfind f -f src',
+      'printed: Copied the command: bfind f -f src to the clipboard.',
       'in editor: /a.ts',
       'with app: /a.ts',
     ])

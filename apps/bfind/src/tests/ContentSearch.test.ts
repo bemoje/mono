@@ -35,9 +35,9 @@ describe(ContentSearch.name, () => {
     return fs.rmSync(root, { recursive: true, force: true })
   })
 
-  /** The terms as they are written after `-f`. */
+  /** The terms as they are written after `-x`. */
   function termsOf(...patterns: string[]): ContentTerm[] {
-    return contentTermsOf({ file: patterns })
+    return contentTermsOf({ text: patterns })
   }
 
   /** How many files each of the terms was searched for. */
@@ -67,15 +67,16 @@ describe(ContentSearch.name, () => {
       .sort()
   }
 
-  it('should find the files whose text has the term, in any case and as a part of a word', async () => {
+  it('should find the files whose text has the term, as a part of a word, in the case written unless /i', async () => {
     const search = new ContentSearch(1, () => {})
-    expect(await matchesOf(search.start(ALL, termsOf('usememo')))).toEqual(['guide.md', 'hook.ts'])
-    expect(await matchesOf(search.start(ALL, termsOf('SEME')))).toEqual(['guide.md', 'hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('useMemo')))).toEqual(['hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/usememo/i')))).toEqual(['guide.md', 'hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/SEME/i')))).toEqual(['guide.md', 'hook.ts'])
   })
 
   it('should find the files that have every term, each by any of its alternatives', async () => {
     const search = new ContentSearch(1, () => {})
-    expect(await matchesOf(search.start(ALL, termsOf('usememo', 'things')))).toEqual(['guide.md'])
+    expect(await matchesOf(search.start(ALL, termsOf('/usememo/i', 'things')))).toEqual(['guide.md'])
     expect(await matchesOf(search.start(ALL, termsOf('class|things', '|')))).toEqual(['guide.md', 'hook.ts'])
     expect(await matchesOf(search.start(ALL, termsOf('zzz')))).toEqual([])
   })
@@ -85,11 +86,11 @@ describe(ContentSearch.name, () => {
     expect(await matchesOf(search.start(ALL, termsOf('guideto')))).toEqual([])
   })
 
-  it('should find the files that a regex matches, in any case, with ^ and $ as the ends of a line', async () => {
+  it('should find the files that a regex matches, with ^ and $ as the ends of a line', async () => {
     const search = new ContentSearch(1, () => {})
     expect(await matchesOf(search.start(ALL, termsOf('^class\\s+\\w+')))).toEqual(['hook.ts'])
-    expect(await matchesOf(search.start(ALL, termsOf('usememo$')))).toEqual(['guide.md'])
-    expect(await matchesOf(search.start(ALL, termsOf('use(memo|state)', 'to\\b')))).toEqual(['guide.md'])
+    expect(await matchesOf(search.start(ALL, termsOf('USEMEMO$')))).toEqual(['guide.md'])
+    expect(await matchesOf(search.start(ALL, termsOf('/use(memo|state)/i', 'to\\b')))).toEqual(['guide.md'])
     expect(await matchesOf(search.start(ALL, termsOf('\\{\\}')))).toEqual(['hook.ts'])
   })
 
@@ -109,7 +110,7 @@ describe(ContentSearch.name, () => {
   it('should be done at once for no files, and for files it has read before', async () => {
     const search = new ContentSearch(1, () => {})
     expect(search.start([], termsOf('x'))).toEqual({ matches: [], searched: 0, tooSlow: 0, total: 0, done: true })
-    const first = search.start(ALL, termsOf('usememo'))
+    const first = search.start(ALL, termsOf('useMemo'))
     expect(first.done).toBe(false)
     await matchesOf(first)
     const again = search.start(ALL, termsOf('class'))
@@ -118,71 +119,70 @@ describe(ContentSearch.name, () => {
 
   it('should find anew when the terms no longer narrow those searched before', async () => {
     const search = new ContentSearch(1, () => {})
-    expect(await matchesOf(search.start(ALL, termsOf('usem')))).toEqual(['guide.md', 'hook.ts'])
-    expect(await matchesOf(search.start(ALL, termsOf('usememo', 'guide')))).toEqual(['guide.md'])
+    expect(await matchesOf(search.start(ALL, termsOf('/usem/i')))).toEqual(['guide.md', 'hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/usememo/i', 'guide')))).toEqual(['guide.md'])
     expect(await matchesOf(search.start(ALL, termsOf('class')))).toEqual(['hook.ts'])
-    expect(await matchesOf(search.start(ALL, termsOf('use')))).toEqual(['guide.md', 'hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/use/i')))).toEqual(['guide.md', 'hook.ts'])
   })
 
   it('should not search a file again for a term that the search before had too', async () => {
     const search = new ContentSearch(1, () => {})
-    const [useMemo] = counted(termsOf('usememo'))
+    const [useMemo] = counted(termsOf('/usememo/i'))
     await matchesOf(search.start(ALL, [useMemo]))
     expect(searchesOf([useMemo])).toEqual([3])
 
     // Only the two files that have the first term are searched for the second
-    const second = counted(termsOf('usememo', 'things$'))
+    const second = counted(termsOf('/usememo/i', 'things$'))
     expect(await matchesOf(search.start(ALL, second))).toEqual(['guide.md'])
     expect(searchesOf([useMemo, ...second])).toEqual([3, 0, 2])
   })
 
   it('should not search a file that did not have a term for one that narrows it, unless either has operators', async () => {
     const search = new ContentSearch(1, () => {})
-    await matchesOf(search.start(ALL, termsOf('usem|class')))
-    const narrower = counted(termsOf('USEME|classes'))
+    await matchesOf(search.start(ALL, termsOf('/usem|class/i')))
+    const narrower = counted(termsOf('/USEME|classes/i'))
     expect(await matchesOf(search.start(ALL, narrower))).toEqual(['guide.md', 'hook.ts'])
     expect(searchesOf(narrower)).toEqual([2])
 
-    const regex = counted(termsOf('usemem.'))
+    const regex = counted(termsOf('/usemem./i'))
     await matchesOf(search.start(ALL, regex))
-    const afterRegex = counted(termsOf('usememo'))
+    const afterRegex = counted(termsOf('/usememo/i'))
     await matchesOf(search.start(ALL, afterRegex))
     expect(searchesOf([...regex, ...afterRegex])).toEqual([3, 3])
   })
 
-  it('should match the case only of a term that says so, and not take it for the same term in any case', async () => {
+  it('should not take a term in any case for the same term in its case', async () => {
     const search = new ContentSearch(1, () => {})
-    const cased = contentTermsOf({ file: ['useMemo'], caseSensitive: true })
-    expect(await matchesOf(search.start(ALL, termsOf('useMemo')))).toEqual(['guide.md', 'hook.ts'])
-    expect(await matchesOf(search.start(ALL, cased))).toEqual(['hook.ts'])
-    expect(await matchesOf(search.start(ALL, termsOf('useMemo')))).toEqual(['guide.md', 'hook.ts'])
-    expect(await matchesOf(search.start(ALL, [...termsOf('useMemo'), ...cased]))).toEqual(['hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/useMemo/i')))).toEqual(['guide.md', 'hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('useMemo')))).toEqual(['hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/useMemo/i')))).toEqual(['guide.md', 'hook.ts'])
+    expect(await matchesOf(search.start(ALL, termsOf('/useMemo/i', 'useMemo')))).toEqual(['hook.ts'])
   })
 
-  it('should not search a file that did not have a term in any case for one that narrows it and matches the case', async () => {
+  it('should not search a file that did not have a term in any case for one that narrows it in its case', async () => {
     const search = new ContentSearch(1, () => {})
-    await matchesOf(search.start(ALL, termsOf('usem')))
-    const cased = counted(contentTermsOf({ file: ['useMe'], caseSensitive: true }))
+    await matchesOf(search.start(ALL, termsOf('/usem/i')))
+    const cased = counted(termsOf('useMe'))
     expect(await matchesOf(search.start(ALL, cased))).toEqual(['hook.ts'])
     expect(searchesOf(cased)).toEqual([2])
 
     // The other way, a file that did not have it in that case may have it in another
-    const anyCase = counted(termsOf('useMe'))
+    const anyCase = counted(termsOf('/useMe/i'))
     expect(await matchesOf(search.start(ALL, anyCase))).toEqual(['guide.md', 'hook.ts'])
     expect(searchesOf(anyCase)).toEqual([3])
   })
 
   it('should forget what it knew of a term that the next search does not have', async () => {
     const search = new ContentSearch(1, () => {})
-    await matchesOf(search.start(ALL, termsOf('usememo')))
+    await matchesOf(search.start(ALL, termsOf('/usememo/i')))
     await matchesOf(search.start(ALL, termsOf('things')))
-    const again = counted(termsOf('usememo'))
+    const again = counted(termsOf('/usememo/i'))
     expect(await matchesOf(search.start(ALL, again))).toEqual(['guide.md', 'hook.ts'])
     expect(searchesOf(again)).toEqual([3])
   })
 
   it('should search for a term once when it is given twice', async () => {
-    const twice = counted(termsOf('usememo', 'usememo'))
+    const twice = counted(termsOf('/usememo/i', '/usememo/i'))
     expect(await matchesOf(new ContentSearch(1, () => {}).start(ALL, twice))).toEqual(['guide.md', 'hook.ts'])
     expect(searchesOf(twice)).toEqual([3, 0])
   })

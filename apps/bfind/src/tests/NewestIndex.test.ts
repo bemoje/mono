@@ -66,7 +66,7 @@ describe(NewestIndex.name, () => {
   it('should search the index that is there, and build none when it is up to date', async () => {
     await saveIndex(config, Date.now(), ['/a/index.ts', '/a/app.ts'])
     const index = open()
-    expect(index.search({ path: ['index'] })).toEqual(['/a/index.ts'])
+    expect(index.search({ filepath: ['index'] })).toEqual(['/a/index.ts'])
     expect([index.status(), index.failed()]).toEqual([undefined, false])
     expect(builds.started).toHaveLength(0)
     poll()
@@ -76,13 +76,13 @@ describe(NewestIndex.name, () => {
   it('should build the index when there is none, and search it once it is there', async () => {
     const index = open()
     expect(builds.started).toHaveLength(1)
-    expect(index.search({ path: ['index'] })).toBeUndefined()
+    expect(index.search({ filepath: ['index'] })).toBeUndefined()
     expect(index.status()).toBe(BUILDING)
 
     await saveIndex(config, Date.now(), ['/a/index.ts'])
     poll()
     expect(onChange).toHaveBeenCalledTimes(1)
-    expect(index.search({ path: ['index'] })).toEqual(['/a/index.ts'])
+    expect(index.search({ filepath: ['index'] })).toEqual(['/a/index.ts'])
     expect(index.status()).toBe(UPDATING)
 
     builds.started[0].emit('exit', 0)
@@ -96,13 +96,13 @@ describe(NewestIndex.name, () => {
     await saveIndex(outdated, 1, ['/old/index.ts'])
     const index = open(outdated)
     expect(builds.started).toHaveLength(1)
-    expect(index.search({ path: ['index'] })).toEqual(['/old/index.ts'])
+    expect(index.search({ filepath: ['index'] })).toEqual(['/old/index.ts'])
     expect(index.status()).toBe(UPDATING)
 
     await saveIndex(outdated, 2, ['/new/index.ts'])
     builds.started[0].emit('exit', 0)
     poll()
-    expect(index.search({ path: ['index'] })).toEqual(['/new/index.ts'])
+    expect(index.search({ filepath: ['index'] })).toEqual(['/new/index.ts'])
     expect(index.status()).toBeUndefined()
   })
 

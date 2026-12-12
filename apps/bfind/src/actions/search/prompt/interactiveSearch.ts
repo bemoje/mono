@@ -2,6 +2,7 @@ import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultis
 import type { Config } from '../../../config'
 import type { Found } from '../Search'
 import { NewestIndex } from '../paths/NewestIndex'
+import { SEARCH_ACTIONS } from './SearchAction'
 import { Search } from '../Search'
 import type { SearchAction } from './SearchAction'
 import type { SearchOptions } from '../SearchOptions'
@@ -27,26 +28,28 @@ const MIN_PATH_ROWS = 5
 /** The rows of the prompt that show no path. */
 const OTHER_ROWS = 8
 
-/** The options of `bfind search`, as the prompt takes them. */
+/** The options of `bfind file`, as the prompt takes them. */
 type CommandOptions = {
   /** reads the words typed as the options: `key1 key2 -f someMethodName` */
   parse: (words: string[]) => SearchOptions
   /** lists them with their descriptions, in lines of at most `width` */
   help: (width: number) => string
+  /** the words of the command line of `bfind file` that searches for the words typed */
+  commandLine: (words: string[]) => string[]
 }
 
 /** What was found for the `input` typed. */
 type FoundFor = Found & { input: string }
 
-/** The `defaultActions` of the config: whether it asks what to do each time, and the actions themselves. */
-type Defaults = { asks: boolean; actions: SearchAction[] }
+/** What enter does: whether it asks what to do each time, and the actions themselves. */
+type EnterActions = { asks: boolean; actions: SearchAction[] }
 
 /**
- * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does
- * `defaultActions` with those selected; when they have `ask`, or cannot be done with so many files, it asks what to
- * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of
- * `bfind search` (`commandOptions`). It starts with `initialInput` typed, and shows at most `maxResults` paths (all
- * when it is zero). The contents of the files (`-f`) are searched in the background: the matches show as they
+ * Searches as the user types, in a prompt where any number of the paths found can be selected. Enter does the actions
+ * of `-a` with those selected, or else `defaultActions`; when those have `ask`, or cannot be done with so many files,
+ * it asks what to do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of
+ * `bfind file` (`commandOptions`). It starts with `initialInput` typed, and shows at most `maxResults` paths (all
+ * when it is zero). The contents of the files (`-t`) are searched in the background: the matches show as they
  * are found, and until the first are, what was found before stays. The index is built in the background when there
  * is none or it is outdated, and what is typed is then searched anew.
  * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
@@ -76,7 +79,7 @@ export async function interactiveSearch(
 
   const prompt: AutocompleteMultiselectPrompt<string> = new AutocompleteMultiselectPrompt<string>({
     message: 'Search files',
-    placeholder: 'Type to search... (the options of bfind search work too: end with ? to see them)',
+    placeholder: 'Type to search... (the options of bfind file work too: end with ? to see them)',
     initialUserInput: initialInput,
     history: readSearchHistory(),
     maxItems: pathRows(),
@@ -130,9 +133,11 @@ export async function interactiveSearch(
   }
   const input = withoutHelp(prompt.userInput)
   saveToSearchHistory(input)
-  const actions = await actionsToDo(defaults, selected.length, prompt.confirmedWithSecond)
+  const words = splitWords(input)
+  const enterActions = enterActionsOf(defaults, commandOptions.parse(words).action)
+  const actions = await actionsToDo(enterActions, selected.length, prompt.confirmedWithSecond)
   if (actions) {
-    await runSearchActions(actions, selected, input)
+    await runSearchActions(actions, selected, commandOptions.commandLine(words))
   }
 }
 
@@ -212,7 +217,8 @@ function pathRows(): number {
   return rows ? Math.max(rows - OTHER_ROWS, MIN_PATH_ROWS) : DEFAULT_PATH_ROWS
 }
 
-function defaultsOf(config: Config): Defaults {
+/** The `defaultActions` of the config. */
+function defaultsOf(config: Config): EnterActions {
   return {
     asks: config.defaultActions.includes('ask'),
     actions: config.defaultActions.filter((action): action is SearchAction => {
@@ -222,18 +228,39 @@ function defaultsOf(config: Config): Defaults {
 }
 
 /**
- * The actions to do with `count` files: the default ones, or those the user chooses, who is asked when the defaults
- * say so or cannot be done with so many files, or when `isChoosing`. Nothing when the user cancels.
+ * What enter does: the actions of `-a` when it has any, without asking, or else the default ones. An action of `-a`
+ * that is none is told of, and then it asks, with the others chosen already.
+ */
+function enterActionsOf(defaults: EnterActions, typed: string[] | undefined): EnterActions {
+  if (!typed?.length) {
+    return defaults
+  }
+  const unknown = typed.filter((word) => {
+    return !isSearchAction(word)
+  })
+  if (unknown.length) {
+    log.warn(`Not an action: ${unknown.join(', ')}. The actions are ${SEARCH_ACTIONS.join(', ')}.`)
+  }
+  return { asks: unknown.length > 0, actions: typed.filter(isSearchAction) }
+}
+
+function isSearchAction(word: string): word is SearchAction {
+  return (SEARCH_ACTIONS as readonly string[]).includes(word)
+}
+
+/**
+ * The actions to do with `count` files: those of enter, or those the user chooses, who is asked when enter says so or
+ * its actions cannot be done with so many files, or when `isChoosing`. Nothing when the user cancels.
  */
 async function actionsToDo(
-  defaults: Defaults,
+  enter: EnterActions,
   count: number,
   isChoosing: boolean
 ): Promise<SearchAction[] | undefined> {
-  const problem = defaults.asks ? undefined : actionsProblem(defaults.actions, count)
+  const problem = enter.asks ? undefined : actionsProblem(enter.actions, count)
   if (problem) {
-    log.warn(`The default actions cannot be done: ${problem}`)
+    log.warn(`The actions cannot be done: ${problem}`)
   }
-  const isAsked = defaults.asks || problem !== undefined || isChoosing
-  return isAsked ? chooseActions(count, defaults.actions) : defaults.actions
+  const isAsked = enter.asks || problem !== undefined || isChoosing
+  return isAsked ? chooseActions(count, enter.actions) : enter.actions
 }
