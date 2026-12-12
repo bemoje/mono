@@ -436,7 +436,7 @@ export class Help implements IHelp {
       .join(' ')
     // The column of the aliases, when there is one
     const [aliases, ...rest] = styled.split('|')
-    return rest.length ? [C.green(aliases), ...rest].join(C.dim.gray('|')) : styled
+    return rest.length ? [C.green(aliases), ...rest.map(C.cyan)].join(C.dim.gray('|')) : styled
   }
 
   /**
@@ -450,7 +450,7 @@ export class Help implements IHelp {
    * Style the command line of an example for display in help output.
    */
   styleExampleTerm(str: string): string {
-    return C.green(str)
+    return str
   }
 
   /**

@@ -8,23 +8,6 @@ import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { startSearch } from './actions/search/startSearch'
 
-/**
- * The presets of the config, as `bfind file` takes them: `+docs`. Nothing when there are none, or the config cannot be
- * read: the search says why, and `bfind config` can still mend it.
- */
-function typedPresets(): string[] | undefined {
-  try {
-    const names = Object.keys(configFile.load().presets)
-    return names.length
-      ? names.map((name) => {
-          return `${PRESET_MARK}${name}`
-        })
-      : undefined
-  } catch {
-    return undefined
-  }
-}
-
 /** The command line of bfind. */
 export const cli = new Command('bfind')
   .setVersion(pkg.version)
@@ -34,10 +17,12 @@ export const cli = new Command('bfind')
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
     'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
   )
-  .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
   .helpConfiguration((help) => {
     help.recursive = true
   })
+
+  .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
+
   .addCommand('f | file', (cmd) => {
     return (
       cmd
@@ -109,6 +94,8 @@ export const cli = new Command('bfind')
           choices: [...SEARCH_ACTIONS],
         })
 
+        .setAction(startSearch, { onlyCtx: true })
+
         .addExample('', 'Open the interactive search prompt.')
         .addExample('-f **/package.json')
         .addExample('-f **/package.json -t eslint')
@@ -122,8 +109,6 @@ export const cli = new Command('bfind')
         .addExample('+docs -t foo', 'Open it with the options of the preset docs of the config typed first.')
         .addExample('-f src -a openInEditor', 'Enter opens the files selected in the editor, without asking.')
         .addExample('-f src -I', 'Print the paths found, without the prompt.')
-
-        .setAction(startSearch, { onlyCtx: true })
     )
   })
 
@@ -136,9 +121,10 @@ export const cli = new Command('bfind')
       .addOption('-J, --json', {
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
+      .setAction(buildIndex)
+
       .addExample('', 'Build the index anew, now.')
       .addExample('-c', '... with how many files there are of each extension.')
-      .setAction(buildIndex)
   })
 
   // What every config file has (configCommand), and what is bfind's own
@@ -152,7 +138,25 @@ export const cli = new Command('bfind')
           .setSummary(
             'Print what is in the folder of the config file: what each is, its size and when it changed.'
           )
-          .addExample('', 'Print what is in its folder.')
           .setAction(printConfigPaths)
+
+          .addExample('', 'Print what is in its folder.')
       })
   )
+
+/**
+ * The presets of the config, as `bfind file` takes them: `+docs`. Nothing when there are none, or the config cannot be
+ * read: the search says why, and `bfind config` can still mend it.
+ */
+function typedPresets(): string[] | undefined {
+  try {
+    const names = Object.keys(configFile.load().presets)
+    return names.length
+      ? names.map((name) => {
+          return `${PRESET_MARK}${name}`
+        })
+      : undefined
+  } catch {
+    return undefined
+  }
+}

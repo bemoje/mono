@@ -889,7 +889,7 @@ describe(Help.name, () => {
       expect(output.indexOf('Examples:')).toBeGreaterThan(output.indexOf('Commands:'))
       expect(output.trimEnd().split('\n').slice(-2)).toEqual([
         C.yellow('Examples:'),
-        `  ${C.green('app -v')}  ${C.gray('Verbosely.')}`,
+        `  ${'app -v'}  ${C.gray('Verbosely.')}`,
       ])
     })
 
