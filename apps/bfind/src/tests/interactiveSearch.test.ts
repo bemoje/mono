@@ -279,6 +279,14 @@ describe(interactiveSearch.name, () => {
     })
   })
 
+  describe('a regex that is none', () => {
+    it('should say what is wrong with it in place of the paths', () => {
+      const { prompt, options } = open('docs -x a(')
+      expect(options()).toEqual([])
+      expect(prompt.opts.noMatches()).toBe('SyntaxError: Invalid regular expression: /a(/im: Unterminated group')
+    })
+  })
+
   describe('when the prompt ends', () => {
     it('should do nothing when it is cancelled: no action, and nothing in the history', async () => {
       const { prompt, done } = open('docs ')

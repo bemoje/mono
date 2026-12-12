@@ -17,7 +17,7 @@ type PathMatcher = (fspath: string) => boolean
  * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has every term of
  * `path` anywhere in it (every file, without one), matching `glob`, of the extensions and types and in the directory
  * of the search. Every path is looked at for every search: no term is missed, and it takes a few milliseconds for
- * 50 000 paths. Not by the contents of the files (`file`): `createContentSearch` reads the files found here.
+ * 50 000 paths. Not by the contents of the files (`file`, `regex`): `createContentSearch` reads the files found here.
  */
 export function createPathSearch(config: Config, indexDirpath: string): (options: SearchOptions) => string[] {
   const { caseInsensitive } = config

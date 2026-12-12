@@ -32,6 +32,7 @@ const cli = new Command('bfind')
         `  ${colors.green('bfind s src index.ts')}         # Open it with 'src index.ts' typed.`,
         `  ${colors.green('bfind s index.ts -f useMemo')}  # ... and with 'useMemo' in them.`,
         `  ${colors.green('bfind s -f useMemo -p src')}    # -p adds path terms after other options.`,
+        `  ${colors.green("bfind s -x '^export\\sclass'")}  # Files with a line that the regex matches.`,
         `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`,
         `  ${colors.green('bfind s -l')}                   # Open it with what was searched last.`
       )
@@ -45,6 +46,10 @@ const cli = new Command('bfind')
       })
       .addOption('-f, --file [terms...]', {
         description: 'Search terms that each must match file content.',
+      })
+      .addOption('-x, --regex [patterns...]', {
+        description:
+          'Regexes that each must match file content, ignoring case. ^ and $ are the ends of a line; \\s for a space.',
       })
       .addOption('-c, --cwd [dir]', {
         description: 'Search only this directory: the current working directory when none is given.',

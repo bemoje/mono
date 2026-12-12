@@ -46,8 +46,9 @@ type Defaults = { asks: boolean; actions: SearchAction[] }
  * `defaultActions` with those selected; when they have `ask`, or cannot be done with so many files, it asks what to
  * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of
  * `bfind search` (`commandOptions`). It starts with `initialInput` typed, and shows at most `maxResults` paths (all
- * when it is zero). The contents of the files (`-f`) are searched in the background: the matches show as they are found. The
- * index is built in the background when there is none or it is outdated, and what is typed is then searched anew.
+ * when it is zero). The contents of the files (`-f`, `-x`) are searched in the background: the matches show as they
+ * are found. The index is built in the background when there is none or it is outdated, and what is typed is then
+ * searched anew.
  * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
  */
 export async function interactiveSearch(
@@ -102,7 +103,7 @@ export async function interactiveSearch(
       return true
     },
     noMatches: () => {
-      return asksForHelp(prompt.userInput) ? undefined : 'No matches'
+      return asksForHelp(prompt.userInput) ? undefined : (found?.problem ?? 'No matches')
     },
     footer: () => {
       const status = index.status()

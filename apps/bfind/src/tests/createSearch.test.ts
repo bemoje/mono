@@ -16,6 +16,7 @@ describe(searchesTooMuch.name, () => {
       {},
       { path: [] },
       { file: [] },
+      { regex: [] },
       { ext: [] },
       { glob: '' },
       { cwd: '.' },
@@ -39,7 +40,7 @@ describe(searchesTooMuch.name, () => {
   })
 
   it('should not be too much without terms of the path when another option narrows it', () => {
-    for (const options of [{ file: ['x'] }, { glob: '*' }, { ext: ['ts'] }, { type: ['ts'] }]) {
+    for (const options of [{ file: ['x'] }, { regex: ['x'] }, { glob: '*' }, { ext: ['ts'] }, { type: ['ts'] }]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(false)
     }
   })
@@ -99,6 +100,33 @@ describe(createSearch.name, () => {
     })
     expect(content).toEqual({ matches: [guide], searched: 2, total: 2, done: true })
     expect(onProgress).toHaveBeenCalled()
+  })
+
+  it('should search the contents for the regexes too', async () => {
+    const { index } = indexOf([guide, readme])
+    const { content } = createSearch(index, 1, () => {}).find({
+      file: ['a'],
+      regex: ['^(a|no)\\w*\\s', 'THINGS$'],
+    })
+    await vi.waitFor(() => {
+      return expect(content?.done).toBe(true)
+    })
+    expect(content?.matches).toEqual([guide])
+  })
+
+  it('should not search the contents when no term of the content is left', () => {
+    const { index } = indexOf([guide, readme])
+    const found = createSearch(index, 1, () => {}).find({ path: ['md'], file: ['|'] })
+    expect(found).toEqual({ terms: ['md'], paths: [guide, readme] })
+  })
+
+  it('should say what is wrong with a regex that is none, and not ask the index', () => {
+    const { index, asked } = indexOf([guide, readme])
+    expect(createSearch(index, 1, () => {}).find({ path: ['md'], regex: ['a('] })).toEqual({
+      terms: ['md'],
+      problem: 'SyntaxError: Invalid regular expression: /a(/im: Unterminated group',
+    })
+    expect(asked).toEqual([])
   })
 
   it('should stop the search of the contents when it is stopped', async () => {

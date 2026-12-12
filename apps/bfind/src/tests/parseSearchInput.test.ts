@@ -22,6 +22,7 @@ describe(parseSearchInput.name, () => {
     expect(parse('src -f useMemo')).toEqual({ path: ['src'], file: ['useMemo'] })
     expect(parse('-f useMemo src')).toEqual({ file: ['useMemo', 'src'] })
     expect(parse('-e ts json -t ts|js')).toEqual({ ext: ['ts', 'json'], type: ['ts|js'] })
+    expect(parse('src -x ^a\\s b$ -f c')).toEqual({ path: ['src'], regex: ['^a\\s', 'b$'], file: ['c'] })
   })
 
   it('should add the values of an option that is given again to those it has', () => {
@@ -57,7 +58,7 @@ describe(parseSearchInput.name, () => {
   })
 
   it('should take a word for an option only when it is one whole', () => {
-    for (const word of ['-fname', '--file=x', '--', '-pf', '-x', '--no-file', '--no-cwd']) {
+    for (const word of ['-fname', '--file=x', '--', '-pf', '-z', '--no-file', '--no-cwd']) {
       expect(parse(word), word).toEqual({ path: [word] })
     }
   })

@@ -1,8 +1,7 @@
-import { alternatives } from '../../../util/alternatives'
+import type { ContentTerm } from './contentTerms'
 import fs from 'node:fs/promises'
 import { isBinary } from 'istextorbinary'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
-import { splitWords } from '../../../util/splitWords'
 import upath from 'upath'
 
 /** A megabyte, in bytes. */
@@ -12,7 +11,7 @@ const BYTES_PER_MB = 1024 * 1024
 const CONCURRENCY = 16
 
 /**
- * The words kept of the files read have at most this many characters, which is up to twice as many bytes. Over it,
+ * The texts kept of the files read have at most this many characters, which is up to twice as many bytes. Over it,
  * the files read first are forgotten, and read again when a search asks for them.
  */
 const MAX_KEPT_CHARS = 250_000_000
@@ -33,21 +32,25 @@ export type ContentSearchProgress = {
   done: boolean
 }
 
+/** What is known of a term: of the files searched for it, those that have it and those that do not. */
+type KnownTerm = { term: ContentTerm; matched: Set<string>; missed: Set<string> }
+
 /**
  * Searches the contents of files for terms in the background: `start` returns the progress at once, which grows as
- * files are read, and calls `onProgress` as it does. A file has a term when its text has it, ignoring case.
- * Only the words of a file are kept, so a file read before is searched again at once. And a file that did not match
- * is not searched again for terms that only narrow those it was searched for, as when more of a term is typed.
- * A file larger than `maxMB` megabytes is not searched.
+ * files are read, and calls `onProgress` as it does. A file matches when its text has every term; without terms,
+ * every file does, unread. The text of a file read is kept, so a file read before is searched again at once. What a
+ * search finds of a term is kept for the next one: a file is not searched again for a term that stays, as when
+ * another is typed, nor for one that only narrows a term it did not have, as when more of it is typed. Of a term
+ * that the next search does not have, nothing is kept. A file larger than `maxMB` megabytes is not searched.
  */
 export function createContentSearch(
   maxMB: number,
   onProgress: () => void
 ): {
-  start: (paths: string[], terms: string[]) => ContentSearchProgress
+  start: (paths: string[], terms: ContentTerm[]) => ContentSearchProgress
   stop: () => void
 } {
-  const cache = createWordsCache()
+  const texts = createTextCache()
   // Each search has a number: one that is not the last stops
   let current = 0
   const isStopped = (search: number) => {
@@ -55,60 +58,45 @@ export function createContentSearch(
   }
   const maxBytes = maxMB * BYTES_PER_MB
   const read = limitAsync(async (fspath: string, search: number): Promise<string | null> => {
-    const isSkipped = isStopped(search) || cache.isUnsearchable(fspath)
-    return isSkipped ? null : (cache.wordsOf(fspath) ?? cache.keep(fspath, await readWords(fspath, maxBytes)))
+    const isSkipped = isStopped(search) || texts.isUnsearchable(fspath)
+    return isSkipped ? null : (texts.textOf(fspath) ?? texts.keep(fspath, await readText(fspath, maxBytes)))
   }, CONCURRENCY)
-  // The search before this one: its terms, the files it searched, and those of them that matched
-  let last: { terms: string[][]; searched: Set<string>; matched: Set<string> } | undefined
+  // What the search before this one knew of its terms
+  let last: KnownTerm[] = []
 
   return {
     start(paths, terms) {
       const search = ++current
-      // Each term is found when one of its alternatives is (`class|abstract`)
-      const termAlternatives = terms
-        .map((term) => {
-          return alternatives(term.toLowerCase())
-        })
-        .filter((alts) => {
-          return alts.length
-        })
-      const progress: ContentSearchProgress = { matches: [], searched: 0, total: paths.length, done: false }
-      const before = last && narrows(termAlternatives, last.terms) ? last : undefined
-      const now = { terms: termAlternatives, searched: new Set<string>(), matched: new Set<string>() }
-      last = now
-
-      const hasTerms = (words: string) => {
-        return termAlternatives.every((alts) => {
-          return alts.some((alt) => {
-            return words.includes(alt)
-          })
-        })
+      const known = knownOf(terms, last)
+      last = known
+      if (!terms.length) {
+        return { matches: [...paths], searched: paths.length, total: paths.length, done: true }
       }
+      const progress: ContentSearchProgress = { matches: [], searched: 0, total: paths.length, done: false }
 
-      const countSearched = (fspath: string, words: string | null) => {
+      const countSearched = (fspath: string, isMatch: boolean) => {
         progress.searched++
-        now.searched.add(fspath)
-        if (words !== null && hasTerms(words)) {
+        if (isMatch) {
           progress.matches.push(fspath)
-          now.matched.add(fspath)
         }
       }
 
-      const isKnownMiss = (fspath: string) => {
-        return cache.isUnsearchable(fspath) || (before?.searched.has(fspath) && !before.matched.has(fspath))
+      // Nothing for a file that must be read first
+      const matchWithoutReading = (fspath: string): boolean | undefined => {
+        if (texts.isUnsearchable(fspath)) {
+          return false
+        }
+        const text = texts.textOf(fspath)
+        return text === undefined ? knownMatch(fspath, known) : findAndRemember(fspath, text, known)
       }
 
       const unread: string[] = []
       for (const fspath of paths) {
-        if (isKnownMiss(fspath)) {
-          countSearched(fspath, null)
+        const isMatch = matchWithoutReading(fspath)
+        if (isMatch === undefined) {
+          unread.push(fspath)
         } else {
-          const words = cache.wordsOf(fspath)
-          if (words === undefined) {
-            unread.push(fspath)
-          } else {
-            countSearched(fspath, words)
-          }
+          countSearched(fspath, isMatch)
         }
       }
       progress.done = !unread.length
@@ -118,11 +106,11 @@ export function createContentSearch(
       let reported = Date.now()
       void Promise.all(
         unread.map(async (fspath) => {
-          const words = await read(fspath, search)
+          const text = await read(fspath, search)
           if (isStopped(search)) {
             return
           }
-          countSearched(fspath, words)
+          countSearched(fspath, text !== null && findAndRemember(fspath, text, known))
           if (Date.now() - reported >= PROGRESS_MS) {
             reported = Date.now()
             onProgress()
@@ -143,65 +131,128 @@ export function createContentSearch(
 }
 
 /**
- * The unique words of the files read, and the files that are not searched: too large, binary or unreadable. Over
- * `MAX_KEPT_CHARS`, the words of the files read first are forgotten.
+ * The texts of the files read, and the files that are not searched: too large, binary or unreadable. Over
+ * `MAX_KEPT_CHARS`, the texts of the files read first are forgotten.
  */
-function createWordsCache(): {
-  wordsOf: (fspath: string) => string | undefined
+function createTextCache(): {
+  textOf: (fspath: string) => string | undefined
   isUnsearchable: (fspath: string) => boolean
-  keep: (fspath: string, words: string | null) => string | null
+  keep: (fspath: string, text: string | null) => string | null
 } {
   // In the order the files were read
-  const wordsByPath = new Map<string, string>()
+  const textByPath = new Map<string, string>()
   let keptChars = 0
   const unsearchable = new Set<string>()
   const forgetOldest = () => {
-    for (const [oldest, oldestWords] of wordsByPath) {
+    for (const [oldest, oldestText] of textByPath) {
       if (keptChars <= MAX_KEPT_CHARS) {
         return
       }
-      wordsByPath.delete(oldest)
-      keptChars -= oldestWords.length
+      textByPath.delete(oldest)
+      keptChars -= oldestText.length
     }
   }
   return {
-    wordsOf: (fspath) => {
-      return wordsByPath.get(fspath)
+    textOf: (fspath) => {
+      return textByPath.get(fspath)
     },
     isUnsearchable: (fspath) => {
       return unsearchable.has(fspath)
     },
-    keep(fspath, words) {
-      if (words === null) {
+    keep(fspath, text) {
+      if (text === null) {
         unsearchable.add(fspath)
         return null
       }
-      wordsByPath.set(fspath, words)
-      keptChars += words.length
+      // A file is read twice when a search that was stopped is still reading it as the next one asks for it
+      const replacedChars = textByPath.get(fspath)?.length ?? 0
+      textByPath.set(fspath, text)
+      keptChars += text.length - replacedChars
       forgetOldest()
-      return words
+      return text
     },
   }
 }
 
 /**
- * Whether a file that has the terms has those of `before` too: each term of `before` has a term here whose every
- * alternative has an alternative of it in it. As `usem` before `useme`, and one term before two.
+ * What a search knows of its terms as it starts, from what the search before it knew of its own: of a term that
+ * both have, all of it, and of a term that narrows one of the search before, the files that did not have that one.
  */
-function narrows(terms: string[][], before: string[][]): boolean {
-  return before.every((beforeAlts) => {
-    return terms.some((alts) => {
-      return alts.every((alt) => {
-        return beforeAlts.some((beforeAlt) => {
-          return alt.includes(beforeAlt)
-        })
+function knownOf(terms: ContentTerm[], before: KnownTerm[]): KnownTerm[] {
+  const bySource = new Map<string, KnownTerm>()
+  for (const term of terms) {
+    const { source } = term.regex
+    // A term that is given twice is one
+    const same =
+      bySource.get(source) ??
+      before.find((known) => {
+        return known.term.regex.source === source
       })
+    bySource.set(source, same ?? { term, matched: new Set(), missed: missedByNarrowed(term, before) })
+  }
+  return [...bySource.values()]
+}
+
+/** The files that cannot have a term: those that did not have a term that it narrows. */
+function missedByNarrowed(term: ContentTerm, before: KnownTerm[]): Set<string> {
+  const narrowed = before.filter((known) => {
+    return narrows(term, known.term)
+  })
+  return new Set(
+    narrowed.flatMap(({ missed }) => {
+      return [...missed]
     })
+  )
+}
+
+/**
+ * Whether a file that has the term has `wider` too: neither is written as a regex, and `wider` finds each of the
+ * alternatives of the term. As `usem` is wider than `useme`. Of a regex it cannot be known.
+ */
+function narrows(term: ContentTerm, wider: ContentTerm): boolean {
+  if (!term.alternatives || !wider.alternatives) {
+    return false
+  }
+  return term.alternatives.every((alternative) => {
+    return wider.regex.test(alternative)
   })
 }
 
-/** The unique words of a file, lower case, a line each, or null for one that is too large, binary or unreadable. */
-async function readWords(fspath: string, maxBytes: number): Promise<string | null> {
+/** Whether a file has every term, when what is known of them says it without its text. */
+function knownMatch(fspath: string, known: KnownTerm[]): boolean | undefined {
+  const isMissed = known.some(({ missed }) => {
+    return missed.has(fspath)
+  })
+  if (isMissed) {
+    return false
+  }
+  const isMatched = known.every(({ matched }) => {
+    return matched.has(fspath)
+  })
+  return isMatched ? true : undefined
+}
+
+/**
+ * Whether the text of a file has every term: as what is known of them says it, or else searched for each that the
+ * file is not known to have, until one is not in it. What is found is added to what is known of the term.
+ */
+function findAndRemember(fspath: string, text: string, known: KnownTerm[]): boolean {
+  const findEach = () => {
+    return known.every(({ term, matched, missed }) => {
+      if (matched.has(fspath)) {
+        return true
+      }
+      const isFound = term.regex.test(text)
+      const found = isFound ? matched : missed
+      found.add(fspath)
+      return isFound
+    })
+  }
+  return knownMatch(fspath, known) ?? findEach()
+}
+
+/** The text of a file, or null for one that is too large, binary or unreadable. */
+async function readText(fspath: string, maxBytes: number): Promise<string | null> {
   try {
     // An extension that is known to be binary is not read; one that is not known is
     const isKnownBinary = isBinary(upath.basename(fspath))
@@ -210,15 +261,8 @@ async function readWords(fspath: string, maxBytes: number): Promise<string | nul
     }
     const buffer = await fs.readFile(fspath)
     const hasZeroByte = buffer.subarray(0, BYTES_LOOKED_AT_FOR_TEXT).includes(0)
-    return hasZeroByte ? null : uniqueWords(buffer.toString('utf8'))
+    return hasZeroByte ? null : buffer.toString('utf8')
   } catch {
     return null
   }
-}
-
-/** The unique words of a text, lower case, a line each, with a line break before the first and after the last. */
-function uniqueWords(text: string): string {
-  // Split as what is typed is: a term is in the file exactly when it is in one of these words
-  const words = new Set(splitWords(text.toLowerCase()))
-  return `\n${[...words].join('\n')}\n`
 }

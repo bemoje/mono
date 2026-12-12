@@ -1,0 +1,7 @@
+---
+'@bemoje/bfind': minor
+---
+
+`bfind search -x, --regex [patterns...]` searches the contents of the files with regexes, in the prompt too. A file must match each of them. The case is ignored, `^` and `$` are the ends of a line, and a space is written `\s`, as what is typed is split at spaces. A regex that is none is said in place of the paths, and is an error with `-I`.
+
+A search of the contents (`-f`) that reads the files for the first time takes a third to a half of the time. The texts of the files read are kept in place of their words, up to the same 250 million characters, which is about half as many files. A term of `-f` without an alternative (`-f '|'`) no longer makes the files be read.

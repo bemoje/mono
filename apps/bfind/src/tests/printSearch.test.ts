@@ -78,6 +78,20 @@ describe(printSearch.name, () => {
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 
+  it('should print only the files whose content the regexes match', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { path: ['docs'], regex: ['^a\\s', 'things$'] })
+    expect(printed.out).toEqual([`${root}/docs/guide.md`])
+  })
+
+  it('should fail for a regex that is none', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await expect(printSearch(config, { path: ['docs'], regex: ['a('] })).rejects.toThrow(
+      'SyntaxError: Invalid regular expression: /a(/im: Unterminated group'
+    )
+    expect(printed.out).toEqual([])
+  })
+
   it('should print nothing and set the exit code to 1 when nothing is found', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { path: ['zzz'] })

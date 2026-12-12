@@ -6,6 +6,8 @@ export type SearchOptions = {
   glob?: string
   /** each must be in the content of a file */
   file?: string[]
+  /** regexes that each must match the content of a file, ignoring case: `^` and `$` are the ends of a line */
+  regex?: string[]
   /** the directory to search, as written: `.` is the current working directory */
   cwd?: string
   /** show the paths relative to the current working directory, and search only it when `cwd` is not given */
