@@ -10,13 +10,15 @@ import { startSearch } from './actions/search/startSearch'
 
 /** The command line of bfind. */
 export const cli = new Command('bfind')
-  .setVersion(pkg.version)
+  .setVersion(pkg.version, { short: 'v' })
+
   .setSummary(pkg.description)
   .setDescription(
     'The paths of the files are indexed, not their contents: those are searched as they are read.',
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
     'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
   )
+
   .setHelpSettings({
     minWidthToWrap: 30,
     truncateOrWrap: 'truncate',
@@ -38,7 +40,7 @@ export const cli = new Command('bfind')
         .addArgument('[presets...]', {
           description:
             'Presets of the config (presets), as +<name>, whose options are typed before the others, as -l types what was searched last. In the prompt too.',
-          choices: typedPresets(),
+          choices: getPresetChoices(),
         })
 
         // path
@@ -112,9 +114,7 @@ export const cli = new Command('bfind')
   // What every config file has (configCommand), and what is bfind's own
   .addCommand(
     'config',
-    configCommand(configFile)
-      // .setGroup('Configuration Commands')
-
+    configCommand(configFile) //
       .addCommand('ps | paths', (sub) => {
         return sub
           .setSummary(
@@ -128,7 +128,7 @@ export const cli = new Command('bfind')
  * The presets of the config, as `bfind files` takes them: `+docs`. Nothing when there are none, or the config cannot be
  * read: the search says why, and `bfind config` can still mend it.
  */
-function typedPresets(): string[] | undefined {
+function getPresetChoices(): string[] | undefined {
   try {
     const names = Object.keys(configFile.load().presets)
     return names.length
