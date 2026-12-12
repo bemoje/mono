@@ -12,6 +12,8 @@ const RESTARTED = 'The server restarted: load the page again'
 export const data = shallowRef<SiteData>()
 /** The time the ages are counted from: it ticks, so they grow without a fetch. */
 export const now = ref(Date.now())
+/** The width of the window: what decides which columns are shown. */
+export const width = ref(window.innerWidth)
 /** Why the rows shown are not the newest: the server did not answer, or it was started again. */
 export const error = ref('')
 
@@ -64,5 +66,16 @@ export function startClock(): () => void {
   }, TICK_MS)
   return () => {
     clearInterval(timer)
+  }
+}
+
+/** Follows the width of the window, until the returned function is called. */
+export function followWidth(): () => void {
+  const onResize = (): void => {
+    width.value = window.innerWidth
+  }
+  window.addEventListener('resize', onResize)
+  return () => {
+    window.removeEventListener('resize', onResize)
   }
 }

@@ -1,30 +1,36 @@
 <script setup lang="ts">
-import { age } from './ages'
-import { clock } from './ages'
-import { computed } from 'vue'
+import RowList from './RowList.vue'
+import TabBar from './TabBar.vue'
+import TopBar from './TopBar.vue'
 import { data } from './siteState'
-import { error } from './siteState'
 import { followChanges } from './changeStream'
+import { followWidth } from './siteState'
 import { markRestarted } from './siteState'
-import { now } from './siteState'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { refresh } from './siteState'
 import { startClock } from './siteState'
-
-const made = computed(() => {
-  if (!data.value) {
-    return ''
-  }
-  const ago = age(now.value, data.value.madeAt)
-  return `made ${clock(data.value.madeAt)}, ${ago === 'now' ? 'just now' : `${ago} ago`}`
-})
+import { startView } from './viewState'
+import { watch } from 'vue'
 
 const stops: (() => void)[] = []
 
+// The view starts with the first rows that come: it needs them to know the tabs and the rows of the address
+let isStarted = false
+watch(
+  data,
+  (site) => {
+    if (site && !isStarted) {
+      isStarted = true
+      stops.push(startView(site))
+    }
+  },
+  { immediate: true }
+)
+
 onMounted(() => {
   refresh()
-  stops.push(startClock(), followChanges({ onChange: refresh, onRefused: markRestarted }))
+  stops.push(startClock(), followWidth(), followChanges({ onChange: refresh, onRefused: markRestarted }))
 })
 
 onUnmounted(() => {
@@ -36,13 +42,12 @@ onUnmounted(() => {
 
 <template>
   <v-app>
-    <v-app-bar density="compact" flat border>
-      <v-app-bar-title>Work</v-app-bar-title>
-      <span class="text-medium-emphasis text-body-2 mx-4">{{ made }}</span>
-      <span v-if="error" class="text-error text-body-2 mx-4">{{ error }}</span>
-    </v-app-bar>
+    <TopBar />
     <v-main>
-      <v-container v-if="data">{{ data.rows.length }} rows</v-container>
+      <v-container v-if="data" fluid>
+        <TabBar />
+        <RowList />
+      </v-container>
     </v-main>
   </v-app>
 </template>

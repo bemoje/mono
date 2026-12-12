@@ -1,0 +1,85 @@
+<script setup lang="ts">
+import { age } from './ages'
+import { clock } from './ages'
+import { computed } from 'vue'
+import { data } from './siteState'
+import { error } from './siteState'
+import { followSearchKey } from './searchKey'
+import { now } from './siteState'
+import { onMounted } from 'vue'
+import { onUnmounted } from 'vue'
+import { specOf } from './rowSearch'
+import { useTemplateRef } from 'vue'
+import { view } from './viewState'
+
+const SHOWS = [
+  { value: 'open', label: 'Open' },
+  { value: 'done', label: 'Done' },
+  { value: 'all', label: 'All' },
+] as const
+
+const search = useTemplateRef<{ focus: () => void }>('search')
+
+const made = computed(() => {
+  if (!data.value) {
+    return ''
+  }
+  const ago = age(now.value, data.value.madeAt)
+  return `made ${clock(data.value.madeAt)}, ${ago === 'now' ? 'just now' : `${ago} ago`}`
+})
+
+const hasFilter = computed(() => {
+  const spec = specOf(data.value?.tabs ?? [], view.tab)
+  return Boolean(spec && !spec.chips && !spec.filterless)
+})
+
+let stopKey: (() => void) | undefined
+
+onMounted(() => {
+  stopKey = followSearchKey(() => {
+    search.value?.focus()
+  })
+})
+
+onUnmounted(() => {
+  stopKey?.()
+})
+</script>
+
+<template>
+  <v-app-bar density="compact" flat border>
+    <span class="text-subtitle-1 font-weight-bold ml-4 mr-4">Work</span>
+    <span class="text-medium-emphasis text-body-2 mr-4">{{ made }}</span>
+    <span v-if="error" class="text-error text-body-2 mr-4">{{ error }}</span>
+    <v-spacer />
+    <v-text-field
+      ref="search"
+      v-model="view.q"
+      class="search"
+      density="compact"
+      variant="outlined"
+      hide-details
+      clearable
+      single-line
+      autocomplete="off"
+      placeholder="Search everything: w-7, Q15, LAW-4, a file name, a word  ( / )"
+      @keydown.esc="view.q = ''" />
+    <v-btn-toggle
+      v-if="hasFilter"
+      v-model="view.show"
+      class="ml-4"
+      density="compact"
+      variant="outlined"
+      mandatory
+      divided>
+      <v-btn v-for="show in SHOWS" :key="show.value" :value="show.value" size="small">{{ show.label }}</v-btn>
+    </v-btn-toggle>
+  </v-app-bar>
+</template>
+
+<style scoped>
+.search {
+  max-width: 560px;
+  min-width: 200px;
+}
+</style>

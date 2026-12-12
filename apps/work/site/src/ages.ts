@@ -1,5 +1,20 @@
 /** Times as the site writes them. */
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTHS_LONG = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const SECOND_MS = 1000
 const MINUTE_S = 60
 const HOUR_S = 60 * MINUTE_S
@@ -41,4 +56,39 @@ export function age(now: number, iso: string): string {
 export function clock(iso: string): string {
   const time = new Date(iso)
   return Number.isNaN(time.getTime()) ? '' : `${pad(time.getHours())}:${pad(time.getMinutes())}`
+}
+
+/** The day of a time as `2026-12-13`, in local time. */
+export function dayKey(iso: string): string {
+  const time = new Date(iso)
+  return Number.isNaN(time.getTime())
+    ? ''
+    : `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}`
+}
+
+/** A time in full: `2026-12-13 12:04`; what is not a time, as it is. */
+export function full(iso: string): string {
+  return dayKey(iso) ? `${dayKey(iso)} ${clock(iso)}` : iso
+}
+
+/** A day as a heading: "Today, Friday 20 November". */
+export function dayLabel(now: number, iso: string): string {
+  const time = new Date(iso)
+  if (Number.isNaN(time.getTime())) {
+    return ''
+  }
+  const name = `${DAYS[time.getDay()]} ${time.getDate()} ${MONTHS_LONG[time.getMonth()]}`
+  const key = dayKey(iso)
+  if (key === dayKey(new Date(now).toISOString())) {
+    return `Today, ${name}`
+  }
+  return key === dayKey(new Date(now - DAY_S * SECOND_MS).toISOString()) ? `Yesterday, ${name}` : name
+}
+
+/** The clock today, else the day. */
+export function short(now: number, iso: string): string {
+  const time = new Date(iso)
+  return dayKey(iso) === dayKey(new Date(now).toISOString())
+    ? clock(iso)
+    : `${time.getDate()} ${MONTHS[time.getMonth()]}`
 }
