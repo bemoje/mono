@@ -37,6 +37,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 - [linkedin-resume](/apps/linkedin-resume/README.md) - A CLI tool to generate a LinkedIn resume in PDF, HTML, and Markdown formats.
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
 - [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
+- [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, pieces of work, typed events, and their status as a text and as a page.
 
 ## Scripts
 
@@ -91,7 +92,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` |
 | `docs` | for a reader | `**/*.md LICENSE` |
 | `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` |
-| `prompt` | the prompt of a slash command, or of a skill and its references, of Claude Code | `.claude/commands/*.md .claude/skills/*/*.md` |
+| `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` |
 | `schema` | a JSON schema | `**/*.schema.json` |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` |
 | `package` |  | `package.json <workspace>/package.json` |
@@ -109,12 +110,12 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `vscode` |  | `.vscode/settings.json .vscode/extensions.json .vscode/tasks.json` |
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` |
 | `config` | configuration of a tool or of the repo: each file named as one (`.config.`), and those of each tool | `**/*.config.* any: package repo yarn git typescript eslint prettier editorconfig vitest knip tsup changesets vscode claude` |
-| `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` |
-| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/bfind,apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,libs/array,libs/cli,libs/cli-config,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` |
+| `ignored` | (devkit, from `.gitignore`) what the .gitignore of the root leaves out | `**/node_modules/** **/dist **/dist/** **/.dist **/.dist/** .yarn/sdks .yarn/sdks/** **/coverage **/coverage/** **/.coverage **/.coverage/** .yarn/install-state.gz .yarn/install-state.gz/** .claude/worktrees/**/* .claude/worktrees/**/*/** .claude/settings.local.json .claude/settings.local.json/** .claude/plans/** **/.work/** **/.eslintcache **/.eslintcache/** **/.notes/** apps/playground/src/** **/.next/** **/cache **/cache/** **/.cache **/.cache/** **/*.tsbuildinfo **/*.tsbuildinfo/** **/*.eslintcache **/*.eslintcache/** **/.env **/.env/** **/.env.* **/.env.*/** **/.npmrc **/.npmrc/** **/temp **/temp/** **/.temp **/.temp/** **/*.temp.* **/*.temp.*/** **/local **/local/** **/.local **/.local/** **/*.local.* **/*.local.*/**` |
+| `workspace` | (devkit, from `package.json`) in a workspace: in a folder that the `workspaces` of the root package.json name | `{apps/bfind,apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,apps/work,libs/array,libs/cli,libs/cli-config,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` |
 | `root` | (devkit, from `package.json`) in no workspace | `not: workspace` |
 | `lib` | (devkit, from `package.json`) in a lib (`<lib>`) | `{libs/array,libs/cli,libs/cli-config,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/tasks,libs/template,libs/terminal,libs/tschema,libs/types}/**` |
-| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/bfind,apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground}/**` |
-| `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,libs/tasks}/**` |
+| `app` | (devkit, from `package.json`) in an app (`<app>`) | `{apps/bfind,apps/devkit,apps/linkedin-resume,apps/pkg-runner,apps/playground,apps/work}/**` |
+| `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,apps/work,libs/tasks}/**` |
 | `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/bfind,apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/cli-config,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/template,libs/terminal,libs/tschema,libs/types}/**` |
 
 ### Asking the tags
@@ -130,7 +131,7 @@ Workspaces are discovered from glob patterns defined in [`package.json`](/packag
 | Kind | Workspaces |
 | --- | --- |
 | lib | `libs/array`, `libs/cli`, `libs/cli-config`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/run`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tags`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/types` |
-| app | `apps/bfind`, `apps/devkit`, `apps/linkedin-resume`, `apps/pkg-runner`, `apps/playground` |
+| app | `apps/bfind`, `apps/devkit`, `apps/linkedin-resume`, `apps/pkg-runner`, `apps/playground`, `apps/work` |
 
 ### Documentation
 

@@ -1,0 +1,16 @@
+---
+description: Save what only this conversation knows as events of the work (yarn work event), before a /compact
+---
+
+Record what only this conversation knows as events (`yarn work event <type> [--work <piece>] --<field> <value> ...`: each type's options are its fields, `yarn work event <type> --help` lists them), so a session starting after the compact loses nothing that matters:
+
+- `order-set`: the order of the remaining work (`--list`, the items in order). It replaces the one before.
+- `awaiting-owner`: each open question to the owner that is not yet recorded (`--question`, `--options`, `--says`, `--pick`); it gets its number.
+- `deferred`: what is put off, and until what.
+- `blocked`: what waits on something that is not the owner (a run, another agent, GitHub).
+- `found`: something outside the work at hand that someone should look at.
+- `note`: a fact from the conversation that no committed file holds.
+
+Record only what is not recorded yet and still true; settle what is over (`yarn work event settled --event Q12 --how done`). Check facts such as branch heads with git, not from memory. Keep no state in a file of your own: `.work/status.md` and the page are made from the events.
+
+Then say in one line that it is saved, so the owner can type `/compact`. You can't run `/compact` yourself.

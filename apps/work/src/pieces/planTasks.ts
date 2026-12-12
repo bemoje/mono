@@ -1,0 +1,52 @@
+/**
+ * A plan's tasks and steps, read from the plan's text and written nowhere else: its `### Task N: <title>` lines and
+ * the `- [ ] **Step k: <title>**` lines under them.
+ */
+
+export type PlanTask = {
+  readonly n: number
+  readonly title: string
+  /** The titles of its `- [ ] **Step k: <title>**` lines, in order. */
+  readonly steps: readonly string[]
+}
+
+const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/
+const TASK = /^### Task (\d+): (.*?)\s*$/
+const STEP = /^- \[[ xX]\] \*\*Step \d+: (.*?)\*\*/
+
+type Fence = { readonly char: string; readonly length: number }
+
+/** The fence a line opens or closes: its character and how many of them, with what follows them on the line. */
+function fenceOf(line: string): (Fence & { readonly rest: string }) | undefined {
+  const marker = FENCE.exec(line)
+  const run = marker?.[1]
+  return run ? { char: run.charAt(0), length: run.length, rest: marker[2] ?? '' } : undefined
+}
+
+/** Whether a line closes the open fence: the same character, at least as many, and nothing after them. */
+function closesFence(line: string, open: Fence): boolean {
+  const marker = fenceOf(line)
+  return marker !== undefined && marker.char === open.char && marker.length >= open.length && !marker.rest.trim()
+}
+
+/** The tasks of a plan's text: its `### Task N: <title>` lines, wherever they stand but inside a fenced code block. */
+export function planTasks(markdown: string): PlanTask[] {
+  const tasks: { n: number; title: string; steps: string[] }[] = []
+  let openFence: Fence | undefined
+  for (const line of markdown.split(/\r?\n/)) {
+    if (openFence) {
+      openFence = closesFence(line, openFence) ? undefined : openFence
+      continue
+    }
+    openFence = fenceOf(line)
+    const task = openFence ? undefined : TASK.exec(line)
+    const step = openFence || task ? undefined : STEP.exec(line)
+    if (task) {
+      tasks.push({ n: Number(task[1]), title: task[2] ?? '', steps: [] })
+    }
+    if (step) {
+      tasks.at(-1)?.steps.push(step[1] ?? '')
+    }
+  }
+  return tasks
+}

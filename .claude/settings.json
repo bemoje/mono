@@ -1,5 +1,97 @@
 {
   "worktree": {
     "baseRef": "fresh"
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && node --import tsx apps/work/src/hook.ts session-start || true",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *Q[0-9]*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts user-prompt-submit ;; esac || true",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && node --import tsx apps/work/src/hook.ts agent-started || true",
+            "timeout": 60
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && node --import tsx apps/work/src/hook.ts agent-dispatched || true",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts agent-tool-call ;; esac || true",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && node --import tsx apps/work/src/hook.ts agent-joined || true",
+            "timeout": 60
+          }
+        ]
+      },
+      {
+        "matcher": "Write|Edit|NotebookEdit|Bash|PowerShell",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *'\"agent_id\"'*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts agent-tool-call ;; esac || true",
+            "timeout": 60,
+            "async": true
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && node --import tsx apps/work/src/hook.ts agent-reported || true",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
   }
 }

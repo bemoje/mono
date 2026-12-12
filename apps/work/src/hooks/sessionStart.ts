@@ -1,0 +1,50 @@
+import { LAW_BOOK } from '../repo/lawBook'
+import type { RunGit } from '../git/runGit'
+import { STATUS_TEXT } from '../status/statusViews'
+import { appendEvents } from '../events/eventStore'
+import { attentionLines } from '../status/statusAttention'
+import fs from 'node:fs'
+import { isObject } from './hookAnswer'
+import { makeViews } from '../status/statusViews'
+import path from 'node:path'
+import { runGit } from '../git/runGit'
+
+/** The most the hook prints: Claude Code cuts a hook's print at 10,000 characters. */
+const MOST_CHARACTERS = 9000
+/** Room kept for the line that says the status was cut. */
+const CUT_NOTICE_ROOM = 100
+
+/**
+ * The `SessionStart` hook, for every kind of start (`source`: `startup`, `resume`, `clear`, `compact`): records
+ * `session-started`, makes the views, and gives `.work/status.md`, then what needs the lead's attention, then where
+ * the laws are. Its plain output is added to the session's context. Whatever goes wrong, it gives what it has.
+ */
+export function sessionStart(input: unknown, main: string, run: RunGit = runGit): string {
+  if (!isObject(input) || typeof input.source !== 'string' || !input.source) {
+    return ''
+  }
+  try {
+    appendEvents(main, [{ type: 'session-started', by: 'hook', how: input.source }])
+  } catch {
+    // Unrecorded: the session starts
+  }
+  let attention: string[] = []
+  try {
+    attention = attentionLines(makeViews(main, { run, laws: LAW_BOOK.laws }).attention, 'lead')
+  } catch {
+    // The views as they were last made
+  }
+  const file = path.join(main, STATUS_TEXT)
+  const status = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : ''
+  const tail = [
+    ...(attention.length > 0 ? ['', 'Needs your attention (the lead):', ...attention] : []),
+    '',
+    'The laws are in CLAUDE.md; use one only as LAW-1 says.',
+  ].join('\n')
+  const room = MOST_CHARACTERS - tail.length - CUT_NOTICE_ROOM
+  const shown =
+    status.length > room
+      ? `${status.slice(0, status.lastIndexOf('\n', room))}\n(cut here: the rest is in ${STATUS_TEXT} and on the site: yarn work serve)`
+      : status
+  return `${shown}\n${tail}\n`
+}

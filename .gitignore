@@ -7,6 +7,8 @@ coverage
 .yarn/install-state.gz
 .claude/worktrees/**
 .claude/settings.local.json
+.claude/plans/
+.work/
 .eslintcache
 .notes/
 apps/playground/src/

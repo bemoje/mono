@@ -30,7 +30,8 @@
     "changeset": "yarn dk changeset",
     "publish": "yarn dk publish",
     "fix-all": "yarn dk run --fix install empty-files dash-chars index-ts workspace-imports missing-dependencies eslint prettier readme",
-    "report": "yarn dk report"
+    "report": "yarn dk report",
+    "work": "node --import tsx apps/work/src/main.ts"
   },
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",

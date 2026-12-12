@@ -36,6 +36,13 @@ export default {
       ignoreDependencies: ['dependency-cruiser'],
     },
 
+    'apps/work': {
+      // hook.ts, the entry of every hook of Claude Code (.claude/settings.json), is one of them
+      entry: ['src/*.ts'],
+      // The status page loads them from node_modules by their paths (src/page/statusPage.ts): no TypeScript imports them
+      ignoreDependencies: ['vue', 'vuetify'],
+    },
+
     // The examples of a lib are run by hand.
     'libs/*': {
       entry: ['examples/*.ts'],

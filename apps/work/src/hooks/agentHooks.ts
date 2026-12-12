@@ -1,0 +1,58 @@
+import { LAW_BOOK } from '../repo/lawBook'
+import type { RunGit } from '../git/runGit'
+import { additionalContext } from './hookAnswer'
+import { appendEvents } from '../events/eventStore'
+import { dispatchOf } from '../pieces/agentWork'
+import { isObject } from './hookAnswer'
+import { joinedOf } from '../pieces/agentWork'
+import { makeViews } from '../status/statusViews'
+/**
+ * The hooks around a sub agent (README, "Agents"): its dispatch, its ID, its report, and the laws it is given. Each
+ * takes the hook's input as Claude Code gives it and the main checkout, and gives what the hook prints.
+ */
+import { piecesOf } from '../pieces/pieces'
+import { readEvents } from '../events/eventStore'
+import { reportedOf } from '../pieces/agentWork'
+import { runGit } from '../git/runGit'
+import { subAgentHookAnswer } from '../laws/lawSections'
+
+/**
+ * The `PreToolUse` hook on `Agent`: records `agent-dispatched`, and says to the lead when the brief names a piece of
+ * work that is not open. The agent has no ID yet.
+ */
+export function agentDispatched(input: unknown, main: string): string {
+  const openHandles = piecesOf(readEvents(main)).flatMap((piece) => {
+    return piece.closed ? [] : [piece.handle]
+  })
+  const { event, say } = dispatchOf(isObject(input) ? input.tool_input : undefined, openHandles)
+  appendEvents(main, [event])
+  return say ? additionalContext('PreToolUse', say) : ''
+}
+
+/** The `PostToolUse` hook on `Agent`: records `agent-joined` when the brief names a piece and the response an ID. */
+export function agentJoined(input: unknown, main: string): string {
+  const event = isObject(input) ? joinedOf(input.tool_input, input.tool_response) : undefined
+  if (event) {
+    appendEvents(main, [event])
+  }
+  return ''
+}
+
+/** The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, and makes the views. */
+export function agentReported(input: unknown, main: string, run: RunGit = runGit): string {
+  const event = reportedOf(input, readEvents(main))
+  if (event) {
+    appendEvents(main, [event])
+    makeViews(main, { run, laws: LAW_BOOK.laws })
+  }
+  return ''
+}
+
+/**
+ * The `SubagentStart` hook: gives every sub agent the laws as added context. A general-purpose sub agent is given
+ * CLAUDE.md already; the Explore and Plan agents are not, and they can run commands.
+ */
+export function agentStarted(input: unknown): string {
+  const answer = subAgentHookAnswer(input, LAW_BOOK)
+  return answer ? `${answer}\n` : ''
+}
