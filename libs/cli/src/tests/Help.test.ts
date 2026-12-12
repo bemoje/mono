@@ -76,10 +76,10 @@ describe(Help.name, () => {
     })
   })
 
-  describe(Help.prototype.setOptions.name, () => {
+  describe(Help.prototype.setSettings.name, () => {
     it('should set the settings given, leave the others, and return the help', () => {
       const help = new Help(mockCmd())
-      expect(help.setOptions({ recursive: true, helpWidth: 50 })).toBe(help)
+      expect(help.setSettings({ recursive: true, helpWidth: 50 })).toBe(help)
       expect([help.recursive, help.helpWidth, help.sortOptions]).toEqual([true, 50, true])
     })
   })
@@ -144,7 +144,7 @@ describe(Help.name, () => {
     }
 
     it('should list every subcommand, indented, with the alias path of its ancestors', () => {
-      const root = tree().helpConfiguration((help) => {
+      const root = tree().extendHelp((help) => {
         return (help.recursive = true)
       })
       const commands = root.renderHelp({ noColor: true }).split('Commands:\n')[1].split('\n').slice(0, 4)
@@ -157,7 +157,7 @@ describe(Help.name, () => {
     })
 
     it('should put the name of an ancestor without an alias in the alias path', () => {
-      const root = new Command('root').helpConfiguration((help) => {
+      const root = new Command('root').extendHelp((help) => {
         return (help.recursive = true)
       })
       ;(root.addCommand('beta').commands.beta as Command)
@@ -173,7 +173,7 @@ describe(Help.name, () => {
     })
 
     it('should list the groups in the order of the commands when sortSubcommands is false', () => {
-      const root = tree().helpConfiguration((help) => {
+      const root = tree().extendHelp((help) => {
         return (help.sortSubcommands = false)
       })
       const headings = root
@@ -676,6 +676,49 @@ describe(Help.name, () => {
       expect(help.boxWrap(`  ${'word '.repeat(8)}last`, 40)).toBe(`  ${'word '.repeat(6)}word\n  word last`)
       const styled = `\u001B[90m  ${'word '.repeat(8)}last\u001B[39m`
       expect(help.boxWrap(styled, 40)).toBe(`\u001B[90m  ${'word '.repeat(6)}word\n  word last\u001B[39m`)
+    })
+  })
+
+  describe(Help.prototype.fitToWidth.name, () => {
+    const truncating = () => {
+      return new Help(mockCmd()).setSettings({ truncateOrWrap: 'truncate', minWidthToWrap: 10 })
+    }
+
+    it('should wrap, by default', () => {
+      const help = new Help(mockCmd())
+      const text = `${'word '.repeat(10)}last`
+      expect(help.truncateOrWrap).toBe('wrap')
+      expect(help.fitToWidth(text, 40)).toBe(help.boxWrap(text, 40))
+    })
+
+    it('should cut each line that is too long, ending it in " ..."', () => {
+      expect(truncating().fitToWidth('short\nsome info about it', 16)).toBe('short\nsome info ab ...')
+    })
+
+    it('should not end the text before the ellipsis in whitespace', () => {
+      expect(truncating().fitToWidth('some info  about', 15)).toBe('some info ...')
+      expect(truncating().fitToWidth(`${' '.repeat(14)}x`, 10)).toBe(' ...')
+    })
+
+    it('should keep the style codes, so that a style that is cut still ends', () => {
+      const help = truncating()
+      expect(help.fitToWidth('\u001B[90msome info about it\u001B[39m', 16)).toBe(
+        '\u001B[90msome info ab ...\u001B[39m'
+      )
+      expect(help.fitToWidth('some info ab\u001B[1mout it\u001B[22m', 16)).toBe(
+        'some info ab ...\u001B[1m\u001B[22m'
+      )
+    })
+
+    it('should leave it as it is when the width is less than minWidthToWrap', () => {
+      expect(truncating().fitToWidth('some info about it', 9)).toBe('some info about it')
+    })
+
+    it('should cut the lines of a description that is laid out by hand, keeping them', () => {
+      const help = truncating().setSettings({ helpWidth: 30 })
+      expect(help.formatItem('--out', 5, 'Line 1\n  an indented line that is long')).toBe(
+        '  --out  Line 1\n           an indented lin ...'
+      )
     })
   })
 

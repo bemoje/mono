@@ -379,28 +379,26 @@ console.log(cli.renderHelp())
 console.log(cli.renderHelp({ noColor: true }))
 ```
 
-**Customize help rendering** via `.helpConfiguration()`:
+**Customize help rendering** via `.setHelpSettings()`:
 
 ```ts
-cli.helpConfiguration((help) => {
-  help.sortSubcommands = false
-  help.sortOptions = false
-  help.helpWidth = 120
-  help.recursive = true // list every subcommand below, indented, with the alias path
+cli.setHelpSettings({
+  sortSubcommands: false,
+  sortOptions: false,
+  helpWidth: 120,
+  recursive: true, // list every subcommand below, indented, with the alias path
+  truncateOrWrap: 'truncate', // cut a line too long, ending in ' ...', in place of wrapping it
 })
 ```
 
 With `sortSubcommands`, the commands without a group come first, then the groups by name, each sorted by name.
 
-The callback is called with the `Help` of each render, and the settings of a command reach the commands below it. For more than settings, render with a `Help` of your own:
+The settings of a command reach the commands below it. For more than settings, `.extendHelp()` is called with the `Help` of each render, whose methods it may replace:
 
 ```ts
-class MyHelp extends Help {
-  override styleTitle(str: string) {
-    return str.toUpperCase()
-  }
-}
-cli.setHelp((cmd) => new MyHelp(cmd)) // for cli and every command below it
+cli.extendHelp((help) => {
+  help.styleTitle = (str) => str.toUpperCase()
+})
 ```
 
 The `Help` class exposes many styleable and overridable methods for full control over the output format:

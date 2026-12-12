@@ -12,7 +12,7 @@ const cmd = new Command('myapp')
     choices: ['json', 'xml'],
     group: 'Output Options',
   })
-cmd.helpConfiguration((help) => {
+cmd.extendHelp((help) => {
   help.styleUsage = (str) => `>>> ${str} <<<`
 })
 

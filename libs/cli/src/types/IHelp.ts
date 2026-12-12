@@ -7,7 +7,7 @@ import type { Option } from './Option'
 export interface IHelp {
   /** the width the help is wrapped to; default that of the terminal, or 80 when the output is no terminal */
   helpWidth: number
-  /** a column of descriptions narrower than this is not wrapped; default 40 */
+  /** a column of descriptions narrower than this is neither wrapped nor truncated; default 40 */
   minWidthToWrap: number
   /** whether the subcommands are listed by group and name, not in the order added; default true */
   sortSubcommands: boolean
@@ -19,6 +19,8 @@ export interface IHelp {
   usageDisplaySubcommandAs: string
   /** whether the whole subcommand tree is listed, each indented under its parent; default false */
   recursive: boolean
+  /** whether a line too long for the help is wrapped onto the next, or cut to fit, ending in ` ...`; default `'wrap'` */
+  truncateOrWrap: 'truncate' | 'wrap'
   /**
    * Get an array of the visible subcommands.
    */
@@ -215,6 +217,11 @@ export interface IHelp {
    * Wrapping is skipped if the width is less than `minWidthToWrap`.
    */
   boxWrap(str: string, width: number): string
+  /**
+   * Fit a string to the width: wrapped (`boxWrap`) or each line truncated, as `truncateOrWrap` says. Neither when the
+   * width is less than `minWidthToWrap`.
+   */
+  fitToWidth(str: string, width: number): string
   /**
    * Generate the built-in help text.
    */

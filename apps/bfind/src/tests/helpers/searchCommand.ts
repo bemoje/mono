@@ -1,7 +1,7 @@
 import { Command } from '@bemoje/cli/Command'
 import type { Option } from '@bemoje/cli/Option'
 
-/** A command with the options of `bfind file` that its prompt reads. */
+/** A command with the options of `bfind files` that its prompt reads. */
 export const searchCommand = new Command('search')
   .addArgument('[globs...]', { description: 'Globs of the path.' })
   .addOption('-f, --filepath [globs...]')

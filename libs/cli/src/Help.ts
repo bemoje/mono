@@ -1,7 +1,7 @@
 import type { Argument } from './types/Argument'
 import C from 'ansi-colors'
-import type { ConditionalExcept } from 'type-fest'
 import type { Example } from './types/Example'
+import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
@@ -24,6 +24,12 @@ const MAX_CHOICES_SHOWN = 5
 // eslint-disable-next-line no-control-regex
 const STYLE_CODE = /\u001b\[\d*(?:;\d*)*m/g
 
+/** A style code, or a character of the text */
+const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gs')
+
+/** What ends a line that is cut to fit (`truncateOrWrap`) */
+const ELLIPSIS = ' ...'
+
 /** The whitespace that a line starts with, which style codes may come before */
 const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
 
@@ -42,6 +48,7 @@ export class Help implements IHelp {
   usageDisplayOptionsAs: string = '[opts]'
   usageDisplaySubcommandAs: string = '[cmd]'
   recursive: boolean = false
+  truncateOrWrap: 'truncate' | 'wrap' = 'wrap'
 
   constructor(cmd: ICommand) {
     this.cmd = cmd
@@ -49,8 +56,8 @@ export class Help implements IHelp {
   }
 
   /** sets the settings given (`helpWidth`, `sortOptions`, ...) and leaves the others as they are */
-  setOptions(options: Partial<ConditionalExcept<this, (...args: never[]) => unknown>>): this {
-    Object.assign(this, options)
+  setSettings(settings: HelpSettings): this {
+    Object.assign(this, settings)
     return this
   }
 
@@ -379,9 +386,14 @@ export class Help implements IHelp {
     // Pad the term out to a consistent width, so descriptions are aligned.
     const paddedTerm = term.padEnd(termWidth + term.length - this.displayWidth(term))
     const descriptionWidth = this.helpWidth - termWidth - SPACER_WIDTH - ITEM_INDENT
-    const isWrapped = descriptionWidth >= this.minWidthToWrap && !this.preformatted(description)
-    const lines = isWrapped
-      ? this.boxWrap(description, descriptionWidth).replaceAll('\n', `\n${' '.repeat(termWidth + SPACER_WIDTH)}`)
+    // wrapping would break the lines that the description is laid out in; cutting them keeps them
+    const isLaidOutByHand = this.truncateOrWrap === 'wrap' && this.preformatted(description)
+    const isFitted = descriptionWidth >= this.minWidthToWrap && !isLaidOutByHand
+    const lines = isFitted
+      ? this.fitToWidth(description, descriptionWidth).replaceAll(
+          '\n',
+          `\n${' '.repeat(termWidth + SPACER_WIDTH)}`
+        )
       : description
     return indent + paddedTerm + ' '.repeat(SPACER_WIDTH) + lines.replaceAll('\n', `\n${indent}`)
   }
@@ -397,6 +409,24 @@ export class Help implements IHelp {
       .split(/\r\n|\n/)
       .flatMap((line) => {
         return wrapLine(line, width, displayWidth)
+      })
+      .join('\n')
+  }
+
+  fitToWidth(str: string, width: number): string {
+    if (this.truncateOrWrap === 'wrap') {
+      return this.boxWrap(str, width)
+    }
+    if (width < this.minWidthToWrap) {
+      return str
+    }
+    const displayWidth = (text: string) => {
+      return this.displayWidth(text)
+    }
+    return str
+      .split(/\r\n|\n/)
+      .map((line) => {
+        return truncateLine(line, width, displayWidth)
       })
       .join('\n')
   }
@@ -471,10 +501,38 @@ function wrapLine(line: string, width: number, displayWidth: (text: string) => n
   return [...lines, current]
 }
 
-/** The description of the command, wrapped, and an empty line: nothing when it has none */
+/**
+ * The line cut to `width`, ending in `ELLIPSIS` where it is cut: `'some info ab ...'`. Its style codes are all kept, so
+ * a style that is cut still ends.
+ */
+function truncateLine(line: string, width: number, displayWidth: (text: string) => number): string {
+  if (displayWidth(line) <= width) {
+    return line
+  }
+  const isStyleCode = (token: string) => {
+    return displayWidth(token) === 0
+  }
+  // it matches: the line is longer than the width
+  const tokens = line.match(STYLE_CODE_OR_CHARACTER)!
+  let room = width - ELLIPSIS.length
+  const cut = tokens.findIndex((token) => {
+    room -= displayWidth(token)
+    return room < 0
+  })
+  const head = tokens.slice(0, cut)
+  // the text before the ellipsis ends in a character that is not whitespace
+  let end = head.length
+  while (end > 0 && (isStyleCode(head[end - 1]) || /\s/.test(head[end - 1]))) {
+    end--
+  }
+  const codesAfter = [...head.slice(end), ...tokens.slice(cut)].filter(isStyleCode)
+  return head.slice(0, end).join('') + ELLIPSIS + codesAfter.join('')
+}
+
+/** The description of the command, fitted to the width, and an empty line: nothing when it has none */
 function descriptionLines(help: Help): string[] {
   const description = help.commandDescription()
-  return description ? [help.boxWrap(help.styleCommandDescription(description), help.helpWidth), ''] : []
+  return description ? [help.fitToWidth(help.styleCommandDescription(description), help.helpWidth), ''] : []
 }
 
 /** The list of the arguments, under its heading */

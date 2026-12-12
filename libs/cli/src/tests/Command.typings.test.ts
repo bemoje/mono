@@ -296,9 +296,9 @@ describe(`${Command.name} type inference`, () => {
     })
   })
 
-  describe('setVersion and helpConfiguration', () => {
+  describe('setVersion and setHelpSettings', () => {
     it('should include help option type', () => {
-      const cmd = new Command('test').helpConfiguration()
+      const cmd = new Command('test').setHelpSettings({})
       type _O = AssertExtends<CmdOpts<typeof cmd>, { help?: boolean }>
     })
 
@@ -308,7 +308,7 @@ describe(`${Command.name} type inference`, () => {
     })
 
     it('should include both help and version option types', () => {
-      const cmd = new Command('test').setVersion('1.0.0').helpConfiguration()
+      const cmd = new Command('test').setVersion('1.0.0').setHelpSettings({ recursive: true })
       type _O = AssertExtends<CmdOpts<typeof cmd>, { help?: boolean; version?: boolean }>
     })
   })

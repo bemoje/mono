@@ -1,4 +1,4 @@
-/** The options of `bfind file`, as what is typed in its prompt gives them (`parseSearchInput`). */
+/** The options of `bfind files`, as what is typed in its prompt gives them (`parseSearchInput`). */
 export type SearchOptions = {
   /** globs that each must match the path of a file: one without wildcards is found anywhere in it (`pathGlobsOf`) */
   filepath?: string[]

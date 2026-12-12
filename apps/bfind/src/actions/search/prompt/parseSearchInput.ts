@@ -14,7 +14,7 @@ type OptionValue = string[] | string | boolean | undefined
 type NamedValue = [name: string, value: OptionValue]
 
 /**
- * Reads what is typed in the prompt of `bfind file` as its options. A word is an option only when it is one whole,
+ * Reads what is typed in the prompt of `bfind files` as its options. A word is an option only when it is one whole,
  * as ` -t `: `-tname` is a glob of the path. The words after an option that takes values are its values, up to the next
  * option; the word after one that takes a single value (`-c`) is that value, and without one it has its implicit
  * value. Any other word is a glob of `--filepath`. So `src index.ts -t someMethod` is `-f src index.ts -t someMethod`.

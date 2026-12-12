@@ -12,7 +12,7 @@ export const PRESET_MARK = '+'
 export type TypedPresets = { presets: string[]; others: string[] }
 
 /**
- * The presets of the config, by name: options of `bfind file` with their values, as they are typed in the prompt
+ * The presets of the config, by name: options of `bfind files` with their values, as they are typed in the prompt
  * (`-f docs -e md`), which are typed before what is given, as `--last` types what was searched last. A preset is typed
  * as its name after `PRESET_MARK`: `+docs`.
  */

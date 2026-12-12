@@ -23,7 +23,7 @@ const RUNNERS: Record<SearchAction, (selection: Selection) => Promise<void> | vo
 
 /**
  * Does the actions with the files selected in the prompt of the search. `commandLine` is the words of the command
- * line of `bfind file` that searches for what was typed.
+ * line of `bfind files` that searches for what was typed.
  */
 export async function runSearchActions(
   actions: SearchAction[],

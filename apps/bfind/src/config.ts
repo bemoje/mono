@@ -103,7 +103,7 @@ const ConfigSchema = Type.Object(
     ),
     presets: Type.Record(Type.String({ pattern: '^[^\\s+-]\\S*$' }), Type.String(), {
       description:
-        'Presets of bfind file, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind file <name> types before what is given, as -l does. In the prompt, +<name> searches with a preset.',
+        'Presets of bfind files, by name: options and their values, as they are typed in the prompt ("-f docs -e md"), which bfind files <name> types before what is given, as -l does. In the prompt, +<name> searches with a preset.',
       default: {},
       additionalProperties: false,
     }),

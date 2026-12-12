@@ -17,16 +17,17 @@ export const cli = new Command('bfind')
     'A search keeps the index up to date: it builds it anew in the background when it is outdated.',
     'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
   )
-  .helpConfiguration((help) => {
-    return help.setOptions({
-      minWidthToWrap: 30,
-      recursive: true, //
-    })
+  .setHelpSettings({
+    minWidthToWrap: 30,
+    truncateOrWrap: 'truncate',
+    recursive: true,
   })
 
-  .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })
+  .addOption('-D, --debug', {
+    description: 'Show the stack trace of an error.',
+  })
 
-  .addCommand('f | file', (cmd) => {
+  .addCommand('f | files', (cmd) => {
     return (
       cmd
         .setSummary(
@@ -148,7 +149,7 @@ export const cli = new Command('bfind')
   )
 
 /**
- * The presets of the config, as `bfind file` takes them: `+docs`. Nothing when there are none, or the config cannot be
+ * The presets of the config, as `bfind files` takes them: `+docs`. Nothing when there are none, or the config cannot be
  * read: the search says why, and `bfind config` can still mend it.
  */
 function typedPresets(): string[] | undefined {

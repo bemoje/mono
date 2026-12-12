@@ -26,9 +26,7 @@ import { workspaceImports } from './tasks/workspaceImports'
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
-  .helpConfiguration((help) => {
-    help.recursive = true
-  })
+  .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
 
   // With --debug, every command says when it starts and how long it took. Not the help, the version or a command line

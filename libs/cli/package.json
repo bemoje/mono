@@ -64,6 +64,7 @@
     "./BooleanOptionOptions": "./src/types/BooleanOptionOptions.ts",
     "./ConsoleLike": "./src/types/ConsoleLike.ts",
     "./Example": "./src/types/Example.ts",
+    "./HelpSettings": "./src/types/HelpSettings.ts",
     "./ICommand": "./src/types/ICommand.ts",
     "./IHelp": "./src/types/IHelp.ts",
     "./InferActionArgs": "./src/types/InferActionArgs.ts",

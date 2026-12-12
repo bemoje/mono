@@ -12,6 +12,7 @@ import { CommandLineError } from './CommandLineError'
 import type { ConsoleLike } from './types/ConsoleLike'
 import type { Example } from './types/Example'
 import { Help } from './Help'
+import type { HelpSettings } from './types/HelpSettings'
 import type { ICommand } from './types/ICommand'
 import type { InferAddOptionResult } from './types/InferAddOptionResult'
 import type { InferAddedArgumentType } from './types/InferAddedArgumentType'
@@ -201,10 +202,8 @@ export class Command<
   #logger?: ConsoleLike
   /** the middleware added to this command; a subcommand runs those of its ancestors around its own */
   protected middleware: Middleware<O>[]
-  /** the callbacks of `helpConfiguration` of this command */
-  protected helpSettings: ((help: Help) => void)[]
-  /** how a `Help` is made for this command and those below it (`setHelp`); `new Help(cmd)` when no ancestor says either */
-  protected helpFactory?: (cmd: ICommand) => Help
+  /** the callbacks of `extendHelp` of this command */
+  protected helpExtensions: ((help: Help) => void)[]
 
   constructor(name: string, parent?: ICommand) {
     this.name = name
@@ -215,7 +214,7 @@ export class Command<
     this.options = []
     this.commands = {} as Subs
     this.middleware = []
-    this.helpSettings = []
+    this.helpExtensions = []
 
     // make parent non-enumerable to avoid circular references for toJSON compatibility
     Object.defineProperty(this, 'parent', { value: parent, enumerable: false, writable: true })
@@ -226,46 +225,35 @@ export class Command<
   }
 
   /**
-   * configure how the help of this command and of the commands below it is rendered. The callback is called with the
-   * `Help` of each render, after those of the ancestors, so a later setting wins, and that of a subcommand over that
-   * of its parent.
+   * extend the help of this command and of the commands below it: the callback is called with the `Help` of each
+   * render, to set its settings or replace its methods. Those of the ancestors are called first, so a later one wins,
+   * and that of a subcommand over that of its parent.
    */
-  helpConfiguration(cb?: (help: Help) => void): this {
-    if (cb) {
-      this.helpSettings.push(cb)
-    }
+  extendHelp(extend: (help: Help) => void): this {
+    this.helpExtensions.push(extend)
     return this
   }
 
-  /**
-   * Set a factory function that creates a `Help` instance for this command and its subcommands. The nearest command with a factory decides.
-   */
-  setHelp(create: (cmd: ICommand) => Help): this {
-    this.helpFactory = create
-    return this
+  /** sets the settings of the help of this command and of the commands below it (see `extendHelp`) */
+  setHelpSettings(settings: HelpSettings): this {
+    return this.extendHelp((help) => {
+      help.setSettings(settings)
+    })
   }
 
   /** renders the help text of the command, with a `Help` made for this render */
   renderHelp(config: { noColor?: boolean } = {}): string {
-    const help = this.createHelp(this)
-    for (const configure of this.helpSettingsFor()) {
-      configure(help)
+    const help = new Help(this)
+    for (const extend of this.helpExtensionsFor()) {
+      extend(help)
     }
     const result = help.render()
     return config.noColor ? colors.stripColor(result) : result
   }
 
-  /** a `Help` for a command, made as this command or the nearest ancestor that says how (`setHelp`) makes one */
-  protected createHelp(cmd: ICommand): Help {
-    if (this.helpFactory) {
-      return this.helpFactory(cmd)
-    }
-    return this.parent ? this.parent.createHelp(cmd) : new Help(cmd)
-  }
-
-  /** the help settings that apply to this command: those of its ancestors, the root's first, then its own */
-  protected helpSettingsFor(): ((help: Help) => void)[] {
-    return (this.parent ? this.parent.helpSettingsFor() : []).concat(this.helpSettings)
+  /** the help extensions that apply to this command: those of its ancestors, the root's first, then its own */
+  protected helpExtensionsFor(): ((help: Help) => void)[] {
+    return (this.parent ? this.parent.helpExtensionsFor() : []).concat(this.helpExtensions)
   }
 
   /** sets command aliases, flattening nested arrays */

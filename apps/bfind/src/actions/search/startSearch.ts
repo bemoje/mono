@@ -15,7 +15,7 @@ import { splitPositionals } from './prompt/splitAtOptions'
 import { splitWords } from '../../util/splitWords'
 import { writeImplicitValues } from './prompt/writeImplicitValues'
 
-/** The options of `bfind file` that say how the search is started. The prompt does not read them. */
+/** The options of `bfind files` that say how the search is started. The prompt does not read them. */
 type StartOptions = { last?: boolean; noInteractive?: boolean }
 
 const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['last', 'noInteractive'])
@@ -23,14 +23,14 @@ const START_OPTION_NAMES: ReadonlySet<string> = new Set<keyof StartOptions>(['la
 /** The start of a Windows path, as Git Bash makes of a word that starts with `/`: `C:/`. */
 const WINDOWS_PATH = /^[A-Za-z]:\//
 
-/** What the action of `bfind file` is given of its run: the command, its words as written and its options. */
+/** What the action of `bfind files` is given of its run: the command, its words as written and its options. */
 type SearchRunContext = { cmd: ICommand; argv: string[]; opts: StartOptions }
 
 /** How the prompt reads what is typed: with the options it reads, and the presets of the config. */
 type PromptReading = { options: Option[]; presets: Presets }
 
 /**
- * The action of `bfind file`: searches for what the command line asks for, in the prompt, which starts with it
+ * The action of `bfind files`: searches for what the command line asks for, in the prompt, which starts with it
  * typed, or at once with `--no-interactive`. What is typed in the prompt is read as the command line is. The presets
  * named on the command line are typed before the rest of it, and a preset typed in the prompt as `@name` is read in
  * place of its name.
@@ -69,7 +69,7 @@ function parseTyped({ options, presets }: PromptReading, words: string[]): Searc
 }
 
 /**
- * The words of the command line of `bfind file` that searches for what is typed: the presets typed in the prompt
+ * The words of the command line of `bfind files` that searches for what is typed: the presets typed in the prompt
  * as they are typed (`+docs`), and the globs typed without an option after `--filepath`, as the command line takes them.
  */
 function commandLineOf({ options, presets }: PromptReading, words: string[]): string[] {

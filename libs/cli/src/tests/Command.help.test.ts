@@ -99,11 +99,11 @@ describe(Command.name, () => {
     })
   })
 
-  describe(Command.prototype.helpConfiguration.name, () => {
+  describe(Command.prototype.extendHelp.name, () => {
     it('should call the callback with the Help of each render', () => {
       const cmd = new Command('test')
       const seen: Help[] = []
-      cmd.helpConfiguration((help) => {
+      cmd.extendHelp((help) => {
         return void seen.push(help)
       })
       expect(seen).toEqual([])
@@ -116,21 +116,14 @@ describe(Command.name, () => {
 
     it('should return this for chaining', () => {
       const cmd = new Command('test')
-      const result = cmd.helpConfiguration(() => {})
+      const result = cmd.extendHelp(() => {})
       expect(result).toBe(cmd)
-    })
-
-    it('should handle helpConfiguration without callback', () => {
-      const cmd = new Command('test')
-      const result = cmd.helpConfiguration()
-      expect(result).toBe(cmd)
-      expect(cmd.renderHelp()).toContain('test')
     })
 
     it('should reach the subcommands, also those added before it', () => {
       const root = new Command('e')
       const sub = root.addCommand('sub').commands.sub
-      root.helpConfiguration((help) => {
+      root.extendHelp((help) => {
         help.usageDisplayOptionsAs = '[options]'
       })
       expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e [cmd] [options]')
@@ -139,13 +132,13 @@ describe(Command.name, () => {
 
     it('should let a later setting win, and that of a subcommand over that of its parent', () => {
       const root = new Command('e')
-        .helpConfiguration((help) => {
+        .extendHelp((help) => {
           return (help.usageDisplayOptionsAs = '[first]')
         })
-        .helpConfiguration((help) => {
+        .extendHelp((help) => {
           return (help.usageDisplayOptionsAs = '[second]')
         })
-      const sub = root.addCommand('sub').commands.sub.helpConfiguration((help) => {
+      const sub = root.addCommand('sub').commands.sub.extendHelp((help) => {
         return (help.usageDisplayOptionsAs = '[sub]')
       })
       expect(root.renderHelp({ noColor: true })).toContain('[second]')
@@ -153,39 +146,29 @@ describe(Command.name, () => {
     })
   })
 
-  describe(Command.prototype.setHelp.name, () => {
-    class LoudHelp extends Help {
-      override styleTitle(str: string): string {
-        return str.toUpperCase()
-      }
-    }
-
-    it('should render with the Help it makes, for the command and the commands below it', () => {
+  describe(Command.prototype.setHelpSettings.name, () => {
+    it('should set the settings of the help of the command and of those below it, and return the command', () => {
       const root = new Command('e')
       const sub = root.addCommand('sub').commands.sub
-      expect(
-        root.setHelp((cmd) => {
-          return new LoudHelp(cmd)
-        })
-      ).toBe(root)
-      expect(root.renderHelp({ noColor: true })).toContain('USAGE: e')
-      expect(sub.renderHelp({ noColor: true })).toContain('USAGE: e sub')
+      expect(root.setHelpSettings({ usageDisplayOptionsAs: '[options]' })).toBe(root)
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e [cmd] [options]')
+      expect(sub.renderHelp({ noColor: true }).split('\n')[0]).toBe('Usage: e sub [options]')
     })
 
-    it('should use that of the nearest command that has one, and still apply the settings', () => {
+    it('should come after the extensions added before it, and before those added after it', () => {
       const root = new Command('e')
-        .setHelp((cmd) => {
-          return new LoudHelp(cmd)
+        .extendHelp((help) => {
+          help.styleTitle = (str) => {
+            return str.toUpperCase()
+          }
+          help.usageDisplayOptionsAs = '[first]'
         })
-        .helpConfiguration((help) => {
-          return (help.usageDisplayOptionsAs = '[options]')
-        })
-      const sub = root.addCommand('sub').commands.sub.setHelp((cmd) => {
-        return new Help(cmd)
+        .setHelpSettings({ usageDisplayOptionsAs: '[second]' })
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('USAGE: e [second]')
+      root.extendHelp((help) => {
+        help.usageDisplayOptionsAs = '[third]'
       })
-      const leaf = sub.addCommand('leaf').commands.leaf
-      expect(leaf.renderHelp({ noColor: true })).toContain('Usage: e sub leaf [options]')
-      expect(root.renderHelp({ noColor: true })).toContain('USAGE: e [cmd] [options]')
+      expect(root.renderHelp({ noColor: true }).split('\n')[0]).toBe('USAGE: e [third]')
     })
   })
 
@@ -195,7 +178,7 @@ describe(Command.name, () => {
       const first = cmd.renderHelp({ noColor: true })
       expect(first.indexOf('--alpha')).toBeLessThan(first.indexOf('--beta'))
       cmd.addOption('-c, --gamma', { description: 'added after the first render' })
-      cmd.helpConfiguration((help) => {
+      cmd.extendHelp((help) => {
         return (help.sortOptions = false)
       })
       const second = cmd.renderHelp({ noColor: true })
