@@ -8,6 +8,8 @@
     "noErrorTruncation": true,
     "module": "ESNext",
     "moduleResolution": "Bundler",
+    // Everything runs in node: a package that exports its types only under "node" (istextorbinary) is found.
+    "customConditions": ["node"],
     // The configs in the root import each other by their full file name (./repo.config.ts), as vite's own loader
     // of a config asks. Allowed because nothing is emitted from here.
     "allowImportingTsExtensions": true,

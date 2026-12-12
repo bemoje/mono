@@ -1,10 +1,9 @@
 import { alternatives } from '../../../util/alternatives'
 import fs from 'node:fs/promises'
+import { isBinary } from 'istextorbinary'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { splitWords } from '../../../util/splitWords'
-
-/** A file larger than this is not searched: most often it is no text, or made by a program. */
-const MAX_BYTES = 1_000_000
+import upath from 'upath'
 
 /** How many files are read at once. */
 const CONCURRENCY = 16
@@ -36,8 +35,12 @@ export type ContentSearchProgress = {
  * files are read, and calls `onProgress` as it does. A file has a term when its text has it, ignoring case.
  * Only the words of a file are kept, so a file read before is searched again at once. And a file that did not match
  * is not searched again for terms that only narrow those it was searched for, as when more of a term is typed.
+ * A file larger than `maxMB` megabytes is not searched.
  */
-export function createContentSearch(onProgress: () => void): {
+export function createContentSearch(
+  maxMB: number,
+  onProgress: () => void
+): {
   start: (paths: string[], terms: string[]) => ContentSearchProgress
   stop: () => void
 } {
@@ -69,7 +72,7 @@ export function createContentSearch(onProgress: () => void): {
     }
     let words = wordsOf.get(fspath) ?? null
     if (words === null) {
-      words = await readWords(fspath)
+      words = await readWords(fspath, maxMB * 1024 * 1024)
       keep(fspath, words)
     }
     return words
@@ -149,9 +152,10 @@ function narrows(terms: string[][], before: string[][]): boolean {
 }
 
 /** The unique words of a file, lower case, a line each, or null for one that is too large, binary or unreadable. */
-async function readWords(fspath: string): Promise<string | null> {
+async function readWords(fspath: string, maxBytes: number): Promise<string | null> {
   try {
-    if ((await fs.stat(fspath)).size > MAX_BYTES) {
+    // An extension that is known to be binary is not read; one that is not known is
+    if (isBinary(upath.basename(fspath)) || (await fs.stat(fspath)).size > maxBytes) {
       return null
     }
     const buffer = await fs.readFile(fspath)

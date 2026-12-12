@@ -44,7 +44,7 @@ async function findAll(config: Config, options: SearchOptions): Promise<string[]
     }
   }
   const index = openLiveIndex(config, check)
-  const search = createSearch(index, check)
+  const search = createSearch(index, config.contentSearchMaxSizeMB, check)
   check()
   if (!found?.paths) {
     console.error(index.status())

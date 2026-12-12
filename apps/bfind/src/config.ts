@@ -77,6 +77,11 @@ const ConfigSchema = Type.Object(
       description: 'Whether or not to ignore case when searching file paths.',
       default: !!isWindows(),
     }),
+    contentSearchMaxSizeMB: Type.Integer({
+      description: 'The maximum size of files (in megabytes) to search content within.',
+      default: 1,
+      minimum: 0,
+    }),
     printScanErrors: Type.Boolean({
       description: 'Whether to print errors when scans of files or directories fail, such as permission denied.',
       default: false,

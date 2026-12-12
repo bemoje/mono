@@ -68,26 +68,26 @@ describe(createSearch.name, () => {
 
   it('should not ask the index when the search would find too much', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(createSearch(index, () => {}).find({ path: ['a'] })).toEqual({ terms: ['a'] })
+    expect(createSearch(index, 1, () => {}).find({ path: ['a'] })).toEqual({ terms: ['a'] })
     expect(asked).toEqual([])
   })
 
   it('should give the paths of the index, searched by the terms with forward slashes', () => {
     const { index, asked } = indexOf([guide, readme])
-    const found = createSearch(index, () => {}).find({ path: ['docs\\guide'], ext: ['md'] })
+    const found = createSearch(index, 1, () => {}).find({ path: ['docs\\guide'], ext: ['md'] })
     expect(found).toEqual({ terms: ['docs/guide'], paths: [guide, readme], content: undefined })
     expect(asked).toEqual([{ path: ['docs/guide'], ext: ['md'] }])
   })
 
   it('should give no paths while there is no index', () => {
     const { index } = indexOf(undefined)
-    expect(createSearch(index, () => {}).find({ path: ['docs'] })).toEqual({ terms: ['docs'] })
+    expect(createSearch(index, 1, () => {}).find({ path: ['docs'] })).toEqual({ terms: ['docs'] })
   })
 
   it('should search the contents of the paths found for the terms of the content, and tell as it finds', async () => {
     const { index } = indexOf([guide, readme])
     const onProgress = vi.fn()
-    const { content } = createSearch(index, onProgress).find({ path: ['md'], file: ['guide'] })
+    const { content } = createSearch(index, 1, onProgress).find({ path: ['md'], file: ['guide'] })
     await vi.waitFor(() => expect(content?.done).toBe(true))
     expect(content).toEqual({ matches: [guide], searched: 2, total: 2, done: true })
     expect(onProgress).toHaveBeenCalled()
@@ -95,7 +95,7 @@ describe(createSearch.name, () => {
 
   it('should stop the search of the contents when it is stopped', async () => {
     const { index } = indexOf([guide, readme])
-    const search = createSearch(index, () => {})
+    const search = createSearch(index, 1, () => {})
     const { content } = search.find({ file: ['guide'] })
     search.stop()
     await new Promise((resolve) => setTimeout(resolve, 50))

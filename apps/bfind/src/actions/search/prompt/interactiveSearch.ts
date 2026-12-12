@@ -61,7 +61,7 @@ export async function interactiveSearch(
     found = undefined
     prompt.refresh()
   })
-  const search = createSearch(index, () => prompt.refresh())
+  const search = createSearch(index, config.contentSearchMaxSizeMB, () => prompt.refresh())
   // The prompt asks again for the same input when the contents search goes on
   let found: FoundFor | undefined
   const find = (input: string): FoundFor => {

@@ -13,7 +13,9 @@ describe(createContentSearch.name, () => {
     'hook.ts': 'export const useMemo = 1\nclass Foo {}\n',
     'guide.md': 'A guide to USEMEMO\nand to things\n',
     'empty.txt': '',
-    'large.txt': `useMemo ${'x'.repeat(1_000_000)}`,
+    'large.txt': `useMemo ${'x'.repeat(1024 * 1024)}`,
+    'Makefile': 'all:\n',
+    'photo.png': 'no zero byte\n',
   })
   fs.writeFileSync(`${root}/binary.bin`, Buffer.from([1, 0, 117, 115, 101, 77, 101, 109, 111]))
   const file = (name: string) => `${root}/${name}`
@@ -27,32 +29,32 @@ describe(createContentSearch.name, () => {
   }
 
   it('should find the files whose text has the term, in any case and as a part of a word', async () => {
-    const search = createContentSearch(() => {})
+    const search = createContentSearch(1, () => {})
     expect(await matchesOf(search.start(ALL, ['usememo']))).toEqual(['guide.md', 'hook.ts'])
     expect(await matchesOf(search.start(ALL, ['SEME']))).toEqual(['guide.md', 'hook.ts'])
   })
 
   it('should find the files that have every term, each by any of its alternatives', async () => {
-    const search = createContentSearch(() => {})
+    const search = createContentSearch(1, () => {})
     expect(await matchesOf(search.start(ALL, ['usememo', 'things']))).toEqual(['guide.md'])
     expect(await matchesOf(search.start(ALL, ['class|things', '|']))).toEqual(['guide.md', 'hook.ts'])
     expect(await matchesOf(search.start(ALL, ['zzz']))).toEqual([])
   })
 
   it('should not find a term across two words', async () => {
-    const search = createContentSearch(() => {})
+    const search = createContentSearch(1, () => {})
     expect(await matchesOf(search.start(ALL, ['guideto']))).toEqual([])
   })
 
   it('should count every file as searched, and not match one that is too large, binary or not there', async () => {
-    const progress = createContentSearch(() => {}).start(ALL, [])
-    // Without terms, every file that is searched matches
-    expect(await matchesOf(progress)).toEqual(['empty.txt', 'guide.md', 'hook.ts'])
-    expect(progress).toMatchObject({ searched: 6, total: 6, done: true })
+    const progress = createContentSearch(1, () => {}).start([...ALL, file('Makefile'), file('photo.png')], [])
+    // Without terms, every file that is searched matches: one without an extension too, but not one of an image
+    expect(await matchesOf(progress)).toEqual(['Makefile', 'empty.txt', 'guide.md', 'hook.ts'])
+    expect(progress).toMatchObject({ searched: 8, total: 8, done: true })
   })
 
   it('should be done at once for no files, and for files it has read before', async () => {
-    const search = createContentSearch(() => {})
+    const search = createContentSearch(1, () => {})
     expect(search.start([], ['x'])).toEqual({ matches: [], searched: 0, total: 0, done: true })
     const first = search.start(ALL, ['usememo'])
     expect(first.done).toBe(false)
@@ -62,7 +64,7 @@ describe(createContentSearch.name, () => {
   })
 
   it('should find anew when the terms no longer narrow those searched before', async () => {
-    const search = createContentSearch(() => {})
+    const search = createContentSearch(1, () => {})
     expect(await matchesOf(search.start(ALL, ['usem']))).toEqual(['guide.md', 'hook.ts'])
     expect(await matchesOf(search.start(ALL, ['usememo', 'guide']))).toEqual(['guide.md'])
     expect(await matchesOf(search.start(ALL, ['class']))).toEqual(['hook.ts'])
@@ -71,13 +73,13 @@ describe(createContentSearch.name, () => {
 
   it('should tell when it is done', async () => {
     const onProgress = vi.fn()
-    await matchesOf(createContentSearch(onProgress).start(ALL, ['usememo']))
+    await matchesOf(createContentSearch(1, onProgress).start(ALL, ['usememo']))
     expect(onProgress).toHaveBeenCalled()
   })
 
   it('should not go on, nor tell, once it is stopped', async () => {
     const onProgress = vi.fn()
-    const search = createContentSearch(onProgress)
+    const search = createContentSearch(1, onProgress)
     const progress = search.start(ALL, ['usememo'])
     search.stop()
     await new Promise((resolve) => setTimeout(resolve, 50))
@@ -86,7 +88,7 @@ describe(createContentSearch.name, () => {
   })
 
   it('should stop a search when the next one starts', async () => {
-    const search = createContentSearch(() => {})
+    const search = createContentSearch(1, () => {})
     const first = search.start(ALL, ['usememo'])
     const second = search.start(ALL, ['things'])
     expect(await matchesOf(second)).toEqual(['guide.md'])

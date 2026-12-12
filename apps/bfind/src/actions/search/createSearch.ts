@@ -39,13 +39,14 @@ export function searchesTooMuch(options: SearchOptions): boolean {
  * 2. The contents, when there are terms of the content (`-f`). The files of step 1 are read in the background, and
  *    those that have the terms are the matches (`createContentSearch`). `onProgress` is called as they are found.
  *
- * A search stops the reading of the one before it.
+ * A search stops the reading of the one before it. A file larger than `maxContentMB` megabytes is not read.
  */
 export function createSearch(
   index: LiveIndex,
+  maxContentMB: number,
   onProgress: () => void
 ): { find: (options: SearchOptions) => Found; stop: () => void } {
-  const contentSearch = createContentSearch(onProgress)
+  const contentSearch = createContentSearch(maxContentMB, onProgress)
   return {
     find(options) {
       contentSearch.stop()
