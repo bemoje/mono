@@ -54,7 +54,7 @@ Two things keep this workable:
 - If something already built is not the best solution, fix it.
 - When what the owner asks takes tool calls (reading files, editing, running commands), start a sub agent for it in the same turn, say in one line what it is doing, and end your turn: while your turn runs the chat is blocked, also when the work itself is in the background. Relay its result when it reports. Yourself, do only what takes a moment: an answer, one look, one small edit.
   - Pass `model` on every one, the cheapest that does the task well: `haiku` for a lookup or a mechanical edit, `sonnet` for ordinary code, `opus` for design, a hard bug or anything about security. A fork only when it needs what this conversation holds.
-  - No `isolation: "worktree"`, unless the task opens a new piece of work (`yarn work open`).
+  - A sub agent always, a worktree only when it is needed. The owner prefers none: the sub agent works on `dev` as it stands. One is needed when two agents would edit the same files at once, or when the work must stay apart from `dev` until it is done. Base it on the local `dev` when `dev` holds commits that are not pushed.
 - What is going on is in `.work/status.md`, printed when a session starts, and on the page `.work/status.html`. Both are made from events: record what only the conversation knows with `yarn work event`, and keep no state in a file of your own.
 - A piece of work is opened with `yarn work open --title "<short title>"`, which prints its handle. A commit of it ends with the line `Work: <handle>`, one of a task of its plan also with `Task: N`, and a sub agent's brief for it begins with `Work: <handle>.<role>`.
 
