@@ -754,6 +754,14 @@ describe(Help.name, () => {
       expect(result).toContain('|')
       expect(result).toContain('serve')
     })
+
+    it('should color the name alone cyan, not the options and arguments after it', () => {
+      const help = new Help(mockCmd())
+      expect(help.styleSubcommandTerm('s |   serve [opts] <port>')).toBe(
+        `${C.green('s')} ${C.dim.gray('|')}   ${C.cyan('serve')} ${C.dim('[opts]')} ${C.dim('<port>')}`
+      )
+      expect(help.styleSubcommandTerm('serve [opts]')).toBe(`${C.cyan('serve')} ${C.dim('[opts]')}`)
+    })
   })
 
   describe('longest* methods', () => {

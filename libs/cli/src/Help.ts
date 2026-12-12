@@ -27,6 +27,9 @@ const STYLE_CODE = /\u001b\[\d*(?:;\d*)*m/g
 /** A style code, or a character of the text */
 const STYLE_CODE_OR_CHARACTER = new RegExp(`${STYLE_CODE.source}|.`, 'gs')
 
+/** What comes between the column of the aliases of a subcommand and its name */
+const ALIAS_SEPARATOR = ' | '
+
 /** What ends a line that is cut to fit (`truncateOrWrap`) */
 const ELLIPSIS = ' ...'
 
@@ -144,7 +147,9 @@ export class Help implements IHelp {
     // subcommand has an alias there is no column.
     const aliasWidth = this.longestSubcommandAliasLength()
     const subAlias = this.subcommandAlias(sub)
-    const alias = aliasWidth ? `${subAlias}${' '.repeat(aliasWidth - this.displayWidth(subAlias))} | ` : ''
+    const alias = aliasWidth
+      ? `${subAlias}${' '.repeat(aliasWidth - this.displayWidth(subAlias))}${ALIAS_SEPARATOR}`
+      : ''
     const name = '  '.repeat(this.commandPath(sub).length - 1) + sub.name
     const options = getCommandOptions(sub).length ? ` ${this.usageDisplayOptionsAs}` : ''
     const args = sub.arguments
@@ -328,18 +333,18 @@ export class Help implements IHelp {
   }
 
   styleSubcommandTerm(str: string): string {
-    // This is very like usage with lots of parts! Assume default string which is formed like:
-    //    subcommand [opts] <foo> [bar]
-    const styled = str
+    // Formed like `s | subcommand [opts] <foo> [bar]`: the column of the aliases only when there is one
+    const separatorAt = str.indexOf(ALIAS_SEPARATOR)
+    const aliases = separatorAt === -1 ? '' : str.slice(0, separatorAt)
+    const term = separatorAt === -1 ? str : str.slice(separatorAt + ALIAS_SEPARATOR.length)
+    const styledTerm = term
       .split(' ')
       .map((word: string) => {
         const isOptionsOrArgument = word === this.usageDisplayOptionsAs || word[0] === '[' || word[0] === '<'
-        return isOptionsOrArgument ? C.dim(word) : this.styleSubcommandText(word) // Restrict to initial words?
+        return isOptionsOrArgument ? C.dim(word) : C.cyan(this.styleSubcommandText(word))
       })
       .join(' ')
-    // The column of the aliases, when there is one
-    const [aliases, ...rest] = styled.split('|')
-    return rest.length ? [C.green(aliases), ...rest.map(C.cyan)].join(C.dim.gray('|')) : styled
+    return separatorAt === -1 ? styledTerm : `${C.green(aliases)} ${C.dim.gray('|')} ${styledTerm}`
   }
 
   styleArgumentTerm(str: string): string {

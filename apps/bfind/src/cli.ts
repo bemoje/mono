@@ -21,6 +21,7 @@ export const cli = new Command('bfind')
     minWidthToWrap: 30,
     truncateOrWrap: 'truncate',
     recursive: true,
+    sortSubcommands: false,
   })
 
   .addOption('-D, --debug', {
@@ -100,19 +101,11 @@ export const cli = new Command('bfind')
 
         .setAction(startSearch, { onlyCtx: true })
 
-        .addExample('', 'Open the interactive search prompt.')
-        .addExample('-f **/package.json')
-        .addExample('-f **/package.json -t eslint')
-        .addExample('-f index.ts -t useMemo', "... and with 'useMemo' in the content.")
-        .addExample("-t '^export\\sclass'", 'Files with a line that the regex matches.')
-        .addExample("-t '/usememo/i'", "'useMemo' in any case.")
-        .addExample("-f 'src/**/*.ts'", 'Files whose path matches the glob.')
-        .addExample('-b *.test.ts -B e2e', "Test files, but none with 'e2e' in the name.")
-        .addExample('-f src -e ts tsx json -F test', "TypeScript and JSON files, and no 'test' in the path.")
-        .addExample('-l', 'Open it with what was searched last.')
-        .addExample('+docs -t foo', 'Open it with the options of the preset docs of the config typed first.')
-        .addExample('-f src -a openInEditor', 'Enter opens the files selected in the editor, without asking.')
-        .addExample('-f src -I', 'Print the paths found, without the prompt.')
+        .addExample('-f src index.ts', 'Both words anywhere in the path.')
+        .addExample("-f 'src/**/*.ts'", 'Wildcards: matched to the path end.')
+        .addExample("-f src '!test'", "No 'test' in the path, as -F test.")
+        .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
+        .addExample('+docs -t foo', 'With the options of preset docs.')
     )
   })
 
@@ -126,16 +119,13 @@ export const cli = new Command('bfind')
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
       .setAction(buildIndex)
-
-      .addExample('', 'Build the index anew, now.')
-      .addExample('-c', '... with how many files there are of each extension.')
   })
 
   // What every config file has (configCommand), and what is bfind's own
   .addCommand(
     'config',
     configCommand(configFile)
-      .setGroup('Configuration Commands')
+      // .setGroup('Configuration Commands')
 
       .addCommand('ps | paths', (sub) => {
         return sub
@@ -143,8 +133,6 @@ export const cli = new Command('bfind')
             'Print what is in the folder of the config file: what each is, its size and when it changed.'
           )
           .setAction(printConfigPaths)
-
-          .addExample('', 'Print what is in its folder.')
       })
   )
 
