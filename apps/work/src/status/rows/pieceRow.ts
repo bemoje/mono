@@ -15,6 +15,7 @@ import type { TaskCommit } from '../../pieces/taskState'
 import type { TaskRow } from '../../pieces/taskState'
 import { WHO_RECORDED } from './rowValues'
 import type { WorkEvent } from '../../events/workEvents'
+import { designAndPlanOf } from '../../pieces/pieceFiles'
 import { eventKind } from './eventWords'
 import { eventText } from './eventWords'
 import { line } from './rowValues'
@@ -474,6 +475,12 @@ export function pieceRow(status: PieceStatus, context: PieceRowContext): StatusR
     return agent.reported ? [] : [agent.id]
   })
   const isAskedOfClaude = context.asked.length > 0
+  const { design, plan } = designAndPlanOf(
+    piece,
+    status.papers.map((paper) => {
+      return paper.path
+    })
+  )
   return {
     tab: 'now',
     id: piece.handle,
@@ -485,8 +492,8 @@ export function pieceRow(status: PieceStatus, context: PieceRowContext): StatusR
     title: piece.title,
     cells: {
       name: text(shortName(piece.handle)),
-      ...(piece.design ? { design: [{ file: piece.design, label: 'design' }] } : {}),
-      ...(piece.plan ? { plan: [{ file: piece.plan, label: 'plan' }] } : {}),
+      ...(design ? { design: [{ file: design, label: 'design' }] } : {}),
+      ...(plan ? { plan: [{ file: plan, label: 'plan' }] } : {}),
       who: whoIsOnIt(status, isAskedOfClaude),
       ...(status.tasks.length > 0 ? { tasks: text(`${done.length} of ${status.tasks.length}`) } : {}),
     },

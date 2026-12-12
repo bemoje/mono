@@ -8,6 +8,7 @@ import type { WorkEvent } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
 import { commitsOf } from '../pieces/taskState'
 import { commitsWithNoTask } from '../pieces/taskState'
+import { designAndPlanOf } from '../pieces/pieceFiles'
 /**
  * Everything there is about the work, gathered once (README, "The two views"): the events, each piece of work with
  * its papers, its commits and its plan's tasks, its agents, and the citations of laws that do not stand. Two writers
@@ -239,8 +240,14 @@ function tasksOf(
   commits: readonly TaskCommit[],
   isAgentAtWork: boolean
 ) {
+  const { plan: planPath } = designAndPlanOf(
+    piece,
+    papers.map((paper) => {
+      return paper.path
+    })
+  )
   const plan = papers.find((paper) => {
-    return piece.plan ? paper.path === piece.plan : /(?:^|-)plan\.md$/i.test(paper.name)
+    return paper.path === planPath
   })
   return plan?.text === undefined ? [] : planTaskRows(planTasks(plan.text), piece.tasks, commits, isAgentAtWork)
 }
