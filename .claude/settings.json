@@ -16,7 +16,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *Q[0-9]*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts user-prompt-submit ;; esac || true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *[Qq][0-9]*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts user-prompt-submit ;; esac || true",
             "timeout": 60
           }
         ]
