@@ -1,5 +1,6 @@
 import type { Argument } from './types/Argument'
 import C from 'ansi-colors'
+import type { ConditionalExcept } from 'type-fest'
 import type { Example } from './types/Example'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
@@ -32,8 +33,8 @@ const INDENT = new RegExp(`^(?:${STYLE_CODE.source})*(\\s*)`)
  * custom adaptations, @see ICommand
  */
 export class Help implements IHelp {
+  /** the command whose help this renders */
   protected readonly cmd: ICommand
-  /** output helpWidth, long lines are wrapped to fit */
   helpWidth: number = process.stdout.isTTY ? process.stdout.columns : DEFAULT_HELP_WIDTH
   minWidthToWrap: number = 40
   sortSubcommands: boolean = true
@@ -47,9 +48,12 @@ export class Help implements IHelp {
     Object.defineProperty(this, 'cmd', { enumerable: false })
   }
 
-  /**
-   * Get an array of the visible subcommands.
-   */
+  /** sets the settings given (`helpWidth`, `sortOptions`, ...) and leaves the others as they are */
+  setOptions(options: Partial<ConditionalExcept<this, (...args: never[]) => unknown>>): this {
+    Object.assign(this, options)
+    return this
+  }
+
   visibleCommands(cmd: ICommand = this.cmd): ICommand[] {
     const visible = Object.values(cmd.commands).filter((c) => {
       return !c.hidden
@@ -66,16 +70,10 @@ export class Help implements IHelp {
     return visible
   }
 
-  /**
-   * Get the help group heading of a subcommand.
-   */
   commandGroup(sub: ICommand): string {
     return sub.group || 'Commands:'
   }
 
-  /**
-   * Get the subcommand, followed by its visible descendants depth first when `recursive`.
-   */
   withDescendants(sub: ICommand): ICommand[] {
     return [
       sub,
@@ -87,9 +85,6 @@ export class Help implements IHelp {
     ]
   }
 
-  /**
-   * Get the commands from a subcommand of this command down to `sub`.
-   */
   commandPath(sub: ICommand): ICommand[] {
     const path: ICommand[] = []
     for (let c: ICommand | undefined = sub; c && c !== this.cmd; c = c.parent) {
@@ -98,10 +93,6 @@ export class Help implements IHelp {
     return path
   }
 
-  /**
-   * Get the alias to show for a subcommand: the path of its ancestors' aliases, or their names where they have none.
-   * Empty when the subcommand has no alias.
-   */
   subcommandAlias(sub: ICommand): string {
     if (!sub.aliases[0]) {
       return ''
@@ -112,18 +103,12 @@ export class Help implements IHelp {
     return this.styleAncestorPath(segments, C.green.dim)
   }
 
-  /**
-   * Join the segments of a command path, the ancestors styled by `style`.
-   */
   styleAncestorPath(segments: string[], style: (str: string) => string): string {
     // there is one: a path has the command itself
     const last = segments.pop()!
     return segments.length ? `${style(segments.join(' '))} ${last}` : last
   }
 
-  /**
-   * Compare options for sort.
-   */
   compareOptions(a: Option, b: Option): number {
     // WYSIWYG for order displayed in help. Short used for comparison if present. No special handling for negated.
     const sortKey = (option: Option): string => {
@@ -133,9 +118,6 @@ export class Help implements IHelp {
     return sortKey(a).localeCompare(sortKey(b))
   }
 
-  /**
-   * Get an array of the visible options.
-   */
   visibleOptions(): Option[] {
     const visible = getCommandOptions(this.cmd).filter((option: Option) => {
       return !option.hidden
@@ -146,16 +128,10 @@ export class Help implements IHelp {
     return visible
   }
 
-  /**
-   * Get an array of the arguments.
-   */
   visibleArguments(): Argument[] {
     return this.cmd.arguments.slice()
   }
 
-  /**
-   * Get the command term to show in the list of subcommands.
-   */
   subcommandTerm(sub: ICommand): string {
     // The aliases are a column of their own, also for a subcommand without one, so that the names line up. When no
     // subcommand has an alias there is no column.
@@ -172,23 +148,14 @@ export class Help implements IHelp {
     return `${alias}${name}${options}${args ? ` ${args}` : ''}`
   }
 
-  /**
-   * Get the option term to show in the list of options.
-   */
   optionTerm(option: Option): string {
     return option.flags
   }
 
-  /**
-   * Get the argument term to show in the list of arguments.
-   */
   argumentTerm(argument: Argument): string {
     return argument.usage
   }
 
-  /**
-   * Get the longest subcommand primary alias length.
-   */
   longestSubcommandAliasLength(): number {
     return Math.max(
       0,
@@ -198,9 +165,6 @@ export class Help implements IHelp {
     )
   }
 
-  /**
-   * Get the longest subcommand term length.
-   */
   longestSubcommandTermLength(): number {
     const widthOf = (sub: ICommand) => {
       return this.displayWidth(this.styleSubcommandTerm(this.subcommandTerm(sub)))
@@ -208,18 +172,12 @@ export class Help implements IHelp {
     return Math.max(0, ...this.commandTree().map(widthOf))
   }
 
-  /**
-   * Get the visible subcommands, and their descendants when `recursive`.
-   */
   commandTree(): ICommand[] {
     return this.visibleCommands().flatMap((c) => {
       return this.withDescendants(c)
     })
   }
 
-  /**
-   * Get the longest option term length.
-   */
   longestOptionTermLength(): number {
     const widthOf = (option: Option) => {
       return this.displayWidth(this.styleOptionTerm(this.optionTerm(option)))
@@ -227,9 +185,6 @@ export class Help implements IHelp {
     return Math.max(0, ...this.visibleOptions().map(widthOf))
   }
 
-  /**
-   * Get the longest argument term length.
-   */
   longestArgumentTermLength(): number {
     const widthOf = (argument: Argument) => {
       return this.displayWidth(this.styleArgumentTerm(this.argumentTerm(argument)))
@@ -237,9 +192,6 @@ export class Help implements IHelp {
     return Math.max(0, ...this.visibleArguments().map(widthOf))
   }
 
-  /**
-   * Get the command usage to be displayed at the top of the built-in help.
-   */
   commandUsage(): string {
     const { cmd } = this
     const parts = [
@@ -250,19 +202,12 @@ export class Help implements IHelp {
     return `${namesFromRoot(cmd).join(' ')} ${parts.join(' ')}`.trim()
   }
 
-  /**
-   * Get the description for the command: its summary, then its description, which says the rest.
-   */
   commandDescription(): string {
     const { aliases, summary, description } = this.cmd
     const aliasesLine = aliases.length ? `Aliases: ${aliases.join(', ')}\n\n` : ''
     return aliasesLine + [summary, description].filter(Boolean).join('\n\n')
   }
 
-  /**
-   * Get the examples of the command and of the visible commands below it, depth first, each a command line from the
-   * root.
-   */
   commandExamples(cmd: ICommand = this.cmd): Example[] {
     const names = namesFromRoot(cmd)
     const own = cmd.examples.map(([commandLine, description]): Example => {
@@ -276,39 +221,23 @@ export class Help implements IHelp {
     ]
   }
 
-  /**
-   * Get the subcommand summary to show in the list of subcommands.
-   * (Fallback to description for backwards compatibility.)
-   */
   subcommandDescription(sub: ICommand): string {
     return sub.summary || sub.description.trim().split('\n')[0].split('. ')[0]
   }
 
-  /**
-   * Get the option description to show in the list of options.
-   */
   optionDescription(option: Option): string {
     return describe(option)
   }
 
-  /**
-   * Get the argument description to show in the list of arguments.
-   */
   argumentDescription(argument: Argument): string {
     const { description, choices, defaultValue, defaultValueDescription } = argument
     return describe({ description, choices, defaultValue, defaultValueDescription })
   }
 
-  /**
-   * Format a list of items, given a heading and an array of formatted items.
-   */
   formatItemList(heading: string, items: string[]): string[] {
     return items.length === 0 ? [] : [this.styleTitle(heading), ...items, '']
   }
 
-  /**
-   * Group items by their help group heading.
-   */
   groupItems<T extends ICommand | Option>(
     unsortedItems: T[],
     visibleItems: T[],
@@ -329,23 +258,14 @@ export class Help implements IHelp {
     return groups
   }
 
-  /**
-   * Return display width of string, ignoring ANSI escape sequences. Used in padding and wrapping calculations.
-   */
   displayWidth(str: string): number {
     return str.replaceAll(STYLE_CODE, '').length
   }
 
-  /**
-   * Style the title for displaying in the help. Called with 'Usage:', 'Options:', etc.
-   */
   styleTitle(str: string): string {
     return C.yellow(str)
   }
 
-  /**
-   * Style the usage line for displaying in the help. Applies specific styling to different parts like options, commands, and arguments.
-   */
   styleUsage(str: string): string {
     // Usage has lots of parts the user might like to color separately! Assume default usage string which is formed like:
     //    command subcommand [opts] [cmd] <foo> [bar]
@@ -372,58 +292,34 @@ export class Help implements IHelp {
       .join(' ')
   }
 
-  /**
-   * Style command descriptions for display in help output.
-   */
   styleCommandDescription(str: string): string {
     return this.styleDescriptionText(str)
   }
 
-  /**
-   * Style option descriptions for display in help output.
-   */
   styleOptionDescription(str: string): string {
     return C.gray(this.styleDescriptionText(str))
   }
 
-  /**
-   * Style subcommand descriptions for display in help output.
-   */
   styleSubcommandDescription(str: string): string {
     return this.styleDescriptionText(str)
   }
 
-  /**
-   * Style argument descriptions for display in help output.
-   */
   styleArgumentDescription(str: string): string {
     return C.gray(this.styleDescriptionText(str))
   }
 
-  /**
-   * Style what an example does for display in help output.
-   */
   styleExampleDescription(str: string): string {
     return this.styleDescriptionText(str)
   }
 
-  /**
-   * Base style used by descriptions. Override in subclass to apply custom formatting.
-   */
   styleDescriptionText(str: string): string {
     return C.gray(str)
   }
 
-  /**
-   * Style option terms (flags) for display in help output.
-   */
   styleOptionTerm(str: string): string {
     return this.styleOptionText(str)
   }
 
-  /**
-   * Style subcommand terms for display in help output. Applies specific styling to different parts like options and arguments.
-   */
   styleSubcommandTerm(str: string): string {
     // This is very like usage with lots of parts! Assume default string which is formed like:
     //    subcommand [opts] <foo> [bar]
@@ -439,51 +335,30 @@ export class Help implements IHelp {
     return rest.length ? [C.green(aliases), ...rest.map(C.cyan)].join(C.dim.gray('|')) : styled
   }
 
-  /**
-   * Style argument terms for display in help output.
-   */
   styleArgumentTerm(str: string): string {
     return this.styleArgumentText(str)
   }
 
-  /**
-   * Style the command line of an example for display in help output.
-   */
   styleExampleTerm(str: string): string {
     return str
   }
 
-  /**
-   * Base style used in terms and usage for options. Override in subclass to apply custom formatting.
-   */
   styleOptionText(str: string): string {
     return str
   }
 
-  /**
-   * Base style used in terms and usage for arguments. Override in subclass to apply custom formatting.
-   */
   styleArgumentText(str: string): string {
     return str
   }
 
-  /**
-   * Base style used in terms and usage for subcommands. Override in subclass to apply custom formatting.
-   */
   styleSubcommandText(str: string): string {
     return str
   }
 
-  /**
-   * Base style used in terms and usage for commands. Override in subclass to apply custom formatting.
-   */
   styleCommandText(str: string): string {
     return str
   }
 
-  /**
-   * Calculate the pad width from the maximum term length.
-   */
   padWidth(): number {
     return Math.max(
       this.longestOptionTermLength(),
@@ -492,20 +367,10 @@ export class Help implements IHelp {
     )
   }
 
-  /**
-   * Detect manually wrapped and indented strings by checking for line break followed by whitespace.
-   */
   preformatted(str: string): boolean {
     return /\n[^\S\n\r]/.test(str)
   }
 
-  /**
-   * Format the "item", which consists of a term and description. Pad the term and wrap the description, indenting the following lines.
-   *
-   * So "TTT", 5, "DDD DDDD DD DDD" might be formatted for this.helpWidth=17 like so:
-   *   TTT  DDD DDDD
-   *        DD DDD
-   */
   formatItem(term: string, termWidth: number, description: string): string {
     const indent = ' '.repeat(ITEM_INDENT)
     if (!description) {
@@ -521,10 +386,6 @@ export class Help implements IHelp {
     return indent + paddedTerm + ' '.repeat(SPACER_WIDTH) + lines.replaceAll('\n', `\n${indent}`)
   }
 
-  /**
-   * Wrap a string at whitespace, preserving existing line breaks.
-   * Wrapping is skipped if the width is less than `minWidthToWrap`.
-   */
   boxWrap(str: string, width: number): string {
     if (width < this.minWidthToWrap) {
       return str
@@ -540,9 +401,6 @@ export class Help implements IHelp {
       .join('\n')
   }
 
-  /**
-   * Generate the built-in help text.
-   */
   render(): string {
     const termWidth = this.padWidth()
     return [

@@ -179,33 +179,21 @@ export class Command<
   /** what the action returns (see `setAction`), which `execute()` gives back; undefined for a subcommand without one */
   R = unknown,
 > implements ICommand {
-  /** parent command in the hierarchy, undefined for root command */
   parent?: Command<Arguments, Options & O>
-  /** the command name used to invoke it */
   name: string
-  /** semantic version string displayed by --version flag */
   version?: string
-  /** alternative names for invoking this command */
   aliases: string[]
-  /** one line: shown in command lists, and first in the help of the command */
   summary?: string
-  /** what more there is to say, shown after the summary in the help of the command */
   description: string
-  /** examples of the command (`addExample`), each what follows its name path on the command line */
   examples: Example[]
-  /** whether to exclude from help listings */
   hidden?: boolean
-  /** category for organizing related commands in help output */
   group?: string
   /** whether the first option this command does not know begins its arguments (`setUnknownOptionsAsArguments`) */
   unknownOptionsAsArguments?: boolean
   /** whether the first argument ends the options of this command (`setFirstArgumentEndsOptions`) */
   firstArgumentEndsOptions?: boolean
-  /** positional arguments this command accepts */
   arguments: Argument[]
-  /** the options (flags) added to this command; `getCommandOptions` gives these and the ones it inherits */
   options: Option[]
-  /** subcommands registered with this command */
   commands: Subs
   /** main action handler executed when command is invoked */
   action?: ActionHandler<A, O, Subs, R>

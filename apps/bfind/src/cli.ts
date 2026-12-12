@@ -18,7 +18,10 @@ export const cli = new Command('bfind')
     'What is ignored, by regexes and globs, is configurable in the JSON config file (bfind config edit).'
   )
   .helpConfiguration((help) => {
-    help.recursive = true
+    return help.setOptions({
+      minWidthToWrap: 30,
+      recursive: true, //
+    })
   })
 
   .addOption('-D, --debug', { description: 'Show the stack trace of an error.' })

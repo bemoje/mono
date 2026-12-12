@@ -2,30 +2,33 @@ import type { Argument } from './Argument'
 import type { Example } from './Example'
 import type { Option } from './Option'
 
-/** Complete command configuration including all properties and substructures */
+/**
+ * A command as it is read: what `Help`, the parser and the `getCommand*` helpers take. `Command` implements it. Any
+ * command is one, whatever its typed arguments, options and action, which make two `Command` types unassignable.
+ */
 export interface ICommand {
-  /** Parent command if this is a subcommand */
+  /** the command above it; undefined for the root */
   readonly parent?: ICommand
-  /** Command name used for invocation */
+  /** the name it is called by */
   name: string
-  /** Alternative names for this command */
+  /** other names it is called by */
   aliases: string[]
-  /** Optional version string */
+  /** semver string shown by --version */
   version?: string
-  /** Full command description */
-  description: string
-  /** Brief single-line description */
+  /** one line: shown in command lists, and first in its help */
   summary?: string
-  /** Examples of the command, each what follows its name path on the command line */
+  /** what more there is to say, shown after the summary in its help */
+  description: string
+  /** its examples (`addExample`), each what follows its name path on the command line */
   examples: Example[]
-  /** Whether command should be hidden from help */
+  /** whether help listings leave it out */
   hidden?: boolean
-  /** Group name for organizing commands in help */
+  /** the group it is listed under in the help of its parent */
   group?: string
-  /** Positional arguments */
+  /** its positional arguments */
   arguments: Argument[]
-  /** Named options/flags */
+  /** the options added to it; `getCommandOptions` gives these and the inherited ones */
   options: Option[]
-  /** Child subcommands */
+  /** its subcommands, by name */
   commands: { [name: string]: ICommand }
 }

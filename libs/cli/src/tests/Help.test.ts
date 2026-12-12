@@ -76,6 +76,14 @@ describe(Help.name, () => {
     })
   })
 
+  describe(Help.prototype.setOptions.name, () => {
+    it('should set the settings given, leave the others, and return the help', () => {
+      const help = new Help(mockCmd())
+      expect(help.setOptions({ recursive: true, helpWidth: 50 })).toBe(help)
+      expect([help.recursive, help.helpWidth, help.sortOptions]).toEqual([true, 50, true])
+    })
+  })
+
   describe(Help.prototype.visibleCommands.name, () => {
     it('should filter hidden commands', () => {
       const cmd = mockCmd({

@@ -5,14 +5,19 @@ import type { Option } from './Option'
 
 /** The settings and methods that render the help text of a command. */
 export interface IHelp {
-  /** output helpWidth, long lines are wrapped to fit */
+  /** the width the help is wrapped to; default that of the terminal, or 80 when the output is no terminal */
   helpWidth: number
+  /** a column of descriptions narrower than this is not wrapped; default 40 */
   minWidthToWrap: number
+  /** whether the subcommands are listed by group and name, not in the order added; default true */
   sortSubcommands: boolean
+  /** whether the options are listed by short flag (long name without one), not in the order added; default true */
   sortOptions: boolean
+  /** what stands for the options in a usage line; default `[opts]` */
   usageDisplayOptionsAs: string
+  /** what stands for a subcommand in a usage line; default `[cmd]` */
   usageDisplaySubcommandAs: string
-  /** list the whole subcommand tree, each by its path */
+  /** whether the whole subcommand tree is listed, each indented under its parent; default false */
   recursive: boolean
   /**
    * Get an array of the visible subcommands.
@@ -88,7 +93,7 @@ export interface IHelp {
    */
   commandUsage(): string
   /**
-   * Get the description for the command.
+   * Get the description for the command: its aliases, its summary, then its description, which says the rest.
    */
   commandDescription(): string
   /**
@@ -97,8 +102,8 @@ export interface IHelp {
    */
   commandExamples(cmd?: ICommand): Example[]
   /**
-   * Get the subcommand summary to show in the list of subcommands.
-   * (Fallback to description for backwards compatibility.)
+   * Get the subcommand summary to show in the list of subcommands: the first sentence of its description when it has
+   * none.
    */
   subcommandDescription(sub: ICommand): string
   /**
