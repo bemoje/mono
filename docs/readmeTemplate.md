@@ -78,13 +78,6 @@ All dependencies should use the same version across all workspaces. This is neit
 
 Before introducing a new dependency, check if if one of the library packages already provides the functionality you need.
 
-- **es-toolkit**: <!-- ES_TOOLKIT_INFO -->
-- **iter-tools**: <!-- ITER_TOOLS_INFO -->
-- **type-fest**: <!-- TYPE_FEST_INFO -->
-- **upath**: <!-- UPATH_INFO -->
-- **fs-extra**: <!-- FS_EXTRA_INFO -->
-- **ansi-colors**: <!-- ANSI_COLORS_INFO -->
-
 ### libs
 
 Workspaces in the [`libs/`](/libs/) directory may have additional directories/files but the directories and files shown below are those that are required in every workspace.
