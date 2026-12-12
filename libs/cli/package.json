@@ -63,6 +63,7 @@
     "./Arguments": "./src/types/Arguments.ts",
     "./BooleanOptionOptions": "./src/types/BooleanOptionOptions.ts",
     "./ConsoleLike": "./src/types/ConsoleLike.ts",
+    "./Example": "./src/types/Example.ts",
     "./ICommand": "./src/types/ICommand.ts",
     "./IHelp": "./src/types/IHelp.ts",
     "./InferActionArgs": "./src/types/InferActionArgs.ts",
@@ -90,6 +91,7 @@
     "./RequiredVariadicArgumentUsage": "./src/types/RequiredVariadicArgumentUsage.ts",
     "./RequiredVariadicOptionOptions": "./src/types/RequiredVariadicOptionOptions.ts",
     "./RunContext": "./src/types/RunContext.ts",
-    "./SubCommands": "./src/types/SubCommands.ts"
+    "./SubCommands": "./src/types/SubCommands.ts",
+    "./SubcommandNameOf": "./src/types/SubcommandNameOf.ts"
   }
 }

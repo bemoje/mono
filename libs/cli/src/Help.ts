@@ -1,5 +1,6 @@
 import type { Argument } from './types/Argument'
 import C from 'ansi-colors'
+import type { Example } from './types/Example'
 import type { ICommand } from './types/ICommand'
 import type { IHelp } from './types/IHelp'
 import type { Option } from './types/Option'
@@ -259,11 +260,28 @@ export class Help implements IHelp {
   }
 
   /**
+   * Get the examples of the command and of the visible commands below it, depth first, each a command line from the
+   * root.
+   */
+  commandExamples(cmd: ICommand = this.cmd): Example[] {
+    const names = namesFromRoot(cmd)
+    const own = cmd.examples.map(([commandLine, description]): Example => {
+      return [[...names, commandLine].filter(Boolean).join(' '), description]
+    })
+    return [
+      ...own,
+      ...this.visibleCommands(cmd).flatMap((sub) => {
+        return this.commandExamples(sub)
+      }),
+    ]
+  }
+
+  /**
    * Get the subcommand summary to show in the list of subcommands.
    * (Fallback to description for backwards compatibility.)
    */
   subcommandDescription(sub: ICommand): string {
-    return sub.summary || sub.description.trim().split('\n')[0]
+    return sub.summary || sub.description.trim().split('\n')[0].split('. ')[0]
   }
 
   /**
@@ -383,6 +401,13 @@ export class Help implements IHelp {
   }
 
   /**
+   * Style what an example does for display in help output.
+   */
+  styleExampleDescription(str: string): string {
+    return this.styleDescriptionText(str)
+  }
+
+  /**
    * Base style used by descriptions. Override in subclass to apply custom formatting.
    */
   styleDescriptionText(str: string): string {
@@ -419,6 +444,13 @@ export class Help implements IHelp {
    */
   styleArgumentTerm(str: string): string {
     return this.styleArgumentText(str)
+  }
+
+  /**
+   * Style the command line of an example for display in help output.
+   */
+  styleExampleTerm(str: string): string {
+    return C.green(str)
   }
 
   /**
@@ -520,6 +552,7 @@ export class Help implements IHelp {
       ...argumentLines(this, termWidth),
       ...optionLines(this, this.cmd, termWidth),
       ...commandLines(this, this.cmd, termWidth),
+      ...exampleLines(this),
     ].join('\n')
   }
 }
@@ -627,4 +660,21 @@ function commandLines(help: Help, cmd: ICommand, termWidth: number): string[] {
       })
     return help.formatItemList(group, items)
   })
+}
+
+/** The examples of the command and those below it, last: their command lines in a column as wide as the longest */
+function exampleLines(help: Help): string[] {
+  const examples = help.commandExamples().map(([commandLine, description = '']) => {
+    return { term: help.styleExampleTerm(commandLine), description: help.styleExampleDescription(description) }
+  })
+  const termWidth = Math.max(
+    0,
+    ...examples.map(({ term }) => {
+      return help.displayWidth(term)
+    })
+  )
+  const items = examples.map(({ term, description }) => {
+    return help.formatItem(term, termWidth, description)
+  })
+  return help.formatItemList('Examples:', items)
 }

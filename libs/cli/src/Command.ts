@@ -10,6 +10,7 @@ import type { BooleanOptionOptions } from './types/BooleanOptionOptions'
 import type { CamelCase } from 'type-fest'
 import { CommandLineError } from './CommandLineError'
 import type { ConsoleLike } from './types/ConsoleLike'
+import type { Example } from './types/Example'
 import { Help } from './Help'
 import type { ICommand } from './types/ICommand'
 import type { InferAddOptionResult } from './types/InferAddOptionResult'
@@ -35,6 +36,7 @@ import type { SetFieldType } from 'type-fest'
 import type { SetRequired } from 'type-fest'
 import type { Simplify } from 'type-fest'
 import type { SubCommands } from './types/SubCommands'
+import type { SubcommandNameOf } from './types/SubcommandNameOf'
 import colors from 'ansi-colors'
 import { createArgument } from './lib/internal/createArgument'
 import { createOption } from './lib/internal/createOption'
@@ -127,6 +129,24 @@ function assertArgumentCanFollow(argument: Argument, previous: Argument | undefi
   }
 }
 
+/**
+ * The name and the aliases of a subcommand as it is added: its name alone, or after its aliases, each before a `|`:
+ * `'s | search'` is `search`, with the alias `s`.
+ */
+function readSubcommandSpec(spec: string): { name: string; aliases: string[] } {
+  const words = spec.split('|').map((word) => {
+    return word.trim()
+  })
+  // there is one: a split string has a part
+  const name = words.pop()!
+  if (!name || words.includes('')) {
+    throw new Error(
+      `A subcommand is added by its name, or by its aliases and its name: 's | search'. Got "${spec}".`
+    )
+  }
+  return { name, aliases: words }
+}
+
 /** Throws when one of the options, of the user, has the long name or the short flag of the option. */
 function assertOptionNamesAreFree(option: Option, others: Option[]): void {
   for (const other of others.filter((o) => {
@@ -138,6 +158,14 @@ function assertOptionNamesAreFree(option: Option, others: Option[]): void {
     if (option.short !== undefined && other.short === option.short) {
       throw new Error(`Option short name, -${option.short} already in use by: ${other.flags}`)
     }
+  }
+}
+
+/** An action as the command calls it, with the arguments, the options and the context: it gives `fn` the context. */
+function withContextLast<Ctx>(fn: (ctx: Ctx) => unknown): (...argsOptsAndCtx: unknown[]) => unknown {
+  return (...argsOptsAndCtx) => {
+    // the context is last: it comes after the arguments and the options
+    return fn(argsOptsAndCtx.at(-1) as Ctx)
   }
 }
 
@@ -163,6 +191,8 @@ export class Command<
   summary?: string
   /** what more there is to say, shown after the summary in the help of the command */
   description: string
+  /** examples of the command (`addExample`), each what follows its name path on the command line */
+  examples: Example[]
   /** whether to exclude from help listings */
   hidden?: boolean
   /** category for organizing related commands in help output */
@@ -192,6 +222,7 @@ export class Command<
     this.name = name
     this.aliases = []
     this.description = ''
+    this.examples = []
     this.arguments = []
     this.options = []
     this.commands = {} as Subs
@@ -310,6 +341,15 @@ export class Command<
     return this
   }
 
+  /**
+   * adds an example of the command: what follows its name path on the command line (`'-v in.txt'`), and what it does.
+   * The help of the command and of each above it lists it last, after the names of the commands from the root.
+   */
+  addExample(commandLine: string, description?: string): this {
+    this.examples.push([commandLine, description])
+    return this
+  }
+
   /** sets whether command is hidden from help */
   setHidden(hidden: boolean | undefined = true): this {
     this.hidden = hidden
@@ -344,7 +384,7 @@ export class Command<
 
   /**
    * add a subcommand and return the subcommand. The subcommand inherits the options of this command, also those
-   * added after it.
+   * added after it. Its name may come after its aliases, each before a `|`: `'s | search'` is `search` with the alias `s`.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
@@ -359,24 +399,43 @@ export class Command<
   command<Name extends string, Made extends AnyCommand>(name: AllowedSubcommandName<A, Name>, command: Made): Made
 
   // implementation
-  command(name: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): AnyCommand {
+  command(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): AnyCommand {
     const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
+    const { name, aliases } = readSubcommandSpec(spec)
     assertCanAddSubcommand(this, name)
     const sub: Command<[], O, {}> = made ?? new Command<[], O, {}>(name, this)
     if (made) {
       this.adoptAsSubcommand(name, made)
     }
     Reflect.set(this.commands, name, sub)
+    // After it is a subcommand: an alias may not be that of a sibling
+    sub.addAliases(aliases)
 
     return cb ? cb(sub as never, this) : sub
   }
 
-  /** add a subcommand and return the subcommand. All options are inherited by the subcommand. */
+  /**
+   * add a subcommand by its aliases and its name (`'s | search'`, see `command`), and return this command. `Name` is its
+   * name. All options are inherited by the subcommand.
+   */
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
+    spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
+    cb: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Sub }, R>
+
+  /** add a subcommand (see `command`), and return this command. All options are inherited by the subcommand. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
     name: AllowedSubcommandName<A, Name>,
     cb: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
   ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }, R>
+
+  /** add a command that was made elsewhere as a subcommand, by its aliases and its name, and return this command */
+  addCommand<Name extends string, Made extends AnyCommand>(
+    spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
+    command: Made
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Made }, R>
 
   /** add a command that was made elsewhere as a subcommand (see `command`), and return this command */
   addCommand<Name extends string, Made extends AnyCommand>(
@@ -667,14 +726,26 @@ export class Command<
   /**
    * sets the main action handler for this command, which is executed inside the middleware when the command is invoked.
    * The handler receives parsed arguments and options with correct typings. It may return a value (or a promise of one):
-   * `execute()` of the parse result gives it back, typed.
+   * `execute()` of the parse result gives it back, typed. With `onlyCtx`, it receives the context of the run alone.
    */
-  setAction<Result>(fn: ActionHandler<A, O, Subs, Result>): Command<A, O, Subs, Awaited<Result>> {
+  setAction<Result>(
+    fn: ActionHandler<A, O, Subs, Result>,
+    options?: { onlyCtx?: false }
+  ): Command<A, O, Subs, Awaited<Result>>
+  setAction<Result>(
+    fn: (ctx: RunContext<A, O, Subs>) => Promise<Result> | Result,
+    options: { onlyCtx: true }
+  ): Command<A, O, Subs, Awaited<Result>>
+  setAction<Result>(
+    fn: ActionHandler<A, O, Subs, Result> | ((ctx: RunContext<A, O, Subs>) => Promise<Result> | Result),
+    options: { onlyCtx?: boolean } = {}
+  ): Command<A, O, Subs, Awaited<Result>> {
     if (Object.keys(this.commands).length) {
       throw new Error(`Cannot set an action on "${this.name}" because it has subcommands defined.`)
     }
     const typed = this as unknown as Command<A, O, Subs, Awaited<Result>>
-    typed.action = setName(this.name, fn as never)
+    const action = options.onlyCtx ? withContextLast(fn as (ctx: RunContext<A, O, Subs>) => unknown) : fn
+    typed.action = setName(this.name, action as never)
     return typed
   }
 

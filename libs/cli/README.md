@@ -201,6 +201,8 @@ Use `.command()` to create a subcommand and get it back, or `.addCommand()` to a
 
 Options defined on the parent are inherited by subcommands, also those added to the parent after the subcommand, and may be given before the subcommand's name (`git -v clone url`). `cmd.options` holds the options added to that command; `getCommandOptions(cmd)` gives these and the inherited ones. An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`.
 
+An action that needs only the context of the run takes it alone with `onlyCtx`: `.setAction((ctx) => run(ctx.opts), { onlyCtx: true })`.
+
 A command has an action or subcommands, not both: `setAction()` on a command with subcommands throws, and so does adding a subcommand to a command with an action. A command without an action prints its help.
 
 ```ts
@@ -236,6 +238,7 @@ cli.parseArgv(['clone', 'https://github.com/user/repo', '-d', '1'])
 ```ts
 const cli = new Command('app')
 cli.command('install').setAliases('i', 'add')
+cli.command('i | add | install') // the same: the aliases, each before a |, then the name
 ```
 
 **A command made elsewhere** can be given to `.command()` and `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` in place of its own.
@@ -365,6 +368,10 @@ const cli = new Command('my-tool')
   .setDescription('A great CLI tool')
   .addArgument('<input>')
   .addOption('-v, --verbose', { description: 'Verbose output' })
+
+// An example: what follows the command's name on the command line, and what it does. The help lists those of the
+// command and of the commands below it last, each after the names from the root: 'my-tool in.txt -v'
+cli.addExample('in.txt -v', 'Read in.txt, verbosely.')
 
 // Render help string (with ANSI colors)
 console.log(cli.renderHelp())

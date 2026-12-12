@@ -171,6 +171,20 @@ describe(Command.name, () => {
       })
     })
 
+    describe(Command.prototype.addExample.name, () => {
+      it('should have no examples until one is added, and add each after those it has', () => {
+        const cmd = new Command('test')
+        expect(cmd.examples).toEqual([])
+        const result = cmd.addExample('a', 'Does a.')
+        expect(result).toBe(cmd)
+        cmd.addExample('')
+        expect(cmd.examples).toEqual([
+          ['a', 'Does a.'],
+          ['', undefined],
+        ])
+      })
+    })
+
     describe(Command.prototype.setHidden.name, () => {
       it('should set hidden to true by default', () => {
         const cmd = new Command('test')

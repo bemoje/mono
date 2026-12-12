@@ -2,6 +2,7 @@ import { Command } from '../Command'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { findCommand } from '../findCommand'
 import { it } from 'vitest'
 import { vi } from 'vitest'
@@ -30,6 +31,65 @@ describe(Command.name, () => {
 
       expect(child.description).toBe('')
     })
+  })
+
+  describe('a subcommand added by its aliases and its name', () => {
+    it('should be the name after the last |, with the words before it as its aliases', () => {
+      const parent = new Command('app')
+      const search = parent.command('s | search')
+      expect(search.name).toBe('search')
+      expect(search.aliases).toEqual(['s'])
+      expect(parent.commands).toEqual({ search })
+      const install = parent.command('i|add | install')
+      expect([install.name, install.aliases]).toEqual(['install', ['i', 'add']])
+    })
+
+    it('should be found by its name and by each alias', () => {
+      const parent = new Command('app').addCommand('s | search', (cmd) => {
+        return cmd
+      })
+      expectTypeOf(parent.commands).toHaveProperty('search')
+      expectTypeOf(parent.commands).not.toHaveProperty('s | search')
+      expect(findCommand(parent, 's')?.name).toBe('search')
+      expect(findCommand(parent, 'search')?.name).toBe('search')
+    })
+
+    it('should give a command made elsewhere the name and the aliases', () => {
+      const made = new Command('x')
+      const parent = new Command('app').addCommand('s | search', made)
+      expectTypeOf(parent.commands.search).toEqualTypeOf<Command>()
+      expect([made.name, made.aliases, made.parent]).toEqual(['search', ['s'], parent])
+    })
+
+    it('should throw for an alias that a sibling has, and for an empty name or alias', () => {
+      const parent = new Command('app')
+      parent.command('s | search')
+      expect(() => {
+        return parent.command('s | show')
+      }).toThrow('Alias, "s" is already used by a sibling command')
+      for (const spec of ['', ' | search', 's | ', 's || search']) {
+        expect(() => {
+          return parent.command(spec)
+        }, spec).toThrow(
+          `A subcommand is added by its name, or by its aliases and its name: 's | search'. Got "${spec}".`
+        )
+      }
+    })
+  })
+
+  it('should type a subcommand added by its aliases and its name by its name alone', () => {
+    const cli = new Command('app')
+      .addCommand('s | search', (cmd) => {
+        return cmd
+      })
+      .addCommand('i | add | install', (cmd) => {
+        return cmd
+      })
+      .addCommand('list', (cmd) => {
+        return cmd
+      })
+    expectTypeOf<keyof typeof cli.commands>().toEqualTypeOf<'search' | 'install' | 'list'>()
+    expect(Object.keys(cli.commands)).toEqual(['search', 'install', 'list'])
   })
 
   describe(Command.prototype.addCommand.name, () => {

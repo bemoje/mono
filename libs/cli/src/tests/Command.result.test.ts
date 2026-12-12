@@ -29,6 +29,29 @@ describe(`${Command.name} action result`, () => {
     expect(await execute()).toBe('Hello, World!')
   })
 
+  it('should give an action set with onlyCtx the context alone, and give back what it returns', async () => {
+    const cmd = new Command('greet')
+      .addArgument('<name>')
+      .addOption('-l, --loud')
+      .setAction(
+        (ctx) => {
+          expectTypeOf(ctx.args).toEqualTypeOf<[string]>()
+          return `${ctx.args[0]} ${ctx.opts.loud ? '!' : '.'}`
+        },
+        { onlyCtx: true }
+      )
+    const execute = cmd.parseArgv(['World', '-l']).execute
+    expectTypeOf(execute).returns.toEqualTypeOf<Promise<string | undefined>>()
+    expect(await execute()).toBe('World !')
+  })
+
+  it('should give an action set with onlyCtx false the arguments, the options and the context', async () => {
+    const action = vi.fn()
+    const cmd = new Command('greet').addArgument('<name>').setAction(action, { onlyCtx: false })
+    await cmd.parseArgv(['World']).execute()
+    expect(action).toHaveBeenCalledWith('World', expect.any(Object), expect.objectContaining({ args: ['World'] }))
+  })
+
   it('should give back what an asynchronous action resolves to', async () => {
     const cmd = new Command('count').addArgument('<words...>').setAction(async (words) => {
       return words.length

@@ -1,4 +1,5 @@
 import type { Argument } from './Argument'
+import type { Example } from './Example'
 import type { Option } from './Option'
 
 /** Complete command configuration including all properties and substructures */
@@ -15,6 +16,8 @@ export interface ICommand {
   description: string
   /** Brief single-line description */
   summary?: string
+  /** Examples of the command, each what follows its name path on the command line */
+  examples: Example[]
   /** Whether command should be hidden from help */
   hidden?: boolean
   /** Group name for organizing commands in help */

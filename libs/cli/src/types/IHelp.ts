@@ -1,4 +1,5 @@
 import type { Argument } from './Argument'
+import type { Example } from './Example'
 import type { ICommand } from './ICommand'
 import type { Option } from './Option'
 
@@ -91,6 +92,11 @@ export interface IHelp {
    */
   commandDescription(): string
   /**
+   * Get the examples of the command and of the visible commands below it, depth first, each a command line from the
+   * root.
+   */
+  commandExamples(cmd?: ICommand): Example[]
+  /**
    * Get the subcommand summary to show in the list of subcommands.
    * (Fallback to description for backwards compatibility.)
    */
@@ -159,6 +165,14 @@ export interface IHelp {
    * Style argument terms for display in help output.
    */
   styleArgumentTerm(str: string): string
+  /**
+   * Style the command line of an example for display in help output.
+   */
+  styleExampleTerm(str: string): string
+  /**
+   * Style what an example does for display in help output.
+   */
+  styleExampleDescription(str: string): string
   /**
    * Base style used in terms and usage for options. Override in subclass to apply custom formatting.
    */

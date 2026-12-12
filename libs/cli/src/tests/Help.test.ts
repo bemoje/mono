@@ -1,4 +1,5 @@
 import type { Argument } from '../types/Argument'
+import C from 'ansi-colors'
 import { Command } from '../Command'
 import { Help } from '../Help'
 import type { ICommand } from '../types/ICommand'
@@ -7,6 +8,7 @@ import type { Option } from '../types/Option'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { stripVTControlCharacters } from 'node:util'
 
 function mockOption(overrides: Partial<Option> = {}): Option {
   return {
@@ -29,6 +31,7 @@ function mockCmd(overrides: Partial<ICommand> = {}): ICommand {
     name: 'test',
     aliases: [],
     description: 'A test command',
+    examples: [],
     arguments: [],
     options: [],
     commands: {},
@@ -356,7 +359,7 @@ describe(Help.name, () => {
 
     it('should start with the summary, and go on with the description, which says the rest', () => {
       const both = mockCmd({ summary: 'Lint the code.', description: 'Errors only.\nWith --fix, repair.' })
-      expect(new Help(both).commandDescription()).toBe('Lint the code.\nErrors only.\nWith --fix, repair.')
+      expect(new Help(both).commandDescription()).toBe('Lint the code.\n\nErrors only.\nWith --fix, repair.')
       const alone = mockCmd({ summary: 'Lint the code.', description: '' })
       expect(new Help(alone).commandDescription()).toBe('Lint the code.')
     })
@@ -837,6 +840,89 @@ describe(Help.name, () => {
       const output = help.render()
       expect(output).toContain('Dev:')
       expect(output).toContain('Build:')
+    })
+  })
+
+  describe('the examples', () => {
+    /** app, with a subcommand serve that has one below it, watch, and a hidden one, debug: each with an example */
+    const tree = () => {
+      return new Command('app')
+        .addOption('-v, --verbose', { description: 'Verbose' })
+        .addExample('-v', 'Verbosely.')
+        .addCommand('serve', (serve) => {
+          return serve
+            .addExample('--port 80', 'Serves on 80.')
+            .addExample('')
+            .addCommand('watch', (watch) => {
+              return watch.addExample('src', 'Watches src.')
+            })
+        })
+        .addCommand('debug', (debug) => {
+          return debug.setHidden().addExample('', 'Hidden.')
+        })
+    }
+
+    it('should give those of the command, then of each visible command below it, after the names from the root', () => {
+      const cli = tree()
+      expect(new Help(cli).commandExamples()).toEqual([
+        ['app -v', 'Verbosely.'],
+        ['app serve --port 80', 'Serves on 80.'],
+        ['app serve', undefined],
+        ['app serve watch src', 'Watches src.'],
+      ])
+      const serve = cli.commands.serve
+      expect(new Help(serve).commandExamples()).toEqual([
+        ['app serve --port 80', 'Serves on 80.'],
+        ['app serve', undefined],
+        ['app serve watch src', 'Watches src.'],
+      ])
+    })
+
+    it('should list them last, each command line in green, what it does in gray', () => {
+      const output = new Help(
+        new Command('app')
+          .addCommand('serve', (serve) => {
+            return serve
+          })
+          .addExample('-v', 'Verbosely.')
+      ).render()
+      expect(output.indexOf('Examples:')).toBeGreaterThan(output.indexOf('Commands:'))
+      expect(output.trimEnd().split('\n').slice(-2)).toEqual([
+        C.yellow('Examples:'),
+        `  ${C.green('app -v')}  ${C.gray('Verbosely.')}`,
+      ])
+    })
+
+    it('should line up what they do, in a column after the longest command line', () => {
+      expect(tree().renderHelp({ noColor: true }).split('Examples:\n')[1]).toBe(
+        [
+          '  app -v               Verbosely.',
+          '  app serve --port 80  Serves on 80.',
+          '  app serve',
+          '  app serve watch src  Watches src.',
+          '',
+        ].join('\n')
+      )
+    })
+
+    it('should wrap what an example does below where it starts', () => {
+      const help = new Help(
+        new Command('app').addExample('-v', 'one two three four five six seven eight nine ten')
+      )
+      help.helpWidth = 52
+      expect(stripVTControlCharacters(help.render()).split('Examples:\n')[1]).toBe(
+        ['  app -v  one two three four five six seven eight', '          nine ten', ''].join('\n')
+      )
+    })
+
+    it('should not be there without examples', () => {
+      expect(
+        new Help(
+          new Command('app').addCommand('serve', (serve) => {
+            return serve
+          })
+        ).render()
+      ).not.toContain('Examples:')
     })
   })
 
