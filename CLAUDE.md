@@ -85,7 +85,7 @@ The situations named above:
 - Zoom out to the whole repository before planning or building: an existing tool, library or pattern that fits, or a different approach that beats the local change. Flag a rabbit hole or tech debt and propose the better path.
 - Build the best and most secure solution. Time and tokens are not an argument for a shortcut.
 - If something already built is not the best solution, fix it.
-- Run anything slower than a few seconds in the background or in a subagent, and keep answering the owner meanwhile.
+- Do actual work in a sub agent, never in the foreground: the chat stays free, and you keep answering the owner while it works. Pick the Claude model that suits the task, and pass it. No worktree for it, unless a new piece of work is starting.
 - What is going on is in `.work/status.md`, printed when a session starts, and on the page `.work/status.html`. Both are made from events: record what only the conversation knows with `yarn work event`, and keep no state in a file of your own.
 - A piece of work is opened with `yarn work open --title "<short title>"`, which prints its handle. A commit of it ends with the line `Work: <handle>`, one of a task of its plan also with `Task: N`, and a sub agent's brief for it begins with `Work: <handle>.<role>`.
 
