@@ -53,8 +53,8 @@ describe(Command.name, () => {
     it('should render help with subcommands', () => {
       const parent = new Command('myapp')
       parent.setVersion('1.0.0')
-      parent.command('build')
-      parent.command('test')
+      parent.addCommand('build')
+      parent.addCommand('test')
 
       const help = parent.renderHelp()
 
@@ -87,7 +87,7 @@ describe(Command.name, () => {
         .addOption('-f, --format <type>', { description: 'output format', choices: ['json', 'xml'] })
         .addOption('-o, --output [path]', { description: 'output path', defaultValue: 'dist' })
 
-      const build = cmd.command('build')
+      const build = cmd.addCommand('build').commands.build
       build.setSummary('Build the project')
       build.addArgument('<source>')
 
@@ -129,7 +129,7 @@ describe(Command.name, () => {
 
     it('should reach the subcommands, also those added before it', () => {
       const root = new Command('e')
-      const sub = root.command('sub')
+      const sub = root.addCommand('sub').commands.sub
       root.helpConfiguration((help) => {
         help.usageDisplayOptionsAs = '[options]'
       })
@@ -145,7 +145,7 @@ describe(Command.name, () => {
         .helpConfiguration((help) => {
           return (help.usageDisplayOptionsAs = '[second]')
         })
-      const sub = root.command('sub').helpConfiguration((help) => {
+      const sub = root.addCommand('sub').commands.sub.helpConfiguration((help) => {
         return (help.usageDisplayOptionsAs = '[sub]')
       })
       expect(root.renderHelp({ noColor: true })).toContain('[second]')
@@ -162,7 +162,7 @@ describe(Command.name, () => {
 
     it('should render with the Help it makes, for the command and the commands below it', () => {
       const root = new Command('e')
-      const sub = root.command('sub')
+      const sub = root.addCommand('sub').commands.sub
       expect(
         root.setHelp((cmd) => {
           return new LoudHelp(cmd)
@@ -180,10 +180,10 @@ describe(Command.name, () => {
         .helpConfiguration((help) => {
           return (help.usageDisplayOptionsAs = '[options]')
         })
-      const sub = root.command('sub').setHelp((cmd) => {
+      const sub = root.addCommand('sub').commands.sub.setHelp((cmd) => {
         return new Help(cmd)
       })
-      const leaf = sub.command('leaf')
+      const leaf = sub.addCommand('leaf').commands.leaf
       expect(leaf.renderHelp({ noColor: true })).toContain('Usage: e sub leaf [options]')
       expect(root.renderHelp({ noColor: true })).toContain('USAGE: e [cmd] [options]')
     })
@@ -206,7 +206,7 @@ describe(Command.name, () => {
     it('should show a subcommand added after a render', () => {
       const root = new Command('f')
       root.renderHelp()
-      root.command('later')
+      root.addCommand('later')
       expect(root.renderHelp({ noColor: true })).toContain('later')
     })
   })

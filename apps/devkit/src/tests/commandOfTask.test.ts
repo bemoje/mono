@@ -24,9 +24,9 @@ const gate = defineTask({ name: 'gate', summary: 'All of it.', dependsOn: [lint,
 
 describe(commandOfTask.name, () => {
   const cli = new Command('dk')
-  const tasksCommand = cli.command('tasks')
+  const tasksCommand = cli.addCommand('tasks').commands.tasks
   for (const task of [gate, fixer, lint]) {
-    tasksCommand.command(task.name, commandOfTask(task))
+    tasksCommand.addCommand(task.name, commandOfTask(task))
   }
   const commandOf = (name: string) => {
     return (tasksCommand.commands as Record<string, Command>)[name]

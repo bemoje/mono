@@ -105,7 +105,7 @@ describe(`${Command.name} type inference`, () => {
       const cmd = new Command('test').addArgument('<input>')
       expect(() => {
         // @ts-expect-error - no subcommands on a command with arguments
-        cmd.command('sub')
+        cmd.addCommand('sub')
       }).toThrow()
       expect(() => {
         // @ts-expect-error - no subcommands on a command with arguments
@@ -318,33 +318,33 @@ describe(`${Command.name} type inference`, () => {
       const parent = new Command('parent')
         .addOption('-v, --verbose', { description: 'verbose' })
         .addOption('-w, --wow', { description: 'wow' })
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       type _O = AssertExtends<CmdOpts<typeof sub>, { verbose?: boolean; wow?: boolean }>
     })
 
     it('should reset arguments for subcommand', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose' })
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       type _A = AssertExtends<CmdArgs<typeof sub>, []>
     })
 
     it('should allow subcommand to add its own arguments', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose' })
-      const sub = parent.command('sub').addArgument('<file>')
+      const sub = parent.addCommand('sub').commands.sub.addArgument('<file>')
       type _A = AssertExtends<CmdArgs<typeof sub>, [string]>
       type _O = AssertExtends<CmdOpts<typeof sub>, { verbose?: boolean }>
     })
 
     it('should allow subcommand to add its own options while keeping parent options', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose' })
-      const sub = parent.command('sub').addOption('-f, --file <path>', { description: 'file' })
+      const sub = parent.addCommand('sub').commands.sub.addOption('-f, --file <path>', { description: 'file' })
       type _O = AssertExtends<CmdOpts<typeof sub>, { verbose?: boolean; file: string }>
     })
 
     it('should allow deep subcommand chain inheriting all ancestor options', () => {
       const root = new Command('root').addOption('-v, --verbose', { description: 'verbose' })
-      const mid = root.command('mid').addOption('-f, --file <path>', { description: 'file' })
-      const leaf = mid.command('leaf').addOption('-o, --output [dir]', { description: 'output' })
+      const mid = root.addCommand('mid').commands.mid.addOption('-f, --file <path>', { description: 'file' })
+      const leaf = mid.addCommand('leaf').commands.leaf.addOption('-o, --output [dir]', { description: 'output' })
       type _O = AssertExtends<CmdOpts<typeof leaf>, { verbose?: boolean; file: string; output?: string }>
     })
   })

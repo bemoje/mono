@@ -123,10 +123,15 @@ describe(Help.name, () => {
   describe('recursive', () => {
     function tree() {
       const root = new Command('root')
-      root.command('zed').setGroup('Z').setSummary('zed')
-      const sub = root.command('sub').setAliases('s').setSummary('sub') as Command
-      sub.command('deep').setAliases('d').setSummary('deep').command('deeper').setSummary('deeper')
-      root.command('beta').setSummary('beta')
+      root.addCommand('zed').commands.zed.setGroup('Z').setSummary('zed')
+      const sub = root.addCommand('sub').commands.sub.setAliases('s').setSummary('sub') as Command
+      sub
+        .addCommand('deep')
+        .commands.deep.setAliases('d')
+        .setSummary('deep')
+        .addCommand('deeper')
+        .commands.deeper.setSummary('deeper')
+      root.addCommand('beta').commands.beta.setSummary('beta')
       return root
     }
 
@@ -147,7 +152,10 @@ describe(Help.name, () => {
       const root = new Command('root').helpConfiguration((help) => {
         return (help.recursive = true)
       })
-      ;(root.command('beta') as Command).command('kid').setAliases('k').setSummary('kid')
+      ;(root.addCommand('beta').commands.beta as Command)
+        .addCommand('kid')
+        .commands.kid.setAliases('k')
+        .setSummary('kid')
       expect(root.renderHelp({ noColor: true })).toContain('  beta k |   kid')
     })
 

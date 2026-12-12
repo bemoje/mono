@@ -161,7 +161,7 @@ describe(`${Command.name} run`, () => {
         }
       }
       const root = new Command('m').use(mw('root 1'))
-      const sub = root.command('sub').use(mw('sub'))
+      const sub = root.addCommand('sub').commands.sub.use(mw('sub'))
       sub.setAction(() => {
         return void order.push('action')
       })
@@ -259,7 +259,7 @@ describe(`${Command.name} run`, () => {
   describe('the context', () => {
     it('should give the path with the root first', () => {
       const root = new Command('devkit')
-      root.command('repo').command('tags')
+      root.addCommand('repo').commands.repo.addCommand('tags')
       const parsed = root.parseArgv(['repo', 'tags'])
       expect(parsed.path).toEqual(['devkit', 'repo'])
       expect(parsed.name).toBe('tags')
@@ -268,7 +268,7 @@ describe(`${Command.name} run`, () => {
 
     it('should give argv as it was written, without the names of the subcommands', () => {
       const root = new Command('x').addOption('-v, --verbose')
-      root.command('build').addOption('-o, --output-dir <path>').addArgument('[rest...]')
+      root.addCommand('build').commands.build.addOption('-o, --output-dir <path>').addArgument('[rest...]')
       const parsed = root.parseArgv(['-v', 'build', '--output-dir', 'dist', '--', '--output-dir'])
       expect(parsed.argv).toEqual(['-v', '--output-dir', 'dist', '--', '--output-dir'])
       expect(parsed.opts).toEqual({ verbose: true, outputDir: 'dist' })
@@ -277,9 +277,9 @@ describe(`${Command.name} run`, () => {
     it('should give console as the logger, or the logger of setLogger of the command or an ancestor', async () => {
       const root = new Command('devkit')
       root
-        .command('repo')
-        .command('tags')
-        .setAction((_opts, ctx) => {
+        .addCommand('repo')
+        .commands.repo.addCommand('tags')
+        .commands.tags.setAction((_opts, ctx) => {
           return ctx.logger.log('hello')
         })
       await root.parseArgv(['repo', 'tags']).execute()

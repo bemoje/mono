@@ -197,7 +197,7 @@ cmd.parseArgv(['--output-dir', '/tmp'])
 
 ### Subcommands
 
-Use `.command()` to create a subcommand and get it back, or `.addCommand()` to add one via callback and get the parent back for chaining.
+`.addCommand()` adds a subcommand, configured by an optional callback, and returns the parent with the subcommand typed in `commands`: `cli.addCommand('clone').commands.clone`.
 
 Options defined on the parent are inherited by subcommands, also those added to the parent after the subcommand, and may be given before the subcommand's name (`git -v clone url`). `cmd.options` holds the options added to that command; `getCommandOptions(cmd)` gives these and the inherited ones. An unknown subcommand name is reported as ``Unknown command `name` `` in `errors`.
 
@@ -236,12 +236,11 @@ cli.parseArgv(['clone', 'https://github.com/user/repo', '-d', '1'])
 **Aliases** are those a command is given. The help lists them in a column before the names.
 
 ```ts
-const cli = new Command('app')
-cli.command('install').setAliases('i', 'add')
-cli.command('i | add | install') // the same: the aliases, each before a |, then the name
+new Command('app').addCommand('install', (cmd) => cmd.setAliases('i', 'add'))
+new Command('app').addCommand('i | add | install') // the same: the aliases, each before a |, then the name
 ```
 
-**A command made elsewhere** can be given to `.command()` and `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` in place of its own.
+**A command made elsewhere** can be given to `.addCommand()` in place of the callback. It gets the name given, and is then as one made there: it inherits `--help` in place of its own.
 
 ```ts
 const install = new Command('install').addArgument('<name>')

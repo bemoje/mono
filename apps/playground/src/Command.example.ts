@@ -16,9 +16,9 @@ cmd.helpConfiguration((help) => {
   help.styleUsage = (str) => `>>> ${str} <<<`
 })
 
-cmd.command('licka').setGroup('CAT B')
+cmd.addCommand('licka').commands.licka.setGroup('CAT B')
 cmd
-  .command('sub')
+  .addCommand('sub').commands.sub
   .setGroup('CAT A')
   .setDescription('A subcommand')
   .addArgument('<arg1>')

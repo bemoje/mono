@@ -22,7 +22,7 @@ describe(`${Command.name} inheritance`, () => {
   describe('what a parent gets after its subcommand', () => {
     it('should give the subcommand an option added to the parent later', () => {
       const root = new Command('c')
-      const sub = root.command('sub')
+      const sub = root.addCommand('sub').commands.sub
       root.addOption('-v, --verbose')
       for (const argv of [
         ['sub', '-v'],
@@ -37,7 +37,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should give the subcommand the --version of a setVersion called later', () => {
       const root = new Command('c')
-      root.command('sub')
+      root.addCommand('sub')
       root.setVersion('1.2.3')
       const result = root.parseArgv(['sub', '-V'])
       expect(result.errors).toBeUndefined()
@@ -47,7 +47,7 @@ describe(`${Command.name} inheritance`, () => {
     it('should run for the subcommand the action of an option added to the parent later', async () => {
       const action = vi.fn()
       const root = new Command('c')
-      root.command('sub').setAction(() => {})
+      root.addCommand('sub').commands.sub.setAction(() => {})
       root.addOption('-v, --verbose', { action })
       await root.parseArgv(['sub', '-v']).execute()
       expect(action).toHaveBeenCalledTimes(1)
@@ -57,7 +57,7 @@ describe(`${Command.name} inheritance`, () => {
   describe('the options of a command', () => {
     it('should hold only the options added to that command', () => {
       const root = new Command('c').addOption('-v, --verbose')
-      const sub = root.command('sub').addOption('-f, --force')
+      const sub = root.addCommand('sub').commands.sub.addOption('-f, --force')
       expect(
         sub.options.map((o) => {
           return o.name
@@ -72,7 +72,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should list the inherited options in the help of a subcommand', () => {
       const root = new Command('c').addOption('-v, --verbose')
-      const sub = root.command('sub')
+      const sub = root.addCommand('sub').commands.sub
       expect(sub.renderHelp({ noColor: true })).toContain('-v, --verbose')
     })
   })
@@ -81,8 +81,8 @@ describe(`${Command.name} inheritance`, () => {
     it('should run for the command it was added on and below, and not above', async () => {
       const action = vi.fn()
       const root = new Command('c')
-      const sub = root.command('sub').addOption('-v, --verbose', { action })
-      sub.command('leaf').setAction(() => {})
+      const sub = root.addCommand('sub').commands.sub.addOption('-v, --verbose', { action })
+      sub.addCommand('leaf').commands.leaf.setAction(() => {})
       expect(root.parseArgv(['-v']).optionAction).toBeUndefined()
       await root.parseArgv(['sub', 'leaf', '-v']).execute()
       expect(action).toHaveBeenCalledTimes(1)
@@ -92,7 +92,7 @@ describe(`${Command.name} inheritance`, () => {
   describe('an option name in use by an option that is not built-in', () => {
     it('should throw for a long name or a short flag of an ancestor', () => {
       const root = new Command('c').addOption('-a, --all')
-      const leaf = root.command('sub').command('leaf')
+      const leaf = root.addCommand('sub').commands.sub.addCommand('leaf').commands.leaf
       expect(() => {
         return leaf.addOption('-b, --all')
       }).toThrow('Option long name, --all already in use by: -a, --all')
@@ -103,7 +103,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should throw for a long name or a short flag of a descendant', () => {
       const root = new Command('c')
-      root.command('sub').command('leaf').addOption('-a, --all')
+      root.addCommand('sub').commands.sub.addCommand('leaf').commands.leaf.addOption('-a, --all')
       expect(() => {
         return root.addOption('-b, --all')
       }).toThrow('Option long name, --all already in use by: -a, --all')
@@ -114,9 +114,9 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should not throw for an option of a sibling', () => {
       const root = new Command('c')
-      root.command('one').addOption('-a, --all')
+      root.addCommand('one').commands.one.addOption('-a, --all')
       expect(() => {
-        return root.command('two').addOption('-a, --all')
+        return root.addCommand('two').commands.two.addOption('-a, --all')
       }).not.toThrow()
     })
   })
@@ -124,7 +124,7 @@ describe(`${Command.name} inheritance`, () => {
   describe('a built-in option', () => {
     it('should keep only its long name in a subcommand that takes its short flag', () => {
       const root = new Command('c')
-      const sub = root.command('sub').addOption('-h, --host <addr>', { defaultValue: 'localhost' })
+      const sub = root.addCommand('sub').commands.sub.addOption('-h, --host <addr>', { defaultValue: 'localhost' })
       expect(
         getCommandOptions(root).find((o) => {
           return o.name === 'help'
@@ -141,7 +141,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should give way to an option of the parent with its short flag, added before or after', () => {
       const before = new Command('c').addOption('-V, --verbose')
-      const subBefore = before.command('sub').setVersion('1.0.0')
+      const subBefore = before.addCommand('sub').commands.sub.setVersion('1.0.0')
       expect(
         getCommandOptions(subBefore).find((o) => {
           return o.name === 'version'
@@ -149,7 +149,7 @@ describe(`${Command.name} inheritance`, () => {
       ).toBe('--version')
 
       const after = new Command('c')
-      const subAfter = after.command('sub').setVersion('1.0.0')
+      const subAfter = after.addCommand('sub').commands.sub.setVersion('1.0.0')
       after.addOption('-V, --verbose')
       expect(
         getCommandOptions(subAfter).find((o) => {
@@ -161,7 +161,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should give way to an option of the parent with its long name, added after', () => {
       const root = new Command('c')
-      const sub = root.command('sub').setVersion('1.0.0')
+      const sub = root.addCommand('sub').commands.sub.setVersion('1.0.0')
       root.addOption('-n, --version <v>')
       const versions = getCommandOptions(sub).filter((o) => {
         return o.name === 'version'
@@ -178,7 +178,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should count once when two levels have it: the nearer one', () => {
       const root = new Command('c')
-      const sub = root.command('sub')
+      const sub = root.addCommand('sub').commands.sub
       sub.setVersion('2.0.0')
       root.setVersion('1.0.0')
       expect(
@@ -195,7 +195,7 @@ describe(`${Command.name} inheritance`, () => {
 
     it('should not be added by setVersion when the command already has a --version', () => {
       const root = new Command('c').setVersion('1.0.0')
-      const sub = root.command('sub').setVersion('2.0.0')
+      const sub = root.addCommand('sub').commands.sub.setVersion('2.0.0')
       expect(sub.options).toEqual([])
       expect(sub.version).toBe('2.0.0')
     })

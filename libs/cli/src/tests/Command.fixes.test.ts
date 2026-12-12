@@ -198,7 +198,7 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should not change the built-in of the parent when a subcommand replaces it', () => {
       const root = new Command('x')
-      root.command('sub').addOption('-H, --help')
+      root.addCommand('sub').commands.sub.addOption('-H, --help')
       expect(
         root.options.find((o) => {
           return o.long === 'help'
@@ -284,7 +284,7 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should not take a word after -- for the name of a subcommand', () => {
       const root = new Command('x')
-      const build = root.command('build')
+      const build = root.addCommand('build').commands.build
       expect(root.parseArgv(['build']).cmd).toBe(build)
       expect(root.parseArgv(['--', 'build']).cmd).toBe(root)
     })
@@ -305,7 +305,7 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should report an unknown subcommand name', () => {
       const root = new Command('x')
-      root.command('build')
+      root.addCommand('build')
       const result = root.parseArgv(['bild', 'x'])
       expect(result.cmd).toBe(root)
       expect(result.errors).toEqual(['Unknown command `bild`'])
@@ -313,7 +313,7 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should find a subcommand given after options of the parent', () => {
       const root = new Command('x').addOption('-v, --verbose').addOption('-n, --name <n>', { defaultValue: 'a' })
-      const build = root.command('build').addArgument('[target]')
+      const build = root.addCommand('build').commands.build.addArgument('[target]')
       const result = root.parseArgv(['-v', '-n', 'build', 'build', 't'])
       expect(result.cmd).toBe(build)
       expect(result.errors).toBeUndefined()
@@ -323,7 +323,7 @@ describe(`${Command.name} parsing fixes`, () => {
 
     it('should find a subcommand given after a value written right after a short flag of the parent', () => {
       const root = new Command('x').addOption('-v, --verbose').addOption('-n, --name <n>', { defaultValue: 'a' })
-      const build = root.command('build').addArgument('[target]')
+      const build = root.addCommand('build').commands.build.addArgument('[target]')
       // n takes a value and is not the last letter of the cluster: the rest of it is its value, not the next word
       const result = root.parseArgv(['-nv', 'build', 't'])
       expect(result.cmd).toBe(build)

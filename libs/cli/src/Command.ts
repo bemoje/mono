@@ -383,23 +383,42 @@ export class Command<
   }
 
   /**
-   * add a subcommand and return the subcommand. The subcommand inherits the options of this command, also those
-   * added after it. Its name may come after its aliases, each before a `|`: `'s | search'` is `search` with the alias `s`.
+   * add a subcommand by its aliases and its name, each alias before a `|`: `'s | search'` is `search` with the alias
+   * `s`. `Name` is its name. Returns this command, with the subcommand typed in `commands`.
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  command<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
-    name: AllowedSubcommandName<A, Name>,
+  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
+    spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
     cb?: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
-  ): Sub
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Sub }, R>
 
   /**
-   * add a command that was made elsewhere (`new Command(name)`) as a subcommand, and return it. It is then as one made
-   * here: it gets the name given, and inherits --help in place of its own.
+   * add a subcommand, configured by the callback, and return this command, with the subcommand typed in `commands`. It
+   * inherits the options of this command, also those added after it.
    */
-  command<Name extends string, Made extends AnyCommand>(name: AllowedSubcommandName<A, Name>, command: Made): Made
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
+    name: AllowedSubcommandName<A, Name>,
+    cb?: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }, R>
+
+  /** add a command that was made elsewhere as a subcommand, by its aliases and its name, and return this command */
+  addCommand<Name extends string, Made extends AnyCommand>(
+    spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
+    command: Made
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Made }, R>
+
+  /**
+   * add a command that was made elsewhere (`new Command(name)`) as a subcommand, and return this command. It is then as
+   * one made here: it gets the name given, and inherits --help in place of its own.
+   */
+  addCommand<Name extends string, Made extends AnyCommand>(
+    name: AllowedSubcommandName<A, Name>,
+    command: Made
+  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }, R>
 
   // implementation
-  command(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand): AnyCommand {
+  addCommand(spec: string, cbOrMade?: ((cmd: never, parent: this) => AnyCommand) | AnyCommand) {
     const [cb, made] = typeof cbOrMade === 'function' ? [cbOrMade, undefined] : [undefined, cbOrMade]
     const { name, aliases } = readSubcommandSpec(spec)
     assertCanAddSubcommand(this, name)
@@ -410,42 +429,7 @@ export class Command<
     Reflect.set(this.commands, name, sub)
     // After it is a subcommand: an alias may not be that of a sibling
     sub.addAliases(aliases)
-
-    return cb ? cb(sub as never, this) : sub
-  }
-
-  /**
-   * add a subcommand by its aliases and its name (`'s | search'`, see `command`), and return this command. `Name` is its
-   * name. All options are inherited by the subcommand.
-   */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
-    spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
-    cb: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Sub }, R>
-
-  /** add a subcommand (see `command`), and return this command. All options are inherited by the subcommand. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  addCommand<Name extends string, Sub extends Command<any, any, any> = Command<[], O, {}, undefined>>(
-    name: AllowedSubcommandName<A, Name>,
-    cb: (cmd: Command<[], O, {}, undefined>, parent: this) => Sub
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Sub }, R>
-
-  /** add a command that was made elsewhere as a subcommand, by its aliases and its name, and return this command */
-  addCommand<Name extends string, Made extends AnyCommand>(
-    spec: AllowedSubcommandName<A, `${string} | ${Name}`>,
-    command: Made
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in SubcommandNameOf<Name>]: Made }, R>
-
-  /** add a command that was made elsewhere as a subcommand (see `command`), and return this command */
-  addCommand<Name extends string, Made extends AnyCommand>(
-    name: AllowedSubcommandName<A, Name>,
-    command: Made
-  ): Command<A, O, (SubCommands extends Subs ? {} : Subs) & { [K in Name]: Made }, R>
-
-  // implementation
-  addCommand(name: string, cbOrMade: ((cmd: never, parent: this) => AnyCommand) | AnyCommand) {
-    this.command(name as never, cbOrMade as never)
+    cb?.(sub as never, this)
     return this as never
   }
 

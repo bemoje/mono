@@ -300,8 +300,8 @@ describe(Command.name, () => {
     it('should parse subcommand when present', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })
       const child = parent
-        .command('child')
-        .addArgument('<input>')
+        .addCommand('child')
+        .commands.child.addArgument('<input>')
         .addOption('-w, --wow', { description: 'wow flag' })
 
       const result = parent.parseArgv(['child', 'input.txt', '-w'])
@@ -313,7 +313,7 @@ describe(Command.name, () => {
 
     it('should pass global options to subcommand', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })
-      const child = parent.command('child').addArgument('<input>')
+      const child = parent.addCommand('child').commands.child.addArgument('<input>')
 
       const result = parent.parseArgv(['child', 'input.txt', '-v'])
 
@@ -324,7 +324,7 @@ describe(Command.name, () => {
 
     it('should parse parent command when no subcommand matches', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })
-      parent.command('child')
+      parent.addCommand('child')
 
       const result = parent.parseArgv(['-v'])
 
@@ -423,7 +423,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: defined vs undefined', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa <val>', { description: 'string opt' })
         .addOption('-b, --bbb', { description: 'bool opt' })
@@ -435,7 +435,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: true vs false', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt 1' })
         .addOption('-b, --bbb', { description: 'bool opt 2' })
@@ -446,7 +446,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: false vs true', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt 1' })
         .addOption('-b, --bbb', { description: 'bool opt 2' })
@@ -457,7 +457,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: undefined vs defined', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt' })
         .addOption('-b, --bbb <val>', { description: 'string opt' })
@@ -469,7 +469,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: true vs defined', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt' })
         .addOption('-b, --bbb <val>', { description: 'string opt' })
@@ -480,7 +480,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: defined vs true', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa <val>', { description: 'string opt' })
         .addOption('-b, --bbb', { description: 'bool opt' })
@@ -491,7 +491,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: false vs undefined', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt 1' })
         .addOption('-b, --bbb', { description: 'bool opt 2' })
@@ -503,7 +503,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: defined vs false', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa <val>', { description: 'string opt' })
         .addOption('-b, --bbb', { description: 'bool opt' })
@@ -514,7 +514,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two equal defined values to 0', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa <val>', { description: 'string opt 1' })
         .addOption('-b, --bbb <val>', { description: 'string opt 2' })
@@ -526,7 +526,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: false vs false', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt 1' })
         .addOption('-b, --bbb', { description: 'bool opt 2' })
@@ -539,7 +539,7 @@ describe(Command.name, () => {
 
     it('should correctly sort two-element comparisons: true vs undefined', () => {
       const parent = new Command('root')
-      const sub = parent.command('sub')
+      const sub = parent.addCommand('sub').commands.sub
       sub
         .addOption('-a, --aaa', { description: 'bool opt 1' })
         .addOption('-b, --bbb', { description: 'bool opt 2' })

@@ -233,7 +233,7 @@ describe(Command.name, () => {
 
     it('should validate short option names in parent-child hierarchy', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })
-      const child = parent.command('child')
+      const child = parent.addCommand('child').commands.child
 
       expect(() => {
         child.addOption('-v, --wow', { description: 'wow flag' })
@@ -242,7 +242,7 @@ describe(Command.name, () => {
 
     it('should validate long option names in parent-child hierarchy', () => {
       const parent = new Command('parent').addOption('-v, --verbose', { description: 'verbose flag' })
-      const child = parent.command('child')
+      const child = parent.addCommand('child').commands.child
 
       expect(() => {
         child.addOption('-d, --verbose', { description: 'wow flag' })
@@ -267,8 +267,8 @@ describe(Command.name, () => {
 
     it('should validate option names do not conflict across deep hierarchy', () => {
       const grandparent = new Command('grandparent').addOption('-g, --global', { description: 'global flag' })
-      const parent = grandparent.command('parent')
-      const child = parent.command('child')
+      const parent = grandparent.addCommand('parent').commands.parent
+      const child = parent.addCommand('child').commands.child
 
       expect(() => {
         child.addOption('-l, --global', { description: 'local flag' })
@@ -277,8 +277,8 @@ describe(Command.name, () => {
 
     it('should validate short option names do not conflict across deep hierarchy', () => {
       const grandparent = new Command('grandparent').addOption('-g, --global', { description: 'global flag' })
-      const parent = grandparent.command('parent')
-      const child = parent.command('child')
+      const parent = grandparent.addCommand('parent').commands.parent
+      const child = parent.addCommand('child').commands.child
 
       expect(() => {
         child.addOption('-g, --local', { description: 'local flag' })

@@ -234,7 +234,7 @@ describe(Command.name, () => {
       cmd.setHidden(true)
       cmd.setGroup('utilities')
       cmd.addOption('-v, --verbose', { description: 'verbose output' })
-      const child = cmd.command('child')
+      const child = cmd.addCommand('child').commands.child
       child.addArgument('<input>')
 
       expect(cmd.name).toBe('test')
