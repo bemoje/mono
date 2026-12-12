@@ -65,7 +65,7 @@ Two things keep this workable:
 - Do not change current working directory (cwd) away from the root of the repository.
 - For the changes you make, write/update changesets in `.changeset`.
 - Do not run checks (eg. lint, typecheck) by themselves. Use `yarn precommit` for running gates required before committing. When your given tasks are completed, finally ensure `yarn prepush` also passes.
-- A gate run writes its whole output to `.work/gate.log`, the same file every time, so the owner can follow it live (`Get-Content .work/gate.log -Wait`): `set -o pipefail; yarn precommit 2>&1 | tee .work/gate.log | tail -15`. When it fails, read the log; do not run the gate again to see the error.
+- A gate run (`yarn precommit`, `yarn prepush`, `yarn prepublish`) writes its whole output to `.work/gate.log`, the same file for all three and every time, so the owner can follow it live (`Get-Content .work/gate.log -Wait`): `set -o pipefail; yarn precommit 2>&1 | tee .work/gate.log | tail -15`. When it fails, read the log; do not run the gate again to see the error.
 
 ## Docs
 
