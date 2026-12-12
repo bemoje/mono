@@ -1,5 +1,5 @@
 ---
-description: Commit, run the two gates and fix what they find, apply the changesets, push, then build and publish to npm
+description: On main only. Commit, run the two gates and fix what they find, apply the changesets, push, then build and publish to npm
 argument-hint: '[what to do differently]'
 ---
 
@@ -9,9 +9,11 @@ Get the repo into a state that can be released, then release it: everything comm
 
 A published version cannot be taken back. So the order below matters, and nothing is built or published before step 6 is done: what goes to npm is exactly what is pushed.
 
+A release is made from `main` only. Work is done on `dev` and merged into `main` before it is released, so what is on npm is always what `main` holds. Nothing is published from any other branch.
+
 What the user wrote after `/release`: $ARGUMENTS
 
-Follow it where it differs from the steps below. When it is empty, decide everything yourself.
+Follow it where it differs from the steps below, but for the branch: nothing written there allows a publish from another branch than `main`. When it is empty, decide everything yourself.
 
 Wherever a step says "commit as `/commit` does", read `.claude/commands/commit.md` and follow all of it, its changeset steps included. Run every command from the repo root.
 
@@ -19,7 +21,7 @@ Wherever a step says "commit as `/commit` does", read `.claude/commands/commit.m
 
 These are cheap and each of them would otherwise fail late, after all the work.
 
-- The branch: `git status -sb`. Any branch can be released from, `main` too: no push starts anything on GitHub, where the repo has no workflow. With a detached HEAD, stop and ask: there is no branch to push.
+- The branch: `git branch --show-current` has to print `main`. On any other branch, and with a detached HEAD, stop: say which branch it is, and that it is merged into `main` first (`git checkout main`, then `git merge dev`), after which `/release` is run again there. Do not switch the branch or merge yourself.
 - `git fetch`, then `git status -sb` again. When the branch is behind its upstream, stop and say so: the push in step 6 would be refused.
 - The npm token: `NPM_TOKEN` is set in the environment, or `.env` has a line that starts with `NPM_TOKEN=`. Check that it is there without printing it. Without it, stop: nothing can be published.
 
@@ -65,6 +67,8 @@ When the push is refused, stop and report. Do not force it.
 
 ## 7. Build and publish
 
+Check the branch once more first: `git branch --show-current` has to print `main`. On any other branch, stop: nothing is built or published.
+
 In this order, each one only when the one before it succeeded:
 
 ```sh
@@ -87,4 +91,5 @@ When one of them fails, stop at that command and find the cause.
 
 - What was published, each as `name@version`, taken from the output of the two publish commands and the summary that ends each. When nothing was new, say that.
 - The commits that were made, and the branch that was pushed.
+- Whether `dev` holds the commits made on `main` here (`git log dev..main --oneline`). When it does not, say so: `git checkout dev`, then `git merge main`, brings it up.
 - If you stopped early: at which step, why, and how far things got, which is what is committed, what is pushed and what is published.
