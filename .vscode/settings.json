@@ -27,7 +27,7 @@
   "git.detectWorktrees": false,
   "files.exclude": {
     ".yarn/": true,
-    ".claude/worktrees/": true,
+    ".claude/worktrees/": false,
     ".git/": true,
     "LICENSE": true
   },

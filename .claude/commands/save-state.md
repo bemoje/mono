@@ -2,6 +2,8 @@
 description: Save what only this conversation knows as events of the work (yarn work event), before a /compact
 ---
 
+First, run /agent-status (`.claude/commands/agent-status.md`) so we don't forget details about running agents.
+
 Record what only this conversation knows as events (`yarn work event <type> [--work <piece>] --<field> <value> ...`: each type's options are its fields, `yarn work event <type> --help` lists them), so a session starting after the compact loses nothing that matters:
 
 - `order-set`: the order of the remaining work (`--list`, the items in order). It replaces the one before.
