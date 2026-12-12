@@ -1,6 +1,7 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Config } from '../../../config'
-import type { Found } from '../createSearch'
+import type { Found } from '../Search'
+import { Search } from '../Search'
 import type { SearchAction } from './SearchAction'
 import type { SearchOptions } from '../SearchOptions'
 import { actionsProblem } from './chooseActions'
@@ -9,7 +10,6 @@ import { chooseActions } from './chooseActions'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
 import { countOf } from '../../../util/countOf'
-import { createSearch } from '../createSearch'
 import { formatExtensionCounts } from './formatExtensionCounts'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { log } from '@clack/prompts'
@@ -62,7 +62,7 @@ export async function interactiveSearch(
     found = undefined
     prompt.refresh()
   })
-  const search = createSearch(index, config.contentSearchMaxSizeMB, () => {
+  const search = new Search(index, config.contentSearchMaxSizeMB, () => {
     return prompt.refresh()
   })
   // The prompt asks again for the same input when the contents search goes on

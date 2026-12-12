@@ -1,10 +1,10 @@
 import type { Config } from '../../config'
-import type { Found } from './createSearch'
+import type { Found } from './Search'
+import { Search } from './Search'
 import type { SearchOptions } from './SearchOptions'
-import { createSearch } from './createSearch'
 import { openLiveIndex } from './paths/openLiveIndex'
 import { regexProblem } from './content/contentTerms'
-import { searchesTooMuch } from './createSearch'
+import { searchesTooMuch } from './Search'
 
 /**
  * Searches once, without the prompt, and prints the paths found, a line each, for a pipe: all of them, once the
@@ -49,7 +49,7 @@ async function findAll(config: Config, options: SearchOptions): Promise<string[]
     }
   }
   const index = openLiveIndex(config, check)
-  const search = createSearch(index, config.contentSearchMaxSizeMB, check)
+  const search = new Search(index, config.contentSearchMaxSizeMB, check)
   check()
   if (!found?.paths) {
     console.error(index.status())

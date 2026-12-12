@@ -1,9 +1,9 @@
-import type { ContentSearchProgress } from './content/createContentSearch'
+import { ContentSearch } from './content/ContentSearch'
+import type { ContentSearchProgress } from './content/ContentSearch'
 import type { LiveIndex } from './paths/LiveIndex'
 import type { SearchOptions } from './SearchOptions'
 import { alternatives } from '../../util/alternatives'
 import { contentTermsOf } from './content/contentTerms'
-import { createContentSearch } from './content/createContentSearch'
 import { regexProblem } from './content/contentTerms'
 import upath from 'upath'
 
@@ -42,38 +42,42 @@ export function searchesTooMuch(options: SearchOptions): boolean {
  * 1. The paths. The index finds the files whose path has the terms of the path, of the extensions and in the
  *    directory asked for (`createPathSearch`). It is in memory, so they are there at once.
  * 2. The contents, when there are terms of the content (`-f`, or `-x` for regexes). The files of step 1 are read in
- *    the background, and those that have the terms are the matches (`createContentSearch`). `onProgress` is called
+ *    the background, and those that have the terms are the matches (`ContentSearch`). `onProgress` is called
  *    as they are found.
  *
  * A search stops the reading of the one before it. A file larger than `maxContentMB` megabytes is not read.
  */
-export function createSearch(
-  index: LiveIndex,
-  maxContentMB: number,
-  onProgress: () => void
-): { find: (options: SearchOptions) => Found; stop: () => void } {
-  const contentSearch = createContentSearch(maxContentMB, onProgress)
-  return {
-    find(options) {
-      contentSearch.stop()
-      // The paths have forward slashes: a term may be written with either
-      const terms = (options.path ?? []).map((term) => {
-        return upath.toUnix(term)
-      })
-      const problem = regexProblem(options)
-      if (problem) {
-        return { terms, problem }
-      }
-      const paths = searchesTooMuch(options) ? undefined : index.search({ ...options, path: terms })
-      if (!paths) {
-        return { terms }
-      }
-      const contentTerms = contentTermsOf(options)
-      const content = contentTerms.length ? contentSearch.start(paths, contentTerms) : undefined
-      return { terms, paths, content }
-    },
-    stop: () => {
-      return contentSearch.stop()
-    },
+export class Search {
+  private readonly index: LiveIndex
+  private readonly contentSearch: ContentSearch
+
+  constructor(index: LiveIndex, maxContentMB: number, onProgress: () => void) {
+    this.index = index
+    this.contentSearch = new ContentSearch(maxContentMB, onProgress)
+  }
+
+  /** What the options find, as far as it is known at once: the contents are searched after it returns. */
+  find(options: SearchOptions): Found {
+    this.contentSearch.stop()
+    // The paths have forward slashes: a term may be written with either
+    const terms = (options.path ?? []).map((term) => {
+      return upath.toUnix(term)
+    })
+    const problem = regexProblem(options)
+    if (problem) {
+      return { terms, problem }
+    }
+    const paths = searchesTooMuch(options) ? undefined : this.index.search({ ...options, path: terms })
+    if (!paths) {
+      return { terms }
+    }
+    const contentTerms = contentTermsOf(options)
+    const content = contentTerms.length ? this.contentSearch.start(paths, contentTerms) : undefined
+    return { terms, paths, content }
+  }
+
+  /** Stops the search of the contents that goes on. */
+  stop(): void {
+    this.contentSearch.stop()
   }
 }
