@@ -1,5 +1,13 @@
 # @bemoje/template
 
+## 3.1.1
+
+### Patch Changes
+
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- Updated dependencies [e02daab]
+  - @bemoje/tschema@3.1.1
+
 ## 3.1.0
 
 ### Minor Changes

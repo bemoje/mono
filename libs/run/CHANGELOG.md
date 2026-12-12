@@ -1,5 +1,11 @@
 # @bemoje/run
 
+## 0.2.1
+
+### Patch Changes
+
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+
 ## 0.2.0
 
 ### Minor Changes

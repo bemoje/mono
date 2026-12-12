@@ -1,5 +1,13 @@
 # @bemoje/decorators
 
+## 3.0.2
+
+### Patch Changes
+
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- Updated dependencies [e02daab]
+  - @bemoje/map@3.0.2
+
 ## 3.0.1
 
 ### Patch Changes

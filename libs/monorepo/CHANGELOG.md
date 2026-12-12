@@ -1,5 +1,15 @@
 # @bemoje/monorepo
 
+## 5.0.4
+
+### Patch Changes
+
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- Updated dependencies [e02daab]
+  - @bemoje/queue@4.0.1
+  - @bemoje/run@0.2.1
+  - @bemoje/tags@0.1.1
+
 ## 5.0.3
 
 ### Patch Changes

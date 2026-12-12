@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/table",
-  "version": "3.1.0",
+  "version": "3.1.1",
   "packageManager": "yarn@4.19.0",
   "type": "module",
   "module": "src/index.ts",

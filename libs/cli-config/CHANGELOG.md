@@ -1,5 +1,26 @@
 # @bemoje/cli-config
 
+## 0.0.3
+
+### Patch Changes
+
+- ba0166c: The subcommands of `configCommand` are added by their aliases and names (`'e | edit'`): the commands and their aliases are as before.
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- Updated dependencies [8b5fa8f]
+- Updated dependencies [1d43119]
+- Updated dependencies [8b5fa8f]
+- Updated dependencies [8e59a77]
+- Updated dependencies [8e59a77]
+- Updated dependencies [8b5fa8f]
+- Updated dependencies [39d0f81]
+- Updated dependencies [8b5fa8f]
+- Updated dependencies [ba0166c]
+- Updated dependencies [85bd235]
+- Updated dependencies [e02daab]
+  - @bemoje/cli@9.0.0
+  - @bemoje/config@5.0.1
+  - @bemoje/run@0.2.1
+
 ## 0.0.2
 
 ### Patch Changes

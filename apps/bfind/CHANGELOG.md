@@ -1,5 +1,35 @@
 # @bemoje/bfind
 
+## 4.0.0
+
+### Major Changes
+
+- 37787e7: `bfind search` (`bfind s`) is `bfind files` (`bfind f`).
+- 0ed5277: The terms of the path of `bfind files` are globs, given by `-f, --filepath [globs...]` (was `-p, --path`), and `-g, --glob` is gone. On the command line they are given by `-f` only: `bfind f src` is an error, `bfind f -f src` searches. In the prompt, the words typed before any option are globs of the path, as before. A glob without wildcards is found anywhere in the path, as a term was. One with wildcards (`src/*.ts`) must match the path to its end, at any depth unless it is absolute, so a `[`, `(`, `{`, `*` or `?` in a term is no longer text: a `[` in a path is written `[[]`. Wildcards do not count for the two characters that a search starts from.
+
+  The file types are gone: `-t, --type`, `bfind config types`, and `ignoreTypes` and `types` of the config, which are left unused in a config that has them, and the counts of the types of `bfind index -c`. A preset of the config groups extensions in place of a type: `"presets": { "ts": "-e ts tsx mts cts" }`. `-e` takes extensions with or without the dot, separated by spaces, not `|`. To leave files of a type out of the index, use `ignoreFileExtensionsGlob` or `ignoreFilenamesGlob` of the config.
+
+  A search ignores what has `!` before it: a glob of the path (`src !test`, quoted on a command line for bash: `'!test'`), and an extension (`-e ts !json`). `-b, --basename [globs...]` takes globs of the name of the file alone: `-b '*.test.ts' '!e2e'`. What is ignored only narrows a search: it starts none.
+
+  A search saved before, which `-l` types again, is read by the options as they are now: edit one that has `-p`, `-f`, `-g`, `-x` or `-t`.
+
+- e02daab: `bfind files -t, --text [regexes...]` (was `-f, --file`, and `-x, --regex` is gone) searches the contents of the files with regexes, in the prompt too. A file must match each of them. A regex is written plain, which matches the case (`-t useMemo`), or as in JavaScript with its flags (`-t /usememo/i` in any case). In Git Bash, which makes a word that starts with `/` a Windows path, write a backslash before it: `-t '\/usememo/i'`. bfind says so when Git Bash has made a regex a path. `^` and `$` are the ends of a line, a space is written `\s`, as what is typed is split at spaces, and a regex operator is escaped (`useMemo\(`). A regex that is none is said in place of the paths, and is an error with `-I`.
+
+  A search of the contents that reads many files for the first time takes less than half the time: the words of each file are no longer gathered. The texts of the files read are kept in place of their words, up to the same 250 million characters, which is about half as many files. A regex without an alternative (`-t '|'`) no longer makes the files be read.
+
+### Minor Changes
+
+- 5fc1ebb: The config option `contentSearchMaxSizeMB` (default 1) sets the largest file whose contents a search reads. A file with an extension known to be binary, such as `.png`, is no longer read.
+- fc41834: The contents of files (`-t`) are searched in a thread of its own, so the prompt is never held up: not by a regex that takes long, and not by many files. A file in which a regex takes longer than 200 ms is skipped: the prompt says how many were (`2 files skipped: a regex took too long in them`), and `-I` says it on stderr. While a search of the contents has found nothing yet, the prompt keeps showing what was found before. The first search of the contents in a run waits about 40 ms for the thread to start: it loads only the search of the contents, not the rest of bfind.
+- 37787e7: `bfind files -a, --action [actions...]` says what enter in the prompt does with the files selected, without asking: `-a openInEditor`, in place of `defaultActions` of the config. It can be typed in the prompt too. An action it cannot do with so many files, or a word that is no action, is told of, and then it asks. With `-I` it is an error.
+- 37787e7: `bfind files [presets...]` types the options of presets of the config before what is given, as `-l` types what was searched last: with `"presets": { "docs": "-f docs -e md" }`, `bfind f +docs -t foo` opens the prompt with `-f docs -e md -t foo` typed. A preset is typed as `+docs` in the prompt too. A preset has options and their values only, as they are typed in the prompt. A word that is no preset, and a word of a preset that is no option nor the value of one, are errors. The command that the prompt copies gives the globs of the path by `-f`, and the presets as `+docs`.
+
+### Patch Changes
+
+- 37787e7: The help of bfind and of each of its commands ends with examples: `bfind --help` with those of every command.
+- 90a6cf7: `bfind -v` prints the version (was `-V`).
+- 8e59a77: `helpConfiguration()` is renamed `extendHelp()`, and its callback is required. `setHelp()` is removed: replace a method of the `Help` in `extendHelp()` in place of a `Help` of your own. `setHelpSettings({ recursive: true, ... })` sets the settings of the help (`HelpSettings`), as `Help.setSettings()` does.
+
 ## 3.1.0
 
 ### Minor Changes

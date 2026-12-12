@@ -1,5 +1,13 @@
 # @bemoje/stacktrace
 
+## 4.0.1
+
+### Patch Changes
+
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- Updated dependencies [e02daab]
+  - @bemoje/node@4.0.2
+
 ## 4.0.0
 
 ### Major Changes

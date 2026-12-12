@@ -1,5 +1,30 @@
 # @bemoje/cli
 
+## 9.0.0
+
+### Major Changes
+
+- 8e59a77: `helpConfiguration()` is renamed `extendHelp()`, and its callback is required. `setHelp()` is removed: replace a method of the `Help` in `extendHelp()` in place of a `Help` of your own. `setHelpSettings({ recursive: true, ... })` sets the settings of the help (`HelpSettings`), as `Help.setSettings()` does.
+- 39d0f81: `command()` is removed: it returned the subcommand but left it out of the type of the parent. Use `addCommand()`, whose callback is now optional: `cli.addCommand('build').commands.build` is what `cli.command('build')` was.
+
+### Minor Changes
+
+- 8b5fa8f: `Command.setAction(fn, { onlyCtx: true })` gives the action the context of the run alone, in place of the arguments, the options and the context: `.setAction((ctx) => run(ctx.opts), { onlyCtx: true })`.
+- 8b5fa8f: `Command.addExample(commandLine, description?)` adds an example of a command: what follows its name on the command line (`'-v in.txt'`), and what it does. The help of a command lists last, under `Examples:`, its examples and those of the visible commands below it, each after the names of the commands from the root. `ICommand` has `examples`, and `Help` has `commandExamples`, `styleExampleTerm` and `styleExampleDescription`.
+- 8e59a77: `Help.truncateOrWrap`: `'truncate'` cuts a line too long for the help to fit, ending it in ` ...`, in place of wrapping it (`'wrap'`, the default). `fitToWidth()` does either.
+- 8b5fa8f: `addCommand()` takes the aliases of a subcommand before its name, each before a `|`: `addCommand('s | search', ...)` is `addCommand('search', ...)` with `.addAliases('s')`. The subcommand is typed by its name, as is the type parameter `Name` of `addCommand`.
+- 85bd235: `setVersion(version, { short: 'v' })` gives `--version` the short flag `-v` in place of `-V`.
+
+### Patch Changes
+
+- 1d43119: Every field of `Command` and `Help` has its TSDoc, written once on `ICommand` and `IHelp`, with the defaults of the settings of `Help`.
+- 8b5fa8f: The settings of an optional option (`OptionalOptionOptions`) say what each does: `defaultValue` when the option is not given, `implicitValue` when it is given without a value.
+- ba0166c: The help colors the name of a subcommand alone cyan, not its `[opts]` and arguments, also without a column of aliases.
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- Updated dependencies [e02daab]
+  - @bemoje/fn@3.1.1
+  - @bemoje/object@4.1.1
+
 ## 8.0.0
 
 ### Major Changes

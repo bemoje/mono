@@ -1,5 +1,12 @@
 # @bemoje/prompt
 
+## 4.2.1
+
+### Patch Changes
+
+- e02daab: The source is formatted anew, by the new ESLint config: arrow functions have a body in braces. Nothing changes in what the package does.
+- a650885: In `AutocompleteMultiselectPrompt`, the cursor shows where it is in what is typed: after left arrow or home, it showed at the start, though text was typed at its place.
+
 ## 4.2.0
 
 ### Minor Changes
