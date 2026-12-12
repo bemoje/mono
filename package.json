@@ -12,7 +12,7 @@
   ],
   "scripts": {
     "bfind": "yarn ts apps/bfind/src/main.ts",
-    "work": "yarn ts apps/work/src/main.ts",
+    "work": "node --import tsx apps/work/src/main.ts",
     "dk": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
     "DK": "yarn dlx -q @bemoje/devkit@7.0.3",
     "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
