@@ -1,6 +1,7 @@
 /** The rows a tab shows, in the groups it shows them under. */
 import type { Looking } from './rowSearch'
 import type { SiteRow } from '../../src/page/statusPage'
+import type { StatusColumn } from '../../src/page/statusPage'
 import type { StatusTabSpec } from '../../src/page/statusPage'
 import { dayKey } from './ages'
 import { dayLabel } from './ages'
@@ -105,4 +106,22 @@ export function emptyText(spec: StatusTabSpec, looking: Looking, hasElsewhere: b
     return 'Every kind is hidden: choose one above.'
   }
   return { open: 'Nothing here is open.', done: 'Nothing here is done.', all: 'Nothing here.' }[looking.show]
+}
+
+/** The columns of a tab that fit a window of this width. */
+export function columnsOf(spec: StatusTabSpec, width: number): StatusColumn[] {
+  return spec.columns.filter((column) => {
+    return !column.hideBelow || width >= column.hideBelow
+  })
+}
+
+const CHEVRON_WIDTH = '16px'
+const MOST_TITLE_WIDTH = 'minmax(0,760px)'
+
+/** The `grid-template-columns` of the columns: a room for the chevron first, and the title column that grows stops at 760px. */
+export function gridOf(columns: readonly StatusColumn[]): string {
+  const widths = columns.map((column) => {
+    return column.width === '1fr' ? MOST_TITLE_WIDTH : column.width
+  })
+  return [CHEVRON_WIDTH, ...widths].join(' ')
 }

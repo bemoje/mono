@@ -4,6 +4,7 @@ import TabBar from './TabBar.vue'
 import TopBar from './TopBar.vue'
 import { data } from './siteState'
 import { followChanges } from './changeStream'
+import { followLooking } from './newness'
 import { followWidth } from './siteState'
 import { markRestarted } from './siteState'
 import { onMounted } from 'vue'
@@ -30,7 +31,12 @@ watch(
 
 onMounted(() => {
   refresh()
-  stops.push(startClock(), followWidth(), followChanges({ onChange: refresh, onRefused: markRestarted }))
+  stops.push(
+    startClock(),
+    followWidth(),
+    followLooking(),
+    followChanges({ onChange: refresh, onRefused: markRestarted })
+  )
 })
 
 onUnmounted(() => {
@@ -51,3 +57,91 @@ onUnmounted(() => {
     </v-main>
   </v-app>
 </template>
+
+<style>
+/* What the rows and their values share */
+/* What the rows and their values share. */
+.st {
+  display: inline-flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.st::before {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  content: '';
+  background: currentcolor;
+  border-radius: 50%;
+}
+
+.st-run {
+  color: rgb(var(--v-theme-warning));
+}
+
+.st-attn {
+  color: rgb(var(--v-theme-error));
+}
+
+.st-done {
+  color: rgb(var(--v-theme-success));
+}
+
+.st-idle {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.st-done::before,
+.st-idle::before {
+  background: none;
+  border: 1.5px solid currentcolor;
+}
+
+.dim {
+  color: rgba(var(--v-theme-on-surface), var(--v-medium-emphasis-opacity));
+}
+
+.mono,
+code {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 12px;
+}
+
+.livenum {
+  display: inline-block;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  border-radius: 3px;
+}
+
+.plus {
+  color: rgb(var(--v-theme-success));
+}
+
+.minus {
+  color: rgb(var(--v-theme-error));
+}
+
+/* What changed flashes for a moment, once the page stands (the list is `live`) */
+.live .age,
+.live .livenum {
+  animation: mark 2s ease-out;
+}
+
+@keyframes mark {
+  from {
+    background: rgba(var(--v-theme-warning), 0.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live .age,
+  .live .livenum,
+  .flash > .line {
+    animation: none !important;
+  }
+}
+</style>

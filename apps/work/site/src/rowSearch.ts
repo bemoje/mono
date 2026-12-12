@@ -2,6 +2,7 @@
 import type { SiteLine } from '../../src/page/statusPage'
 import type { SiteRow } from '../../src/page/statusPage'
 import type { SiteValue } from '../../src/page/statusPage'
+import type { StatusColumn } from '../../src/page/statusPage'
 import type { StatusGroup } from '../../src/page/statusPage'
 import type { StatusTabSpec } from '../../src/page/statusPage'
 import { full } from './ages'
@@ -275,4 +276,29 @@ export function specOf(tabs: readonly StatusTabSpec[], id: string): StatusTabSpe
   return tabs.find((tab) => {
     return tab.id === id
   })
+}
+
+/** What a screen reader says of a row's line: its cells, each under its column's name. */
+export function labelOf(
+  row: SiteRow,
+  columns: readonly StatusColumn[],
+  state: { readonly word: string } | undefined,
+  news: string
+): string {
+  return columns
+    .map((column) => {
+      if (column.id === 'state') {
+        return state?.word ?? ''
+      }
+      if (column.id === 'title') {
+        return row.title
+      }
+      if (column.id === 'news') {
+        return news
+      }
+      const said = plain(row.cells[column.id])
+      return said && column.label ? `${column.label} ${said}` : said
+    })
+    .filter(Boolean)
+    .join(', ')
 }

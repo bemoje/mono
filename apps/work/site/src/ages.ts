@@ -92,3 +92,14 @@ export function short(now: number, iso: string): string {
     ? clock(iso)
     : `${time.getDate()} ${MONTHS[time.getMonth()]}`
 }
+
+/** A time as its value says: in full with its age, or as its age, its clock or its short form alone. */
+export function timeText(now: number, time: string, as?: 'age' | 'clock' | 'short'): string {
+  if (as === 'age') {
+    return age(now, time)
+  }
+  if (as === 'clock') {
+    return clock(time)
+  }
+  return as === 'short' ? short(now, time) : full(time)
+}
