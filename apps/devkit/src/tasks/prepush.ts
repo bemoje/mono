@@ -21,7 +21,8 @@ const tasksOfPrepush = [
 
 /**
  * The gate before a push: the install, the fixers, the checks, all the tests with coverage and its check, and the READMEs. With fix
- * (`yarn prepush`), the fixers repair and the READMEs are written; without it (`yarn prepublish`), each only checks.
+ * (`yarn prepush`, and `yarn prepublish`, which also runs every task in full), the fixers repair and the READMEs are written;
+ * without it, each only checks.
  */
 export const prepush = defineTask({
   name: 'prepush',
