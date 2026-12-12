@@ -31,11 +31,19 @@ vi.mock('../indexStore/startBackgroundIndex', () => {
   }
 })
 
+// No thread of bfind in a test: the search of the contents is served in this one
+vi.mock('../actions/search/content/startContentSearchThread', async () => {
+  const { contentSearchInThisThread } = await import('./helpers/contentSearchInThisThread')
+  return { startContentSearchThread: contentSearchInThisThread }
+})
+
 describe(printSearch.name, () => {
   const root = makeTempDir('printSearch', {
     'docs/guide.md': 'a guide of things',
     'docs/README.md': 'nothing',
     'a.ts': '',
+    // A regex that backtracks takes minutes in it
+    'docs/slow.txt': `${'a'.repeat(40)}b`,
   })
   const FSPATHS = [`${root}/docs/guide.md`, `${root}/docs/README.md`, `${root}/a.ts`]
   const config = testConfig()
@@ -82,6 +90,13 @@ describe(printSearch.name, () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await printSearch(config, { path: ['docs'], regex: ['^a\\s', 'things$'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
+  })
+
+  it('should tell on stderr of the files that a regex took too long in, and print the others', async () => {
+    await saveIndex(config, Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
+    await printSearch(config, { path: ['docs'], regex: ['(a+)+$|^nothing'] })
+    expect(printed.out).toEqual([`${root}/docs/README.md`])
+    expect(printed.err).toEqual(['1 file skipped: a regex took too long in it'])
   })
 
   it('should fail for a regex that is none', async () => {

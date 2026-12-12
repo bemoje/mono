@@ -105,12 +105,20 @@ vi.mock('../indexStore/startBackgroundIndex', () => {
   }
 })
 
+// No thread of bfind in a test: the search of the contents is served in this one
+vi.mock('../actions/search/content/startContentSearchThread', async () => {
+  const { contentSearchInThisThread } = await import('./helpers/contentSearchInThisThread')
+  return { startContentSearchThread: contentSearchInThisThread }
+})
+
 describe(interactiveSearch.name, () => {
   const root = makeTempDir('interactiveSearch', {
     'docs/guide.md': 'a guide of things',
     'docs/README.md': 'nothing here',
     'docs/notes.txt': 'notes',
     'src/index.ts': '',
+    // Not in the index, but for the test that adds it: a regex that backtracks takes minutes in it
+    'docs/slow.txt': `${'a'.repeat(40)}b`,
   })
   const [GUIDE, README, NOTES] = ['guide.md', 'README.md', 'notes.txt'].map((name) => {
     return `${root}/docs/${name}`
@@ -240,6 +248,35 @@ describe(interactiveSearch.name, () => {
     })
   })
 
+  describe('while the search of the contents has not told of itself', () => {
+    it('should keep what was found before, until it has', async () => {
+      const { prompt, options } = open('docs -f guide')
+      const values = () => {
+        return options().map((option) => {
+          return option.value
+        })
+      }
+      await vi.waitFor(() => {
+        return expect(values()).toEqual([GUIDE])
+      })
+      prompt.userInput = 'docs -f nothing'
+      expect(values()).toEqual([GUIDE])
+      expect(prompt.opts.footer()).toBe('1 match\n.md 1')
+      await vi.waitFor(() => {
+        return expect(values()).toEqual([README])
+      })
+    })
+
+    it('should show at once what is found without a search of the contents', async () => {
+      const { prompt, options } = open('docs -f guide')
+      await vi.waitFor(() => {
+        return expect(options()).toHaveLength(1)
+      })
+      prompt.userInput = 'docs'
+      expect(options()).toHaveLength(3)
+    })
+  })
+
   describe('the footer', () => {
     const footerOf = (typed: string, settings: Partial<Config> = {}) => {
       const { prompt, options } = open(typed, settings)
@@ -256,6 +293,15 @@ describe(interactiveSearch.name, () => {
     it('should say how many are shown when the config shows fewer', () => {
       expect(footerOf('docs', { maxResults: 2 })).toBe('3 matches, the first 2 shown\n.md 2  .txt 1')
       expect(footerOf('docs', { maxResults: 3 })).toBe('3 matches\n.md 2  .txt 1')
+    })
+
+    it('should say how many files the search of the contents gave up, as a regex took too long', async () => {
+      await saveIndex(testConfig(), Date.now() + 1000, [...FSPATHS, `${root}/docs/slow.txt`])
+      const { prompt, options } = open('docs -x (a+)+$|^nothing')
+      await vi.waitFor(() => {
+        options()
+        expect(prompt.opts.footer()).toBe('1 match, 1 file skipped: a regex took too long in it\n.md 1')
+      })
     })
 
     it('should say nothing while too little is typed to search', () => {

@@ -2,6 +2,7 @@ import type { Config } from '../../config'
 import type { Found } from './Search'
 import { Search } from './Search'
 import type { SearchOptions } from './SearchOptions'
+import { givenUpNotice } from './givenUpNotice'
 import { openLiveIndex } from './paths/openLiveIndex'
 import { regexProblem } from './content/contentTerms'
 import { searchesTooMuch } from './Search'
@@ -9,7 +10,7 @@ import { searchesTooMuch } from './Search'
 /**
  * Searches once, without the prompt, and prints the paths found, a line each, for a pipe: all of them, once the
  * contents (`-f`, `-x`) are searched. When there is no index yet, it waits for it to be built. The exit code is 1
- * when nothing is found, as of grep.
+ * when nothing is found, as of grep. Files that the search of the contents gave up are told of on stderr.
  */
 export async function printSearch(config: Config, options: SearchOptions): Promise<void> {
   if (searchesTooMuch(options)) {
@@ -19,9 +20,12 @@ export async function printSearch(config: Config, options: SearchOptions): Promi
   if (problem) {
     throw new Error(problem)
   }
-  const fspaths = await findAll(config, options)
+  const { fspaths, tooSlow } = await findAll(config, options)
   for (const fspath of fspaths) {
     console.log(fspath)
+  }
+  if (tooSlow) {
+    console.error(givenUpNotice(tooSlow))
   }
   if (!fspaths.length) {
     process.exitCode = 1
@@ -29,11 +33,11 @@ export async function printSearch(config: Config, options: SearchOptions): Promi
 }
 
 /**
- * The paths that a search finds, once there is an index and the contents are searched. Rejects when there is no
- * index and it cannot be built.
+ * The paths that a search finds, once there is an index and the contents are searched, and how many files that
+ * search gave up. Rejects when there is no index and it cannot be built.
  */
-async function findAll(config: Config, options: SearchOptions): Promise<string[]> {
-  const all = Promise.withResolvers<string[]>()
+async function findAll(config: Config, options: SearchOptions): Promise<{ fspaths: string[]; tooSlow: number }> {
+  const all = Promise.withResolvers<{ fspaths: string[]; tooSlow: number }>()
   let found: Found | undefined
   // Called when the index or how far the search is changed
   const check = () => {
@@ -43,7 +47,7 @@ async function findAll(config: Config, options: SearchOptions): Promise<string[]
     }
     const { paths, content } = found
     if (paths && (!content || content.done)) {
-      all.resolve(content?.matches ?? paths)
+      all.resolve({ fspaths: content?.matches ?? paths, tooSlow: content?.tooSlow ?? 0 })
     } else if (!paths && index.failed()) {
       all.reject(new Error(index.status()))
     }
@@ -58,6 +62,6 @@ async function findAll(config: Config, options: SearchOptions): Promise<string[]
     return await all.promise
   } finally {
     index.close()
-    search.stop()
+    search.close()
   }
 }

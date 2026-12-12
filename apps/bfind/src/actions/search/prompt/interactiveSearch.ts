@@ -11,6 +11,7 @@ import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
 import { countOf } from '../../../util/countOf'
 import { formatExtensionCounts } from './formatExtensionCounts'
+import { givenUpNotice } from '../givenUpNotice'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { log } from '@clack/prompts'
 import { openLiveIndex } from '../paths/openLiveIndex'
@@ -47,8 +48,8 @@ type Defaults = { asks: boolean; actions: SearchAction[] }
  * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of
  * `bfind search` (`commandOptions`). It starts with `initialInput` typed, and shows at most `maxResults` paths (all
  * when it is zero). The contents of the files (`-f`, `-x`) are searched in the background: the matches show as they
- * are found. The index is built in the background when there is none or it is outdated, and what is typed is then
- * searched anew.
+ * are found, and until the first are, what was found before stays. The index is built in the background when there
+ * is none or it is outdated, and what is typed is then searched anew.
  * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
  */
 export async function interactiveSearch(
@@ -67,6 +68,9 @@ export async function interactiveSearch(
   })
   // The prompt asks again for the same input when the contents search goes on
   let found: FoundFor | undefined
+  // What the prompt shows: what was found last, unless the search of its contents has not told of itself yet. Then
+  // what was shown before stays, so that the paths do not flash away at each key
+  let shown: FoundFor | undefined
   const find = (input: string): FoundFor => {
     return { input, ...search.find(commandOptions.parse(splitWords(withoutHelp(input)))) }
   }
@@ -96,29 +100,32 @@ export async function interactiveSearch(
       if (found?.input !== this.userInput) {
         found = find(this.userInput)
       }
-      return pathOptions(found, this.selectedValues, maxShown)
+      if (!shown || !awaitsContent(found)) {
+        shown = found
+      }
+      return pathOptions(shown, this.selectedValues, maxShown)
     },
     // The options are what is found for what is typed
     filter: () => {
       return true
     },
     noMatches: () => {
-      return asksForHelp(prompt.userInput) ? undefined : (found?.problem ?? 'No matches')
+      return asksForHelp(prompt.userInput) ? undefined : (shown?.problem ?? 'No matches')
     },
     footer: () => {
       const status = index.status()
       if (asksForHelp(prompt.userInput)) {
         return lines(commandOptions.help(lineWidth()), status)
       }
-      return found?.paths ? lines(matchCounts(found, maxShown), extensionCounts(found), status) : status
+      return shown?.paths ? lines(matchCounts(shown, maxShown), extensionCounts(shown), status) : status
     },
   })
 
   const selected = await prompt.start().finally(() => {
-    return index.close()
+    index.close()
+    search.close()
   })
 
-  search.stop()
   if (isCancel(selected)) {
     return
   }
@@ -138,6 +145,11 @@ function asksForHelp(input: string): boolean {
 /** What is typed without a `?` last, as a word of its own, which asks for the help of the options. */
 function withoutHelp(input: string): string {
   return input.replace(/(?:^|\s)\?\s*$/, '')
+}
+
+/** Whether the contents are searched and nothing is known of it yet: what was found is the same as nothing found. */
+function awaitsContent({ content }: Found): boolean {
+  return !!content && !content.done && content.searched === 0
 }
 
 /** The files that match: those whose content does, when it is searched, as far as they are read. */
@@ -171,13 +183,14 @@ function pathOptions(
   ]
 }
 
-/** How many files match, how many of them show, and how far the search of the contents is. */
+/** How many files match, how many of them show, how far the search of the contents is and what it gave up. */
 function matchCounts(found: Found, maxShown: number): string {
   const { content } = found
   const matches = matchesOf(found).length
   const shown = matches > maxShown ? `, the first ${maxShown} shown` : ''
   const searching = content && !content.done ? `, ${content.searched} of ${content.total} files searched...` : ''
-  return `${countOf(matches, 'match', 'matches')}${shown}${searching}`
+  const givenUp = content?.tooSlow ? `, ${givenUpNotice(content.tooSlow)}` : ''
+  return `${countOf(matches, 'match', 'matches')}${shown}${searching}${givenUp}`
 }
 
 /** The extensions of the matches, the most first, as many as fit in a line of the prompt. */

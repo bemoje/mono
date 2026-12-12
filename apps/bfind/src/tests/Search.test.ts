@@ -10,6 +10,12 @@ import { makeTempDir } from './helpers/makeTempDir'
 import { searchesTooMuch } from '../actions/search/Search'
 import { vi } from 'vitest'
 
+// No thread of bfind in a test: the search of the contents is served in this one
+vi.mock('../actions/search/content/startContentSearchThread', async () => {
+  const { contentSearchInThisThread } = await import('./helpers/contentSearchInThisThread')
+  return { startContentSearchThread: contentSearchInThisThread }
+})
+
 describe(searchesTooMuch.name, () => {
   it('should be too much with nothing to search by', () => {
     for (const options of [
@@ -98,7 +104,7 @@ describe(Search.name, () => {
     await vi.waitFor(() => {
       return expect(content?.done).toBe(true)
     })
-    expect(content).toEqual({ matches: [guide], searched: 2, total: 2, done: true })
+    expect(content).toEqual({ matches: [guide], searched: 2, tooSlow: 0, total: 2, done: true })
     expect(onProgress).toHaveBeenCalled()
   })
 
@@ -129,11 +135,23 @@ describe(Search.name, () => {
     expect(asked).toEqual([])
   })
 
-  it('should stop the search of the contents when it is stopped', async () => {
+  it('should stop the search of the contents when the next one starts', async () => {
+    const { index } = indexOf([guide, readme])
+    const search = new Search(index, 1, () => {})
+    const first = search.find({ file: ['guide'] }).content
+    const second = search.find({ file: ['nothing'] }).content
+    await vi.waitFor(() => {
+      return expect(second?.done).toBe(true)
+    })
+    expect(second?.matches).toEqual([readme])
+    expect(first).toMatchObject({ matches: [], done: false })
+  })
+
+  it('should stop the search of the contents when it is closed', async () => {
     const { index } = indexOf([guide, readme])
     const search = new Search(index, 1, () => {})
     const { content } = search.find({ file: ['guide'] })
-    search.stop()
+    search.close()
     await new Promise((resolve) => {
       return setTimeout(resolve, 50)
     })

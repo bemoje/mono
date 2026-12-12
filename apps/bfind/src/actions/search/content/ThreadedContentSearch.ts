@@ -1,0 +1,76 @@
+import type { ContentSearchProgress } from './ContentSearch'
+import type { ContentSearchReport } from './serveContentSearch'
+import type { ContentSearchRequest } from './serveContentSearch'
+import type { ContentTerm } from './contentTerms'
+import { startContentSearchThread } from './startContentSearchThread'
+
+/** The thread of the search, as the thread that asks has it: a `Worker`. */
+export type ContentSearchThread = {
+  postMessage: (request: ContentSearchRequest) => void
+  on: (event: 'message', listener: (report: ContentSearchReport) => void) => unknown
+  terminate: () => unknown
+}
+
+/**
+ * A search of the contents of files (`ContentSearch`) in a thread of its own, so that this one is never held up by
+ * it: by a regex that takes long, or by many files. `start` returns the progress at once, with nothing found yet:
+ * it grows as the thread tells of it, and `onProgress` is called as it does. The thread starts with the first
+ * search and keeps the texts of the files it read. It lives until `close`, and the process with it.
+ */
+export class ThreadedContentSearch {
+  private readonly maxMB: number
+  private readonly onProgress: () => void
+  private readonly startThread: () => ContentSearchThread
+  private thread: ContentSearchThread | undefined
+  /** Each search has a number: one that is not the last is stopped. */
+  private current = 0
+  private progress: ContentSearchProgress | undefined
+
+  constructor(maxMB: number, onProgress: () => void, startThread = startContentSearchThread) {
+    this.maxMB = maxMB
+    this.onProgress = onProgress
+    this.startThread = startThread
+  }
+
+  /** Searches the files of the paths for the terms, and stops the search before it. */
+  start(paths: string[], terms: ContentTerm[]): ContentSearchProgress {
+    const search = ++this.current
+    const progress = { matches: [], searched: 0, tooSlow: 0, total: paths.length, done: false }
+    this.progress = progress
+    this.openThread().postMessage({ type: 'start', search, maxMB: this.maxMB, paths, terms })
+    return progress
+  }
+
+  /** Stops the search that goes on: its progress grows no more, and `onProgress` is not called for it. */
+  stop(): void {
+    this.current++
+    this.thread?.postMessage({ type: 'stop' })
+  }
+
+  /** Stops the search that goes on and ends the thread. */
+  close(): void {
+    this.current++
+    void this.thread?.terminate()
+    this.thread = undefined
+  }
+
+  private openThread(): ContentSearchThread {
+    if (!this.thread) {
+      this.thread = this.startThread()
+      this.thread.on('message', (report) => {
+        return this.takeReport(report)
+      })
+    }
+    return this.thread
+  }
+
+  private takeReport({ search, matches, searched, tooSlow, done }: ContentSearchReport): void {
+    const { progress } = this
+    if (!progress || search !== this.current) {
+      return
+    }
+    progress.matches.push(...matches)
+    Object.assign(progress, { searched, tooSlow, done })
+    this.onProgress()
+  }
+}

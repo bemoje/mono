@@ -3,10 +3,12 @@ import { buildIndex } from './actions/buildIndex/buildIndex'
 import colors from 'ansi-colors'
 import { configCommand } from '@bemoje/cli-config/configCommand'
 import { configFile } from './config'
+import { parentPort } from 'node:worker_threads'
 import pkg from '../package.json' with { type: 'json' }
 import { printConfigPaths } from './actions/config/printConfigPaths'
 import { printFileTypes } from './actions/config/printFileTypes'
 import { runCli } from '@bemoje/cli/runCli'
+import { serveContentSearch } from './actions/search/content/serveContentSearch'
 import { startSearch } from './actions/search/startSearch'
 
 const cli = new Command('bfind')
@@ -112,9 +114,14 @@ const cli = new Command('bfind')
       })
   )
 
-// An error shows only its message, unless --debug
-void runCli(cli, {
-  stack: (opts) => {
-    return !!opts.debug
-  },
-})
+if (parentPort) {
+  // This file is started again as the thread that searches the contents of files (`startContentSearchThread`)
+  serveContentSearch(parentPort)
+} else {
+  // An error shows only its message, unless --debug
+  void runCli(cli, {
+    stack: (opts) => {
+      return !!opts.debug
+    },
+  })
+}

@@ -18,6 +18,13 @@ describe(ContentSearch.name, () => {
     'large.txt': `useMemo ${'x'.repeat(1024 * 1024)}`,
     'Makefile': 'all:\n',
     'photo.png': 'no zero byte\n',
+    ...Object.fromEntries(
+      Array.from({ length: 30 }, (_, i) => {
+        return [`many/${i}.txt`, `${'a'.repeat(18)}b`]
+      })
+    ),
+    // A regex that backtracks takes minutes in it
+    'slow.txt': `slow ${'a'.repeat(40)}b\n`,
   })
   fs.writeFileSync(`${root}/binary.bin`, Buffer.from([1, 0, 117, 115, 101, 77, 101, 109, 111]))
   const file = (name: string) => {
@@ -103,17 +110,17 @@ describe(ContentSearch.name, () => {
 
   it('should match every file without reading it when there are no terms', () => {
     const progress = new ContentSearch(1, () => {}).start(ALL, written('|'))
-    expect(progress).toEqual({ matches: ALL, searched: 6, total: 6, done: true })
+    expect(progress).toEqual({ matches: ALL, searched: 6, tooSlow: 0, total: 6, done: true })
   })
 
   it('should be done at once for no files, and for files it has read before', async () => {
     const search = new ContentSearch(1, () => {})
-    expect(search.start([], written('x'))).toEqual({ matches: [], searched: 0, total: 0, done: true })
+    expect(search.start([], written('x'))).toEqual({ matches: [], searched: 0, tooSlow: 0, total: 0, done: true })
     const first = search.start(ALL, written('usememo'))
     expect(first.done).toBe(false)
     await matchesOf(first)
     const again = search.start(ALL, written('class'))
-    expect(again).toEqual({ matches: [file('hook.ts')], searched: 6, total: 6, done: true })
+    expect(again).toEqual({ matches: [file('hook.ts')], searched: 6, tooSlow: 0, total: 6, done: true })
   })
 
   it('should find anew when the terms no longer narrow those searched before', async () => {
@@ -163,6 +170,75 @@ describe(ContentSearch.name, () => {
     const twice = counted(written('usememo', 'usememo'))
     expect(await matchesOf(new ContentSearch(1, () => {}).start(ALL, twice))).toEqual(['guide.md', 'hook.ts'])
     expect(searchesOf(twice)).toEqual([3, 0])
+  })
+
+  describe('a file whose search takes longer than the limit', () => {
+    const paths = [...ALL, file('slow.txt')]
+    /** A regex that backtracks in slow.txt, and matches hook.ts. */
+    const BACKTRACKING = '(a+)+$|^class'
+
+    it('should be given up and counted, and not hold up the other files', async () => {
+      const search = new ContentSearch(1, () => {}, 30)
+      const progress = search.start(paths, regexes(BACKTRACKING))
+      expect(await matchesOf(progress)).toEqual(['hook.ts'])
+      expect(progress).toMatchObject({ searched: 7, tooSlow: 1, total: 7, done: true })
+    })
+
+    it('should not be searched again for the same term, and still be counted as given up', async () => {
+      const search = new ContentSearch(1, () => {}, 30)
+      const backtracking = counted(regexes(BACKTRACKING))
+      await matchesOf(search.start(paths, backtracking))
+      const searchedBefore = searchesOf(backtracking)
+      const again = search.start(paths, [...regexes(BACKTRACKING), ...written('slow')])
+      expect(again).toMatchObject({ matches: [], searched: 7, tooSlow: 1, done: true })
+      expect(searchesOf(backtracking)).toEqual(searchedBefore)
+    })
+
+    it('should not be counted as given up when it is known not to have another term', async () => {
+      const search = new ContentSearch(1, () => {}, 30)
+      await matchesOf(search.start(paths, [...written('class'), ...regexes(BACKTRACKING)]))
+      const again = search.start(paths, [...written('class'), ...regexes(BACKTRACKING)])
+      expect(again).toMatchObject({ matches: [file('hook.ts')], tooSlow: 0, done: true })
+    })
+
+    it('should be searched to the end by a term that is not slow in it', async () => {
+      const search = new ContentSearch(1, () => {}, 30)
+      expect(await matchesOf(search.start(paths, written('slow', 'aab')))).toEqual(['slow.txt'])
+    })
+  })
+
+  describe('files read before that take longer to search than a slice of time', () => {
+    /** Each takes a regex that backtracks some milliseconds, far less than the limit of a file. */
+    const many = Array.from({ length: 30 }, (_, i) => {
+      return file(`many/${i}.txt`)
+    })
+    const BACKTRACKING = regexes('(a+)+$')
+
+    it('should be searched a slice at a go, and tell when all are searched', async () => {
+      const onProgress = vi.fn()
+      const search = new ContentSearch(1, onProgress)
+      await matchesOf(search.start(many, written('a')))
+      onProgress.mockClear()
+      const again = search.start(many, BACKTRACKING)
+      expect(again.done).toBe(false)
+      expect(again.searched).toBeGreaterThan(0)
+      expect(onProgress).not.toHaveBeenCalled()
+      expect(await matchesOf(again)).toEqual([])
+      expect(again).toMatchObject({ searched: 30, tooSlow: 0 })
+      expect(onProgress).toHaveBeenCalled()
+    })
+
+    it('should not be searched on once the search is stopped', async () => {
+      const search = new ContentSearch(1, () => {})
+      await matchesOf(search.start(many, written('a')))
+      const again = search.start(many, BACKTRACKING)
+      const { searched } = again
+      search.stop()
+      await new Promise((resolve) => {
+        return setTimeout(resolve, 50)
+      })
+      expect(again).toMatchObject({ searched, done: false })
+    })
   })
 
   it('should tell when it is done', async () => {
