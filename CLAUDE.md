@@ -1,8 +1,8 @@
 ## Quick reference
 
+- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work.
 - Important: If it seems like the implementation has a bug or presumably uninstended behaviour, suggest to me edits that fix it.
 - When working on tasks, do not derfer nor leave open concerns for later. Decide what to do and address and fix all of it.
-- Always load the skill `clean-code` before writing, changing, reviewing or refactoring TypeScript, and keep to it: @.claude/skills/clean-code/SKILL.md
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository.
 - Where a choice prompt is still used, it always has an option "Wait": it only closes the box, so the owner can read what you wrote and look around. You then stop, and the answer comes in the chat. (The box holds four options: with three real choices, "Later" gives way and is typed instead.)
@@ -22,6 +22,6 @@
 - Build the best and most secure solution. Time and tokens are not an argument for a shortcut.
 - If something already built is not the best solution, fix it.
 
-## Complete guide
+## Docs
 
 See repo root [README](README.md) for code style and other guidelines and important information. Note that the [README](README.md) is auto-generated. To change the content, edit the [source template](docs/readmeTemplate.md) instead.
