@@ -7,7 +7,9 @@ describe('taskState', () => {
   it.todo('commitsOf > should read the piece of work a whole line names, and the time as the events write theirs')
   it.todo('commitsOf > should read an empty output as no commits')
   it.todo('planTaskRows > should mark done, now and to do')
-  it.todo('planTaskRows > should have no task in progress when no agent is at work, and take every task when none are named')
+  it.todo(
+    'planTaskRows > should have no task in progress when no agent is at work, and take every task when none are named'
+  )
   it.todo('planTaskRows > should not take a commit of another task, of none, or with no line for a task done')
   it.todo('commitsWithNoTask > should name only the commits that should have had one')
 })

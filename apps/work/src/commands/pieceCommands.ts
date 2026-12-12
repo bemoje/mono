@@ -1,3 +1,4 @@
+import type { RunGit } from '../git/runGit'
 import type { WorkContext } from './workContext'
 import type { WorkOutcome } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
@@ -6,8 +7,10 @@ import { findPieces } from '../pieces/pieces'
 /** The commands of a piece of work: open, close, find, and the path of a new paper (README, "The commands"). */
 import fs from 'node:fs'
 import { oneOpenPiece } from '../pieces/pieces'
+import { paperProblem } from '../pieces/paperPaths'
 import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
+import { runGit } from '../git/runGit'
 import { stampedName } from '../pieces/workNames'
 import { takeNextPieceNumber } from '../pieces/pieces'
 import { titleSlug } from '../pieces/workNames'
@@ -36,9 +39,19 @@ function taskNumbers(words: readonly string[]): number[] {
     })
 }
 
-/** Opens a piece of work: takes its number, records `work-opened`, and gives the piece with every name. */
-export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPiece {
+/**
+ * Opens a piece of work: takes its number, records `work-opened`, and gives the piece with every name.
+ *
+ * @throws {Error} When its title names nothing, or its design or plan is no file whose text may be shown.
+ */
+export function openWork(context: WorkContext, options: OpenWorkOptions, run: RunGit = runGit): WorkPiece {
   const tasks = taskNumbers(options.tasks ?? [])
+  for (const paper of [options.design, options.plan]) {
+    const problem = paper === undefined ? undefined : paperProblem(context.main, paper, run)
+    if (problem) {
+      throw new Error(problem)
+    }
+  }
   if (!titleSlug(options.title)) {
     // Before a number is taken for it
     throw new Error(`the title "${options.title}" has no letter or digit to name the work by`)

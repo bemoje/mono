@@ -11,14 +11,17 @@ import { pieceLines } from './commands/pieceCommands'
 import pkg from '../package.json' with { type: 'json' }
 import { readLawBook } from './laws/lawBookFile'
 import { runGit } from './git/runGit'
-import { workContext } from './commands/workContext'
 import { saveLawBook } from './laws/saveLawBook'
+import { workContext } from './commands/workContext'
 
 function printAttention(main: string): void {
   for (const line of endWorkCommand(main)) {
     console.error(line)
   }
 }
+
+/** The port the site is served at when none is given. */
+const SITE_PORT = 5917
 
 /** The command line of work: pieces of work, events, and the two views (README). */
 export const cli = new Command('work')
@@ -63,7 +66,8 @@ export const cli = new Command('work')
       .setSummary('Print the open pieces of work, or those a word names, with all their names.')
       .addArgument('[word]', { description: 'A number (7, w-7), a handle, or a part of a title.' })
       .setAction((word) => {
-        const found = foundPieces(workContext(), word)
+        // An argument that is left out is not undefined
+        const found = foundPieces(workContext(), typeof word === 'string' ? word : undefined)
         console.log(found.length > 0 ? found.flatMap(pieceLines).join('\n') : 'No piece of work is named.')
         process.exitCode = found.length > 0 ? 0 : 1
       })
@@ -89,6 +93,20 @@ export const cli = new Command('work')
       makeViews(main, { run: runGit, laws: readLawBook(main).laws })
       console.log(STATUS_TEXT)
     })
+  })
+
+  .addCommand('serve', (cmd) => {
+    return cmd
+      .setSummary(
+        'Serve the site, where the status is shown and the owner answers, records and makes laws. Until stopped.'
+      )
+      .addOption('--port [port]', { description: 'The port, on 127.0.0.1.', defaultValue: String(SITE_PORT) })
+      .setAction(async (opts) => {
+        const { main } = workContext()
+        const { startWorkServer } = await import('./server/workServer')
+        const { url } = await startWorkServer(main, { port: Number(opts.port), run: runGit })
+        console.log(`The site: ${url}`)
+      })
   })
 
   .addCommand('laws', (cmd) => {

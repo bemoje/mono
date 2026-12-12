@@ -13,8 +13,8 @@ export type WorkContext = {
   /** The main checkout: where the events and the views are. */
   readonly main: string
   readonly events: readonly WorkEvent[]
-  /** Who records from here: the lead in the main checkout, an agent in a worktree of its own. */
-  readonly by: 'lead' | 'agent'
+  /** Who records from here: the lead in the main checkout, an agent in a worktree of its own, the owner on the site. */
+  readonly by: 'lead' | 'agent' | 'owner'
 }
 
 /** The context of a command run in `cwd`. */

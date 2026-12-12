@@ -1,23 +1,11 @@
 /**
- * The status page (README, "The two views"): what it is given, and the files it is made of. Opened from disk, it
- * loads nothing from the net: Vue and Vuetify come from the repository's own `node_modules` (`../node_modules/`), and
- * its rows from a file beside it.
+ * The rows of the site (README, "The two views"): what a row is, the tabs they stand on, and the rows as the site is
+ * given them.
  *
- * - `.work/status.html` is the shell (./statusPageShell.ts): the same text every time.
- * - `.work/status.data.js` holds the rows (`window.statusData`). The page loads it again when the stamp
- *   (`.work/status.stamp.js`) has changed, and draws the new rows without loading itself again, so open rows, an open
- *   dialog and the place on the page stay.
- * - `.work/status.live.js` (../status/statusLive.ts) holds what the agents at work are doing; the page loads it every
- *   few seconds.
- *
- * The page is given typed values, never strings to guess from: a link, a time, a path each say what they are. Markdown
- * is made into HTML here, with raw HTML off, never in the page.
+ * A row is given typed values, never strings to guess from: a link, a time, a path each say what they are. Markdown is
+ * made into HTML here, on the server, with raw HTML off, never in the browser.
  */
 import MarkdownIt from 'markdown-it'
-import { PAGE_APP } from './statusPageShell'
-import { PAGE_LOGIC } from './statusPageShell'
-import { PAGE_STYLE } from './statusPageShell'
-import { PAGE_TEMPLATES } from './statusPageShell'
 
 export type StatusTab = 'now' | 'waiting' | 'decisions' | 'laws' | 'timeline'
 export type StatusTone = 'open' | 'run' | 'attn' | 'done' | 'idle'
@@ -270,21 +258,10 @@ export const STATUS_TABS: readonly StatusTabSpec[] = [
 ]
 
 /** An agent at work whose row has had no news for this long reads "quiet". */
-const QUIET_MS = 30 * 60 * 1000
-
-/** The name of the variable `status.stamp.js` sets and the page reads. */
-const STAMP_VARIABLE = 'statusStamp'
+export const QUIET_MS = 30 * 60 * 1000
 
 function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-}
-
-/** JSON that can stand in a script: no `<`, and the two line separators escaped. */
-function jsonForScript(value: unknown): string {
-  return JSON.stringify(value)
-    .replaceAll('<', '\\u003c')
-    .replace(new RegExp(String.fromCharCode(0x20_28), 'g'), '\\u2028')
-    .replace(new RegExp(String.fromCharCode(0x20_29), 'g'), '\\u2029')
 }
 
 /** What a reference in a text may name: the rows there are, and the pieces of work by their number. */
@@ -294,53 +271,62 @@ type Known = {
   readonly pieces: ReadonlyMap<number, string>
 }
 
-/**
- * `html` with what its text names made into links that jump to that row (`data-ref`): `Q12`, `LAW-3`, a piece's
- * handle and `w-7`. Only in text: never inside a tag, a link or code.
- */
+/** `text` with what it names made into links that jump to that row (`data-ref`): `Q12`, `LAW-3`, a piece's handle and `w-7`. */
+function withReferencesInText(text: string, known: Known): string {
+  // Not inside a path or a longer name: `.work/2026-12-12-w-46-x/notes.md` names a file, not the piece
+  return text.replaceAll(/(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g, (name: string) => {
+    const id = /^w-\d+$/.test(name) ? known.pieces.get(Number(name.slice('w-'.length))) : name
+    return id && known.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
+  })
+}
+
+/** `html` with what its text names made into links to their rows. Only in text: never inside a tag, a link or code. */
 export function withReferences(html: string, known: Known): string {
-  let skip = 0
+  let depthInLinkOrCode = 0
   return html
     .split(/(<[^>]*>)/)
     .map((part) => {
-      if (part.startsWith('<')) {
-        if (/^<(a|code|pre)\b/i.test(part)) {
-          skip += 1
-        } else if (/^<\/(a|code|pre)>/i.test(part) && skip > 0) {
-          skip -= 1
-        }
-        return part
+      if (/^<(a|code|pre)\b/i.test(part)) {
+        depthInLinkOrCode += 1
+      } else if (/^<\/(a|code|pre)>/i.test(part) && depthInLinkOrCode > 0) {
+        depthInLinkOrCode -= 1
       }
-      if (skip) {
-        return part
-      }
-      return part.replaceAll(
-        // Not inside a path or a longer name: `.work/2026-12-12-w-46-x/notes.md` names a file, not the piece
-        /(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g,
-        (name: string) => {
-          const id = /^w-\d+$/.test(name) ? known.pieces.get(Number(name.slice(2))) : name
-          return id && known.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
-        }
-      )
+      const isText = !part.startsWith('<') && depthInLinkOrCode === 0
+      return isText ? withReferencesInText(part, known) : part
     })
     .join('')
 }
 
-export type StatusMade = {
-  /** When the rows were made, ISO. */
-  readonly at: string
-  readonly stamp: string
-  /** The main checkout, absolute, with `/`. */
-  readonly root: string
-  /** `owner/name` on GitHub. */
-  readonly repo?: string
+/** A value as the site is given it: Markdown is HTML by now. */
+export type SiteValue = Exclude<StatusValue, { readonly md: string }> | { readonly html: string }
+export type SiteLine = { readonly key: readonly SiteValue[]; readonly value: readonly SiteValue[] }
+export type SiteSection = Omit<StatusSection, 'lines'> & { readonly lines: readonly SiteLine[] }
+/** A paper with its text as HTML: Markdown made, any other text in a `pre`. */
+export type SitePaper = {
+  readonly name: string
+  readonly path: string
+  readonly text: string
+  readonly html: string
+}
+export type SiteDialog =
+  | (Omit<Extract<StatusDialog, { kind: 'lines' }>, 'groups'> & {
+      readonly groups: readonly { readonly label?: string; readonly lines: readonly SiteLine[] }[]
+    })
+  | (Omit<Extract<StatusDialog, { kind: 'paper' }>, 'paper'> & { readonly paper: SitePaper })
+  | Extract<StatusDialog, { kind: 'files' }>
+export type SiteRow = Omit<StatusRow, 'full' | 'cells' | 'blocks' | 'record' | 'dialogs'> & {
+  readonly full?: { readonly html: string }
+  readonly cells: Readonly<Record<string, readonly SiteValue[]>>
+  readonly blocks: readonly (readonly SiteSection[])[]
+  readonly record: readonly SiteLine[]
+  readonly dialogs?: readonly SiteDialog[]
 }
 
 /**
- * The text of `.work/status.data.js`: the rows as the page draws them. Every Markdown value is HTML by now (`md`
- * becomes `html`, a row's `full` too), a paper has its HTML beside its text, and what a text names is a link.
+ * The rows as the site draws them: every Markdown value is HTML (`md` becomes `html`, a row's `full` too), a paper has
+ * its HTML beside its text, and what a text names is a link to its row.
  */
-export function statusData(rows: readonly StatusRow[], made: StatusMade): string {
+export function rowsForSite(rows: readonly StatusRow[]): SiteRow[] {
   const markdown = new MarkdownIt({ html: false, linkify: true })
   const known: Known = {
     ids: new Set(
@@ -361,31 +347,40 @@ export function statusData(rows: readonly StatusRow[], made: StatusMade): string
   const block = (text: string) => {
     return withReferences(markdown.render(text), known)
   }
-  const value = (one: StatusValue) => {
+  const value = (one: StatusValue): SiteValue => {
     return 'md' in one ? { html: inline(one.md) } : one
   }
-  const line = (one: StatusLine) => {
+  const line = (one: StatusLine): SiteLine => {
     return { key: one.key.map(value), value: one.value.map(value) }
   }
-  const paper = (one: StatusPaper) => {
-    return {
-      name: one.name,
-      path: one.path,
-      text: one.text ?? '',
-      html:
-        one.text === undefined
-          ? '<p class="dim">This file is too large or is not text; open it from its path.</p>'
-          : one.name.toLowerCase().endsWith('.md')
-            ? block(one.text)
-            : `<pre>${escapeHtml(one.text)}</pre>`,
+  const paperHtml = (one: StatusPaper): string => {
+    if (one.text === undefined) {
+      return '<p class="dim">This file is too large, is not text, or is not one whose text is shown; open it from its path.</p>'
     }
+    return one.name.toLowerCase().endsWith('.md') ? block(one.text) : `<pre>${escapeHtml(one.text)}</pre>`
   }
-  const pageRows = rows.map((row) => {
+  const dialog = (one: StatusDialog): SiteDialog => {
+    if (one.kind === 'lines') {
+      const groups = one.groups.map((group) => {
+        return { ...group, lines: group.lines.map(line) }
+      })
+      return { ...one, groups }
+    }
+    if (one.kind === 'paper') {
+      const { paper } = one
+      return {
+        ...one,
+        paper: { name: paper.name, path: paper.path, text: paper.text ?? '', html: paperHtml(paper) },
+      }
+    }
+    return one
+  }
+  return rows.map((row): SiteRow => {
+    const { full, dialogs, ...rest } = row
+    const isOfSeveralLines = full !== undefined && /\n/.test(full.md.trim())
     return {
-      ...row,
-      ...(row.full
-        ? { full: { html: /\n/.test(row.full.md.trim()) ? block(row.full.md) : inline(row.full.md) } }
-        : {}),
+      ...rest,
+      ...(full ? { full: { html: isOfSeveralLines ? block(full.md) : inline(full.md) } } : {}),
       cells: Object.fromEntries(
         Object.entries(row.cells).map(([id, values]) => {
           return [id, values.map(value)]
@@ -397,68 +392,7 @@ export function statusData(rows: readonly StatusRow[], made: StatusMade): string
         })
       }),
       record: row.record.map(line),
-      ...(row.dialogs
-        ? {
-            dialogs: row.dialogs.map((dialog) => {
-              return dialog.kind === 'lines'
-                ? {
-                    ...dialog,
-                    groups: dialog.groups.map((group) => {
-                      return { ...group, lines: group.lines.map(line) }
-                    }),
-                  }
-                : dialog.kind === 'paper'
-                  ? { ...dialog, paper: paper(dialog.paper) }
-                  : dialog
-            }),
-          }
-        : {}),
+      ...(dialogs ? { dialogs: dialogs.map(dialog) } : {}),
     }
   })
-  return `window.statusData = ${jsonForScript({
-    rows: pageRows,
-    tabs: STATUS_TABS,
-    madeAt: made.at,
-    stamp: made.stamp,
-    root: made.root,
-    repo: made.repo ?? '',
-    quietMs: QUIET_MS,
-  })};\n`
-}
-
-/** The shell, `.work/status.html`: the same text every time. Everything it shows comes from the files beside it. */
-export function statusPage(): string {
-  return `<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Work status</title>
-<link rel="stylesheet" href="../node_modules/vuetify/dist/vuetify.min.css">
-<style>${PAGE_STYLE}</style>
-</head>
-<body>
-<div id="app"><p class="boot">Loading the work status. If this stays, the page could not load Vue and Vuetify from <code>../node_modules/</code> (run <code>yarn install</code> in the main checkout), or <code>status.data.js</code> is not beside it (<code>yarn work views</code> makes it).</p></div>
-<noscript><p class="boot">This page needs JavaScript to show its rows.</p></noscript>
-${PAGE_TEMPLATES}
-<script src="../node_modules/vue/dist/vue.global.prod.js"></script>
-<script src="../node_modules/vuetify/dist/vuetify.min.js"></script>
-<script src="status.data.js"></script>
-<script id="status-logic">${PAGE_LOGIC}</script>
-<script id="status-app">${PAGE_APP.replace('__STAMP_VARIABLE__', STAMP_VARIABLE)}</script>
-</body>
-</html>
-`
-}
-
-/** The page's functions that need no document, as the text a test runs: they hand themselves out as `globalThis.statusLogic`. */
-export const STATUS_PAGE_LOGIC = PAGE_LOGIC
-
-/**
- * The text of `.work/status.stamp.js`, which the page loads again to learn whether its rows are out of date, and when
- * the views were last made (`at`, as `window.statusStampAt`): the rows may be the same for hours while `yarn work
- * watch` makes them again and again, and the page's "made" line goes by this.
- */
-export function stampScript(stamp: string, at?: string): string {
-  return `window.${STAMP_VARIABLE} = ${jsonForScript(stamp)};\n${at === undefined ? '' : `window.${STAMP_VARIABLE}At = ${jsonForScript(at)};\n`}`
 }

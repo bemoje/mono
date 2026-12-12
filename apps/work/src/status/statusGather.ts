@@ -21,6 +21,7 @@ import { commitsWithNoTask } from '../pieces/taskState'
  */
 import fs from 'node:fs'
 import { paperCitationProblems } from '../laws/lawCitations'
+import { paperProblem } from '../pieces/paperPaths'
 import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
 import { planTaskRows } from '../pieces/taskState'
@@ -124,14 +125,17 @@ function filesOfFolder(main: string, folder: string): string[] {
     })
 }
 
-/** A piece's papers: its design and its plan where they are, then the files of its folder. */
-function papersOf(main: string, piece: WorkPiece): StatusPaper[] {
+/**
+ * A piece's papers: its design and its plan where they are, then the files of its folder. One that cannot be a paper
+ * (`paperProblem`) is named, and its text is not read.
+ */
+function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
   const named = [piece.design, piece.plan].filter((file) => {
     return file !== undefined
   })
   const files = [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
   return files.map((file) => {
-    const text = textOf(path.join(main, file))
+    const text = paperProblem(main, file, run) === undefined ? textOf(path.join(main, file)) : undefined
     return { name: path.basename(file), path: file, ...(text === undefined ? {} : { text }) }
   })
 }
@@ -244,13 +248,13 @@ function tasksOf(
 function pieceStatus(
   main: string,
   piece: WorkPiece,
-  events: readonly WorkEvent[],
-  commits: readonly TaskCommit[]
+  known: { readonly events: readonly WorkEvent[]; readonly commits: readonly TaskCommit[]; readonly run: RunGit }
 ) {
+  const { events, commits, run } = known
   const agents = agentsOf(events, piece.handle, (agent) => {
     return readLive(main, agent)?.at
   })
-  const papers = papersOf(main, piece)
+  const papers = papersOf(main, piece, run)
   const isAgentAtWork = agents.some((agent) => {
     return !agent.reported
   })
@@ -292,7 +296,7 @@ export function gatherStatus(
   const found = piecesOf(events)
   const commits = commitsByPiece(main, found, how.run)
   const pieces = found.map((piece) => {
-    return pieceStatus(main, piece, events, commits.get(piece.handle) ?? [])
+    return pieceStatus(main, piece, { events, commits: commits.get(piece.handle) ?? [], run: how.run })
   })
   const repo = repoOf(main, how.run)
   // Not a closed piece's papers: they are history, cited what stood when they were written, and nobody edits them

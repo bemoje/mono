@@ -10,5 +10,5 @@ describe('lawSections', () => {
   it.todo('withLawsSection > should refuse a file with a marker missing or the end first')
   it.todo('lawsForSubAgent > should give the standing laws under one line saying what they are')
   it.todo('subAgentHookAnswer > should add the laws to the context of a sub agent that has a type')
-  it.todo('subAgentHookAnswer > should give nothing for one of Claude Code\'s own small agents, or for no input')
+  it.todo("subAgentHookAnswer > should give nothing for one of Claude Code's own small agents, or for no input")
 })

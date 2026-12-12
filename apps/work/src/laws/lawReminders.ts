@@ -25,8 +25,7 @@ export function lawsAt(when: string, book: LawBook): string {
     .map((law) => {
       return lawMarkdown(law, book.whens)
     })
-  if (holding.length === 0) {
-    return ''
-  }
-  return [`The laws that hold now (\`${when}\`):`, '', holding.join('\n\n'), ''].join('\n')
+  return holding.length === 0
+    ? ''
+    : [`The laws that hold now (\`${when}\`):`, '', holding.join('\n\n'), ''].join('\n')
 }

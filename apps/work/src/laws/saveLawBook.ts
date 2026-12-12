@@ -1,16 +1,16 @@
+import { LAWS_FILE } from './lawSections'
+import { LAW_BOOK_FILE } from './lawBookFile'
+import type { LawBook } from './Law'
+import { format } from 'prettier'
 /**
  * The two files of the laws (README, "Laws"): the law book, `.claude/laws.json`, and the laws as text for Claude,
  * `.claude/laws.md`, made from it. This is the one place either is written: `yarn work laws` and the site both save
  * here.
  */
 import fs from 'node:fs'
-import path from 'node:path'
-import type { LawBook } from './Law'
-import { LAWS_FILE } from './lawSections'
-import { LAW_BOOK_FILE } from './lawBookFile'
-import { format } from 'prettier'
 import { lawBookText } from './lawBookFile'
 import { lawsText } from './lawSections'
+import path from 'node:path'
 import { resolveConfig } from 'prettier'
 
 /** `text` as Prettier writes the file, so that the gates do not write it again after it is made. */

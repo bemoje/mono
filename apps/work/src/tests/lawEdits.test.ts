@@ -3,7 +3,9 @@ import { it } from 'vitest'
 
 // Not run while the design of apps/work still changes. The tests as they were are in the commit 5720df5b.
 describe('lawEdits', () => {
-  it.todo('withNewLaw > should give a new law the next number and the date it is made, and leave the book it was given as it is')
+  it.todo(
+    'withNewLaw > should give a new law the next number and the date it is made, and leave the book it was given as it is'
+  )
   it.todo('withNewLaw > should never give the number of a repealed law to another')
   it.todo('withNewLaw > should refuse a law that is not whole, or names a situation the book does not describe')
   it.todo('withChangedLaw > should say a standing law anew, keeping its number and the date it was made')
