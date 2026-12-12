@@ -255,7 +255,7 @@ export class Help implements IHelp {
   commandDescription(): string {
     const { aliases, summary, description } = this.cmd
     const aliasesLine = aliases.length ? `Aliases: ${aliases.join(', ')}\n\n` : ''
-    return aliasesLine + [summary, description].filter(Boolean).join('\n')
+    return aliasesLine + [summary, description].filter(Boolean).join('\n\n')
   }
 
   /**

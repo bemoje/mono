@@ -28,7 +28,6 @@ const cli = new Command('bfind')
       .addAliases('s')
       .setSummary('Search files, in a prompt that searches as you type: the options fill in what it starts with.')
       .setDescription(
-        '',
         `${colors.yellow('Examples')}:`,
         `  ${colors.green('bfind s')}                      # Open the prompt.`,
         `  ${colors.green('bfind s src index.ts')}         # Open it with 'src index.ts' typed.`,
