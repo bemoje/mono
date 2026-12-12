@@ -180,7 +180,7 @@ describe(interactiveSearch.name, () => {
   })
 
   describe('the options', () => {
-    it('should be the paths found for what is typed, with what the terms match in red', () => {
+    it('should be the paths found for what is typed, with what the globs are written with in red', () => {
       const { options } = open('docs gui|read')
       expect(
         options().map((option) => {
@@ -188,6 +188,13 @@ describe(interactiveSearch.name, () => {
         })
       ).toEqual([GUIDE, README])
       expect(options()[0].label).toBe(GUIDE.replace('docs', colors.red('docs')).replace('gui', colors.red('gui')))
+    })
+
+    it('should color what a glob with wildcards is written with, and nothing of what is ignored', () => {
+      const { options } = open('docs/*.md !read -P notes')
+      expect(options()).toEqual([
+        { value: GUIDE, label: GUIDE.replace('docs/', colors.red('docs/')).replace('.md', colors.red('.md')) },
+      ])
     })
 
     it('should follow what is typed', () => {
@@ -297,7 +304,7 @@ describe(interactiveSearch.name, () => {
 
     it('should say how many files the search of the contents gave up, as a regex took too long', async () => {
       await saveIndex(testConfig(), Date.now() + 1000, [...FSPATHS, `${root}/docs/slow.txt`])
-      const { prompt, options } = open('docs -x (a+)+$|^nothing')
+      const { prompt, options } = open('docs -f (a+)+$|^nothing')
       await vi.waitFor(() => {
         options()
         expect(prompt.opts.footer()).toBe('1 match, 1 file skipped: a regex took too long in it\n.md 1')
@@ -327,7 +334,7 @@ describe(interactiveSearch.name, () => {
 
   describe('a regex that is none', () => {
     it('should say what is wrong with it in place of the paths', () => {
-      const { prompt, options } = open('docs -x a(')
+      const { prompt, options } = open('docs -f a(')
       expect(options()).toEqual([])
       expect(prompt.opts.noMatches()).toBe('SyntaxError: Invalid regular expression: /a(/im: Unterminated group')
     })

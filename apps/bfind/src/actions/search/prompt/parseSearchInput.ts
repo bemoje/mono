@@ -17,9 +17,9 @@ type NamedValue = [name: string, value: OptionValue]
 
 /**
  * Reads what is typed in the prompt of `bfind search` as its options. A word is an option only when it is one whole,
- * as ` -f `: `-fname` is a search term. The words after an option that takes values are its values, up to the next
+ * as ` -f `: `-fname` is a glob of the path. The words after an option that takes values are its values, up to the next
  * option; the word after one that takes a single value (`-c`) is that value, and without one it has its implicit
- * value. Any other word is a term of `--path`. So `src index.ts -f someMethod` is `-p src index.ts -f someMethod`.
+ * value. Any other word is a glob of `--path`. So `src index.ts -f someMethod` is `-p src index.ts -f someMethod`.
  */
 export function parseSearchInput(options: Option[], words: string[]): SearchOptions {
   const values: Record<string, OptionValue> = {}

@@ -33,27 +33,28 @@ const cli = new Command('bfind')
         `  ${colors.green('bfind s')}                      # Open the prompt.`,
         `  ${colors.green('bfind s src index.ts')}         # Open it with 'src index.ts' typed.`,
         `  ${colors.green('bfind s index.ts -f useMemo')}  # ... and with 'useMemo' in them.`,
-        `  ${colors.green('bfind s -f useMemo -p src')}    # -p adds path terms after other options.`,
-        `  ${colors.green("bfind s -x '^export class'")}   # Files with a line that the regex matches.`,
-        `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`,
+        `  ${colors.green('bfind s -f useMemo -p src')}    # -p adds globs of the path after other options.`,
+        `  ${colors.green("bfind s -f '^export class'")}   # Files with a line that the regex matches.`,
+        `  ${colors.green("bfind s 'src/**/*.ts'")}        # Files whose path matches the glob.`,
+        `  ${colors.green('bfind s src -P test -E json')}  # No 'test' in the path, and no .json files.`,
         `  ${colors.green('bfind s -l')}                   # Open it with what was searched last.`
       )
-      .addArgument('[terms...]', {
-        description: 'Search terms that each must match file path.',
-      })
-      .addOption('-p, --path [terms...]', {
-        description: 'More search terms of the path, after other options. Combined with the arguments.',
-      })
-      .addOption('-g, --glob [pattern]', {
+      .addArgument('[globs...]', {
         description:
-          'A glob the path must match: below the directory searched (-c), at any depth unless absolute.',
+          'Globs that each must match the file path: a plain word anywhere in it, one with wildcards (src/*.ts) to its end, at any depth unless absolute.',
       })
-      .addOption('-f, --file [terms...]', {
-        description: 'Search terms that each must match file content.',
+      .addOption('-p, --path [globs...]', {
+        description: 'More globs of the path, after other options. Combined with the arguments.',
       })
-      .addOption('-x, --regex [patterns...]', {
+      .addOption('-P, --ignore-path [globs...]', {
+        description: 'Globs of which none may match the file path: as !glob among the others.',
+      })
+      .addOption('-f, --file [regexes...]', {
         description:
-          'Regexes that each must match file content, ignoring case. ^ and $ are the ends of a line; \\s for a space.',
+          'Regexes that each must match file content, ignoring case unless -s. ^ and $ are the ends of a line; \\s for a space.',
+      })
+      .addOption('-s, --case-sensitive', {
+        description: 'The regexes of the content (-f) match the case too.',
       })
       .addOption('-c, --cwd [dir]', {
         description: 'Search only this directory: the current working directory when none is given.',
@@ -66,8 +67,14 @@ const cli = new Command('bfind')
       .addOption('-e, --ext [exts...]', {
         description: 'Search only files with these extensions, eg. ts json, or ts|json. All when not given.',
       })
+      .addOption('-E, --ignore-ext [exts...]', {
+        description: 'Search no files with these extensions.',
+      })
       .addOption('-t, --type [types...]', {
         description: 'Search only files of these types, eg. ts css, or ts|css: bfind config types lists them.',
+      })
+      .addOption('-T, --ignore-type [types...]', {
+        description: 'Search no files of these types.',
       })
       .addOption('-l, --last', {
         description: 'Start with what was searched last typed, and what else is given after it.',

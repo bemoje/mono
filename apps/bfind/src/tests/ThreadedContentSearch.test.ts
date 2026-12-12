@@ -64,7 +64,7 @@ describe(ThreadedContentSearch.name, () => {
     })
 
     it('should search by regexes as they are, sent to the thread', async () => {
-      const progress = open().start(ALL, contentTermsOf({ regex: ['^class\\s', 'use\\w+'] }))
+      const progress = open().start(ALL, contentTermsOf({ file: ['^class\\s', 'use\\w+'] }))
       expect((await done(progress)).matches).toEqual([HOOK])
     })
 

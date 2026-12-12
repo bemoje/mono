@@ -6,7 +6,6 @@ import { Search } from '../Search'
 import type { SearchAction } from './SearchAction'
 import type { SearchOptions } from '../SearchOptions'
 import { actionsProblem } from './chooseActions'
-import { alternatives } from '../../../util/alternatives'
 import { chooseActions } from './chooseActions'
 import { colorMatchingParts } from './colorMatchingParts'
 import colors from 'ansi-colors'
@@ -47,7 +46,7 @@ type Defaults = { asks: boolean; actions: SearchAction[] }
  * `defaultActions` with those selected; when they have `ask`, or cannot be done with so many files, it asks what to
  * do (`chooseActions`) with them chosen already, as ctrl+o always does. What is typed is read as the options of
  * `bfind search` (`commandOptions`). It starts with `initialInput` typed, and shows at most `maxResults` paths (all
- * when it is zero). The contents of the files (`-f`, `-x`) are searched in the background: the matches show as they
+ * when it is zero). The contents of the files (`-f`) are searched in the background: the matches show as they
  * are found, and until the first are, what was found before stays. The index is built in the background when there
  * is none or it is outdated, and what is typed is then searched anew.
  * Page up/down type what was searched before. A `?` typed last, as a word of its own, shows the help of the options.
@@ -159,7 +158,7 @@ function matchesOf(found: Found): string[] {
 
 /**
  * The options of the prompt: what is selected stays, at the top, in green; then at most `maxShown` of the other
- * matches, with what the terms match of each in red.
+ * matches, with what the globs of the path are written with in red.
  */
 function pathOptions(
   found: Found,
@@ -172,13 +171,12 @@ function pathOptions(
       return !selected.has(fspath)
     })
     .slice(0, maxShown)
-  const keywords = found.terms.flatMap(alternatives)
   return [
     ...[...selected].map((fspath) => {
       return { value: fspath, label: colors.green(fspath) }
     }),
     ...others.map((fspath) => {
-      return { value: fspath, label: colorMatchingParts(fspath, keywords) }
+      return { value: fspath, label: colorMatchingParts(fspath, found.pathLiterals) }
     }),
   ]
 }

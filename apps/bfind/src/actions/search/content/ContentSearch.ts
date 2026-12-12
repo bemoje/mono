@@ -277,21 +277,22 @@ function rememberTooSlow(fspath: string, known: KnownTerm[]): void {
  * both have, all of it, and of a term that narrows one of the search before, the files that did not have that one.
  */
 function knownOf(terms: ContentTerm[], before: KnownTerm[]): KnownTerm[] {
-  const bySource = new Map<string, KnownTerm>()
+  const byRegex = new Map<string, KnownTerm>()
   for (const term of terms) {
-    const { source } = term.regex
+    // With its flags: the same pattern finds other files when the case counts
+    const regex = String(term.regex)
     // A term that is given twice is one
     const same =
-      bySource.get(source) ??
+      byRegex.get(regex) ??
       before.find((known) => {
-        return known.term.regex.source === source
+        return String(known.term.regex) === regex
       })
-    bySource.set(
-      source,
+    byRegex.set(
+      regex,
       same ?? { term, matched: new Set(), missed: missedByNarrowed(term, before), tooSlow: new Set() }
     )
   }
-  return [...bySource.values()]
+  return [...byRegex.values()]
 }
 
 /** The files that cannot have a term: those that did not have a term that it narrows. */
@@ -307,11 +308,13 @@ function missedByNarrowed(term: ContentTerm, before: KnownTerm[]): Set<string> {
 }
 
 /**
- * Whether a file that has the term has `wider` too: neither is written as a regex, and `wider` finds each of the
- * alternatives of the term. As `usem` is wider than `useme`. Of a regex it cannot be known.
+ * Whether a file that has the term has `wider` too: both are plain text, and `wider` finds each of the alternatives
+ * of the term. As `usem` is wider than `useme`. Of a regex with operators it cannot be known, and a term in any
+ * case is in files that one which matches the case is not in.
  */
 function narrows(term: ContentTerm, wider: ContentTerm): boolean {
-  if (!term.alternatives || !wider.alternatives) {
+  const findsMoreCases = term.regex.ignoreCase && !wider.regex.ignoreCase
+  if (!term.alternatives || !wider.alternatives || findsMoreCases) {
     return false
   }
   return term.alternatives.every((alternative) => {

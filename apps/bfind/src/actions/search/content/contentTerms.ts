@@ -1,43 +1,43 @@
 import type { SearchOptions } from '../SearchOptions'
 import { alternatives } from '../../../util/alternatives'
-import { escapeRegExp } from 'es-toolkit/string/escapeRegExp'
 
-/** The flags of every regex of the content: the case is ignored, and `^` and `$` are the ends of a line. */
-const FLAGS = 'im'
+/** The flags of every regex of the content: `^` and `$` are the ends of a line. */
+const FLAGS = 'm'
 
-/** A term of the content of a file, as the regex that finds it. Two with the same source are the same term. */
+const IGNORE_CASE = 'i'
+
+/** What makes a pattern more than plain text, beside the `|` between its alternatives. */
+const REGEX_OPERATOR = /[\\^$.*+?()[\]{}]/
+
+/** A term of the content of a file, as the regex that finds it. Two that are the same regex are the same term. */
 export type ContentTerm = {
   regex: RegExp
-  /** of a term that is not written as a regex (`file`): the texts that it finds, in any case */
+  /** of a regex that is plain text: the texts that it finds, of which what a search knows is reused (`narrows`) */
   alternatives?: string[]
 }
 
 /**
- * The terms of the content that the options ask for: those of `file`, each found when one of its alternatives is
- * (`class|abstract`), and the regexes of `regex`. Throws for a regex that is none: ask `regexProblem` first.
+ * The terms of the content that the options ask for: the regexes of `file`, which ignore the case unless
+ * `caseSensitive`. One that is plain text without an alternative (`|`) is left out. Throws for a regex that is none:
+ * ask `regexProblem` first.
  */
 export function contentTermsOf(options: SearchOptions): ContentTerm[] {
-  const written = (options.file ?? []).map(alternatives).filter((texts) => {
-    return texts.length
+  const flags = options.caseSensitive ? FLAGS : `${IGNORE_CASE}${FLAGS}`
+  return (options.file ?? []).flatMap((pattern) => {
+    if (REGEX_OPERATOR.test(pattern)) {
+      return [{ regex: new RegExp(pattern, flags) }]
+    }
+    const texts = alternatives(pattern)
+    return texts.length ? [{ regex: new RegExp(texts.join('|'), flags), alternatives: texts }] : []
   })
-  const regexes = (options.regex ?? []).map((pattern) => {
-    return { regex: new RegExp(pattern, FLAGS) }
-  })
-  return [...written.map(termOfTexts), ...regexes]
 }
 
 /** What is wrong with the first regex of the content that is none, as the engine says it. */
 export function regexProblem(options: SearchOptions): string | undefined {
-  for (const pattern of options.regex ?? []) {
-    try {
-      new RegExp(pattern, FLAGS)
-    } catch (error) {
-      return String(error)
-    }
+  try {
+    contentTermsOf(options)
+    return undefined
+  } catch (error) {
+    return String(error)
   }
-  return undefined
-}
-
-function termOfTexts(texts: string[]): ContentTerm {
-  return { regex: new RegExp(texts.map(escapeRegExp).join('|'), FLAGS), alternatives: texts }
 }

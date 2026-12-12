@@ -8,23 +8,25 @@ import { searchOptions } from './helpers/searchCommand'
 describe(formatOptionsHelp.name, () => {
   it('should list the arguments, then the options, each with its description in one column', () => {
     expect(formatOptionsHelp(searchCommand, searchOptions, 200).split('\n')).toEqual([
-      '  [terms...]                 Terms of the path.',
-      '  -p, --path [terms...]',
-      '  -g, --glob [pattern]       A glob the path must match, at any depth unless absolute.',
-      '  -f, --file [terms...]      Terms of the content.',
-      '  -x, --regex [patterns...]',
+      '  [globs...]                    Globs of the path.',
+      '  -p, --path [globs...]',
+      '  -P, --ignore-path [globs...]  Globs of which none may match the path, plain or not.',
+      '  -f, --file [regexes...]       Regexes of the content.',
+      '  -s, --case-sensitive',
       '  -c, --cwd [dir]',
       '  -R, --relative',
       '  -e, --ext [exts...]',
+      '  -E, --ignore-ext [exts...]',
       '  -t, --type [types...]',
+      '  -T, --ignore-type [types...]',
     ])
   })
 
   it('should wrap a description to the width, below where it starts', () => {
-    const lines = formatOptionsHelp(searchCommand, searchOptions, 70).split('\n')
+    const lines = formatOptionsHelp(searchCommand, searchOptions, 76).split('\n')
     expect(lines.slice(2, 4)).toEqual([
-      '  -g, --glob [pattern]       A glob the path must match, at any depth',
-      '                             unless absolute.',
+      '  -P, --ignore-path [globs...]  Globs of which none may match the path,',
+      '                                plain or not.',
     ])
     expect(
       Math.max(
@@ -32,7 +34,7 @@ describe(formatOptionsHelp.name, () => {
           return line.length
         })
       )
-    ).toBeLessThanOrEqual(70)
+    ).toBeLessThanOrEqual(76)
   })
 
   it('should list only the options it is given', () => {
@@ -40,7 +42,7 @@ describe(formatOptionsHelp.name, () => {
       return option.name === 'relative'
     })
     expect(formatOptionsHelp(searchCommand, [relative], 200).split('\n')).toEqual([
-      '  [terms...]      Terms of the path.',
+      '  [globs...]      Globs of the path.',
       '  -R, --relative',
     ])
   })

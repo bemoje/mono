@@ -80,28 +80,34 @@ describe(printSearch.name, () => {
     expect(builds.started).toHaveLength(0)
   })
 
-  it('should print only the files whose content has the terms, once all are searched', async () => {
+  it('should print only the files whose content the regexes match, once all are searched', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { path: ['docs'], file: ['guide'] })
+    await printSearch(config, { path: ['docs'], file: ['^a\\s', 'things$'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 
-  it('should print only the files whose content the regexes match', async () => {
+  it('should match the case of the content only when the options say so', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { path: ['docs'], regex: ['^a\\s', 'things$'] })
+    await printSearch(config, { path: ['docs'], file: ['GUIDE|nothing'], caseSensitive: true })
+    expect(printed.out).toEqual([`${root}/docs/README.md`])
+  })
+
+  it('should not print the files that an option ignores', async () => {
+    await saveIndex(config, Date.now(), FSPATHS)
+    await printSearch(config, { ext: ['md', 'ts'], ignoreExt: ['ts'], ignorePath: ['readme'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 
   it('should tell on stderr of the files that a regex took too long in, and print the others', async () => {
     await saveIndex(config, Date.now(), [...FSPATHS, `${root}/docs/slow.txt`])
-    await printSearch(config, { path: ['docs'], regex: ['(a+)+$|^nothing'] })
+    await printSearch(config, { path: ['docs'], file: ['(a+)+$|^nothing'] })
     expect(printed.out).toEqual([`${root}/docs/README.md`])
     expect(printed.err).toEqual(['1 file skipped: a regex took too long in it'])
   })
 
   it('should fail for a regex that is none', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await expect(printSearch(config, { path: ['docs'], regex: ['a('] })).rejects.toThrow(
+    await expect(printSearch(config, { path: ['docs'], file: ['a('] })).rejects.toThrow(
       'SyntaxError: Invalid regular expression: /a(/im: Unterminated group'
     )
     expect(printed.out).toEqual([])
@@ -117,7 +123,7 @@ describe(printSearch.name, () => {
   it('should not search for what would find too much', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
     await expect(printSearch(config, { path: ['a'] })).rejects.toThrow(
-      'Give a search term of two characters or more, or another option to search by.'
+      'Give two characters or more of the path, or another option to search by.'
     )
     expect(printed.out).toEqual([])
   })

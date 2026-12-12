@@ -59,20 +59,84 @@ describe(createPathSearch.name, () => {
     expect(search({ path: [], ext: [], type: [] })).toEqual(NAMES)
   })
 
-  describe('the terms of the path', () => {
-    it('should find the paths that have every term, anywhere in them', () => {
+  describe('the globs of the path', () => {
+    it('should find the paths that have every plain glob, anywhere in them', () => {
       expect(search({ path: ['src', 'index'] })).toEqual(['src/index.ts'])
       expect(search({ path: ['x.t', 'src/'] })).toEqual(['src/index.ts'])
       expect(search({ path: ['zzz'] })).toEqual([])
     })
 
-    it('should find a term by any of its alternatives, and skip a term without one', () => {
+    it('should find a glob by any of its alternatives, and skip a glob without one', () => {
       expect(search({ path: ['index|guide', '|'] })).toEqual(['docs/guide.md', 'src/index.ts'])
+      expect(search({ path: ['guide|src/*.tsx|*.css'] })).toEqual(['docs/guide.md', 'src/components/button.css'])
     })
 
     it('should ignore case only when the config says so', () => {
       expect(search({ path: ['APP'] })).toEqual(['src/App.test.ts', 'src/app.ts'])
       expect(search({ path: ['App'] }, { caseInsensitive: false })).toEqual(['src/App.test.ts'])
+      expect(search({ path: ['*.jpg'] })).toEqual(['data/photo.JPG'])
+      expect(search({ path: ['*.jpg'] }, { caseInsensitive: false })).toEqual([])
+    })
+
+    it('should match a glob with wildcards to the end of the path, at any depth', () => {
+      expect(search({ path: ['*.md'] })).toEqual(['docs/README.md', 'docs/guide.md'])
+      expect(search({ path: ['*.ts'] })).not.toContain('src/components/Button.tsx')
+      expect(search({ path: ['components/*'] })).toEqual([
+        'src/components/Button.tsx',
+        'src/components/button.css',
+      ])
+      expect(search({ path: ['src/*.ts'] })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])
+      expect(search({ path: ['src/**'] })).not.toContain('srcs/other.ts')
+      expect(search({ path: ['sr*'] })).toEqual([])
+    })
+
+    it('should match an absolute glob from the root of the path', () => {
+      expect(search({ path: [`${ROOT}/docs/*`] })).toEqual(['docs/README.md', 'docs/guide.md'])
+      expect(search({ path: [`${ROOT}/*.md`] })).toEqual([])
+    })
+
+    it('should match names that start with a dot, and take backslashes for slashes', () => {
+      expect(search({ path: ['.*'] })).toEqual(['.env'])
+      expect(search({ path: ['src\\*.ts'] })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])
+      expect(search({ path: ['src\\index'] })).toEqual(['src/index.ts'])
+    })
+
+    it('should find nothing, and not throw, by a glob that is not typed to its end', () => {
+      for (const glob of ['[', '(', '{a,', 'src/(', '!(', '@(a|', '[a-', '+(', '{a..', '**/(']) {
+        expect(search({ path: [glob] }), glob).toEqual([])
+        expect(search({ path: ['src'], ignorePath: [glob] }), glob).toHaveLength(6)
+      }
+    })
+
+    it('should find the paths that have every glob, plain or not', () => {
+      expect(search({ path: ['app', '*.ts'] })).toEqual(['src/App.test.ts', 'src/app.ts'])
+      expect(search({ path: ['docs', '*.ts'] })).toEqual([])
+    })
+  })
+
+  describe('the globs to ignore', () => {
+    it('should leave out the paths that have any of them, plain or not', () => {
+      expect(search({ path: ['src/'], ignorePath: ['components', '*.test.ts'] })).toEqual([
+        'src/app.ts',
+        'src/index.ts',
+      ])
+      expect(search({ path: ['src/'], ignorePath: ['components|app'] })).toEqual(['src/index.ts'])
+      expect(search({ ignorePath: ['src', 'docs', 'data'] })).toEqual(['.env', 'Makefile'])
+    })
+
+    it('should ignore nothing by a glob without an alternative', () => {
+      expect(search({ ignorePath: ['', '|'] })).toEqual(NAMES)
+    })
+
+    it('should ignore a glob of the path that starts with !, and want one to ignore that does', () => {
+      expect(search({ path: ['src/', '!components', '!*.test.ts'] })).toEqual(['src/app.ts', 'src/index.ts'])
+      expect(search({ path: ['!*.ts', '!*.tsx', 'src'] })).toEqual(['src/components/button.css'])
+      expect(search({ ignorePath: ['!docs'] })).toEqual(['docs/README.md', 'docs/guide.md'])
+    })
+
+    it('should ignore case only when the config says so', () => {
+      expect(search({ path: ['src/'], ignorePath: ['APP', 'COMPONENTS'] })).toEqual(['src/index.ts'])
+      expect(search({ path: ['src/a'], ignorePath: ['App'] }, { caseInsensitive: false })).toEqual(['src/app.ts'])
     })
   })
 
@@ -101,6 +165,17 @@ describe(createPathSearch.name, () => {
     })
   })
 
+  describe('the extensions to ignore', () => {
+    it('should leave out the files of any of them, and keep those without an extension', () => {
+      expect(search({ ignoreExt: ['ts|tsx', '.MD', 'css'] })).toEqual(['.env', 'Makefile', 'data/photo.JPG'])
+      expect(search({ ext: ['ts', 'md'], ignoreExt: ['ts'] })).toEqual(['docs/README.md', 'docs/guide.md'])
+    })
+
+    it('should ignore nothing by an extension that is empty', () => {
+      expect(search({ ignoreExt: [''] })).toEqual(NAMES)
+    })
+  })
+
   describe('the types', () => {
     it('should find the files of a type, by the name of the file', () => {
       expect(search({ type: ['make'] })).toEqual(['Makefile'])
@@ -124,6 +199,19 @@ describe(createPathSearch.name, () => {
     })
   })
 
+  describe('the types to ignore', () => {
+    it('should leave out the files of any of them', () => {
+      expect(search({ path: ['Makefile|src/components'], ignoreType: ['make|css'] })).toEqual([
+        'src/components/Button.tsx',
+      ])
+      expect(search({ type: ['markdown', 'make'], ignoreType: ['markdown'] })).toEqual(['Makefile'])
+    })
+
+    it('should ignore nothing by a type that is not known', () => {
+      expect(search({ ignoreType: ['nosuch'] })).toEqual(NAMES)
+    })
+  })
+
   describe('the directory', () => {
     it('should find only what is in the directory or below it, not in one that starts with its name', () => {
       const inSrc = NAMES.filter((name) => {
@@ -139,9 +227,31 @@ describe(createPathSearch.name, () => {
       expect(search({ cwd: '.' })).toEqual(NAMES)
     })
 
-    it('should look for the terms only in the part of a path below the directory', () => {
+    it('should look for the globs only in the part of a path below the directory', () => {
       expect(search({ cwd: `${ROOT}/src`, path: ['src'] })).toEqual([])
       expect(search({ cwd: `${ROOT}/src`, path: ['index'] })).toEqual(['src/index.ts'])
+      expect(search({ cwd: `${ROOT}/src`, path: ['components/*'] })).toEqual([
+        'src/components/Button.tsx',
+        'src/components/button.css',
+      ])
+      expect(search({ cwd: `${ROOT}/src`, path: ['src/*'] })).toEqual([])
+    })
+
+    it('should look for an absolute glob in all of the path', () => {
+      expect(search({ cwd: `${ROOT}/src`, path: [`${ROOT}/src/*.ts`] })).toHaveLength(3)
+      expect(search({ cwd: `${ROOT}/src`, path: [`${ROOT}/docs/*`] })).toEqual([])
+    })
+
+    it('should ignore only by the part of a path below the directory', () => {
+      expect(search({ cwd: `${ROOT}/src`, ignorePath: ['src', 'bfind', 'test'] })).toEqual([
+        'src/app.ts',
+        'src/components/Button.tsx',
+        'src/components/button.css',
+        'src/index.ts',
+      ])
+      expect(search({ cwd: `${ROOT}/src`, ignorePath: ['components/*', `${ROOT}/src/a*`] })).toEqual([
+        'src/index.ts',
+      ])
     })
   })
 
@@ -157,45 +267,17 @@ describe(createPathSearch.name, () => {
     })
   })
 
-  describe('the glob', () => {
-    it('should match a glob that is not absolute at any depth', () => {
-      expect(search({ glob: '*.md' })).toEqual(['docs/README.md', 'docs/guide.md'])
-      expect(search({ glob: 'components/*' })).toEqual(['src/components/Button.tsx', 'src/components/button.css'])
-      expect(search({ glob: 'src/*.ts' })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])
-    })
-
-    it('should match an absolute glob from the root of the path', () => {
-      expect(search({ glob: `${ROOT}/docs/*` })).toEqual(['docs/README.md', 'docs/guide.md'])
-      expect(search({ glob: `${ROOT}/*.md` })).toEqual([])
-    })
-
-    it('should match names that start with a dot, and take backslashes for slashes', () => {
-      expect(search({ glob: '.*' })).toEqual(['.env'])
-      expect(search({ glob: 'src\\*.ts' })).toEqual(['src/App.test.ts', 'src/app.ts', 'src/index.ts'])
-    })
-
-    it('should ignore case only when the config says so', () => {
-      expect(search({ glob: '*.jpg' })).toEqual(['data/photo.JPG'])
-      expect(search({ glob: '*.jpg' }, { caseInsensitive: false })).toEqual([])
-    })
-
-    it('should match in the part of a path below the directory searched', () => {
-      expect(search({ cwd: `${ROOT}/src`, glob: 'components/*' })).toEqual([
-        'src/components/Button.tsx',
-        'src/components/button.css',
-      ])
-    })
-  })
-
   it('should find what every option given asks for', () => {
     const options = {
-      path: ['app'],
+      path: ['app', '*.ts'],
+      ignorePath: ['index'],
       ext: ['ts'],
+      ignoreExt: ['css'],
       type: ['ts'],
+      ignoreType: ['css'],
       cwd: `${ROOT}/src`,
-      glob: '*.test.*',
       relative: true,
     }
-    expect(createPathSearch(testConfig(), indexDirpath)(options)).toEqual(['src/App.test.ts'])
+    expect(createPathSearch(testConfig(), indexDirpath)(options)).toEqual(['src/App.test.ts', 'src/app.ts'])
   })
 })

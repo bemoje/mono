@@ -22,7 +22,12 @@ describe(parseSearchInput.name, () => {
     expect(parse('src -f useMemo')).toEqual({ path: ['src'], file: ['useMemo'] })
     expect(parse('-f useMemo src')).toEqual({ file: ['useMemo', 'src'] })
     expect(parse('-e ts json -t ts|js')).toEqual({ ext: ['ts', 'json'], type: ['ts|js'] })
-    expect(parse('src -x ^a\\s b$ -f c')).toEqual({ path: ['src'], regex: ['^a\\s', 'b$'], file: ['c'] })
+    expect(parse('src -f ^a\\s b$ -P test *.md')).toEqual({
+      path: ['src'],
+      file: ['^a\\s', 'b$'],
+      ignorePath: ['test', '*.md'],
+    })
+    expect(parse('-E json -T css|make')).toEqual({ ignoreExt: ['json'], ignoreType: ['css|make'] })
   })
 
   it('should add the values of an option that is given again to those it has', () => {
@@ -30,12 +35,11 @@ describe(parseSearchInput.name, () => {
   })
 
   it('should not have an option that is given no value', () => {
-    expect(parse('-e -t -f')).toEqual({})
+    expect(parse('-e -t -f -P -E -T')).toEqual({})
     expect(parse('--path')).toEqual({})
   })
 
   it('should give one word to an option that takes a single value, and the next to the path', () => {
-    expect(parse('-g a b c')).toEqual({ glob: 'a', path: ['b', 'c'] })
     expect(parse('-c dir x')).toEqual({ cwd: 'dir', path: ['x'] })
   })
 
@@ -43,7 +47,6 @@ describe(parseSearchInput.name, () => {
     expect(parse('-c')).toEqual({ cwd: '.' })
     expect(parse('x -c')).toEqual({ path: ['x'], cwd: '.' })
     expect(parse('-c -f a')).toEqual({ cwd: '.', file: ['a'] })
-    expect(parse('-g -f x')).toEqual({ glob: undefined, file: ['x'] })
   })
 
   it('should keep the last value of an option that takes a single value', () => {
@@ -55,21 +58,26 @@ describe(parseSearchInput.name, () => {
     expect(parse('-R x')).toEqual({ relative: true, path: ['x'] })
     expect(parse('--no-relative x')).toEqual({ relative: false, path: ['x'] })
     expect(parse('-R --no-relative')).toEqual({ relative: false })
+    expect(parse('-f Foo -s src')).toEqual({ file: ['Foo'], caseSensitive: true, path: ['src'] })
+    expect(parse('--case-sensitive --no-case-sensitive')).toEqual({ caseSensitive: false })
   })
 
   it('should take a word for an option only when it is one whole', () => {
-    for (const word of ['-fname', '--file=x', '--', '-pf', '-z', '--no-file', '--no-cwd']) {
+    for (const word of ['-fname', '--file=x', '--', '-pf', '-z', '-g', '-x', '--no-file', '--no-cwd']) {
       expect(parse(word), word).toEqual({ path: [word] })
     }
   })
 
   it('should read every option of a search at once', () => {
-    expect(parse('-c . -g src/** -f x|y -e ts -t ts -R p')).toEqual({
+    expect(parse('-c . -P dist/** -f x|y -s -e ts -E json -t ts -T css -R p')).toEqual({
       cwd: '.',
-      glob: 'src/**',
+      ignorePath: ['dist/**'],
       file: ['x|y'],
+      caseSensitive: true,
       ext: ['ts'],
+      ignoreExt: ['json'],
       type: ['ts'],
+      ignoreType: ['css'],
       relative: true,
       path: ['p'],
     })

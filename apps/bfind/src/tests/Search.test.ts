@@ -21,12 +21,12 @@ describe(searchesTooMuch.name, () => {
     for (const options of [
       {},
       { path: [] },
+      { path: ['|'] },
       { file: [] },
-      { regex: [] },
       { ext: [] },
-      { glob: '' },
       { cwd: '.' },
       { relative: true },
+      { caseSensitive: true },
     ]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
     }
@@ -34,9 +34,30 @@ describe(searchesTooMuch.name, () => {
 
   it('should be too much with one character of the path, whatever else is given', () => {
     expect(searchesTooMuch({ path: ['a'] })).toBe(true)
-    expect(searchesTooMuch({ path: ['|'] })).toBe(true)
     expect(searchesTooMuch({ path: ['a'], file: ['x'] })).toBe(true)
-    expect(searchesTooMuch({ path: [''], glob: 'x' })).toBe(true)
+  })
+
+  it('should not count the wildcards of a glob', () => {
+    for (const path of [['*'], ['**/*', '?'], ['a*'], ['a/**'], ['*.[ch]']]) {
+      expect(searchesTooMuch({ path }), path.join(' ')).toBe(true)
+    }
+    for (const path of [['*.c'], ['a*b'], ['ab/**']]) {
+      expect(searchesTooMuch({ path }), path.join(' ')).toBe(false)
+    }
+  })
+
+  it('should not count what is ignored', () => {
+    for (const options of [
+      { path: ['!src'] },
+      { ignorePath: ['src'] },
+      { ignoreExt: ['ts'] },
+      { ignoreType: ['ts'] },
+      { path: ['a', '!src'] },
+    ]) {
+      expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
+    }
+    expect(searchesTooMuch({ path: ['!src'], ext: ['ts'] })).toBe(false)
+    expect(searchesTooMuch({ path: ['ab'], ignorePath: ['src'] })).toBe(false)
   })
 
   it('should not be too much from two characters of the path, in one term or more', () => {
@@ -46,7 +67,7 @@ describe(searchesTooMuch.name, () => {
   })
 
   it('should not be too much without terms of the path when another option narrows it', () => {
-    for (const options of [{ file: ['x'] }, { regex: ['x'] }, { glob: '*' }, { ext: ['ts'] }, { type: ['ts'] }]) {
+    for (const options of [{ file: ['x'] }, { ext: ['ts'] }, { type: ['ts'] }, { path: ['|'], file: ['x'] }]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(false)
     }
   })
@@ -81,23 +102,24 @@ describe(Search.name, () => {
 
   it('should not ask the index when the search would find too much', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, 1, () => {}).find({ path: ['a'] })).toEqual({ terms: ['a'] })
+    expect(new Search(index, 1, () => {}).find({ path: ['a'] })).toEqual({ pathLiterals: ['a'] })
     expect(asked).toEqual([])
   })
 
-  it('should give the paths of the index, searched by the terms with forward slashes', () => {
+  it('should give the paths of the index, and what the globs wanted are written with, with forward slashes', () => {
     const { index, asked } = indexOf([guide, readme])
-    const found = new Search(index, 1, () => {}).find({ path: ['docs\\guide'], ext: ['md'] })
-    expect(found).toEqual({ terms: ['docs/guide'], paths: [guide, readme], content: undefined })
-    expect(asked).toEqual([{ path: ['docs/guide'], ext: ['md'] }])
+    const options = { path: ['docs\\guide', '*.md', '!x'], ignorePath: ['y'], ext: ['md'] }
+    const found = new Search(index, 1, () => {}).find(options)
+    expect(found).toEqual({ pathLiterals: ['docs/guide', '.md'], paths: [guide, readme], content: undefined })
+    expect(asked).toEqual([options])
   })
 
   it('should give no paths while there is no index', () => {
     const { index } = indexOf(undefined)
-    expect(new Search(index, 1, () => {}).find({ path: ['docs'] })).toEqual({ terms: ['docs'] })
+    expect(new Search(index, 1, () => {}).find({ path: ['docs'] })).toEqual({ pathLiterals: ['docs'] })
   })
 
-  it('should search the contents of the paths found for the terms of the content, and tell as it finds', async () => {
+  it('should search the contents of the paths found for the regexes of the content, and tell as it finds', async () => {
     const { index } = indexOf([guide, readme])
     const onProgress = vi.fn()
     const { content } = new Search(index, 1, onProgress).find({ path: ['md'], file: ['guide'] })
@@ -108,28 +130,32 @@ describe(Search.name, () => {
     expect(onProgress).toHaveBeenCalled()
   })
 
-  it('should search the contents for the regexes too', async () => {
+  it('should find the files that every regex matches, in any case unless the options say otherwise', async () => {
     const { index } = indexOf([guide, readme])
-    const { content } = new Search(index, 1, () => {}).find({
-      file: ['a'],
-      regex: ['^(a|no)\\w*\\s', 'THINGS$'],
-    })
+    const search = new Search(index, 1, () => {})
+    const anyCase = search.find({ file: ['a', '^(a|no)\\w*\\s', 'THINGS$'] }).content
     await vi.waitFor(() => {
-      return expect(content?.done).toBe(true)
+      return expect(anyCase?.done).toBe(true)
     })
-    expect(content?.matches).toEqual([guide])
+    expect(anyCase?.matches).toEqual([guide])
+
+    const cased = search.find({ file: ['THINGS$'], caseSensitive: true }).content
+    await vi.waitFor(() => {
+      return expect(cased?.done).toBe(true)
+    })
+    expect(cased?.matches).toEqual([])
   })
 
   it('should not search the contents when no term of the content is left', () => {
     const { index } = indexOf([guide, readme])
     const found = new Search(index, 1, () => {}).find({ path: ['md'], file: ['|'] })
-    expect(found).toEqual({ terms: ['md'], paths: [guide, readme] })
+    expect(found).toEqual({ pathLiterals: ['md'], paths: [guide, readme] })
   })
 
   it('should say what is wrong with a regex that is none, and not ask the index', () => {
     const { index, asked } = indexOf([guide, readme])
-    expect(new Search(index, 1, () => {}).find({ path: ['md'], regex: ['a('] })).toEqual({
-      terms: ['md'],
+    expect(new Search(index, 1, () => {}).find({ path: ['md'], file: ['a('] })).toEqual({
+      pathLiterals: ['md'],
       problem: 'SyntaxError: Invalid regular expression: /a(/im: Unterminated group',
     })
     expect(asked).toEqual([])
