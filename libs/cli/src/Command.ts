@@ -217,7 +217,12 @@ export class Command<
     this.helpExtensions = []
 
     // make parent non-enumerable to avoid circular references for toJSON compatibility
-    Object.defineProperty(this, 'parent', { value: parent, enumerable: false, writable: true })
+    Object.defineProperty(this, 'parent', {
+      value: parent,
+      enumerable: false,
+      writable: true,
+      configurable: false,
+    })
 
     if (!parent) {
       this.addBuiltinOption('-h, --help', 'Display help information', printHelp)
@@ -296,11 +301,20 @@ export class Command<
     return this
   }
 
-  /** sets the command version */
-  setVersion(version: string): InferAddOptionResult<A, O, { version?: boolean }, Subs, R> {
+  /**
+   * sets the version of the command, which `--version` prints, with the short flag `short`: `-V` by default, which
+   * leaves `-v` to `--verbose`. Called again, the last short flag is the one.
+   */
+  setVersion(
+    version: string,
+    { short = 'V' }: { short?: 'v' | 'V' } = {}
+  ): InferAddOptionResult<A, O, { version?: boolean }, Subs, R> {
     this.version = version
+    this.options = this.options.filter((option) => {
+      return !(option.builtin && option.name === 'version')
+    })
     if (!findOption(this, 'version')) {
-      this.addBuiltinOption('-V, --version', 'Display semver version', printVersion)
+      this.addBuiltinOption(`-${short}, --version`, 'Display semver version', printVersion)
     }
     return this as never
   }

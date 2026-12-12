@@ -213,6 +213,19 @@ describe(`${Command.name} parsing fixes`, () => {
       expect(cmd.parseArgv(['--version']).optionAction?.name).toBe('version')
     })
 
+    it('should give --version the short flag asked for, the last one when it is set again', () => {
+      const cmd = new Command('x').setVersion('1.0.0', { short: 'v' })
+      expect(cmd.parseArgv(['-v']).optionAction?.name).toBe('version')
+      cmd.setVersion('2.0.0')
+      expect(cmd.parseArgv(['-V']).optionAction?.name).toBe('version')
+      expect(cmd.parseArgv(['-v']).errors).toBeDefined()
+      expect(
+        cmd.options.filter((o) => {
+          return o.name === 'version'
+        })
+      ).toHaveLength(1)
+    })
+
     it('should still refuse two user options of the same name', () => {
       const cmd = new Command('x').addOption('-a, --all')
       expect(() => {

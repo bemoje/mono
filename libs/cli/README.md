@@ -363,7 +363,7 @@ Help is auto-generated with ANSI color support, word wrapping, and section group
 
 ```ts
 const cli = new Command('my-tool')
-  .setVersion('1.0.0')
+  .setVersion('1.0.0') // -V, --version; with { short: 'v' }, -v
   .setDescription('A great CLI tool')
   .addArgument('<input>')
   .addOption('-v, --verbose', { description: 'Verbose output' })
