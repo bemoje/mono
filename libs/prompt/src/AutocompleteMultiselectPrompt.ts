@@ -84,6 +84,17 @@ export class AutocompleteMultiselectPrompt<Value> extends AutocompletePrompt<Opt
     this.refresh()
   }
 
+  /**
+   * What is typed, with the cursor at its place in it. That of @clack/core marks the character at the place of the cursor
+   * of the list of options: the first, after left arrow or home.
+   */
+  override get userInputWithCursor(): string {
+    const text = this.userInput
+    return !text || this._cursor >= text.length
+      ? super.userInputWithCursor
+      : `${text.slice(0, this._cursor)}${colors.inverse(text[this._cursor])}${text.slice(this._cursor + 1)}`
+  }
+
   /** What enter submits: what is selected, else the option at the cursor while navigating, else every option shown. */
   valuesToConfirm(): Value[] {
     if (this.selectedValues.length > 0) {

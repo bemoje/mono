@@ -1,6 +1,7 @@
 import { AutocompleteMultiselectPrompt } from '../AutocompleteMultiselectPrompt'
 import type { AutocompleteMultiselectPromptOptions } from '../types/AutocompleteMultiselectPromptOptions'
 import { PassThrough } from 'node:stream'
+import colors from 'ansi-colors'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { isCancel } from '../isCancel'
@@ -10,6 +11,10 @@ import { stripVTControlCharacters } from 'node:util'
 const KEY = {
   down: '\u001B[B',
   up: '\u001B[A',
+  left: '\u001B[D',
+  right: '\u001B[C',
+  home: '\u001B[H',
+  end: '\u001B[F',
   enter: '\r',
   tab: '\t',
   ctrlA: '\u0001',
@@ -135,6 +140,27 @@ describe(AutocompleteMultiselectPrompt.name, () => {
     })
     await press('x', KEY.enter)
     expect(await answer).toEqual(['found'])
+  })
+
+  it('should show the cursor where it is in what is typed, as it moves, and type there', async () => {
+    const { prompt, press } = start()
+    const typed = () => {
+      return prompt.userInputWithCursor
+    }
+    await press('abcd')
+    expect(typed()).toBe('abcd█')
+    await press(KEY.left)
+    expect(typed()).toBe(`abc${colors.inverse('d')}`)
+    await press(KEY.left, 'x')
+    expect(prompt.userInput).toBe('abxcd')
+    expect(typed()).toBe(`abx${colors.inverse('c')}d`)
+    await press(KEY.home)
+    expect(typed()).toBe(`${colors.inverse('a')}bxcd`)
+    await press(KEY.right)
+    expect(typed()).toBe(`a${colors.inverse('b')}xcd`)
+    await press(KEY.end)
+    expect(typed()).toBe('abxcd█')
+    await press(KEY.ctrlC)
   })
 
   it('should start with the input it is given typed', async () => {
