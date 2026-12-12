@@ -35,15 +35,15 @@ Two things keep this workable:
 - If broken: A stale law shaped the work; find what it changed and bring the law to the owner.
 - Kept by: a reminder (yarn work event)
 
-**LAW-2. Nothing goes to npm except by the steps of `/release`, in their order: what is published is what is committed and pushed.** `IRREVERSIBLE`
+**LAW-2. Nothing goes to npm except by the steps of `/release`, in their order, and from `main`: what is published is what `main` holds, committed and pushed.** `IRREVERSIBLE`
 
-- When `PUBLISHING`: A published version cannot be taken back, and one built from a working tree that is not pushed can never be built again. Check: `.claude/commands/release.md` still pushes (its step 6) before it builds and publishes (its step 7), and npm still refuses to publish a version twice.
+- When `PUBLISHING`: A published version cannot be taken back, one built from a working tree that is not pushed can never be built again, and a release from another branch puts on npm what `main` does not hold. Check: `.claude/commands/release.md` still stops on any branch but `main` at its start (its step 1) and again right before the builds (its step 13), still pushes (its step 12) before it builds and publishes (its step 13), and npm still refuses to publish a version twice.
 - If broken: A version on npm that no pushed commit holds; tell the owner at once: it can only be deprecated and followed by a new version.
 - Kept by: the reader
 
 **LAW-3. Never read or print the value of a variable of `.env`, only whether its name is there.** `IRREVERSIBLE`
 
-- When `TOUCHING_SECRETS`: What is read lands in the transcript, and the transcript leaves this machine. Check: Git still ignores `.env` and `.env.*` (`.gitignore`, under "private"), the npm token is still kept there (`/release`, step 1), and transcripts still leave the machine.
+- When `TOUCHING_SECRETS`: What is read lands in the transcript, and the transcript leaves this machine. Check: Git still ignores `.env` and `.env.*` (`.gitignore`, under "private"), the npm token is still kept there (`/release`, step 3), and transcripts still leave the machine.
 - If broken: A leaked token; tell the owner at once so it is revoked on npm and made anew.
 - Kept by: the reader
 

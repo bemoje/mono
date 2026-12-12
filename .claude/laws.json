@@ -39,12 +39,12 @@
     },
     {
       "number": 2,
-      "law": "Nothing goes to npm except by the steps of `/release`, in their order: what is published is what is committed and pushed.",
+      "law": "Nothing goes to npm except by the steps of `/release`, in their order, and from `main`: what is published is what `main` holds, committed and pushed.",
       "when": [
         {
           "when": "PUBLISHING",
-          "reason": "A published version cannot be taken back, and one built from a working tree that is not pushed can never be built again.",
-          "check": "`.claude/commands/release.md` still pushes (its step 6) before it builds and publishes (its step 7), and npm still refuses to publish a version twice."
+          "reason": "A published version cannot be taken back, one built from a working tree that is not pushed can never be built again, and a release from another branch puts on npm what `main` does not hold.",
+          "check": "`.claude/commands/release.md` still stops on any branch but `main` at its start (its step 1) and again right before the builds (its step 13), still pushes (its step 12) before it builds and publishes (its step 13), and npm still refuses to publish a version twice."
         }
       ],
       "unless": [],
@@ -62,7 +62,7 @@
         {
           "when": "TOUCHING_SECRETS",
           "reason": "What is read lands in the transcript, and the transcript leaves this machine.",
-          "check": "Git still ignores `.env` and `.env.*` (`.gitignore`, under \"private\"), the npm token is still kept there (`/release`, step 1), and transcripts still leave the machine."
+          "check": "Git still ignores `.env` and `.env.*` (`.gitignore`, under \"private\"), the npm token is still kept there (`/release`, step 3), and transcripts still leave the machine."
         }
       ],
       "unless": [],
