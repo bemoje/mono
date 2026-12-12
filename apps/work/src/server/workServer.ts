@@ -27,6 +27,23 @@ const CHANGES = '/api/changes'
 const FORBIDDEN = 403
 const MOST_BODY_BYTES = 1024 * 1024
 const TOKEN_BYTES = 32
+const NONCE_BYTES = 16
+
+/**
+ * What the page may load and run: only its own files. A style element needs the nonce of the run, which Vite's client
+ * and Vuetify's theme put on the ones they make. `'self'` takes in Vite's websocket on the same address.
+ */
+function contentPolicy(nonce: string): string {
+  return [
+    "default-src 'self'",
+    "script-src 'self'",
+    `style-src 'self' 'nonce-${nonce}'`,
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+}
 
 function send(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
@@ -118,12 +135,19 @@ export async function startWorkServer(
   how: { readonly port: number; readonly run: RunGit }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
   const token = randomBytes(TOKEN_BYTES).toString('hex')
+  const nonce = randomBytes(NONCE_BYTES).toString('base64')
   const server = await createServer({
     configFile: false,
     root: SITE_DIR,
     clearScreen: false,
     logLevel: 'warn',
-    server: { host: LOOPBACK, port: how.port, strictPort: true },
+    html: { cspNonce: nonce },
+    server: {
+      host: LOOPBACK,
+      port: how.port,
+      strictPort: true,
+      headers: { 'content-security-policy': contentPolicy(nonce) },
+    },
     plugins: [vue(), workPlugin(main, { port: how.port, token, run: how.run })],
   })
   await server.listen()

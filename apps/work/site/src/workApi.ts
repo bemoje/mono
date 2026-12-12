@@ -1,0 +1,56 @@
+/**
+ * How the site talks to its server. The token of the run is sent only in a header: never in an address, where it
+ * would be kept in the history and in logs.
+ */
+import type { SiteData } from '../../src/server/siteData'
+
+/** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
+const TOKEN_HEADER = 'x-work-token'
+const FORBIDDEN = 403
+
+/** The token the server put into the page. */
+const token = document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.content ?? ''
+
+/** The server refused a request: its reason, and its status. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message)
+    this.name = 'ApiError'
+  }
+
+  /** The server refused the token: it was started again, with a new one. */
+  get isRestarted(): boolean {
+    return this.status === FORBIDDEN
+  }
+}
+
+/** A request to the API, with the token. The answer as it comes: the change stream reads its body itself. */
+export function request(path: string, init: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(init.headers)
+  headers.set(TOKEN_HEADER, token)
+  return fetch(path, { ...init, headers, cache: 'no-store' })
+}
+
+/** The answer's JSON. Throws an `ApiError` with the server's reason when it refused. */
+async function answerOf(response: Response): Promise<unknown> {
+  const body = (await response.json().catch(() => {
+    return {}
+  })) as { error?: string }
+  if (!response.ok) {
+    throw new ApiError(body.error ?? `the server answered ${response.status}`, response.status)
+  }
+  return body
+}
+
+export async function getStatus(): Promise<SiteData> {
+  return (await answerOf(await request('/api/status'))) as SiteData
+}
+
+/** A write of the owner's. Throws an `ApiError` with the server's reason when it refused. */
+export async function post(path: string, body: unknown): Promise<unknown> {
+  const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+  return answerOf(await request(path, init))
+}
