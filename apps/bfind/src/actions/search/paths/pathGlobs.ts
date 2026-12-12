@@ -15,9 +15,7 @@ export type PathGlobs = { wanted: PathGlob[][]; ignored: PathGlob[] }
 
 type Side = keyof PathGlobs
 
-const OTHER_SIDE: Record<Side, Side> = { wanted: 'ignored', ignored: 'wanted' }
-
-/** The `!` that a glob starts with, each of which moves it to the other side. Before `(`, it is of the glob itself. */
+/** The `!` that a glob starts with: an odd number of them makes it ignored. Before `(`, it is of the glob itself. */
 const NEGATIONS = /^!+(?!\()/
 
 /** The `|` between the alternatives of a glob: within parentheses, it is of the glob itself (`@(a|b)`). */
@@ -28,22 +26,19 @@ const BRACKET_EXPRESSION = /\[[^\]]*\]/g
 /** What of a glob is not a text of the path: its wildcards, with the slashes of `**`. */
 const WILDCARDS = /(?:\/?\*\*\/?|[!+@]\(|[*?{}()|,])+/
 
-/** The globs of the path that the options ask for: those of `filepath`, and of `ignoreFilepath` (`globsOf`). */
+/** The globs of the path that the options ask for: those of `filepath` (`globsOf`). */
 export function pathGlobsOf(options: SearchOptions): PathGlobs {
-  return globsOf(options.filepath, options.ignoreFilepath)
+  return globsOf(options.filepath)
 }
 
-/** The globs of the name of a file that the options ask for: those of `basename`, and of `ignoreBasename` (`globsOf`). */
+/** The globs of the name of a file that the options ask for: those of `basename` (`globsOf`). */
 export function basenameGlobsOf(options: SearchOptions): PathGlobs {
-  return globsOf(options.basename, options.ignoreBasename)
+  return globsOf(options.basename)
 }
 
-/**
- * The globs written to be wanted and to be ignored, but one that starts with `!` is of the other side. A backslash is
- * a slash. One without alternatives is left out.
- */
-function globsOf(wantedWritten: string[] | undefined, ignoredWritten: string[] | undefined): PathGlobs {
-  const sided = [...sidedGlobs(wantedWritten, 'wanted'), ...sidedGlobs(ignoredWritten, 'ignored')]
+/** The globs as written: wanted, but one that starts with `!` ignored. A backslash is a slash. One without alternatives is left out. */
+function globsOf(written: string[] | undefined): PathGlobs {
+  const sided = sidedGlobs(written)
   const alternativesOf = (side: Side) => {
     return sided
       .filter((glob) => {
@@ -66,13 +61,13 @@ export function wantedLiteralsOf({ wanted }: PathGlobs): string[] {
   })
 }
 
-function sidedGlobs(written: string[] = [], side: Side): { side: Side; alternatives: PathGlob[] }[] {
+function sidedGlobs(written: string[] = []): { side: Side; alternatives: PathGlob[] }[] {
   return written.map((glob) => {
     const negations = NEGATIONS.exec(glob)?.[0].length ?? 0
-    const isMoved = negations % 2 === 1
+    const isIgnored = negations % 2 === 1
     const patterns = upath.toUnix(glob.slice(negations)).split(ALTERNATIVE_SEPARATOR).filter(Boolean)
     return {
-      side: isMoved ? OTHER_SIDE[side] : side,
+      side: isIgnored ? 'ignored' : 'wanted',
       alternatives: patterns.map((pattern) => {
         return { pattern, isPlain: !picomatch.scan(pattern).isGlob }
       }),

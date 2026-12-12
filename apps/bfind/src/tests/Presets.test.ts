@@ -11,9 +11,9 @@ const presetsOf = (textByName: Record<string, string>) => {
 describe(Presets.name, () => {
   describe(Presets.prototype.wordsOf.name, () => {
     it('should give the words of each preset of the names, in their order', () => {
-      const presets = presetsOf({ docs: '-f docs  -e md', src: ' -F test ' })
-      expect(presets.wordsOf(['+docs', '+src'])).toEqual(['-f', 'docs', '-e', 'md', '-F', 'test'])
-      expect(presets.wordsOf(['+src', '+src'])).toEqual(['-F', 'test', '-F', 'test'])
+      const presets = presetsOf({ docs: '-f docs  -e md', src: ' -f !test ' })
+      expect(presets.wordsOf(['+docs', '+src'])).toEqual(['-f', 'docs', '-e', 'md', '-f', '!test'])
+      expect(presets.wordsOf(['+src', '+src'])).toEqual(['-f', '!test', '-f', '!test'])
       expect(presets.wordsOf([])).toEqual([])
     })
 

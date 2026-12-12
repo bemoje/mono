@@ -107,7 +107,10 @@ describe(createPathSearch.name, () => {
     it('should find nothing, and not throw, by a glob that is not typed to its end', () => {
       for (const glob of ['[', '(', '{a,', 'src/(', '!(', '@(a|', '[a-', '+(', '{a..', '**/(']) {
         expect(search({ filepath: [glob] }), glob).toEqual([])
-        expect(search({ filepath: ['src'], ignoreFilepath: [glob] }), glob).toHaveLength(6)
+      }
+      // `!(` begins a glob of its own (`!(a)`), not one to ignore
+      for (const glob of ['[', '{a,', 'src/(', '!(', '@(a|', '[a-', '+(', '{a..', '**/(']) {
+        expect(search({ filepath: ['src', `!${glob}`] }), glob).toHaveLength(6)
       }
     })
 
@@ -117,31 +120,25 @@ describe(createPathSearch.name, () => {
     })
   })
 
-  describe('the globs to ignore', () => {
+  describe('the globs to ignore, with ! before them', () => {
     it('should leave out the paths that have any of them, plain or not', () => {
-      expect(search({ filepath: ['src/'], ignoreFilepath: ['components', '*.test.ts'] })).toEqual([
-        'src/app.ts',
-        'src/index.ts',
-      ])
-      expect(search({ filepath: ['src/'], ignoreFilepath: ['components|app'] })).toEqual(['src/index.ts'])
-      expect(search({ ignoreFilepath: ['src', 'docs', 'data'] })).toEqual(['.env', 'Makefile'])
+      expect(search({ filepath: ['src/', '!components', '!*.test.ts'] })).toEqual(['src/app.ts', 'src/index.ts'])
+      expect(search({ filepath: ['!*.ts', '!*.tsx', 'src'] })).toEqual(['src/components/button.css'])
+      expect(search({ filepath: ['src/', '!components|app'] })).toEqual(['src/index.ts'])
+      expect(search({ filepath: ['!src', '!docs', '!data'] })).toEqual(['.env', 'Makefile'])
     })
 
     it('should ignore nothing by a glob without an alternative', () => {
-      expect(search({ ignoreFilepath: ['', '|'] })).toEqual(NAMES)
+      expect(search({ filepath: ['!', '!|'] })).toEqual(NAMES)
     })
 
-    it('should ignore a glob of the path that starts with !, and want one to ignore that does', () => {
-      expect(search({ filepath: ['src/', '!components', '!*.test.ts'] })).toEqual(['src/app.ts', 'src/index.ts'])
-      expect(search({ filepath: ['!*.ts', '!*.tsx', 'src'] })).toEqual(['src/components/button.css'])
-      expect(search({ ignoreFilepath: ['!docs'] })).toEqual(['docs/README.md', 'docs/guide.md'])
+    it('should want a glob with two !', () => {
+      expect(search({ filepath: ['!!docs'] })).toEqual(['docs/README.md', 'docs/guide.md'])
     })
 
     it('should ignore case only when the config says so', () => {
-      expect(search({ filepath: ['src/'], ignoreFilepath: ['APP', 'COMPONENTS'] })).toEqual(['src/index.ts'])
-      expect(search({ filepath: ['src/a'], ignoreFilepath: ['App'] }, { caseInsensitive: false })).toEqual([
-        'src/app.ts',
-      ])
+      expect(search({ filepath: ['src/', '!APP', '!COMPONENTS'] })).toEqual(['src/index.ts'])
+      expect(search({ filepath: ['src/a', '!App'] }, { caseInsensitive: false })).toEqual(['src/app.ts'])
     })
   })
 
@@ -159,8 +156,8 @@ describe(createPathSearch.name, () => {
       expect(search({ basename: ['docs|guide'] })).toEqual(['docs/guide.md'])
     })
 
-    it('should leave out a file whose name has any glob to ignore, also as !glob among the others', () => {
-      expect(search({ filepath: ['src/'], ignoreBasename: ['*.test.*', 'index'] })).toEqual([
+    it('should leave out a file whose name has any glob with ! before it', () => {
+      expect(search({ filepath: ['src/'], basename: ['!*.test.*', '!index'] })).toEqual([
         'src/app.ts',
         'src/components/Button.tsx',
         'src/components/button.css',
@@ -205,14 +202,14 @@ describe(createPathSearch.name, () => {
     })
   })
 
-  describe('the extensions to ignore', () => {
+  describe('the extensions to ignore, with ! before them', () => {
     it('should leave out the files of any of them, and keep those without an extension', () => {
-      expect(search({ ignoreExt: ['ts', 'tsx', '.MD', 'css'] })).toEqual(['.env', 'Makefile', 'data/photo.JPG'])
-      expect(search({ ext: ['ts', 'md'], ignoreExt: ['ts'] })).toEqual(['docs/README.md', 'docs/guide.md'])
+      expect(search({ ext: ['!ts', '!tsx', '!.MD', '!css'] })).toEqual(['.env', 'Makefile', 'data/photo.JPG'])
+      expect(search({ ext: ['ts', 'md', '!ts'] })).toEqual(['docs/README.md', 'docs/guide.md'])
     })
 
     it('should ignore nothing by an extension that is empty', () => {
-      expect(search({ ignoreExt: ['', '.'] })).toEqual(NAMES)
+      expect(search({ ext: ['!', '!.'] })).toEqual(NAMES)
     })
   })
 
@@ -247,13 +244,13 @@ describe(createPathSearch.name, () => {
     })
 
     it('should ignore only by the part of a path below the directory', () => {
-      expect(search({ cwd: `${ROOT}/src`, ignoreFilepath: ['src', 'bfind', 'test'] })).toEqual([
+      expect(search({ cwd: `${ROOT}/src`, filepath: ['!src', '!bfind', '!test'] })).toEqual([
         'src/app.ts',
         'src/components/Button.tsx',
         'src/components/button.css',
         'src/index.ts',
       ])
-      expect(search({ cwd: `${ROOT}/src`, ignoreFilepath: ['components/*', `${ROOT}/src/a*`] })).toEqual([
+      expect(search({ cwd: `${ROOT}/src`, filepath: ['!components/*', `!${ROOT}/src/a*`] })).toEqual([
         'src/index.ts',
       ])
     })
@@ -273,10 +270,8 @@ describe(createPathSearch.name, () => {
 
   it('should find what every option given asks for', () => {
     const options = {
-      filepath: ['app', '*.ts'],
-      ignoreFilepath: ['index'],
-      ext: ['ts'],
-      ignoreExt: ['css'],
+      filepath: ['app', '*.ts', '!index'],
+      ext: ['ts', '!css'],
       cwd: `${ROOT}/src`,
       relative: true,
     }

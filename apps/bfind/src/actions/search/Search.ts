@@ -4,6 +4,7 @@ import type { SearchOptions } from './SearchOptions'
 import { ThreadedContentSearch } from './content/ThreadedContentSearch'
 import { basenameGlobsOf } from './paths/pathGlobs'
 import { contentTermsOf } from './content/contentTerms'
+import { extensionsOf } from './paths/extensionsOf'
 import { pathGlobsOf } from './paths/pathGlobs'
 import { regexProblem } from './content/contentTerms'
 import { wantedLiteralsOf } from './paths/pathGlobs'
@@ -35,7 +36,7 @@ export function searchesTooMuch(options: SearchOptions): boolean {
   if (hasWanted) {
     return literalsOf(options).join('').length < MIN_PATH_CHARS
   }
-  const isNarrowed = options.text?.length || options.ext?.length
+  const isNarrowed = options.text?.length || extensionsOf(options).wanted.length
   return !isNarrowed
 }
 

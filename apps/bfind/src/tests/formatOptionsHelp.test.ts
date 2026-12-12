@@ -8,25 +8,22 @@ import { searchOptions } from './helpers/searchCommand'
 describe(formatOptionsHelp.name, () => {
   it('should list the arguments, then the options, each with its description in one column', () => {
     expect(formatOptionsHelp(searchCommand, searchOptions, 200).split('\n')).toEqual([
-      '  [globs...]                        Globs of the path.',
-      '  -f, --filepath [globs...]',
-      '  -F, --ignore-filepath [globs...]  Globs of which none may match the path, plain or not.',
+      '  [globs...]                 Globs of the path.',
+      '  -f, --filepath [globs...]  Globs that each must match the path, and none with !.',
       '  -b, --basename [globs...]',
-      '  -B, --ignore-basename [globs...]',
-      '  -t, --text [regexes...]           Regexes of the content.',
+      '  -t, --text [regexes...]    Regexes of the content.',
       '  -c, --cwd [dir]',
       '  -R, --relative',
       '  -e, --ext [kinds...]',
-      '  -E, --ignore-ext [kinds...]',
-      '  -a, --action [actions...]         (choices: print, copyPaths)',
+      '  -a, --action [actions...]  (choices: print, copyPaths)',
     ])
   })
 
   it('should wrap a description to the width, below where it starts', () => {
-    const lines = formatOptionsHelp(searchCommand, searchOptions, 76).split('\n')
-    expect(lines.slice(2, 4)).toEqual([
-      '  -F, --ignore-filepath [globs...]  Globs of which none may match the path,',
-      '                                    plain or not.',
+    const lines = formatOptionsHelp(searchCommand, searchOptions, 72).split('\n')
+    expect(lines.slice(1, 3)).toEqual([
+      '  -f, --filepath [globs...]  Globs that each must match the path, and',
+      '                             none with !.',
     ])
     expect(
       Math.max(
@@ -34,7 +31,7 @@ describe(formatOptionsHelp.name, () => {
           return line.length
         })
       )
-    ).toBeLessThanOrEqual(76)
+    ).toBeLessThanOrEqual(72)
   })
 
   it('should list only the options it is given', () => {

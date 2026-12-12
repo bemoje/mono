@@ -97,7 +97,7 @@ describe(printSearch.name, () => {
 
   it('should not print the files that an option ignores', async () => {
     await saveIndex(config, Date.now(), FSPATHS)
-    await printSearch(config, { ext: ['.md', 'ts'], ignoreExt: ['ts'], ignoreFilepath: ['readme'] })
+    await printSearch(config, { ext: ['.md', 'ts', '!ts'], filepath: ['!readme'] })
     expect(printed.out).toEqual([`${root}/docs/guide.md`])
   })
 

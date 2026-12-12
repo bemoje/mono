@@ -4,6 +4,7 @@ import type { PathGlob } from './pathGlobs'
 import type { PathGlobs } from './pathGlobs'
 import type { SearchOptions } from '../SearchOptions'
 import { basenameGlobsOf } from './pathGlobs'
+import { extensionsOf } from './extensionsOf'
 import fs from 'fs-extra'
 import { isWindows } from '@bemoje/os/isWindows'
 import { normalizeFileExtension } from '../../../util/normalizeFileExtension'
@@ -21,9 +22,9 @@ type PathMatcher = (fspath: string) => boolean
 type GlobMatcher = (casedPath: string, casedBelow: string) => boolean
 
 /**
- * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has every glob of
- * `filepath` and none of `ignoreFilepath` (`pathGlobsOf`), whose name has every glob of `basename` and none of
- * `ignoreBasename`, of the extensions wanted and of none ignored, in the directory of the search. Every path is looked at for every search: nothing is missed, and it takes a few
+ * Searches the paths of the index in `indexDirpath`, which are in memory: the files whose path has the globs of
+ * `filepath` (`pathGlobsOf`), whose name has those of `basename`, of the extensions of `ext` (`extensionsOf`), in the
+ * directory of the search. Every path is looked at for every search: nothing is missed, and it takes a few
  * milliseconds for 50 000 paths. Not by the contents of the files (`text`): `ContentSearch` reads the files found
  * here.
  */
@@ -58,9 +59,10 @@ export function createPathSearch(config: Config, indexDirpath: string): (options
         return hasGlobs(casedName, casedName)
       }
     }
+    const extensions = extensionsOf(options)
     const matchers = [
-      matcherOfExtensions(options.ext ?? []),
-      not(matcherOfExtensions(options.ignoreExt ?? [])),
+      matcherOfExtensions(extensions.wanted),
+      not(matcherOfExtensions(extensions.ignored)),
       dirpath ? matcherOfDirectory(dirpath) : undefined,
       dirpath && hasEveryWanted ? matcherBy(hasEveryWanted) : undefined,
       hasAnIgnored ? not(matcherBy(hasAnIgnored)) : undefined,

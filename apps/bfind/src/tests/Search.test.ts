@@ -49,20 +49,15 @@ describe(searchesTooMuch.name, () => {
     expect(searchesTooMuch({ basename: ['a'] })).toBe(true)
     expect(searchesTooMuch({ basename: ['*.c'] })).toBe(false)
     expect(searchesTooMuch({ basename: ['a'], filepath: ['b'] })).toBe(false)
-    expect(searchesTooMuch({ ignoreBasename: ['test'] })).toBe(true)
+    expect(searchesTooMuch({ basename: ['!test'] })).toBe(true)
   })
 
   it('should not count what is ignored', () => {
-    for (const options of [
-      { filepath: ['!src'] },
-      { ignoreFilepath: ['src'] },
-      { ignoreExt: ['ts'] },
-      { filepath: ['a', '!src'] },
-    ]) {
+    for (const options of [{ filepath: ['!src'] }, { ext: ['!ts'] }, { filepath: ['a', '!src'] }]) {
       expect(searchesTooMuch(options), JSON.stringify(options)).toBe(true)
     }
     expect(searchesTooMuch({ filepath: ['!src'], ext: ['ts'] })).toBe(false)
-    expect(searchesTooMuch({ filepath: ['ab'], ignoreFilepath: ['src'] })).toBe(false)
+    expect(searchesTooMuch({ filepath: ['ab', '!src'] })).toBe(false)
   })
 
   it('should not be too much from two characters of the path, in one term or more', () => {
@@ -113,7 +108,7 @@ describe(Search.name, () => {
 
   it('should give the paths of the index, and what the globs wanted are written with, with forward slashes', () => {
     const { index, asked } = indexOf([guide, readme])
-    const options = { filepath: ['docs\\guide', '*.md', '!x'], ignoreFilepath: ['y'], ext: ['.md'] }
+    const options = { filepath: ['docs\\guide', '*.md', '!x'], ext: ['.md'] }
     const found = new Search(index, 1, () => {}).find(options)
     expect(found).toEqual({ pathLiterals: ['docs/guide', '.md'], paths: [guide, readme], content: undefined })
     expect(asked).toEqual([options])

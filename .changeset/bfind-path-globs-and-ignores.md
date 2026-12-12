@@ -6,6 +6,6 @@ The terms of the path of `bfind files` are globs, given by `-f, --filepath [glob
 
 The file types are gone: `-t, --type`, `bfind config types`, and `ignoreTypes` and `types` of the config, which are left unused in a config that has them, and the counts of the types of `bfind index -c`. A preset of the config groups extensions in place of a type: `"presets": { "ts": "-e ts tsx mts cts" }`. `-e` takes extensions with or without the dot, separated by spaces, not `|`. To leave files of a type out of the index, use `ignoreFileExtensionsGlob` or `ignoreFilenamesGlob` of the config.
 
-A search can ignore: `-F, --ignore-filepath [globs...]` takes globs that the path must not match, and `-E, --ignore-ext [exts...]` extensions to leave out. A glob of the path with `!` before it is ignored too (`src !test`). `-b, --basename [globs...]` and `-B, --ignore-basename [globs...]` take globs of the name of the file alone: `-b *.test.ts -B e2e`. What is ignored only narrows a search: it starts none.
+A search ignores what has `!` before it: a glob of the path (`src !test`, quoted on a command line for bash: `'!test'`), and an extension (`-e ts !json`). `-b, --basename [globs...]` takes globs of the name of the file alone: `-b '*.test.ts' '!e2e'`. What is ignored only narrows a search: it starts none.
 
 A search saved before, which `-l` types again, is read by the options as they are now: edit one that has `-p`, `-f`, `-g`, `-x` or `-t`.

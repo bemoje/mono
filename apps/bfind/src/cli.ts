@@ -44,28 +44,16 @@ export const cli = new Command('bfind')
         // path
         .addOption('-f, --filepath [globs...]', {
           description:
-            'Globs that each must match the file path: a plain word anywhere in it, one with wildcards (src/*.ts) to its end, at any depth unless absolute. In the prompt, a word typed before any option is one too.',
-          group: 'Filepath Options',
-        })
-        .addOption('-F, --ignore-filepath [globs...]', {
-          description: 'Globs of which none may match the file path: as !glob among the others.',
+            "Globs that each must match the file path: a plain word anywhere in it, one with wildcards (src/*.ts) to its end, at any depth unless absolute. None with ! may match: '!test', quoted in bash. In the prompt, a word typed before any option is one too.",
           group: 'Filepath Options',
         })
         .addOption('-b, --basename [globs...]', {
-          description:
-            'Globs that each must match the file name, as those of -f the path: -b test, or -b *.test.ts.',
-          group: 'Filepath Options',
-        })
-        .addOption('-B, --ignore-basename [globs...]', {
-          description: 'Globs of which none may match the file name.',
+          description: "Globs of the file name, as those of -f the path: -b '*.test.ts' '!e2e'.",
           group: 'Filepath Options',
         })
         .addOption('-e, --ext [exts...]', {
-          description: 'Search only files with these extensions, with or without the dot: ts tsx .json.',
-          group: 'Filepath Options',
-        })
-        .addOption('-E, --ignore-ext [exts...]', {
-          description: 'Search no files with these extensions.',
+          description:
+            "Search only files with these extensions, with or without the dot: ts tsx .json. Not those with !: '!json'.",
           group: 'Filepath Options',
         })
         .addOption('-c, --cwd [dir]', {
@@ -103,7 +91,7 @@ export const cli = new Command('bfind')
 
         .addExample('-f src index.ts', 'Both words anywhere in the path.')
         .addExample("-f 'src/**/*.ts'", 'Wildcards: matched to the path end.')
-        .addExample("-f src '!test'", "No 'test' in the path, as -F test.")
+        .addExample("-f src '!test'", "No 'test' in the path.")
         .addExample("-t useEffect '/usememo/i'", 'Both in the content; /i: any case.')
         .addExample('+docs -t foo', 'With the options of preset docs.')
     )

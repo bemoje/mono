@@ -195,7 +195,7 @@ describe(interactiveSearch.name, () => {
     })
 
     it('should color what a glob with wildcards is written with, and nothing of what is ignored', () => {
-      const { options } = open('docs/*.md !read -F notes')
+      const { options } = open('docs/*.md !read -b !notes')
       expect(options()).toEqual([
         { value: GUIDE, label: GUIDE.replace('docs/', colors.red('docs/')).replace('.md', colors.red('.md')) },
       ])

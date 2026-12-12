@@ -21,11 +21,11 @@ describe(parseSearchInput.name, () => {
   it('should give the words after an option that takes values to it, up to the next option', () => {
     expect(parse('src -t useMemo')).toEqual({ filepath: ['src'], text: ['useMemo'] })
     expect(parse('-t useMemo src')).toEqual({ text: ['useMemo', 'src'] })
-    expect(parse('-e ts .json -E css .md')).toEqual({ ext: ['ts', '.json'], ignoreExt: ['css', '.md'] })
-    expect(parse('src -t ^a\\s b$ -F test *.md')).toEqual({
+    expect(parse('-e ts .json !css')).toEqual({ ext: ['ts', '.json', '!css'] })
+    expect(parse('src -t ^a\\s b$ -b test *.md')).toEqual({
       filepath: ['src'],
       text: ['^a\\s', 'b$'],
-      ignoreFilepath: ['test', '*.md'],
+      basename: ['test', '*.md'],
     })
   })
 
@@ -34,7 +34,7 @@ describe(parseSearchInput.name, () => {
   })
 
   it('should not have an option that is given no value', () => {
-    expect(parse('-e -t -F -E')).toEqual({})
+    expect(parse('-e -t -b')).toEqual({})
     expect(parse('--filepath')).toEqual({})
   })
 
@@ -81,12 +81,11 @@ describe(parseSearchInput.name, () => {
   })
 
   it('should read every option of a search at once', () => {
-    expect(parse('-c . -F dist/** -t x|y -e ts .md -E .json -R p')).toEqual({
+    expect(parse('-c . -b !*.md -t x|y -e ts !.json -R p')).toEqual({
       cwd: '.',
-      ignoreFilepath: ['dist/**'],
+      basename: ['!*.md'],
       text: ['x|y'],
-      ext: ['ts', '.md'],
-      ignoreExt: ['.json'],
+      ext: ['ts', '!.json'],
       relative: true,
       filepath: ['p'],
     })

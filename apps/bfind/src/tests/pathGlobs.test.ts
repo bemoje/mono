@@ -15,11 +15,11 @@ const wildcard = (pattern: string) => {
 describe(pathGlobsOf.name, () => {
   it('should give no globs without options of the path', () => {
     expect(pathGlobsOf({})).toEqual({ wanted: [], ignored: [] })
-    expect(pathGlobsOf({ filepath: [], ignoreFilepath: [], text: ['a'] })).toEqual({ wanted: [], ignored: [] })
+    expect(pathGlobsOf({ filepath: [], text: ['a'] })).toEqual({ wanted: [], ignored: [] })
   })
 
-  it('should want the globs of the path and ignore those to ignore, each plain unless it has wildcards', () => {
-    expect(pathGlobsOf({ filepath: ['src', '*.ts'], ignoreFilepath: ['test', 'dist/**'] })).toEqual({
+  it('should want the globs of the path and ignore those with !, each plain unless it has wildcards', () => {
+    expect(pathGlobsOf({ filepath: ['src', '*.ts', '!test', '!dist/**'] })).toEqual({
       wanted: [[plain('src')], [wildcard('*.ts')]],
       ignored: [plain('test'), wildcard('dist/**')],
     })
@@ -38,7 +38,7 @@ describe(pathGlobsOf.name, () => {
   })
 
   it('should split a glob in its alternatives, but not within parentheses, and leave out one without any', () => {
-    expect(pathGlobsOf({ filepath: ['.ts|*.mjs|', '|', '@(a|b).md|c'], ignoreFilepath: ['x|y', ''] })).toEqual({
+    expect(pathGlobsOf({ filepath: ['.ts|*.mjs|', '|', '@(a|b).md|c', '!x|y', '!'] })).toEqual({
       wanted: [
         [plain('.ts'), wildcard('*.mjs')],
         [wildcard('@(a|b).md'), plain('c')],
@@ -47,9 +47,9 @@ describe(pathGlobsOf.name, () => {
     })
   })
 
-  it('should move a glob that starts with ! to the other side, and back for each more', () => {
-    expect(pathGlobsOf({ filepath: ['!test', 'src', '!!docs', '!a|b'], ignoreFilepath: ['!*.ts', 'x'] })).toEqual({
-      wanted: [[plain('src')], [plain('docs')], [wildcard('*.ts')]],
+  it('should ignore a glob that starts with an odd number of !, and want one with an even number', () => {
+    expect(pathGlobsOf({ filepath: ['!test', 'src', '!!docs', '!a|b', '!!!x'] })).toEqual({
+      wanted: [[plain('src')], [plain('docs')]],
       ignored: [plain('test'), plain('a'), plain('b'), plain('x')],
     })
   })
@@ -71,7 +71,7 @@ describe(pathGlobsOf.name, () => {
 
 describe(basenameGlobsOf.name, () => {
   it('should read the globs of the name as those of the path, and give no globs of the path', () => {
-    const options = { basename: ['test', '!*.md'], ignoreBasename: ['x|y'], filepath: ['src'] }
+    const options = { basename: ['test', '!*.md', '!x|y'], filepath: ['src'] }
     expect(basenameGlobsOf(options)).toEqual({
       wanted: [[plain('test')]],
       ignored: [wildcard('*.md'), plain('x'), plain('y')],
@@ -106,7 +106,6 @@ describe(wantedLiteralsOf.name, () => {
 
   it('should give nothing of wildcards alone, of what is ignored, and without globs', () => {
     expect(literalsOf('*', '**', '?', '!src')).toEqual([])
-    expect(wantedLiteralsOf(pathGlobsOf({ ignoreFilepath: ['src'] }))).toEqual([])
     expect(literalsOf()).toEqual([])
   })
 })
