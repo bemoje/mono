@@ -34,11 +34,13 @@ const cli = new Command('bfind')
         `  ${colors.green('bfind s src index.ts')}         # Open it with 'src index.ts' typed.`,
         `  ${colors.green('bfind s index.ts -f useMemo')}  # ... and with 'useMemo' in them.`,
         `  ${colors.green('bfind s -f useMemo -p src')}    # -p adds path terms after other options.`,
-        `  ${colors.green("bfind s -x '^export\\sclass'")}  # Files with a line that the regex matches.`,
+        `  ${colors.green("bfind s -x '^export class'")}   # Files with a line that the regex matches.`,
         `  ${colors.green("bfind s -g 'src/**/*.ts'")}     # Files whose path matches the glob.`,
         `  ${colors.green('bfind s -l')}                   # Open it with what was searched last.`
       )
-      .addArgument('[terms...]', { description: 'Search terms that each must match file path.' })
+      .addArgument('[terms...]', {
+        description: 'Search terms that each must match file path.',
+      })
       .addOption('-p, --path [terms...]', {
         description: 'More search terms of the path, after other options. Combined with the arguments.',
       })
@@ -88,9 +90,7 @@ const cli = new Command('bfind')
       .addOption('-J, --json', {
         description: 'Print what it did as JSON, and nothing else to stdout: how far it is goes to stderr.',
       })
-      .setAction((opts) => {
-        return buildIndex(opts)
-      })
+      .setAction(buildIndex)
   })
 
   // What every config file has (configCommand), and what is bfind's own
