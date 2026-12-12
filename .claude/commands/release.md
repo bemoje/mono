@@ -13,7 +13,7 @@ A published version cannot be taken back, so nothing is built or published befor
 2. `git fetch`. Behind upstream: stop.
 3. The npm token: `NPM_TOKEN` is set in the environment, or `.env` has a line starting with `NPM_TOKEN=`. Check it without reading or printing the value. Missing: stop.
 4. Commit as `.claude/commands/commit.md` says, changesets included.
-5. `yarn precommit`, then `yarn prepush --force`. After a fix, run both again from the start.
+5. `yarn prepush`, then `yarn prepublish`. After a fix, run both again from the start.
 6. Fix the cause, not the check: no disabled rule, skipped test, lowered threshold or ignore entry. A fix that would change what a published function does: stop and ask. It cannot be made to pass: stop, nothing is versioned, pushed or published.
 7. Commit what the gates changed, again as commit.md says.
 8. `yarn changeset status`: every `ok: changeset` is a waiting bump. A waiting `major` that you chose yourself in this run: ask before applying.
