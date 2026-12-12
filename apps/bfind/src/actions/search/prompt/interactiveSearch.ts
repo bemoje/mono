@@ -1,6 +1,7 @@
 import { AutocompleteMultiselectPrompt } from '@bemoje/prompt/AutocompleteMultiselectPrompt'
 import type { Config } from '../../../config'
 import type { Found } from '../Search'
+import { NewestIndex } from '../paths/NewestIndex'
 import { Search } from '../Search'
 import type { SearchAction } from './SearchAction'
 import type { SearchOptions } from '../SearchOptions'
@@ -14,7 +15,6 @@ import { formatExtensionCounts } from './formatExtensionCounts'
 import { givenUpNotice } from '../givenUpNotice'
 import { isCancel } from '@bemoje/prompt/isCancel'
 import { log } from '@clack/prompts'
-import { openLiveIndex } from '../paths/openLiveIndex'
 import { readSearchHistory } from './searchHistory'
 import { runSearchActions } from './runSearchActions'
 import { saveToSearchHistory } from './searchHistory'
@@ -59,7 +59,7 @@ export async function interactiveSearch(
 ): Promise<void> {
   const defaults = defaultsOf(config)
   const maxShown = config.maxResults || Infinity
-  const index = openLiveIndex(config, () => {
+  const index = new NewestIndex(config, () => {
     found = undefined
     prompt.refresh()
   })

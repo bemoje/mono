@@ -1,9 +1,9 @@
 import type { Config } from '../../config'
 import type { Found } from './Search'
+import { NewestIndex } from './paths/NewestIndex'
 import { Search } from './Search'
 import type { SearchOptions } from './SearchOptions'
 import { givenUpNotice } from './givenUpNotice'
-import { openLiveIndex } from './paths/openLiveIndex'
 import { regexProblem } from './content/contentTerms'
 import { searchesTooMuch } from './Search'
 
@@ -52,7 +52,7 @@ async function findAll(config: Config, options: SearchOptions): Promise<{ fspath
       all.reject(new Error(index.status()))
     }
   }
-  const index = openLiveIndex(config, check)
+  const index = new NewestIndex(config, check)
   const search = new Search(index, config.contentSearchMaxSizeMB, check)
   check()
   if (!found?.paths) {

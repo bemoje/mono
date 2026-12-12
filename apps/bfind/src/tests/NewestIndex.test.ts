@@ -1,6 +1,7 @@
 import { EventEmitter } from 'node:events'
 import { INDEX_LOCK_FILEPATH } from '../constants'
 import { INDEX_LOG_FILEPATH } from '../constants'
+import { NewestIndex } from '../actions/search/paths/NewestIndex'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -8,7 +9,6 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'
-import { openLiveIndex } from '../actions/search/paths/openLiveIndex'
 import { saveIndex } from '../actions/buildIndex/saveIndex'
 import { testConfig } from './helpers/testConfig'
 import { vi } from 'vitest'
@@ -36,13 +36,13 @@ const POLL_MS = 500
 const BUILDING = 'Building the index: the search starts when it is done...'
 const UPDATING = 'Updating the index...'
 
-describe(openLiveIndex.name, () => {
+describe(NewestIndex.name, () => {
   const config = testConfig({ reindexAfterMinutes: 10 })
   const onChange = vi.fn()
   /** The indexes opened in a test: each is closed after it. */
   const opened: { close(): void }[] = []
   const open = (settings = config) => {
-    const index = openLiveIndex(settings, onChange)
+    const index = new NewestIndex(settings, onChange)
     opened.push(index)
     return index
   }

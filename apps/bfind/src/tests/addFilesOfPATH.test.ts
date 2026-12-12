@@ -1,8 +1,8 @@
 import type { Config } from '../config'
 import type { IndexBuild } from '../actions/buildIndex/IndexBuild'
+import { PathFilter } from '../actions/buildIndex/PathFilter'
 import { addFilesOfPATH } from '../actions/buildIndex/addFilesOfPATH'
 import { afterAll } from 'vitest'
-import { createPathFilter } from '../actions/buildIndex/createPathFilter'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
@@ -36,7 +36,7 @@ describe(addFilesOfPATH.name, () => {
         .join(path.delimiter)
     )
     const config = testConfig(settings)
-    const filter = createPathFilter(config, () => {})
+    const filter = new PathFilter(config, () => {})
     const build: IndexBuild = { config, filter, log: () => {}, fspaths: [...fspaths], fileExtensions: {} }
     addFilesOfPATH(build)
     return build
@@ -72,7 +72,7 @@ describe(addFilesOfPATH.name, () => {
     fs.rmSync(`${linked}/gone`, { recursive: true })
     vi.stubEnv('PATH', `${linked}/bin`)
     const config = testConfig()
-    const build: IndexBuild = { config, filter: createPathFilter(config, () => {}), log: () => {}, fspaths: [] }
+    const build: IndexBuild = { config, filter: new PathFilter(config, () => {}), log: () => {}, fspaths: [] }
     addFilesOfPATH(build)
     expect(build.fspaths).toEqual([`${linked}/bin/tool`])
     fs.rmSync(linked, { recursive: true, force: true })

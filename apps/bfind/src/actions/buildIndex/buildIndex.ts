@@ -1,8 +1,8 @@
 import type { IndexBuild } from './IndexBuild'
+import { PathFilter } from './PathFilter'
 import { acquireIndexLock } from '../../indexStore/acquireIndexLock'
 import { addFilesOfPATH } from './addFilesOfPATH'
 import { configFile } from '../../config'
-import { createPathFilter } from './createPathFilter'
 import { limitAsync } from 'es-toolkit/promise/limitAsync'
 import { resolveDirpathGlobs } from '@bemoje/fs/resolveDirpathGlobs'
 import { saveIndex } from './saveIndex'
@@ -28,7 +28,7 @@ export async function buildIndex(opts: { counts?: boolean; json?: boolean } = {}
     const log = opts.json ? console.error : console.log
     const build: IndexBuild = {
       config,
-      filter: createPathFilter(config, log),
+      filter: new PathFilter(config, log),
       log,
       fspaths: [],
       fileExtensions: opts.counts ? {} : undefined,

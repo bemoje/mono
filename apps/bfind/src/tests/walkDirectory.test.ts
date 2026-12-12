@@ -1,7 +1,7 @@
 import type { Config } from '../config'
 import type { IndexBuild } from '../actions/buildIndex/IndexBuild'
+import { PathFilter } from '../actions/buildIndex/PathFilter'
 import { afterAll } from 'vitest'
-import { createPathFilter } from '../actions/buildIndex/createPathFilter'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
@@ -35,7 +35,7 @@ describe(walkDirectory.name, () => {
     const config = testConfig(settings)
     const build: IndexBuild = {
       config,
-      filter: createPathFilter(config, log),
+      filter: new PathFilter(config, log),
       log,
       fspaths: [],
       fileExtensions: counts ? {} : undefined,
