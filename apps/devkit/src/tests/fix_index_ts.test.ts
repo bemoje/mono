@@ -89,7 +89,7 @@ describe(fixIndexTs.name, () => {
       'What breaks the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/): libs/same/src/empty.ts export, libs/same/package.json "./types"'
     )
     expect(error).toHaveBeenCalledWith(
-      'libs/same/src/empty.ts: a file in src/ is one export of the lib: a value named as the file (empty), which may also be its default export, and nothing else. It exports: nothing. Export empty only, or move the file into a folder of src/ other than types/, where it is internal to the lib.'
+      'libs/same/src/empty.ts: a file in src/ is one export of the lib: a value named as the file (empty), and nothing else: no default export. It exports: nothing. Export empty only, or move the file into a folder of src/ other than types/, where it is internal to the lib.'
     )
     expect(error).toHaveBeenCalledWith(
       'libs/same/package.json: exports: "./types" is the name of two files, libs/same/src/types.ts and libs/same/src/types/types.ts, and stands for the last of them only. Give each file of a lib a name of its own.'

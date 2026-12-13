@@ -15,8 +15,6 @@ const FOLLOWS: Record<string, string> = {
   'src/a.ts': 'export const a = 1\n',
   // After a.ts by its name, before it by its file name: sorted by the name
   'src/a$b.ts': 'export const a$b = 1\n',
-  // A default export of its one name is no other name
-  'src/withOwnDefault.ts': 'export function withOwnDefault() {}\nexport default withOwnDefault\n',
   'src/Cls.ts': 'export class Cls {}\nexport interface Cls { x: 1 }\n',
   'src/a.test.ts': 'test\n',
   'src/b.example.ts': 'export const example = 1\n',
@@ -38,6 +36,7 @@ const BREAKS: Record<string, string> = {
   'src/same.ts': 'export const same = 1\n',
   'src/several.ts': 'export const several = 1\nexport const other = 2\n',
   'src/star.ts': "export * from './a'\n",
+  'src/withOwnDefault.ts': 'export function withOwnDefault() {}\nexport default withOwnDefault\n',
   'src/withDefault.ts': 'export const withDefault = 1\nexport default 2\n',
   'src/defaultOnly.ts': 'export default function defaultOnly() {}\n',
   'src/types/Empty.ts': 'type Empty = 1\n',
@@ -69,7 +68,6 @@ describe(createLibIndexFiles.name, () => {
         "export { Cls } from './Cls'",
         "export { a } from './a'",
         "export { a$b } from './a$b'",
-        "export { withOwnDefault } from './withOwnDefault'",
         "export type { T } from './types/T'",
         '',
       ].join('\n')
@@ -82,7 +80,6 @@ describe(createLibIndexFiles.name, () => {
       ['./Cls', './src/Cls.ts'],
       ['./a', './src/a.ts'],
       ['./a$b', './src/a$b.ts'],
-      ['./withOwnDefault', './src/withOwnDefault.ts'],
       ['./T', './src/types/T.ts'],
     ])
     expect(follows.problems).toEqual([])
@@ -103,6 +100,7 @@ describe(createLibIndexFiles.name, () => {
         "export { same } from './same'",
         "export { several } from './several'",
         "export { withDefault } from './withDefault'",
+        "export { withOwnDefault } from './withOwnDefault'",
         "export { aValue } from './types/aValue'",
         "export type { same } from './types/same'",
         '',
@@ -123,6 +121,7 @@ describe(createLibIndexFiles.name, () => {
       './several': './src/several.ts',
       './star': './src/star.ts',
       './withDefault': './src/withDefault.ts',
+      './withOwnDefault': './src/withOwnDefault.ts',
       './Empty': './src/types/Empty.ts',
       './aValue': './src/types/aValue.ts',
     })
@@ -133,7 +132,7 @@ describe(createLibIndexFiles.name, () => {
       return {
         file,
         key: 'export',
-        message: `${file}: a file in ${folder} is one export of the lib: a ${kind} named as the file (${name}), which may also be its default export, and nothing else. It exports: ${found}. Export ${name} only, or move the file into a folder of src/ other than types/, where it is internal to the lib.`,
+        message: `${file}: a file in ${folder} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found}. Export ${name} only, or move the file into a folder of src/ other than types/, where it is internal to the lib.`,
       }
     }
     expect(breaks.problems).toEqual([
@@ -151,6 +150,7 @@ describe(createLibIndexFiles.name, () => {
       notOne('libs/x/src/several.ts', 'src/', 'value', 'several', 'several, other'),
       notOne('libs/x/src/star.ts', 'src/', 'value', 'star', 'export * from'),
       notOne('libs/x/src/withDefault.ts', 'src/', 'value', 'withDefault', 'withDefault, export default'),
+      notOne('libs/x/src/withOwnDefault.ts', 'src/', 'value', 'withOwnDefault', 'withOwnDefault, export default'),
       notOne('libs/x/src/types/Empty.ts', 'src/types/', 'type', 'Empty', 'nothing'),
       {
         file: 'libs/x/src/types/aValue.ts',

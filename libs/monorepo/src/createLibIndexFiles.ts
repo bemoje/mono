@@ -41,8 +41,8 @@ const INDEX_TEST_TS = [
  *
  * The exports of a lib are the files directly in src/ and directly in src/types/, and nothing else: what is in any
  * other folder of src/ is internal to the lib. Each such file exports one name, the name of the file: a value
- * (function, class, const, enum) in src/, a type (interface, type alias) in src/types/. It may also be the default
- * export of the file (`export default foo`), which is no other name. Left out are index.ts itself, and the files that
+ * (function, class, const, enum) in src/, a type (interface, type alias) in src/types/. A default export is a problem.
+ * Left out are index.ts itself, and the files that
  * no build publishes, with a semantic extname prefix (`.test.`, `.example.`, `.temp.` etc.).
  *
  * The index re-exports each file by its own name, and nothing else of it, so that no other name of a file can get out
@@ -87,19 +87,17 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
 
   const problems: ConfigProblem[] = []
   for (const { name, kind, fromRoot, exported } of files) {
-    const { names, hasDefault, defaultOf, hasExportStar } = exported
-    // A default export is the one export too when it is of the name the file exports, and anything else when not
-    const otherDefault = hasDefault && !(defaultOf === name && names.has(name))
-    if (names.size !== 1 || !names.has(name) || otherDefault || hasExportStar) {
+    const { names, hasDefault, hasExportStar } = exported
+    if (names.size !== 1 || !names.has(name) || hasDefault || hasExportStar) {
       const found = [
         ...names.keys(),
-        ...(otherDefault ? ['export default'] : []),
+        ...(hasDefault ? ['export default'] : []),
         ...(hasExportStar ? ['export * from'] : []),
       ]
       problems.push({
         file: fromRoot,
         key: 'export',
-        message: `${fromRoot}: a file in ${FOLDER_OF[kind]} is one export of the lib: a ${kind} named as the file (${name}), which may also be its default export, and nothing else. It exports: ${found.join(', ') || 'nothing'}. Export ${name} only, or move the file into a folder of ${FOLDER_OF.value} other than types/, where it is internal to the lib.`,
+        message: `${fromRoot}: a file in ${FOLDER_OF[kind]} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found.join(', ') || 'nothing'}. Export ${name} only, or move the file into a folder of ${FOLDER_OF.value} other than types/, where it is internal to the lib.`,
       })
     } else if (names.get(name) !== kind) {
       // Its one export is of the other kind

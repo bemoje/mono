@@ -75,6 +75,22 @@ const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => {
 /** The files that are a lib's exports: those of its src/ and src/types/, one export a file, named as the file. */
 const LIB_EXPORT_FILES = ['libs/*/src/*.ts', 'libs/*/src/types/*.ts']
 
+/** Every file of a lib's src/, at any depth. */
+const LIB_SOURCE_FILES = ['libs/*/src/**/*.ts']
+
+/** The files that no build publishes, with a semantic extname prefix: no export of a lib. */
+const NOT_EXPORT_FILES = ['**/*.{test,spec,example,benchmark,temp,wip,d}.*']
+
+const NO_DEFAULT_EXPORT =
+  'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
+
+/** `import()` of a computed path, which the import graph that `dk run` decides from cannot follow. */
+const COMPUTED_IMPORT = {
+  selector: "ImportExpression[source.type!='Literal']",
+  message:
+    'import() takes a string literal here: the import graph that `dk run` decides from cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
+}
+
 /** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
 if (!eslintFiles.ok) {
@@ -139,7 +155,7 @@ export default defineConfig([
     // two of them have the same name. An index and a file with a semantic extname prefix are not exports.
     name: 'mono/lib-exports',
     files: LIB_EXPORT_FILES,
-    ignores: ['**/index.ts', '**/*.{test,spec,example,benchmark,temp,wip,d}.*'],
+    ignores: ['**/index.ts', ...NOT_EXPORT_FILES],
     rules: {
       'bemoje/one-named-export': ['error', { matchFilename: true }],
       'bemoje/unique-export-names': ['error', { files: LIB_EXPORT_FILES }],
@@ -182,11 +198,24 @@ export default defineConfig([
     rules: {
       'no-restricted-syntax': [
         'error',
-        {
-          selector: "ImportExpression[source.type!='Literal']",
-          message:
-            'import() takes a string literal here: the import graph that `dk run` decides from cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
-        },
+        COMPUTED_IMPORT,
+      ],
+    },
+  },
+
+  {
+    // A file of a lib exports by name, the name of the file, and has no default export: the barrel and the `exports` of
+    // a lib name its files that way. A rule of one entry replaces the one of an earlier entry, so it holds the import
+    // rule of mono/import-graph too.
+    name: 'mono/lib-no-default-export',
+    files: LIB_SOURCE_FILES,
+    ignores: NOT_EXPORT_FILES,
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        COMPUTED_IMPORT,
+        { selector: 'ExportDefaultDeclaration', message: NO_DEFAULT_EXPORT },
+        { selector: "ExportSpecifier[exported.name='default']", message: NO_DEFAULT_EXPORT },
       ],
     },
   },
