@@ -6,6 +6,7 @@ import { it } from 'vitest'
 import { eventOf } from './helpers/workRepo'
 import { valuesOf } from './helpers/workRepo'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
+import { storyRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
 import { inboxRows } from '../../site/src/utils/inboxRows'
 import { lawRows } from '../../site/src/utils/lawRows'
@@ -109,5 +110,23 @@ describe(proposalLawLabel.name, () => {
     })
     expect(labels).toEqual(['LAW-1', 'LAW-2'])
     expect(valuesOf(lawRows(facts), 'label')).toEqual(labels)
+  })
+})
+
+describe(storyRows.name, () => {
+  it("gives an agent's run the dispatch that sent it", () => {
+    const work = 'w-1-site'
+    writeEvents(
+      repo.path,
+      '2026-12-13T08:05:00',
+      eventOf('agent-dispatched', { work, what: 'build', role: 'builder' })
+    )
+    writeScenario(repo.path)
+    const facts = factsAt()
+    // there is one: the scenario opens one piece
+    const run = storyRows(facts.pieces[0]!, facts, NOW_MS).find((row) => {
+      return row.name === 'a1'
+    })
+    expect(run?.thing).toMatchObject({ kind: 'run', dispatch: { type: 'agent-dispatched', what: 'build' } })
   })
 })

@@ -7,9 +7,8 @@
  *   thing and what became of it), and so does a `question-reworded` that names a question by its number. The row
  *   stands at the time of the last of its events: an answer brings the question to the day it was answered on.
  * - An agent's run is one line from sent to reported: its `agent-dispatched`, `agent-joined` and every
- *   `agent-reported` (the hook's and the lead's). They are tied by the agent's ID; a dispatch, which has none, goes to
- *   the join that follows it with the same description and piece, and a report with no join to the oldest dispatch
- *   before it of its kind of agent. The run stands at its first report, or at its dispatch while it is open.
+ *   `agent-reported` (the hook's and the lead's), tied together as `agentRunsOf` says. The run stands at its first
+ *   report, or at its dispatch while it is open.
  * - A commit is a line of its own, from the pieces' commits.
  * - Every other event is one line. A type this file does not know is shown by its type, with its first field.
  */
@@ -17,7 +16,9 @@ import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { RunEvents } from './agentRuns'
 import type { Tone } from './pieceLook'
+import { agentRunsOf } from './agentRuns'
 import { clockTime } from './times'
 import { localDay } from './times'
 import { shortPieceName } from './inboxRows'
@@ -416,99 +417,6 @@ function commitRow(commit: SiteCommit): ActivityRow {
     isDim: commit.merge,
   }
   return activityRow(look, { name: commit.sha, at: commit.at, work: commit.work ?? '', events: [], commit })
-}
-
-/** The events of an agent's run, tied together (see the folding rule at the top). */
-type RunEvents = {
-  readonly dispatched?: SiteEventOf<'agent-dispatched'>
-  readonly joined?: SiteEventOf<'agent-joined'>
-  readonly reports: readonly SiteEventOf<'agent-reported'>[]
-}
-
-function isSamePiece(a: string | undefined, b: string | undefined): boolean {
-  return (a ?? '') === (b ?? '')
-}
-
-function agentJoinedEvents(events: readonly SiteEvent[]): SiteEventOf<'agent-joined'>[] {
-  return events.filter((event): event is SiteEventOf<'agent-joined'> => {
-    return event.type === 'agent-joined' && Boolean(event.agent)
-  })
-}
-
-/** The run of every agent, and of every dispatch that no agent was found for. Oldest dispatch first. */
-function agentRunsOf(events: readonly SiteEvent[]): RunEvents[] {
-  const dispatches = events.filter((event): event is SiteEventOf<'agent-dispatched'> => {
-    return event.type === 'agent-dispatched'
-  })
-  const reports = events.filter((event): event is SiteEventOf<'agent-reported'> => {
-    return event.type === 'agent-reported'
-  })
-  const taken = new Set<string>()
-  const answers = (join: SiteEventOf<'agent-joined'>) => {
-    return (dispatch: SiteEventOf<'agent-dispatched'>) => {
-      const said = join.work ? join.what : join.role
-      return (
-        !taken.has(dispatch.id) &&
-        dispatch.at <= join.at &&
-        isSamePiece(dispatch.work, join.work) &&
-        (!said || dispatch.what === said)
-      )
-    }
-  }
-  const joined = agentJoinedEvents(events).map((join) => {
-    const dispatched = dispatches.findLast(answers(join))
-    if (dispatched) {
-      taken.add(dispatched.id)
-    }
-    return { join, dispatched }
-  })
-  const known = new Set(
-    joined.map(({ join }) => {
-      return join.agent
-    })
-  )
-  const ofJoined: RunEvents[] = joined.map(({ join, dispatched }) => {
-    return {
-      ...(dispatched ? { dispatched } : {}),
-      joined: join,
-      reports: reports.filter((report) => {
-        return report.agent === join.agent
-      }),
-    }
-  })
-  const alone = new Map<string, SiteEventOf<'agent-reported'>[]>()
-  for (const report of reports) {
-    if (report.agent && known.has(report.agent)) {
-      continue
-    }
-    const key = report.agent ?? report.id
-    alone.set(key, [...(alone.get(key) ?? []), report])
-  }
-  const ofReports: RunEvents[] = [...alone.values()].map((group) => {
-    const kind = group.find((report) => {
-      return report.kind
-    })?.kind
-    const dispatched = dispatches.find((dispatch) => {
-      return (
-        kind !== undefined &&
-        !taken.has(dispatch.id) &&
-        dispatch.at <= (group[0]?.at ?? '') &&
-        dispatch.kind === kind
-      )
-    })
-    if (dispatched) {
-      taken.add(dispatched.id)
-    }
-    return { ...(dispatched ? { dispatched } : {}), reports: group }
-  })
-  const unanswered: RunEvents[] = dispatches
-    .filter((dispatch) => {
-      return !taken.has(dispatch.id)
-    })
-    .map((dispatched) => {
-      return { dispatched, reports: [] }
-    })
-  return [...ofJoined, ...ofReports, ...unanswered]
 }
 
 function eventsOfRun(run: RunEvents): SiteEvent[] {

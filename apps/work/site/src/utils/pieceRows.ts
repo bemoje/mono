@@ -14,7 +14,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
 import { SHORT_SHA_LENGTH } from '../../../src/pieces/commits'
-import { DESCRIPTION_MAX_LENGTH } from '../../../src/agents/agentHookEvents'
+import { agentRunsOf } from './agentRuns'
 import { shortSpan } from './times'
 
 export type PieceSection = 'tasks' | 'story'
@@ -288,7 +288,11 @@ function runTitle(agent: SiteAgent, facts: SiteFacts, isQuiet: boolean): string 
   return (isQuiet ? (last ?? doing) : (doing ?? last)) ?? agent.what ?? 'no sign of life yet'
 }
 
-function runRow(agent: SiteAgent, facts: SiteFacts, now: number): SortableRow {
+/** An agent of the piece, and the dispatch that sent it when one is known. */
+type AgentOfRun = { readonly agent: SiteAgent; readonly dispatch: SiteEvent | undefined }
+
+function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
+  const { agent, dispatch } = run
   const live = facts.live[agent.id]
   const sign = Date.parse(live?.at ?? agent.joinedAt)
   const isQuiet = !agent.reported && now - sign > facts.quietMs
@@ -304,35 +308,26 @@ function runRow(agent: SiteAgent, facts: SiteFacts, now: number): SortableRow {
     at: agent.reportedAt ?? new Date(sign).toISOString(),
     ...(agent.reported ? {} : { since: agent.joinedAt }),
     isNow: !agent.reported && !isQuiet,
-    thing: { kind: 'run', agent },
+    thing: { kind: 'run', agent, ...(dispatch ? { dispatch } : {}) },
   })
   return { row, pin: agent.reported ? 2 : 0, ms: Date.parse(agent.reportedAt ?? agent.joinedAt), rank: 0, seq: 0 }
 }
 
-function isDispatchFor(dispatch: SiteEventOf<'agent-dispatched'>, agent: SiteAgent): boolean {
-  return agent.what
-    ? dispatch.what.trim().slice(0, DESCRIPTION_MAX_LENGTH) === agent.what
-    : (dispatch.role ?? 'agent') === agent.role
-}
-
-/** The runs of the piece's agents; a dispatch no agent has joined yet is a run of its own, `sent`. */
+/** The runs of the piece's agents (`agentRunsOf`); a dispatch nothing answered yet is a run of its own, `sent`. */
 function runRows(piece: SitePiece, facts: SiteFacts, now: number): SortableRow[] {
-  const dispatches = facts.events.filter((event): event is SiteEventOf<'agent-dispatched'> => {
-    return event.type === 'agent-dispatched' && event.work === piece.handle
-  })
-  const taken = new Set<string>()
-  const joined = piece.agents.map((agent) => {
-    const dispatch = dispatches.findLast((one) => {
-      return !taken.has(one.id) && one.at <= agent.joinedAt && isDispatchFor(one, agent)
+  const runs = agentRunsOf(facts.events)
+  const dispatchOfAgent = new Map(
+    runs.flatMap((run) => {
+      return run.joined?.agent && run.dispatched ? [[run.joined.agent, run.dispatched] as const] : []
     })
-    if (dispatch) {
-      taken.add(dispatch.id)
-    }
-    return runRow(agent, facts, now)
+  )
+  const joined = piece.agents.map((agent) => {
+    return runRow({ agent, dispatch: dispatchOfAgent.get(agent.id) }, facts, now)
   })
-  const sent = dispatches
-    .filter((one) => {
-      return !taken.has(one.id)
+  const sent = runs
+    .flatMap((run) => {
+      const isAlone = !run.joined && run.reports.length === 0 && run.dispatched?.work === piece.handle
+      return isAlone && run.dispatched ? [run.dispatched] : []
     })
     .map((one): SortableRow => {
       const row = storyRow({

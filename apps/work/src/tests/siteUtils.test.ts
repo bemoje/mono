@@ -1,5 +1,8 @@
 import type { PaletteItem } from '../../site/src/utils/paletteItems'
+import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { age } from '../../site/src/utils/times'
+import { agentRunsOf } from '../../site/src/utils/agentRuns'
+import { storedEvent } from './helpers/workRepo'
 import { shortAge } from '../../site/src/utils/times'
 import { ago } from '../../site/src/utils/times'
 import { describe } from 'vitest'
@@ -178,5 +181,51 @@ describe(markedParts.name, () => {
     expect(texts('Build the Builder', ['build']).join()).toBe('true:Build,false: the ,true:Build,false:er')
     expect(texts('abcd', ['ab', 'bc']).join()).toBe('true:abc,false:d')
     expect(texts('<b>', ['b']).join()).toBe('false:<,true:b,false:>')
+  })
+})
+
+describe(agentRunsOf.name, () => {
+  const event = (id: string, minute: number, body: object) => {
+    return storedEvent(id, `2026-12-13T10:${String(minute).padStart(2, '0')}:00Z`, body)
+  }
+  const idsOf = (runs: ReturnType<typeof agentRunsOf>) => {
+    return runs.map((run) => {
+      return [
+        run.dispatched?.id,
+        run.joined?.id,
+        ...run.reports.map((report) => {
+          return report.id
+        }),
+      ].join()
+    })
+  }
+
+  it('ties a dispatch to the join after it that kept its description, cut as a join cuts it, or its role', () => {
+    const long = `${'x'.repeat(DESCRIPTION_MAX_LENGTH + 10)}  `
+    const events = [
+      event('d1', 0, { type: 'agent-dispatched', work: 'w', what: long }),
+      event('d2', 1, { type: 'agent-dispatched', work: 'w', what: 'build', role: 'builder' }),
+      event('j1', 2, {
+        type: 'agent-joined',
+        work: 'w',
+        agent: 'a1',
+        role: 'r',
+        what: long.trim().slice(0, DESCRIPTION_MAX_LENGTH),
+      }),
+      event('j2', 3, { type: 'agent-joined', work: 'w', agent: 'a2', role: 'builder' }),
+      event('r2', 4, { type: 'agent-reported', work: 'w', agent: 'a2', did: 'built' }),
+    ]
+    expect(idsOf(agentRunsOf(events))).toEqual(['d1,j1', 'd2,j2,r2'])
+  })
+
+  it('answers the oldest dispatch of their kind with the reports of an agent that never joined, and leaves the rest alone', () => {
+    const events = [
+      event('d1', 0, { type: 'agent-dispatched', what: 'a', kind: 'Plan' }),
+      event('d2', 1, { type: 'agent-dispatched', what: 'b', kind: 'Explore' }),
+      event('d3', 2, { type: 'agent-dispatched', what: 'c', kind: 'Explore' }),
+      event('r1', 3, { type: 'agent-reported', agent: 'a1', did: 'x', kind: 'Explore' }),
+      event('r2', 4, { type: 'agent-reported', agent: 'a1', did: 'y', kind: 'Explore' }),
+    ]
+    expect(idsOf(agentRunsOf(events))).toEqual(['d2,,r1,r2', 'd1,', 'd3,'])
   })
 })
