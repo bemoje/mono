@@ -12,4 +12,8 @@ describe('piecePageState', () => {
   it.todo('showPaper > should select the design or the plan of the piece, and nothing for a piece without one')
   it.todo('askToClose > should open the close form for an open piece, and decline for a closed one')
   it.todo("copyName > should copy \"task 3\" for a task, a commit's short hash, an event's or an agent's id")
+  it.todo('copyName > should copy the path of the shown paper')
+  it.todo(
+    'copyPath > should copy the path of the shown paper as the data gives it, and say so when the browser refuses'
+  )
 })

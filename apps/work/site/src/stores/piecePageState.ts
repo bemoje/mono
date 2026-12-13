@@ -9,6 +9,7 @@ import { computed } from 'vue'
 import { now } from './workData'
 import { openForm } from './placeState'
 import { place } from './placeState'
+import { ref } from 'vue'
 import { rowCursor } from '../utils/rowCursor'
 import { select } from './placeState'
 import { selected } from './placeState'
@@ -22,6 +23,20 @@ const { copied, copy } = useCopy()
 
 /** What `y` copied, for a moment. */
 export { copied }
+
+const COPY_FAILED_MS = 4000
+
+/** The browser refused a copy: the status bar says so for a moment. */
+export const copyFailed = ref(false)
+
+function copyText(text: string): void {
+  copy(text).catch(() => {
+    copyFailed.value = true
+    setTimeout(() => {
+      copyFailed.value = false
+    }, COPY_FAILED_MS)
+  })
+}
 
 /** The piece in view; none while the address names one the data lacks. */
 export const piece = computed(() => {
@@ -111,13 +126,20 @@ function copyOf(row: PieceRow): string {
   return row.thing.kind === 'commit' ? shortSha(row.thing.commit.sha) : row.name
 }
 
-/** Copies the selected row's name: `task 3`, a commit's hash, an event's or an agent's id. */
+/** Copies the selected row's name: `task 3`, a commit's hash, an event's or an agent's id; a paper's path. */
 export function copyName(): boolean {
-  const row = current.value
-  if (row) {
-    void copy(copyOf(row))
+  const text = current.value ? copyOf(current.value) : paper.value?.path
+  if (text) {
+    copyText(text)
   }
-  return Boolean(row)
+  return Boolean(text)
+}
+
+/** Copies the shown paper's path, as the data gives it: from the repository's root. */
+export function copyPath(): void {
+  if (paper.value) {
+    copyText(paper.value.path)
+  }
 }
 
 /** Opens the form that closes the piece in view (`Shift C`) in the pane; the owner chooses done or given up there. */

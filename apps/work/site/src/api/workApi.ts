@@ -2,8 +2,10 @@
  * How the site talks to its server. The token of the run is sent only in a header: never in an address, where it
  * would be kept in the history and in logs.
  */
+import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import type { SiteData } from '../../../src/server/siteData'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SitePaperText } from '../../../src/server/siteFacts'
 import type { SiteSettled } from '../../../src/server/siteFacts'
 
 /** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
@@ -56,6 +58,18 @@ export async function getStatus(): Promise<SiteData> {
 /** What the console shows: `GET /api/site`. */
 export async function getSite(): Promise<SiteFacts> {
   return (await answerOf(await request('/api/site'))) as SiteFacts
+}
+
+/** A paper's text, by its path as `/api/site` lists it: `GET /api/paper`. */
+export async function getPaper(path: string, signal: AbortSignal): Promise<SitePaperText> {
+  return (await answerOf(
+    await request(`/api/paper?path=${encodeURIComponent(path)}`, { signal })
+  )) as SitePaperText
+}
+
+/** An agent's brief and whole report, those that are kept: `GET /api/agent`. */
+export async function getAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
+  return (await answerOf(await request(`/api/agent?id=${encodeURIComponent(id)}`, { signal }))) as SiteAgentTexts
 }
 
 /** A write of the owner's, given up when `signal` aborts. Throws an `ApiError` with the server's reason when it refused. */

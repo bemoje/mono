@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import AgentSummary from './AgentSummary.vue'
+import AgentPane from './AgentPane.vue'
 import AnswerPane from './AnswerPane.vue'
 import type { InboxRow } from '../utils/inboxRows'
 import MatterActions from './MatterActions.vue'
@@ -18,8 +18,8 @@ import { useCopy } from '../composables/useCopy'
 
 /**
  * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
- * (`AnswerPane`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane in
- * Task 11. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
+ * (`AnswerPane`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
+ * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
  * draft of it in sight.
  */
 const { copied, copy } = useCopy()
@@ -80,7 +80,11 @@ const answerable = computed(() => {
     :receipt>
     <template #answer><AnswerPane :key="answerable.name" :thing="answerable" /></template>
   </QuestionPane>
-  <AgentSummary v-else-if="current?.thing.kind === 'agent'" :row="current" />
+  <AgentPane
+    v-else-if="current?.thing.kind === 'agent'"
+    :key="current.thing.agent.id"
+    :agent="current.thing.agent"
+    :work="current.thing.work" />
   <PieceSummary v-else-if="current?.thing.kind === 'piece'" :piece="current.thing.piece" />
   <MatterPane v-else-if="current" :row="current" :receipt>
     <template #actions>
