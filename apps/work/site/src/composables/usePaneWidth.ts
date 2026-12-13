@@ -1,62 +1,58 @@
 /**
  * The width of the console's pane, dragged at the border between the list and the pane. The width is kept in this
  * browser, read once at start and written when a drag or a key ends; a value that is no whole number between the
- * smallest and `STORED_MAX` is taken for none. It is shown clamped to what `area` has room for, the kept value is
- * not lost by a small window. Its keys are the table's (scope `splitter`), while the border has the focus.
+ * smallest and `STORED_MAX_WIDTH_PX` is taken for none. It is shown clamped to what `area` has room for, the kept
+ * value is not lost by a small window. Its keys are the table's (scope `splitter`), while the border has the focus.
  */
 import { computed } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
+import { readStored } from '../utils/storage'
 import { ref } from 'vue'
 import { useKeys } from './useKeys'
+import { writeStored } from '../utils/storage'
 
 const STORAGE_KEY = 'work.paneWidth'
-const DEFAULT_WIDTH = 480
+const DEFAULT_WIDTH_PX = 480
 /** Below this the pane's chips and buttons no longer reflow into its width. */
-const MIN_WIDTH = 320
+const MIN_WIDTH_PX = 320
 /** The list keeps at least this: its title, chips and the time of a row. */
-const LIST_MIN_WIDTH = 480
-const STORED_MAX = 4000
-const STEP = 24
+const LIST_MIN_WIDTH_PX = 480
+const STORED_MAX_WIDTH_PX = 4000
+const KEY_STEP_PX = 24
 
-function storedWidth(): number {
-  try {
-    const width = Number(localStorage.getItem(STORAGE_KEY))
-    return Number.isInteger(width) && width >= MIN_WIDTH && width <= STORED_MAX ? width : DEFAULT_WIDTH
-  } catch {
-    return DEFAULT_WIDTH
-  }
+function readStoredWidth(): number {
+  const width = Number(readStored('localStorage', STORAGE_KEY))
+  return Number.isInteger(width) && width >= MIN_WIDTH_PX && width <= STORED_MAX_WIDTH_PX
+    ? width
+    : DEFAULT_WIDTH_PX
 }
 
-function storeWidth(width: number): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, String(Math.round(width)))
-  } catch {
-    // No storage (blocked, full): the width then lasts as long as the page
-  }
+function writeStoredWidth(width: number): void {
+  writeStored('localStorage', STORAGE_KEY, String(Math.round(width)))
 }
 
 /** `area` is the element that holds the list and the pane, `border` the one dragged between them. */
 export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null) {
-  const kept = ref(storedWidth())
+  const keptWidth = ref(readStoredWidth())
   const areaWidth = ref(window.innerWidth)
-  const dragging = ref(false)
+  const isDragging = ref(false)
   let drag: { readonly x: number; readonly width: number } | undefined
   let observer: ResizeObserver | undefined
 
-  const max = computed(() => {
-    return Math.max(MIN_WIDTH, areaWidth.value - LIST_MIN_WIDTH)
+  const maxPaneWidth = computed(() => {
+    return Math.max(MIN_WIDTH_PX, areaWidth.value - LIST_MIN_WIDTH_PX)
   })
-  const width = computed(() => {
-    return Math.min(Math.max(kept.value, MIN_WIDTH), max.value)
+  const paneWidth = computed(() => {
+    return clampWidth(keptWidth.value)
   })
   /** For the element that holds the list and the pane: the grid reads `--pane-width`. */
-  const style = computed(() => {
-    return { '--pane-width': `${width.value}px` }
+  const paneStyle = computed(() => {
+    return { '--pane-width': `${paneWidth.value}px` }
   })
 
-  function clampAndKeep(next: number): void {
-    kept.value = Math.min(Math.max(next, MIN_WIDTH), max.value)
+  function clampWidth(width: number): number {
+    return Math.min(Math.max(width, MIN_WIDTH_PX), maxPaneWidth.value)
   }
 
   function beginDrag(event: PointerEvent): void {
@@ -64,43 +60,43 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
       return
     }
     event.currentTarget.setPointerCapture(event.pointerId)
-    drag = { x: event.clientX, width: width.value }
-    dragging.value = true
+    drag = { x: event.clientX, width: paneWidth.value }
+    isDragging.value = true
   }
 
   function dragTo(event: PointerEvent): void {
     if (drag) {
-      clampAndKeep(drag.width + drag.x - event.clientX)
+      keptWidth.value = clampWidth(drag.width + drag.x - event.clientX)
     }
   }
 
   function endDrag(): void {
     if (drag) {
       drag = undefined
-      dragging.value = false
-      storeWidth(width.value)
+      isDragging.value = false
+      writeStoredWidth(paneWidth.value)
     }
   }
 
-  function setAndStore(next: number): void {
-    clampAndKeep(next)
-    storeWidth(width.value)
+  function setAndStoreWidth(width: number): void {
+    keptWidth.value = clampWidth(width)
+    writeStoredWidth(paneWidth.value)
   }
 
   useKeys(
     'splitter',
     {
       wider: () => {
-        setAndStore(width.value + STEP)
+        setAndStoreWidth(paneWidth.value + KEY_STEP_PX)
       },
       narrower: () => {
-        setAndStore(width.value - STEP)
+        setAndStoreWidth(paneWidth.value - KEY_STEP_PX)
       },
       narrowest: () => {
-        setAndStore(MIN_WIDTH)
+        setAndStoreWidth(MIN_WIDTH_PX)
       },
       widest: () => {
-        setAndStore(max.value)
+        setAndStoreWidth(maxPaneWidth.value)
       },
     },
     () => {
@@ -123,16 +119,16 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
   })
 
   return {
-    style,
-    dragging,
-    width,
-    min: MIN_WIDTH,
-    max,
+    paneStyle,
+    isDragging,
+    paneWidth,
+    minPaneWidth: MIN_WIDTH_PX,
+    maxPaneWidth,
     beginDrag,
     dragTo,
     endDrag,
-    reset: () => {
-      setAndStore(DEFAULT_WIDTH)
+    resetPaneWidth: () => {
+      setAndStoreWidth(DEFAULT_WIDTH_PX)
     },
   }
 }

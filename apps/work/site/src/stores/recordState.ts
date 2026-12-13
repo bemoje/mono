@@ -4,7 +4,7 @@
  */
 import type { RecordField } from '../utils/recordForm'
 import { computed } from 'vue'
-import { drafts } from './placeState'
+import { drafts } from './draftState'
 import { eventBody } from '../utils/recordForm'
 import { recordFieldsOf } from '../utils/recordForm'
 import { focusList } from '../utils/focusList'

@@ -27,15 +27,15 @@ defineProps<{ place: string }>()
 const body = useTemplateRef<HTMLElement>('body')
 const splitter = useTemplateRef<HTMLElement>('splitter')
 const {
-  style,
-  dragging,
-  width,
-  min,
-  max,
+  paneStyle,
+  isDragging,
+  paneWidth,
+  minPaneWidth,
+  maxPaneWidth,
   beginDrag,
   dragTo,
   endDrag,
-  reset: resetWidth,
+  resetPaneWidth,
 } = usePaneWidth(
   () => {
     return body.value
@@ -81,7 +81,7 @@ useKeys('everywhere', {
     <ConsoleTopBar :place="place" />
     <NarrowTabs />
     <div class="head" @click="openPaneOf"><slot name="head"></slot></div>
-    <div ref="body" class="body" :class="{ dragging }" :style="style">
+    <div ref="body" class="body" :class="{ dragging: isDragging }" :style="paneStyle">
       <section class="list" aria-label="List">
         <slot name="tools"></slot>
         <div
@@ -107,15 +107,15 @@ useKeys('everywhere', {
         aria-orientation="vertical"
         aria-label="Width of the pane"
         tabindex="0"
-        :aria-valuenow="Math.round(width)"
-        :aria-valuemin="min"
-        :aria-valuemax="Math.round(max)"
+        :aria-valuenow="Math.round(paneWidth)"
+        :aria-valuemin="minPaneWidth"
+        :aria-valuemax="Math.round(maxPaneWidth)"
         @pointerdown="beginDrag"
         @pointermove="dragTo"
         @pointerup="endDrag"
         @pointercancel="endDrag"
         @lostpointercapture="endDrag"
-        @dblclick="resetWidth"></div>
+        @dblclick="resetPaneWidth"></div>
     </div>
     <ConsoleStatusBar>
       <template #keys><slot name="keys"></slot></template>

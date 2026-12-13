@@ -7,34 +7,18 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import { pieceOfPlace } from '../utils/pieceNames'
 import { place } from './placeState'
 import { reactive } from 'vue'
+import { readStoredStrings } from '../utils/storage'
 import { site } from './siteData'
 import { watch } from 'vue'
+import { writeStored } from '../utils/storage'
 
 const LOOKED_STORAGE_KEY = 'work-pieces-looked'
 
-function readStoredLooks(): Record<string, string> {
-  try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(LOOKED_STORAGE_KEY) ?? '{}')
-    const entries = typeof parsed === 'object' && parsed !== null ? Object.entries(parsed) : []
-    return Object.fromEntries(
-      entries.filter(([, at]) => {
-        return typeof at === 'string'
-      })
-    )
-  } catch {
-    return {}
-  }
-}
-
 /** When each piece was last looked at, by handle. */
-const looked = reactive<Record<string, string>>(readStoredLooks())
+const looked = reactive<Record<string, string>>(readStoredStrings('localStorage', LOOKED_STORAGE_KEY))
 
 watch(looked, () => {
-  try {
-    localStorage.setItem(LOOKED_STORAGE_KEY, JSON.stringify(looked))
-  } catch {
-    // No storage: what was looked at is forgotten with the page
-  }
+  writeStored('localStorage', LOOKED_STORAGE_KEY, JSON.stringify(looked))
 })
 
 /** Whether something of the piece came in since the owner last looked at it. */

@@ -5,14 +5,14 @@
  * older). The palette sends nothing else: what it does opens a form, and the owner sends from there.
  * What was typed is no draft: the box starts empty each time it opens.
  */
-import { OPEN_PIECE_DRAFT } from './placeState'
+import { OPEN_PIECE_DRAFT } from './draftState'
 import type { PaletteItem } from '../utils/paletteItems'
 import type { PaletteKind } from '../utils/paletteItems'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import { allRows } from './activityState'
 import { computed } from 'vue'
 import { doItems } from '../utils/paletteItems'
-import { drafts } from './placeState'
+import { drafts } from './draftState'
 import { failureWords } from '../api/requestFailure'
 import { searchPapersAndFiles } from '../api/workApi'
 import { focusList } from '../utils/focusList'

@@ -1,7 +1,7 @@
 /**
  * Where the owner is: the place and the selected thing, kept in the address after `#` (`#/inbox/Q21`, `#/w-12`,
- * `#/activity/<event id>`, `#/laws/LAW-4`) so a reload and the back button keep them; what Shift Alt Home clears,
- * and the drafts it keeps. What the address says is data: a place or a name counts only when the site's data holds
+ * `#/activity/<event id>`, `#/laws/LAW-4`) so a reload and the back button keep them; the lists' filters, the form open
+ * in the pane, the overlay, and what Shift Alt Home clears. What the address says is data: a place or a name counts only when the site's data holds
  * it.
  */
 import type { PiecePlace } from '../utils/pieceNames'
@@ -22,7 +22,6 @@ import { watch } from 'vue'
 const FIXED_PLACES = ['inbox', 'activity', 'laws'] as const
 const LONGEST_NAME = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
-const DRAFTS_STORAGE_KEY = 'work-drafts'
 
 /** A place: the Inbox, Activity, Laws, or a piece's page by its number. */
 export type Place = (typeof FIXED_PLACES)[number] | PiecePlace
@@ -150,38 +149,6 @@ export const filters = reactive<Record<string, ListFilter>>({})
  * The form open in the pane: `answer`, `record`, a law's; none when the pane shows the selected thing.
  */
 export const openForm = ref('')
-
-function readStoredDrafts(): Record<string, string> {
-  try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(DRAFTS_STORAGE_KEY) ?? '{}')
-    const entries = typeof parsed === 'object' && parsed !== null ? Object.entries(parsed) : []
-    return Object.fromEntries(
-      entries.filter(([, text]) => {
-        return typeof text === 'string'
-      })
-    )
-  } catch {
-    return {}
-  }
-}
-
-/**
- * What the owner typed in a form and did not send, by what it is for (`answer/Q21`): kept for the session in
- * `sessionStorage`, through a reload and `clearFiltersAndSelection`, which never touches it. A form deletes its own
- * once it is sent.
- */
-export const drafts = reactive<Record<string, string>>(readStoredDrafts())
-
-watch(drafts, () => {
-  try {
-    sessionStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts))
-  } catch {
-    // No storage: the drafts last as long as the page
-  }
-})
-
-/** The draft that is the title of the piece the Open a piece form opens: Search or do fills it. */
-export const OPEN_PIECE_DRAFT = 'open/piece'
 
 /** The one overlay open over the page: the keys, Open a piece, and Search or do. */
 export const overlay = ref<'' | 'keys' | 'open' | 'search'>('')

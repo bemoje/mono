@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import ConsoleDialog from './ConsoleDialog.vue'
-import { OPEN_PIECE_DRAFT } from '../stores/placeState'
+import { OPEN_PIECE_DRAFT } from '../stores/draftState'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
-import { drafts } from '../stores/placeState'
+import { drafts } from '../stores/draftState'
 import { connectionLost } from '../stores/siteData'
 import { onBeforeUnmount } from 'vue'
 import { refusals } from '../stores/writeState'
