@@ -42,6 +42,18 @@ ruleTester.run('no-bare-rethrow', noBareRethrow, {
     },
     { name: 'a name with no declaration', code: `throw error` },
     { name: 'a variable that is no parameter', code: `let error; try {} catch {} throw error` },
+    { name: 'a catch clause with no parameter', code: `let e; try {} catch { throw e }` },
+    {
+      name: 'a caught value written to before it is thrown',
+      code: [`try {} catch (e) { e = toError(e); throw e }`, `p.catch((e) => { e = wrap(e); throw e })`].join(
+        '\n'
+      ),
+    },
+    {
+      name: 'a handler declared elsewhere, which is not followed',
+      code: `function handler(e) { throw e }\np.catch(handler)\np.then(ok, handler)`,
+    },
+    { name: 'a function passed to .then as its third argument', code: `p.then(a, b, (e) => { throw e })` },
   ],
 
   invalid: [
@@ -81,6 +93,27 @@ ruleTester.run('no-bare-rethrow', noBareRethrow, {
       name: '.catch called through optional chaining or by a computed name',
       code: [`p?.catch((e) => { throw e })`, `p['catch']((e) => { throw e })`].join('\n'),
       errors: [error('e'), error('e')],
+    },
+    {
+      name: 'the parameter of a rejection handler passed to .then',
+      code: `p.then(ok, (e) => { throw e })`,
+      errors: [error('e')],
+    },
+    {
+      name: 'a branch of ?:, ?? or ||',
+      code: [
+        `try {} catch (a) { throw a ?? x }`,
+        `try {} catch (b) { throw c ? x : b }`,
+        `try {} catch (d) { throw x || (d as Error) }`,
+      ].join('\n'),
+      errors: [error('a'), error('b'), error('d')],
+    },
+    { name: 'a parameter typed unknown', code: `try {} catch (e: unknown) { throw e }`, errors: [error('e')] },
+    { name: 'in parentheses', code: `try {} catch (e) { throw (e) }`, errors: [error('e')] },
+    {
+      name: 'a method named catch of an object that is no promise',
+      code: `class Job { run() { this.catch((e) => { throw e }) } }`,
+      errors: [error('e')],
     },
   ],
 })

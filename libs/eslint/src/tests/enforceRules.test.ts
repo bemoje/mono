@@ -59,7 +59,7 @@ describe('the ready-made config entries', () => {
     )
   })
 
-  it('enforceNoBareRethrow alone turns its rule on, which names toError', () => {
+  it('enforceNoBareRethrow alone turns its rule on, which says what to throw', () => {
     const code = `try {} catch (error) { throw error }`
     const messages = new Linter().verify(code, asConfig(enforceNoBareRethrow), 'file.js')
     expect(
@@ -67,7 +67,7 @@ describe('the ready-made config entries', () => {
         return [message.ruleId, message.severity]
       })
     ).toEqual([['bemoje/no-bare-rethrow', 2]])
-    expect(messages[0]?.message).toContain('toError(error)')
+    expect(messages[0]?.message).toContain('new Error(String(error), { cause: error })')
   })
 
   it('enforceNoBlankLineBetweenCommentAndDeclaration alone turns its rule on', () => {

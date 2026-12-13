@@ -6,8 +6,10 @@ import { createRule } from './createRule'
 
 /**
  * Disallow throwing a caught value on as it is, as it may be no Error: the parameter of a `catch` clause, or the first
- * parameter of a function passed to `.catch()`, whatever its name, also through `as`, `!` or `satisfies`. A name is
- * resolved by its scope, so an inner function's own parameter of the same name is not one. An alias is not followed.
+ * parameter of a rejection handler written in place (the first argument of `.catch()`, the second of `.then()`),
+ * whatever its name, also through `as`, `!` or `satisfies` and as a branch of `?:`, `??` or `||`. A name is resolved by
+ * its scope, so an inner function's own parameter of the same name is not one. An alias, a parameter written to and a
+ * handler declared elsewhere are not followed.
  */
 export const noBareRethrow = createRule({
   name: 'no-bare-rethrow',
@@ -15,7 +17,7 @@ export const noBareRethrow = createRule({
     docs: { description: 'Disallow throwing a caught value on as it is, as it may be no Error' },
     messages: {
       'bare-rethrow':
-        "'{{name}}' is a caught value, which may be no Error: throw an Error, for example toError({{name}}) of @bemoje/object/toError.",
+        "'{{name}}' is a caught value, which may be no Error: throw an Error, for example new Error(String({{name}}), { cause: {{name}} }).",
     },
     type: 'problem',
     schema: [],
@@ -24,30 +26,51 @@ export const noBareRethrow = createRule({
   create(context) {
     return {
       ThrowStatement(node) {
-        const thrown = unwrapped(node.argument)
-        if (thrown.type !== AST_NODE_TYPES.Identifier) {
-          return
-        }
-        const variable = ASTUtils.findVariable(context.sourceCode.getScope(node), thrown)
-        if (variable?.defs.some(isCaughtValue)) {
-          context.report({ node: thrown, messageId: 'bare-rethrow', data: { name: thrown.name } })
+        for (const thrown of thrownNames(node.argument)) {
+          const variable = ASTUtils.findVariable(context.sourceCode.getScope(node), thrown)
+          if (variable && isUnchangedCaughtValue(variable)) {
+            context.report({ node: thrown, messageId: 'bare-rethrow', data: { name: thrown.name } })
+          }
         }
       },
     }
   },
 })
 
+/** The names the expression may throw: itself, or the branches of `?:`, `??` and `||`, each without assertions. */
+function thrownNames(node: TSESTree.Expression): TSESTree.Identifier[] {
+  const expression = withoutAssertions(node)
+  if (expression.type === AST_NODE_TYPES.ConditionalExpression) {
+    return [...thrownNames(expression.consequent), ...thrownNames(expression.alternate)]
+  }
+  const isEitherBranch =
+    expression.type === AST_NODE_TYPES.LogicalExpression &&
+    (expression.operator === '??' || expression.operator === '||')
+  if (isEitherBranch) {
+    return [...thrownNames(expression.left), ...thrownNames(expression.right)]
+  }
+  return expression.type === AST_NODE_TYPES.Identifier ? [expression] : []
+}
+
 /** The expression under any type assertion, non-null assertion and `satisfies`. */
-function unwrapped(node: TSESTree.Expression): TSESTree.Expression {
+function withoutAssertions(node: TSESTree.Expression): TSESTree.Expression {
   const isAssertion =
     node.type === AST_NODE_TYPES.TSAsExpression ||
     node.type === AST_NODE_TYPES.TSTypeAssertion ||
     node.type === AST_NODE_TYPES.TSNonNullExpression ||
     node.type === AST_NODE_TYPES.TSSatisfiesExpression
-  return isAssertion ? unwrapped(node.expression) : node
+  return isAssertion ? withoutAssertions(node.expression) : node
 }
 
-/** Whether a definition is of a caught value: a whole `catch` parameter, or the first parameter of a `.catch()` callback. */
+/** Whether a variable is a caught value that nothing writes to after it is caught. */
+function isUnchangedCaughtValue(variable: TSESLint.Scope.Variable): boolean {
+  const isWritten = variable.references.some((ref) => {
+    return ref.isWrite() && !ref.init
+  })
+  return !isWritten && variable.defs.some(isCaughtValue)
+}
+
+/** Whether a definition is of a caught value: a whole `catch` parameter, or the first parameter of a rejection handler. */
 function isCaughtValue(def: TSESLint.Scope.Definition): boolean {
   if (def.type === TSESLint.Scope.DefinitionType.CatchClause) {
     return def.node.param === def.name
@@ -56,17 +79,17 @@ function isCaughtValue(def: TSESLint.Scope.Definition): boolean {
     return false
   }
   const fn = def.node
-  return fn.params[0] === def.name && isFirstArgumentOfCatch(fn)
+  return fn.params[0] === def.name && isRejectionHandler(fn)
 }
 
-/** Whether a function is the first argument of a call of a method named `catch`. */
-function isFirstArgumentOfCatch(fn: TSESTree.Node): boolean {
+/** Whether a function is the first argument of a call of a method named `catch`, or the second of one named `then`. */
+function isRejectionHandler(fn: TSESTree.Node): boolean {
   const call = fn.parent
-  if (call?.type !== AST_NODE_TYPES.CallExpression || call.arguments[0] !== fn) {
+  if (call?.type !== AST_NODE_TYPES.CallExpression || call.callee.type !== AST_NODE_TYPES.MemberExpression) {
     return false
   }
-  const callee = call.callee
-  return callee.type === AST_NODE_TYPES.MemberExpression && memberName(callee) === 'catch'
+  const method = memberName(call.callee)
+  return (method === 'catch' && call.arguments[0] === fn) || (method === 'then' && call.arguments[1] === fn)
 }
 
 /** The name of the member a member expression reads: `catch` of `p.catch` and of `p['catch']`. */
