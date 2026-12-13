@@ -19,7 +19,7 @@ import path from 'node:path'
 /** A new file larger than this is not read to count its lines. */
 const LINE_COUNT_MAX_BYTES = 512 * 1024
 
-export type ChangedFile = {
+type ChangedFile = {
   /** From the worktree's root, with `/`. */
   readonly path: string
   readonly state: 'added' | 'changed' | 'deleted'
