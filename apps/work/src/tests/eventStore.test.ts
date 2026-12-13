@@ -1,38 +1,107 @@
+import { appendEvents } from '../events/eventStore'
 import { describe } from 'vitest'
+import { dropClosedLongAgo } from '../events/eventStore'
+import { expect } from 'vitest'
+import fs from 'node:fs'
 import { it } from 'vitest'
+import { markSessionStart } from '../events/toldMarks'
+import path from 'node:path'
+import { pick } from './helpers/workRepo'
+import { readEvents } from '../events/eventStore'
+import { settledBy } from '../events/workAnswers'
+import { takeOwnerEvents } from '../events/toldMarks'
+import { useTempRepo } from './helpers/workRepo'
+import { writeEvents } from './helpers/workRepo'
 
-// Not run while the design of apps/work still changes. The tests as they were are in the commit 5720df5b.
-describe('eventStore', () => {
-  it.todo(
-    'the event store > appendEvents > should write each event with its time and an id of its own, in order, and read them back'
-  )
-  it.todo('the event store > appendEvents > should give a question the next number, never one used before')
-  it.todo(
-    'the event store > appendEvents > should number above every number the events hold, when the counter is behind them'
-  )
-  it.todo('the event store > appendEvents > should write none of the events when one is of the wrong shape')
-  it.todo(
-    'the event store > appendEvents > should give check the events held inside the write lock, and write none when it throws'
-  )
-  it.todo('the event store > appendEvents > should take the owner as a writer, and no other name')
-  it.todo(
-    'the event store > readEvents > should hold no event in a checkout with no database, and make none by reading'
-  )
-  it.todo(
-    'the event store > dropClosedLongAgo > should remove the events of a piece closed over a week ago, and keep the rest'
-  )
-  it.todo('the event store > dropClosedLongAgo > should remove nothing of a checkout with no database')
-  it.todo('the event store > the database > should undo a transaction whose work throws')
-  it.todo(
-    'the event store > the database > should count a counter up from one, or from what is asked when that is higher'
-  )
-  it.todo('the event store > the database > should let a second writer in while the first has the database open')
-  it.todo('the event store > the database > should leave one file that can be removed when it is closed')
-  it.todo(
-    'the event store > toldMarks > should give the owner events after the mark of a session, and move the mark to the newest event'
-  )
-  it.todo('the event store > toldMarks > should give nothing to a session with no mark, and mark it')
-  it.todo(
-    'the event store > toldMarks > should remove the marks of sessions not heard from for a week when it sets one'
-  )
+const repo = useTempRepo()
+const WRITTEN_AT = '2026-12-01T10:00:00Z'
+const note = (text: string, by: 'lead' | 'owner' = 'lead') => {
+  return { type: 'note', by, text } as const
+}
+const ask = (question: string, q?: number) => {
+  return { type: 'awaiting-owner', by: 'lead', question, options: ['a'], q } as const
+}
+
+describe(appendEvents.name, () => {
+  it('writes each event with its time and an id of its own, in order, and reads them back', () => {
+    const written = writeEvents(repo.path, WRITTEN_AT, note('a'), note('b'))
+    expect(pick(written, 'at')).toEqual(Array(2).fill('2026-12-01T10:00:00.000Z'))
+    expect(new Set(pick(written, 'id')).size).toBe(2)
+    expect(readEvents(repo.path)).toEqual(written)
+  })
+
+  it('gives a question the next number, above every number the events hold', () => {
+    const first = writeEvents(repo.path, WRITTEN_AT, ask('one'), ask('two'))
+    const high = writeEvents(repo.path, WRITTEN_AT, ask('three', 40), ask('four'))
+    expect(pick([...first, ...high], 'q')).toEqual([1, 2, 40, 41])
+  })
+
+  it('writes none when one is of the wrong shape, or check or whenWritten throws', () => {
+    const throws = () => {
+      throw new Error('no')
+    }
+    const bad = { type: 'note', by: 'lead' } as never
+    expect(() => {
+      return appendEvents(repo.path, [note('a'), bad])
+    }).toThrow()
+    expect(() => {
+      return appendEvents(repo.path, [note('a')], { check: throws })
+    }).toThrow('no')
+    expect(() => {
+      return appendEvents(repo.path, [note('a')], { whenWritten: throws })
+    }).toThrow('no')
+    expect(readEvents(repo.path)).toEqual([])
+  })
+})
+
+describe(dropClosedLongAgo.name, () => {
+  it('removes the events of a piece closed over a week ago, and keeps the rest', () => {
+    writeEvents(repo.path, WRITTEN_AT, { type: 'work-opened', by: 'lead', work: 'w-1-a', title: 'a' })
+    const closed = { type: 'work-closed', by: 'lead', work: 'w-1-a', outcome: 'done' } as const
+    writeEvents(repo.path, WRITTEN_AT, closed, note('keep'))
+    expect(dropClosedLongAgo(repo.path, Date.parse('2026-12-10T00:00:00Z'))).toBe(2)
+    expect(pick(readEvents(repo.path), 'text')).toEqual(['keep'])
+  })
+})
+
+describe(takeOwnerEvents.name, () => {
+  it('gives the owner events after the mark of a session once, and nothing to a session with no mark', () => {
+    writeEvents(repo.path, WRITTEN_AT, note('before', 'owner'))
+    markSessionStart(repo.path, 's1')
+    writeEvents(repo.path, WRITTEN_AT, note('lead does'), note('owner does', 'owner'))
+    expect(takeOwnerEvents(repo.path, 'none')).toEqual([])
+    expect(pick(takeOwnerEvents(repo.path, 's1'), 'text')).toEqual(['owner does'])
+    expect(takeOwnerEvents(repo.path, 's1')).toEqual([])
+  })
+})
+
+describe(settledBy.name, () => {
+  const open = () => {
+    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Build it?', options: ['yes'] } as const
+    const law = { type: 'law-proposal', by: 'lead', change: 'new', text: 'No sleeping', reason: 'r' } as const
+    return writeEvents(repo.path, '2026-12-01T10:00:00Z', asked, law)
+  }
+
+  it('settles an open question and a proposal with the answer, as the owner writes it', () => {
+    const [asked, law] = open()
+    const { events, say } = settledBy('Q1: build\n  q2 yes', [asked!, law!])
+    expect(events).toEqual([
+      { type: 'settled', by: 'hook', event: asked!.id, how: 'answered', answer: 'build' },
+      { type: 'settled', by: 'hook', event: law!.id, how: 'answered', answer: 'yes' },
+    ])
+    expect(say).toContain('(the question: Build it?)')
+  })
+
+  it('records nothing for a number nobody asked, a settled one, a second answer, or a question back', () => {
+    const [asked, law] = open()
+    const done = { id: 's', at: '2026-12-02T10:00:00Z', by: 'owner', type: 'settled' } as const
+    const settled = { ...done, event: law!.id, how: 'answered', answer: 'ok' } as const
+    const { events, say } = settledBy('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked!, law!, settled])
+    expect(events).toEqual([])
+    for (const said of ['Q9: no question has that number', 'Q2 was settled before (2026-12-02: ok)']) {
+      expect(say).toContain(said)
+    }
+    expect(say).toContain('Q1: the owner asks back')
+    expect(settledBy('Q1: a\nQ1: b', [asked!]).say).toContain('answered twice')
+  })
 })

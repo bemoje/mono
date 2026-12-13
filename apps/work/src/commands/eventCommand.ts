@@ -225,8 +225,6 @@ function checkedOnPiece(event: NewWorkEvent, main: string, run: RunGit): NewWork
  *
  * @throws {Error} When a value is of the wrong kind, a required field is missing, `--work` names no open piece, or a
  *   task or a commit is none of its piece (`checkedOnPiece`).
- *
- * @public For eventCommand.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function eventOfOptions(
   type: WorkEventType,
@@ -255,8 +253,6 @@ export function eventOfOptions(
 
 /**
  * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then the laws of its situation.
- *
- * @public For eventCommand.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function recordEvent(context: WorkContext, event: NewWorkEvent): string[] {
   // One event was given, so one is written

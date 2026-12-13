@@ -1,13 +1,11 @@
 /**
- * Citations of laws: which laws a text cites, and which citations name a law that does not exist or was repealed. A
- * test runs it over the tracked files (../tests/lawBook.test.ts), the gathering over the papers of the open pieces.
+ * Citations of laws: which laws a text cites, and which citations name a law that does not exist or was repealed. The
+ * gathering runs it over the papers of the open pieces.
  */
 import type { Law } from './Law'
 
 /**
  * The numbers of the laws `text` cites, each once, in the order met: /\bLAW-(\d+)\b/.
- *
- * @public For lawCitations.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function citedLaws(text: string): number[] {
   const numbers = [...text.matchAll(/\bLAW-(\d+)\b/g)].map((match) => {
@@ -51,8 +49,6 @@ export function paperCitationProblems(
 
 /**
  * One line per citation of a law that does not exist or was repealed.
- *
- * @public For lawCitations.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function citationProblems(
   files: readonly { file: string; text: string }[],

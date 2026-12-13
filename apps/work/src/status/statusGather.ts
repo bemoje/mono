@@ -212,8 +212,6 @@ export function agentsOf(
  * The dispatches of agents with no piece of work that may still be at work: younger than a day, and not answered by a
  * report. A dispatch is recorded before its agent has an ID, so a report answers the oldest dispatch before it that
  * no other report answered and that is of its kind of agent, each agent once.
- *
- * @public For statusGather.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function agentsWithNoWorkOf(events: readonly WorkEvent[], now: number): WorkEvent[] {
   const dispatched = events.filter((event) => {

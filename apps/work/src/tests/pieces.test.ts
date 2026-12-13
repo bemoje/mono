@@ -1,18 +1,145 @@
+import type { WorkEvent } from '../events/workEvents'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { findPieces } from '../pieces/pieces'
+import fs from 'node:fs'
 import { it } from 'vitest'
+import { messageOf } from './helpers/workRepo'
+import { moveToDone } from '../pieces/pieceFiles'
+import { nextPieceNumber } from '../pieces/pieces'
+import { numberOfHandle } from '../pieces/workNames'
+import { oneOpenPiece } from '../pieces/pieces'
+import os from 'node:os'
+import { paperProblem } from '../pieces/paperPaths'
+import path from 'node:path'
+import { pick } from './helpers/workRepo'
+import { pieceNow } from '../pieces/pieceFiles'
+import { piecesOf } from '../pieces/pieces'
+import { takeNextPieceNumber } from '../pieces/pieces'
+import { titleSlug } from '../pieces/workNames'
+import { useTempRepo } from './helpers/workRepo'
+import { workHandle } from '../pieces/workNames'
+import { workOfText } from '../pieces/workNames'
+import { writeEvents } from './helpers/workRepo'
+import { writeFile } from './helpers/workRepo'
 
-// Not run while the design of apps/work still changes. The tests as they were are in the commit 5720df5b.
-describe('pieces', () => {
-  it.todo('piecesOf > should give each piece opened, with its folder, its papers and how it was closed')
-  it.todo('piecesOf > should give no piece of no events')
-  it.todo('findPieces > should find a piece by its number, however it is written')
-  it.todo('findPieces > should find a piece by its handle, or by a part of its handle or title in any case')
-  it.todo('oneOpenPiece > should give the one open piece when no word is given, and the open piece a word names')
-  it.todo('oneOpenPiece > should refuse a word that names a closed piece or none, and list the open ones')
-  it.todo('oneOpenPiece > should refuse no word when several are open, and say how to open one when none is')
-  it.todo('takeNextPieceNumber > should count up from one, and never give a number twice')
-  it.todo('takeNextPieceNumber > should go on from the highest number the events hold when the counter is behind')
-  it.todo(
-    'nextPieceNumber > should give the number takeNextPieceNumber takes next, take none, and make no database'
-  )
+const repo = useTempRepo()
+/** An event as written, with no database: an old one may have a design that a new one cannot. */
+const made = (body: object) => {
+  return { id: 'e', at: '2026-12-05T10:00:00', by: 'lead', ...body } as unknown as WorkEvent
+}
+const opened = (number: number, title: string, more: object = {}) => {
+  return made({ type: 'work-opened', work: `w-${number}-${title}`, title, ...more })
+}
+const closed = (number: number, title: string) => {
+  return made({ type: 'work-closed', work: `w-${number}-${title}`, outcome: 'done' })
+}
+
+describe(piecesOf.name, () => {
+  const pieces = piecesOf([opened(1, 'alpha'), opened(12, 'beta-site'), closed(1, 'alpha')])
+
+  it('gives each piece opened, with its folder and how it was closed', () => {
+    expect(pieces[0]).toMatchObject({
+      number: 1,
+      folder: '.work/2026-12-05-w-1-alpha',
+      closed: { outcome: 'done' },
+    })
+    expect([pieces[1]!.closed, piecesOf([])]).toEqual([undefined, []])
+  })
+
+  it('findPieces finds a piece by number however written, by handle, or by a part of handle or title', () => {
+    for (const word of ['1', 'w-1', '#1', ' W-1 ', 'w-1-alpha', 'alp']) {
+      expect(pick(findPieces(pieces, word), 'number'), word).toEqual([1])
+    }
+    expect(pick(findPieces(pieces, 'SITE'), 'number')).toEqual([12])
+  })
+
+  it('oneOpenPiece gives the one open piece, or throws and lists the open ones', () => {
+    expect(oneOpenPiece(pieces, undefined).number).toBe(12)
+    expect(messageOf(oneOpenPiece, pieces, 'alpha')).toContain('are: w-12-beta-site (beta-site)')
+    expect(messageOf(oneOpenPiece, [], undefined)).toContain('no piece of work is open')
+  })
+})
+
+describe(takeNextPieceNumber.name, () => {
+  it('counts up from one, never gives a number twice, and goes on from the highest the events hold', () => {
+    expect([nextPieceNumber(repo.path), takeNextPieceNumber(repo.path), takeNextPieceNumber(repo.path)]).toEqual([
+      1, 1, 2,
+    ])
+    writeEvents(repo.path, '2026-12-05T10:00:00', { type: 'work-opened', by: 'lead', work: 'w-9-x', title: 'x' })
+    expect([nextPieceNumber(repo.path), takeNextPieceNumber(repo.path)]).toEqual([10, 10])
+  })
+})
+
+describe(pieceNow.name, () => {
+  const [piece] = piecesOf([opened(1, 'alpha', { design: '.work/2026-12-05-w-1-alpha/design.md' })])
+  const closedPiece = { ...piece!, closed: { at: '2026-12-06T10:00:00Z', outcome: 'done' as const } }
+  const doneFolder = '.work/.done/2026-12-05-w-1-alpha'
+
+  it('is where the folder was made while the piece is open, and under .done once closed and moved', () => {
+    writeFile(repo.path, `${piece!.folder}/design.md`, 'd')
+    expect(pieceNow(repo.path, closedPiece).folder).toBe(piece!.folder)
+    moveToDone(repo.path, closedPiece)
+    expect(pieceNow(repo.path, closedPiece)).toMatchObject({
+      folder: doneFolder,
+      design: `${doneFolder}/design.md`,
+    })
+    expect(pieceNow(repo.path, piece!).folder).toBe(piece!.folder)
+  })
+
+  it('moveToDone gives the way back, refuses a folder there already, and ignores a piece with none', () => {
+    expect(messageOf(moveToDone, repo.path, closedPiece)).toBe('')
+    writeFile(repo.path, `${piece!.folder}/a.md`, 'a')
+    const back = moveToDone(repo.path, closedPiece)
+    expect(fs.existsSync(path.join(repo.path, piece!.folder))).toBe(false)
+    back()
+    expect(fs.existsSync(path.join(repo.path, piece!.folder, 'a.md'))).toBe(true)
+    fs.mkdirSync(path.join(repo.path, doneFolder), { recursive: true })
+    expect(messageOf(moveToDone, repo.path, closedPiece)).toContain('is there already')
+  })
+})
+
+describe(paperProblem.name, () => {
+  const git = (exitCode: number) => {
+    return () => {
+      throw Object.assign(new Error('x'), { exitCode })
+    }
+  }
+  const [notIgnored, broken] = [git(1), git(128)]
+
+  it('refuses a path outside the repository, in the git folder, ignored by git, or when git cannot say, allows the rest', () => {
+    const outside = path.resolve(os.tmpdir(), 'elsewhere.md')
+    for (const file of ['../x.md', outside, '', '.git/config', 'a/.GIT/config']) {
+      expect(paperProblem(repo.path, file, notIgnored), file).toBeTypeOf('string')
+    }
+    expect(paperProblem(repo.path, 'docs/a.md', broken)).toContain('ignored by git')
+    expect(paperProblem(repo.path, '.work/w/a.md', broken)).toBeUndefined()
+    expect(paperProblem(repo.path, 'docs/a.md', notIgnored)).toBeUndefined()
+  })
+})
+
+describe('the names of a piece', () => {
+  it('titleSlug makes lower-case words with hyphens, whole words up to 30 characters', () => {
+    expect(titleSlug('Café  Ærø: the Big One!')).toBe('cafe-aeroe-the-big-one')
+    expect(titleSlug('aaaaaaaaa bbbbbbbbb ccccccccc ddddddddd')).toBe('aaaaaaaaa-bbbbbbbbb-ccccccccc')
+    expect(titleSlug('x'.repeat(40))).toBe('x'.repeat(30))
+    expect(titleSlug('???')).toBe('')
+  })
+
+  it('workHandle puts the number before the words, refuses what names nothing, and numberOfHandle reads it back', () => {
+    expect(workHandle(7, 'Laws page')).toBe('w-7-laws-page')
+    expect(messageOf(workHandle, 0, 'a')).toContain('not the number')
+    expect(messageOf(workHandle, 1, '!!')).toContain('no letter or digit')
+    expect([numberOfHandle('w-12-x-y'), numberOfHandle('w-x'), numberOfHandle('w-0-x')]).toEqual([
+      12,
+      undefined,
+      undefined,
+    ])
+  })
+
+  it('workOfText reads a whole line that names a piece with its role, and nothing of a mention in a sentence', () => {
+    expect(workOfText('Do it.\nWork: w-3-a.reviewer\n')).toEqual({ handle: 'w-3-a', role: 'reviewer' })
+    expect(workOfText('see Work: w-3-a for more')).toBeUndefined()
+    expect(workOfText('Work: laws')).toBeUndefined()
+  })
 })

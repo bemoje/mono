@@ -51,8 +51,6 @@ export type SiteEventField = EventField
 export type SiteSituation = WhenSpec
 /**
  * A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts).
- *
- * @public For the Inbox's Up next (Task 8), which names a line by it.
  */
 export type SiteOrderLine = OrderLine
 /** What settled a thing: when, who, how, and the answer when there was one. */

@@ -1,11 +1,105 @@
+import { LAWS_FILE } from '../laws/lawSections'
+import { LAW_BOOK } from './helpers/workRepo'
+import { LAW_BOOK_FILE } from '../laws/lawBookFile'
+import { checkedLawBook } from '../laws/lawBookFile'
+import { citationProblems } from '../laws/lawCitations'
+import { citedLaws } from '../laws/lawCitations'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { format } from 'prettier'
+import fs from 'node:fs'
 import { it } from 'vitest'
+import { lawsAt } from '../laws/lawReminders'
+import { lawsText } from '../laws/lawSections'
+import { messageOf } from './helpers/workRepo'
+import { paperCitationProblems } from '../laws/lawCitations'
+import path from 'node:path'
+import { readLawBook } from '../laws/lawBookFile'
+import { saveLawBook } from '../laws/saveLawBook'
+import { useTempRepo } from './helpers/workRepo'
+import { withChangedLaw } from '../laws/lawEdits'
+import { withRepealedLaw } from '../laws/lawEdits'
 
-// Not run while the design of apps/work still changes. The tests as they were are in the commit 5720df5b.
-describe('lawBook', () => {
-  it.todo('.claude/laws.json > should give no number to two laws, and name only situations it describes')
-  it.todo(
-    '.claude/laws.json > should be what the laws section of CLAUDE.md shows: yarn work law-sections writes it'
-  )
-  it.todo('.claude/laws.json > should hold every law a tracked file cites, and none of those repealed')
+const repo = useTempRepo()
+const [first, second] = LAW_BOOK.laws as [(typeof LAW_BOOK.laws)[0], (typeof LAW_BOOK.laws)[0]]
+const draft = { ...first, law: 'Be kind.' }
+const repealedOn = (number: number) => {
+  return withRepealedLaw(LAW_BOOK, number, { on: '2026-12-13', why: 'old' })
+}
+
+describe(checkedLawBook.name, () => {
+  it('takes a law book as it is, and refuses what is not one, naming it by its place', () => {
+    expect(checkedLawBook(repealedOn(1)).laws[0]!.repealed?.why).toBe('old')
+    const lawWith = (change: object) => {
+      return { ...LAW_BOOK, laws: [{ ...first, ...change }] }
+    }
+    const cases: [unknown, string][] = [
+      [lawWith({ severity: 'BAD' }), 'laws[0].severity'],
+      [lawWith({ when: [] }), 'laws[0].when names no situation'],
+      [lawWith({ when: [{ ...first.when[0], when: 'NOPE' }] }), 'no situation of the book'],
+      [lawWith({ made: 'yesterday' }), 'laws[0].made'],
+      [{ ...LAW_BOOK, laws: [first, first] }, 'number 1 to two laws'],
+      [5, 'is not an object'],
+    ]
+    for (const [book, message] of cases) {
+      expect(messageOf(checkedLawBook, book)).toContain(message)
+    }
+  })
+})
+
+describe('the file of the book', () => {
+  it('saveLawBook writes the book and the laws text made from it, and writes neither for a book that is none', async () => {
+    expect(readLawBook(repo.path)).toEqual({ whens: {}, laws: [] })
+    await saveLawBook(repo.path, LAW_BOOK)
+    expect(readLawBook(repo.path)).toEqual(LAW_BOOK)
+    const made = fs.readFileSync(path.join(repo.path, LAWS_FILE), 'utf8')
+    expect(made).toBe(await format(lawsText(LAW_BOOK), { filepath: path.join(repo.path, LAWS_FILE) }))
+    expect(made).toContain('**LAW-2. Never force a push.** `IRREVERSIBLE`')
+    fs.rmSync(path.join(repo.path, '.claude'), { recursive: true })
+    await expect(
+      saveLawBook(repo.path, { ...LAW_BOOK, laws: [{ ...first, severity: 'x' as never }] })
+    ).rejects.toThrow('severity')
+    expect(fs.existsSync(path.join(repo.path, LAW_BOOK_FILE))).toBe(false)
+  })
+})
+
+describe('edits of the book', () => {
+  it('withChangedLaw keeps the number and the day made; a repealed or unknown law is refused', () => {
+    expect(withChangedLaw(LAW_BOOK, 2, draft).laws[1]).toMatchObject({
+      number: 2,
+      made: '2026-12-12',
+      law: 'Be kind.',
+    })
+    expect(messageOf(withChangedLaw, LAW_BOOK, 9, draft)).toContain('no law has the number 9')
+    expect(messageOf(withChangedLaw, repealedOn(1), 1, draft)).toContain('was repealed')
+    expect(messageOf(withRepealedLaw, repealedOn(1), 1, { on: '2026-12-14', why: 'again' })).toContain(
+      'was repealed'
+    )
+    expect(messageOf(withRepealedLaw, LAW_BOOK, 1, { on: '2026-12-14', why: ' ' })).toContain('why')
+  })
+})
+
+describe('citations of laws', () => {
+  it('citedLaws reads whole numbers after the word, once each', () => {
+    expect(citedLaws('LAW-2, LAW-10 and LAW-2; LAW-x, XLAW-3, LAW-4a, law-5')).toEqual([2, 10])
+  })
+
+  it('citationProblems names a law that does not exist and one repealed, paperCitationProblems skips "no such law"', () => {
+    const files = [{ file: 'a.md', text: 'LAW-1 LAW-2 LAW-9' }]
+    expect(citationProblems(files, repealedOn(2).laws)).toEqual([
+      'a.md: LAW-2 was repealed on 2026-12-13: old',
+      'a.md: LAW-9 does not exist',
+    ])
+    const paper = [{ file: 'p.md', text: 'Lean on LAW-9 here. There is no such law as LAW-8.\nLAW-1 stands.' }]
+    expect(paperCitationProblems(paper, LAW_BOOK.laws)).toEqual(['p.md:1: LAW-9 does not exist'])
+  })
+})
+
+describe('the laws printed for Claude', () => {
+  it('lawsAt prints the standing laws that hold in a situation, not a repealed law or one whose unless names it', () => {
+    expect(lawsAt('PUSHING', LAW_BOOK)).toContain('LAW-2')
+    expect(lawsAt('NOWHERE', LAW_BOOK)).toBe('')
+    expect(lawsAt('USING_A_LAW', repealedOn(1))).toBe('')
+    expect(lawsAt('USING_A_LAW', { ...LAW_BOOK, laws: [second] })).toBe('')
+  })
 })

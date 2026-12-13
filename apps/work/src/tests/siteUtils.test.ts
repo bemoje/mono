@@ -1,0 +1,147 @@
+import type { PaletteItem } from '../../site/src/utils/paletteItems'
+import { age } from '../../site/src/utils/ages'
+import { ageShort } from '../../site/src/utils/ages'
+import { ago } from '../../site/src/utils/ages'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { fromOldAddress } from '../../site/src/utils/oldAddress'
+import { it } from 'vitest'
+import { partsOf } from '../../site/src/utils/paletteRank'
+import { placeOfReference } from '../../site/src/utils/paperLinks'
+import { rankItems } from '../../site/src/utils/paletteRank'
+import { spanShort } from '../../site/src/utils/ages'
+import { vi } from 'vitest'
+
+// The site's api module reads the page's token when it is loaded: a page with none gives it an empty one
+vi.stubGlobal('document', {
+  querySelector: () => {
+    return null
+  },
+})
+const { ApiError } = await import('../../site/src/api/workApi')
+const { answerText, refusalOf } = await import('../../site/src/utils/answerWords')
+
+describe('ages', () => {
+  const now = Date.parse('2026-12-13T12:00:00Z')
+  const before = (seconds: number) => {
+    return new Date(now - seconds * 1000).toISOString()
+  }
+
+  it('age and ago say how long ago in a word, spanShort and ageShort in a unit', () => {
+    const words = [5, 25, 240, 5 * 3600, 3 * 86400].map((seconds) => {
+      return age(now, before(seconds))
+    })
+    expect(words.join()).toBe('now,20 s,4 min,5 h,3 d')
+    expect([ago(now, before(5)), ago(now, before(240)), age(now, 'nonsense')]).toEqual([
+      'just now',
+      '4 min ago',
+      '',
+    ])
+    expect(
+      [6, 47 * 60, 2 * 3600]
+        .map((seconds) => {
+          return spanShort(seconds * 1000)
+        })
+        .join()
+    ).toBe('6s,47m,2h')
+    expect(ageShort(now, before(125))).toBe('2m')
+  })
+})
+
+describe(fromOldAddress.name, () => {
+  it('sends an old address to its place, drops the dialog, and gives a new address as it is', () => {
+    const old = ['#now/w-3-x', '#now/next-3', '#now/Q21', '#waiting', '#decisions/e1/dialog', '#laws/LAW-4']
+    expect(old.map(fromOldAddress).join()).toBe(
+      '#/w-3,#/inbox/order-3,#/inbox/Q21,#/inbox,#/activity/e1,#/laws/LAW-4'
+    )
+    expect(fromOldAddress('#/inbox/Q1')).toBe('#/inbox/Q1')
+  })
+})
+
+describe(placeOfReference.name, () => {
+  it('sends Q21 to the Inbox, LAW-4 to Laws and w-12-slug to the piece, and nothing for a name that is none', () => {
+    expect(placeOfReference('Q21')).toEqual({ place: 'inbox', name: 'Q21' })
+    expect(placeOfReference('LAW-4')).toEqual({ place: 'laws', name: 'LAW-4' })
+    expect(placeOfReference('w-12-slug')).toEqual({ place: 'w-12', name: '' })
+    expect(placeOfReference('Q21x')).toBeUndefined()
+  })
+})
+
+describe('what an answer says', () => {
+  it('answerText joins the option word and the owner words with a comma, or gives either alone', () => {
+    const option = { say: 'build', means: 'Build it', isPick: false }
+    expect(answerText(option, ' now ')).toBe('build, now')
+    expect(answerText({ ...option, say: undefined }, '')).toBe('Build it')
+    expect(answerText(undefined, 'only words')).toBe('only words')
+  })
+
+  it('refusalOf says who settled it for a 409, the reason of the server for a 400, and that a silence may have written', () => {
+    const settled = { at: '2026-12-13T12:00:00Z', by: 'owner', how: 'answered', answer: 'yes' } as const
+    const reasonOf = (thrown: unknown, hasGivenUp = false) => {
+      return refusalOf(thrown, 'Q1', 'answer', hasGivenUp).reason
+    }
+    expect(reasonOf(new ApiError('x', 409, settled))).toMatch(/^Q1 was settled at \d\d:\d\d by you: "yes"\.$/)
+    expect(reasonOf(new ApiError('law is missing.', 400))).toBe('The server said: law is missing.')
+    expect(reasonOf(new ApiError('x', 403))).toContain('started again')
+    expect(reasonOf(new Error('x'), true)).toContain('no answer in 10 s')
+    expect(reasonOf(new Error('x'))).toContain('cannot be reached')
+  })
+})
+
+const item = (made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind'>): PaletteItem => {
+  return {
+    label: '',
+    lead: '',
+    text: '',
+    note: '',
+    isOpen: false,
+    piece: '',
+    names: [],
+    go: { copy: '' },
+    ...made,
+  }
+}
+
+describe(rankItems.name, () => {
+  const items = [
+    item({ id: 'inside', kind: 'piece', text: 'the quiet page', isOpen: true }),
+    item({ id: 'law', kind: 'law', text: 'quiet now' }),
+    item({ id: 'exact', kind: 'question', label: 'Q21', names: ['q21', '21'], text: 'quiet' }),
+    item({ id: 'closed', kind: 'question', text: 'quiet closed' }),
+    item({ id: 'view', kind: 'event', text: 'quiet event', piece: 'w-2' }),
+    item({ id: 'within', kind: 'question', text: 'unquiet' }),
+  ]
+  const ranked = (query: string, piece = '') => {
+    return rankItems(items, query, { piece }).map((one) => {
+      return one.id
+    })
+  }
+
+  it('puts an exact name first, then a word at the start of a word, then inside, open before closed', () => {
+    expect(ranked('21')).toEqual(['exact'])
+    expect(ranked('quiet').join()).toBe('inside,exact,closed,law,view,within')
+  })
+
+  it('puts the piece in view first among equals, drops an item lacking a word, takes the query as text', () => {
+    expect(ranked('quiet', 'w-2').slice(0, 2)).toEqual(['inside', 'view'])
+    expect(ranked('quiet closed')).toEqual(['closed'])
+    expect([ranked('.*'), ranked('(')]).toEqual([[], []])
+  })
+
+  it('offers only the open pieces and questions for a query with nothing in it', () => {
+    expect(ranked('')).toEqual(['inside'])
+  })
+})
+
+describe(partsOf.name, () => {
+  it('cuts a text into the parts where a word stands, joins overlaps, and keeps markup as text', () => {
+    const texts = (text: string, words: string[]) => {
+      return partsOf(text, words).map((part) => {
+        return `${part.isMatch}:${part.text}`
+      })
+    }
+    expect(texts('Build the Builder', ['build']).join()).toBe('true:Build,false: the ,true:Build,false:er')
+    expect(texts('abcd', ['ab', 'bc']).join()).toBe('true:abc,false:d')
+    expect(texts('<b>', ['b']).join()).toBe('false:<,true:b,false:>')
+  })
+})

@@ -152,8 +152,6 @@ export const filters = reactive<Record<string, ListFilter>>({})
 
 /**
  * The form open in the pane: `answer`, `record`, a law's; none when the pane shows the selected thing.
- *
- * @public For Task 9 of w-3 (answering), and 13 and 14. Take the tag out when one uses it.
  */
 export const openForm = ref('')
 
