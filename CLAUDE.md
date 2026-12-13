@@ -63,10 +63,6 @@ Two things keep this workable:
 
 **Code**
 
-- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules follow in full:
-
-@.claude/skills/clean-code/SKILL.md
-
 - The commits of a task are reviewed against those rules by a second sub agent that did not write them, given the diff and not your opinion of it. It says what breaks a rule and where; the author fixes it before the task counts as done.
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository.
@@ -74,6 +70,6 @@ Two things keep this workable:
 - Do not run checks (eg. lint, typecheck) by themselves: run a gate. `yarn precommit` before a commit. `yarn prepush` when your given tasks are completed: it is `yarn precommit` with more checks, so it replaces it, and the two are never run one after the other. `yarn prepublish` only in `/release`, after `yarn prepush` passes.
 - A gate run (`yarn precommit`, `yarn prepush`, `yarn prepublish`) writes its whole output to a log in the folder of the piece of work it is run for, `.work/<the piece's folder>/gate-<role>.log` (the role is `lead`, or the sub agent's), the same file for that role every time. Never `.work/gate.log`, and never a folder under `.work/` that is not a piece of work. The owner follows the newest live with `yarn gateLog`. `set -o pipefail; yarn precommit 2>&1 | tee <the log> | tail -15`. When it fails, read the log; do not run the gate again to see the error. When the work has no piece, no log file: run the gate plainly and read what it prints.
 
-## Docs
+**Bob Martin**
 
-See repo root [README](README.md) for code style and other guidelines and important information. Edit `README.md` itself, outside the parts between its generated tags: those are written by `yarn dk tasks readme --fix`, which `yarn prepush` runs. How the laws, the events and the status are made: [apps/work](apps/work/README.md).
+- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules follow in full: @.claude/skills/clean-code/SKILL.md
