@@ -18,7 +18,6 @@ import { isTestFile } from '@bemoje/monorepo/isTestFile'
 import pluginJs from '@eslint/js'
 import pluginVue from 'eslint-plugin-vue'
 import repo from './repo.config.ts'
-import splitAndSortImports from '@sngn/eslint-plugin-split-and-sort-imports'
 import tseslint from 'typescript-eslint'
 import unusedImports from 'eslint-plugin-unused-imports'
 import vueParser from 'vue-eslint-parser'
@@ -148,7 +147,6 @@ export default defineConfig([
   {
     name: 'mono/plugins',
     plugins: {
-      'split-and-sort-imports': splitAndSortImports,
       'unused-imports': unusedImports,
       'unicorn': eslintPluginUnicorn,
       'jsdoc': eslintPluginJsdoc,
@@ -180,7 +178,6 @@ export default defineConfig([
       'bemoje/no-blank-line-between-comment-and-declaration': 'error',
       'bemoje/no-index-imports': 'error',
       'bemoje/split-imports': 'error',
-      'split-and-sort-imports/sort-imports': ['off'],
       'unused-imports/no-unused-imports': 'off',
       'arrow-body-style': ['error', 'always'],
       'no-useless-assignment': 'off',

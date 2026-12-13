@@ -2506,21 +2506,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sngn/eslint-plugin-split-and-sort-imports@npm:^0.4.3":
-  version: 0.4.3
-  resolution: "@sngn/eslint-plugin-split-and-sort-imports@npm:0.4.3"
-  dependencies:
-    typescript-eslint: "npm:^8"
-  peerDependencies:
-    eslint: ">=9.0.0"
-    json-schema-to-typescript: ">=15.0.0"
-  peerDependenciesMeta:
-    json-schema-to-typescript:
-      optional: true
-  checksum: 10c0/7db4ce3383295eec1fbcf0eed17397240f22e91075dac6b38cadc52b938aaba0296e4ff97e871def8d09a5da4483a88308950ccfbbd41d453cd7e5b6d84467e0
-  languageName: node
-  linkType: hard
-
 "@standard-schema/spec@npm:^1.1.0":
   version: 1.1.0
   resolution: "@standard-schema/spec@npm:1.1.0"
@@ -6154,7 +6139,6 @@ __metadata:
     "@bemoje/tags": "workspace:^"
     "@changesets/cli": "npm:^3.1.0"
     "@eslint/js": "npm:^10.0.1"
-    "@sngn/eslint-plugin-split-and-sort-imports": "npm:^0.4.3"
     "@swc/core": "npm:^1.16.22"
     "@types/node": "npm:^24.19.4"
     "@vitest/coverage-v8": "npm:^5.1.2"
@@ -8149,7 +8133,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"typescript-eslint@npm:^8, typescript-eslint@npm:^8.74.0":
+"typescript-eslint@npm:^8.74.0":
   version: 8.74.0
   resolution: "typescript-eslint@npm:8.74.0"
   dependencies:

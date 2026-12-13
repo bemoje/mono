@@ -41,7 +41,6 @@
     "@bemoje/tags": "workspace:^",
     "@changesets/cli": "^3.1.0",
     "@eslint/js": "^10.0.1",
-    "@sngn/eslint-plugin-split-and-sort-imports": "^0.4.3",
     "@swc/core": "^1.16.22",
     "@types/node": "^24.19.4",
     "@vitest/coverage-v8": "^5.1.2",
