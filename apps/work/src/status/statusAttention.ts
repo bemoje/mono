@@ -12,8 +12,7 @@ import { SHORT_SHA_LENGTH } from '../pieces/taskState'
 import { openMatters } from '../events/workEvents'
 
 export type AttentionItem = {
-  /** `lead` or `owner`. */
-  readonly who: string
+  readonly who: 'lead' | 'owner'
   /** What to do, one line. */
   readonly say: string
   /** The same while the thing is the same: each thing is said once. */
@@ -194,7 +193,7 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
 }
 
 /** At most ten lines for one reader, the most urgent first, then how many more there are: they are said as these are fixed. */
-export function attentionLines(items: readonly AttentionItem[], who: string): string[] {
+export function attentionLines(items: readonly AttentionItem[], who: AttentionItem['who']): string[] {
   const mine = items
     .filter((item) => {
       return item.who === who
