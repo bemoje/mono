@@ -3,8 +3,8 @@
  * takes the hook's input as Claude Code gives it and the main checkout, and gives what the hook prints.
  */
 import type { RunGit } from '../git/runGit'
-import { additionalContext } from './hookAnswer'
-import { agentStartedOutput } from './hookAnswer'
+import { additionalContextOutput } from './hookOutput'
+import { agentStartedOutput } from './hookOutput'
 import { appendEvents } from '../database/eventsTable'
 import { briefOf } from '../agents/agentHookEvents'
 import { dispatchEventOf } from '../agents/agentHookEvents'
@@ -24,17 +24,17 @@ import { runGit } from '../git/runGit'
  * The `PreToolUse` hook on `Agent`: records `agent-dispatched`, and says to the lead when the brief names a piece of
  * work that is not open. The agent has no ID yet.
  */
-export function agentDispatched(input: unknown, main: string): string {
+export function onAgentDispatched(input: unknown, main: string): string {
   const openHandles = piecesOf(readEvents(main)).flatMap((piece) => {
     return piece.closed ? [] : [piece.handle]
   })
   const { event, say } = dispatchEventOf(isObject(input) ? input.tool_input : undefined, openHandles)
   appendEvents(main, [event])
-  return say ? additionalContext('PreToolUse', say) : ''
+  return say ? additionalContextOutput('PreToolUse', say) : ''
 }
 
 /** The `PostToolUse` hook on `Agent`: records `agent-joined` when the response gives an ID, and keeps the brief. */
-export function agentJoined(input: unknown, main: string): string {
+export function onAgentJoined(input: unknown, main: string): string {
   const event = isObject(input) ? joinedEventOf(input.tool_input, input.tool_response) : undefined
   if (!event?.agent) {
     return ''
@@ -51,7 +51,7 @@ export function agentJoined(input: unknown, main: string): string {
  * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, writes the status file, and
  * keeps the whole message.
  */
-export function agentReported(input: unknown, main: string, run: RunGit = runGit): string {
+export function onAgentReported(input: unknown, main: string, run: RunGit = runGit): string {
   const event = reportedEventOf(input, readEvents(main))
   if (!event?.agent) {
     return ''
@@ -69,6 +69,6 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
  * The `SubagentStart` hook: gives every sub agent the laws as added context. A general-purpose sub agent is given
  * CLAUDE.md already; the Explore and Plan agents are not, and they can run commands.
  */
-export function agentStarted(input: unknown, main: string): string {
+export function onAgentStarted(input: unknown, main: string): string {
   return agentStartedOutput(input, readLawBook(main))
 }

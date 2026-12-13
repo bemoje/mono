@@ -1,9 +1,9 @@
 import type { RunGit } from '../git/runGit'
-import { additionalContext } from './hookAnswer'
+import { additionalContextOutput } from './hookOutput'
 import { appendEvents } from '../database/eventsTable'
 import { isObject } from '@bemoje/is/isObject'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
-import { ownerOnSite } from './ownerOnSite'
+import { takeOwnerNews } from './ownerNews'
 import { readEvents } from '../database/eventsTable'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -14,7 +14,7 @@ import { toError } from '@bemoje/object/toError'
 const MOST_TRIES = 3
 
 /** Another write settled what the message answers while it was read. */
-class AnswersChanged extends Error {}
+class AnswersChangedError extends Error {}
 
 /**
  * Records what the message answers, checked again inside the write lock as the site's `answerQuestion` does: of two
@@ -31,13 +31,13 @@ function recordAnswers(prompt: string, main: string): { say: string; isWritten: 
       appendEvents(main, answered.events, {
         check: (held) => {
           if (JSON.stringify(settlementsOfAnswers(prompt, held).events) !== asRead) {
-            throw new AnswersChanged()
+            throw new AnswersChangedError()
           }
         },
       })
       return { say: answered.say, isWritten: true }
     } catch (error) {
-      if (!(error instanceof AnswersChanged) || tries === MOST_TRIES) {
+      if (!(error instanceof AnswersChangedError) || tries === MOST_TRIES) {
         throw toError(error)
       }
     }
@@ -45,7 +45,7 @@ function recordAnswers(prompt: string, main: string): { say: string; isWritten: 
 }
 
 /** What the hook tells the session of a line of the owner's message that begins `Q<number>`: settled, and the status file written again. */
-function settledByTyping(prompt: string, main: string, run: RunGit): string {
+function recordAnswersAndRefreshStatus(prompt: string, main: string, run: RunGit): string {
   const { say, isWritten } = recordAnswers(prompt, main)
   if (isWritten) {
     try {
@@ -59,21 +59,21 @@ function settledByTyping(prompt: string, main: string, run: RunGit): string {
 
 /**
  * The `UserPromptSubmit` hook, on every message of the owner (`prompt`). It tells the session what the owner did on
- * the site since the session was last told (./ownerOnSite.ts). A line of the message that begins `Q<number>`, then a
+ * the site since the session was last told (./ownerNews.ts). A line of the message that begins `Q<number>`, then a
  * colon or a space, settles that question with the answer; a number nobody asked, or one settled before, is said and
  * not guessed at. It tells the lead which question was answered, and writes the status file again.
  */
-export function userPromptSubmit(input: unknown, main: string, run: RunGit = runGit): string {
+export function onUserPromptSubmit(input: unknown, main: string, run: RunGit = runGit): string {
   if (!isObject(input) || typeof input.prompt !== 'string') {
     return ''
   }
   const told =
     typeof input.session_id === 'string' && input.session_id
-      ? ownerOnSite(main, input.session_id, () => {
+      ? takeOwnerNews(main, input.session_id, () => {
           return readEvents(main)
         })
       : ''
-  const typed = /^\s*Q\d/im.test(input.prompt) ? settledByTyping(input.prompt, main, run) : ''
+  const typed = /^\s*Q\d/im.test(input.prompt) ? recordAnswersAndRefreshStatus(input.prompt, main, run) : ''
   const say = [told, typed].filter(Boolean).join('\n')
-  return say ? additionalContext('UserPromptSubmit', say) : ''
+  return say ? additionalContextOutput('UserPromptSubmit', say) : ''
 }

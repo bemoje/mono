@@ -3,37 +3,37 @@ import { questionAsReworded } from '../events/questions'
 import { questionNumber } from '../events/questions'
 import { takeOwnerEventsUntold } from '../database/toldTable'
 
-const SHORT = 80
+const SHORT_TEXT_LENGTH = 80
 const MOST_LINES = 20
 
-function short(text: string): string {
+function shortened(text: string): string {
   const line = text.replaceAll(/\s+/g, ' ').trim()
-  return line.length > SHORT ? `${line.slice(0, SHORT - 3)}...` : line
+  return line.length > SHORT_TEXT_LENGTH ? `${line.slice(0, SHORT_TEXT_LENGTH - 3)}...` : line
 }
 
 /** What a thing to settle is, in short. */
-function thingOf(event: WorkEvent, events: readonly WorkEvent[]): string {
+function matterSummary(event: WorkEvent, events: readonly WorkEvent[]): string {
   switch (event.type) {
     case 'awaiting-owner': {
-      return short(questionAsReworded(events, event).question)
+      return shortened(questionAsReworded(events, event).question)
     }
     case 'law-proposal': {
-      return short(event.text)
+      return shortened(event.text)
     }
     case 'deferred': {
-      return short(event.what)
+      return shortened(event.what)
     }
     case 'blocked': {
-      return short(event.on)
+      return shortened(event.on)
     }
     case 'found': {
-      return short(event.what)
+      return shortened(event.what)
     }
     case 'law-doubted': {
-      return `law ${event.law} doubted: ${short(event.missing)}`
+      return `law ${event.law} doubted: ${shortened(event.missing)}`
     }
     case 'law-broken': {
-      return `law ${event.law} broken: ${short(event.what)}`
+      return `law ${event.law} broken: ${shortened(event.what)}`
     }
     default: {
       return event.type
@@ -41,25 +41,25 @@ function thingOf(event: WorkEvent, events: readonly WorkEvent[]): string {
   }
 }
 
-function recordedText(event: WorkEvent): string {
+function recordedSummary(event: WorkEvent): string {
   switch (event.type) {
     case 'decision': {
-      return `${short(event.what)} (${short(event.why)})`
+      return `${shortened(event.what)} (${shortened(event.why)})`
     }
     case 'note': {
-      return short(event.text)
+      return shortened(event.text)
     }
     case 'deferred': {
-      return `${short(event.what)} (until ${short(event.until)})`
+      return `${shortened(event.what)} (until ${shortened(event.until)})`
     }
     case 'blocked': {
-      return short(event.on)
+      return shortened(event.on)
     }
     case 'found': {
-      return `${short(event.what)} (${short(event.where)})`
+      return `${shortened(event.what)} (${shortened(event.where)})`
     }
     case 'order-set': {
-      return short(event.list.join(', '))
+      return shortened(event.list.join(', '))
     }
     default: {
       return ''
@@ -67,7 +67,7 @@ function recordedText(event: WorkEvent): string {
   }
 }
 
-function lineOf(event: WorkEvent, events: readonly WorkEvent[]): string {
+function ownerDoingLine(event: WorkEvent, events: readonly WorkEvent[]): string {
   switch (event.type) {
     case 'settled': {
       const asked = events.find((one) => {
@@ -75,18 +75,18 @@ function lineOf(event: WorkEvent, events: readonly WorkEvent[]): string {
       })
       const number = asked ? questionNumber(asked) : undefined
       if (event.how === 'answered' && asked && number !== undefined) {
-        return `Q${number} (${thingOf(asked, events)}): ${short(event.answer ?? '')}`
+        return `Q${number} (${matterSummary(asked, events)}): ${shortened(event.answer ?? '')}`
       }
-      return `${asked ? thingOf(asked, events) : event.event}: settled as ${event.how}`
+      return `${asked ? matterSummary(asked, events) : event.event}: settled as ${event.how}`
     }
     case 'work-opened': {
-      return `Piece opened: ${event.work ?? ''}: ${short(event.title)}`
+      return `Piece opened: ${event.work ?? ''}: ${shortened(event.title)}`
     }
     case 'work-closed': {
       return `Piece closed: ${event.work ?? ''} (${event.outcome})`
     }
     default: {
-      return `Recorded ${event.type}: ${recordedText(event)}`.trimEnd()
+      return `Recorded ${event.type}: ${recordedSummary(event)}`.trimEnd()
     }
   }
 }
@@ -94,15 +94,18 @@ function lineOf(event: WorkEvent, events: readonly WorkEvent[]): string {
 /**
  * What the owner did on the site that this session has not been told: one line each, with the words to put in front,
  * or nothing. Told once: the session is marked as told (`takeOwnerEventsUntold`).
+ *
+ * @param session - The session's ID.
+ * @param readAll - Gives every event, to name what the owner's events refer to; called only when there is news.
  */
-export function ownerOnSite(main: string, session: string, readAll: () => WorkEvent[]): string {
+export function takeOwnerNews(main: string, session: string, readAll: () => WorkEvent[]): string {
   const done = takeOwnerEventsUntold(main, session)
   if (done.length === 0) {
     return ''
   }
   const events = readAll()
   const lines = done.slice(0, MOST_LINES).map((event) => {
-    return `- ${lineOf(event, events)}`
+    return `- ${ownerDoingLine(event, events)}`
   })
   const more = done.length - lines.length
   return [

@@ -10,25 +10,25 @@ type HookHandler = (input: unknown, main: string) => string
 
 const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   'session-start': async () => {
-    return (await import('./hooks/sessionStart')).sessionStart
+    return (await import('./hooks/sessionStart')).onSessionStart
   },
   'user-prompt-submit': async () => {
-    return (await import('./hooks/userPromptSubmit')).userPromptSubmit
+    return (await import('./hooks/userPromptSubmit')).onUserPromptSubmit
   },
   'agent-dispatched': async () => {
-    return (await import('./hooks/agentHooks')).agentDispatched
+    return (await import('./hooks/agentHooks')).onAgentDispatched
   },
   'agent-joined': async () => {
-    return (await import('./hooks/agentHooks')).agentJoined
+    return (await import('./hooks/agentHooks')).onAgentJoined
   },
   'agent-reported': async () => {
-    return (await import('./hooks/agentHooks')).agentReported
+    return (await import('./hooks/agentHooks')).onAgentReported
   },
   'agent-started': async () => {
-    return (await import('./hooks/agentHooks')).agentStarted
+    return (await import('./hooks/agentHooks')).onAgentStarted
   },
   'agent-tool-call': async () => {
-    return (await import('./hooks/agentToolCall')).agentToolCall
+    return (await import('./hooks/agentToolCall')).onAgentToolCall
   },
 }
 

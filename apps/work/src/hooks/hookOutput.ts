@@ -3,7 +3,7 @@ import { isObject } from '@bemoje/is/isObject'
 import { lawsMarkdown } from '../laws/lawsText'
 
 /** What a hook of Claude Code prints to add `text` to the model's context beside the event `hookEventName`. */
-export function additionalContext(hookEventName: string, text: string): string {
+export function additionalContextOutput(hookEventName: string, text: string): string {
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: text } })}\n`
 }
 
@@ -17,5 +17,5 @@ export function agentStartedOutput(input: unknown, book: LawBook): string {
     return ''
   }
   const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsMarkdown(book)}`
-  return additionalContext('SubagentStart', laws)
+  return additionalContextOutput('SubagentStart', laws)
 }

@@ -1,6 +1,6 @@
 /**
  * The laws as text for Claude: the file `.claude/laws.md`, which CLAUDE.md takes in, and the same text for a sub
- * agent's context (../hooks/hookAnswer.ts). Only the standing laws, and of each what a reader needs to keep it: what it
+ * agent's context (../hooks/hookOutput.ts). Only the standing laws, and of each what a reader needs to keep it: what it
  * says, where it holds and why, what to look at today, what a breach breaks. When it was made and how it is kept stay
  * in the law book.
  */

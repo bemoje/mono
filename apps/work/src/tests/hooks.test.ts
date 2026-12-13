@@ -1,10 +1,10 @@
 import type { NewWorkEvent } from '../events/workEvent'
 import { afterEach } from 'vitest'
-import { agentDispatched } from '../hooks/agentHooks'
-import { agentJoined } from '../hooks/agentHooks'
-import { agentReported } from '../hooks/agentHooks'
-import { agentStarted } from '../hooks/agentHooks'
-import { agentToolCall } from '../hooks/agentToolCall'
+import { onAgentDispatched } from '../hooks/agentHooks'
+import { onAgentJoined } from '../hooks/agentHooks'
+import { onAgentReported } from '../hooks/agentHooks'
+import { onAgentStarted } from '../hooks/agentHooks'
+import { onAgentToolCall } from '../hooks/agentToolCall'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { dispatchEventOf } from '../agents/agentHookEvents'
@@ -20,9 +20,9 @@ import { readAgentTexts } from '../database/agentTextsTable'
 import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
 import { saveLawBook } from '../laws/saveLawBook'
-import { sessionStart } from '../hooks/sessionStart'
+import { onSessionStart } from '../hooks/sessionStart'
 import { useTempRepo } from './helpers/workRepo'
-import { userPromptSubmit } from '../hooks/userPromptSubmit'
+import { onUserPromptSubmit } from '../hooks/userPromptSubmit'
 import { vi } from 'vitest'
 import { writeEvents } from './helpers/workRepo'
 
@@ -51,7 +51,7 @@ const contextOf = (printed: string): string => {
     .additionalContext
 }
 
-describe(sessionStart.name, () => {
+describe(onSessionStart.name, () => {
   it('records the start, prints the status, what needs the lead, then where the laws are', () => {
     writeEvents(
       repo.path,
@@ -61,25 +61,25 @@ describe(sessionStart.name, () => {
       hooked('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }),
       hooked('agent-reported', { work: 'w-3-x', agent: 'a1', did: 'built' })
     )
-    const printed = sessionStart({ source: 'startup', session_id: 's1' }, repo.path, git)
+    const printed = onSessionStart({ source: 'startup', session_id: 's1' }, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toContain('session-started')
     expect(printed).toContain('Build it?')
     expect(printed).toContain('Needs your attention (the lead):\n- the builder a1 of w-3-x has reported')
     expect(printed.trimEnd().endsWith('use one only as LAW-1 says.')).toBe(true)
-    expect(sessionStart({}, repo.path, git)).toBe('')
+    expect(onSessionStart({}, repo.path, git)).toBe('')
   })
 })
 
-describe(userPromptSubmit.name, () => {
+describe(onUserPromptSubmit.name, () => {
   it('settles the question a line answers, says a number nobody asked, and a plain message is quiet', () => {
     writeEvents(repo.path, WRITTEN_AT, question('Build it?'))
-    expect(contextOf(userPromptSubmit({ prompt: 'ok\nQ1: build' }, repo.path, git))).toContain(
+    expect(contextOf(onUserPromptSubmit({ prompt: 'ok\nQ1: build' }, repo.path, git))).toContain(
       'Q1 is answered: build'
     )
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'settled', how: 'answered', answer: 'build' })
-    expect(userPromptSubmit({ prompt: 'Q1: again\nQ9 yes' }, repo.path, git)).toContain('was settled before')
-    expect(userPromptSubmit({ prompt: 'Q9 yes' }, repo.path, git)).toContain('no question has that number')
-    expect(userPromptSubmit({ prompt: 'hello' }, repo.path, git)).toBe('')
+    expect(onUserPromptSubmit({ prompt: 'Q1: again\nQ9 yes' }, repo.path, git)).toContain('was settled before')
+    expect(onUserPromptSubmit({ prompt: 'Q9 yes' }, repo.path, git)).toContain('no question has that number')
+    expect(onUserPromptSubmit({ prompt: 'hello' }, repo.path, git)).toBe('')
   })
 
   describe('what the owner did on the site', () => {
@@ -90,7 +90,7 @@ describe(userPromptSubmit.name, () => {
       })
     }
     const promptOf = (session_id: string) => {
-      return userPromptSubmit({ prompt: 'hi', session_id }, repo.path, git)
+      return onUserPromptSubmit({ prompt: 'hi', session_id }, repo.path, git)
     }
 
     it('tells each session what the owner did since it was told, once, at most 20 lines', () => {
@@ -132,49 +132,49 @@ describe(dispatchEventOf.name, () => {
   })
 })
 
-describe(agentDispatched.name, () => {
+describe(onAgentDispatched.name, () => {
   it('records the dispatch', () => {
-    agentDispatched({ tool_input: brief }, repo.path)
+    onAgentDispatched({ tool_input: brief }, repo.path)
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-dispatched'])
   })
 })
 
-describe(agentJoined.name, () => {
+describe(onAgentJoined.name, () => {
   it('records the joining and keeps the brief', () => {
-    agentJoined({ tool_input: brief, tool_response: { agentId: 'a1' } }, repo.path)
+    onAgentJoined({ tool_input: brief, tool_response: { agentId: 'a1' } }, repo.path)
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined'])
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ brief: brief.prompt })
   })
 })
 
-describe(agentReported.name, () => {
+describe(onAgentReported.name, () => {
   it('records the report and keeps the whole of it', () => {
     writeEvents(repo.path, WRITTEN_AT, hooked('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }))
     const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'y'.repeat(900) }
-    agentReported(stop, repo.path, git)
+    onAgentReported(stop, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'y'.repeat(900) })
     expect(agentTextsKept(repo.path).get('a1')).toEqual({ brief: false, report: true })
   })
 })
 
-describe(agentStarted.name, () => {
+describe(onAgentStarted.name, () => {
   it('gives a sub agent of any type the laws, and nothing for an input with no type', async () => {
     await saveLawBook(repo.path, LAW_BOOK)
-    expect(contextOf(agentStarted({ agent_type: 'Explore' }, repo.path))).toContain('Never force a push.')
-    expect([agentStarted({}, repo.path), agentStarted(['Explore'], repo.path)]).toEqual(['', ''])
+    expect(contextOf(onAgentStarted({ agent_type: 'Explore' }, repo.path))).toContain('Never force a push.')
+    expect([onAgentStarted({}, repo.path), onAgentStarted(['Explore'], repo.path)]).toEqual(['', ''])
   })
 })
 
-describe(agentToolCall.name, () => {
+describe(onAgentToolCall.name, () => {
   it('passes over the lead own calls, and notes what an agent does and did last: the description, never the command', () => {
     const tool_input = { command: 'echo SECRET', description: 'run the tests' }
     const call = { cwd: repo.path, tool_name: 'Bash', agent_id: 'a1', tool_input }
-    agentToolCall({ ...call, agent_id: undefined }, repo.path, git)
+    onAgentToolCall({ ...call, agent_id: undefined }, repo.path, git)
     expect(readAgentActivity(repo.path, 'a1')).toBeUndefined()
-    agentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
+    onAgentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
     expect(readAgentActivity(repo.path, 'a1')).toMatchObject({ doing: { what: 'run the tests' }, byShell: true })
-    agentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
+    onAgentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
     const entry = readAgentActivity(repo.path, 'a1')
     expect([entry?.did?.what, entry?.doing]).toEqual(['run the tests', undefined])
     expect(JSON.stringify(entry)).not.toContain('SECRET')
