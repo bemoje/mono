@@ -17,6 +17,7 @@ import type { LiveAgent } from '../status/statusLive'
 import type { OrderLine } from '../pieces/orderLines'
 import type { PieceStatus } from '../status/statusGather'
 import { QUIET_MS } from '../page/statusPage'
+import type { RecordedOrder } from '../pieces/orderLines'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteData'
 import type { Settled } from '../events/settledAlready'
@@ -31,11 +32,11 @@ import { gatherStatus } from '../status/statusGather'
 import { keptAgentTexts } from '../status/agentTexts'
 import { nextPieceNumber } from '../pieces/pieces'
 import { openMatters } from '../events/workEvents'
-import { orderLines } from '../pieces/orderLines'
 import path from 'node:path'
 import { questionAsNow } from '../events/workEvents'
 import { readAllLive } from '../status/statusLive'
 import { readLawBook } from '../laws/lawBookFile'
+import { recordedOrder } from '../pieces/orderLines'
 import { taskNamedIn } from '../pieces/orderLines'
 
 /** An event as it was recorded, oldest first: Activity and a piece's story are made of them. */
@@ -50,7 +51,11 @@ export type SiteLiveEntry = LiveAgent
 export type SiteEventField = EventField
 /** A situation a law may hold in. */
 export type SiteSituation = WhenSpec
-/** A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts). */
+/**
+ * A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts).
+ *
+ * @public For the Inbox's Up next (Task 8), which names a line by it.
+ */
 export type SiteOrderLine = OrderLine
 /** What settled a thing: when, who, how, and the answer when there was one. */
 export type SiteSettled = Settled
@@ -167,14 +172,8 @@ export type SiteLaw = Law & {
   readonly open: readonly (SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'> | SiteEventOf<'law-proposal'>)[]
 }
 
-/** The order last recorded. */
-export type SiteOrder = {
-  /** The `order-set` that recorded it, without its list. */
-  readonly set: Omit<SiteEventOf<'order-set'>, 'list'>
-  readonly lines: readonly SiteOrderLine[]
-  /** Its lines that name no task of a plan (the owner's Q10). */
-  readonly upNext: readonly SiteOrderLine[]
-}
+/** The order last recorded, its lines matched, and Up next: its lines that name no task of a plan (the owner's Q10). */
+export type SiteOrder = RecordedOrder
 
 /** Everything the console shows. */
 export type SiteFacts = {
@@ -315,27 +314,6 @@ function siteLaws(facts: StatusFacts, open: OpenMatters): SiteLaw[] {
   })
 }
 
-function siteOrder(facts: StatusFacts): SiteOrder | undefined {
-  const set = facts.events.findLast((event): event is SiteEventOf<'order-set'> => {
-    return event.type === 'order-set'
-  })
-  if (!set) {
-    return undefined
-  }
-  const { list, ...recorded } = set
-  const pieces = facts.pieces.map((status) => {
-    return { handle: status.piece.handle, number: status.piece.number, tasks: status.tasks }
-  })
-  const lines = orderLines(list, { ...(set.work ? { work: set.work } : {}), pieces })
-  return {
-    set: recorded,
-    lines,
-    upNext: lines.filter((line) => {
-      return line.task === undefined
-    }),
-  }
-}
-
 /** Everything the console shows of the main checkout, gathered now. */
 export function siteFacts(main: string, how: { readonly run: RunGit; readonly now?: Date }): SiteFacts {
   const now = how.now ?? new Date()
@@ -348,7 +326,7 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
   const agentsWithNoPiece = agentsOf(facts.events, undefined, (agent) => {
     return live[agent]?.at
   })
-  const order = siteOrder(facts)
+  const order = recordedOrder(facts.events, facts.pieces)
   return {
     madeAt: facts.madeAt,
     repoName: path.basename(path.resolve(main)),

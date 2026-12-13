@@ -8,8 +8,10 @@
  *   with: by exactly one number after `task` (`w-2 task 12: ...`); a line that names several (`tasks 1 and 2`, `task 7`
  *   beside `tasks 6 and 17`) is about the piece, not one task. With no number, by holding the whole title of exactly
  *   one task, in any case.
- * - A line matched to a task is in the plan, done or not; the others are Up next.
+ * - A line matched to a task is in the plan, done or not; the others are Up next. The site and the text status both
+ *   take the order from `recordedOrder`.
  */
+import type { WorkEvent } from '../events/workEvents'
 
 /** A task of a plan, as far as a line can name it. */
 type NamedTask = { readonly n: number; readonly title: string }
@@ -28,6 +30,17 @@ export type OrderLine = {
   readonly work?: string
   /** The task of that piece's plan it names: the line is in the plan, and not Up next. */
   readonly task?: number
+}
+
+type OrderSet = Extract<WorkEvent, { readonly type: 'order-set' }>
+
+/** The order last recorded. */
+export type RecordedOrder = {
+  /** The `order-set` that recorded it, without its list. */
+  readonly set: Omit<OrderSet, 'list'>
+  readonly lines: readonly OrderLine[]
+  /** Its lines that name no task of a plan (the owner's Q10). */
+  readonly upNext: readonly OrderLine[]
 }
 
 const PIECE_NAME = /(?<![\w./-])w-(\d+)((?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/gi
@@ -89,7 +102,7 @@ export function taskNamedIn(words: string, tasks: readonly NamedTask[]): number 
 }
 
 /** The order's lines, each matched to its piece and task; `work` is the piece the order was recorded with. */
-export function orderLines(
+function orderLines(
   list: readonly string[],
   context: { readonly work?: string; readonly pieces: readonly PieceToName[] }
 ): OrderLine[] {
@@ -103,4 +116,29 @@ export function orderLines(
     const work = named ?? (task === undefined ? undefined : ownPiece)
     return { text, ...(work ? { work: work.handle } : {}), ...(task === undefined ? {} : { task }) }
   })
+}
+
+/** The order last recorded in `events`, its lines matched to the pieces as the status gives them, and Up next. */
+export function recordedOrder(
+  events: readonly WorkEvent[],
+  pieces: readonly { readonly piece: Omit<PieceToName, 'tasks'>; readonly tasks: readonly NamedTask[] }[]
+): RecordedOrder | undefined {
+  const set = events.findLast((event): event is OrderSet => {
+    return event.type === 'order-set'
+  })
+  if (!set) {
+    return undefined
+  }
+  const { list, ...recorded } = set
+  const toName = pieces.map(({ piece, tasks }) => {
+    return { handle: piece.handle, number: piece.number, tasks }
+  })
+  const lines = orderLines(list, { ...(set.work ? { work: set.work } : {}), pieces: toName })
+  return {
+    set: recorded,
+    lines,
+    upNext: lines.filter((line) => {
+      return line.task === undefined
+    }),
+  }
 }

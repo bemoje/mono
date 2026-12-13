@@ -4,7 +4,9 @@ import { it } from 'vitest'
 // Not run while the design of apps/work still changes. The tests as they were are in the commit 5720df5b.
 describe('statusText', () => {
   it.todo('statusText > should say what is none in each section of a checkout with no events')
-  it.todo('statusText > should give the latest order, numbered')
+  it.todo(
+    'statusText > should give the lines of the latest order that are Up next, by their place, and count those of a plan'
+  )
   it.todo(
     'statusText > should put a question that holds something up first, with its options, and keep one with a pick short'
   )

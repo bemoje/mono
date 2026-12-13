@@ -6,10 +6,12 @@
  * loses one, and a cut list says how many the site has.
  */
 import type { PieceStatus } from './statusGather'
+import type { RecordedOrder } from '../pieces/orderLines'
 import type { StatusFacts } from './statusGather'
 import type { WorkEvent } from '../events/workEvents'
 import { openMatters } from '../events/workEvents'
 import { questionAsNow } from '../events/workEvents'
+import { recordedOrder } from '../pieces/orderLines'
 
 /** The longest a line may be (a law's line is never cut). */
 const MOST_LINE = 200
@@ -71,6 +73,14 @@ function fitted(items: readonly string[], room: number, lineCut = true): string[
 
 const q = (event: WorkEvent) => {
   return 'q' in event && event.q !== undefined ? `Q${event.q}` : event.id
+}
+
+/** How many lines of the order are tasks of a plan: left out of what comes next, as the site's Up next leaves them. */
+function inPlansLine(order: RecordedOrder | undefined): string[] {
+  const count = order ? order.lines.length - order.upNext.length : 0
+  return count > 0
+    ? [`- ${count} more of the order are tasks of a plan, done or not: with their piece on ${SITE}`]
+    : []
 }
 
 /** One piece of work in one line. */
@@ -153,9 +163,7 @@ function deferredLines(events: readonly WorkEvent[]): string[] {
  */
 export function statusText(facts: StatusFacts): string {
   const open = openMatters(facts.events, facts.laws)
-  const order = [...facts.events].reverse().find((event) => {
-    return event.type === 'order-set'
-  })
+  const order = recordedOrder(facts.events, facts.pieces)
   const asked = open.flatMap((event) => {
     return event.type === 'awaiting-owner' ? [questionAsNow(facts.events, event)] : []
   })
@@ -202,14 +210,11 @@ export function statusText(facts: StatusFacts): string {
     {
       heading: '## What comes next',
       head: [],
-      items:
-        order?.type === 'order-set'
-          ? order.list.map((item, i) => {
-              return `${i + 1}. ${item}`
-            })
-          : [],
-      after: [],
-      none: '(no order set)',
+      items: (order?.upNext ?? []).map((line) => {
+        return `${order!.lines.indexOf(line) + 1}. ${line.text}`
+      }),
+      after: inPlansLine(order),
+      none: order ? '(only tasks of a plan)' : '(no order set)',
     },
     {
       heading: '## Waiting on the owner',
