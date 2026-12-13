@@ -188,6 +188,10 @@ export function useKeys<Scope extends KeyScope>(
     registrations.push(registration)
   })
   onBeforeUnmount(() => {
-    registrations.splice(registrations.indexOf(registration), 1)
+    // None when the component is unmounted before it mounted: splice(-1) would remove another's
+    const index = registrations.indexOf(registration)
+    if (index !== -1) {
+      registrations.splice(index, 1)
+    }
   })
 }
