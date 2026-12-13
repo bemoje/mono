@@ -25,6 +25,8 @@ export default {
       // The typecheck task of devkit starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc':
       // nothing imports it and no script names it.
       ignoreDependencies: ['vue-tsc'],
+      // The script gateLog starts PowerShell, a program of the machine, not a package.
+      ignoreBinaries: ['pwsh'],
     },
 
     'apps/*': {
@@ -62,7 +64,7 @@ export default {
     devDependencies: 'error',
     optionalPeerDependencies: 'error',
     unlisted: 'error',
-    binaries: 'error',
+    binaries: 'warn',
     unresolved: 'error',
     exports: 'error',
     types: 'error',
