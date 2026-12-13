@@ -201,6 +201,25 @@ describe(watchForChanges.name, () => {
     }
   })
 
+  it('tells once when a gate log appears, and not while it grows', () => {
+    writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
+    vi.useFakeTimers()
+    try {
+      const changed = vi.fn()
+      const stop = watchForChanges(repo.path, changed)
+      const log = `${PIECE_FOLDER}/gate-small-fixes.log`
+      const counts = ['started', 'started\npassed (1)'].map((text) => {
+        writeFile(repo.path, log, text)
+        vi.advanceTimersByTime(500)
+        return changed.mock.calls.length
+      })
+      stop()
+      expect(counts).toEqual([1, 1])
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('tells when a paper of a piece the site shows is added, changed or removed, not one of a folder of no piece', () => {
     writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
     vi.useFakeTimers()

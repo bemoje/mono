@@ -20,6 +20,9 @@ import { withoutLongClosed } from '../events/workEvents'
 
 const LOOK_EVERY_MS = 500
 
+/** The name of a gate's log: `gate-<role>.log`. */
+const GATE_LOG = /^gate-.*\.log$/
+
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
 const WATCHED = [WORK_DB, `${WORK_DB}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
 
@@ -68,8 +71,19 @@ function papersOf(main: string, pieces: readonly WorkPiece[]): string[] {
 function fingerprint(main: string, files: readonly string[]): string {
   return files
     .map((file) => {
+      if (isGateLog(file)) {
+        return file
+      }
       const stats = fs.statSync(path.join(main, file), { throwIfNoEntry: false })
       return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
     })
     .join('|')
+}
+
+/**
+ * Whether a file is a gate's log, `gate-<role>.log` in a piece's folder: written many times a second while a gate runs,
+ * and not shown live, so only its coming and going counts as a change.
+ */
+function isGateLog(file: string): boolean {
+  return GATE_LOG.test(path.basename(file))
 }
