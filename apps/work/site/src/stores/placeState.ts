@@ -22,8 +22,8 @@ const DRAFTS_STORE = 'work-drafts'
 /** A place: the Inbox, Activity, Laws, or a piece's page by its number. */
 export type Place = (typeof FIXED_PLACES)[number] | `w-${number}`
 
-/** What a list is narrowed by: its chip and the words typed after `/`. */
-export type ListFilter = { chip?: string; words?: string }
+/** What a list is narrowed by: its chip, the words typed after `/`, and a piece (Activity). */
+export type ListFilter = { chip?: string; words?: string; piece?: string }
 
 type Address = { readonly place: Place; readonly name: string }
 

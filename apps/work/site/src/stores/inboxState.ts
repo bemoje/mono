@@ -13,6 +13,7 @@ import { markLooked } from './lookedState'
 import { now } from './workData'
 import { place } from './placeState'
 import { ref } from 'vue'
+import { rowCursor } from '../utils/rowCursor'
 import { rowsOf } from '../utils/inboxRows'
 import { select } from './placeState'
 import { selected } from './placeState'
@@ -114,44 +115,23 @@ export function choose(name: string): void {
   select(name)
 }
 
-function chooseAt(index: number): boolean {
-  const row = shown.value[index]
-  if (!row || row.name === current.value?.name) {
-    return false
-  }
-  choose(row.name)
-  return true
-}
+const cursor = rowCursor({
+  rows: () => {
+    return shown.value
+  },
+  groupOf: (row) => {
+    return row.group
+  },
+  current: () => {
+    return current.value
+  },
+  choose,
+})
 
-function indexOfCurrent(): number {
-  return shown.value.findIndex((row) => {
-    return row.name === current.value?.name
-  })
-}
+const { indexOfCurrent } = cursor
 
-/** The next row, or the one before; the last and the first stay. */
-export function moveBy(step: 1 | -1): boolean {
-  return chooseAt(Math.min(Math.max(indexOfCurrent() + step, 0), shown.value.length - 1))
-}
-
-/** The first row of the next group, or of the one before. */
-export function moveByGroup(step: 1 | -1): boolean {
-  const groups = [
-    ...new Set(
-      shown.value.map((row) => {
-        return row.group
-      })
-    ),
-  ]
-  const toGroup = groups[groups.indexOf(current.value?.group ?? 'needs') + step]
-  return toGroup === undefined
-    ? false
-    : chooseAt(
-        shown.value.findIndex((row) => {
-          return row.group === toGroup
-        })
-      )
-}
+/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next group, or of the one before. */
+export const { moveBy, moveByGroup } = cursor
 
 /** The next row that waits on the owner, after the selected one and round to the top. */
 export function moveToNeed(): boolean {

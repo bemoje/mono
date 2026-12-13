@@ -1,0 +1,167 @@
+/**
+ * Activity as the owner sees it: the log's rows, narrowed by a chip, a piece and the words after `/`, and the one
+ * selected. The data comes from `workData`, the selection lives in the address (`placeState`). The chips' counts are
+ * of everything; what is narrowed is only what is listed.
+ */
+import type { ActivityKind } from '../utils/activityRows'
+import type { ActivityRow } from '../utils/activityRows'
+import { activityRows } from '../utils/activityRows'
+import { computed } from 'vue'
+import { filters } from './placeState'
+import { rowCursor } from '../utils/rowCursor'
+import { select } from './placeState'
+import { selected } from './placeState'
+import { site } from './workData'
+import { useCopy } from '../composables/useCopy'
+
+/** Which kind of line a chip shows; none shows all. */
+export type ActivityChip = '' | Exclude<ActivityKind, 'other'>
+
+export const CHIPS: readonly { readonly id: ActivityChip; readonly label: string }[] = [
+  { id: '', label: 'All' },
+  { id: 'question', label: 'Questions' },
+  { id: 'decision', label: 'Decisions' },
+  { id: 'agent', label: 'Agents' },
+  { id: 'commit', label: 'Commits' },
+  { id: 'law', label: 'Laws' },
+  { id: 'note', label: 'Notes, finds' },
+]
+
+/** The piece filter's value for the lines of no piece. */
+export const NO_PIECE = '-'
+
+const { copied, copy } = useCopy()
+
+/** What `y` copied, for a moment. */
+export { copied }
+
+/** Every line of the log, newest first: made only when the data changes, never by a filter or the clock. */
+export const allRows = computed(() => {
+  return site.value ? activityRows(site.value) : []
+})
+
+export const chip = computed(() => {
+  return (filters.activity?.chip ?? '') as ActivityChip
+})
+
+export const words = computed(() => {
+  return filters.activity?.words ?? ''
+})
+
+/** A piece's handle, `NO_PIECE`, or none for every piece. */
+export const piece = computed(() => {
+  return filters.activity?.piece ?? ''
+})
+
+const byName = computed(() => {
+  return new Map(
+    allRows.value.flatMap((row) => {
+      return [
+        [row.name, row] as const,
+        ...row.events.map((event) => {
+          return [event.id, row] as const
+        }),
+      ]
+    })
+  )
+})
+
+function isShown(row: ActivityRow): boolean {
+  const needle = words.value.trim().toLowerCase()
+  const isOfPiece = !piece.value || (piece.value === NO_PIECE ? !row.work : row.work === piece.value)
+  return (!chip.value || row.kind === chip.value) && isOfPiece && row.search.includes(needle)
+}
+
+/** The rows the chip, the piece and the words leave. */
+export const shown = computed(() => {
+  return allRows.value.filter(isShown)
+})
+
+/** How many of everything there are, by chip: of the whole, never of what is shown. */
+export const counts = computed(() => {
+  const all = new Map<string, number>([['', allRows.value.length]])
+  for (const row of allRows.value) {
+    all.set(row.kind, (all.get(row.kind) ?? 0) + 1)
+  }
+  return all
+})
+
+/** The line of the thing the address names: by the first event of a line or by any event behind it. */
+export const named = computed(() => {
+  return byName.value.get(selected.value)
+})
+
+/** The selected row; the top one while the address names none the list shows. */
+export const current = computed(() => {
+  return (
+    shown.value.find((row) => {
+      return row.name === named.value?.name
+    }) ?? shown.value[0]
+  )
+})
+
+const cursor = rowCursor({
+  rows: () => {
+    return shown.value
+  },
+  groupOf: (row) => {
+    return row.day
+  },
+  current: () => {
+    return current.value
+  },
+  choose: select,
+})
+
+/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next day, or of the one before. */
+export const { moveBy, moveByGroup } = cursor
+
+/** Narrows the log to the lines of a chip. */
+export function setChip(id: ActivityChip): void {
+  const filter = (filters.activity ??= {})
+  filter.chip = id
+}
+
+/** The chip after this one, round to the first. */
+export function nextChip(): void {
+  const at = CHIPS.findIndex((each) => {
+    return each.id === chip.value
+  })
+  setChip(CHIPS[(at + 1) % CHIPS.length]?.id ?? '')
+}
+
+/** Narrows the log to the lines of a piece: its handle, `NO_PIECE`, or none for every piece. */
+export function setPiece(handle: string): void {
+  const filter = (filters.activity ??= {})
+  filter.piece = handle
+}
+
+/** Narrows the log to the lines with these words. */
+export function setWords(typed: string): void {
+  const filter = (filters.activity ??= {})
+  filter.words = typed
+}
+
+/** Copies the selected line's name: its event's id, or a commit's hash. */
+export function copyName(): boolean {
+  const row = current.value
+  if (row) {
+    void copy(row.name)
+  }
+  return Boolean(row)
+}
+
+/**
+ * The selection is a thing, not an index, so a line that comes in at the top changes nothing: while the address names
+ * none, the top line is selected into it once, and stays selected as lines come in above. A name that is only an
+ * event behind a line becomes the line's own. A filter that leaves the selected line out does not change it: the
+ * list shows its top line meanwhile, and the selection is back when the filter is gone.
+ */
+export function pinSelection(): void {
+  const onRow = named.value?.name
+  if (onRow && onRow !== selected.value) {
+    select(onRow)
+  } else if (!selected.value && current.value) {
+    select(current.value.name)
+  }
+}

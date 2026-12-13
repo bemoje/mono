@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import ActivityChips from './components/ActivityChips.vue'
+import ActivityKeys from './components/ActivityKeys.vue'
+import ActivityList from './components/ActivityList.vue'
 import ConsoleShell from './components/ConsoleShell.vue'
+import EventPane from './components/EventPane.vue'
 import InboxChips from './components/InboxChips.vue'
 import InboxKeys from './components/InboxKeys.vue'
 import InboxList from './components/InboxList.vue'
@@ -76,11 +80,15 @@ onUnmounted(() => {
   <ConsoleShell :place="place">
     <template v-if="isPiece" #head><PieceHead /></template>
     <template v-if="place === 'inbox'" #tools><InboxChips /></template>
+    <template v-else-if="place === 'activity'" #tools><ActivityChips /></template>
     <template v-if="place === 'inbox'" #list><InboxList /></template>
+    <template v-else-if="place === 'activity'" #list><ActivityList /></template>
     <template v-else-if="isPiece" #list><PieceList /></template>
     <template v-if="place === 'inbox'" #pane><InboxPane /></template>
+    <template v-else-if="place === 'activity'" #pane><EventPane /></template>
     <template v-else-if="isPiece" #pane><PiecePane /></template>
     <template v-if="place === 'inbox'" #keys><InboxKeys /></template>
+    <template v-else-if="place === 'activity'" #keys><ActivityKeys /></template>
     <template v-else-if="isPiece" #keys><PieceKeys /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />

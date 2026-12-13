@@ -1128,3 +1128,67 @@ div.gh .note {
   border: 0;
   border-top: 1px solid var(--line);
 }
+
+/* Activity (Task 12): a day's heading, the piece chip that holds a native select, a record's fields */
+div.gh .when {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.pick {
+  position: relative;
+  padding: 0;
+}
+
+.pick select {
+  max-width: 220px;
+  height: 24px;
+  padding: 0 24px 0 9px;
+  font: inherit;
+  color: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 6px;
+}
+
+.pick > span {
+  position: absolute;
+  right: 8px;
+  font-size: 10px;
+  pointer-events: none;
+}
+
+.pick:focus-within {
+  outline: 2px solid var(--run);
+  outline-offset: 1px;
+}
+
+.end {
+  padding: 10px 14px;
+}
+
+.field {
+  gap: 2px;
+}
+
+.text {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.list-values {
+  padding: 0 0 0 18px;
+  margin: 0;
+}
+
+.card.event {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 10px;
+  margin-top: 6px;
+}

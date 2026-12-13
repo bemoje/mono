@@ -1,0 +1,59 @@
+<script setup lang="ts">
+import type { ActivityRow } from '../utils/activityRows'
+import { ageShort } from '../utils/ages'
+import { chip } from '../stores/activityState'
+import { clock } from '../utils/ages'
+import { computed } from 'vue'
+import { current } from '../stores/activityState'
+import { now } from '../stores/workData'
+import { rowIdOf } from '../stores/placeState'
+import { select } from '../stores/placeState'
+import { shownAs } from '../utils/activityRows'
+import { site } from '../stores/workData'
+
+/**
+ * One line of the log. Its own component, so that moving the selection redraws the two lines that change and not the
+ * whole log: a week is some hundreds of lines.
+ */
+const props = defineProps<{ row: ActivityRow }>()
+
+const isSelected = computed(() => {
+  return current.value?.name === props.row.name
+})
+
+const looks = computed(() => {
+  return site.value ? shownAs(props.row, site.value, now.value) : { tone: props.row.tone, text: props.row.text }
+})
+
+/** A decision shows who decided and why on a second line, when the log is narrowed to decisions. */
+const isTwoLines = computed(() => {
+  return chip.value === 'decision' && Boolean(props.row.note)
+})
+</script>
+
+<template>
+  <tr
+    :id="rowIdOf(row.name)"
+    role="option"
+    :aria-selected="isSelected"
+    :class="{ sel: isSelected, dim: row.isDim }"
+    @click="select(row.name)">
+    <td class="id">{{ clock(row.at) }}</td>
+    <td>
+      <span :class="['pill', `p-${looks.tone}`]"
+        ><span v-if="row.mark" :class="row.mark"></span>{{ row.pill }}</span
+      >
+    </td>
+    <td class="title">
+      <div class="cut">
+        <span v-if="row.lead && row.isLeadMono" class="mono">{{ row.lead }}</span>
+        <b v-else-if="row.lead">{{ row.lead }}</b>
+        {{ looks.text }}
+        <span v-if="row.note && !isTwoLines" class="meta">{{ row.note }}</span>
+      </div>
+      <div v-if="isTwoLines" class="cut meta">{{ row.note }}</div>
+    </td>
+    <td class="id">{{ row.piece }}</td>
+    <td class="t">{{ ageShort(now, row.at) }}</td>
+  </tr>
+</template>
