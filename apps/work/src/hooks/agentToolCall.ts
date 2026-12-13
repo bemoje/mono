@@ -1,9 +1,9 @@
 import type { RunGit } from '../git/runGit'
-import type { ToolCall } from '../status/statusLive'
+import type { ToolCall } from '../agents/agentActivity'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
-import { liveEntry } from '../status/statusLive'
-import { liveEntryInMainCheckout } from '../status/statusLive'
+import { activityInWorktree } from '../agents/agentActivity'
+import { activityInMainCheckout } from '../agents/agentActivity'
 import path from 'node:path'
 import { readAgentActivity } from '../database/liveTable'
 import { runGit } from '../git/runGit'
@@ -91,7 +91,7 @@ function checkoutOfCall(
 /**
  * The hook around a sub agent's tool calls (`PreToolUse` and `PostToolUse`, async: it never holds a call up): notes
  * what the agent is doing and which files it has changed, for the status page
- * (../status/statusLive.ts). The lead's own calls have no `agent_id` and are passed over. It records no event and
+ * (../agents/agentActivity.ts). The lead's own calls have no `agent_id` and are passed over. It records no event and
  * prints nothing.
  */
 export function agentToolCall(input: unknown, main: string, run: RunGit = runGit): string {
@@ -107,8 +107,8 @@ export function agentToolCall(input: unknown, main: string, run: RunGit = runGit
   // An entry of another checkout is no start for this one
   const before = stored && isSamePath(path.join(main, stored.worktree), worktree) ? stored : undefined
   const entry = isSamePath(worktree, main)
-    ? liveEntryInMainCheckout(main, before, call, { run })
-    : liveEntry({ main, worktree }, before, call, { run })
+    ? activityInMainCheckout(main, { before, call }, { run })
+    : activityInWorktree({ main, worktree }, { before, call }, { run })
   saveAgentActivityAndPrune(main, { agent, activity: entry })
   return ''
 }

@@ -18,7 +18,7 @@ import type { SiteText } from './siteFacts'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { blockHtml } from './paperText'
-import { agentsOf } from '../status/statusGather'
+import { agentsOfPiece } from '../agents/agentStatus'
 import { commitsByPiece } from '../status/statusGather'
 import { filesOfCommits } from '../status/statusGather'
 import { listedPapers } from './paperFiles'
@@ -145,7 +145,7 @@ function changedFiles(main: string, week: ReturnType<typeof weekOf>, run: RunGit
   })
   const workOfAgent = new Map(
     week.pieces.flatMap((piece) => {
-      return agentsOf(week.events, piece.handle).map((agent) => {
+      return agentsOfPiece(week.events, piece.handle).map((agent) => {
         return [agent.id, piece.handle] as const
       })
     })

@@ -14,7 +14,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceState'
 import { SHORT_SHA_LENGTH } from '../../../src/pieces/commits'
-import { WHAT_LENGTH } from '../../../src/pieces/agentWork'
+import { DESCRIPTION_MAX_LENGTH } from '../../../src/agents/agentHookEvents'
 import { spanShort } from './ages'
 
 export type PieceSection = 'tasks' | 'story'
@@ -308,7 +308,7 @@ function runRow(agent: SiteAgent, facts: SiteFacts, now: number): Sortable {
 
 function isDispatchFor(dispatch: SiteEventOf<'agent-dispatched'>, agent: SiteAgent): boolean {
   return agent.what
-    ? dispatch.what.trim().slice(0, WHAT_LENGTH) === agent.what
+    ? dispatch.what.trim().slice(0, DESCRIPTION_MAX_LENGTH) === agent.what
     : (dispatch.role ?? 'agent') === agent.role
 }
 

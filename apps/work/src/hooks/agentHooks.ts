@@ -5,18 +5,18 @@
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../database/eventsTable'
-import { briefOf } from '../pieces/agentWork'
-import { dispatchOf } from '../pieces/agentWork'
+import { briefOf } from '../agents/agentHookEvents'
+import { dispatchEventOf } from '../agents/agentHookEvents'
 import { isObject } from '@bemoje/is/isObject'
-import { joinedOf } from '../pieces/agentWork'
+import { joinedEventOf } from '../agents/agentHookEvents'
 import { saveAgentText } from '../database/agentTextsTable'
-import { lastMessageOf } from '../pieces/agentWork'
+import { lastMessageOf } from '../agents/agentHookEvents'
 import { makeViews } from '../status/statusViews'
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { readLawsOrNone } from '../laws/lawBookFile'
-import { reportedOf } from '../pieces/agentWork'
+import { reportedEventOf } from '../agents/agentHookEvents'
 import { runGit } from '../git/runGit'
 import { subAgentHookAnswer } from '../laws/lawSections'
 
@@ -28,14 +28,14 @@ export function agentDispatched(input: unknown, main: string): string {
   const openHandles = piecesOf(readEvents(main)).flatMap((piece) => {
     return piece.closed ? [] : [piece.handle]
   })
-  const { event, say } = dispatchOf(isObject(input) ? input.tool_input : undefined, openHandles)
+  const { event, say } = dispatchEventOf(isObject(input) ? input.tool_input : undefined, openHandles)
   appendEvents(main, [event])
   return say ? additionalContext('PreToolUse', say) : ''
 }
 
 /** The `PostToolUse` hook on `Agent`: records `agent-joined` when the response gives an ID, and keeps the brief. */
 export function agentJoined(input: unknown, main: string): string {
-  const event = isObject(input) ? joinedOf(input.tool_input, input.tool_response) : undefined
+  const event = isObject(input) ? joinedEventOf(input.tool_input, input.tool_response) : undefined
   if (!event?.agent) {
     return ''
   }
@@ -52,7 +52,7 @@ export function agentJoined(input: unknown, main: string): string {
  * keeps the whole message.
  */
 export function agentReported(input: unknown, main: string, run: RunGit = runGit): string {
-  const event = reportedOf(input, readEvents(main))
+  const event = reportedEventOf(input, readEvents(main))
   if (!event?.agent) {
     return ''
   }

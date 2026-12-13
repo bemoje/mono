@@ -4,11 +4,10 @@
  * makes it into `.work/status.md` (./statusViews.ts runs it), ../server/siteFacts.ts into what the console shows.
  *
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
- * - An agent is at work while an `agent-joined` of it has no `agent-reported` after it, or when the hook around its
- *   tool calls saw it at work after its last report (the table `live`, ../database/liveTable.ts): it was sent on, and no event
- *   says so.
+ * - Which of its agents are at work: ../agents/agentStatus.ts.
  * - A piece's last news is the newest of its events and of its commits.
  */
+import type { AgentStatus } from '../agents/agentStatus'
 import type { Law } from '../laws/Law'
 import type { RunGit } from '../git/runGit'
 import { COMMIT_LOG_ARGS } from '../pieces/commits'
@@ -16,10 +15,12 @@ import type { PieceCommit } from '../pieces/commits'
 import type { PieceTask } from '../pieces/pieceTasks'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
+import { agentsOfPiece } from '../agents/agentStatus'
 import { commitsOfLog } from '../pieces/commits'
 import { commitsWithNoTask } from '../pieces/commits'
 import { designAndPlanOf } from '../pieces/papers'
 import { paperPathsOf } from '../pieces/papers'
+import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
@@ -33,14 +34,6 @@ import { shownPiece } from '../pieces/papers'
 import { withPlacedTasks } from '../pieces/commits'
 import { withoutLongClosed } from '../events/eventRetention'
 
-/**
- * A sign of life this long after an agent's last report is its own work again: it was sent on (or woken by its own
- * background work) after it stopped. Less is the last tool call's hook landing after the report: they run async.
- */
-const RESUMED_AFTER_MS = 2 * 60_000
-/** An agent dispatched with no piece is counted this long after its dispatch. */
-const NO_PIECE_COUNTED_MS = 24 * 60 * 60_000
-
 /** A paper of a piece that is not hidden (../pieces/papers.ts). */
 export type StatusPaper = {
   readonly name: string
@@ -50,18 +43,6 @@ export type StatusPaper = {
   readonly text?: string
   /** None when it is not there. */
   readonly bytes?: number
-}
-
-export type AgentStatus = {
-  readonly id: string
-  readonly role: string
-  /** What it was sent to do: the description of its dispatch. */
-  readonly what?: string
-  readonly reported: boolean
-  readonly joinedAt: string
-  readonly reportedAt?: string
-  /** What it reported: the first of its last message. */
-  readonly did?: string
 }
 
 export type PieceStatus = {
@@ -120,72 +101,6 @@ function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
         ...(paper.bytes === undefined ? {} : { bytes: paper.bytes }),
       },
     ]
-  })
-}
-
-/**
- * The agents of a piece, by its `agent-joined` events, each reported when an `agent-reported` of it came and it shows
- * no sign of life since (`liveAt`: when the hook around its tool calls last wrote its entry). Its report is its last:
- * an agent that stops while it waits on work of its own reports at every stop. With no `handle`, the agents of no piece.
- */
-export function agentsOf(
-  events: readonly WorkEvent[],
-  handle: string | undefined,
-  liveAt: (agent: string) => string | undefined = () => {
-    return
-  }
-): AgentStatus[] {
-  return events.flatMap((event) => {
-    if (event.type !== 'agent-joined' || event.work !== handle || !event.agent) {
-      return []
-    }
-    // Anywhere in the events: a foreground agent's PostToolUse (agent-joined) comes after its SubagentStop
-    const report = events.findLast((other) => {
-      return other.type === 'agent-reported' && other.agent === event.agent
-    })
-    const live = liveAt(event.agent)
-    const isSentOn =
-      report !== undefined && live !== undefined && Date.parse(live) - Date.parse(report.at) > RESUMED_AFTER_MS
-    return [
-      {
-        id: event.agent,
-        role: event.role,
-        ...(event.what ? { what: event.what } : {}),
-        reported: report !== undefined && !isSentOn,
-        joinedAt: event.at,
-        ...(report?.type === 'agent-reported' ? { reportedAt: report.at, did: report.did } : {}),
-      },
-    ]
-  })
-}
-
-/**
- * The dispatches of agents with no piece of work that may still be at work: younger than a day, and not answered by a
- * report. A dispatch is recorded before its agent has an ID, so a report answers the oldest dispatch before it that
- * no other report answered and that is of its kind of agent, each agent once.
- */
-export function agentsWithNoWorkOf(events: readonly WorkEvent[], now: number): WorkEvent[] {
-  const dispatched = events.filter((event) => {
-    return event.type === 'agent-dispatched' && !event.work
-  })
-  const answered = new Set<WorkEvent>()
-  const reportedAgents = new Set<string>()
-  for (const report of events) {
-    if (report.type !== 'agent-reported' || report.work || !report.agent || reportedAgents.has(report.agent)) {
-      continue
-    }
-    reportedAgents.add(report.agent)
-    const dispatch = dispatched.find((one) => {
-      const isOfItsKind =
-        one.type === 'agent-dispatched' && (!one.kind || !report.kind || one.kind === report.kind)
-      return !answered.has(one) && one.at <= report.at && isOfItsKind
-    })
-    if (dispatch) {
-      answered.add(dispatch)
-    }
-  }
-  return dispatched.filter((event) => {
-    return !answered.has(event) && now - Date.parse(event.at) < NO_PIECE_COUNTED_MS
   })
 }
 
@@ -258,7 +173,7 @@ function pieceStatus(
     return event.work === piece.handle
   })
   const commits = withPlacedTasks(known.commits, ownEvents)
-  const agents = agentsOf(events, piece.handle, (agent) => {
+  const agents = agentsOfPiece(events, piece.handle, (agent) => {
     return readAgentActivity(main, agent)?.at
   })
   const papers = papersOf(main, piece, run)
@@ -322,7 +237,7 @@ export function gatherStatus(
     laws: how.laws,
     events,
     pieces,
-    agentsWithNoWork: agentsWithNoWorkOf(events, now),
+    agentsWithNoWork: openDispatchesWithNoPiece(events, now),
     staleCitations,
   }
 }

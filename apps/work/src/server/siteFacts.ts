@@ -9,11 +9,11 @@
  *   piece goes with its events, commits and papers a week after it closed, a live entry a week after it was last
  *   written. Only decisions and notes of no piece, and what is still open, stay longer.
  */
-import type { AgentStatus } from '../status/statusGather'
+import type { AgentStatus } from '../agents/agentStatus'
 import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/Law'
-import type { LiveAgent } from '../status/statusLive'
+import type { AgentActivity } from '../agents/agentActivity'
 import type { OrderLine } from '../pieces/orderLines'
 import type { PieceStatus } from '../status/statusGather'
 import type { RecordedOrder } from '../pieces/orderLines'
@@ -23,7 +23,7 @@ import type { StatusFacts } from '../status/statusGather'
 import type { PieceCommit } from '../pieces/commits'
 import type { WhenSpec } from '../laws/Law'
 import type { WorkEvent } from '../events/workEvent'
-import { agentsOf } from '../status/statusGather'
+import { agentsWithNoPiece } from '../agents/agentStatus'
 import { attentionOf } from '../status/statusAttention'
 import { designAndPlanOf } from '../pieces/papers'
 import { gatherStatus } from '../status/statusGather'
@@ -43,7 +43,7 @@ export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { r
 /** A commit that names a piece (`Work:`), with the task its `Task:` line or a `commit-placed` gives it. */
 export type SiteCommit = PieceCommit
 /** What an agent is doing, its files and commits, as the hook around its tool calls last wrote it. */
-export type SiteLiveEntry = LiveAgent
+export type SiteLiveEntry = AgentActivity
 /** A field of a type of event the owner records: the form for it is drawn from it. */
 export type SiteEventField = EventField
 /** A situation a law may hold in. */
@@ -336,7 +336,7 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
   const texts = agentTextsKept(main)
   const open = openMattersByKind(facts)
   const context = { facts, questions: open.questions, forClaude: attentionOf(facts, now), texts }
-  const agentsWithNoPiece = agentsOf(facts.events, undefined, (agent) => {
+  const noPieceAgents = agentsWithNoPiece(facts.events, (agent) => {
     return live[agent]?.at
   })
   const order = recordedOrder(facts.events, facts.pieces)
@@ -350,7 +350,7 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
       return sitePiece(status, context)
     }),
     nextPieceNumber: peekPieceNumber(main),
-    agentsWithNoPiece: withTexts(agentsWithNoPiece, texts),
+    agentsWithNoPiece: withTexts(noPieceAgents, texts),
     live,
     events: facts.events.map(siteEvent),
     laws: siteLaws(facts, open),

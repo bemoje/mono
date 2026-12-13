@@ -1,22 +1,22 @@
 /**
  * Which piece of work a sub agent is for, as the hooks learn it: its brief's line
- * `Work: <handle>.<role>` names it. The `PreToolUse` hook on `Agent` records the dispatch (`dispatchOf`), the
- * `PostToolUse` hook the new agent's ID, with its piece when it has one (`joinedOf`), and the `SubagentStop` hook the
- * report (`reportedOf`).
+ * `Work: <handle>.<role>` names it. The `PreToolUse` hook on `Agent` records the dispatch (`dispatchEventOf`), the
+ * `PostToolUse` hook the new agent's ID, with its piece when it has one (`joinedEventOf`), and the `SubagentStop` hook
+ * the report (`reportedEventOf`).
  */
 import type { NewWorkEvent } from '../events/workEvent'
 import type { WorkEvent } from '../events/workEvent'
 import { isObject } from '@bemoje/is/isObject'
-import { workLineOf } from './pieceNames'
+import { workLineOf } from '../pieces/pieceNames'
 
 /** The most of an agent's last message an `agent-reported` keeps. */
-const REPORT_LENGTH = 500
+const REPORT_MAX_LENGTH = 500
 /** The most of a description that a join keeps, and of a brief's first line that stands in for one. */
-export const WHAT_LENGTH = 120
+export const DESCRIPTION_MAX_LENGTH = 120
 /** The role of an agent whose brief names a piece and no role. */
-const NO_ROLE = 'agent'
+const DEFAULT_ROLE = 'agent'
 
-function textOf(value: unknown): string | undefined {
+function nonEmptyText(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined
 }
 
@@ -25,15 +25,15 @@ function textOf(value: unknown): string | undefined {
  * `model`): the `agent-dispatched` event, and what to say to the lead when the brief names a piece that is not open.
  * A brief with no `Work:` line is fine: most agents belong to no piece.
  */
-export function dispatchOf(
+export function dispatchEventOf(
   toolInput: unknown,
   openHandles: readonly string[]
 ): { event: NewWorkEvent; say?: string } {
   const input = isObject(toolInput) ? toolInput : {}
-  const prompt = textOf(input.prompt) ?? ''
-  const what = textOf(input.description) ?? prompt.split(/\r?\n/)[0]?.slice(0, WHAT_LENGTH)
-  const kind = textOf(input.subagent_type)
-  const model = textOf(input.model)
+  const prompt = nonEmptyText(input.prompt) ?? ''
+  const what = nonEmptyText(input.description) ?? prompt.split(/\r?\n/)[0]?.slice(0, DESCRIPTION_MAX_LENGTH)
+  const kind = nonEmptyText(input.subagent_type)
+  const model = nonEmptyText(input.model)
   const named = workLineOf(prompt)
   const isOpen = named !== undefined && openHandles.includes(named.handle)
   const event: NewWorkEvent = {
@@ -71,30 +71,30 @@ function agentIdOf(toolResponse: unknown): string | undefined {
  * What the `PostToolUse` hook on `Agent` records: `agent-joined`, the new agent's ID, tied to the piece its brief
  * names. One whose brief names none has no piece, and its description for a role. Nothing for a response with no ID.
  */
-export function joinedOf(toolInput: unknown, toolResponse: unknown): NewWorkEvent | undefined {
+export function joinedEventOf(toolInput: unknown, toolResponse: unknown): NewWorkEvent | undefined {
   const input = isObject(toolInput) ? toolInput : {}
   const named = workLineOf(briefOf(input) ?? '')
   const agent = agentIdOf(toolResponse)
   if (!agent) {
     return undefined
   }
-  const what = textOf(input.description)?.trim().slice(0, WHAT_LENGTH)
+  const what = nonEmptyText(input.description)?.trim().slice(0, DESCRIPTION_MAX_LENGTH)
   if (!named) {
-    return { type: 'agent-joined', by: 'hook', agent, role: what || NO_ROLE }
+    return { type: 'agent-joined', by: 'hook', agent, role: what || DEFAULT_ROLE }
   }
   return {
     type: 'agent-joined',
     by: 'hook',
     work: named.handle,
     agent,
-    role: named.role ?? NO_ROLE,
+    role: named.role ?? DEFAULT_ROLE,
     ...(what ? { what } : {}),
   }
 }
 
 /** The brief of an `Agent` call's input: its `prompt`. */
 export function briefOf(toolInput: unknown): string | undefined {
-  return isObject(toolInput) ? textOf(toolInput.prompt) : undefined
+  return isObject(toolInput) ? nonEmptyText(toolInput.prompt) : undefined
 }
 
 /**
@@ -102,12 +102,12 @@ export function briefOf(toolInput: unknown): string | undefined {
  * 500 characters of its last message, with its piece when an `agent-joined` named one. Nothing for one of Claude
  * Code's own small agents, which have an empty `agent_type`.
  */
-export function reportedOf(hookInput: unknown, events: readonly WorkEvent[]): NewWorkEvent | undefined {
+export function reportedEventOf(hookInput: unknown, events: readonly WorkEvent[]): NewWorkEvent | undefined {
   if (!isObject(hookInput)) {
     return undefined
   }
-  const agent = textOf(hookInput.agent_id)
-  const kind = textOf(hookInput.agent_type)
+  const agent = nonEmptyText(hookInput.agent_id)
+  const kind = nonEmptyText(hookInput.agent_type)
   if (!agent || !kind) {
     return undefined
   }
@@ -120,19 +120,19 @@ export function reportedOf(hookInput: unknown, events: readonly WorkEvent[]): Ne
     by: 'hook',
     ...(joined?.work ? { work: joined.work } : {}),
     agent,
-    did: cutReport(last),
+    did: shortenedReport(last),
     kind,
   }
 }
 
 /** The whole last message of a `SubagentStop` input. */
 export function lastMessageOf(hookInput: unknown): string | undefined {
-  return isObject(hookInput) ? textOf(hookInput.last_assistant_message) : undefined
+  return isObject(hookInput) ? nonEmptyText(hookInput.last_assistant_message) : undefined
 }
 
-function cutReport(last: string | undefined): string {
+function shortenedReport(last: string | undefined): string {
   if (!last) {
     return '(it said nothing at its end)'
   }
-  return last.length > REPORT_LENGTH ? `${last.slice(0, REPORT_LENGTH - 3)}...` : last
+  return last.length > REPORT_MAX_LENGTH ? `${last.slice(0, REPORT_MAX_LENGTH - 3)}...` : last
 }

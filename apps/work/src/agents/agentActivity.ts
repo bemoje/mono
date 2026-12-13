@@ -17,9 +17,9 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /** A new file larger than this is not read to count its lines. */
-const COUNTED_BYTES = 512 * 1024
+const LINE_COUNT_MAX_BYTES = 512 * 1024
 
-export type LiveFile = {
+export type ChangedFile = {
   /** From the worktree's root, with `/`. */
   readonly path: string
   readonly state: 'added' | 'changed' | 'deleted'
@@ -30,7 +30,7 @@ export type LiveFile = {
   readonly at: string
 }
 
-export type LiveAgent = {
+export type AgentActivity = {
   /** When this entry was written: the agent's last sign of life. */
   readonly at: string
   /** Its worktree, from the main checkout, with `/`; empty for one that works in the main checkout. */
@@ -42,7 +42,7 @@ export type LiveAgent = {
   /** What it did last. */
   readonly did?: { readonly what: string; readonly at: string }
   readonly commits: number
-  readonly files: readonly LiveFile[]
+  readonly files: readonly ChangedFile[]
   /**
    * In the main checkout, every file its own file tools wrote, from the main checkout with `/`: `files` are those of
    * them that differ. Never lost to an entry written at the same time (`saveAgentActivityAndPrune`).
@@ -64,14 +64,14 @@ export type ToolCall = {
   readonly shell?: true
 }
 
-const lines = (said: string) => {
+const nulSeparated = (said: string) => {
   return said.split('\0').filter(Boolean)
 }
 
 /** The lines of a new file, or 0 when it is large, gone or not text. */
-function linesOf(file: string): number {
+function countLines(file: string): number {
   try {
-    if (fs.statSync(file).size > COUNTED_BYTES) {
+    if (fs.statSync(file).size > LINE_COUNT_MAX_BYTES) {
       return 0
     }
     const bytes = fs.readFileSync(file)
@@ -86,11 +86,11 @@ function linesOf(file: string): number {
 }
 
 /** What the agent is doing now, or did last, as the tool call says it. */
-function doingsOf(
-  before: LiveAgent | undefined,
+function doingAndDid(
+  before: AgentActivity | undefined,
   call: ToolCall,
   when: { readonly at: string; readonly touched?: string }
-): Pick<LiveAgent, 'doing' | 'did'> {
+): Pick<AgentActivity, 'doing' | 'did'> {
   const fallback = call.description ?? `a ${call.tool} call`
   if (call.before) {
     return { doing: { what: fallback, since: when.at }, ...(before?.did ? { did: before.did } : {}) }
@@ -98,17 +98,17 @@ function doingsOf(
   return { did: { what: when.touched ? `edited ${when.touched}` : fallback, at: when.at } }
 }
 
-type Git = (args: readonly string[]) => string
+type GitInFolder = (args: readonly string[]) => string
 
 /** Git in `folder`, its paths unquoted and a path given to it taken as it is, never as a pattern. */
-function gitIn(folder: string, run: RunGit): Git {
+function gitIn(folder: string, run: RunGit): GitInFolder {
   return (args) => {
     return run(['-c', 'core.quotepath=false', '--literal-pathspecs', ...args], folder)
   }
 }
 
 /** The file a tool call wrote, from `root` with `/`; none when there is none or it is outside `root`. */
-function fileIn(root: string, file: string | undefined): string | undefined {
+function relativePathInside(root: string, file: string | undefined): string | undefined {
   const relative = file ? path.relative(root, path.resolve(root, file)) : ''
   return relative && !relative.startsWith('..') && !path.isAbsolute(relative)
     ? relative.replaceAll('\\', '/')
@@ -116,18 +116,18 @@ function fileIn(root: string, file: string | undefined): string | undefined {
 }
 
 /** `--` and the paths git is to look at, or nothing for all of them. */
-function only(files: readonly string[] | undefined): string[] {
+function pathspecArgs(files: readonly string[] | undefined): string[] {
   return files ? ['--', ...files] : []
 }
 
-type FileNumbers = { readonly plus: number; readonly minus: number }
+type LineCounts = { readonly plus: number; readonly minus: number }
 
 /**
  * The commit an agent's files are counted from, and git's numbers of what differs from it. When the commit it began
  * at is gone (a history made anew), it begins again at the head, or no entry would ever be written again.
  */
-function startAndNumstat(
-  git: Git,
+function diffSinceStart(
+  git: GitInFolder,
   startBefore: string | undefined,
   files?: readonly string[]
 ): { start: string; numstat: string } {
@@ -135,7 +135,7 @@ function startAndNumstat(
     return git(['rev-parse', 'HEAD']).trim()
   }
   const numstatSince = (start: string) => {
-    return { start, numstat: git(['diff', '--numstat', '-z', '--no-renames', start, ...only(files)]) }
+    return { start, numstat: git(['diff', '--numstat', '-z', '--no-renames', start, ...pathspecArgs(files)]) }
   }
   if (!startBefore) {
     return numstatSince(head())
@@ -148,11 +148,21 @@ function startAndNumstat(
 }
 
 /** The files `git status` lists: those not committed, and of them the ones git does not track yet. */
-function looseFiles(git: Git, files?: readonly string[]): { loose: Set<string>; untracked: string[] } {
+function uncommittedFiles(
+  git: GitInFolder,
+  files?: readonly string[]
+): { loose: Set<string>; untracked: string[] } {
   const loose = new Set<string>()
   const untracked: string[] = []
-  const status = git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', ...only(files)])
-  for (const entry of lines(status)) {
+  const status = git([
+    'status',
+    '--porcelain=v1',
+    '-z',
+    '--untracked-files=all',
+    '--no-renames',
+    ...pathspecArgs(files),
+  ])
+  for (const entry of nulSeparated(status)) {
     const file = entry.slice('?? '.length)
     loose.add(file)
     if (entry.startsWith('??')) {
@@ -163,9 +173,9 @@ function looseFiles(git: Git, files?: readonly string[]): { loose: Set<string>; 
 }
 
 /** The lines added and removed of each tracked file, from `git diff --numstat -z`. */
-function numbersOf(numstat: string): Map<string, FileNumbers> {
-  const numbers = new Map<string, FileNumbers>()
-  for (const entry of lines(numstat)) {
+function lineCountsOf(numstat: string): Map<string, LineCounts> {
+  const numbers = new Map<string, LineCounts>()
+  for (const entry of nulSeparated(numstat)) {
     const [plus = '0', minus = '0', file = ''] = entry.split('\t')
     if (file) {
       numbers.set(file, { plus: Number(plus) || 0, minus: Number(minus) || 0 })
@@ -174,12 +184,12 @@ function numbersOf(numstat: string): Map<string, FileNumbers> {
   return numbers
 }
 
-const STATE_OF_LETTER: Readonly<Record<string, LiveFile['state']>> = { A: 'added', D: 'deleted' }
+const STATE_OF_LETTER: Readonly<Record<string, ChangedFile['state']>> = { A: 'added', D: 'deleted' }
 
 /** Whether each tracked file was added, changed or deleted, from `git diff --name-status -z`: a letter, then its file. */
-function statesOf(nameStatus: string): Map<string, LiveFile['state']> {
-  const states = new Map<string, LiveFile['state']>()
-  const named = lines(nameStatus)
+function fileStatesOf(nameStatus: string): Map<string, ChangedFile['state']> {
+  const states = new Map<string, ChangedFile['state']>()
+  const named = nulSeparated(nameStatus)
   for (let i = 0; i + 1 < named.length; i += 2) {
     // Both are there: the loop ends one before the last
     states.set(named[i + 1]!, STATE_OF_LETTER[named[i]!] ?? 'changed')
@@ -191,19 +201,33 @@ function statesOf(nameStatus: string): Map<string, LiveFile['state']> {
  * What differs in the worktree from the commit the agent began at, of `files` when given: the tracked files by git's
  * numbers, then the files git does not track yet. A file keeps the time it was last seen to change, unless the tool
  * call touched it.
+ *
+ * @param seen - `touched`: the file the tool call wrote, from the worktree; `before`: the agent's files as last saved.
  */
-function changedFiles(
-  git: Git,
-  worktree: string,
-  since: { readonly start: string; readonly numstat: string; readonly files?: readonly string[] },
-  seen: { readonly before: readonly LiveFile[]; readonly touched: string | undefined; readonly at: string }
-): LiveFile[] {
-  const { loose, untracked } = looseFiles(git, since.files)
-  const numbers = numbersOf(since.numstat)
-  const states = statesOf(git(['diff', '--name-status', '-z', '--no-renames', since.start, ...only(since.files)]))
+function changedFilesSince(
+  git: GitInFolder,
+  since: {
+    readonly worktree: string
+    readonly start: string
+    readonly numstat: string
+    readonly files?: readonly string[]
+  },
+  seen: { readonly before: readonly ChangedFile[]; readonly touched: string | undefined; readonly at: string }
+): ChangedFile[] {
+  const { loose, untracked } = uncommittedFiles(git, since.files)
+  const numbers = lineCountsOf(since.numstat)
+  const nameStatus = git([
+    'diff',
+    '--name-status',
+    '-z',
+    '--no-renames',
+    since.start,
+    ...pathspecArgs(since.files),
+  ])
+  const states = fileStatesOf(nameStatus)
   for (const file of untracked) {
     states.set(file, 'added')
-    numbers.set(file, { plus: linesOf(path.join(worktree, file)), minus: 0 })
+    numbers.set(file, { plus: countLines(path.join(since.worktree, file)), minus: 0 })
   }
   const fileBefore = new Map(
     seen.before.map((file) => {
@@ -211,7 +235,7 @@ function changedFiles(
     })
   )
   return [...states]
-    .map(([file, state]): LiveFile => {
+    .map(([file, state]): ChangedFile => {
       const { plus, minus } = numbers.get(file) ?? { plus: 0, minus: 0 }
       const old = fileBefore.get(file)
       const isAsBefore = old?.plus === plus && old.minus === minus && old.state === state && file !== seen.touched
@@ -226,67 +250,70 @@ function changedFiles(
  * How many commits the worktree has since `start`, of those that touch `files` when given; none when the start is gone
  * from its history (a rebase).
  */
-function commitsSince(git: Git, start: string, files?: readonly string[]): number {
+function countCommitsSince(git: GitInFolder, start: string, files?: readonly string[]): number {
   try {
-    return Number(git(['rev-list', '--count', `${start}..HEAD`, ...only(files)]).trim()) || 0
+    return Number(git(['rev-list', '--count', `${start}..HEAD`, ...pathspecArgs(files)]).trim()) || 0
   } catch {
     return 0
   }
 }
 
-/** The entry of an agent in a worktree of its own as it is now, from git in the worktree and from what the tool call says. */
-export function liveEntry(
+/** A tool call of an agent, and the agent's row as it was last saved (`before`), none for its first call. */
+type CallAndLastRow = { readonly before: AgentActivity | undefined; readonly call: ToolCall }
+
+/** The row of an agent in a worktree of its own as it is now, from git in the worktree and from what the tool call says. */
+export function activityInWorktree(
   folders: { readonly main: string; readonly worktree: string },
-  before: LiveAgent | undefined,
-  call: ToolCall,
+  seen: CallAndLastRow,
   how: { readonly run: RunGit; readonly now?: number }
-): LiveAgent {
+): AgentActivity {
   const { main, worktree } = folders
+  const { before, call } = seen
   const at = new Date(how.now ?? Date.now()).toISOString()
   const git = gitIn(worktree, how.run)
-  const since = startAndNumstat(git, before?.start)
-  const touched = fileIn(worktree, call.file)
+  const since = diffSinceStart(git, before?.start)
+  const touched = relativePathInside(worktree, call.file)
   return {
     at,
     worktree: path.relative(main, worktree).replaceAll('\\', '/'),
     start: since.start,
-    ...doingsOf(before, call, { at, ...(touched ? { touched } : {}) }),
-    commits: commitsSince(git, since.start),
-    files: changedFiles(git, worktree, since, { before: before?.files ?? [], touched, at }),
+    ...doingAndDid(before, call, { at, ...(touched ? { touched } : {}) }),
+    commits: countCommitsSince(git, since.start),
+    files: changedFilesSince(git, { ...since, worktree }, { before: before?.files ?? [], touched, at }),
   }
 }
 
 /**
- * The entry of an agent that works in the main checkout. Before a tool runs nothing is new of its files, and git is not
- * asked; an entry of before its `start` was kept begins now.
+ * The row of an agent that works in the main checkout. Before a tool runs nothing is new of its files, and git is not
+ * asked; a row of before its `start` was kept begins now.
  */
-export function liveEntryInMainCheckout(
+export function activityInMainCheckout(
   main: string,
-  before: LiveAgent | undefined,
-  call: ToolCall,
+  seen: CallAndLastRow,
   how: { readonly run: RunGit; readonly now?: number }
-): LiveAgent {
+): AgentActivity {
+  const { before, call } = seen
   const at = new Date(how.now ?? Date.now()).toISOString()
   if (before?.start && call.before) {
-    return { ...before, at, ...doingsOf(before, call, { at }) }
+    return { ...before, at, ...doingAndDid(before, call, { at }) }
   }
   const git = gitIn(main, how.run)
-  const touched = fileIn(main, call.file)
-  const doings = doingsOf(before, call, { at, ...(touched ? { touched } : {}) })
-  const written = writtenOf(before, touched ? { written: [touched] } : undefined)
+  const touched = relativePathInside(main, call.file)
+  const doings = doingAndDid(before, call, { at, ...(touched ? { touched } : {}) })
+  const written = mergedWrittenFiles(before, touched ? { written: [touched] } : undefined)
   const byShell = before?.byShell || call.shell ? ({ byShell: true } as const) : {}
   if (written.length === 0) {
     const start = before?.start || git(['rev-parse', 'HEAD']).trim()
     return { at, worktree: '', start, ...doings, commits: 0, files: [], ...byShell }
   }
-  const since = { ...startAndNumstat(git, before?.start || undefined, written), files: written }
+  const since = { ...diffSinceStart(git, before?.start || undefined, written), files: written }
   return {
     at,
     worktree: '',
     start: since.start,
     ...doings,
-    commits: commitsSince(git, since.start, written),
-    files: changedFiles(git, main, since, { before: before?.files ?? [], touched, at }),
+    commits: countCommitsSince(git, since.start, written),
+    files: changedFilesSince(git, { ...since, worktree: main }, { before: before?.files ?? [], touched, at }),
     written,
     ...byShell,
   }
@@ -296,7 +323,7 @@ export function liveEntryInMainCheckout(
  * Of two entries of an agent written at once, the one to keep: one in a worktree over one in the main checkout (a call
  * that shows no worktree is made from the entry before it), else the newer.
  */
-export function keptOf(before: LiveAgent | undefined, entry: LiveAgent): LiveAgent {
+export function activityToKeep(before: AgentActivity | undefined, entry: AgentActivity): AgentActivity {
   if (before && Boolean(before.worktree) !== Boolean(entry.worktree)) {
     return before.worktree ? before : entry
   }
@@ -304,9 +331,9 @@ export function keptOf(before: LiveAgent | undefined, entry: LiveAgent): LiveAge
 }
 
 /** The files written of two entries of an agent, each once. */
-export function writtenOf(
-  one: Pick<LiveAgent, 'written'> | undefined,
-  other: Pick<LiveAgent, 'written'> | undefined
+export function mergedWrittenFiles(
+  one: Pick<AgentActivity, 'written'> | undefined,
+  other: Pick<AgentActivity, 'written'> | undefined
 ): string[] {
   return [...new Set([...(one?.written ?? []), ...(other?.written ?? [])])].sort()
 }

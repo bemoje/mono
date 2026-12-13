@@ -1,8 +1,8 @@
 import { LAW_BOOK } from './helpers/workRepo'
-import type { LiveAgent } from '../status/statusLive'
+import type { AgentActivity } from '../agents/agentActivity'
 import type { LoggedCommit } from './helpers/workRepo'
-import { agentsOf } from '../status/statusGather'
-import { agentsWithNoWorkOf } from '../status/statusGather'
+import { agentsOfPiece } from '../agents/agentStatus'
+import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { attentionOf } from '../status/statusAttention'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -42,19 +42,19 @@ describe('agents', () => {
   const report = { type: 'agent-reported', work: 'w', agent: 'a1', did: 'done' }
   const reported = storedEvent('2', '2026-12-12T10:05:00Z', report)
 
-  it('agentsOf says an agent reported when a report came, even before its joining, and at work again after a sign', () => {
-    expect(agentsOf([joined], 'w')[0]).toMatchObject({ id: 'a1', reported: false })
-    expect(agentsOf([reported, joined], 'w')[0]).toMatchObject({ reported: true, did: 'done' })
+  it('agentsOfPiece says an agent reported when a report came, even before its joining, and at work again after a sign', () => {
+    expect(agentsOfPiece([joined], 'w')[0]).toMatchObject({ id: 'a1', reported: false })
+    expect(agentsOfPiece([reported, joined], 'w')[0]).toMatchObject({ reported: true, did: 'done' })
     const signAt = (time: string) => {
       return () => {
         return time
       }
     }
-    expect(agentsOf([joined, reported], 'w', signAt('2026-12-12T10:06:00Z'))[0]?.reported).toBe(true)
-    expect(agentsOf([joined, reported], 'w', signAt('2026-12-12T10:09:00Z'))[0]?.reported).toBe(false)
+    expect(agentsOfPiece([joined, reported], 'w', signAt('2026-12-12T10:06:00Z'))[0]?.reported).toBe(true)
+    expect(agentsOfPiece([joined, reported], 'w', signAt('2026-12-12T10:09:00Z'))[0]?.reported).toBe(false)
   })
 
-  it('agentsWithNoWorkOf lists a dispatch no report answered, not one older than a day or one a report answered', () => {
+  it('openDispatchesWithNoPiece lists a dispatch no report answered, not one older than a day or one a report answered', () => {
     const dispatch = (id: string, at: string, kind: string) => {
       return storedEvent(id, at, { type: 'agent-dispatched', what: id, kind })
     }
@@ -64,7 +64,7 @@ describe('agents', () => {
       dispatch('d2', '2026-12-12T10:01:00Z', 'Explore'),
       storedEvent('r', '2026-12-12T10:05:00Z', { ...report, work: undefined, kind: 'Explore' }),
     ]
-    expect(valuesOf(agentsWithNoWorkOf(events, Date.parse('2026-12-12T12:00:00Z')), 'id')).toEqual(['d2'])
+    expect(valuesOf(openDispatchesWithNoPiece(events, Date.parse('2026-12-12T12:00:00Z')), 'id')).toEqual(['d2'])
   })
 })
 
@@ -144,7 +144,7 @@ describe(statusText.name, () => {
 })
 
 describe(saveAgentActivityAndPrune.name, () => {
-  const entry = (at: string, more: Partial<LiveAgent> = {}): LiveAgent => {
+  const entry = (at: string, more: Partial<AgentActivity> = {}): AgentActivity => {
     return { at, worktree: '', start: 'abc', commits: 0, files: [], ...more }
   }
 
