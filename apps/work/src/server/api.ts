@@ -12,6 +12,7 @@ import { agentTexts } from './siteTexts'
 import { appendEvents } from '../events/eventStore'
 import { checkedLawDraft } from '../laws/lawBookFile'
 import { closeWork } from '../commands/pieceCommands'
+import { dayOf } from '../events/dayOf'
 import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
@@ -54,11 +55,10 @@ const OK = 200
 const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
-const DATE_LENGTH = '2026-12-12'.length
 
 /** The day of a time in milliseconds, as an ISO date (UTC). */
 function dayOfTime(now: number): string {
-  return new Date(now).toISOString().slice(0, DATE_LENGTH)
+  return dayOf(new Date(now).toISOString())
 }
 
 /** A field of a body that has to be a text. Throws when it is none. */

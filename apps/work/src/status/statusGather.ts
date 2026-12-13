@@ -1,13 +1,3 @@
-import type { Law } from '../laws/Law'
-import type { RunGit } from '../git/runGit'
-import { TASK_LOG_ARGS } from '../pieces/taskState'
-import type { TaskCommit } from '../pieces/taskState'
-import type { TaskRow } from '../pieces/taskState'
-import type { WorkEvent } from '../events/workEvents'
-import type { WorkPiece } from '../pieces/pieces'
-import { commitsOf } from '../pieces/taskState'
-import { commitsWithNoTask } from '../pieces/taskState'
-import { designAndPlanOf } from '../pieces/pieceFiles'
 /**
  * Everything there is about the work, gathered once: the events, each piece of work with
  * its papers, its commits and its plan's tasks, its agents, and the citations of laws that do not stand. ./statusText.ts
@@ -19,6 +9,16 @@ import { designAndPlanOf } from '../pieces/pieceFiles'
  *   says so.
  * - A piece's last news is the newest of its events and of its commits.
  */
+import type { Law } from '../laws/Law'
+import type { RunGit } from '../git/runGit'
+import { TASK_LOG_ARGS } from '../pieces/taskState'
+import type { TaskCommit } from '../pieces/taskState'
+import type { TaskRow } from '../pieces/taskState'
+import type { WorkEvent } from '../events/workEvents'
+import type { WorkPiece } from '../pieces/pieces'
+import { commitsOf } from '../pieces/taskState'
+import { commitsWithNoTask } from '../pieces/taskState'
+import { designAndPlanOf } from '../pieces/pieceFiles'
 import fs from 'node:fs'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'

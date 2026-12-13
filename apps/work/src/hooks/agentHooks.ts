@@ -1,3 +1,7 @@
+/**
+ * The hooks around a sub agent: its dispatch, its ID, its report, and the laws it is given. Each
+ * takes the hook's input as Claude Code gives it and the main checkout, and gives what the hook prints.
+ */
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../events/eventStore'
@@ -8,10 +12,6 @@ import { joinedOf } from '../pieces/agentWork'
 import { keepAgentText } from '../status/agentTexts'
 import { lastMessageOf } from '../pieces/agentWork'
 import { makeViews } from '../status/statusViews'
-/**
- * The hooks around a sub agent: its dispatch, its ID, its report, and the laws it is given. Each
- * takes the hook's input as Claude Code gives it and the main checkout, and gives what the hook prints.
- */
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'

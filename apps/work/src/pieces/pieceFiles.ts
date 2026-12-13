@@ -1,10 +1,10 @@
-import { WORK_DIR } from './workNames'
 /**
  * Where a piece's files are. Its folder is made at `.work/<date>-<handle>` and moved to `.work/.done/` when it closes
  * (`moveToDone`); `pieceNow` is the one place that says where it is, and finds it in either place, so a piece closed
  * before folders moved, or whose folder is not there, is still found. A path recorded while the folder was where it
  * was made (an old event's design or plan) is read as the same file where the folder is now.
  */
+import { WORK_DIR } from './workNames'
 import type { WorkPiece } from './pieces'
 import fs from 'node:fs'
 import path from 'node:path'

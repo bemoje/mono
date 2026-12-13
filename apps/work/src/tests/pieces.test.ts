@@ -1,3 +1,4 @@
+import { PAPER_MOST } from '../pieces/paperPaths'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findPieces } from '../pieces/pieces'
@@ -158,7 +159,7 @@ describe(readPaperFile.name, () => {
   })
 
   it('gives no text of a file that is not there, too large or not text, and does not hide it', () => {
-    writeFile(repo.path, `${folder}/big.md`, 'x'.repeat(256 * 1024 + 1))
+    writeFile(repo.path, `${folder}/big.md`, 'x'.repeat(PAPER_MOST + 1))
     writeFile(repo.path, `${folder}/bin.md`, 'a\0b')
     const cases = [
       ['none.md', 'is not there'],

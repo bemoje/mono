@@ -9,6 +9,7 @@ import type { PieceStatus } from './statusGather'
 import type { StatusFacts } from './statusGather'
 import type { WorkEvent } from '../events/workEvents'
 import { SHORT_SHA_LENGTH } from '../pieces/taskState'
+import { dayOf } from '../events/dayOf'
 import { openMatters } from '../events/workEvents'
 
 export type AttentionItem = {
@@ -25,7 +26,6 @@ export type AttentionItem = {
 const DAY_MS = 24 * 60 * 60 * 1000
 /** The most lines one reader is given at a time. */
 const MOST_LINES = 10
-const DATE_LENGTH = '2026-12-12'.length
 
 /** What the hooks record by themselves: no answer to an agent's report. */
 const NO_ANSWER_TO_A_REPORT: ReadonlySet<WorkEvent['type']> = new Set([
@@ -159,7 +159,7 @@ function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
     return [
       {
         who: 'owner',
-        say: `${name}, open since ${matter.at.slice(0, DATE_LENGTH)}: ${what}`,
+        say: `${name}, open since ${dayOf(matter.at)}: ${what}`,
         key: `settle:${matter.id}`,
         ...(matter.work ? { work: matter.work } : {}),
         rank: 4,

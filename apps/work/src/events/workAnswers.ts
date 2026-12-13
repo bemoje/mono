@@ -1,11 +1,12 @@
-import type { NewWorkEvent } from './workEvents'
-import type { WorkEvent } from './workEvents'
 /**
  * The owner's answers: a line of the owner's message that begins `Q<number>`, then a
  * colon or a space, answers that question. The `UserPromptSubmit` hook (../hooks/userPromptSubmit.ts) records what
  * `settledBy` gives and tells the lead.
  */
+import type { NewWorkEvent } from './workEvents'
+import type { WorkEvent } from './workEvents'
 import { answersIn } from './workEvents'
+import { dayOf } from './dayOf'
 import { asksBack } from './workEvents'
 import { questionAsNow } from './workEvents'
 import { questionOf } from './workEvents'
@@ -29,7 +30,7 @@ export function settledBy(message: string, events: readonly WorkEvent[]): { even
     if (asked.settled) {
       const before = asked.settled.type === 'settled' ? asked.settled.answer : undefined
       lines.push(
-        `Q${q} was settled before (${asked.settled.at.slice(0, 10)}${before ? `: ${before}` : ''}), so the new answer "${answer}" is not recorded. Ask the owner whether it changes.`
+        `Q${q} was settled before (${dayOf(asked.settled.at)}${before ? `: ${before}` : ''}), so the new answer "${answer}" is not recorded. Ask the owner whether it changes.`
       )
       continue
     }

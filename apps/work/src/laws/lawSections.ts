@@ -7,6 +7,7 @@
 import type { Law } from './Law'
 import type { LawBook } from './Law'
 import { additionalContext } from '../hooks/hookAnswer'
+import { isObject } from '@bemoje/is/isObject'
 import { standingLaws } from './Law'
 
 /** The file of the laws as text, from the root of the checkout. Made, never written by hand. */
@@ -56,8 +57,7 @@ export function lawsText(book: LawBook): string {
  * agent's context, or nothing for one of Claude Code's own small agents (an empty or missing `agent_type`).
  */
 export function subAgentHookAnswer(input: unknown, book: LawBook): string {
-  const type =
-    typeof input === 'object' && input !== null ? (input as { agent_type?: unknown }).agent_type : undefined
+  const type = isObject(input) ? input.agent_type : undefined
   if (typeof type !== 'string' || !type) {
     return ''
   }

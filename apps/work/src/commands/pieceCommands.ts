@@ -1,3 +1,4 @@
+/** The commands of a piece of work: open, close, find, and the path of a new paper. */
 import { SettledAlready } from '../events/settledAlready'
 import type { RunGit } from '../git/runGit'
 import type { WorkContext } from './workContext'
@@ -6,7 +7,6 @@ import type { WorkOutcome } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
 import { appendEvents } from '../events/eventStore'
 import { findPieces } from '../pieces/pieces'
-/** The commands of a piece of work: open, close, find, and the path of a new paper. */
 import fs from 'node:fs'
 import { moveToDone } from '../pieces/pieceFiles'
 import { oneOpenPiece } from '../pieces/pieces'

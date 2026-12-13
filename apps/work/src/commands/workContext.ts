@@ -1,9 +1,9 @@
+/** Where a command runs, and what every command ends with. */
 import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvents'
 import { attentionLines } from '../status/statusAttention'
 import { mainCheckout } from '../git/runGit'
 import { makeViews } from '../status/statusViews'
-/** Where a command runs, and what every command ends with. */
 import path from 'node:path'
 import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
@@ -36,9 +36,9 @@ export function printAttention(main: string): void {
  * The status file written again, and what needs the lead's attention as lines for stderr. A failure here does not
  * fail the command, whose own work is done: the next command writes the status file.
  */
-function endWorkCommand(main: string, run: RunGit = runGit): string[] {
+function endWorkCommand(main: string): string[] {
   try {
-    const lines = attentionLines(makeViews(main, { run, laws: readLawBook(main).laws }).attention, 'lead')
+    const lines = attentionLines(makeViews(main, { run: runGit, laws: readLawBook(main).laws }).attention, 'lead')
     return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
   } catch (error) {
     return [`The views were not made again: ${error instanceof Error ? error.message : String(error)}`]

@@ -1,4 +1,5 @@
 import { LAW_BOOK } from './helpers/workRepo'
+import { PAPER_MOST } from '../pieces/paperPaths'
 import { answerApi } from '../server/api'
 import { apiRefusal } from '../server/guard'
 import { describe } from 'vitest'
@@ -26,7 +27,6 @@ const repo = useTempRepo()
 const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
 const PIECE_FOLDER = '.work/2026-12-13-w-1-site'
 const PLAN = `${PIECE_FOLDER}/1-plan.md`
-const PAPER_MOST_BYTES = 256 * 1024
 
 /** One request to the API, as the server hands it over: a GET's fields are its query. */
 async function api(method: 'GET' | 'POST', path: string, fields: Record<string, unknown> = {}) {
@@ -42,7 +42,7 @@ describe('GET endpoints', () => {
     await saveLawBook(repo.path, LAW_BOOK)
     writeEvents(repo.path, '2026-12-13T08:00:00', ask, eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFile(repo.path, PLAN, '### Task 1: A\nSee Q1 and <script>x</script>\nneedle here\n')
-    writeFile(repo.path, `${PIECE_FOLDER}/big.txt`, 'x'.repeat(PAPER_MOST_BYTES + 1))
+    writeFile(repo.path, `${PIECE_FOLDER}/big.txt`, 'x'.repeat(PAPER_MOST + 1))
     writeFile(repo.path, `${PIECE_FOLDER}/bin.dat`, 'a\0b')
   }
 
@@ -80,7 +80,7 @@ describe('GET endpoints', () => {
     }
     expect(await errorOf(`${PIECE_FOLDER}/big.txt`)).toContain('larger than 256 KB')
     expect(await errorOf(`${PIECE_FOLDER}/bin.dat`)).toContain('is not text')
-    writeFile(repo.path, `${PIECE_FOLDER}/exact.txt`, 'x'.repeat(PAPER_MOST_BYTES))
+    writeFile(repo.path, `${PIECE_FOLDER}/exact.txt`, 'x'.repeat(PAPER_MOST))
     expect((await api('GET', '/api/paper', { path: `${PIECE_FOLDER}/exact.txt` })).status).toBe(200)
   })
 

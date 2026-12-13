@@ -1,7 +1,7 @@
-import { ApiError } from '../api/workApi'
 /**
  * What the owner's answers and settlings say: the text an answer sends, and the words of a refusal. Pure.
  */
+import { ApiError } from '../api/workApi'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { Lost } from '../stores/workData'
@@ -35,7 +35,9 @@ export type Doing = 'answer' | 'settle' | 'close' | 'open' | 'record'
 /** How long a write waits for the server before it fails. */
 export const GIVE_UP_MS = 10_000
 const SECOND_MS = 1000
-const RESTARTED_WORDS = 'The server was started again: reload this page to go on.'
+/** That the server was started again, as the status bar says it; a sentence elsewhere. */
+export const RESTARTED_WORDS = 'the server was started again: reload this page to go on'
+const RESTARTED_SENTENCE = `${RESTARTED_WORDS.charAt(0).toUpperCase()}${RESTARTED_WORDS.slice(1)}.`
 const PROPOSAL_OPTIONS: readonly AnswerOption[] = [
   { say: 'yes', means: 'Make it so.', isPick: false },
   { say: 'no', means: 'Leave the laws as they are.', isPick: false },
@@ -109,7 +111,7 @@ function settledWords(label: string, settled: SiteSettled): string {
 
 /** Why nothing can be sent while the server is not live. */
 export function notLiveWords(lost: Lost | undefined): string {
-  return lost?.why === 'restarted' ? RESTARTED_WORDS : 'Nothing can be sent until the server is back.'
+  return lost?.why === 'restarted' ? RESTARTED_SENTENCE : 'Nothing can be sent until the server is back.'
 }
 
 function trimmed(error: string): string {
@@ -123,7 +125,7 @@ export function refusalOf(thrown: unknown, label: string, doing: Doing, hasGiven
     return { head, reason: settledWords(label, thrown.settled) }
   }
   if (thrown instanceof ApiError && thrown.isRestarted) {
-    return { head, reason: RESTARTED_WORDS }
+    return { head, reason: RESTARTED_SENTENCE }
   }
   if (thrown instanceof ApiError) {
     return { head, reason: `The server said: ${trimmed(thrown.message)}.` }

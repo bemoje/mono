@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { RESTARTED_WORDS } from '../utils/answerWords'
 import { age } from '../utils/ages'
 import { clock } from '../utils/ages'
 import { clockSeconds } from '../utils/ages'
@@ -18,7 +19,7 @@ const lostWords = computed(() => {
     return ''
   }
   if (lost.value.why === 'restarted') {
-    return 'the server was started again: reload this page to go on'
+    return RESTARTED_WORDS
   }
   if (lost.value.why === 'said') {
     return lost.value.said

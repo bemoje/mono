@@ -264,6 +264,7 @@ export function checkedEvent(input: unknown): NewWorkEvent {
   if (typeof type !== 'string' || !Object.hasOwn(EVENT_FIELDS, type)) {
     throw new Error(`"${String(type)}" is no type of event (${Object.keys(EVENT_FIELDS).join(', ')})`)
   }
+  // The cast holds because EVENT_FIELDS has the key
   const fields: Readonly<Record<string, EventField>> = { ...BASE_FIELDS, ...EVENT_FIELDS[type as WorkEventType] }
   for (const key of Object.keys(input)) {
     if (key !== 'type' && !Object.hasOwn(fields, key)) {
@@ -283,6 +284,7 @@ export function checkedEvent(input: unknown): NewWorkEvent {
       throw new Error(`${type}: ${key} ${wrong}`)
     }
   }
+  // The cast holds while EVENT_FIELDS gives each type the fields its type above has: each was checked against it
   return input as unknown as NewWorkEvent
 }
 

@@ -17,7 +17,7 @@ import { pieceNow } from './pieceFiles'
 import { toError } from '@bemoje/object/toError'
 
 /** The most of a paper that is given; a larger one is opened from its path. */
-const PAPER_MOST = 256 * 1024
+export const PAPER_MOST = 256 * 1024
 
 /** Read only, and not waiting where the system can say so: a FIFO opened to be read waits for a writer. Windows has none. */
 const OPEN_TO_READ = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0)
