@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { data } from './siteState'
-import { goTo } from './viewState'
-import { matchesAll } from './rowSearch'
-import { specOf } from './rowSearch'
-import { tabCount } from './rowSearch'
-import { view } from './viewState'
-import { wordsOf } from './rowSearch'
+import { data } from '../stores/siteState'
+import { goTo } from '../stores/viewState'
+import { matchesAll } from '../utils/rowSearch'
+import { specOf } from '../utils/rowSearch'
+import { tabCount } from '../utils/rowSearch'
+import { view } from '../stores/viewState'
+import { wordsOf } from '../utils/rowSearch'
 
 const tabs = computed(() => {
   return data.value?.tabs ?? []

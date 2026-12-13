@@ -1,11 +1,11 @@
 import type { FileFolder } from './liveValues'
 /** What a row says as words, and what the search, the filter and the address make of the rows. */
-import type { SiteLine } from '../../src/page/statusPage'
-import type { SiteRow } from '../../src/page/statusPage'
-import type { SiteValue } from '../../src/page/statusPage'
-import type { StatusColumn } from '../../src/page/statusPage'
-import type { StatusGroup } from '../../src/page/statusPage'
-import type { StatusTabSpec } from '../../src/page/statusPage'
+import type { SiteLine } from '../../../src/page/statusPage'
+import type { SiteRow } from '../../../src/page/statusPage'
+import type { SiteValue } from '../../../src/page/statusPage'
+import type { StatusColumn } from '../../../src/page/statusPage'
+import type { StatusGroup } from '../../../src/page/statusPage'
+import type { StatusTabSpec } from '../../../src/page/statusPage'
 import { full } from './ages'
 
 export type Show = 'open' | 'done' | 'all'

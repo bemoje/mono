@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import RowSection from './RowSection.vue'
-import type { SiteRow } from '../../src/page/statusPage'
+import type { SiteRow } from '../../../src/page/statusPage'
 
 defineProps<{ row: SiteRow }>()
 </script>

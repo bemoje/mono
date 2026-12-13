@@ -1,10 +1,6 @@
-import type { Ref } from 'vue'
-/** Where a commit and a file are opened, copying text, and what a click on a link in a text does. */
-import type { SiteData } from '../../src/server/siteData'
-import { jumpTo } from './viewState'
-import { ref } from 'vue'
-
-const COPIED_MS = 1500
+/** Where a commit and a file are opened, and what a click on a link in a text does. */
+import type { SiteData } from '../../../src/server/siteData'
+import { jumpTo } from '../stores/viewState'
 
 /** A commit on GitHub; none when the origin is not there. */
 export function commitUrl(site: SiteData, sha: string): string | undefined {
@@ -14,21 +10,6 @@ export function commitUrl(site: SiteData, sha: string): string | undefined {
 /** A path from the main checkout, as a link that opens the file in VS Code. */
 export function fileUrl(site: SiteData, path: string): string {
   return `vscode://file/${encodeURI(`${site.root}/${path}`)}`
-}
-
-/** Copies text; `copied` holds it for a moment afterwards, so its button can say so. */
-export function useCopy(): { copied: Ref<string>; copy: (text: string) => Promise<void> } {
-  const copied = ref('')
-  return {
-    copied,
-    async copy(text) {
-      await navigator.clipboard.writeText(text)
-      copied.value = text
-      setTimeout(() => {
-        copied.value = ''
-      }, COPIED_MS)
-    },
-  }
 }
 
 /**

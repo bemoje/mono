@@ -1,12 +1,12 @@
 <script setup lang="ts">
-import type { SiteRow } from '../../src/page/statusPage'
-import type { SiteSection } from '../../src/page/statusPage'
+import type { SiteRow } from '../../../src/page/statusPage'
+import type { SiteSection } from '../../../src/page/statusPage'
 import ValueList from './ValueList.vue'
 import { computed } from 'vue'
-import { data } from './siteState'
-import { flipSection } from './viewState'
-import { isSectionOpen } from './viewState'
-import { openDialog } from './viewState'
+import { data } from '../stores/siteState'
+import { flipSection } from '../stores/viewState'
+import { isSectionOpen } from '../stores/viewState'
+import { openDialog } from '../stores/viewState'
 
 const props = defineProps<{ section: SiteSection; row: SiteRow; sectionKey: string }>()
 

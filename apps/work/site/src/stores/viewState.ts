@@ -1,19 +1,19 @@
-import type { Show } from './rowSearch'
+import type { Show } from '../utils/rowSearch'
 /**
  * What the owner looks at: the tab, the search, the filter, what is open and where he is. It is kept in
  * `sessionStorage`, so a reload finds the page as it was, and in the address (`#tab/row/dialog`), so a link to a row
  * or a dialog works.
  */
-import type { SiteData } from '../../src/server/siteData'
-import type { SiteRow } from '../../src/page/statusPage'
+import type { SiteData } from '../../../src/server/siteData'
+import type { SiteRow } from '../../../src/page/statusPage'
 import { data } from './siteState'
-import { matchesAll } from './rowSearch'
+import { matchesAll } from '../utils/rowSearch'
 import { nextTick } from 'vue'
-import { parseHash } from './rowSearch'
+import { parseHash } from '../utils/rowSearch'
 import { reactive } from 'vue'
-import { showFor } from './rowSearch'
+import { showFor } from '../utils/rowSearch'
 import { watch } from 'vue'
-import { wordsOf } from './rowSearch'
+import { wordsOf } from '../utils/rowSearch'
 
 export type View = {
   tab: string

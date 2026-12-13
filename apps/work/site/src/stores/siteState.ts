@@ -1,7 +1,7 @@
 /** What the site shows, and its clock: the one store of the site. */
-import { ApiError } from './workApi'
-import type { SiteData } from '../../src/server/siteData'
-import { getStatus } from './workApi'
+import { ApiError } from '../api/workApi'
+import type { SiteData } from '../../../src/server/siteData'
+import { getStatus } from '../api/workApi'
 import { ref } from 'vue'
 import { shallowRef } from 'vue'
 

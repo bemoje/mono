@@ -1,8 +1,8 @@
 /** The rows a tab shows, in the groups it shows them under. */
 import type { Looking } from './rowSearch'
-import type { SiteRow } from '../../src/page/statusPage'
-import type { StatusColumn } from '../../src/page/statusPage'
-import type { StatusTabSpec } from '../../src/page/statusPage'
+import type { SiteRow } from '../../../src/page/statusPage'
+import type { StatusColumn } from '../../../src/page/statusPage'
+import type { StatusTabSpec } from '../../../src/page/statusPage'
 import { dayKey } from './ages'
 import { dayLabel } from './ages'
 import { isFolded } from './rowSearch'

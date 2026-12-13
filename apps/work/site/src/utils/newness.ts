@@ -1,5 +1,5 @@
 /** The mark "new": what ended since the owner last looked. */
-import type { SiteRow } from '../../src/page/statusPage'
+import type { SiteRow } from '../../../src/page/statusPage'
 
 const LOOKED = 'work-status-looked'
 

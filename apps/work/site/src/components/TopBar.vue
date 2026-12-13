@@ -1,16 +1,16 @@
 <script setup lang="ts">
-import { age } from './ages'
-import { clock } from './ages'
+import { age } from '../utils/ages'
+import { clock } from '../utils/ages'
 import { computed } from 'vue'
-import { data } from './siteState'
-import { error } from './siteState'
-import { followSearchKey } from './searchKey'
-import { now } from './siteState'
+import { data } from '../stores/siteState'
+import { error } from '../stores/siteState'
+import { followSearchKey } from '../utils/searchKey'
+import { now } from '../stores/siteState'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
-import { specOf } from './rowSearch'
+import { specOf } from '../utils/rowSearch'
 import { useTemplateRef } from 'vue'
-import { view } from './viewState'
+import { view } from '../stores/viewState'
 
 const SHOWS = [
   { value: 'open', label: 'Open' },

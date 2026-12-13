@@ -1,7 +1,7 @@
 /** What the agents at work are doing, as a row and its values show it. */
-import type { LiveAgent } from '../../src/status/statusLive'
-import type { SiteDialog } from '../../src/page/statusPage'
-import type { SiteRow } from '../../src/page/statusPage'
+import type { LiveAgent } from '../../../src/status/statusLive'
+import type { SiteDialog } from '../../../src/page/statusPage'
+import type { SiteRow } from '../../../src/page/statusPage'
 import { age } from './ages'
 
 export type Live = Readonly<Record<string, LiveAgent>>

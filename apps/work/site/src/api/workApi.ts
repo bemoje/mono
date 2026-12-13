@@ -2,7 +2,7 @@
  * How the site talks to its server. The token of the run is sent only in a header: never in an address, where it
  * would be kept in the history and in logs.
  */
-import type { SiteData } from '../../src/server/siteData'
+import type { SiteData } from '../../../src/server/siteData'
 
 /** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
 const TOKEN_HEADER = 'x-work-token'

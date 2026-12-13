@@ -1,6 +1,6 @@
 /** The keys of a row's line: Enter and Space open and close it, the arrows open, close and move to the next line. */
-import type { SiteRow } from '../../src/page/statusPage'
-import { setOpen } from './viewState'
+import type { SiteRow } from '../../../src/page/statusPage'
+import { setOpen } from '../stores/viewState'
 
 function moveFocus(line: HTMLElement, step: number): void {
   const lines = [...(line.closest('[data-list]')?.querySelectorAll<HTMLElement>('[data-line]') ?? [])]
