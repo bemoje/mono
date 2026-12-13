@@ -19,7 +19,12 @@ const FOLLOWS: Record<string, string> = {
   'src/a.test.ts': 'test\n',
   'src/b.example.ts': 'export const example = 1\n',
   'src/helper/inner.ts': 'export const inner = 1\n',
-  'src/helper/index.ts': "export * from './inner'\n",
+  'src/helper/index.ts': 'export const index = 1\n',
+  // An internal file exports its own name, of any kind, or nothing: not read for the index, nor the exports
+  'src/internal/Shape.ts': 'export type Shape = 1\n',
+  'src/internal/runs.ts': 'console.log(1)\n',
+  'src/internal/types/Inner.ts': 'export interface Inner {}\n',
+  'src/internal/other.test.ts': 'export const a = 1\nexport const b = 2\n',
   'src/tests/index.test.ts': 'test\n',
   'src/types/T.ts': 'export type T = 1\n',
   'src/types/index.ts': 'old index\n',
@@ -42,7 +47,15 @@ const BREAKS: Record<string, string> = {
   'src/types/Empty.ts': 'type Empty = 1\n',
   'src/types/aValue.ts': 'export const aValue = 1\n',
   'src/types/same.ts': 'export type same = 1\n',
+  'src/internal/deep/withDefault.ts': 'export default function withDefault() {}\n',
+  'src/internal/extra.ts': 'export const extra = 1\nexport type Other = 2\n',
+  'src/internal/ok.ts': 'export const ok = 1\n',
+  'src/internal/other.ts': 'export const different = 1\n',
+  'src/internal/star.ts': "export * from './ok'\n",
 }
+
+const ONE_NAME_FIX =
+  'A thing that only this file uses stays in it, without export; one that another file uses has a file of its own, named after it.'
 
 describe(createLibIndexFiles.name, () => {
   const dirs: string[] = []
@@ -89,6 +102,9 @@ describe(createLibIndexFiles.name, () => {
     const none = createLibIndexFiles(libWith({ 'src/only.ts': 'type A = 1\n' }))
     expect(none.indexTs).toBe('export {}\n')
     expect(none.exports).toEqual({ '.': './src/index.ts', './only': './src/only.ts' })
+
+    // A lib without a src folder has no file to check
+    expect(createLibIndexFiles(libWith({ 'README.md': 'x\n' })).problems).toEqual([])
   })
 
   it('should keep a file with a problem in the index by its own name, as the kind it is, and no other name', () => {
@@ -132,7 +148,15 @@ describe(createLibIndexFiles.name, () => {
       return {
         file,
         key: 'export',
-        message: `${file}: a file in ${folder} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found}. Export ${name} only, or move the file into a folder of src/ other than types/, where it is internal to the lib.`,
+        message: `${file}: a file in ${folder} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found}. ${ONE_NAME_FIX}`,
+      }
+    }
+    const internal = (name: string, folder: string, exports: string) => {
+      const file = `libs/x/src/internal/${folder}${name}.ts`
+      return {
+        file,
+        key: 'export',
+        message: `${file}: a file of a lib exports one name, the name of the file (${name}), and nothing else. It exports ${exports}. ${ONE_NAME_FIX}`,
       }
     }
     expect(breaks.problems).toEqual([
@@ -142,15 +166,21 @@ describe(createLibIndexFiles.name, () => {
         message:
           'libs/x/src/aType.ts: aType is a type, and a type of a lib goes in src/types/. Move the file there.',
       },
-      notOne('libs/x/src/defaultOnly.ts', 'src/', 'value', 'defaultOnly', 'export default'),
+      notOne('libs/x/src/defaultOnly.ts', 'src/', 'value', 'defaultOnly', 'a default export'),
       notOne('libs/x/src/differs.ts', 'src/', 'value', 'differs', 'other'),
       notOne('libs/x/src/foo.internal.ts', 'src/', 'value', 'foo.internal', 'foo'),
       notOne('libs/x/src/none.ts', 'src/', 'value', 'none', 'nothing'),
-      notOne('libs/x/src/onlyDefault.ts', 'src/', 'value', 'onlyDefault', 'export default'),
+      notOne('libs/x/src/onlyDefault.ts', 'src/', 'value', 'onlyDefault', 'a default export'),
       notOne('libs/x/src/several.ts', 'src/', 'value', 'several', 'several, other'),
       notOne('libs/x/src/star.ts', 'src/', 'value', 'star', 'export * from'),
-      notOne('libs/x/src/withDefault.ts', 'src/', 'value', 'withDefault', 'withDefault, export default'),
-      notOne('libs/x/src/withOwnDefault.ts', 'src/', 'value', 'withOwnDefault', 'withOwnDefault, export default'),
+      notOne('libs/x/src/withDefault.ts', 'src/', 'value', 'withDefault', 'withDefault, a default export'),
+      notOne(
+        'libs/x/src/withOwnDefault.ts',
+        'src/',
+        'value',
+        'withOwnDefault',
+        'withOwnDefault, a default export'
+      ),
       notOne('libs/x/src/types/Empty.ts', 'src/types/', 'type', 'Empty', 'nothing'),
       {
         file: 'libs/x/src/types/aValue.ts',
@@ -158,6 +188,10 @@ describe(createLibIndexFiles.name, () => {
         message:
           'libs/x/src/types/aValue.ts: aValue is a value, and a value of a lib goes in src/. Move the file there.',
       },
+      internal('withDefault', 'deep/', 'a default export, and not withDefault'),
+      internal('extra', '', 'Other beside it'),
+      internal('other', '', 'different, and not other'),
+      internal('star', '', 'export * from, and not star'),
       {
         file: 'libs/x/package.json',
         key: 'exports["./same"]',

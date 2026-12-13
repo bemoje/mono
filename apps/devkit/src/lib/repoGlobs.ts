@@ -82,8 +82,9 @@ export interface RepoGlobs {
    */
   libIndexFiles: string[]
   /**
-   * The files of every lib that the task index-ts reads, as one glob a lib: those directly in src/ and in src/types/, the
-   * exports of the lib (`createLibIndexFiles`). A file in any other folder of src/ is internal to the lib.
+   * The files of every lib that the task index-ts reads, as one glob a lib: every TypeScript file of src/ (`createLibIndexFiles`):
+   * those directly in src/ and in src/types/ are the exports of the lib, and each of the others is checked to export its
+   * own name only.
    */
   libExportFiles: string[]
   /** The READMEs of the repo: the root's and every workspace's (`getReadmeFiles`). */
@@ -243,7 +244,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
       return `${workspace.srcDir}/{${files.join(',')}}`
     }),
     libExportFiles: libs.map((workspace) => {
-      return `${workspace.srcDir}/{*,types/*}.ts`
+      return `${workspace.srcDir}/**/*.ts`
     }),
     readmes: getReadmeFiles(root),
     coverageReport,

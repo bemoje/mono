@@ -15,6 +15,10 @@ const FOLDERS = [
   { folder: 'types/', kind: 'type' },
 ] as const
 
+// What to do with an export beside the name of the file, for a problem to say
+const ONE_NAME_FIX =
+  'A thing that only this file uses stays in it, without export; one that another file uses has a file of its own, named after it.'
+
 // Where each kind of export goes, for a problem to say
 const FOLDER_OF = { value: `${WorkspaceFolder.src}/`, type: `${WorkspaceFolder.src}/types/` } as const
 
@@ -42,8 +46,12 @@ const INDEX_TEST_TS = [
  * The exports of a lib are the files directly in src/ and directly in src/types/, and nothing else: what is in any
  * other folder of src/ is internal to the lib. Each such file exports one name, the name of the file: a value
  * (function, class, const, enum) in src/, a type (interface, type alias) in src/types/. A default export is a problem.
- * Left out are index.ts itself, and the files that
- * no build publishes, with a semantic extname prefix (`.test.`, `.example.`, `.temp.` etc.).
+ * Left out are index.ts itself, and the files that no build publishes, with a semantic extname prefix (`.test.`,
+ * `.example.`, `.temp.` etc.).
+ *
+ * A file in any other folder of src/ is internal, and follows the rule of one name too: it exports its own name and
+ * nothing else (a type or a function, and no default export), or nothing at all, as a file that is only run does. A
+ * name beside its own is a problem.
  *
  * The index re-exports each file by its own name, and nothing else of it, so that no other name of a file can get out
  * of the lib: `export { foo } from './foo'`, or `export type { Foo } from './types/Foo'` for a name the file exports
@@ -89,15 +97,11 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
   for (const { name, kind, fromRoot, exported } of files) {
     const { names, hasDefault, hasExportStar } = exported
     if (names.size !== 1 || !names.has(name) || hasDefault || hasExportStar) {
-      const found = [
-        ...names.keys(),
-        ...(hasDefault ? ['export default'] : []),
-        ...(hasExportStar ? ['export * from'] : []),
-      ]
+      const found = listExports(exported)
       problems.push({
         file: fromRoot,
         key: 'export',
-        message: `${fromRoot}: a file in ${FOLDER_OF[kind]} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found.join(', ') || 'nothing'}. Export ${name} only, or move the file into a folder of ${FOLDER_OF.value} other than types/, where it is internal to the lib.`,
+        message: `${fromRoot}: a file in ${FOLDER_OF[kind]} is one export of the lib: a ${kind} named as the file (${name}), and nothing else: no default export. It exports: ${found.join(', ') || 'nothing'}. ${ONE_NAME_FIX}`,
       })
     } else if (names.get(name) !== kind) {
       // Its one export is of the other kind
@@ -109,6 +113,8 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
       })
     }
   }
+
+  problems.push(...findInternalFileProblems(workspace))
 
   // An entry of the exports is the name of a file without its folder: a name in both folders is one entry
   const packageJson = workspace.packageJsonPath
@@ -155,4 +161,53 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     },
     problems,
   }
+}
+
+/** What a file exports, for a problem to say: each name, a default, an `export *`. */
+function listExports({ names, hasDefault, hasExportStar }: ReturnType<typeof readTopLevelExports>): string[] {
+  return [
+    ...names.keys(),
+    ...(hasDefault ? ['a default export'] : []),
+    ...(hasExportStar ? ['export * from'] : []),
+  ]
+}
+
+/**
+ * The problems of the files in the folders of src/ other than src/ and src/types/, which are internal to the lib. Each
+ * exports its own name and nothing else, or nothing.
+ */
+function findInternalFileProblems(workspace: Workspace): ConfigProblem[] {
+  const srcPath = workspace.absolute(workspace.srcDir)
+  if (!fs.existsSync(srcPath)) {
+    return []
+  }
+  return fs
+    .readdirSync(srcPath, { recursive: true, withFileTypes: true })
+    .filter((entry) => {
+      const folder = upath.relative(srcPath, entry.parentPath)
+      return (
+        entry.isFile() &&
+        entry.name.endsWith('.ts') &&
+        !['', 'types'].includes(folder) &&
+        !hasExtnamePrefix(entry.name, NOT_PUBLISHED_PREFIXES)
+      )
+    })
+    .map((entry) => {
+      return upath.join(entry.parentPath, entry.name)
+    })
+    .sort()
+    .flatMap((path) => {
+      const file = upath.join(workspace.srcDir, upath.relative(srcPath, path))
+      const name = upath.basename(path, '.ts')
+      const exported = readTopLevelExports(fs.readFileSync(path, 'utf8'))
+      const found = listExports(exported)
+      if (!found.length || (found.length === 1 && exported.names.has(name))) {
+        return []
+      }
+      const extra = found.filter((one) => {
+        return one !== name
+      })
+      const message = `${file}: a file of a lib exports one name, the name of the file (${name}), and nothing else. It exports ${extra.join(', ')}${exported.names.has(name) ? ' beside it' : `, and not ${name}`}. ${ONE_NAME_FIX}`
+      return [{ file, key: 'export', message }]
+    })
 }

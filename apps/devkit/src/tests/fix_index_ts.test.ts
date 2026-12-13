@@ -61,7 +61,7 @@ describe(fixIndexTs.name, () => {
     fs.outputJsonSync(upath.join(root, 'libs/none/package.json'), { name: '@fix/none' })
     fs.outputFileSync(upath.join(root, 'libs/none/src/index.ts'), '')
     // Only a file internal to the lib, in a folder of src/
-    fs.outputFileSync(upath.join(root, 'libs/none/src/internal/types.ts'), 'export type A = 1\n')
+    fs.outputFileSync(upath.join(root, 'libs/none/src/internal/types.ts'), 'export type types = 1\n')
     const info = vi.fn()
     for (let round = 0; round < 2; round++) {
       await removeEmptyFiles(getEmptyWorkspaceFiles(root), { info } as unknown as Logger, root, { isFix: true })
@@ -89,7 +89,7 @@ describe(fixIndexTs.name, () => {
       'What breaks the rule of what a lib exports (one export a file, named as the file, values in src/ and types in src/types/): libs/same/src/empty.ts export, libs/same/package.json "./types"'
     )
     expect(error).toHaveBeenCalledWith(
-      'libs/same/src/empty.ts: a file in src/ is one export of the lib: a value named as the file (empty), and nothing else: no default export. It exports: nothing. Export empty only, or move the file into a folder of src/ other than types/, where it is internal to the lib.'
+      'libs/same/src/empty.ts: a file in src/ is one export of the lib: a value named as the file (empty), and nothing else: no default export. It exports: nothing. A thing that only this file uses stays in it, without export; one that another file uses has a file of its own, named after it.'
     )
     expect(error).toHaveBeenCalledWith(
       'libs/same/package.json: exports: "./types" is the name of two files, libs/same/src/types.ts and libs/same/src/types/types.ts, and stands for the last of them only. Give each file of a lib a name of its own.'
