@@ -57,6 +57,7 @@ Two things keep this workable:
   - Pass `model` on every one, the cheapest that does the task well: `haiku` for a lookup or a mechanical edit, `sonnet` for ordinary code, `opus` for design, a hard bug or anything about security. A fork only when it needs what this conversation holds.
   - A sub agent always, a worktree only when it is needed. The owner prefers none: the sub agent works on `dev` as it stands. One is needed when two agents would edit the same files at once, or when the work must stay apart from `dev` until it is done. Base it on the local `dev` when `dev` holds commits that are not pushed.
 - What is going on is in `.work/status.md`, printed when a session starts, and on the site (`yarn work serve`). Both are made from events: record what only the conversation knows with `yarn work event`, and keep no state in a file of your own.
+- Every design, spec, plan and handoff is a paper of its piece of work, in that piece's folder under `.work/` (`yarn work file --name <name>.md --work <piece>` gives the path), and nowhere else: not `docs/`, not `.claude/plans/`, whatever a skill or a tool writes to by default. A plan approved in plan mode is filed there before the work starts.
 - A piece of work is opened with `yarn work open --title "<short title>"`, which prints its handle. A commit of it ends with the line `Work: <handle>`, one of a task of its plan also with `Task: N`, and a sub agent's brief for it begins with `Work: <handle>.<role>`.
 
 **Code**
