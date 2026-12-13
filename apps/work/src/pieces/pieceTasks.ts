@@ -5,18 +5,19 @@
 import type { PieceCommit } from './commits'
 import type { PlanTask } from './planTasks'
 import type { WorkEvent } from '../events/workEvent'
+import { filesOfCommits } from './commits'
 
 export type PieceTask = {
   readonly n: number
   readonly title: string
   readonly state: 'done' | 'now' | 'todo'
-  /** The files of the commits that carry its number, each once. */
+  /** The files of the commits that carry its number, each once, sorted. */
   readonly files: readonly string[]
   readonly steps: readonly string[]
 }
 
 /** An agent's role that names tasks of the plan: `task-2`, or `tasks-1-3`. */
-const ROLE_OF_TASKS = /^tasks?-(\d+)(?:-(\d+))?$/
+const ROLE_OF_TASKS_PATTERN = /^tasks?-(\d+)(?:-(\d+))?$/
 
 /**
  * The piece's own tasks with their state, by the roles of its agents at work: now when a role names it (`task-N`,
@@ -34,7 +35,7 @@ export function pieceTasks(
   }
 ): PieceTask[] {
   const { tasks, own } = plan
-  const mine =
+  const ownTasks =
     own && own.length > 0
       ? tasks.filter((task) => {
           return own.includes(task.n)
@@ -45,43 +46,42 @@ export function pieceTasks(
       return event.type === 'task-done' ? [event.task] : []
     })
   )
-  const named = work.rolesAtWork.map(tasksOfRole)
-  const isAtWork = (n: number) => {
-    return named.some((range) => {
+  const rangesOfRoles = work.rolesAtWork.map(tasksOfRole)
+  const isNamedByRole = (n: number) => {
+    return rangesOfRoles.some((range) => {
       return range !== undefined && range.first <= n && n <= range.last
     })
   }
-  const isUnnamedAtWork = named.includes(undefined)
-  let nowTaken = false
-  return mine.map((task) => {
-    const carrying = work.commits.filter((commit) => {
+  const isUnnamedAtWork = rangesOfRoles.includes(undefined)
+  const stated: PieceTask[] = []
+  let isNowGuessed = false
+  for (const task of ownTasks) {
+    const commitsOfTask = work.commits.filter((commit) => {
       return commit.task === task.n
     })
-    const done = carrying.length > 0 || markedDone.has(task.n)
-    const guessed = !done && !isAtWork(task.n) && isUnnamedAtWork && !nowTaken
-    const isNow = isAtWork(task.n) || guessed
-    const state: PieceTask['state'] = isNow ? 'now' : done ? 'done' : 'todo'
-    if (guessed) {
-      nowTaken = true
-    }
-    return {
+    const isDone = commitsOfTask.length > 0 || markedDone.has(task.n)
+    const isGuessedNow: boolean = !isDone && !isNamedByRole(task.n) && isUnnamedAtWork && !isNowGuessed
+    isNowGuessed ||= isGuessedNow
+    stated.push({
       n: task.n,
       title: task.title,
-      state,
-      files: [
-        ...new Set(
-          carrying.flatMap((commit) => {
-            return commit.files
-          })
-        ),
-      ],
+      state: stateOfTask({ isNow: isNamedByRole(task.n) || isGuessedNow, isDone }),
+      files: filesOfCommits(commitsOfTask),
       steps: task.steps,
-    }
-  })
+    })
+  }
+  return stated
+}
+
+function stateOfTask(task: { readonly isNow: boolean; readonly isDone: boolean }): PieceTask['state'] {
+  if (task.isNow) {
+    return 'now'
+  }
+  return task.isDone ? 'done' : 'todo'
 }
 
 /** The tasks an agent's role names: `task-2` names 2 to 2, `tasks-1-3` 1 to 3; nothing for another role. */
 function tasksOfRole(role: string): { readonly first: number; readonly last: number } | undefined {
-  const [, first, last = first] = ROLE_OF_TASKS.exec(role) ?? []
+  const [, first, last = first] = ROLE_OF_TASKS_PATTERN.exec(role) ?? []
   return first === undefined || last === undefined ? undefined : { first: Number(first), last: Number(last) }
 }

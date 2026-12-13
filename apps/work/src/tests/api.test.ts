@@ -1,5 +1,5 @@
 import { LAW_BOOK } from './helpers/workRepo'
-import { PAPER_MAX_BYTES } from '../pieces/papers'
+import { PAPER_MAX_BYTES } from '../pieces/paperJudging'
 import { answerApiRequest } from '../server/apiRoutes'
 import { apiRefusal } from '../server/guard'
 import { describe } from 'vitest'

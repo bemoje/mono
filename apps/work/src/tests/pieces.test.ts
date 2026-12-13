@@ -1,4 +1,4 @@
-import { PAPER_MAX_BYTES } from '../pieces/papers'
+import { PAPER_MAX_BYTES } from '../pieces/paperJudging'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { piecesNamedBy } from '../pieces/pieces'
@@ -11,9 +11,9 @@ import { peekPieceNumber } from '../database/pieceNumbers'
 import { numberOfHandle } from '../pieces/pieceNames'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import os from 'node:os'
-import { isHidden } from '../pieces/papers'
+import { isHiddenPaper } from '../pieces/paperJudging'
 import type { RunGit } from '../git/runGit'
-import { readPaperFile } from '../pieces/papers'
+import { readPaperFile } from '../pieces/paperJudging'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
@@ -166,7 +166,7 @@ describe(readPaperFile.name, () => {
     ]
     for (const [name, reason] of cases) {
       const paper = read(`${folder}/${name}`)
-      expect([paper, isHidden(paper)], name).toMatchObject([
+      expect([paper, isHiddenPaper(paper)], name).toMatchObject([
         { refused: 'unreadable', reason: expect.stringContaining(reason) },
         false,
       ])

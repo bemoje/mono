@@ -8,7 +8,7 @@
  */
 import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvent'
-import type { WorkPiece } from './pieces'
+import type { Piece } from './pieces'
 import { workLineOf } from './pieceNames'
 
 /** How many characters of a commit's sha name it where a person reads it. */
@@ -16,6 +16,7 @@ export const SHORT_SHA_LENGTH = 7
 
 const LOG_RECORD_SEPARATOR = '\u001e'
 const LOG_FIELD_SEPARATOR = '\u001f'
+const TASK_LINE_PATTERN = /^Task: (\d+|none)$/i
 
 /**
  * The arguments of `git` (not of `git log`: `-c` comes before `log`) whose output `commitsOfLog` reads; the caller
@@ -45,12 +46,10 @@ export type PieceCommit = {
   readonly merge: boolean
 }
 
-const TASK_LINE = /^Task: (\d+|none)$/i
-
 /** The commits that name a piece of work, newest first, by the piece; none when git does not say. */
 export function readCommitsByPiece(
   mainCheckout: string,
-  pieces: readonly WorkPiece[],
+  pieces: readonly Piece[],
   run: RunGit
 ): Map<string, PieceCommit[]> {
   const byPiece = new Map<string, PieceCommit[]>()
@@ -92,33 +91,37 @@ export function commitsOfLog(logOutput: string): PieceCommit[] {
     .filter((record) => {
       return record.trim()
     })
-    .map((record) => {
-      const [sha = '', parents = '', at = '', subject = '', body = '', filesText = ''] =
-        record.split(LOG_FIELD_SEPARATOR)
-      const task = taskLineOf(body)
-      const work = workLineOf(body)?.handle
-      return {
-        sha,
-        subject,
-        at: isoTimeOf(at),
-        ...(work === undefined ? {} : { work }),
-        ...(task === undefined ? {} : { task }),
-        files: filesText
-          .split(/\r?\n/)
-          .map((file) => {
-            return file.trim()
-          })
-          .filter(Boolean),
-        merge: parents.trim().split(/\s+/).filter(Boolean).length > 1,
-      }
-    })
+    .map(commitOfRecord)
+}
+
+/** The commit of one record of the log: its fields, then its files. */
+function commitOfRecord(record: string): PieceCommit {
+  const [sha = '', parents = '', at = '', subject = '', body = '', filesText = ''] =
+    record.split(LOG_FIELD_SEPARATOR)
+  const task = taskLineOf(body)
+  const work = workLineOf(body)?.handle
+  const isMerge = parents.trim().split(/\s+/).filter(Boolean).length > 1
+  return {
+    sha,
+    subject,
+    at: isoTimeOf(at),
+    ...(work === undefined ? {} : { work }),
+    ...(task === undefined ? {} : { task }),
+    files: filesText
+      .split(/\r?\n/)
+      .map((file) => {
+        return file.trim()
+      })
+      .filter(Boolean),
+    merge: isMerge,
+  }
 }
 
 /** The last whole line of the body that reads `Task: <number>` or `Task: none`; a mention inside a sentence is not one. */
 function taskLineOf(body: string): number | 'none' | undefined {
   let task: number | 'none' | undefined
   for (const line of body.split(/\r?\n/)) {
-    const value = TASK_LINE.exec(line.trim())?.[1]?.toLowerCase()
+    const value = TASK_LINE_PATTERN.exec(line.trim())?.[1]?.toLowerCase()
     if (value) {
       task = value === 'none' ? 'none' : Number(value)
     }

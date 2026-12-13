@@ -16,7 +16,7 @@ import type { SiteHit } from './siteFacts'
 import type { SitePaperText } from './siteFacts'
 import type { SiteText } from './siteFacts'
 import type { WorkEvent } from '../events/workEvent'
-import type { WorkPiece } from '../pieces/pieces'
+import type { Piece } from '../pieces/pieces'
 import { markdownHtml } from './markdownHtml'
 import { agentsOfPiece } from '../agents/agentStatus'
 import { readCommitsByPiece } from '../pieces/commits'
@@ -31,7 +31,7 @@ import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { questionName } from '../events/questions'
 import { readPaper } from './paperReading'
-import { readPaperFile } from '../pieces/papers'
+import { readPaperFile } from '../pieces/paperJudging'
 import { shownPiece } from '../pieces/papers'
 import { withoutLongClosed } from '../events/eventRetention'
 
@@ -48,7 +48,7 @@ const ID_MOST = 100
 type How = { readonly run: RunGit; readonly now: number }
 
 /** The events and the pieces of this week, as `/api/site` gives them. */
-function eventsAndPiecesOfWeek(mainCheckout: string, how: How): { events: WorkEvent[]; pieces: WorkPiece[] } {
+function eventsAndPiecesOfWeek(mainCheckout: string, how: How): { events: WorkEvent[]; pieces: Piece[] } {
   const events = withoutLongClosed(readEvents(mainCheckout), how.now)
   const pieces = piecesOf(events).map((piece) => {
     return shownPiece(mainCheckout, piece, how.run)

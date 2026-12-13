@@ -5,21 +5,22 @@
  * was where it was made (an old event's design or plan) is read as the same file where the folder is now.
  */
 import { WORK_FOLDER } from '../workFolder'
-import type { WorkPiece } from './pieces'
+import type { Piece } from './pieces'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pieceFolder } from './pieceNames'
+import { toError } from '@bemoje/object/toError'
 
 /** Where the folders of closed pieces are. */
 const DONE_FOLDER = `${WORK_FOLDER}/.done`
 
 /** Where a piece's folder was made. */
-function madeFolderOf(piece: WorkPiece): string {
+function madeFolderOf(piece: Piece): string {
   return pieceFolder(piece.openedAt, piece.handle)
 }
 
 /** Where a piece's folder goes when it closes: `.work/.done/<the folder's name>`. */
-function doneFolderOf(piece: WorkPiece): string {
+function doneFolderOf(piece: Piece): string {
   return `${DONE_FOLDER}/${path.posix.basename(madeFolderOf(piece))}`
 }
 
@@ -32,7 +33,7 @@ function pathAfterMove(file: string | undefined, from: string, to: string): stri
  * The piece with its folder, design and plan where they are now: under `.work/.done/` when it is closed and its
  * folder is there, else where the folder was made.
  */
-export function locatedPiece(mainCheckout: string, piece: WorkPiece): WorkPiece {
+export function locatedPiece(mainCheckout: string, piece: Piece): Piece {
   const [made, done] = [madeFolderOf(piece), doneFolderOf(piece)]
   const folder = piece.closed && fs.existsSync(path.join(mainCheckout, done)) ? done : made
   const [design, plan] = [pathAfterMove(piece.design, made, folder), pathAfterMove(piece.plan, made, folder)]
@@ -46,7 +47,7 @@ export function locatedPiece(mainCheckout: string, piece: WorkPiece): WorkPiece 
  * @returns The way back, for a close that is not written after all.
  * @throws {Error} When the rename fails (a file in it open, on Windows) or a folder of that name is there already.
  */
-export function movePieceFolderToDone(mainCheckout: string, piece: WorkPiece): () => void {
+export function movePieceFolderToDone(mainCheckout: string, piece: Piece): () => void {
   const [made, done] = [path.join(mainCheckout, madeFolderOf(piece)), path.join(mainCheckout, doneFolderOf(piece))]
   if (!fs.existsSync(made)) {
     return () => {
@@ -60,7 +61,7 @@ export function movePieceFolderToDone(mainCheckout: string, piece: WorkPiece): (
   try {
     fs.renameSync(made, done)
   } catch (error) {
-    const why = error instanceof Error ? error.message : String(error)
+    const why = toError(error).message
     throw new Error(`${madeFolderOf(piece)} cannot be moved to ${DONE_FOLDER} (${why}): the piece stays open`, {
       cause: error,
     })

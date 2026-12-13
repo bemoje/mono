@@ -20,7 +20,7 @@ const WORK_LINE_PATTERN = new RegExp(String.raw`^Work:[ \t]*(${HANDLE_PATTERN})(
 /** The letters that have no form without an accent to fall back on, as they are written in a-z. */
 const WRITTEN_IN_ASCII: Readonly<Record<string, string>> = { æ: 'ae', ø: 'oe', ß: 'ss' }
 
-/** A title as the words of a name: lower-case letters and digits with hyphens between, whole words up to 30 characters. */
+/** A title as the words of a name: lower-case letters and digits with hyphens between, whole words up to `HANDLE_TITLE_MAX_LENGTH`. */
 export function titleSlug(title: string): string {
   const words = title
     .toLowerCase()
@@ -89,6 +89,6 @@ export function workLineOf(text: string): { handle: string; role?: string } | un
  *
  * @param now - Milliseconds since 1970.
  */
-export function timestampedFileName(now: number, name: string): string {
+export function timestampedFileName(name: string, now: number): string {
   return `${Math.floor(now)}-${name.replaceAll(/[^A-Za-z0-9._-]/g, '-')}`
 }

@@ -12,16 +12,17 @@
  *   when all of them are done (`tasks 3 to 5` counts 4 too); the others are Up next. The site and the text status both
  *   take the order from `recordedOrder`.
  */
+import type { PieceTask } from './pieceTasks'
 import type { WorkEvent } from '../events/workEvent'
 
 /** A task of a plan, as far as a line can name it. */
 type NamedTask = { readonly n: number; readonly title: string }
 
 /** A task of a plan, with whether it is done. */
-type TaskWithState = NamedTask & { readonly state: string }
+type TaskWithState = NamedTask & { readonly state: PieceTask['state'] }
 
 /** A piece, as far as a line can name it. */
-export type NameablePiece = {
+type NameablePiece = {
   readonly handle: string
   readonly number: number
   readonly tasks: readonly TaskWithState[]
@@ -49,15 +50,15 @@ export type RecordedOrder = {
   readonly upNext: readonly OrderLine[]
 }
 
-const PIECE_NAME = /(?<![\w./-])w-(\d+)((?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/gi
-const TASK_NUMBERS = /\btasks?:?\s+(\d+(?:\s*(?:,|and|or|to|-)\s*\d+)*)/gi
-const NUMBER_OR_RANGE = /(\d+)(?:\s*(?:to|-)\s*(\d+))?/g
+const PIECE_NAME_PATTERN = /(?<![\w./-])w-(\d+)((?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/gi
+const TASK_NUMBERS_PATTERN = /\btasks?:?\s+(\d+(?:\s*(?:,|and|or|to|-)\s*\d+)*)/gi
+const NUMBER_OR_RANGE_PATTERN = /(\d+)(?:\s*(?:to|-)\s*(\d+))?/g
 /** A range longer than this is no range of a plan's tasks: its two ends are taken alone. */
 const LONGEST_TASK_RANGE = 1000
 
 /** The first piece `words` name by `w-N` or by handle. */
 function firstPieceNamedIn(words: string, pieces: readonly NameablePiece[]): NameablePiece | undefined {
-  for (const match of words.matchAll(PIECE_NAME)) {
+  for (const match of words.matchAll(PIECE_NAME_PATTERN)) {
     const piece = pieces.find((one) => {
       return one.number === Number(match[1])
     })
@@ -81,8 +82,8 @@ function numbersInRange(from: number, to: number): number[] {
 /** Every task number `words` say after `task` or `tasks`, each once, a range's whole. */
 function taskNumbersIn(words: string): Set<number> {
   return new Set(
-    [...words.matchAll(TASK_NUMBERS)].flatMap((match) => {
-      return [...(match[1] ?? '').matchAll(NUMBER_OR_RANGE)].flatMap(([, from, to]) => {
+    [...words.matchAll(TASK_NUMBERS_PATTERN)].flatMap((match) => {
+      return [...(match[1] ?? '').matchAll(NUMBER_OR_RANGE_PATTERN)].flatMap(([, from, to]) => {
         return numbersInRange(Number(from), Number(to ?? from))
       })
     })
@@ -145,10 +146,10 @@ function matchOrderLines(
     const piece = named ?? ownPiece
     const task = piece ? taskNamedIn(text, piece.tasks) : undefined
     const tasks = piece && task === undefined ? doneTasksNamedIn(text, piece.tasks) : undefined
-    const work = named ?? (task === undefined && !tasks ? undefined : ownPiece)
+    const pieceOfLine = named ?? (task === undefined && !tasks ? undefined : ownPiece)
     return {
       text,
-      ...(work ? { work: work.handle } : {}),
+      ...(pieceOfLine ? { work: pieceOfLine.handle } : {}),
       ...(task === undefined ? {} : { task }),
       ...(tasks ? { tasks } : {}),
     }
@@ -167,10 +168,10 @@ export function recordedOrder(
     return undefined
   }
   const { list, ...recorded } = set
-  const toName = pieces.map(({ piece, tasks }) => {
+  const nameablePieces = pieces.map(({ piece, tasks }) => {
     return { handle: piece.handle, number: piece.number, tasks }
   })
-  const lines = matchOrderLines(list, { ...(set.work ? { work: set.work } : {}), pieces: toName })
+  const lines = matchOrderLines(list, { ...(set.work ? { work: set.work } : {}), pieces: nameablePieces })
   return {
     set: recorded,
     lines,

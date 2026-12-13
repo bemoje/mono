@@ -8,7 +8,7 @@ import type { PieceOutcome } from '../events/workEvent'
 import { numberOfHandle } from './pieceNames'
 import { pieceFolder } from './pieceNames'
 
-export type WorkPiece = {
+export type Piece = {
   readonly handle: string
   readonly number: number
   readonly title: string
@@ -28,10 +28,13 @@ export type WorkPiece = {
 }
 
 /** Every piece the events hold, in the order opened. */
-export function piecesOf(events: readonly WorkEvent[]): WorkPiece[] {
+export function piecesOf(events: readonly WorkEvent[]): Piece[] {
   return events.flatMap((event) => {
-    const number = event.work === undefined ? undefined : numberOfHandle(event.work)
-    if (event.type !== 'work-opened' || !event.work || number === undefined) {
+    if (event.type !== 'work-opened' || !event.work) {
+      return []
+    }
+    const number = numberOfHandle(event.work)
+    if (number === undefined) {
       return []
     }
     const closing = events.find((other) => {
@@ -54,12 +57,12 @@ export function piecesOf(events: readonly WorkEvent[]): WorkPiece[] {
 }
 
 /** The pieces a word names: a number (`7`, `w-7`, `#7`), a handle, or a part of a title or handle, in any case. */
-export function piecesNamedBy(pieces: readonly WorkPiece[], word: string): WorkPiece[] {
+export function piecesNamedBy(pieces: readonly Piece[], word: string): Piece[] {
   const asked = word.trim().toLowerCase()
-  const number = /^(?:w-|#)?(\d+)$/.exec(asked)?.[1]
-  if (number !== undefined) {
+  const digits = /^(?:w-|#)?(\d+)$/.exec(asked)?.[1]
+  if (digits !== undefined) {
     return pieces.filter((piece) => {
-      return piece.number === Number(number)
+      return piece.number === Number(digits)
     })
   }
   const exact = pieces.filter((piece) => {
@@ -78,7 +81,7 @@ export function piecesNamedBy(pieces: readonly WorkPiece[], word: string): WorkP
  *
  * @throws {Error} When none or several are named: the message lists the open pieces.
  */
-export function requireOneOpenPiece(pieces: readonly WorkPiece[], word: string | undefined): WorkPiece {
+export function requireOneOpenPiece(pieces: readonly Piece[], word: string | undefined): Piece {
   const open = pieces.filter((piece) => {
     return !piece.closed
   })

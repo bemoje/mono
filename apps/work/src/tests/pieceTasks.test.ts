@@ -1,4 +1,5 @@
 import type { PieceCommit } from '../pieces/commits'
+import type { PieceTask } from '../pieces/pieceTasks'
 import { commitsOfLog } from '../pieces/commits'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -102,7 +103,7 @@ describe(planTasks.name, () => {
 })
 
 describe(recordedOrder.name, () => {
-  const task = (n: number, title: string, state = 'todo') => {
+  const task = (n: number, title: string, state: PieceTask['state'] = 'todo') => {
     return { n, title, state }
   }
   const site = {

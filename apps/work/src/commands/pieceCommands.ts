@@ -4,7 +4,7 @@ import type { RunGit } from '../git/runGit'
 import type { RecordingContext } from './recordingContext'
 import type { WorkEvent } from '../events/workEvent'
 import type { PieceOutcome } from '../events/workEvent'
-import type { WorkPiece } from '../pieces/pieces'
+import type { Piece } from '../pieces/pieces'
 import { appendEvents } from '../database/eventsTable'
 import { piecesNamedBy } from '../pieces/pieces'
 import fs from 'node:fs'
@@ -49,7 +49,7 @@ function parseTaskNumbers(words: readonly string[]): number[] {
  *
  * @throws {Error} When its title names nothing.
  */
-export function openPiece(context: RecordingContext, options: OpenPieceOptions): WorkPiece {
+export function openPiece(context: RecordingContext, options: OpenPieceOptions): Piece {
   const tasks = parseTaskNumbers(options.tasks ?? [])
   if (!titleSlug(options.title)) {
     // Before a number is taken for it
@@ -77,7 +77,7 @@ export function openPiece(context: RecordingContext, options: OpenPieceOptions):
  * @throws {AlreadySettledError} When `word` names one piece and it is closed, also by another writer at the same moment.
  * @throws {Error} When its folder cannot be moved: the piece stays open.
  */
-export function closePiece(context: RecordingContext, word: string | undefined, outcome: PieceOutcome): WorkPiece {
+export function closePiece(context: RecordingContext, word: string | undefined, outcome: PieceOutcome): Piece {
   const piece = requirePieceToClose(context.events, word)
   const closedAt = recordCloseAndMoveFolder(context, piece, { word, outcome })
   return locatedPiece(context.mainCheckout, { ...piece, closed: { at: closedAt, outcome } })
@@ -86,7 +86,7 @@ export function closePiece(context: RecordingContext, word: string | undefined, 
 /** Records `work-closed` of `piece` and moves its folder, both or neither. Gives when it was closed. */
 function recordCloseAndMoveFolder(
   context: RecordingContext,
-  piece: WorkPiece,
+  piece: Piece,
   asked: { readonly word: string | undefined; readonly outcome: PieceOutcome }
 ): string {
   const moves: (() => void)[] = []
@@ -110,7 +110,7 @@ function recordCloseAndMoveFolder(
   }
 }
 
-function requirePieceToClose(events: readonly WorkEvent[], word: string | undefined): WorkPiece {
+function requirePieceToClose(events: readonly WorkEvent[], word: string | undefined): Piece {
   const pieces = piecesOf(events)
   const named = word === undefined ? [] : piecesNamedBy(pieces, word)
   const closing = events.find((event) => {
@@ -123,7 +123,7 @@ function requirePieceToClose(events: readonly WorkEvent[], word: string | undefi
 }
 
 /** A piece with all its names, as the lines `open`, `close` and `find` print. */
-export function pieceNameLines(piece: WorkPiece): string[] {
+export function pieceNameLines(piece: Piece): string[] {
   return [
     `${piece.handle}: ${piece.title}${piece.closed ? ` (closed: ${piece.closed.outcome})` : ''}`,
     `  folder: ${piece.folder}`,
@@ -135,11 +135,7 @@ export function pieceNameLines(piece: WorkPiece): string[] {
 }
 
 /** The pieces `word` names, closed ones too; with no word, the open ones. A design or plan that is hidden is left out. */
-export function foundPieces(
-  context: RecordingContext,
-  word: string | undefined,
-  run: RunGit = runGit
-): WorkPiece[] {
+export function foundPieces(context: RecordingContext, word: string | undefined, run: RunGit = runGit): Piece[] {
   const pieces = piecesOf(context.events).map((piece) => {
     return shownPiece(context.mainCheckout, piece, run)
   })
@@ -161,5 +157,5 @@ export function makePaperFolderAndPath(
 ): string {
   const { folder } = locatedPiece(context.mainCheckout, requireOneOpenPiece(piecesOf(context.events), paper.work))
   fs.mkdirSync(path.join(context.mainCheckout, folder), { recursive: true })
-  return `${folder}/${timestampedFileName(paper.now ?? Date.now(), paper.name)}`
+  return `${folder}/${timestampedFileName(paper.name, paper.now ?? Date.now())}`
 }

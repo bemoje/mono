@@ -14,7 +14,7 @@ import type { Paper } from '../pieces/papers'
 import type { PieceCommit } from '../pieces/commits'
 import type { PieceTask } from '../pieces/pieceTasks'
 import type { WorkEvent } from '../events/workEvent'
-import type { WorkPiece } from '../pieces/pieces'
+import type { Piece } from '../pieces/pieces'
 import { agentsOfPiece } from '../agents/agentStatus'
 import { filesOfCommits } from '../pieces/commits'
 import { commitsWithNoTask } from '../pieces/commits'
@@ -29,14 +29,14 @@ import { planTasks } from '../pieces/planTasks'
 import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
 import { readCommitsByPiece } from '../pieces/commits'
-import { isHidden } from '../pieces/papers'
-import { readPaperFile } from '../pieces/papers'
+import { isHiddenPaper } from '../pieces/paperJudging'
+import { readPaperFile } from '../pieces/paperJudging'
 import { shownPiece } from '../pieces/papers'
 import { withPlacedTasks } from '../pieces/commits'
 import { withoutLongClosed } from '../events/eventRetention'
 
 export type PieceStatus = {
-  readonly piece: WorkPiece
+  readonly piece: Piece
   readonly agents: readonly AgentStatus[]
   readonly tasks: readonly PieceTask[]
   /** The commits that name it, newest first, with the task a `commit-placed` gives one. */
@@ -77,10 +77,10 @@ function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
 }
 
 /** A piece's papers: its design and its plan, then the files of its folder; none that is hidden. */
-function readPapers(mainCheckout: string, piece: WorkPiece, run: RunGit): Paper[] {
+function readPapers(mainCheckout: string, piece: Piece, run: RunGit): Paper[] {
   return paperPathsOf(mainCheckout, piece).flatMap((file) => {
     const paper = readPaperFile(mainCheckout, file, { folder: piece.folder, run })
-    if (isHidden(paper)) {
+    if (isHiddenPaper(paper)) {
       return []
     }
     return [
@@ -97,7 +97,7 @@ function readPapers(mainCheckout: string, piece: WorkPiece, run: RunGit): Paper[
 /** The tasks of a piece's plan with their state; none when it has no plan that can be read. */
 function pieceTasksOf(
   papers: readonly Paper[],
-  piece: WorkPiece,
+  piece: Piece,
   work: {
     readonly commits: readonly PieceCommit[]
     readonly events: readonly WorkEvent[]
@@ -118,7 +118,7 @@ function pieceTasksOf(
 
 function gatherPieceStatus(
   mainCheckout: string,
-  piece: WorkPiece,
+  piece: Piece,
   known: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
 ) {
   const { events, run } = known

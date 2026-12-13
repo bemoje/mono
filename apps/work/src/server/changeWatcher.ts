@@ -8,7 +8,7 @@
 import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { WORK_DATABASE_FILE } from '../database/database'
-import type { WorkPiece } from '../pieces/pieces'
+import type { Piece } from '../pieces/pieces'
 import fs from 'node:fs'
 import { paperPathsOf } from '../pieces/papers'
 import path from 'node:path'
@@ -81,14 +81,14 @@ function watchForChanges(mainCheckout: string, onChange: () => void): () => void
 }
 
 /** The pieces the site shows, open or closed this week, each with its folder where it is now. */
-function piecesShown(mainCheckout: string): WorkPiece[] {
+function piecesShown(mainCheckout: string): Piece[] {
   return piecesOf(withoutLongClosed(readEvents(mainCheckout), Date.now())).map((piece) => {
     return locatedPiece(mainCheckout, piece)
   })
 }
 
 /** The paths of the papers of `pieces`; none of a folder moved while it is listed, which the next look finds. */
-function paperPathsOfPieces(mainCheckout: string, pieces: readonly WorkPiece[]): string[] {
+function paperPathsOfPieces(mainCheckout: string, pieces: readonly Piece[]): string[] {
   try {
     return pieces.flatMap((piece) => {
       return paperPathsOf(mainCheckout, piece)
