@@ -7,7 +7,7 @@ import { drafts } from '../stores/draftState'
 import { focusList } from '../utils/focusList'
 import { onMounted } from 'vue'
 import { refusals } from '../stores/writeState'
-import { repealBody } from '../utils/lawForm'
+import { repealedLawBody } from '../utils/lawForm'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
 import { closeFormAndShowLaw } from '../stores/lawFormState'
@@ -55,7 +55,7 @@ function close(): void {
 }
 
 async function submit(): Promise<void> {
-  const body = repealBody(props.form.number, why.value)
+  const body = repealedLawBody(props.form.number, why.value)
   if (
     await sendLawWrite(
       { key: props.form.key, label: label.value, said: `${label.value} repealed.` },

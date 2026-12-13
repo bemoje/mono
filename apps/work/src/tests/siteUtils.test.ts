@@ -12,7 +12,9 @@ import { expect } from 'vitest'
 import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
 import { keyLabelOf } from '../../site/src/utils/keyLabels'
+import { emptyLawFields } from '../../site/src/utils/lawForm'
 import { markedParts } from '../../site/src/utils/paletteRank'
+import { parseLawFieldsDraft } from '../../site/src/utils/lawForm'
 import { nextChipId } from '../../site/src/utils/listChips'
 import { isPiecePlace } from '../../site/src/utils/pieceNames'
 import { placeOfReference } from '../../site/src/utils/references'
@@ -336,5 +338,24 @@ describe(keyLabelOf.name, () => {
       keyLabelOf('form', 'close'),
     ]
     expect(labels).toEqual(['y', 'Shift Alt Home', 'g i', 'Esc'])
+  })
+})
+
+describe(parseLawFieldsDraft.name, () => {
+  it("reads back a law form's draft, and none of what is no JSON or names a severity or enforcer the form has not", () => {
+    const draft = { ...emptyLawFields(), law: 'Be kind.', severity: 'COSTLY' }
+    expect(parseLawFieldsDraft(JSON.stringify(draft))).toEqual(draft)
+    const wrong = [
+      { ...draft, severity: 'BAD' },
+      { ...draft, by: 'nobody' },
+      { ...draft, when: 'x' },
+    ]
+    expect([
+      ...wrong.map((one) => {
+        return parseLawFieldsDraft(JSON.stringify(one))
+      }),
+      parseLawFieldsDraft('{'),
+      parseLawFieldsDraft(undefined),
+    ]).toEqual([undefined, undefined, undefined, undefined, undefined])
   })
 })

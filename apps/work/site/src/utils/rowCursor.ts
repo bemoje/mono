@@ -1,4 +1,4 @@
-/** Moving the selection through the rows of a list, by one or by a group: the Inbox's and Activity's. */
+/** Moving the selection through the rows of a list, by one or by a group: of every list of the console. */
 type NamedRow = { readonly name: string }
 
 export type RowCursor = {

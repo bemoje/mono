@@ -11,7 +11,7 @@ export type PaletteView = { readonly piece: string }
 /** A part of a text, and whether it is where a word was found. */
 export type MarkedPart = { readonly text: string; readonly isMatch: boolean }
 
-const WORDS_MOST = 8
+const QUERY_WORDS_MAX = 8
 const TIER_EXACT = 0
 const TIER_STARTS = 1
 const TIER_INSIDE = 2
@@ -30,7 +30,7 @@ const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['piece', 'question'])
 
 /** The words of a query: small, apart by white space, the first eight. */
 export function queryWords(query: string): string[] {
-  return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, WORDS_MOST)
+  return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, QUERY_WORDS_MAX)
 }
 
 function isWordStart(text: string, at: number): boolean {
@@ -53,11 +53,11 @@ function tierOfWord(text: string, word: string): number | undefined {
 }
 
 /** How well an item answers the words: the worst of its words, and none when one is nowhere in it. */
-function tierOfItem(found: PaletteItem, words: readonly string[]): number | undefined {
-  if (words.length === 1 && found.names.includes(words[0] ?? '')) {
+function tierOfItem(item: PaletteItem, words: readonly string[]): number | undefined {
+  if (words.length === 1 && item.names.includes(words[0] ?? '')) {
     return TIER_EXACT
   }
-  const text = `${found.label} ${found.text} ${found.note} ${found.piece}`.toLowerCase()
+  const text = `${item.label} ${item.text} ${item.note} ${item.piece}`.toLowerCase()
   let worst = words.length === 0 ? TIER_ANY : TIER_EXACT
   for (const word of words) {
     const tier = tierOfWord(text, word)
@@ -80,7 +80,7 @@ function tierOfItem(found: PaletteItem, words: readonly string[]): number | unde
  */
 export function rankItems(items: readonly PaletteItem[], query: string, view: PaletteView): PaletteItem[] {
   const words = queryWords(query)
-  const isInView = (one: PaletteItem): number => {
+  const inViewScore = (one: PaletteItem): number => {
     return Number(view.piece !== '' && one.piece === view.piece)
   }
   const ranked = items.flatMap((one) => {
@@ -93,7 +93,7 @@ export function rankItems(items: readonly PaletteItem[], query: string, view: Pa
       return (
         a.tier - b.tier ||
         Number(b.one.isOpen) - Number(a.one.isOpen) ||
-        isInView(b.one) - isInView(a.one) ||
+        inViewScore(b.one) - inViewScore(a.one) ||
         KIND_ORDER[a.one.kind] - KIND_ORDER[b.one.kind]
       )
     })

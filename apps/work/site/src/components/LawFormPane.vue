@@ -197,7 +197,7 @@ onMounted(() => {
           :aria-pressed="fields.severity === one.id"
           :disabled="isLocked"
           @click="fields.severity = one.id">
-          <b>{{ one.label }}</b><br /><span class="meta">{{ one.says }}</span>
+          <b>{{ one.label }}</b><br /><span class="meta">{{ one.costs }}</span>
         </button>
       </div>
     </div>

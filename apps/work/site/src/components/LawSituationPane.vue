@@ -12,7 +12,7 @@ import { parseSituationDraft } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
-import { situationBody } from '../utils/lawForm'
+import { newSituationBody } from '../utils/lawForm'
 import { useTemplateRef } from 'vue'
 import { watch } from 'vue'
 
@@ -48,7 +48,7 @@ function close(): void {
 
 async function submit(): Promise<void> {
   const name = fields.name.trim()
-  const body = situationBody(fields)
+  const body = newSituationBody(fields)
   if (
     await sendLawWrite(
       { key: props.form.key, label: name, said: `${name} described.` },

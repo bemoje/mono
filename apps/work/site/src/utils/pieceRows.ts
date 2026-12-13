@@ -78,20 +78,27 @@ type SettledLookups = {
   readonly settledHow: ReadonlyMap<string, string>
 }
 
+/** Where a row of the story is pinned: an agent at work on top, then what is for Claude, then the rest by time. */
+const PIN = { atWork: 0, forClaude: 1, rest: 2 } as const
+/** What comes first of two things that share a time. */
+const RANK = { run: 0, commit: 1, event: 2 } as const
+
 type SortableRow = {
   readonly row: PieceRow
-  /** 0 an agent at work, 1 what is for Claude, 2 the rest, by time. */
-  readonly pin: 0 | 1 | 2
-  readonly ms: number
-  /** Of what kind: what comes first when two things share a time. */
-  readonly rank: number
+  readonly pin: (typeof PIN)[keyof typeof PIN]
+  /** When it came about, in milliseconds since the epoch. */
+  readonly atMs: number
+  readonly rank: (typeof RANK)[keyof typeof RANK]
   /** Within its kind: a later thing has the higher number. */
   readonly seq: number
 }
 
 /** What an event of each type says in the story; none for one that another row says. */
 const LOOK_OF_EVENT: {
-  readonly [Type in SiteEvent['type']]: (event: SiteEventOf<Type>, at: SettledLookups) => StoryLook | undefined
+  readonly [Type in SiteEvent['type']]: (
+    event: SiteEventOf<Type>,
+    lookups: SettledLookups
+  ) => StoryLook | undefined
 } = {
   'session-started': () => {
     return undefined
@@ -200,11 +207,8 @@ function taskRow(task: SiteTask, piece: SitePiece): PieceRow {
   })
   const more = task.commits.length - 1
   const at = commit?.at ?? task.markedDone?.at
-  const meta = commit
-    ? `${shortSha(commit.sha)}${more > 0 ? ` +${more}` : ''}`
-    : task.markedDone
-      ? 'no commit'
-      : ''
+  const commitMeta = commit ? `${shortSha(commit.sha)}${more > 0 ? ` +${more}` : ''}` : undefined
+  const meta = commitMeta ?? (task.markedDone ? 'no commit' : '')
   return {
     name: `task-${task.n}`,
     section: 'tasks',
@@ -240,11 +244,10 @@ function storyRow(row: StoryDraft): PieceRow {
   return { section: 'story', label: '', meta: '', isNow: false, isDim: false, ...row }
 }
 
-function eventRow(event: SiteEvent, at: SettledLookups): PieceRow | undefined {
-  const look = (LOOK_OF_EVENT[event.type] as (event: SiteEvent, at: SettledLookups) => StoryLook | undefined)(
-    event,
-    at
-  )
+function eventRow(event: SiteEvent, lookups: SettledLookups): PieceRow | undefined {
+  // The cast holds because the table's function for a type takes the event of that type, which event is
+  const lookOf = LOOK_OF_EVENT[event.type] as (event: SiteEvent, lookups: SettledLookups) => StoryLook | undefined
+  const look = lookOf(event, lookups)
   return look
     ? storyRow({
         name: event.id,
@@ -300,7 +303,8 @@ function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
     isNow: !agent.reported && !isQuiet,
     thing: { kind: 'run', agent, ...(dispatch ? { dispatch } : {}) },
   })
-  return { row, pin: agent.reported ? 2 : 0, ms: Date.parse(agent.reportedAt ?? agent.joinedAt), rank: 0, seq: 0 }
+  const pin = agent.reported ? PIN.rest : PIN.atWork
+  return { row, pin, atMs: Date.parse(agent.reportedAt ?? agent.joinedAt), rank: RANK.run, seq: 0 }
 }
 
 /** The runs of the piece's agents (`agentRunsOf`); a dispatch nothing answered yet is a run of its own, `sent`. */
@@ -330,7 +334,7 @@ function runRows(piece: SitePiece, facts: SiteFacts, now: number): SortableRow[]
         at: one.at,
         thing: { kind: 'run', dispatch: one },
       })
-      return { row, pin: 2, ms: Date.parse(one.at), rank: 0, seq: 0 }
+      return { row, pin: PIN.rest, atMs: Date.parse(one.at), rank: RANK.run, seq: 0 }
     })
   return [...joined, ...sent]
 }
@@ -360,7 +364,7 @@ function byStoryOrder(a: SortableRow, b: SortableRow): number {
   if (a.pin !== b.pin) {
     return a.pin - b.pin
   }
-  const order = a.pin === 1 ? a.seq - b.seq : b.ms - a.ms || a.rank - b.rank || b.seq - a.seq
+  const order = a.pin === PIN.forClaude ? a.seq - b.seq : b.atMs - a.atMs || a.rank - b.rank || b.seq - a.seq
   return order || a.row.name.localeCompare(b.row.name)
 }
 
@@ -373,18 +377,18 @@ export function storyRows(piece: SitePiece, facts: SiteFacts, now: number): Piec
   const lookups = settledLookupsOf(facts)
   const events = facts.events.flatMap((event, index): SortableRow[] => {
     const row = event.work === piece.handle ? eventRow(event, lookups) : undefined
-    return row ? [{ row, pin: 2, ms: Date.parse(event.at), rank: 2, seq: index }] : []
+    return row ? [{ row, pin: PIN.rest, atMs: Date.parse(event.at), rank: RANK.event, seq: index }] : []
   })
   const commits = piece.commits.map((commit, index): SortableRow => {
     return {
       row: commitRow(commit, piece),
-      pin: 2,
-      ms: Date.parse(commit.at),
-      rank: 1,
+      pin: PIN.rest,
+      atMs: Date.parse(commit.at),
+      rank: RANK.commit,
       seq: piece.commits.length - index,
     }
   })
-  const claude = piece.forClaude.map((text, index): SortableRow => {
+  const forClaudeRows = piece.forClaude.map((text, index): SortableRow => {
     const row = storyRow({
       name: `for-claude-${index + 1}`,
       tone: 'idle',
@@ -394,11 +398,13 @@ export function storyRows(piece: SitePiece, facts: SiteFacts, now: number): Piec
       isDim: true,
       thing: { kind: 'claude', text },
     })
-    return { row, pin: 1, ms: 0, rank: 0, seq: index }
+    return { row, pin: PIN.forClaude, atMs: 0, rank: RANK.event, seq: index }
   })
-  return [...events, ...commits, ...claude, ...runRows(piece, facts, now)].sort(byStoryOrder).map(({ row }) => {
-    return row
-  })
+  return [...events, ...commits, ...forClaudeRows, ...runRows(piece, facts, now)]
+    .sort(byStoryOrder)
+    .map(({ row }) => {
+      return row
+    })
 }
 
 /** The names of every row of a piece's page, its tasks and its story: what the address may select. */

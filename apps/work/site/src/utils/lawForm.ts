@@ -3,6 +3,7 @@
  * exactly what a route takes; the number and the date made are the server's, and so is every check.
  */
 import type { Law } from '../../../src/laws/lawBook'
+import { toError } from '@bemoje/object/toError'
 
 type Severity = Law['severity']
 type Enforcer = Law['enforced']['by']
@@ -22,10 +23,10 @@ export type LawFields = {
 export type SituationFields = { name: string; what: string; seenBy: string }
 
 /** The severities a law may have, in the form's order, with what each costs when the law is broken. */
-export const SEVERITIES: readonly { readonly id: Severity; readonly label: string; readonly says: string }[] = [
-  { id: 'IRREVERSIBLE', label: 'Irreversible', says: 'cannot be undone' },
-  { id: 'COSTLY', label: 'Costly', says: 'hours lost' },
-  { id: 'UNTIDY', label: 'Untidy', says: 'a mess' },
+export const SEVERITIES: readonly { readonly id: Severity; readonly label: string; readonly costs: string }[] = [
+  { id: 'IRREVERSIBLE', label: 'Irreversible', costs: 'cannot be undone' },
+  { id: 'COSTLY', label: 'Costly', costs: 'hours lost' },
+  { id: 'UNTIDY', label: 'Untidy', costs: 'a mess' },
 ]
 
 /** How a law is enforced: by the reader, a reminder or a refusal, in the form's words. */
@@ -113,21 +114,21 @@ export function changedLawBody(number: number, fields: LawFields): Record<string
 }
 
 /** The body of `POST /api/laws/repeal`. */
-export function repealBody(number: number, why: string): Record<string, unknown> {
+export function repealedLawBody(number: number, why: string): Record<string, unknown> {
   return { number, why: why.trim() }
 }
 
 /** The body of `POST /api/laws/situation`. */
-export function situationBody(fields: SituationFields): Record<string, unknown> {
+export function newSituationBody(fields: SituationFields): Record<string, unknown> {
   return { name: fields.name.trim(), what: fields.what.trim(), seenBy: fields.seenBy.trim() }
 }
 
-function hasTextFields(value: unknown, names: readonly string[]): boolean {
+function hasTextFields(value: unknown, names: readonly string[]): value is Readonly<Record<string, unknown>> {
   return (
     typeof value === 'object' &&
     value !== null &&
     names.every((name) => {
-      return typeof (value as Record<string, unknown>)[name] === 'string'
+      return typeof (value as Readonly<Record<string, unknown>>)[name] === 'string'
     })
   )
 }
@@ -143,27 +144,43 @@ function isListOfTextFields(value: unknown, names: readonly string[]): boolean {
 
 /** A kept draft, read back: none when it is not a law form's fields. */
 export function parseLawFieldsDraft(text: string | undefined): LawFields | undefined {
-  try {
-    const kept: unknown = JSON.parse(text ?? 'null')
-    const isFields =
-      hasTextFields(kept, ['law', 'severity', 'consequence', 'through']) &&
-      isListOfTextFields((kept as LawFields).when, ['when', 'reason', 'check']) &&
-      isListOfTextFields((kept as LawFields).unless, ['when', 'reason']) &&
-      ENFORCERS.some((one) => {
-        return one.id === (kept as LawFields).by
-      })
-    return isFields ? (kept as LawFields) : undefined
-  } catch {
-    return undefined
-  }
+  const kept = jsonOrNone(text)
+  return isLawFields(kept) ? kept : undefined
 }
 
 /** A kept draft of a situation, read back: none when it is not one. */
 export function parseSituationDraft(text: string | undefined): SituationFields | undefined {
+  const kept = jsonOrNone(text)
+  return isSituationFields(kept) ? kept : undefined
+}
+
+/** What a draft's text holds; none for none, or for a text that is no JSON. */
+function jsonOrNone(text: string | undefined): unknown {
   try {
-    const kept: unknown = JSON.parse(text ?? 'null')
-    return hasTextFields(kept, ['name', 'what', 'seenBy']) ? (kept as SituationFields) : undefined
-  } catch {
+    return JSON.parse(text ?? 'null')
+  } catch (error) {
+    if (!(error instanceof SyntaxError)) {
+      throw toError(error)
+    }
     return undefined
   }
+}
+
+function isLawFields(value: unknown): value is LawFields {
+  return (
+    hasTextFields(value, ['law', 'severity', 'consequence', 'through']) &&
+    isListOfTextFields(value.when, ['when', 'reason', 'check']) &&
+    isListOfTextFields(value.unless, ['when', 'reason']) &&
+    (value.severity === '' ||
+      SEVERITIES.some((one) => {
+        return one.id === value.severity
+      })) &&
+    ENFORCERS.some((one) => {
+      return one.id === value.by
+    })
+  )
+}
+
+function isSituationFields(value: unknown): value is SituationFields {
+  return hasTextFields(value, ['name', 'what', 'seenBy'])
 }
