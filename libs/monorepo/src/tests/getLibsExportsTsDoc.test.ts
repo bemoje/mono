@@ -46,18 +46,39 @@ describe(getLibsExportsTsDoc.name, () => {
     return fixture.cleanup()
   })
 
-  it('should read the summary of each value export from the file that declares it, @ and all', () => {
-    expect(exports).toEqual([
-      { lib: 'b', name: 'alpha', filepath: 'libs/b/src/several.ts', summary: 'Alpha.' },
-      { lib: 'b', name: 'beta', filepath: 'libs/b/src/several.ts', summary: undefined },
-      {
-        lib: 'b',
-        name: 'documented',
-        filepath: 'libs/b/src/documented.ts',
-        summary: 'Is documented, with `@types/` in it.',
-      },
-      { lib: 'b', name: 'reexported', filepath: 'libs/b/src/reexported.ts', summary: 'Is re-exported.' },
-      { lib: 'b', name: 'undocumented', filepath: 'libs/b/src/undocumented.ts', summary: undefined },
-    ])
+  const exportOf = (name: string) => {
+    return exports.find((exported) => {
+      return exported.name === name
+    })
+  }
+
+  it('should list the value exports of a lib, and no type, sorted by name', () => {
+    expect(
+      exports.map((exported) => {
+        return exported.name
+      })
+    ).toEqual(['alpha', 'beta', 'documented', 'reexported', 'undocumented'])
+  })
+
+  it('should read the summary of an export from the file named after it, @ and all', () => {
+    expect(exportOf('documented')).toEqual({
+      lib: 'b',
+      name: 'documented',
+      filepath: 'libs/b/src/documented.ts',
+      summary: 'Is documented, with `@types/` in it.',
+    })
+  })
+
+  it('should give no summary to an export without TSDoc, also beside a documented one in a file not named after it', () => {
+    expect(exportOf('alpha')).toMatchObject({ filepath: 'libs/b/src/several.ts', summary: 'Alpha.' })
+    expect(exportOf('beta')).toMatchObject({ filepath: 'libs/b/src/several.ts', summary: undefined })
+    expect(exportOf('undocumented')).toMatchObject({ filepath: 'libs/b/src/undocumented.ts', summary: undefined })
+  })
+
+  it('should read a re-exported name from the file named after it, not from the one that declares it', () => {
+    expect(exportOf('reexported')).toMatchObject({
+      filepath: 'libs/b/src/reexported.ts',
+      summary: 'Is re-exported.',
+    })
   })
 })

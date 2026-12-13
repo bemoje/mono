@@ -6,18 +6,21 @@ import { getRepoRootDirpath } from './getRepoRootDirpath'
 import upath from 'upath'
 
 /**
- * Every export of the libs that is there when the code runs (`getLibsExports`), with its TSDoc summary as the file
- * named after it has it, or else the file that declares it.
+ * Every export of the libs that is there when the code runs (`getLibsExports`), with the TSDoc summary of the file
+ * named after it, or else of the file that declares it.
  *
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export function getLibsExportsTsDoc(root: string = getRepoRootDirpath()): LibExportTsDoc[] {
   const codeOf = new Map<string, string>()
   const read = (filepath: string) => {
-    if (!codeOf.has(filepath)) {
-      codeOf.set(filepath, fs.readFileSync(upath.join(root, filepath), 'utf8'))
+    const cached = codeOf.get(filepath)
+    if (cached !== undefined) {
+      return cached
     }
-    return codeOf.get(filepath)!
+    const code = fs.readFileSync(upath.join(root, filepath), 'utf8')
+    codeOf.set(filepath, code)
+    return code
   }
 
   return [...getLibsExports(root)].flatMap(([lib, libExports]) => {

@@ -78,7 +78,10 @@ const LIB_EXPORT_FILES = ['libs/*/src/*.ts', 'libs/*/src/types/*.ts']
 /** Every file of a lib's src/, at any depth. */
 const LIB_SOURCE_FILES = ['libs/*/src/**/*.ts']
 
-/** An export statement of a value, a re-export included: what has TSDoc in a lib, types aside. */
+/**
+ * An export statement of a value, a re-export included; an interface or a type alias is none. Its TSDoc sits right
+ * above it, so where a type has the same name, the type goes below the value.
+ */
 const VALUE_EXPORT =
   'ExportNamedDeclaration[exportKind="value"]:not([declaration.type=/^TS(Interface|TypeAlias)Declaration$/])'
 
