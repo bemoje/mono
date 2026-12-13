@@ -12,7 +12,9 @@ import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { select } from './placeState'
 import { selected } from './placeState'
-import { shortSha } from '../utils/pieceRows'
+import { isPiecePlace } from '../utils/pieceNames'
+import { pieceOfPlace } from '../utils/pieceNames'
+import { shortSha } from '../utils/pieceNames'
 import { site } from './siteData'
 import { storyRows } from '../utils/pieceRows'
 import { taskRows } from '../utils/pieceRows'
@@ -25,14 +27,12 @@ export { copied, failed as copyFailed }
 
 /** The piece in view; none while the address names one the data lacks. */
 export const pieceInView = computed(() => {
-  return site.value?.pieces.find((one) => {
-    return `w-${one.number}` === place.value
-  })
+  return site.value ? pieceOfPlace(place.value, site.value) : undefined
 })
 
 /** The address names a piece the data does not hold: closed long ago, or never there. */
 export const isPieceMissing = computed(() => {
-  return Boolean(site.value) && place.value.startsWith('w-') && !pieceInView.value
+  return Boolean(site.value) && isPiecePlace(place.value) && !pieceInView.value
 })
 
 /** The rows of the tasks of the piece in view. */

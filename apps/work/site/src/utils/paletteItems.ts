@@ -7,8 +7,11 @@ import type { ActivityRow } from './activityRows'
 import type { Place } from '../stores/placeState'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
+import type { SiteHit } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { pieceLook } from './pieceLook'
+import { pieceNameOf } from './pieceNames'
+import { pieceOfHandle } from './pieceNames'
 import { pieceAgentState } from './pieceLook'
 import { taskProgress } from './inboxRows'
 
@@ -49,7 +52,7 @@ function paletteItem(
 }
 
 function pieceItem(piece: SitePiece, facts: SiteFacts, now: number): PaletteItem {
-  const short = `w-${piece.number}`
+  const short = pieceNameOf(piece)
   const look = pieceLook(piece, pieceAgentState(piece, facts, now), taskProgress(piece))
   return paletteItem({
     id: `piece:${short}`,
@@ -60,7 +63,7 @@ function pieceItem(piece: SitePiece, facts: SiteFacts, now: number): PaletteItem
     isOpen: !piece.closed,
     piece: short,
     names: [short, String(piece.number), piece.handle.toLowerCase()],
-    go: { to: short as Place, name: '' },
+    go: { to: short, name: '' },
   })
 }
 
@@ -178,37 +181,39 @@ function fileNameOf(path: string): string {
  */
 export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
   return found.hits.flatMap((hit): PaletteItem[] => {
-    const piece = facts.pieces.find((one) => {
-      return one.handle === hit.work
-    })
-    const short = piece ? `w-${piece.number}` : ''
+    const piece = pieceOfHandle(facts, hit.work)
     if (hit.line) {
-      return piece
-        ? [
-            paletteItem({
-              id: `paper:${hit.path}:${hit.line.n}`,
-              kind: 'paper',
-              label: 'paper',
-              lead: `${short} / ${fileNameOf(hit.path)}: `,
-              text: `"${hit.line.text.trim()}"`,
-              note: `line ${hit.line.n}`,
-              piece: short,
-              go: { to: short as Place, name: hit.path },
-            }),
-          ]
-        : []
+      return piece ? [paperLineItem({ path: hit.path, line: hit.line }, piece)] : []
     }
+    const short = piece ? pieceNameOf(piece) : undefined
     return [
       paletteItem({
         id: `file:${hit.work ?? ''}:${hit.path}`,
         kind: 'file',
         label: 'file',
         text: hit.path,
-        note: piece ? `changed in ${short}` : 'of no piece: Enter copies the path',
-        piece: short,
-        go: piece ? { to: short as Place, name: '' } : { copy: hit.path },
+        note: short ? `changed in ${short}` : 'of no piece: Enter copies the path',
+        piece: short ?? '',
+        go: short ? { to: short, name: '' } : { copy: hit.path },
       }),
     ]
+  })
+}
+
+/** A line of a paper the server found the words in. */
+type PaperLine = { readonly path: string; readonly line: NonNullable<SiteHit['line']> }
+
+function paperLineItem(hit: PaperLine, piece: SitePiece): PaletteItem {
+  const short = pieceNameOf(piece)
+  return paletteItem({
+    id: `paper:${hit.path}:${hit.line.n}`,
+    kind: 'paper',
+    label: 'paper',
+    lead: `${short} / ${fileNameOf(hit.path)}: `,
+    text: `"${hit.line.text.trim()}"`,
+    note: `line ${hit.line.n}`,
+    piece: short,
+    go: { to: short, name: hit.path },
   })
 }
 

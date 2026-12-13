@@ -1,4 +1,5 @@
 /** The old site's addresses (`#tab/row/dialog`) and where each now goes. */
+import { shortPieceName } from './pieceNames'
 
 const OLD_ADDRESS = /^#(now|waiting|decisions|laws|timeline)(?:\/([^/]*).*)?$/
 const PLACE_OF_TAB: Readonly<Record<string, string>> = {
@@ -8,12 +9,11 @@ const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   laws: 'laws',
   timeline: 'activity',
 }
-const PIECE_HANDLE = /^(w-\d+)(?:-[a-z0-9-]*)?$/
 const ORDER_LINE = /^next-(\d+)$/
 
 /** A row of Now: a piece by its handle goes to its page, the order's `next-3` to `order-3`. */
 function nowAddress(row: string): string {
-  const piece = PIECE_HANDLE.exec(row)?.[1]
+  const piece = shortPieceName(row)
   if (piece) {
     return `#/${piece}`
   }

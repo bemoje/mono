@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
-import { placeOfReference } from '../utils/paperHtml'
+import { placeOfReference } from '../utils/references'
 import { safeHtml } from '../utils/paperHtml'
 
 /**

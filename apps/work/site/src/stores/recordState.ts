@@ -9,6 +9,8 @@ import { eventBody } from '../utils/recordForm'
 import { recordFieldsOf } from '../utils/recordForm'
 import { focusList } from '../utils/focusList'
 import { isComplete } from '../utils/recordForm'
+import { isPiecePlace } from '../utils/pieceNames'
+import { pieceNameOf } from '../utils/pieceNames'
 import { recordKindsOf } from '../utils/recordForm'
 import { openForm } from './placeState'
 import { pieceInView } from './piecePageState'
@@ -28,11 +30,11 @@ type RecordTarget = { readonly label: string; readonly handle?: string }
 
 /** The piece in view, when it is open, else none; undefined on a piece's page that is closed or that the data lacks. */
 export const recordOn = computed((): RecordTarget | undefined => {
-  if (!place.value.startsWith('w-')) {
+  if (!isPiecePlace(place.value)) {
     return { label: NO_PIECE_LABEL }
   }
   const open = pieceInView.value && !pieceInView.value.closed ? pieceInView.value : undefined
-  return open ? { label: `w-${open.number}`, handle: open.handle } : undefined
+  return open ? { label: pieceNameOf(open), handle: open.handle } : undefined
 })
 
 /** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */

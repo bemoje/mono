@@ -12,6 +12,8 @@ import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
 import { pieceLook } from './pieceLook'
 import { pieceAgentState } from './pieceLook'
+import { pieceNameOf } from './pieceNames'
+import { shortPieceName } from './pieceNames'
 import { shortSpan } from './times'
 
 export type InboxGroup = 'needs' | 'work' | 'pieces' | 'next'
@@ -53,13 +55,6 @@ export type InboxRow = {
 }
 
 type RowDraft = Omit<InboxRow, 'needsYou' | 'isDim'> & { readonly isDim?: boolean; readonly rank?: number }
-
-const SHORT_NAME_PATTERN = /^w-\d+/
-
-/** `w-12` of a handle such as `w-12-search-index`; none for none. */
-export function shortPieceName(handle: string | undefined): string {
-  return handle?.match(SHORT_NAME_PATTERN)?.[0] ?? ''
-}
 
 function byRankThenAge(a: RowDraft, b: RowDraft): number {
   return (a.rank ?? 0) - (b.rank ?? 0) || a.at.localeCompare(b.at)
@@ -235,8 +230,8 @@ function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
   const progress = taskProgress(piece)
   const { pill, tone, mark } = pieceLook(piece, state, progress)
   return {
-    name: `w-${piece.number}`,
-    label: `w-${piece.number}`,
+    name: pieceNameOf(piece),
+    label: pieceNameOf(piece),
     group: 'pieces',
     tone,
     mark,

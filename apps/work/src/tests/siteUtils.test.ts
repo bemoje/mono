@@ -10,7 +10,9 @@ import { expect } from 'vitest'
 import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
 import { markedParts } from '../../site/src/utils/paletteRank'
-import { placeOfReference } from '../../site/src/utils/paperHtml'
+import { isPiecePlace } from '../../site/src/utils/pieceNames'
+import { placeOfReference } from '../../site/src/utils/references'
+import { shortPieceName } from '../../site/src/utils/pieceNames'
 import { progressWidth } from '../../site/src/utils/pieceLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
 import { shortSpan } from '../../site/src/utils/times'
@@ -75,6 +77,26 @@ describe(fromOldAddress.name, () => {
       '#/w-3,#/inbox/order-3,#/inbox/Q21,#/inbox,#/activity/e1,#/laws/LAW-4'
     )
     expect(fromOldAddress('#/inbox/Q1')).toBe('#/inbox/Q1')
+  })
+})
+
+describe(shortPieceName.name, () => {
+  it("gives a piece's name of its handle or of its name, and none of anything else", () => {
+    const texts = ['w-12-search-index', 'w-12', 'w-0-x', 'w-12x', 'Q12', undefined]
+    expect(texts.map(shortPieceName)).toEqual(['w-12', 'w-12', '', '', '', ''])
+  })
+})
+
+describe(isPiecePlace.name, () => {
+  it("takes w- and a number of up to six digits as a piece's page, and nothing else", () => {
+    expect(['w-1', 'w-999999', 'w-1000000', 'w-01', 'w-12-x', 'inbox'].map(isPiecePlace)).toEqual([
+      true,
+      true,
+      false,
+      false,
+      false,
+      false,
+    ])
   })
 })
 

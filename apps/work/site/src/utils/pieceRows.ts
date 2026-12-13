@@ -13,7 +13,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
-import { SHORT_SHA_LENGTH } from '../../../src/pieces/commits'
+import { shortSha } from './pieceNames'
 import { agentRunsOf } from './agentRuns'
 import { shortSpan } from './times'
 
@@ -81,11 +81,6 @@ type SortableRow = {
   readonly rank: number
   /** Within its kind: a later thing has the higher number. */
   readonly seq: number
-}
-
-/** A commit's hash as the page writes it. */
-export function shortSha(sha: string): string {
-  return sha.slice(0, SHORT_SHA_LENGTH)
 }
 
 const SETTLED_WORDS: Readonly<Record<string, string>> = {

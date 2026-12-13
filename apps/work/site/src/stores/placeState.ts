@@ -4,9 +4,12 @@
  * and the drafts it keeps. What the address says is data: a place or a name counts only when the site's data holds
  * it.
  */
+import type { PiecePlace } from '../utils/pieceNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
 import { fromOldAddress } from '../utils/oldAddress'
+import { isPiecePlace } from '../utils/pieceNames'
+import { pieceOfPlace } from '../utils/pieceNames'
 import { proposalNameOf } from '../utils/lawRows'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
@@ -17,13 +20,12 @@ import { site } from './siteData'
 import { watch } from 'vue'
 
 const FIXED_PLACES = ['inbox', 'activity', 'laws'] as const
-const PIECE_PLACE = /^w-[1-9]\d{0,5}$/
 const LONGEST_NAME = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
 const DRAFTS_STORAGE_KEY = 'work-drafts'
 
 /** A place: the Inbox, Activity, Laws, or a piece's page by its number. */
-export type Place = (typeof FIXED_PLACES)[number] | `w-${number}`
+export type Place = (typeof FIXED_PLACES)[number] | PiecePlace
 
 /** What a list is narrowed by: its chip, the words typed after `/`, and a piece (Activity). */
 export type ListFilter = { chip?: string; words?: string; piece?: string }
@@ -31,7 +33,7 @@ export type ListFilter = { chip?: string; words?: string; piece?: string }
 type Address = { readonly place: Place; readonly name: string }
 
 function isPlace(text: string): text is Place {
-  return (FIXED_PLACES as readonly string[]).includes(text) || PIECE_PLACE.test(text)
+  return (FIXED_PLACES as readonly string[]).includes(text) || isPiecePlace(text)
 }
 
 function decodedOrEmpty(text: string): string {
@@ -55,12 +57,6 @@ function parseAddress(hash: string): Address {
 
 function hashOfAddress(address: Address): string {
   return address.name ? `#/${address.place}/${encodeURIComponent(address.name)}` : `#/${address.place}`
-}
-
-function pieceOf(place: Place, facts: SiteFacts): SiteFacts['pieces'][number] | undefined {
-  return facts.pieces.find((piece) => {
-    return `w-${piece.number}` === place
-  })
 }
 
 function inboxRowNames(facts: SiteFacts): string[] {
@@ -125,7 +121,7 @@ function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
       ...proposalsOf(facts).map(proposalNameOf),
     ])
   }
-  const piece = pieceOf(place, facts)
+  const piece = pieceOfPlace(place, facts)
   return new Set(piece ? pieceRowNames(piece, facts) : [])
 }
 

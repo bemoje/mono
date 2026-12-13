@@ -4,6 +4,7 @@
  * pane, or its page, shown; it is kept in `localStorage`, so a reload and a new tab keep it.
  */
 import type { SitePiece } from '../../../src/server/siteFacts'
+import { pieceOfPlace } from '../utils/pieceNames'
 import { place } from './placeState'
 import { reactive } from 'vue'
 import { site } from './siteData'
@@ -49,9 +50,7 @@ export function markLooked(handle: string): void {
 
 /** A piece's page, shown, is looked at: again with every answer of the server, so what comes in meanwhile is seen. */
 watch([place, site], () => {
-  const piece = site.value?.pieces.find((one) => {
-    return `w-${one.number}` === place.value
-  })
+  const piece = site.value ? pieceOfPlace(place.value, site.value) : undefined
   if (piece) {
     markLooked(piece.handle)
   }

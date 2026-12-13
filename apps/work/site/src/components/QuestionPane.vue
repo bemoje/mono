@@ -6,7 +6,7 @@ import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { isPickedOption } from '../utils/answerable'
 import { now } from '../stores/siteData'
-import { shortPieceName } from '../utils/inboxRows'
+import { shortPieceName } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
 import { whoWords } from '../utils/inboxRows'
 

@@ -18,6 +18,7 @@ import { searchPapersAndFiles } from '../api/workApi'
 import { focusList } from '../utils/focusList'
 import { serverHitItems } from '../utils/paletteItems'
 import { goTo } from './placeState'
+import { isPiecePlace } from '../utils/pieceNames'
 import { siteDataItems } from '../utils/paletteItems'
 import { connectionLost } from './siteData'
 import { nextTick } from 'vue'
@@ -92,7 +93,7 @@ export const phrase = computed(() => {
 })
 
 const paletteView = computed(() => {
-  return { piece: place.value.startsWith('w-') ? place.value : '' }
+  return { piece: isPiecePlace(place.value) ? place.value : '' }
 })
 
 const localItemsRanked = computed(() => {

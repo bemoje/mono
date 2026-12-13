@@ -21,8 +21,9 @@ import type { Tone } from './pieceLook'
 import { agentRunsOf } from './agentRuns'
 import { clockTime } from './times'
 import { localDay } from './times'
-import { shortPieceName } from './inboxRows'
-import { shortSha } from './pieceRows'
+import { pieceOfHandle } from './pieceNames'
+import { shortPieceName } from './pieceNames'
+import { shortSha } from './pieceNames'
 import { shortSpan } from './times'
 
 const MONTHS = [
@@ -228,13 +229,7 @@ function otherLook(pill: string, text: string, tone: Tone = 'idle'): ActivityLoo
 }
 
 function pieceTitle(handle: string | undefined, facts: SiteFacts): string {
-  return (
-    facts.pieces.find((piece) => {
-      return piece.handle === handle
-    })?.title ??
-    handle ??
-    ''
-  )
+  return pieceOfHandle(facts, handle)?.title ?? handle ?? ''
 }
 
 /** The first field of a type the table names, for a type this file does not know. */
