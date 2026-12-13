@@ -15,11 +15,11 @@ import type { WorkEvent } from '../events/workEvents'
 import type { WorkEventType } from '../events/workEvents'
 import { appendEvents } from '../events/eventStore'
 import { checkedEvent } from '../events/workEvents'
-import { endWorkCommand } from './workContext'
 import { gatherStatus } from '../status/statusGather'
 import { lawsAt } from '../laws/lawReminders'
 import { oneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
+import { printAttention } from './workContext'
 import { questionOf } from '../events/workEvents'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -287,9 +287,7 @@ function commandOfEventType(type: WorkEventType) {
       for (const line of recordEvent(context, eventOfOptions(type, opts, context))) {
         console.log(line)
       }
-      for (const line of endWorkCommand(context.main)) {
-        console.error(line)
-      }
+      printAttention(context.main)
     })
   }
 }

@@ -2,24 +2,18 @@ import { Command } from '@bemoje/cli/Command'
 import { STATUS_TEXT } from './status/statusViews'
 import { addEventCommands } from './commands/eventCommand'
 import { closeWork } from './commands/pieceCommands'
-import { endWorkCommand } from './commands/workContext'
 import { foundPieces } from './commands/pieceCommands'
 import { makeViews } from './status/statusViews'
 import { newPaperPath } from './commands/pieceCommands'
 import { openWork } from './commands/pieceCommands'
 import { pieceLines } from './commands/pieceCommands'
+import { printAttention } from './commands/workContext'
 import pkg from '../package.json' with { type: 'json' }
 import { readLawBook } from './laws/lawBookFile'
 import { runGit } from './git/runGit'
 import { saveLawBook } from './laws/saveLawBook'
 import { shownPiece } from './pieces/paperPaths'
 import { workContext } from './commands/workContext'
-
-function printAttention(main: string): void {
-  for (const line of endWorkCommand(main)) {
-    console.error(line)
-  }
-}
 
 /** The port the site is served at when none is given. */
 const SITE_PORT = 5917

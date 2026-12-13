@@ -25,11 +25,18 @@ export function workContext(cwd: string = process.cwd(), run: RunGit = runGit): 
   return { main, events: readEvents(main), by: isMainCheckout ? 'lead' : 'agent' }
 }
 
+/** What a command that records ends with: `endWorkCommand`, its lines printed to stderr. */
+export function printAttention(main: string): void {
+  for (const line of endWorkCommand(main)) {
+    console.error(line)
+  }
+}
+
 /**
  * What every command but `watch` ends with: the views made again, and what needs the lead's attention as lines for
  * stderr. A failure here does not fail the command, whose own work is done: the next command makes the views.
  */
-export function endWorkCommand(main: string, run: RunGit = runGit): string[] {
+function endWorkCommand(main: string, run: RunGit = runGit): string[] {
   try {
     const lines = attentionLines(makeViews(main, { run, laws: readLawBook(main).laws }).attention, 'lead')
     return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
