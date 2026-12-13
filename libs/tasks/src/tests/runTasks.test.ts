@@ -569,6 +569,18 @@ describe(runTasks.name, () => {
       expect(stateOf(await run({ tasks: [bad] }), 'bad').reason).toBe('just a string')
     })
 
+    it('should say the generic text where what was thrown has no text, or cannot be made text', async () => {
+      for (const thrown of [undefined, Object.create(null)] as unknown[]) {
+        const bad = defineTask({
+          name: 'bad',
+          run() {
+            throw thrown
+          },
+        })
+        expect(stateOf(await run({ tasks: [bad] }), 'bad').reason).toBe('Unknown error occurred.')
+      }
+    })
+
     it('should fail a task that takes longer than its timeoutMs, and abort its signal', async () => {
       let signal: AbortSignal | undefined
       const slow = defineTask({

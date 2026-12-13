@@ -505,7 +505,7 @@ function filesWritten(
 /** What the run reports of a task, from what the queue reports of it. */
 function taskReportOf(name: string, report: Readonly<TaskReport>) {
   const { thrownError } = report
-  const message = thrownError instanceof Error ? thrownError.message : String(thrownError)
+  const message = toError(thrownError).message
   const reason = report.reason ?? (report.state === 'failed' ? message : undefined)
   return {
     name,
