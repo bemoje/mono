@@ -23,6 +23,9 @@ import { watch } from 'vue'
 /** What a write is for: the name of the row or form, what the owner calls it (`Q21`), and what the server is asked to do. */
 export type WriteTarget = { readonly name: string; readonly label: string; readonly doing: WriteKind }
 
+/** What a write sends: the route it posts to, and the JSON body. */
+export type WriteRequest = { readonly path: string; readonly body: unknown }
+
 /** What a write that went through left: when, the pill of the pane's head, and what was said. */
 export type Receipt = { readonly at: string; readonly pill: string; readonly said: string }
 
@@ -55,14 +58,13 @@ function writtenAt(written: unknown): string {
 }
 
 /**
- * Sends one write, waiting at most `REQUEST_TIMEOUT_MS`. True when the server wrote it; else the refusal is kept for the
- * row or form. Nothing is sent while another write is under way or the server is not live. A write with no
+ * Sends one write, waiting at most `REQUEST_TIMEOUT_MS`. True when the server wrote it; else the refusal is kept for
+ * the row or form. Nothing is sent while another write is under way or the server is not live. A write with no
  * `receipt` leaves none: the form that sent it closes.
  */
 export async function sendWrite(
   target: WriteTarget,
-  path: string,
-  body: unknown,
+  request: WriteRequest,
   receipt?: (at: string) => Receipt
 ): Promise<boolean> {
   if (writeUnderWay.value || connectionLost.value) {
@@ -75,7 +77,7 @@ export async function sendWrite(
     stopper.abort()
   }, REQUEST_TIMEOUT_MS)
   try {
-    const written = await postWrite(path, body, stopper.signal)
+    const written = await postWrite(request.path, request.body, stopper.signal)
     if (receipt) {
       receipts[target.name] = receipt(writtenAt(written))
       lastSent.value = target.label
@@ -83,7 +85,7 @@ export async function sendWrite(
     refreshSiteFacts()
     return true
   } catch (thrown) {
-    refusals[target.name] = refusalOf(thrown, target.label, target.doing, stopper.signal.aborted)
+    refusals[target.name] = refusalOf(thrown, { ...target, timedOut: stopper.signal.aborted })
     if (thrown instanceof ApiError && thrown.isRestarted) {
       markServerRestarted()
     } else {

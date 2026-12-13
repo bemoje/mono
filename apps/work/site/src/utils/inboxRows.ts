@@ -165,7 +165,11 @@ function agentChanges(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
       }
 }
 
-function agentRow(agent: SiteAgent, work: string | undefined, facts: SiteFacts, now: number): RowDraft {
+/** An agent, and the handle of its piece, or none. */
+type AgentOfPiece = { readonly agent: SiteAgent; readonly work: string | undefined }
+
+function agentRow(atWork: AgentOfPiece, facts: SiteFacts, now: number): RowDraft {
+  const { agent, work } = atWork
   const live = facts.live[agent.id]
   const sign = Date.parse(live?.at ?? agent.joinedAt)
   const isQuiet = now - sign > facts.quietMs
@@ -206,8 +210,8 @@ function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
     .filter(({ agent }) => {
       return !agent.reported
     })
-    .map(({ agent, work }) => {
-      return agentRow(agent, work, facts, now)
+    .map((atWork) => {
+      return agentRow(atWork, facts, now)
     })
     .sort((a, b) => {
       return (a.rank ?? 0) - (b.rank ?? 0) || b.at.localeCompare(a.at)

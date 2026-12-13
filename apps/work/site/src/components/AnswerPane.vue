@@ -111,9 +111,13 @@ async function submit(): Promise<void> {
   const { name, number } = props.thing
   const said = text.value
   const target = { name, label: number ?? name, doing: 'answer' } as const
-  const written = await sendWrite(target, '/api/answer', { question: number, answer: said }, (at) => {
-    return { at, pill: `answered ${clockTime(at)}`, said }
-  })
+  const written = await sendWrite(
+    target,
+    { path: '/api/answer', body: { question: number, answer: said } },
+    (at) => {
+      return { at, pill: `answered ${clockTime(at)}`, said }
+    }
+  )
   if (written) {
     delete drafts[wordsKey.value]
     delete drafts[choiceKey.value]

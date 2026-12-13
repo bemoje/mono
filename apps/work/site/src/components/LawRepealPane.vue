@@ -56,7 +56,12 @@ function close(): void {
 
 async function submit(): Promise<void> {
   const body = repealBody(props.form.number, why.value)
-  if (await sendLawWrite(props.form.key, label.value, '/api/laws/repeal', body, `${label.value} repealed.`)) {
+  if (
+    await sendLawWrite(
+      { key: props.form.key, label: label.value, said: `${label.value} repealed.` },
+      { path: '/api/laws/repeal', body }
+    )
+  ) {
     showLaw(label.value)
     focusList()
   }

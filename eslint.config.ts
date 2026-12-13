@@ -176,6 +176,18 @@ export default defineConfig([
   },
 
   {
+    // At most three parameters: more are one thing, an object with a type, or a function that does too much. For
+    // apps/work only, for now. The tests are relaxed, as for the other strict rules: a mock takes the parameters of
+    // what it stands in for.
+    name: 'mono/work-max-params',
+    files: ['apps/work/**/*.{ts,vue}'],
+    ignores: RELAXED_FILES,
+    rules: {
+      '@typescript-eslint/max-params': ['error', { max: 3 }],
+    },
+  },
+
+  {
     name: 'mono/all-files',
     rules: {
       'bemoje/no-blank-line-between-comment-and-declaration': 'error',

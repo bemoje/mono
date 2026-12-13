@@ -23,6 +23,7 @@ import { ref } from 'vue'
 import { select } from './placeState'
 import { selected } from './placeState'
 import { sendWrite } from './writeState'
+import type { WriteRequest } from './writeState'
 import { shownRows } from './lawState'
 import { site } from './siteData'
 import { watch } from 'vue'
@@ -168,16 +169,14 @@ const isLawFormOpen = computed(() => {
   return FORM_NAMES.has(openForm.value)
 })
 
+/** A write of the book: its form's draft key, the law it is of (`LAW-4`), and what its receipt says. */
+type LawWrite = { readonly key: string; readonly label: string; readonly said: string }
+
 /** Sends one write of the book. True once the server wrote it: the draft is dropped, and the pane's receipt is the law's. */
-export async function sendLawWrite(
-  key: string,
-  label: string,
-  path: string,
-  body: unknown,
-  said: string
-): Promise<boolean> {
+export async function sendLawWrite(write: LawWrite, request: WriteRequest): Promise<boolean> {
+  const { key, label, said } = write
   const target = { name: key, label, doing: 'settle' } as const
-  const written = await sendWrite(target, path, body, (at) => {
+  const written = await sendWrite(target, request, (at) => {
     return { at, pill: `saved ${clockTime(at)}`, said }
   })
   if (written) {

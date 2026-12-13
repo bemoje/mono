@@ -142,10 +142,10 @@ export function isComplete(fields: readonly RecordField[], texts: Readonly<Recor
  */
 export function eventBody(
   type: string,
-  fields: readonly RecordField[],
-  texts: Readonly<Record<string, string>>,
+  form: { readonly fields: readonly RecordField[]; readonly texts: Readonly<Record<string, string>> },
   work: string | undefined
 ): Record<string, unknown> {
+  const { fields, texts } = form
   const sent = fields.flatMap((field): [string, unknown][] => {
     const value = sentValueOf(field, texts[field.name] ?? '')
     return value === undefined ? [] : [[field.name, value]]

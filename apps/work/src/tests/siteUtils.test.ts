@@ -87,8 +87,8 @@ describe('what an answer says', () => {
 
   it('refusalOf says who settled it for a 409, the reason of the server for a 400, and that a silence may have written', () => {
     const settled = { at: '2026-12-13T12:00:00Z', by: 'owner', how: 'answered', answer: 'yes' } as const
-    const reasonOf = (thrown: unknown, hasGivenUp = false) => {
-      return refusalOf(thrown, 'Q1', 'answer', hasGivenUp).reason
+    const reasonOf = (thrown: unknown, timedOut = false) => {
+      return refusalOf(thrown, { label: 'Q1', doing: 'answer', timedOut }).reason
     }
     expect(reasonOf(new ApiError('x', 409, settled))).toMatch(/^Q1 was settled at \d\d:\d\d by you: "yes"\.$/)
     expect(reasonOf(new ApiError('law is missing.', 400))).toBe('The server said: law is missing.')

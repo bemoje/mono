@@ -122,8 +122,16 @@ function withoutFinalPeriod(error: string): string {
   return error.replace(/\.$/, '')
 }
 
-/** Why a write failed, for what the owner saw it for: the server's reason, or that it did not answer. */
-export function refusalOf(thrown: unknown, label: string, doing: WriteKind, hasGivenUp: boolean): Refusal {
+/** A write that failed: what the owner calls it (`Q21`), what it asked, and whether it was given up for no answer. */
+type FailedWrite = { readonly label: string; readonly doing: WriteKind; readonly timedOut: boolean }
+
+/**
+ * Why a write failed, for what the owner saw it for: the server's reason, or that it did not answer.
+ *
+ * @param write - `timedOut`: no answer came within `REQUEST_TIMEOUT_MS`; else the server could not be reached.
+ */
+export function refusalOf(thrown: unknown, write: FailedWrite): Refusal {
+  const { label, doing, timedOut } = write
   const head = REFUSAL_HEADS[doing]
   if (thrown instanceof ApiError && thrown.settled) {
     return { head, reason: settledWords(label, thrown.settled) }
@@ -134,7 +142,7 @@ export function refusalOf(thrown: unknown, label: string, doing: WriteKind, hasG
   if (thrown instanceof ApiError) {
     return { head, reason: `The server said: ${withoutFinalPeriod(thrown.message)}.` }
   }
-  const noWord = hasGivenUp
+  const noWord = timedOut
     ? `The server gave no answer in ${REQUEST_TIMEOUT_MS / SECOND_MS} s.`
     : 'The server cannot be reached.'
   return { head, reason: `${noWord} It may have recorded it: the list shows it if it did.` }

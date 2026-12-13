@@ -49,7 +49,12 @@ function close(): void {
 async function submit(): Promise<void> {
   const name = fields.name.trim()
   const body = situationBody(fields)
-  if (await sendLawWrite(props.form.key, name, '/api/laws/situation', body, `${name} described.`)) {
+  if (
+    await sendLawWrite(
+      { key: props.form.key, label: name, said: `${name} described.` },
+      { path: '/api/laws/situation', body }
+    )
+  ) {
     closeLawForm()
     focusList()
   }

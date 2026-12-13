@@ -72,7 +72,7 @@ async function send(): Promise<boolean> {
   }
   const target = { name: name.value, label: label.value, doing: 'close' } as const
   const body = { work: props.piece.handle, outcome: outcome.value }
-  if (await sendWrite(target, '/api/work/close', body)) {
+  if (await sendWrite(target, { path: '/api/work/close', body })) {
     openForm.value = ''
   }
   return true

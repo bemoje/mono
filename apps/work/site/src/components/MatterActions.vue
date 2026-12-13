@@ -100,8 +100,7 @@ async function confirm(): Promise<void> {
   const target = { name, label, doing: 'settle' } as const
   const written = await sendWrite(
     target,
-    '/api/events',
-    { type: 'settled', event: name, how, ...(answer ? { answer } : {}) },
+    { path: '/api/events', body: { type: 'settled', event: name, how, ...(answer ? { answer } : {}) } },
     (at) => {
       return { at, pill: `${words} ${clockTime(at)}`, said: answer ?? words }
     }

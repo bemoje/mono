@@ -87,7 +87,7 @@ async function submit(): Promise<void> {
     number === undefined
       ? ['/api/laws/new', newLawBody(fields), `${label} made.`]
       : ['/api/laws/change', changedLawBody(number, fields), `${label} changed.`]
-  if (await sendLawWrite(key, label, path, body, said)) {
+  if (await sendLawWrite({ key, label, said }, { path, body })) {
     showLaw(label)
     focusList()
   }
