@@ -9,8 +9,10 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteOrderLine } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
+import type { TaskProgress } from './pieceLook'
 import type { Tone } from './pieceLook'
 import { pieceLook } from './pieceLook'
+import { taskProgress } from './pieceLook'
 import { agentTitle } from './agentSign'
 import { isAgentQuiet } from './agentSign'
 import { lastSignOf } from './agentSign'
@@ -24,7 +26,7 @@ import { shortSpan } from './times'
 export type InboxGroup = 'needs' | 'work' | 'pieces' | 'next'
 
 /** The one thing of the site's data a row stands for. */
-type InboxThing =
+export type InboxThing =
   | { readonly kind: 'question'; readonly question: SiteQuestion }
   | { readonly kind: 'proposal'; readonly event: SiteEventOf<'law-proposal'> }
   | { readonly kind: 'doubt'; readonly event: SiteEventOf<'law-doubted'> }
@@ -55,7 +57,7 @@ export type InboxRow = {
   /** An agent's files, as the live entry counts them. */
   readonly changes?: { readonly files: number; readonly plus: number; readonly minus: number }
   /** A piece's tasks done of all; none with no plan. */
-  readonly progress?: { readonly done: number; readonly all: number }
+  readonly progress?: TaskProgress
   readonly thing: InboxThing
 }
 
@@ -214,18 +216,6 @@ function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
     })
 }
 
-/** Tasks done of all; none when the piece has no plan. */
-export function taskProgress(piece: SitePiece): InboxRow['progress'] {
-  return piece.tasks.length === 0
-    ? undefined
-    : {
-        done: piece.tasks.filter((task) => {
-          return task.state === 'done'
-        }).length,
-        all: piece.tasks.length,
-      }
-}
-
 function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
   const state = pieceAgentState(piece, facts, now)
   const progress = taskProgress(piece)
@@ -290,94 +280,4 @@ export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
       return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' && !isDim }
     }
   )
-}
-
-/** The event that stands for a row, when one does: what a `settled` names. */
-function eventIdOf(thing: InboxThing): string | undefined {
-  if (thing.kind === 'question') {
-    return thing.question.asked.id
-  }
-  return 'event' in thing ? thing.event.id : undefined
-}
-
-const SETTLED_HOW_WORDS: Readonly<Record<string, string>> = {
-  'answered': 'answered',
-  'done': 'done',
-  'dropped': 'dropped',
-  'made-a-law': 'made into a law',
-  'refused': 'refused',
-}
-const WRITER_WORDS: Readonly<Record<string, string>> = {
-  owner: 'you',
-  lead: 'the lead',
-  agent: 'an agent',
-  hook: 'a hook',
-}
-
-/** Who recorded something, in words: `the lead`, `you`. */
-export function whoWords(by: string): string {
-  return WRITER_WORDS[by] ?? by
-}
-
-/**
- * What became of a row that left the list: by what the data says of it, in a sentence the pane can lead with.
- *
- * @param clock - How the sentence writes a time of day: `clockTime`.
- */
-export function goneWords(row: InboxRow, facts: SiteFacts, clock: (iso: string) => string): string {
-  const id = eventIdOf(row.thing)
-  const settled = facts.events.findLast((event) => {
-    return event.type === 'settled' && event.event === id
-  })
-  if (settled?.type === 'settled') {
-    const answer = settled.answer ? `: ${settled.answer}` : ''
-    return `${row.label} was ${SETTLED_HOW_WORDS[settled.how] ?? settled.how} at ${clock(settled.at)} by ${whoWords(settled.by)}${answer}.`
-  }
-  if (row.thing.kind === 'agent') {
-    return `${row.label} reported.`
-  }
-  if (row.thing.kind === 'piece') {
-    return `${row.label} was closed.`
-  }
-  return row.thing.kind === 'line'
-    ? `Line ${row.label} left the order: it was set anew, or a plan holds it now.`
-    : `${row.label} is no longer open.`
-}
-
-/** The last question the owner answered: its number and when. */
-export function lastAnswered(facts: SiteFacts): { readonly q: number; readonly at: string } | undefined {
-  for (const event of facts.events.toReversed()) {
-    const asked =
-      event.type === 'settled' && event.how === 'answered' ? askedEventOf(event.event, facts) : undefined
-    if (event.type === 'settled' && asked?.q !== undefined) {
-      return { q: asked.q, at: event.at }
-    }
-  }
-  return undefined
-}
-
-function askedEventOf(id: string, facts: SiteFacts): SiteEventOf<'awaiting-owner'> | undefined {
-  const event = facts.events.find((one) => {
-    return one.id === id
-  })
-  return event?.type === 'awaiting-owner' ? event : undefined
-}
-
-/** The agent that reported last, with the short name of its piece, `w-14`, or none. */
-export function lastReported(facts: SiteFacts): { readonly agent: SiteAgent; readonly piece: string } | undefined {
-  const all = [
-    ...facts.pieces.flatMap((piece) => {
-      return piece.agents.map((agent) => {
-        return { agent, piece: shortPieceName(piece.handle) }
-      })
-    }),
-    ...facts.agentsWithNoPiece.map((agent) => {
-      return { agent, piece: '' }
-    }),
-  ].filter(({ agent }) => {
-    return agent.reportedAt !== undefined
-  })
-  return all.sort((a, b) => {
-    return (b.agent.reportedAt ?? '').localeCompare(a.agent.reportedAt ?? '')
-  })[0]
 }

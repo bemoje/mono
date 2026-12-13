@@ -16,7 +16,7 @@ import { questionName } from './questionNames'
 import { questionNumber } from './questionNames'
 import { questionRowName } from './questionNames'
 import { pieceAgentState } from './pieceLook'
-import { taskProgress } from './inboxRows'
+import { taskProgress } from './pieceLook'
 
 export type PaletteKind = 'piece' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 

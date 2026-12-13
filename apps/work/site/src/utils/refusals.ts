@@ -5,7 +5,7 @@ import { ApiError } from '../api/ApiError'
 import { NO_ANSWER_WORDS } from '../api/requestFailure'
 import { clockTime } from './times'
 import { isRequestTimeout } from '../api/requestFailure'
-import { whoWords } from './inboxRows'
+import { whoWords } from './settlements'
 
 /** Why a write did not go through, in the words the pane gives it. */
 export type Refusal = { readonly head: string; readonly reason: string }

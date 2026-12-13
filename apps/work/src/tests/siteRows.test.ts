@@ -8,6 +8,7 @@ import { valuesOf } from './helpers/workRepo'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
 import { storyRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
+import { goneWords } from '../../site/src/utils/settlements'
 import { inboxRows } from '../../site/src/utils/inboxRows'
 import { lawRows } from '../../site/src/utils/lawRows'
 import { proposalLawLabel } from '../../site/src/utils/lawRows'
@@ -128,5 +129,22 @@ describe(storyRows.name, () => {
       return row.name === 'a1'
     })
     expect(run?.thing).toMatchObject({ kind: 'run', dispatch: { type: 'agent-dispatched', what: 'build' } })
+  })
+})
+
+describe(goneWords.name, () => {
+  it('says how a row that left the Inbox was settled, when and by whom, and that a piece was closed', () => {
+    writeScenario(repo.path)
+    const facts = factsAt()
+    // there are both: the scenario asks the question and opens the piece
+    const [question, piece] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[5]!]
+    const event = facts.open.questions[0]?.asked.id
+    writeEvents(
+      repo.path,
+      '2026-12-13T08:20:00',
+      eventOf('settled', { by: 'owner', event, how: 'made-a-law', answer: 'yes' })
+    )
+    expect(goneWords(question, factsAt())).toMatch(/^Q1 was made into a law at \d\d:\d\d by you: yes\.$/)
+    expect(goneWords(piece, factsAt())).toBe('w-1 was closed.')
   })
 })

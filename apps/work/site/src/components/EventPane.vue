@@ -8,7 +8,7 @@ import { now } from '../stores/siteData'
 import { rowAsNow } from '../utils/activityRows'
 import { site } from '../stores/siteData'
 import { whenWords } from '../utils/activityRows'
-import { whoWords } from '../utils/inboxRows'
+import { whoWords } from '../utils/settlements'
 
 /**
  * What the selected line of Activity is, whole: its words, its fields by their own names, who recorded it, when, for

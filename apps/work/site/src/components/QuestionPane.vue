@@ -8,7 +8,7 @@ import { isPickedOption } from '../utils/answerable'
 import { now } from '../stores/siteData'
 import { shortPieceName } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
-import { whoWords } from '../utils/inboxRows'
+import { whoWords } from '../utils/settlements'
 
 /**
  * A question to the owner, read: its words, its options, what it holds up. The slot `answer` is where the options

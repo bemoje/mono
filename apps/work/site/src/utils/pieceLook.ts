@@ -8,6 +8,9 @@ export type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
 
 export type PieceAgentState = 'run' | 'quiet' | 'idle'
 
+/** A piece's tasks done, of all its plan's. */
+export type TaskProgress = { readonly done: number; readonly all: number }
+
 /**
  * At work while an agent that has not reported showed a sign of life within `quietMs`; quiet when it showed none.
  *
@@ -31,8 +34,20 @@ export function pieceMark(state: PieceAgentState): { readonly dot: string; reado
   return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
 }
 
+/** Tasks done of all; none when the piece has no plan. */
+export function taskProgress(piece: SitePiece): TaskProgress | undefined {
+  return piece.tasks.length === 0
+    ? undefined
+    : {
+        done: piece.tasks.filter((task) => {
+          return task.state === 'done'
+        }).length,
+        all: piece.tasks.length,
+      }
+}
+
 /** The share of a piece's tasks done, as the width of its bar. */
-export function progressWidth(progress: { readonly done: number; readonly all: number } | undefined): string {
+export function progressWidth(progress: TaskProgress | undefined): string {
   return progress ? `${Math.round((progress.done / progress.all) * 100)}%` : '0%'
 }
 
@@ -44,7 +59,7 @@ export function progressWidth(progress: { readonly done: number; readonly all: n
 export function pieceLook(
   piece: SitePiece,
   state: PieceAgentState,
-  progress: { readonly done: number; readonly all: number } | undefined
+  progress: TaskProgress | undefined
 ): { readonly pill: string; readonly tone: Tone; readonly mark: 'dot' | 'ring' } {
   if (piece.closed) {
     return { pill: piece.closed.outcome === 'done' ? 'done' : 'given up', tone: 'done', mark: 'dot' }

@@ -5,7 +5,7 @@ import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
 import { now } from '../stores/siteData'
 import { openForm } from '../stores/placeState'
-import { taskProgress } from '../utils/inboxRows'
+import { taskProgress } from '../utils/pieceLook'
 import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 

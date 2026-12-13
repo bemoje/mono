@@ -26,6 +26,7 @@ import { pieceOfHandle } from './pieceNames'
 import { questionLabel } from './questionNames'
 import { shortPieceName } from './pieceNames'
 import { shortSha } from './pieceNames'
+import { settledHowWords } from './settlements'
 import { shortSpan } from './times'
 
 const MONTHS = [
@@ -102,13 +103,6 @@ const SETTLED_PILL: Readonly<Record<string, string>> = {
   'made-a-law': 'law made',
   'refused': 'refused',
 }
-const SETTLED_NOTE: Readonly<Record<string, string>> = {
-  'answered': 'answered',
-  'done': 'done',
-  'dropped': 'dropped',
-  'made-a-law': 'made into a law',
-  'refused': 'refused',
-}
 const UNHAPPY_OUTCOMES = new Set(['dropped', 'refused'])
 const SEARCH_LENGTH = 6000
 
@@ -164,7 +158,7 @@ function withSettlement(base: ActivityLook, settled: SettledEvent | undefined): 
     return base
   }
   const isGood = !UNHAPPY_OUTCOMES.has(settled.how)
-  const said = `${SETTLED_NOTE[settled.how] ?? settled.how}${settled.answer ? `: ${settled.answer}` : ''}`
+  const said = `${settledHowWords(settled.how)}${settled.answer ? `: ${settled.answer}` : ''}`
   return {
     ...base,
     tone: isGood ? 'done' : 'idle',
@@ -338,10 +332,7 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       return otherLook('reworded', `${event.of}: ${event.question ?? 'said anew'}`)
     }
     case 'settled': {
-      return otherLook(
-        'settled',
-        `${SETTLED_NOTE[event.how] ?? event.how}${event.answer ? `: ${event.answer}` : ''}`
-      )
+      return otherLook('settled', `${settledHowWords(event.how)}${event.answer ? `: ${event.answer}` : ''}`)
     }
     case 'awaiting-owner': {
       return questionLook(event, [])

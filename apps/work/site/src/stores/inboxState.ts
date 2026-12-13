@@ -5,10 +5,9 @@
  */
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
-import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { filters } from './placeState'
-import { goneWords } from '../utils/inboxRows'
+import { goneWords } from '../utils/settlements'
 import { markLooked } from './lookedState'
 import { now } from './siteData'
 import { place } from './placeState'
@@ -203,7 +202,7 @@ watch(allRows, (rows, before) => {
   if (!was || !isGone || !site.value) {
     return
   }
-  gone.value = { words: goneWords(was, site.value, clockTime), name: was.name }
+  gone.value = { words: goneWords(was, site.value), name: was.name }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     select(next.name)

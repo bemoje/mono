@@ -14,6 +14,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
 import { questionName } from './questionNames'
+import { settledHowWords } from './settlements'
 import { shortSha } from './pieceNames'
 import { agentRunsOf } from './agentRuns'
 import { agentTitle } from './agentSign'
@@ -85,14 +86,6 @@ type SortableRow = {
   readonly rank: number
   /** Within its kind: a later thing has the higher number. */
   readonly seq: number
-}
-
-const SETTLED_WORDS: Readonly<Record<string, string>> = {
-  'answered': 'answered',
-  'done': 'done',
-  'dropped': 'dropped',
-  'made-a-law': 'made a law',
-  'refused': 'refused',
 }
 
 /** What an event of each type says in the story; none for one that another row says. */
@@ -345,7 +338,7 @@ function settledLookupsOf(facts: SiteFacts): SettledLookups {
   const settledHow = new Map<string, string>()
   for (const event of facts.events) {
     if (event.type === 'settled') {
-      settledHow.set(event.event, SETTLED_WORDS[event.how] ?? event.how)
+      settledHow.set(event.event, settledHowWords(event.how))
     }
   }
   const open = new Set(

@@ -11,7 +11,7 @@ import { select } from '../stores/placeState'
 import { shortSha } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
 import { timeText } from '../utils/times'
-import { whoWords } from '../utils/inboxRows'
+import { whoWords } from '../utils/settlements'
 
 /**
  * What a row of a piece's page that is no agent and no paper says in the pane: a task (its steps, its commits, what

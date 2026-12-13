@@ -7,7 +7,7 @@ import { computed } from 'vue'
 import { now } from '../stores/siteData'
 import { shortPieceName } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
-import { whoWords } from '../utils/inboxRows'
+import { whoWords } from '../utils/settlements'
 
 /**
  * A thing other than a question that waits on the owner or is put off, a law proposal, a doubt, a breach, and a line

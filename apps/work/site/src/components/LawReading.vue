@@ -11,7 +11,7 @@ import { select } from '../stores/placeState'
 import { shortPieceName } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
-import { whoWords } from '../utils/inboxRows'
+import { whoWords } from '../utils/settlements'
 
 /**
  * The selected law read whole: its sentence, what is open about it, when it holds and the check, when it does not,
