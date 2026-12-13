@@ -15,7 +15,7 @@ import type { SiteFound } from './siteFacts'
 import type { SiteHit } from './siteFacts'
 import type { SitePaperText } from './siteFacts'
 import type { SiteText } from './siteFacts'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { blockHtml } from './paperText'
 import { agentsOf } from '../status/statusGather'
@@ -32,7 +32,7 @@ import { readLawBook } from '../laws/lawBookFile'
 import { readPaper } from './paperFiles'
 import { readPaperFile } from '../pieces/paperPaths'
 import { shownPiece } from '../pieces/paperPaths'
-import { withoutLongClosed } from '../events/workEvents'
+import { withoutLongClosed } from '../events/eventRetention'
 
 const QUERY_LEAST = 2
 const QUERY_MOST = 200

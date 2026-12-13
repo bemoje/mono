@@ -7,7 +7,7 @@
  * and a commit often ends with a `Co-Authored-By:` paragraph after them.
  */
 import type { PlanTask } from './planTasks'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import { workOfText } from './workNames'
 
 /** How many characters of a commit's sha name it where a person reads it. */

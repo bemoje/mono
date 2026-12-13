@@ -3,24 +3,24 @@
  * their fields (`EVENT_FIELDS`), so a field added there is an option here.
  */
 import type { Command } from '@bemoje/cli/Command'
-import { EVENT_FIELDS } from '../events/workEvents'
-import type { EventField } from '../events/workEvents'
-import type { NewWorkEvent } from '../events/workEvents'
+import { EVENT_FIELDS } from '../events/eventFields'
+import type { EventField } from '../events/eventFields'
+import type { NewWorkEvent } from '../events/workEvent'
 import type { PieceStatus } from '../status/statusGather'
 import type { RunGit } from '../git/runGit'
 import { SHORT_SHA_LENGTH } from '../pieces/taskState'
 import { WHEN_OF_EVENT } from '../laws/lawReminders'
 import type { WorkContext } from './workContext'
-import type { WorkEvent } from '../events/workEvents'
-import type { WorkEventType } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import type { WorkEventType } from '../events/workEvent'
 import { appendEvents } from '../database/eventsTable'
-import { checkedEvent } from '../events/workEvents'
+import { checkedEvent } from '../events/eventFields'
 import { gatherStatus } from '../status/statusGather'
 import { lawsAt } from '../laws/lawReminders'
 import { oneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
 import { printAttention } from './workContext'
-import { questionOf } from '../events/workEvents'
+import { findQuestion } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { workContext } from './workContext'
@@ -108,7 +108,7 @@ function settledEventId(value: string, events: readonly WorkEvent[]): string {
   if (!/^Q\d+$/i.test(value)) {
     return value
   }
-  const asked = questionOf(events, Number(value.slice(1)))
+  const asked = findQuestion(events, Number(value.slice(1)))
   if (!asked) {
     throw new Error(`--event ${value}: no question has that number`)
   }
@@ -118,7 +118,7 @@ function settledEventId(value: string, events: readonly WorkEvent[]): string {
 /** `--of` as the number of a question there is: a question no rewording can reach would be said anew nowhere. */
 function rewordedQuestion(value: string, events: readonly WorkEvent[]): string {
   const number = /^Q\d+$/i.test(value) ? Number(value.slice(1)) : undefined
-  if (number === undefined || questionOf(events, number)?.event.type !== 'awaiting-owner') {
+  if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
     throw new Error(`--of ${value}: no question (awaiting-owner) has that number`)
   }
   return `Q${number}`

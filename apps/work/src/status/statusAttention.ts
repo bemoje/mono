@@ -7,10 +7,10 @@
  */
 import type { PieceStatus } from './statusGather'
 import type { StatusFacts } from './statusGather'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import { SHORT_SHA_LENGTH } from '../pieces/taskState'
 import { dayOf } from '../events/dayOf'
-import { openMatters } from '../events/workEvents'
+import { openMatters } from '../events/openMatters'
 
 export type AttentionItem = {
   readonly who: 'lead' | 'owner'

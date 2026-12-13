@@ -16,7 +16,7 @@ import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../database/eventsTable'
 import { toError } from '@bemoje/object/toError'
-import { withoutLongClosed } from '../events/workEvents'
+import { withoutLongClosed } from '../events/eventRetention'
 
 const LOOK_EVERY_MS = 500
 

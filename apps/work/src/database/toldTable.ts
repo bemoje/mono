@@ -4,7 +4,7 @@
  * in the write that saves one.
  */
 import type { DatabaseSync } from 'node:sqlite'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import { databaseExists } from './database'
 import { inWriteTransaction } from './database'
 import { withDatabase } from './database'

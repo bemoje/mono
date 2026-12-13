@@ -8,7 +8,7 @@ import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../database/eventsTable'
-import { settledBy } from '../events/workAnswers'
+import { settlementsOfAnswers } from '../events/ownerAnswers'
 import { takeOwnerEventsUntold } from '../database/toldTable'
 import { useTempRepo } from './helpers/workRepo'
 import { writeEvents } from './helpers/workRepo'
@@ -76,7 +76,7 @@ describe(takeOwnerEventsUntold.name, () => {
   })
 })
 
-describe(settledBy.name, () => {
+describe(settlementsOfAnswers.name, () => {
   const writeQuestionAndProposal = () => {
     const asked = { type: 'awaiting-owner', by: 'lead', question: 'Build it?', options: ['yes'] } as const
     const law = { type: 'law-proposal', by: 'lead', change: 'new', text: 'No sleeping', reason: 'r' } as const
@@ -87,7 +87,7 @@ describe(settledBy.name, () => {
 
   it('settles an open question and a proposal with the answer, as the owner writes it', () => {
     const [asked, law] = writeQuestionAndProposal()
-    const { events, say } = settledBy('Q1: build\n  q2 yes', [asked, law])
+    const { events, say } = settlementsOfAnswers('Q1: build\n  q2 yes', [asked, law])
     expect(events).toEqual([
       { type: 'settled', by: 'hook', event: asked.id, how: 'answered', answer: 'build' },
       { type: 'settled', by: 'hook', event: law.id, how: 'answered', answer: 'yes' },
@@ -99,12 +99,12 @@ describe(settledBy.name, () => {
     const [asked, law] = writeQuestionAndProposal()
     const done = { id: 's', at: '2026-12-02T10:00:00Z', by: 'owner', type: 'settled' } as const
     const settled = { ...done, event: law.id, how: 'answered', answer: 'ok' } as const
-    const { events, say } = settledBy('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked, law, settled])
+    const { events, say } = settlementsOfAnswers('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked, law, settled])
     expect(events).toEqual([])
     for (const said of ['Q9: no question has that number', 'Q2 was settled before (2026-12-02: ok)']) {
       expect(say).toContain(said)
     }
     expect(say).toContain('Q1: the owner asks back')
-    expect(settledBy('Q1: a\nQ1: b', [asked]).say).toContain('answered twice')
+    expect(settlementsOfAnswers('Q1: a\nQ1: b', [asked]).say).toContain('answered twice')
   })
 })

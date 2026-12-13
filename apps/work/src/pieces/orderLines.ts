@@ -12,7 +12,7 @@
  *   when all of them are done (`tasks 3 to 5` counts 4 too); the others are Up next. The site and the text status both
  *   take the order from `recordedOrder`.
  */
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 
 /** A task of a plan, as far as a line can name it. */
 type NamedTask = { readonly n: number; readonly title: string }

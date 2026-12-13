@@ -3,7 +3,7 @@
  * in a situation. `yarn work event` prints it.
  */
 import type { LawBook } from './Law'
-import type { WorkEventType } from '../events/workEvents'
+import type { WorkEventType } from '../events/workEvent'
 import { lawMarkdown } from './lawSections'
 import { standingLaws } from './Law'
 

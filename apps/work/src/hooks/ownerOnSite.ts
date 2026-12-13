@@ -1,6 +1,6 @@
-import type { WorkEvent } from '../events/workEvents'
-import { questionAsNow } from '../events/workEvents'
-import { questionNumber } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import { questionAsReworded } from '../events/questions'
+import { questionNumber } from '../events/questions'
 import { takeOwnerEventsUntold } from '../database/toldTable'
 
 const SHORT = 80
@@ -15,7 +15,7 @@ function short(text: string): string {
 function thingOf(event: WorkEvent, events: readonly WorkEvent[]): string {
   switch (event.type) {
     case 'awaiting-owner': {
-      return short(questionAsNow(events, event).question)
+      return short(questionAsReworded(events, event).question)
     }
     case 'law-proposal': {
       return short(event.text)

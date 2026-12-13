@@ -1,17 +1,17 @@
-import { EVENT_FIELDS } from '../events/workEvents'
+import { EVENT_FIELDS } from '../events/eventFields'
 import { LAW_BOOK } from './helpers/workRepo'
-import type { WorkEvent } from '../events/workEvents'
-import { answersIn } from '../events/workEvents'
-import { checkedEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import { answerLinesOf } from '../events/ownerAnswers'
+import { checkedEvent } from '../events/eventFields'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { messageOf } from './helpers/workRepo'
-import { openMatters } from '../events/workEvents'
+import { openMatters } from '../events/openMatters'
 import { valuesOf } from './helpers/workRepo'
-import { questionAsNow } from '../events/workEvents'
+import { questionAsReworded } from '../events/questions'
 import { storedEvent } from './helpers/workRepo'
-import { withoutLongClosed } from '../events/workEvents'
+import { withoutLongClosed } from '../events/eventRetention'
 
 const WRITTEN_AT = '2026-12-01T10:00:00Z'
 
@@ -57,15 +57,15 @@ describe('what the events say', () => {
     expect(valuesOf(openMatters(events, [repealed]), 'id')).toEqual(['1'])
   })
 
-  it('answersIn reads lines that begin with a question number, with a colon or a space', () => {
-    const lines = answersIn('hi\nQ12: yes\n  q3 later, ok\nQ4:\nnot Q5 here')
+  it('answerLinesOf reads lines that begin with a question number, with a colon or a space', () => {
+    const lines = answerLinesOf('hi\nQ12: yes\n  q3 later, ok\nQ4:\nnot Q5 here')
     expect(lines).toEqual([
       { q: 12, answer: 'yes' },
       { q: 3, answer: 'later, ok' },
     ])
   })
 
-  it('questionAsNow lays what each reworded says over the question, the newest last', () => {
+  it('questionAsReworded lays what each reworded says over the question, the newest last', () => {
     const asked = storedEvent('a', WRITTEN_AT, {
       type: 'awaiting-owner',
       q: 7,
@@ -78,7 +78,7 @@ describe('what the events say', () => {
     }
     const events = [asked, reworded({ question: 'Which now?' }), reworded({ options: ['x'], pick: 'x' })]
     // The cast holds because the event above is an awaiting-owner, which storedEvent does not say
-    const now = questionAsNow(events, asked as WorkEvent & { type: 'awaiting-owner' })
+    const now = questionAsReworded(events, asked as WorkEvent & { type: 'awaiting-owner' })
     expect(now).toMatchObject({ question: 'Which now?', options: ['x'], pick: 'x' })
     expect(now.says).toBeUndefined()
   })

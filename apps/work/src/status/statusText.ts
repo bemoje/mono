@@ -8,9 +8,9 @@
 import type { PieceStatus } from './statusGather'
 import type { RecordedOrder } from '../pieces/orderLines'
 import type { StatusFacts } from './statusGather'
-import type { WorkEvent } from '../events/workEvents'
-import { openMatters } from '../events/workEvents'
-import { questionAsNow } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import { openMatters } from '../events/openMatters'
+import { questionAsReworded } from '../events/questions'
 import { recordedOrder } from '../pieces/orderLines'
 
 /** The longest a line may be (a law's line is never cut). */
@@ -165,7 +165,7 @@ export function statusText(facts: StatusFacts): string {
   const open = openMatters(facts.events, facts.laws)
   const order = recordedOrder(facts.events, facts.pieces)
   const asked = open.flatMap((event) => {
-    return event.type === 'awaiting-owner' ? [questionAsNow(facts.events, event)] : []
+    return event.type === 'awaiting-owner' ? [questionAsReworded(facts.events, event)] : []
   })
   const holding = [
     ...asked.filter(holdsSomethingUp),

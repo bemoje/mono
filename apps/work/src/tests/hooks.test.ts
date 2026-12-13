@@ -1,4 +1,4 @@
-import type { NewWorkEvent } from '../events/workEvents'
+import type { NewWorkEvent } from '../events/workEvent'
 import { afterEach } from 'vitest'
 import { agentDispatched } from '../hooks/agentHooks'
 import { agentJoined } from '../hooks/agentHooks'

@@ -5,9 +5,9 @@
 import type { LawBook } from '../laws/Law'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
-import { SettledAlready } from '../events/settledAlready'
+import { AlreadySettledError } from '../events/settlement'
 import type { SiteSettledRefusal } from './siteFacts'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import { agentTexts } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
@@ -17,16 +17,16 @@ import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
 import { oneOpenPiece } from '../pieces/pieces'
-import { checkedEvent } from '../events/workEvents'
-import { openMatters } from '../events/workEvents'
+import { checkedEvent } from '../events/eventFields'
+import { openMatters } from '../events/openMatters'
 import { openWork } from '../commands/pieceCommands'
 import { paperText } from './siteTexts'
 import { piecesOf } from '../pieces/pieces'
-import { questionOf } from '../events/workEvents'
+import { findQuestion } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
-import { settledOf } from '../events/settledAlready'
+import { settlementOf } from '../events/settlement'
 import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
@@ -91,12 +91,12 @@ function answerQuestion(body: Body, context: ApiContext): unknown {
 
 /** The question `name` names (`Q12`), open. Throws when none has its number, or it is settled already. */
 function openQuestion(events: readonly WorkEvent[], name: string): WorkEvent {
-  const asked = questionOf(events, Number(name.replace(/^Q/i, '')))
+  const asked = findQuestion(events, Number(name.replace(/^Q/i, '')))
   if (!asked) {
     throw new Error(`${name}: no question has that number`)
   }
   if (asked.settled) {
-    throw new SettledAlready(`${name} was settled before`, settledOf(asked.settled))
+    throw new AlreadySettledError(`${name} was settled before`, settlementOf(asked.settled))
   }
   return asked.event
 }
@@ -118,7 +118,7 @@ function settlingCheck(fields: Body, context: ApiContext): (held: readonly WorkE
       return event.type === 'settled' && event.event === fields.event
     })
     if (!isOpen && settling) {
-      throw new SettledAlready(`settled: ${String(fields.event)} was settled before`, settledOf(settling))
+      throw new AlreadySettledError(`settled: ${String(fields.event)} was settled before`, settlementOf(settling))
     }
     if (!isOpen) {
       throw new Error(`settled: ${String(fields.event)} is nothing open to settle`)
@@ -215,7 +215,7 @@ function refuseRepealed(book: LawBook, number: number, context: ApiContext): voi
     return event.type === 'note' && event.text === repealNote(number, repealed.why)
   })
   const { at, by } = note ?? { at: repealed.on, by: 'owner' as const }
-  throw new SettledAlready(`LAW-${number} was repealed on ${repealed.on}`, {
+  throw new AlreadySettledError(`LAW-${number} was repealed on ${repealed.on}`, {
     at,
     by,
     how: 'repealed',
@@ -339,7 +339,7 @@ export async function answerApi(
     }
     return { status: OK, body }
   } catch (error) {
-    if (error instanceof SettledAlready) {
+    if (error instanceof AlreadySettledError) {
       const body: SiteSettledRefusal = { error: error.message, settled: error.settled }
       return { status: CONFLICT, body }
     }

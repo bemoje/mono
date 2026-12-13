@@ -3,8 +3,8 @@
  * and ended by a `work-closed`. It has no branch and no pull request: an event names it by its handle, a commit by a
  * line `Work: <handle>`, a sub agent's brief by the same line.
  */
-import type { WorkEvent } from '../events/workEvents'
-import type { WorkOutcome } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import type { WorkOutcome } from '../events/workEvent'
 import { numberOfHandle } from './workNames'
 import { workFolder } from './workNames'
 

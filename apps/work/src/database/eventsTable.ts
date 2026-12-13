@@ -6,21 +6,21 @@
  * (./countersTable.ts), above every number the events hold, and never one used before.
  */
 import type { DatabaseSync } from 'node:sqlite'
-import type { NewWorkEvent } from '../events/workEvents'
+import type { NewWorkEvent } from '../events/workEvent'
 import { PIECE_COUNTER } from './countersTable'
 import { QUESTION_COUNTER } from './countersTable'
-import type { WorkEvent } from '../events/workEvents'
-import { checkedEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import { checkedEvent } from '../events/eventFields'
 import { databaseExists } from './database'
 import { inWriteTransaction } from './database'
-import { isQuestionToNumber } from '../events/workEvents'
+import { isUnnumberedQuestion } from '../events/questions'
 import { peekCounter } from './countersTable'
 import { piecesOf } from '../pieces/pieces'
-import { questionNumber } from '../events/workEvents'
+import { questionNumber } from '../events/questions'
 import { randomBytes } from 'node:crypto'
 import { takeCounterNumbers } from './countersTable'
 import { withDatabase } from './database'
-import { withoutLongClosed } from '../events/workEvents'
+import { withoutLongClosed } from '../events/eventRetention'
 
 /** The ids of one append count up from a random start below this, so that they stay eight hex digits. */
 const ID_START_BELOW = 0xf0_00_00_00
@@ -86,7 +86,7 @@ function checkAndStamp(events: readonly NewWorkEvent[], now: number): WorkEvent[
 
 /** Gives each question of `events` that has none its number: taken from the counter, above every number the events hold. */
 function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): WorkEvent[] {
-  const count = events.filter(isQuestionToNumber).length
+  const count = events.filter(isUnnumberedQuestion).length
   if (count === 0) {
     return [...events]
   }
@@ -95,7 +95,7 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
   })
   let next = takeCounterNumbers(db, QUESTION_COUNTER, { count, atLeast: Math.max(0, ...used) + 1 })
   return events.map((event) => {
-    return isQuestionToNumber(event) ? ({ ...event, q: next++ } as WorkEvent) : event
+    return isUnnumberedQuestion(event) ? ({ ...event, q: next++ } as WorkEvent) : event
   })
 }
 

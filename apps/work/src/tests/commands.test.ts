@@ -1,8 +1,8 @@
 import { LAW_BOOK } from './helpers/workRepo'
 import type { RunGit } from '../git/runGit'
-import { SettledAlready } from '../events/settledAlready'
+import { AlreadySettledError } from '../events/settlement'
 import type { WorkContext } from '../commands/workContext'
-import type { WorkEventType } from '../events/workEvents'
+import type { WorkEventType } from '../events/workEvent'
 import { closeWork } from '../commands/pieceCommands'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommand'
@@ -108,7 +108,7 @@ describe(newPaperPath.name, () => {
 })
 
 describe(closeWork.name, () => {
-  it('closes the one open piece, moves its folder and gives it where it is now, and throws SettledAlready for a piece closed before', () => {
+  it('closes the one open piece, moves its folder and gives it where it is now, and throws AlreadySettledError for a piece closed before', () => {
     const { folder } = openWork(context(), { title: 'site' })
     writeFile(repo.path, `${folder}/5-my-notes.md`, 'n')
     const done = `.work/.done/${path.basename(folder)}`
@@ -120,7 +120,7 @@ describe(closeWork.name, () => {
     expect(fs.existsSync(path.join(repo.path, done, '5-my-notes.md'))).toBe(true)
     expect(() => {
       return closeWork(context(), 'w-1', 'done')
-    }).toThrow(SettledAlready)
+    }).toThrow(AlreadySettledError)
     expect(foundPieces(context(), undefined)).toEqual([])
   })
 })

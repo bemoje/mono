@@ -5,33 +5,33 @@
  * - A text is as it was recorded, never HTML. A path is from the main checkout; no absolute path of the machine and no
  *   value of the environment is in it, but in what an event's own words say.
  * - A paper is named with its size, never its text; an agent says only whether its brief and report are kept.
- * - Its size is bounded by what ../events/workEvents.ts `withoutLongClosed` keeps, about a week of work: a closed
+ * - Its size is bounded by what ../events/eventRetention.ts `withoutLongClosed` keeps, about a week of work: a closed
  *   piece goes with its events, commits and papers a week after it closed, a live entry a week after it was last
  *   written. Only decisions and notes of no piece, and what is still open, stay longer.
  */
 import type { AgentStatus } from '../status/statusGather'
-import { EVENT_FIELDS } from '../events/workEvents'
-import type { EventField } from '../events/workEvents'
+import { EVENT_FIELDS } from '../events/eventFields'
+import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/Law'
 import type { LiveAgent } from '../status/statusLive'
 import type { OrderLine } from '../pieces/orderLines'
 import type { PieceStatus } from '../status/statusGather'
 import type { RecordedOrder } from '../pieces/orderLines'
 import type { RunGit } from '../git/runGit'
-import type { Settled } from '../events/settledAlready'
+import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/statusGather'
 import type { TaskCommit } from '../pieces/taskState'
 import type { WhenSpec } from '../laws/Law'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import { agentsOf } from '../status/statusGather'
 import { attentionOf } from '../status/statusAttention'
 import { designAndPlanOf } from '../pieces/pieceFiles'
 import { gatherStatus } from '../status/statusGather'
 import { agentTextsKept } from '../database/agentTextsTable'
 import { peekPieceNumber } from '../database/eventsTable'
-import { openMatters } from '../events/workEvents'
+import { openMatters } from '../events/openMatters'
 import path from 'node:path'
-import { questionAsNow } from '../events/workEvents'
+import { questionAsReworded } from '../events/questions'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { recordedOrder } from '../pieces/orderLines'
@@ -53,7 +53,7 @@ export type SiteSituation = WhenSpec
  */
 export type SiteOrderLine = OrderLine
 /** What settled a thing: when, who, how, and the answer when there was one. */
-export type SiteSettled = Settled
+export type SiteSettled = Settlement
 /** The body of a 409: a write refused because what it would settle is settled already, and by what. */
 export type SiteSettledRefusal = { readonly error: string; readonly settled: SiteSettled }
 
@@ -217,7 +217,7 @@ function openQuestion(asked: SiteEventOf<'awaiting-owner'>, facts: StatusFacts):
   const reworded = facts.events.findLast((event) => {
     return event.type === 'question-reworded' && event.of.trim().toLowerCase() === `q${asked.q}`
   })
-  const now = questionAsNow(facts.events, asked)
+  const now = questionAsReworded(facts.events, asked)
   const tasks = facts.pieces.find((one) => {
     return one.piece.handle === asked.work
   })?.tasks

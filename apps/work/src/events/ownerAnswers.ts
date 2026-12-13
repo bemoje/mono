@@ -1,28 +1,29 @@
 /**
- * The owner's answers: a line of the owner's message that begins `Q<number>`, then a
- * colon or a space, answers that question. The `UserPromptSubmit` hook (../hooks/userPromptSubmit.ts) records what
- * `settledBy` gives and tells the lead.
+ * The owner's answers: a line of the owner's message that begins `Q<number>`, then a colon or a space, answers that
+ * question. The `UserPromptSubmit` hook (../hooks/userPromptSubmit.ts) records what `settlementsOfAnswers` gives and
+ * tells the lead.
  */
-import type { NewWorkEvent } from './workEvents'
-import type { WorkEvent } from './workEvents'
-import { answersIn } from './workEvents'
+import type { NewWorkEvent } from './workEvent'
+import type { WorkEvent } from './workEvent'
 import { dayOf } from './dayOf'
-import { asksBack } from './workEvents'
-import { questionAsNow } from './workEvents'
-import { questionOf } from './workEvents'
+import { findQuestion } from './questions'
+import { questionAsReworded } from './questions'
 
 /** The events to record for a message of the owner's, and what to tell the lead: each answered question settled, a number nobody asked or one settled before said and not guessed at. */
-export function settledBy(message: string, events: readonly WorkEvent[]): { events: NewWorkEvent[]; say: string } {
+export function settlementsOfAnswers(
+  message: string,
+  events: readonly WorkEvent[]
+): { events: NewWorkEvent[]; say: string } {
   const out: NewWorkEvent[] = []
   const lines: string[] = []
   const seen = new Set<number>()
-  for (const { q, answer } of answersIn(message)) {
+  for (const { q, answer } of answerLinesOf(message)) {
     if (seen.has(q)) {
       lines.push(`Q${q} is answered twice in this message: the first answer is recorded, the other is not.`)
       continue
     }
     seen.add(q)
-    const asked = questionOf(events, q)
+    const asked = findQuestion(events, q)
     if (!asked) {
       lines.push(`Q${q}: no question has that number, so nothing is recorded. Ask the owner which one was meant.`)
       continue
@@ -36,7 +37,7 @@ export function settledBy(message: string, events: readonly WorkEvent[]): { even
     }
     const what =
       asked.event.type === 'awaiting-owner'
-        ? questionAsNow(events, asked.event).question
+        ? questionAsReworded(events, asked.event).question
         : asked.event.type === 'law-proposal'
           ? asked.event.text
           : ''
@@ -50,4 +51,17 @@ export function settledBy(message: string, events: readonly WorkEvent[]): { even
     lines.push(`Q${q} is answered: ${answer} (the question: ${what}). It is recorded as settled.`)
   }
   return { events: out, say: lines.join('\n') }
+}
+
+/** The lines of a message that answer a question. */
+export function answerLinesOf(message: string): { q: number; answer: string }[] {
+  return message.split(/\r?\n/).flatMap((line) => {
+    const match = /^\s*Q(\d+)(?::\s*|\s+)(\S.*?)\s*$/i.exec(line)
+    return match ? [{ q: Number(match[1]), answer: match[2]! }] : []
+  })
+}
+
+/** Whether an answer is itself a question (it ends in a question mark): the owner asks back, and nothing is settled. */
+function asksBack(reply: string): boolean {
+  return /\?\s*$/.test(reply)
 }

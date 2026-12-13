@@ -4,8 +4,8 @@
  * `PostToolUse` hook the new agent's ID, with its piece when it has one (`joinedOf`), and the `SubagentStop` hook the
  * report (`reportedOf`).
  */
-import type { NewWorkEvent } from '../events/workEvents'
-import type { WorkEvent } from '../events/workEvents'
+import type { NewWorkEvent } from '../events/workEvent'
+import type { WorkEvent } from '../events/workEvent'
 import { isObject } from '@bemoje/is/isObject'
 import { workOfText } from './workNames'
 

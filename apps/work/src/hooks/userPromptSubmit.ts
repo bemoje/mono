@@ -7,7 +7,7 @@ import { ownerOnSite } from './ownerOnSite'
 import { readEvents } from '../database/eventsTable'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
-import { settledBy } from '../events/workAnswers'
+import { settlementsOfAnswers } from '../events/ownerAnswers'
 import { toError } from '@bemoje/object/toError'
 
 /** Tries before a message whose questions keep being settled by another write at the same time is given up. */
@@ -22,7 +22,7 @@ class AnswersChanged extends Error {}
  */
 function recordAnswers(prompt: string, main: string): { say: string; isWritten: boolean } {
   for (let tries = 1; ; tries++) {
-    const answered = settledBy(prompt, readEvents(main))
+    const answered = settlementsOfAnswers(prompt, readEvents(main))
     if (answered.events.length === 0) {
       return { say: answered.say, isWritten: false }
     }
@@ -30,7 +30,7 @@ function recordAnswers(prompt: string, main: string): { say: string; isWritten: 
     try {
       appendEvents(main, answered.events, {
         check: (held) => {
-          if (JSON.stringify(settledBy(prompt, held).events) !== asRead) {
+          if (JSON.stringify(settlementsOfAnswers(prompt, held).events) !== asRead) {
             throw new AnswersChanged()
           }
         },

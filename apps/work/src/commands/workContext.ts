@@ -1,6 +1,6 @@
 /** Where a command runs, and what every command ends with. */
 import type { RunGit } from '../git/runGit'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import { attentionLines } from '../status/statusAttention'
 import { mainCheckout } from '../git/runGit'
 import { makeViews } from '../status/statusViews'

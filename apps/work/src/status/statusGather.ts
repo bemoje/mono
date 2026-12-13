@@ -14,7 +14,7 @@ import type { RunGit } from '../git/runGit'
 import { TASK_LOG_ARGS } from '../pieces/taskState'
 import type { TaskCommit } from '../pieces/taskState'
 import type { TaskRow } from '../pieces/taskState'
-import type { WorkEvent } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { commitsOf } from '../pieces/taskState'
 import { commitsWithNoTask } from '../pieces/taskState'
@@ -31,7 +31,7 @@ import { isHidden } from '../pieces/paperPaths'
 import { readPaperFile } from '../pieces/paperPaths'
 import { shownPiece } from '../pieces/paperPaths'
 import { withPlacedTasks } from '../pieces/taskState'
-import { withoutLongClosed } from '../events/workEvents'
+import { withoutLongClosed } from '../events/eventRetention'
 
 /**
  * A sign of life this long after an agent's last report is its own work again: it was sent on (or woken by its own

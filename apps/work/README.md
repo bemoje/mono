@@ -11,7 +11,7 @@ yarn work serve           # the console, http://127.0.0.1:5917 (--port for anoth
 
 In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite, opened only by `src/database/` (one file a table): the events, append-only; `EVENT_FIELDS` in `src/events/workEvents.ts` is the one table of their types and fields.
+- `.work/work.db`, SQLite, opened only by `src/database/` (one file a table): the events, append-only; `EVENT_FIELDS` in `src/events/eventFields.ts` is the one table of their types and fields.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`, and after every command, hook and write).
 - `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place.
 

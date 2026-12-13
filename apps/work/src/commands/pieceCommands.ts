@@ -1,9 +1,9 @@
 /** The commands of a piece of work: open, close, find, and the path of a new paper. */
-import { SettledAlready } from '../events/settledAlready'
+import { AlreadySettledError } from '../events/settlement'
 import type { RunGit } from '../git/runGit'
 import type { WorkContext } from './workContext'
-import type { WorkEvent } from '../events/workEvents'
-import type { WorkOutcome } from '../events/workEvents'
+import type { WorkEvent } from '../events/workEvent'
+import type { WorkOutcome } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { appendEvents } from '../database/eventsTable'
 import { findPieces } from '../pieces/pieces'
@@ -14,7 +14,7 @@ import path from 'node:path'
 import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { runGit } from '../git/runGit'
-import { settledOf } from '../events/settledAlready'
+import { settlementOf } from '../events/settlement'
 import { stampedName } from '../pieces/workNames'
 import { takePieceNumber } from '../database/eventsTable'
 import { titleSlug } from '../pieces/workNames'
@@ -74,7 +74,7 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
  * inside the same write lock, moves its folder to `.work/.done/`. A move that fails takes the close back; a close
  * that fails to be written once the folder moved moves it back. Gives the piece closed, where its folder is now.
  *
- * @throws {SettledAlready} When `word` names one piece and it is closed, also by another writer at the same moment.
+ * @throws {AlreadySettledError} When `word` names one piece and it is closed, also by another writer at the same moment.
  * @throws {Error} When its folder cannot be moved: the piece stays open.
  */
 export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
@@ -117,7 +117,7 @@ function pieceToClose(events: readonly WorkEvent[], word: string | undefined): W
     return named.length === 1 && event.type === 'work-closed' && event.work === named[0]!.handle
   })
   if (closing) {
-    throw new SettledAlready(`${closing.work} was closed before`, settledOf(closing))
+    throw new AlreadySettledError(`${closing.work} was closed before`, settlementOf(closing))
   }
   return oneOpenPiece(pieces, word)
 }
