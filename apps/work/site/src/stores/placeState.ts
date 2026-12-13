@@ -6,6 +6,7 @@
  */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
+import { fromOldAddress } from '../utils/oldAddress'
 import { proposalNameOf } from '../utils/lawRows'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
@@ -41,9 +42,9 @@ function decoded(text: string): string {
   }
 }
 
-/** The place and name an address says; the Inbox when it says none. */
+/** The place and name an address says, an old site's too; the Inbox when it says none. */
 function addressOf(hash: string): Address {
-  const [place = '', name = '', ...more] = hash.replace(/^#\/?/, '').split('/')
+  const [place = '', name = '', ...more] = fromOldAddress(hash).replace(/^#\/?/, '').split('/')
   if (!isPlace(place)) {
     return { place: 'inbox', name: '' }
   }

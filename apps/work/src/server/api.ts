@@ -1,11 +1,11 @@
 /**
- * What the site asks of the server: the status, the texts it names, and what the owner does on the site. Every write
+ * What the site asks of the server: the work, the texts it names, and what the owner does on the site. Every write
  * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
  */
 import type { LawBook } from '../laws/Law'
 import type { LawDraft } from '../laws/lawEdits'
 import type { RunGit } from '../git/runGit'
-import { SITE_EVENT_TYPES } from './siteData'
+import { SITE_EVENT_TYPES } from './siteFacts'
 import { SettledAlready } from '../events/settledAlready'
 import type { SiteSettledRefusal } from './siteFacts'
 import type { WorkEvent } from '../events/workEvents'
@@ -25,7 +25,6 @@ import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
 import { settledOf } from '../events/settledAlready'
-import { siteData } from './siteData'
 import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
@@ -34,7 +33,7 @@ import { withSituation } from '../laws/lawEdits'
 
 export type ApiRequest = {
   readonly method: string
-  /** The path of the request, without its query: `/api/status`. */
+  /** The path of the request, without its query: `/api/site`. */
   readonly path: string
   /** The query: a GET's fields. */
   readonly query: URLSearchParams
@@ -244,9 +243,6 @@ function newestNumber(book: LawBook): number {
 }
 
 const ROUTES: Readonly<Record<string, Route>> = {
-  'GET /api/status': (_body, context) => {
-    return siteData(context.main, context)
-  },
   'GET /api/site': (_body, context) => {
     return siteFacts(context.main, context)
   },

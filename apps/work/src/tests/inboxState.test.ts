@@ -31,5 +31,5 @@ describe('InboxList', () => {
   it.todo(
     'InboxPane > should show the selected thing by its kind, read only, and say what became of a thing that went'
   )
-  it.todo('NextApp > should put the number waiting in the tab title: (n) Work')
+  it.todo('App > should put the number waiting in the tab title: (n) Work')
 })

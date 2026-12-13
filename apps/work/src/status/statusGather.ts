@@ -1,6 +1,5 @@
 import type { Law } from '../laws/Law'
 import type { RunGit } from '../git/runGit'
-import type { StatusPaper } from '../page/statusPage'
 import { TASK_LOG_ARGS } from '../pieces/taskState'
 import type { TaskCommit } from '../pieces/taskState'
 import type { TaskRow } from '../pieces/taskState'
@@ -11,8 +10,8 @@ import { commitsWithNoTask } from '../pieces/taskState'
 import { designAndPlanOf } from '../pieces/pieceFiles'
 /**
  * Everything there is about the work, gathered once: the events, each piece of work with
- * its papers, its commits and its plan's tasks, its agents, and the citations of laws that do not stand. Two writers
- * make it into the views: ./statusText.ts and ./statusRows.ts (the page); ./statusViews.ts runs it.
+ * its papers, its commits and its plan's tasks, its agents, and the citations of laws that do not stand. ./statusText.ts
+ * makes it into `.work/status.md` (./statusViews.ts runs it), ../server/siteFacts.ts into what the console shows.
  *
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
  * - An agent is at work while an `agent-joined` of it has no `agent-reported` after it, or when the hook around its
@@ -41,6 +40,17 @@ const PAPER_MAX_BYTES = 256 * 1024
 const RESUMED_AFTER_MS = 2 * 60_000
 /** An agent dispatched with no piece is counted this long after its dispatch. */
 const NO_PIECE_COUNTED_MS = 24 * 60 * 60_000
+
+/** A paper of a piece. */
+export type StatusPaper = {
+  readonly name: string
+  /** From the main checkout. */
+  readonly path: string
+  /** None for a file too large or not text, or one that cannot be a paper. */
+  readonly text?: string
+  /** None when it is not there. */
+  readonly bytes?: number
+}
 
 export type AgentStatus = {
   readonly id: string

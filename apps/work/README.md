@@ -47,7 +47,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json), each `node --import ts
 
 ## The site
 
-`yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 and Vuetify application in `site/`, no build step. It names the repository it serves, shows the status, and lets the owner answer a question, record an event, open and close a piece, settle a thing put off, and make, change and repeal a law and describe a situation. What it writes is read back by the prompt hook.
+`yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 application in `site/`, no build step. It names the repository it serves, shows the status, and lets the owner answer a question, record an event, open and close a piece, settle a thing put off, and make, change and repeal a law and describe a situation. What it writes is read back by the prompt hook.
 
 What it records is later put into Claude's context, so it is guarded (`src/server/guard.ts`):
 

@@ -16,10 +16,8 @@ import type { Law } from '../laws/Law'
 import type { LiveAgent } from '../status/statusLive'
 import type { OrderLine } from '../pieces/orderLines'
 import type { PieceStatus } from '../status/statusGather'
-import { QUIET_MS } from '../page/statusPage'
 import type { RecordedOrder } from '../pieces/orderLines'
 import type { RunGit } from '../git/runGit'
-import { SITE_EVENT_TYPES } from './siteData'
 import type { Settled } from '../events/settledAlready'
 import type { StatusFacts } from '../status/statusGather'
 import type { TaskCommit } from '../pieces/taskState'
@@ -174,6 +172,12 @@ export type SiteLaw = Law & {
 
 /** The order last recorded, its lines matched, and Up next: its lines that name no task of a plan (the owner's Q10). */
 export type SiteOrder = RecordedOrder
+
+/** The types of event the owner records by hand on the site. */
+export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found', 'order-set'] as const
+
+/** An agent at work with no sign of life for this long is quiet. */
+const QUIET_MS = 30 * 60 * 1000
 
 /** Everything the console shows. */
 export type SiteFacts = {

@@ -17,8 +17,8 @@ describe('pieceState', () => {
   it.todo('pieceState > should be idle when no agent is at work')
 })
 
-describe('next.html', () => {
-  it.todo('next.html > should be served with the token and the nonce as index.html is, beside it')
+describe('index.html', () => {
+  it.todo('index.html > should be the console, served with the token and the nonce')
   it.todo('ConsoleStatusBar > should say Live with the made time, and Not live with since when and Reload')
   it.todo('ConsoleTopBar > should show the repository name, the Inbox count, the doubt dot and the open pieces')
 })

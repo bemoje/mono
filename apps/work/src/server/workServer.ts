@@ -31,7 +31,7 @@ const NONCE_BYTES = 16
 
 /**
  * What the page may load and run: only its own files. A style element needs the nonce of the run, which Vite's client
- * and Vuetify's theme put on the ones they make. `'self'` takes in Vite's websocket on the same address.
+ * puts on the ones it makes. `'self'` takes in Vite's websocket on the same address.
  */
 function contentPolicy(nonce: string): string {
   return [

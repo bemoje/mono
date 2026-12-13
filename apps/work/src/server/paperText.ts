@@ -43,11 +43,6 @@ function withReferences(html: string, known: Known): string {
     .join('')
 }
 
-/** Markdown of a line, as inline HTML. */
-export function inlineHtml(text: string, known: Known): string {
-  return withReferences(markdown.renderInline(text), known)
-}
-
 /** Markdown of blocks, as HTML. */
 export function blockHtml(text: string, known: Known): string {
   return withReferences(markdown.render(text), known)

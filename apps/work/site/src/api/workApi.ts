@@ -3,7 +3,6 @@
  * would be kept in the history and in logs.
  */
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
-import type { SiteData } from '../../../src/server/siteData'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
@@ -50,10 +49,6 @@ async function answerOf(response: Response): Promise<unknown> {
     throw new ApiError(body.error ?? `the server answered ${response.status}`, response.status, body.settled)
   }
   return body
-}
-
-export async function getStatus(): Promise<SiteData> {
-  return (await answerOf(await request('/api/status'))) as SiteData
 }
 
 /** What the console shows: `GET /api/site`. */
