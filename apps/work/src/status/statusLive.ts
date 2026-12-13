@@ -1,7 +1,6 @@
 /**
  * What the agents at work are doing, for the site: which files each has changed and what it did
- * last. It changes every few seconds, far more often than an event is recorded, so it has a table of its own, `live`,
- * one row an agent.
+ * last, as its row of the table `live` (../database/liveTable.ts) holds it.
  *
  * - An agent's row is written only by the hook that runs for that agent's own tool calls (../hooks/agentToolCall.ts).
  *   Two of them can run at once (before and after a short command, or calls made side by side): the newer entry is kept.
@@ -14,15 +13,9 @@
  *   by a page.
  */
 import type { RunGit } from '../git/runGit'
-import { dropTextsOfGoneAgents } from './agentTexts'
 import fs from 'node:fs'
-import { hasWorkDb } from '../events/workDb'
-import { inWriteTransaction } from '../events/workDb'
 import path from 'node:path'
-import { withWorkDb } from '../events/workDb'
 
-/** An entry not written for this long is left out and its file removed. */
-const KEPT_MS = 7 * 24 * 60 * 60 * 1000
 /** A new file larger than this is not read to count its lines. */
 const COUNTED_BYTES = 512 * 1024
 
@@ -52,7 +45,7 @@ export type LiveAgent = {
   readonly files: readonly LiveFile[]
   /**
    * In the main checkout, every file its own file tools wrote, from the main checkout with `/`: `files` are those of
-   * them that differ. Never lost to an entry written at the same time (`writeLive`).
+   * them that differ. Never lost to an entry written at the same time (`saveAgentActivityAndPrune`).
    */
   readonly written?: readonly string[]
   /** In the main checkout: it ran a shell command, and what such a command changed is not among `files`. */
@@ -303,7 +296,7 @@ export function liveEntryInMainCheckout(
  * Of two entries of an agent written at once, the one to keep: one in a worktree over one in the main checkout (a call
  * that shows no worktree is made from the entry before it), else the newer.
  */
-function keptOf(before: LiveAgent | undefined, entry: LiveAgent): LiveAgent {
+export function keptOf(before: LiveAgent | undefined, entry: LiveAgent): LiveAgent {
   if (before && Boolean(before.worktree) !== Boolean(entry.worktree)) {
     return before.worktree ? before : entry
   }
@@ -311,57 +304,9 @@ function keptOf(before: LiveAgent | undefined, entry: LiveAgent): LiveAgent {
 }
 
 /** The files written of two entries of an agent, each once. */
-function writtenOf(one: Pick<LiveAgent, 'written'> | undefined, other: Pick<LiveAgent, 'written'> | undefined) {
+export function writtenOf(
+  one: Pick<LiveAgent, 'written'> | undefined,
+  other: Pick<LiveAgent, 'written'> | undefined
+): string[] {
   return [...new Set([...(one?.written ?? []), ...(other?.written ?? [])])].sort()
-}
-
-function entryOf(row: Record<string, unknown> | undefined): LiveAgent | undefined {
-  return row === undefined ? undefined : (JSON.parse(String(row.entry)) as LiveAgent)
-}
-
-/** An agent's entry as it was last written, or none. */
-export function readLive(main: string, agent: string): LiveAgent | undefined {
-  if (!hasWorkDb(main)) {
-    return undefined
-  }
-  return withWorkDb(main, (db) => {
-    return entryOf(db.prepare('SELECT entry FROM live WHERE agent = ?').get(agent))
-  })
-}
-
-/** Every agent's entry, by agent: what the site shows of the agents at work. */
-export function readAllLive(main: string): Record<string, LiveAgent> {
-  if (!hasWorkDb(main)) {
-    return {}
-  }
-  return withWorkDb(main, (db) => {
-    const rows = db.prepare('SELECT agent, entry FROM live ORDER BY agent').all()
-    return Object.fromEntries(
-      rows.map((row) => {
-        return [String(row.agent), JSON.parse(String(row.entry)) as LiveAgent]
-      })
-    )
-  })
-}
-
-/**
- * Writes an agent's entry, and removes every entry not written for a week before `now`, with the texts of the agents
- * that have none (./agentTexts.ts). An entry newer than the one given stays (`keptOf`): the hooks before and after one
- * short command of an agent run at the same time, and the one that began first (before the command) may end last. The
- * files either says were `written` are kept: those of the main checkout are known only so.
- */
-export function writeLive(main: string, agent: string, entry: LiveAgent, now = Date.now()): void {
-  withWorkDb(main, (db) => {
-    inWriteTransaction(db, () => {
-      const before = entryOf(db.prepare('SELECT entry FROM live WHERE agent = ?').get(agent))
-      const newer = keptOf(before, entry)
-      const written = writtenOf(before, entry)
-      db.prepare(
-        'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'
-      ).run(agent, JSON.stringify(written.length > 0 ? { ...newer, written } : newer))
-      const oldest = new Date(now - KEPT_MS).toISOString()
-      db.prepare("DELETE FROM live WHERE json_extract(entry, '$.at') < ?").run(oldest)
-      dropTextsOfGoneAgents(db, oldest)
-    })
-  })
 }

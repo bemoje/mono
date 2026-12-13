@@ -9,9 +9,7 @@
  *
  * Nobody types a name by hand: the commands and the hooks build them here, and read them back here.
  */
-
-/** The folder of the events, the status file and every piece's papers, in the main checkout. Ignored by git. */
-export const WORK_DIR = '.work'
+import { WORK_FOLDER } from '../workFolder'
 
 /** The longest a title's part of a handle is: paths stay short on Windows. */
 const TITLE_LENGTH = 30
@@ -72,7 +70,7 @@ export function workFolder(openedAt: string, handle: string): string {
     return String(n).padStart(2, '0')
   }
   const date = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`
-  return `${WORK_DIR}/${date}-${handle}`
+  return `${WORK_FOLDER}/${date}-${handle}`
 }
 
 /** What a line `Work: w-7-laws.reviewer` of a brief or of a commit's message names, or nothing. The role is optional. */

@@ -9,7 +9,7 @@
  * when it is read.
  */
 import type { RunGit } from '../git/runGit'
-import { WORK_DIR } from './workNames'
+import { WORK_FOLDER } from '../workFolder'
 import type { WorkPiece } from './pieces'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -142,11 +142,11 @@ function nameReason(main: string, inside: string, rules: PaperRules): string | u
   if (isOfSecrets) {
     return `${inside} is a file of secrets: its text is not shown`
   }
-  if (parts[0] === WORK_DIR) {
+  if (parts[0] === WORK_FOLDER) {
     const isInFolder = inside.startsWith(`${rules.folder}/`)
     return isInFolder
       ? undefined
-      : `${inside} is in ${WORK_DIR} but not in its piece's folder: its text is not shown`
+      : `${inside} is in ${WORK_FOLDER} but not in its piece's folder: its text is not shown`
   }
   return isIgnoredByGit(main, inside, rules.run) ? `${inside} is ignored by git: its text is not shown` : undefined
 }

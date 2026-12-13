@@ -1,11 +1,11 @@
 import type { RunGit } from '../git/runGit'
 import { STATUS_TEXT } from '../status/statusViews'
-import { appendEvents } from '../events/eventStore'
+import { appendEvents } from '../database/eventsTable'
 import { attentionLines } from '../status/statusAttention'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
-import { markSessionStart } from '../events/toldMarks'
+import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -32,7 +32,7 @@ export function sessionStart(input: unknown, main: string, run: RunGit = runGit)
   }
   try {
     if (typeof input.session_id === 'string' && input.session_id) {
-      markSessionStart(main, input.session_id)
+      markSessionToldUntilNow(main, input.session_id)
     }
   } catch {
     // Not marked: its first prompt marks it

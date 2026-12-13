@@ -5,7 +5,7 @@ import type { WorkContext } from './workContext'
 import type { WorkEvent } from '../events/workEvents'
 import type { WorkOutcome } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
-import { appendEvents } from '../events/eventStore'
+import { appendEvents } from '../database/eventsTable'
 import { findPieces } from '../pieces/pieces'
 import fs from 'node:fs'
 import { moveToDone } from '../pieces/pieceFiles'
@@ -16,7 +16,7 @@ import { piecesOf } from '../pieces/pieces'
 import { runGit } from '../git/runGit'
 import { settledOf } from '../events/settledAlready'
 import { stampedName } from '../pieces/workNames'
-import { takeNextPieceNumber } from '../pieces/pieces'
+import { takePieceNumber } from '../database/eventsTable'
 import { titleSlug } from '../pieces/workNames'
 import { toError } from '@bemoje/object/toError'
 import { shownPiece } from '../pieces/paperPaths'
@@ -55,7 +55,7 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
     // Before a number is taken for it
     throw new Error(`the title "${options.title}" has no letter or digit to name the work by`)
   }
-  const handle = workHandle(takeNextPieceNumber(context.main), options.title)
+  const handle = workHandle(takePieceNumber(context.main), options.title)
   const written = appendEvents(context.main, [
     {
       type: 'work-opened',

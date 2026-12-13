@@ -5,9 +5,9 @@ import { isObject } from '@bemoje/is/isObject'
 import { liveEntry } from '../status/statusLive'
 import { liveEntryInMainCheckout } from '../status/statusLive'
 import path from 'node:path'
-import { readLive } from '../status/statusLive'
+import { readAgentActivity } from '../database/liveTable'
 import { runGit } from '../git/runGit'
-import { writeLive } from '../status/statusLive'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
 
 /** The tools that write a file: `Read` names one too, and writes none. */
 const WRITING_TOOLS: ReadonlySet<unknown> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
@@ -101,7 +101,7 @@ export function agentToolCall(input: unknown, main: string, run: RunGit = runGit
   const agent = input.agent_id
   const toolInput = isObject(input.tool_input) ? input.tool_input : {}
   const call = toolCallOf(toolInput, input)
-  const stored = readLive(main, agent)
+  const stored = readAgentActivity(main, agent)
   const seenIn = stored?.worktree ? path.join(main, stored.worktree) : undefined
   const worktree = checkoutOfCall({ cwd: input.cwd, toolInput }, call, { main, seenIn, run })
   // An entry of another checkout is no start for this one
@@ -109,6 +109,6 @@ export function agentToolCall(input: unknown, main: string, run: RunGit = runGit
   const entry = isSamePath(worktree, main)
     ? liveEntryInMainCheckout(main, before, call, { run })
     : liveEntry({ main, worktree }, before, call, { run })
-  writeLive(main, agent, entry)
+  saveAgentActivityAndPrune(main, { agent, activity: entry })
   return ''
 }

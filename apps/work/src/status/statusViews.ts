@@ -5,16 +5,16 @@ import type { AttentionItem } from './statusAttention'
 import type { Law } from '../laws/Law'
 import type { RunGit } from '../git/runGit'
 import type { StatusFacts } from './statusGather'
-import { WORK_DIR } from '../pieces/workNames'
+import { WORK_FOLDER } from '../workFolder'
 import { attentionOf } from './statusAttention'
-import { dropClosedLongAgo } from '../events/eventStore'
+import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import fs from 'node:fs'
 import { gatherStatus } from './statusGather'
 import path from 'node:path'
 import { statusText } from './statusText'
 
 /** The status file, from the root of the main checkout. */
-export const STATUS_TEXT = `${WORK_DIR}/status.md`
+export const STATUS_TEXT = `${WORK_FOLDER}/status.md`
 
 /** Writes `text` to `file` whole: a temporary name first, then put in place. */
 function writeWhole(file: string, text: string): void {
@@ -38,7 +38,7 @@ export function makeViews(
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): { facts: StatusFacts; attention: AttentionItem[] } {
   const now = how.now ?? Date.now()
-  dropClosedLongAgo(main, now)
+  deleteEventsClosedLongAgo(main, now)
   const facts = gatherStatus(main, { run: how.run, laws: how.laws, now })
   writeWhole(path.join(main, STATUS_TEXT), statusText(facts))
   return { facts, attention: attentionOf(facts, now) }

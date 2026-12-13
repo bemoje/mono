@@ -1,0 +1,29 @@
+/** The table `counters`: one row a counter, holding the number it gives next. A number taken is never given again. */
+import type { DatabaseSync } from 'node:sqlite'
+
+/** The counter of the questions to the owner. */
+export const QUESTION_COUNTER = 'question'
+/** The counter of the pieces of work. */
+export const PIECE_COUNTER = 'work'
+
+/** The number the counter `name` gives next, or `atLeast` when that is higher; nothing is taken. */
+export function peekCounter(db: DatabaseSync, name: string, atLeast: number): number {
+  const row = db.prepare('SELECT next FROM counters WHERE name = ?').get(name)
+  return Math.max(typeof row?.next === 'number' ? row.next : 1, atLeast)
+}
+
+/**
+ * Takes `count` numbers of the counter `name`, to be run in a write transaction: the first is the counter's next, or
+ * `atLeast` when that is higher (the counter is new, or behind what is already used). Gives the first.
+ */
+export function takeCounterNumbers(
+  db: DatabaseSync,
+  name: string,
+  take: { count: number; atLeast: number }
+): number {
+  const first = peekCounter(db, name, take.atLeast)
+  db.prepare(
+    'INSERT INTO counters (name, next) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET next = excluded.next'
+  ).run(name, first + take.count)
+  return first
+}

@@ -7,14 +7,14 @@
  */
 import { LAWS_FILE } from '../laws/lawSections'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
-import { WORK_DB } from '../events/workDb'
+import { WORK_DATABASE_FILE } from '../database/database'
 import type { WorkPiece } from '../pieces/pieces'
 import fs from 'node:fs'
 import { paperPathsOf } from '../status/statusGather'
 import path from 'node:path'
 import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
-import { readEvents } from '../events/eventStore'
+import { readEvents } from '../database/eventsTable'
 import { toError } from '@bemoje/object/toError'
 import { withoutLongClosed } from '../events/workEvents'
 
@@ -24,7 +24,7 @@ const LOOK_EVERY_MS = 500
 const GATE_LOG = /^gate-.*\.log$/
 
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
-const WATCHED = [WORK_DB, `${WORK_DB}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
+const WATCHED = [WORK_DATABASE_FILE, `${WORK_DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
 
 /**
  * One watcher for every open stream of a server: it starts with the first listener and stops with the last, and tells

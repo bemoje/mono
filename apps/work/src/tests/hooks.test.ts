@@ -11,14 +11,14 @@ import { dispatchOf } from '../pieces/agentWork'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
-import { keptAgentTexts } from '../status/agentTexts'
+import { agentTextsKept } from '../database/agentTextsTable'
 import { LAW_BOOK } from './helpers/workRepo'
 import { eventOf } from './helpers/workRepo'
-import { markSessionStart } from '../events/toldMarks'
+import { markSessionToldUntilNow } from '../database/toldTable'
 import { valuesOf } from './helpers/workRepo'
-import { readAgentTexts } from '../status/agentTexts'
-import { readEvents } from '../events/eventStore'
-import { readLive } from '../status/statusLive'
+import { readAgentTexts } from '../database/agentTextsTable'
+import { readEvents } from '../database/eventsTable'
+import { readAgentActivity } from '../database/liveTable'
 import { saveLawBook } from '../laws/saveLawBook'
 import { sessionStart } from '../hooks/sessionStart'
 import { useTempRepo } from './helpers/workRepo'
@@ -94,8 +94,8 @@ describe(userPromptSubmit.name, () => {
     }
 
     it('tells each session what the owner did since it was told, once, at most 20 lines', () => {
-      markSessionStart(repo.path, 's1')
-      markSessionStart(repo.path, 's2')
+      markSessionToldUntilNow(repo.path, 's1')
+      markSessionToldUntilNow(repo.path, 's2')
       const [asked] = writeEvents(repo.path, WRITTEN_AT, question('Ship?'))
       // there is one: writeEvents gives each event it writes
       const answer = eventOf('settled', { by: 'owner', event: asked!.id, how: 'answered', answer: 'yes' })
@@ -108,7 +108,7 @@ describe(userPromptSubmit.name, () => {
     })
 
     it('tells exactly 20 lines with no line of how many more', () => {
-      markSessionStart(repo.path, 's1')
+      markSessionToldUntilNow(repo.path, 's1')
       writeEvents(repo.path, WRITTEN_AT, ...ownerNotes(MOST_LINES))
       const told = contextOf(promptOf('s1'))
       expect(told.match(/^- /gm)).toHaveLength(MOST_LINES)
@@ -154,7 +154,7 @@ describe(agentReported.name, () => {
     agentReported(stop, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'y'.repeat(900) })
-    expect(keptAgentTexts(repo.path).get('a1')).toEqual({ brief: false, report: true })
+    expect(agentTextsKept(repo.path).get('a1')).toEqual({ brief: false, report: true })
   })
 })
 
@@ -171,11 +171,11 @@ describe(agentToolCall.name, () => {
     const tool_input = { command: 'echo SECRET', description: 'run the tests' }
     const call = { cwd: repo.path, tool_name: 'Bash', agent_id: 'a1', tool_input }
     agentToolCall({ ...call, agent_id: undefined }, repo.path, git)
-    expect(readLive(repo.path, 'a1')).toBeUndefined()
+    expect(readAgentActivity(repo.path, 'a1')).toBeUndefined()
     agentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
-    expect(readLive(repo.path, 'a1')).toMatchObject({ doing: { what: 'run the tests' }, byShell: true })
+    expect(readAgentActivity(repo.path, 'a1')).toMatchObject({ doing: { what: 'run the tests' }, byShell: true })
     agentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
-    const entry = readLive(repo.path, 'a1')
+    const entry = readAgentActivity(repo.path, 'a1')
     expect([entry?.did?.what, entry?.doing]).toEqual(['run the tests', undefined])
     expect(JSON.stringify(entry)).not.toContain('SECRET')
   })

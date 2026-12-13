@@ -12,12 +12,12 @@ import { it } from 'vitest'
 import { eventOf } from './helpers/workRepo'
 import { valuesOf } from './helpers/workRepo'
 import { storedEvent } from './helpers/workRepo'
-import { readAllLive } from '../status/statusLive'
+import { readAllAgentActivity } from '../database/liveTable'
 import { statusText } from '../status/statusText'
 import { useTempRepo } from './helpers/workRepo'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
-import { writeLive } from '../status/statusLive'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
 
 const repo = useTempRepo()
 const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
@@ -143,17 +143,32 @@ describe(statusText.name, () => {
   })
 })
 
-describe(writeLive.name, () => {
+describe(saveAgentActivityAndPrune.name, () => {
   const entry = (at: string, more: Partial<LiveAgent> = {}): LiveAgent => {
     return { at, worktree: '', start: 'abc', commits: 0, files: [], ...more }
   }
 
   it('keeps the newer entry with the files either says were written, and a worktree over a newer main checkout', () => {
-    writeLive(repo.path, 'a1', entry('2026-12-13T10:00:05.000Z', { written: ['b.ts'] }), NOW_MS)
-    writeLive(repo.path, 'a1', entry('2026-12-13T10:00:01.000Z', { written: ['a.ts'] }), NOW_MS)
-    expect(readAllLive(repo.path).a1).toMatchObject({ at: '2026-12-13T10:00:05.000Z', written: ['a.ts', 'b.ts'] })
-    writeLive(repo.path, 'a2', entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }), NOW_MS)
-    writeLive(repo.path, 'a2', entry('2026-12-13T10:00:09.000Z'), NOW_MS)
-    expect(readAllLive(repo.path).a2?.worktree).toBe('.claude/w')
+    saveAgentActivityAndPrune(
+      repo.path,
+      { agent: 'a1', activity: entry('2026-12-13T10:00:05.000Z', { written: ['b.ts'] }) },
+      NOW_MS
+    )
+    saveAgentActivityAndPrune(
+      repo.path,
+      { agent: 'a1', activity: entry('2026-12-13T10:00:01.000Z', { written: ['a.ts'] }) },
+      NOW_MS
+    )
+    expect(readAllAgentActivity(repo.path).a1).toMatchObject({
+      at: '2026-12-13T10:00:05.000Z',
+      written: ['a.ts', 'b.ts'],
+    })
+    saveAgentActivityAndPrune(
+      repo.path,
+      { agent: 'a2', activity: entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }) },
+      NOW_MS
+    )
+    saveAgentActivityAndPrune(repo.path, { agent: 'a2', activity: entry('2026-12-13T10:00:09.000Z') }, NOW_MS)
+    expect(readAllAgentActivity(repo.path).a2?.worktree).toBe('.claude/w')
   })
 })

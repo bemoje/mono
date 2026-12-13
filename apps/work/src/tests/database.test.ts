@@ -1,15 +1,15 @@
-import { appendEvents } from '../events/eventStore'
+import { appendEvents } from '../database/eventsTable'
 import { describe } from 'vitest'
-import { dropClosedLongAgo } from '../events/eventStore'
+import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
-import { markSessionStart } from '../events/toldMarks'
+import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
-import { readEvents } from '../events/eventStore'
+import { readEvents } from '../database/eventsTable'
 import { settledBy } from '../events/workAnswers'
-import { takeOwnerEvents } from '../events/toldMarks'
+import { takeOwnerEventsUntold } from '../database/toldTable'
 import { useTempRepo } from './helpers/workRepo'
 import { writeEvents } from './helpers/workRepo'
 
@@ -55,24 +55,24 @@ describe(appendEvents.name, () => {
   })
 })
 
-describe(dropClosedLongAgo.name, () => {
+describe(deleteEventsClosedLongAgo.name, () => {
   it('removes the events of a piece closed over a week ago, and keeps the rest', () => {
     writeEvents(repo.path, WRITTEN_AT, { type: 'work-opened', by: 'lead', work: 'w-1-a', title: 'a' })
     const closed = { type: 'work-closed', by: 'lead', work: 'w-1-a', outcome: 'done' } as const
     writeEvents(repo.path, WRITTEN_AT, closed, note('keep'))
-    expect(dropClosedLongAgo(repo.path, Date.parse('2026-12-10T00:00:00Z'))).toBe(2)
+    expect(deleteEventsClosedLongAgo(repo.path, Date.parse('2026-12-10T00:00:00Z'))).toBe(2)
     expect(valuesOf(readEvents(repo.path), 'text')).toEqual(['keep'])
   })
 })
 
-describe(takeOwnerEvents.name, () => {
+describe(takeOwnerEventsUntold.name, () => {
   it('gives the owner events after the mark of a session once, and nothing to a session with no mark', () => {
     writeEvents(repo.path, WRITTEN_AT, note('before', 'owner'))
-    markSessionStart(repo.path, 's1')
+    markSessionToldUntilNow(repo.path, 's1')
     writeEvents(repo.path, WRITTEN_AT, note('lead does'), note('owner does', 'owner'))
-    expect(takeOwnerEvents(repo.path, 'none')).toEqual([])
-    expect(valuesOf(takeOwnerEvents(repo.path, 's1'), 'text')).toEqual(['owner does'])
-    expect(takeOwnerEvents(repo.path, 's1')).toEqual([])
+    expect(takeOwnerEventsUntold(repo.path, 'none')).toEqual([])
+    expect(valuesOf(takeOwnerEventsUntold(repo.path, 's1'), 'text')).toEqual(['owner does'])
+    expect(takeOwnerEventsUntold(repo.path, 's1')).toEqual([])
   })
 })
 

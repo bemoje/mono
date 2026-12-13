@@ -27,12 +27,12 @@ import { agentsOf } from '../status/statusGather'
 import { attentionOf } from '../status/statusAttention'
 import { designAndPlanOf } from '../pieces/pieceFiles'
 import { gatherStatus } from '../status/statusGather'
-import { keptAgentTexts } from '../status/agentTexts'
-import { nextPieceNumber } from '../pieces/pieces'
+import { agentTextsKept } from '../database/agentTextsTable'
+import { peekPieceNumber } from '../database/eventsTable'
 import { openMatters } from '../events/workEvents'
 import path from 'node:path'
 import { questionAsNow } from '../events/workEvents'
-import { readAllLive } from '../status/statusLive'
+import { readAllAgentActivity } from '../database/liveTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { recordedOrder } from '../pieces/orderLines'
 import { taskNamedIn } from '../pieces/orderLines'
@@ -204,7 +204,7 @@ export type SiteFacts = {
   readonly eventFields: Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
 }
 
-type KeptTexts = ReturnType<typeof keptAgentTexts>
+type KeptTexts = ReturnType<typeof agentTextsKept>
 
 function withTexts(agents: readonly AgentStatus[], texts: KeptTexts): SiteAgent[] {
   return agents.map((agent) => {
@@ -332,8 +332,8 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
   const now = how.now ?? Date.now()
   const book = readLawBook(main)
   const facts = gatherStatus(main, { run: how.run, laws: book.laws, now })
-  const live = readAllLive(main)
-  const texts = keptAgentTexts(main)
+  const live = readAllAgentActivity(main)
+  const texts = agentTextsKept(main)
   const open = openMattersByKind(facts)
   const context = { facts, questions: open.questions, forClaude: attentionOf(facts, now), texts }
   const agentsWithNoPiece = agentsOf(facts.events, undefined, (agent) => {
@@ -349,7 +349,7 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
     pieces: facts.pieces.map((status) => {
       return sitePiece(status, context)
     }),
-    nextPieceNumber: nextPieceNumber(main),
+    nextPieceNumber: peekPieceNumber(main),
     agentsWithNoPiece: withTexts(agentsWithNoPiece, texts),
     live,
     events: facts.events.map(siteEvent),

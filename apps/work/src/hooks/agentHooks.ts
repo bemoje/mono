@@ -4,16 +4,16 @@
  */
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
-import { appendEvents } from '../events/eventStore'
+import { appendEvents } from '../database/eventsTable'
 import { briefOf } from '../pieces/agentWork'
 import { dispatchOf } from '../pieces/agentWork'
 import { isObject } from '@bemoje/is/isObject'
 import { joinedOf } from '../pieces/agentWork'
-import { keepAgentText } from '../status/agentTexts'
+import { saveAgentText } from '../database/agentTextsTable'
 import { lastMessageOf } from '../pieces/agentWork'
 import { makeViews } from '../status/statusViews'
 import { piecesOf } from '../pieces/pieces'
-import { readEvents } from '../events/eventStore'
+import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { reportedOf } from '../pieces/agentWork'
@@ -42,7 +42,7 @@ export function agentJoined(input: unknown, main: string): string {
   appendEvents(main, [event])
   const brief = briefOf(isObject(input) ? input.tool_input : undefined)
   if (brief) {
-    keepAgentText(main, event.agent, { kind: 'brief', said: brief })
+    saveAgentText(main, { agent: event.agent, kind: 'brief', text: brief })
   }
   return ''
 }
@@ -60,7 +60,7 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
   makeViews(main, { run, laws: readLawsOrNone(main) })
   const report = lastMessageOf(input)
   if (report) {
-    keepAgentText(main, event.agent, { kind: 'report', said: report })
+    saveAgentText(main, { agent: event.agent, kind: 'report', text: report })
   }
   return ''
 }

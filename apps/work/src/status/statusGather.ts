@@ -5,7 +5,7 @@
  *
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
  * - An agent is at work while an `agent-joined` of it has no `agent-reported` after it, or when the hook around its
- *   tool calls saw it at work after its last report (the table `live` of `.work/work.db`, ./statusLive.ts): it was sent on, and no event
+ *   tool calls saw it at work after its last report (the table `live`, ../database/liveTable.ts): it was sent on, and no event
  *   says so.
  * - A piece's last news is the newest of its events and of its commits.
  */
@@ -25,8 +25,8 @@ import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
 import { planTaskRows } from '../pieces/taskState'
 import { planTasks } from '../pieces/planTasks'
-import { readEvents } from '../events/eventStore'
-import { readLive } from './statusLive'
+import { readEvents } from '../database/eventsTable'
+import { readAgentActivity } from '../database/liveTable'
 import { isHidden } from '../pieces/paperPaths'
 import { readPaperFile } from '../pieces/paperPaths'
 import { shownPiece } from '../pieces/paperPaths'
@@ -284,7 +284,7 @@ function pieceStatus(
   })
   const commits = withPlacedTasks(known.commits, ownEvents)
   const agents = agentsOf(events, piece.handle, (agent) => {
-    return readLive(main, agent)?.at
+    return readAgentActivity(main, agent)?.at
   })
   const papers = papersOf(main, piece, run)
   const rolesAtWork = agents.flatMap((agent) => {

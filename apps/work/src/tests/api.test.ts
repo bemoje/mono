@@ -7,21 +7,21 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
-import { keepAgentText } from '../status/agentTexts'
+import { saveAgentText } from '../database/agentTextsTable'
 import { eventOf } from './helpers/workRepo'
 import { localHosts } from '../server/guard'
 import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
-import { readEvents } from '../events/eventStore'
+import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
 import { sharedChangeWatch } from '../server/changes'
 import { useTempRepo } from './helpers/workRepo'
 import { vi } from 'vitest'
-import { withWorkDb } from '../events/workDb'
+import { withDatabase } from '../database/database'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
-import { writeLive } from '../status/statusLive'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
 
 const repo = useTempRepo()
 const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
@@ -93,7 +93,7 @@ describe('GET endpoints', () => {
     const opened = eventOf('work-opened', { work: 'w-2-old', title: 'old' })
     for (const old of writeEvents(repo.path, '2026-12-13T09:00:00', opened)) {
       // Only an old event names a design and a plan: today's checks refuse them
-      withWorkDb(repo.path, (db) => {
+      withDatabase(repo.path, (db) => {
         const body = JSON.stringify({ ...old, design: hidden[0], plan: hidden[2] })
         return db.prepare('UPDATE events SET body = ? WHERE id = ?').run(body, old.id)
       })
@@ -121,7 +121,7 @@ describe('GET endpoints', () => {
 
   it('/api/agent gives the brief of an agent by its ID and nothing for another; /api/find finds plain text, never a pattern', async () => {
     await setup()
-    keepAgentText(repo.path, 'a1', { kind: 'brief', said: 'Do **it**' })
+    saveAgentText(repo.path, { agent: 'a1', kind: 'brief', text: 'Do **it**' })
     expect((await api('GET', '/api/agent', { id: 'a1' })).body).toMatchObject({
       brief: { html: expect.stringContaining('<strong>it</strong>') },
     })
@@ -160,7 +160,7 @@ describe('GET endpoints', () => {
       commits: 0,
       files: [file('src/b-find.ts'), file('src/a-find.ts')],
     }
-    writeLive(repo.path, 'a1', entry, NOW_MS)
+    saveAgentActivityAndPrune(repo.path, { agent: 'a1', activity: entry }, NOW_MS)
     const commits = [{ subject: 's', body: `Work: ${work}`, files: ['src/b-find.ts', 'docs/x.md'] }]
     const request = {
       method: 'GET',

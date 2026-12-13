@@ -25,9 +25,9 @@ import { listedPapers } from './paperFiles'
 import { paperHtml } from './paperText'
 import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
-import { readAgentTexts } from '../status/agentTexts'
-import { readAllLive } from '../status/statusLive'
-import { readEvents } from '../events/eventStore'
+import { readAgentTexts } from '../database/agentTextsTable'
+import { readAllAgentActivity } from '../database/liveTable'
+import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { readPaper } from './paperFiles'
 import { readPaperFile } from '../pieces/paperPaths'
@@ -150,7 +150,7 @@ function changedFiles(main: string, week: ReturnType<typeof weekOf>, run: RunGit
       })
     })
   )
-  const ofAgents = Object.entries(readAllLive(main)).flatMap(([agent, entry]) => {
+  const ofAgents = Object.entries(readAllAgentActivity(main)).flatMap(([agent, entry]) => {
     const work = workOfAgent.get(agent)
     return entry.files.map((file) => {
       return { path: file.path, ...(work ? { work } : {}) }

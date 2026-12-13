@@ -7,7 +7,7 @@ import { it } from 'vitest'
 import { vi } from 'vitest'
 import { messageOf } from './helpers/workRepo'
 import { moveToDone } from '../pieces/pieceFiles'
-import { nextPieceNumber } from '../pieces/pieces'
+import { peekPieceNumber } from '../database/eventsTable'
 import { numberOfHandle } from '../pieces/workNames'
 import { oneOpenPiece } from '../pieces/pieces'
 import os from 'node:os'
@@ -20,7 +20,7 @@ import { valuesOf } from './helpers/workRepo'
 import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { storedEvent } from './helpers/workRepo'
-import { takeNextPieceNumber } from '../pieces/pieces'
+import { takePieceNumber } from '../database/eventsTable'
 import { titleSlug } from '../pieces/workNames'
 import { useTempRepo } from './helpers/workRepo'
 import { workHandle } from '../pieces/workNames'
@@ -68,13 +68,11 @@ describe(piecesOf.name, () => {
   })
 })
 
-describe(takeNextPieceNumber.name, () => {
+describe(takePieceNumber.name, () => {
   it('counts up from one, never gives a number twice, and goes on from the highest the events hold', () => {
-    expect([nextPieceNumber(repo.path), takeNextPieceNumber(repo.path), takeNextPieceNumber(repo.path)]).toEqual([
-      1, 1, 2,
-    ])
+    expect([peekPieceNumber(repo.path), takePieceNumber(repo.path), takePieceNumber(repo.path)]).toEqual([1, 1, 2])
     writeEvents(repo.path, WRITTEN_AT, { type: 'work-opened', by: 'lead', work: 'w-9-x', title: 'x' })
-    expect([nextPieceNumber(repo.path), takeNextPieceNumber(repo.path)]).toEqual([10, 10])
+    expect([peekPieceNumber(repo.path), takePieceNumber(repo.path)]).toEqual([10, 10])
   })
 })
 

@@ -1,7 +1,7 @@
 import type { WorkEvent } from '../events/workEvents'
 import { questionAsNow } from '../events/workEvents'
 import { questionNumber } from '../events/workEvents'
-import { takeOwnerEvents } from '../events/toldMarks'
+import { takeOwnerEventsUntold } from '../database/toldTable'
 
 const SHORT = 80
 const MOST_LINES = 20
@@ -93,10 +93,10 @@ function lineOf(event: WorkEvent, events: readonly WorkEvent[]): string {
 
 /**
  * What the owner did on the site that this session has not been told: one line each, with the words to put in front,
- * or nothing. Told once: the session is marked as told (`takeOwnerEvents`).
+ * or nothing. Told once: the session is marked as told (`takeOwnerEventsUntold`).
  */
 export function ownerOnSite(main: string, session: string, readAll: () => WorkEvent[]): string {
-  const done = takeOwnerEvents(main, session)
+  const done = takeOwnerEventsUntold(main, session)
   if (done.length === 0) {
     return ''
   }

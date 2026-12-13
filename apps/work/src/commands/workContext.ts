@@ -5,7 +5,7 @@ import { attentionLines } from '../status/statusAttention'
 import { mainCheckout } from '../git/runGit'
 import { makeViews } from '../status/statusViews'
 import path from 'node:path'
-import { readEvents } from '../events/eventStore'
+import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 

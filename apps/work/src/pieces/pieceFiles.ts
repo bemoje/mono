@@ -4,14 +4,14 @@
  * before folders moved, or whose folder is not there, is still found. A path recorded while the folder was where it
  * was made (an old event's design or plan) is read as the same file where the folder is now.
  */
-import { WORK_DIR } from './workNames'
+import { WORK_FOLDER } from '../workFolder'
 import type { WorkPiece } from './pieces'
 import fs from 'node:fs'
 import path from 'node:path'
 import { workFolder } from './workNames'
 
 /** Where the folders of closed pieces are. */
-const DONE_DIR = `${WORK_DIR}/.done`
+const DONE_DIR = `${WORK_FOLDER}/.done`
 
 /** Where a piece's folder was made. */
 function madeFolderOf(piece: WorkPiece): string {
