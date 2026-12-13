@@ -83,6 +83,18 @@ function isOfNewLaw(event: LawProposal, facts: SiteFacts): boolean {
   )
 }
 
+/** Whether a law stands: it is there, and not repealed. */
+export function isLawStanding(law: SiteLaw | undefined): law is SiteLaw {
+  return Boolean(law && !law.repealed)
+}
+
+/** The doubts open about a law. */
+export function doubtsOf(law: SiteLaw | undefined): SiteEventOf<'law-doubted'>[] {
+  return (law?.open ?? []).filter((event): event is SiteEventOf<'law-doubted'> => {
+    return event.type === 'law-doubted'
+  })
+}
+
 function severityPill(law: SiteLaw): LawPill {
   return { text: law.severity.toLowerCase(), tone: law.severity === 'IRREVERSIBLE' ? 'err' : 'idle', isDot: false }
 }

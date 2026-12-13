@@ -12,7 +12,9 @@ import type { SituationFields } from '../utils/lawForm'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { drafts } from './draftState'
+import { dismissRefusal } from './writeState'
 import { emptyLawFields } from '../utils/lawForm'
+import { focusList } from '../utils/focusList'
 import { emptySituation } from '../utils/lawForm'
 import { fieldsOfLaw } from '../utils/lawForm'
 import { nextLawNumber } from '../utils/lawRows'
@@ -45,6 +47,7 @@ export type LawPaneForm =
       readonly kind: 'repeal'
       readonly key: string
       readonly number: number
+      readonly label: string
       readonly start: string
       readonly from?: string
     }
@@ -103,7 +106,7 @@ function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
         start: fieldsOfLaw(law, event.text),
         from,
       }
-    : { kind: 'repeal', key, number: law.number, start: event.text, from }
+    : { kind: 'repeal', key, number: law.number, label: `LAW-${law.number}`, start: event.text, from }
 }
 
 function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
@@ -122,7 +125,13 @@ function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
     }
   }
   if (name === FORM_NAME_OF_KIND.repeal && law) {
-    return { kind: 'repeal', key: `law/repeal/${law.number}`, number: law.number, start: '' }
+    return {
+      kind: 'repeal',
+      key: `law/repeal/${law.number}`,
+      number: law.number,
+      label: `LAW-${law.number}`,
+      start: '',
+    }
   }
   return name === FORM_NAME_OF_KIND.situation
     ? { kind: 'situation', key: 'law/situation', start: emptySituation(situationName.value) }
@@ -157,8 +166,12 @@ export function openSituationForm(name: string): void {
   openFormName.value = FORM_NAME_OF_KIND.situation
 }
 
-/** Closes the form; a situation form gives the pane back to the law form it came from. A proposal's form closes by selecting another row. */
+/**
+ * Closes the form and gives the focus back to the list; a situation form gives the pane back to the law form it came
+ * from. A proposal's form closes by selecting another row.
+ */
 export function closeLawForm(): void {
+  focusList()
   if (openFormName.value === FORM_NAME_OF_KIND.situation && situationCameFromForm !== undefined) {
     openFormName.value = situationCameFromForm
     situationCameFromForm = undefined
@@ -171,6 +184,13 @@ export function closeLawForm(): void {
   if (selectedProposal.value && row) {
     selectName(row.name)
   }
+}
+
+/** Drops the draft of the form by `key` and its refusal, and closes it. */
+export function discardLawForm(key: string): void {
+  delete drafts[key]
+  dismissRefusal(key)
+  closeLawForm()
 }
 
 const isLawFormOpen = computed(() => {

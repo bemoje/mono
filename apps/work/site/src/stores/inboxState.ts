@@ -37,7 +37,7 @@ export const CHIPS: readonly ListChip<InboxChip>[] = [
 export type Settling = 'done' | 'dropped' | 'holds'
 
 /** A thing that left the list while it was selected, and what became of it. */
-type Gone = { readonly words: string; readonly name: string }
+type Gone = { readonly words: string; readonly name: string; readonly label: string }
 
 /** The row that takes the place of a thing that went: the next one that is still there, else the one before. */
 function neighbourOf(
@@ -87,8 +87,15 @@ export const filterWords = computed(() => {
 
 function isShown(row: InboxRow): boolean {
   const needle = filterWords.value.trim().toLowerCase()
-  const text = `${row.label} ${row.pill} ${row.title} ${row.piece}`.toLowerCase()
+  const text = `${row.label} ${row.pill} ${row.title} ${row.pieceName}`.toLowerCase()
   return (!activeChip.value || row.group === activeChip.value) && text.includes(needle)
+}
+
+/** The doubts and breaches of a law, as the Inbox settles them. */
+export function matterRowsOfLaw(number: number | undefined): InboxRow[] {
+  return allRows.value.filter(({ thing }) => {
+    return (thing.kind === 'doubt' || thing.kind === 'breach') && thing.event.law === number
+  })
 }
 
 /** The rows the chip and the words leave. */
@@ -224,7 +231,7 @@ watch(allRows, (rows, before) => {
   if (!was || !isGone || !siteFacts.value) {
     return
   }
-  gone.value = { words: goneWords(was, siteFacts.value), name: was.name }
+  gone.value = { words: goneWords(was, siteFacts.value), name: was.name, label: was.label }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     selectName(next.name)

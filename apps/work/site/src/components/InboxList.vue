@@ -181,7 +181,7 @@ useScrollToRow(() => {
               >
             </div>
           </td>
-          <td class="id">{{ row.piece }}</td>
+          <td class="id">{{ row.pieceName }}</td>
           <td class="t">{{ shortAge(nowMs, row.at) }}</td>
         </tr>
       </tbody>

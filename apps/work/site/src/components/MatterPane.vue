@@ -59,7 +59,7 @@ const detail = computed((): Detail => {
 
 const piece = computed(() => {
   return siteFacts.value?.pieces.find((one) => {
-    return shortPieceName(one.handle) === props.row.piece
+    return shortPieceName(one.handle) === props.row.pieceName
   })
 })
 </script>
@@ -80,7 +80,7 @@ const piece = computed(() => {
       <template v-if="piece">
         <dt>Piece</dt>
         <dd>
-          <span class="ref">{{ row.piece }}</span> {{ piece.title }}
+          <span class="ref">{{ row.pieceName }}</span> {{ piece.title }}
         </dd>
       </template>
       <template v-for="[name, value] in detail.facts" :key="name">

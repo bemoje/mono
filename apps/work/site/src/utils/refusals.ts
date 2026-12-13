@@ -3,6 +3,7 @@ import type { ConnectionLoss } from '../api/connectionLoss'
 import type { SiteSettlement } from '../../../src/server/siteFacts'
 import { ApiError } from '../api/ApiError'
 import { NO_ANSWER_WORDS } from '../api/requestFailure'
+import { ago } from './times'
 import { clockTime } from './times'
 import { isRequestTimeout } from '../api/requestFailure'
 import { whoWords } from './settlements'
@@ -42,6 +43,33 @@ export function refusalOf(thrown: unknown, write: FailedWrite): Refusal {
   }
   const noWord = isRequestTimeout(thrown) ? sentenceOf(NO_ANSWER_WORDS) : 'The server cannot be reached.'
   return { head, reason: `${noWord} It may have recorded it: the list shows it if it did.` }
+}
+
+/**
+ * Why the console is not live, as the status bar says it: the server was started again, refused, or stopped, and
+ * since when; none while it is live.
+ *
+ * @param madeAt - When the facts shown were made; none when none came.
+ * @param now - Milliseconds since the epoch.
+ */
+export function connectionLossWords(
+  loss: ConnectionLoss | undefined,
+  madeAt: string | undefined,
+  now: number
+): string {
+  if (!loss) {
+    return ''
+  }
+  if (loss.why === 'restarted') {
+    return RESTARTED_WORDS
+  }
+  if (loss.why === 'said') {
+    return loss.said
+  }
+  const stopped = `server stopped ${ago(now, new Date(loss.at).toISOString())}`
+  return madeAt
+    ? `${stopped}, shown as of ${clockTime(madeAt)}, nothing can be sent`
+    : `${stopped}, nothing is shown`
 }
 
 /** Why nothing can be sent while the server is not live. */

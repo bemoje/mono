@@ -1,4 +1,5 @@
 /** A question or a law proposal as the pane answers it, and the text an answer sends. Pure. */
+import type { InboxRow } from './inboxRows'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
@@ -76,6 +77,14 @@ export function answerableOfProposal(event: SiteEventOf<'law-proposal'>, name: s
 function numberOf(event: SiteEvent): Pick<Answerable, 'number'> {
   const number = questionName(event)
   return number === undefined ? {} : { number }
+}
+
+/** A row of the Inbox as the pane answers it: a question or a law proposal; none for another row. */
+export function answerableOf(row: InboxRow): Answerable | undefined {
+  if (row.thing.kind === 'question') {
+    return answerableOfQuestion(row.thing.question, row.name)
+  }
+  return row.thing.kind === 'proposal' ? answerableOfProposal(row.thing.event, row.name) : undefined
 }
 
 /** What an answer says: the chosen option's word, then what the owner wrote after a comma. */

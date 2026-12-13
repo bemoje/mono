@@ -8,7 +8,9 @@ import { valuesOf } from './helpers/workRepo'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
 import { storyRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
+import { answerableOf } from '../../site/src/utils/answerable'
 import { goneWords } from '../../site/src/utils/settlements'
+import { matterDetailOf } from '../../site/src/utils/matterDetails'
 import { inboxRows } from '../../site/src/utils/inboxRows'
 import { lawRows } from '../../site/src/utils/lawRows'
 import { proposalLawLabel } from '../../site/src/utils/lawRows'
@@ -146,5 +148,31 @@ describe(goneWords.name, () => {
     )
     expect(goneWords(question, factsAt())).toMatch(/^Q1 was made into a law at \d\d:\d\d by you: yes\.$/)
     expect(goneWords(piece, factsAt())).toBe('w-1 was closed.')
+  })
+})
+
+describe(matterDetailOf.name, () => {
+  it('reads a thing put off by when it is put off to, and a line of the order by its place', () => {
+    writeScenario(repo.path)
+    const facts = factsAt()
+    const details = inboxRows(facts, NOW_MS).map((row) => {
+      return matterDetailOf(row, facts)
+    })
+    expect(details[3]).toMatchObject({ headline: 'later', notes: ['Put off until 2026-12-30.'] })
+    expect(details.at(-1)?.notes).toEqual(['Line 2 of your order. No plan holds it yet.'])
+  })
+})
+
+describe(answerableOf.name, () => {
+  it('answers a question by its options and a proposal by yes or no, and nothing else', () => {
+    writeScenario(repo.path)
+    const answerables = inboxRows(factsAt(), NOW_MS).map(answerableOf)
+    expect(
+      answerables.slice(0, 3).map((one) => {
+        return one?.options.length
+      })
+    ).toEqual([2, 2, 2])
+    expect(answerables[2]).toMatchObject({ number: 'Q3', isProposal: true })
+    expect(answerables.slice(3)).toEqual([undefined, undefined, undefined, undefined])
   })
 })

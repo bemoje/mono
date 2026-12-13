@@ -9,6 +9,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteOrderLine } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
+import type { PiecePlace } from './pieceNames'
 import type { TaskProgress } from './pieceLook'
 import type { Mark } from './look'
 import type { Tone } from './look'
@@ -22,6 +23,7 @@ import { pieceNameOf } from './pieceNames'
 import { questionLabel } from './questionNames'
 import { questionRowName } from './questionNames'
 import { shortPieceName } from './pieceNames'
+import { lineTotals } from './fileChanges'
 import { shortSpan } from './times'
 
 export type InboxGroup = 'needs' | 'work' | 'pieces' | 'next'
@@ -47,15 +49,17 @@ export type InboxRow = {
   readonly mark: Mark
   readonly pill: string
   readonly title: string
-  /** The short name of its piece, `w-12`, or none. */
-  readonly piece: string
+  /** The name of its piece, `w-12`, or none. */
+  readonly pieceName: PiecePlace | ''
+  /** The handle of its piece, or none. */
+  readonly pieceHandle: string
   /** The time its last column counts from. */
   readonly at: string
   /** Put off, or not begun: shown dim. */
   readonly isDim: boolean
   /** It waits on the owner: it counts in Needs you. */
   readonly needsYou: boolean
-  /** An agent's files, as the live entry counts them. */
+  /** An agent's files, as its activity counts them. */
   readonly changes?: { readonly files: number; readonly plus: number; readonly minus: number }
   /** A piece's tasks done of all; none with no plan. */
   readonly progress?: TaskProgress
@@ -64,24 +68,43 @@ export type InboxRow = {
 
 type RowDraft = Omit<InboxRow, 'needsYou' | 'isDim'> & { readonly isDim?: boolean; readonly rank?: number }
 
+/** What waits longest first. */
 function byRankThenAge(a: RowDraft, b: RowDraft): number {
   return (a.rank ?? 0) - (b.rank ?? 0) || a.at.localeCompare(b.at)
 }
 
+/** What came in last first. */
+function byRankThenNewest(a: RowDraft, b: RowDraft): number {
+  return (a.rank ?? 0) - (b.rank ?? 0) || b.at.localeCompare(a.at)
+}
+
+/** A row's piece, by the handle an event or an agent names. */
+function pieceOfRow(handle: string | undefined): Pick<InboxRow, 'pieceName' | 'pieceHandle'> {
+  return { pieceName: shortPieceName(handle), pieceHandle: handle ?? '' }
+}
+
+/** How a question waits on the owner: what its pill says, and how high it ranks. */
+function questionStanding(asked: SiteEventOf<'awaiting-owner'>): { readonly pill: string; readonly rank: number } {
+  if (asked.holdsUp) {
+    return { pill: 'holds up', rank: 0 }
+  }
+  return asked.kind === 'action' ? { pill: 'you do', rank: 2 } : { pill: 'decide', rank: 1 }
+}
+
 function questionRow(question: SiteQuestion): RowDraft {
   const { asked } = question
-  const [pill, rank] = asked.holdsUp ? ['holds up', 0] : asked.kind === 'action' ? ['you do', 2] : ['decide', 1]
+  const { pill, rank } = questionStanding(asked)
   return {
     name: questionRowName(asked),
     label: questionLabel(asked),
     group: 'needs',
     tone: 'attn',
     mark: 'dot',
-    pill: String(pill),
+    pill,
     title: asked.question,
-    piece: shortPieceName(asked.work),
+    ...pieceOfRow(asked.work),
     at: asked.at,
-    rank: Number(rank),
+    rank,
     thing: { kind: 'question', question },
   }
 }
@@ -95,7 +118,7 @@ function proposalRow(event: SiteEventOf<'law-proposal'>): RowDraft {
     mark: 'dot',
     pill: `${event.change} law?`,
     title: event.text,
-    piece: shortPieceName(event.work),
+    ...pieceOfRow(event.work),
     at: event.at,
     rank: 5,
     thing: { kind: 'proposal', event },
@@ -115,7 +138,7 @@ function lawMatterRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broke
     mark: 'dot',
     pill: isDoubt ? 'in doubt' : 'broken',
     title: law?.law ?? (isDoubt ? event.missing : event.what),
-    piece: shortPieceName(event.work),
+    ...pieceOfRow(event.work),
     at: event.at,
     rank: isDoubt ? 3 : 4,
   } as const
@@ -133,7 +156,7 @@ function putOffRow(event: SiteEventOf<'deferred'>): RowDraft {
     mark: 'ring',
     pill: 'until',
     title: `${event.what}, until ${event.until}`,
-    piece: shortPieceName(event.work),
+    ...pieceOfRow(event.work),
     at: event.at,
     isDim: true,
     rank: 6,
@@ -153,19 +176,27 @@ function needsRows(facts: SiteFacts): RowDraft[] {
   ].sort(byRankThenAge)
 }
 
-function agentChanges(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
-  const files = facts.live[agent.id]?.files ?? []
-  return files.length === 0
-    ? undefined
-    : {
-        files: files.length,
-        plus: files.reduce((sum, file) => {
-          return sum + file.plus
-        }, 0),
-        minus: files.reduce((sum, file) => {
-          return sum + file.minus
-        }, 0),
-      }
+function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
+  const ofPieces = facts.pieces
+    .filter((piece) => {
+      return !piece.closed
+    })
+    .flatMap((piece) => {
+      return piece.agents.map((agent): AgentOfPiece => {
+        return { agent, work: piece.handle }
+      })
+    })
+  const alone = facts.agentsWithNoPiece.map((agent): AgentOfPiece => {
+    return { agent, work: undefined }
+  })
+  return [...ofPieces, ...alone]
+    .filter(({ agent }) => {
+      return !agent.reported
+    })
+    .map((atWork) => {
+      return agentRow(atWork, facts, now)
+    })
+    .sort(byRankThenNewest)
 }
 
 /** An agent, and the handle of its piece, or none. */
@@ -184,7 +215,7 @@ function agentRow(atWork: AgentOfPiece, facts: SiteFacts, now: number): RowDraft
     mark: 'dot',
     pill: isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
     title: agentTitle(agent, facts, isQuiet),
-    piece: shortPieceName(work),
+    ...pieceOfRow(work),
     at: new Date(sign).toISOString(),
     ...(changes ? { changes } : {}),
     rank: isQuiet ? 1 : 0,
@@ -192,28 +223,18 @@ function agentRow(atWork: AgentOfPiece, facts: SiteFacts, now: number): RowDraft
   }
 }
 
-function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
-  const ofPieces = facts.pieces
+function agentChanges(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
+  const files = facts.live[agent.id]?.files ?? []
+  return files.length === 0 ? undefined : { files: files.length, ...lineTotals(files) }
+}
+
+function openPieceRows(facts: SiteFacts, now: number): RowDraft[] {
+  return facts.pieces
     .filter((piece) => {
       return !piece.closed
     })
-    .flatMap((piece) => {
-      return piece.agents.map((agent) => {
-        return { agent, work: piece.handle as string | undefined }
-      })
-    })
-  const alone = facts.agentsWithNoPiece.map((agent) => {
-    return { agent, work: undefined }
-  })
-  return [...ofPieces, ...alone]
-    .filter(({ agent }) => {
-      return !agent.reported
-    })
-    .map((atWork) => {
-      return agentRow(atWork, facts, now)
-    })
-    .sort((a, b) => {
-      return (a.rank ?? 0) - (b.rank ?? 0) || b.at.localeCompare(a.at)
+    .map((piece) => {
+      return pieceRow(piece, facts, now)
     })
 }
 
@@ -229,21 +250,12 @@ function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
     mark,
     pill,
     title: piece.title,
-    piece: '',
+    pieceName: '',
+    pieceHandle: piece.handle,
     at: piece.newsAt,
     ...(progress ? { progress } : {}),
     thing: { kind: 'piece', piece },
   }
-}
-
-function openPieceRows(facts: SiteFacts, now: number): RowDraft[] {
-  return facts.pieces
-    .filter((piece) => {
-      return !piece.closed
-    })
-    .map((piece) => {
-      return pieceRow(piece, facts, now)
-    })
 }
 
 /** The lines of the order that no plan holds, each with its place in the whole order. */
@@ -260,7 +272,7 @@ function upNextRows(facts: SiteFacts): RowDraft[] {
             mark: 'ring',
             pill: 'not begun',
             title: line.text,
-            piece: shortPieceName(line.work),
+            ...pieceOfRow(line.work),
             at: order.set.at,
             isDim: true,
             thing: { kind: 'line', line, n: index + 1, at: order.set.at },

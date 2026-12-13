@@ -18,6 +18,7 @@ import { pieceInView } from './piecePageState'
 import { place } from './placeState'
 import { refusals } from './writeState'
 import { sendWrite } from './writeState'
+import { dismissRefusal } from './writeState'
 import { isWriteUnderWay } from './writeState'
 import { writeUnderWay } from './writeState'
 import { siteFacts } from './siteData'
@@ -124,6 +125,11 @@ export const recordRefusal = computed(() => {
 export const isRecordWriteUnderWay = computed(() => {
   return isWriteUnderWay(recordFormName.value)
 })
+
+/** Dismisses why the form's last write did not go through. */
+export function dismissRecordRefusal(): void {
+  dismissRefusal(recordFormName.value)
+}
 
 /** A refusal goes with its form: the words stay in the draft. */
 function dismissRecordRefusals(): void {

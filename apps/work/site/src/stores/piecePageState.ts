@@ -106,6 +106,12 @@ export function showPaper(path: string | undefined): boolean {
   return true
 }
 
+/** The agent of the selected row, when it is an agent's run. */
+export const selectedAgent = computed(() => {
+  const thing = selectedRow.value?.thing
+  return thing?.kind === 'run' ? thing.agent : undefined
+})
+
 function copyTextOf(row: PieceRow): string {
   if (row.thing.kind === 'task') {
     return `task ${row.label}`

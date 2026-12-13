@@ -26,6 +26,8 @@ import { timeText } from '../../site/src/utils/times'
 import { ApiError } from '../../site/src/api/ApiError'
 import { REQUEST_TIMEOUT_MS } from '../../site/src/api/workApi'
 import { answerText } from '../../site/src/utils/answerable'
+import { connectionLossWords } from '../../site/src/utils/refusals'
+import { lineTotals } from '../../site/src/utils/fileChanges'
 import { notLiveWords } from '../../site/src/utils/refusals'
 import { refusalOf } from '../../site/src/utils/refusals'
 
@@ -154,6 +156,32 @@ describe(notLiveWords.name, () => {
     const lost = { at: now, why: 'gone', said: '' } as const
     expect(notLiveWords({ ...lost, why: 'restarted' })).toContain('reload this page')
     expect(notLiveWords(lost)).toBe('Nothing can be sent until the server is back.')
+  })
+})
+
+describe(connectionLossWords.name, () => {
+  it('says since when the server stopped and what is shown, what it refused, or that it was started again', () => {
+    const gone = { at: Date.parse('2026-12-13T11:56:00Z'), why: 'gone', said: '' } as const
+    expect(connectionLossWords(gone, '2026-12-13T11:55:00Z', now)).toMatch(
+      /^server stopped 4 min ago, shown as of \d\d:\d\d, nothing can be sent$/
+    )
+    expect(connectionLossWords(gone, undefined, now)).toBe('server stopped 4 min ago, nothing is shown')
+    expect(connectionLossWords({ ...gone, why: 'said', said: 'no' }, undefined, now)).toBe('no')
+    expect(connectionLossWords({ ...gone, why: 'restarted' }, undefined, now)).toContain('reload this page')
+    expect(connectionLossWords(undefined, undefined, now)).toBe('')
+  })
+})
+
+describe(lineTotals.name, () => {
+  it('adds the lines added and removed of every file, and is none of no file', () => {
+    const files = [
+      { plus: 3, minus: 1 },
+      { plus: 2, minus: 0 },
+    ]
+    expect([lineTotals(files), lineTotals([])]).toEqual([
+      { plus: 5, minus: 1 },
+      { plus: 0, minus: 0 },
+    ])
   })
 })
 
