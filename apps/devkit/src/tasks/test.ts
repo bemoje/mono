@@ -35,7 +35,7 @@ export const test = defineTask({
       return
     }
     // A dot for each test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
-    const args = ['--reporter=dot', '--run', ...toolArgs]
+    const args = ['--reporter=agent', '--run', ...toolArgs]
     log.log(`vitest ${args.join(' ')}${chosen.said}`)
 
     const result = await runNpmBin('vitest', [...args, ...chosen.paths], {

@@ -1192,3 +1192,192 @@ div.gh .when {
   padding: 8px 10px;
   margin-top: 6px;
 }
+
+/* Laws (Task 13): the table's columns, the parts of the law forms */
+.g col.k-law {
+  width: 8%;
+}
+
+.g col.k-severity {
+  width: 13%;
+}
+
+.g col.k-open {
+  width: 14%;
+}
+
+.g col.k-made {
+  width: 8%;
+}
+
+.g td .pill + .pill {
+  margin-left: 4px;
+}
+
+.pb.form {
+  gap: 12px;
+}
+
+.col.tight {
+  gap: 6px;
+}
+
+.col.item {
+  padding-left: 10px;
+  border-left: 2px solid var(--line);
+}
+
+.lab.flat {
+  margin: 0;
+}
+
+.row.wide {
+  gap: 12px;
+}
+
+.row.wrap {
+  flex-wrap: wrap;
+}
+
+.sev {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.sev .btn {
+  display: block;
+  height: auto;
+  padding: 6px 8px;
+  text-align: left;
+  white-space: normal;
+}
+
+/* A piece's pane (Task 11 of w-3): an agent's files and texts, a paper */
+.agent-files {
+  font-size: 12px;
+}
+
+.agent-files .path {
+  width: 72%;
+  overflow-wrap: anywhere;
+}
+
+.agent-files .nums {
+  width: 28%;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.agent-files .pill {
+  height: 16px;
+}
+
+.said {
+  max-height: 50dvh;
+  padding: 8px 10px;
+  margin: 0;
+  overflow: auto;
+  font-family: var(--mono);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  background: var(--sunk);
+  border-radius: 6px;
+}
+
+.said:focus-visible {
+  outline: 2px solid var(--run);
+  outline-offset: 1px;
+}
+
+.paper {
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.paper > :first-child {
+  margin-top: 0;
+}
+
+.paper h1,
+.paper h2,
+.paper h3,
+.paper h4,
+.paper h5,
+.paper h6 {
+  margin: 18px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.paper h1 {
+  font-size: 15px;
+}
+
+.paper p,
+.paper ul,
+.paper ol,
+.paper pre,
+.paper blockquote {
+  margin: 0 0 10px;
+}
+
+.paper ul,
+.paper ol {
+  padding-left: 20px;
+}
+
+.paper code {
+  padding: 1px 4px;
+  font-family: var(--mono);
+  font-size: 12px;
+  background: var(--sunk);
+  border-radius: 4px;
+}
+
+.paper pre {
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  background: var(--sunk);
+  border-radius: 6px;
+}
+
+.paper pre code {
+  padding: 0;
+  background: none;
+}
+
+.paper a {
+  color: var(--run);
+  text-underline-offset: 3px;
+}
+
+.paper blockquote {
+  padding-left: 12px;
+  color: var(--ink2);
+  border-left: 3px solid var(--line2);
+}
+
+.paper table {
+  display: block;
+  margin: 0 0 10px;
+  overflow-x: auto;
+  font-size: 12.5px;
+  border-collapse: collapse;
+}
+
+.paper th,
+.paper td {
+  padding: 4px 8px;
+  text-align: left;
+  border: 1px solid var(--line);
+}
+
+.paper hr {
+  margin: 14px 0;
+  border: 0;
+  border-top: 1px solid var(--line);
+}

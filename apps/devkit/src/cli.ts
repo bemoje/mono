@@ -14,6 +14,7 @@ import { missingTsdocFiles } from './tasks/missingTsdocFiles'
 import pkg from '../package.json' with { type: 'json' }
 import { platformCheck } from './tasks/platformCheck'
 import { precommit } from './tasks/precommit'
+import { prepublish } from './tasks/prepublish'
 import { prepush } from './tasks/prepush'
 import { prettier } from './tasks/prettier'
 import { readme } from './tasks/readme'
@@ -143,6 +144,7 @@ export const cli = new Command('devkit')
       )
       .addCommand(precommit.name, commandOfTask(precommit))
       .addCommand(prepush.name, commandOfTask(prepush))
+      .addCommand(prepublish.name, commandOfTask(prepublish))
       .addCommand(install.name, commandOfTask(install))
       .addCommand(prettier.name, commandOfTask(prettier))
       .addCommand(emptyFiles.name, commandOfTask(emptyFiles))
