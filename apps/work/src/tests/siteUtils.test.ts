@@ -21,29 +21,38 @@ vi.stubGlobal('document', {
 const { ApiError } = await import('../../site/src/api/workApi')
 const { answerText, refusalOf } = await import('../../site/src/utils/answerWords')
 
-describe('ages', () => {
-  const now = Date.parse('2026-12-13T12:00:00Z')
-  const before = (seconds: number) => {
-    return new Date(now - seconds * 1000).toISOString()
-  }
+const now = Date.parse('2026-12-13T12:00:00Z')
+const before = (seconds: number) => {
+  return new Date(now - seconds * 1000).toISOString()
+}
 
-  it('age and ago say how long ago in a word, spanShort and ageShort in a unit', () => {
+describe(age.name, () => {
+  it('says how long ago in a word, and nothing for a time that is none', () => {
     const words = [5, 25, 240, 5 * 3600, 3 * 86400].map((seconds) => {
       return age(now, before(seconds))
     })
     expect(words.join()).toBe('now,20 s,4 min,5 h,3 d')
-    expect([ago(now, before(5)), ago(now, before(240)), age(now, 'nonsense')]).toEqual([
-      'just now',
-      '4 min ago',
-      '',
-    ])
-    expect(
-      [6, 47 * 60, 2 * 3600]
-        .map((seconds) => {
-          return spanShort(seconds * 1000)
-        })
-        .join()
-    ).toBe('6s,47m,2h')
+    expect(age(now, 'nonsense')).toBe('')
+  })
+})
+
+describe(ago.name, () => {
+  it('says how long ago in a word with ago after it', () => {
+    expect([ago(now, before(5)), ago(now, before(240))]).toEqual(['just now', '4 min ago'])
+  })
+})
+
+describe(spanShort.name, () => {
+  it('says how long a span is in a unit', () => {
+    const units = [6, 47 * 60, 2 * 3600].map((seconds) => {
+      return spanShort(seconds * 1000)
+    })
+    expect(units.join()).toBe('6s,47m,2h')
+  })
+})
+
+describe(ageShort.name, () => {
+  it('says how long ago in a unit', () => {
     expect(ageShort(now, before(125))).toBe('2m')
   })
 })

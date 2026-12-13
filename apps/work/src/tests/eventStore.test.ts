@@ -6,7 +6,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import { markSessionStart } from '../events/toldMarks'
 import path from 'node:path'
-import { pick } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../events/eventStore'
 import { settledBy } from '../events/workAnswers'
 import { takeOwnerEvents } from '../events/toldMarks'
@@ -25,21 +25,22 @@ const ask = (question: string, q?: number) => {
 describe(appendEvents.name, () => {
   it('writes each event with its time and an id of its own, in order, and reads them back', () => {
     const written = writeEvents(repo.path, WRITTEN_AT, note('a'), note('b'))
-    expect(pick(written, 'at')).toEqual(Array(2).fill('2026-12-01T10:00:00.000Z'))
-    expect(new Set(pick(written, 'id')).size).toBe(2)
+    expect(valuesOf(written, 'at')).toEqual(Array(2).fill('2026-12-01T10:00:00.000Z'))
+    expect(new Set(valuesOf(written, 'id')).size).toBe(2)
     expect(readEvents(repo.path)).toEqual(written)
   })
 
   it('gives a question the next number, above every number the events hold', () => {
     const first = writeEvents(repo.path, WRITTEN_AT, ask('one'), ask('two'))
     const high = writeEvents(repo.path, WRITTEN_AT, ask('three', 40), ask('four'))
-    expect(pick([...first, ...high], 'q')).toEqual([1, 2, 40, 41])
+    expect(valuesOf([...first, ...high], 'q')).toEqual([1, 2, 40, 41])
   })
 
   it('writes none when one is of the wrong shape, or check or whenWritten throws', () => {
     const throws = () => {
       throw new Error('no')
     }
+    // A note with no text is wrong on purpose: the cast gets it past the compiler
     const bad = { type: 'note', by: 'lead' } as never
     expect(() => {
       return appendEvents(repo.path, [note('a'), bad])
@@ -60,7 +61,7 @@ describe(dropClosedLongAgo.name, () => {
     const closed = { type: 'work-closed', by: 'lead', work: 'w-1-a', outcome: 'done' } as const
     writeEvents(repo.path, WRITTEN_AT, closed, note('keep'))
     expect(dropClosedLongAgo(repo.path, Date.parse('2026-12-10T00:00:00Z'))).toBe(2)
-    expect(pick(readEvents(repo.path), 'text')).toEqual(['keep'])
+    expect(valuesOf(readEvents(repo.path), 'text')).toEqual(['keep'])
   })
 })
 
@@ -70,20 +71,20 @@ describe(takeOwnerEvents.name, () => {
     markSessionStart(repo.path, 's1')
     writeEvents(repo.path, WRITTEN_AT, note('lead does'), note('owner does', 'owner'))
     expect(takeOwnerEvents(repo.path, 'none')).toEqual([])
-    expect(pick(takeOwnerEvents(repo.path, 's1'), 'text')).toEqual(['owner does'])
+    expect(valuesOf(takeOwnerEvents(repo.path, 's1'), 'text')).toEqual(['owner does'])
     expect(takeOwnerEvents(repo.path, 's1')).toEqual([])
   })
 })
 
 describe(settledBy.name, () => {
-  const open = () => {
+  const writeQuestionAndProposal = () => {
     const asked = { type: 'awaiting-owner', by: 'lead', question: 'Build it?', options: ['yes'] } as const
     const law = { type: 'law-proposal', by: 'lead', change: 'new', text: 'No sleeping', reason: 'r' } as const
     return writeEvents(repo.path, '2026-12-01T10:00:00Z', asked, law)
   }
 
   it('settles an open question and a proposal with the answer, as the owner writes it', () => {
-    const [asked, law] = open()
+    const [asked, law] = writeQuestionAndProposal()
     const { events, say } = settledBy('Q1: build\n  q2 yes', [asked!, law!])
     expect(events).toEqual([
       { type: 'settled', by: 'hook', event: asked!.id, how: 'answered', answer: 'build' },
@@ -93,7 +94,7 @@ describe(settledBy.name, () => {
   })
 
   it('records nothing for a number nobody asked, a settled one, a second answer, or a question back', () => {
-    const [asked, law] = open()
+    const [asked, law] = writeQuestionAndProposal()
     const done = { id: 's', at: '2026-12-02T10:00:00Z', by: 'owner', type: 'settled' } as const
     const settled = { ...done, event: law!.id, how: 'answered', answer: 'ok' } as const
     const { events, say } = settledBy('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked!, law!, settled])

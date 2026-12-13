@@ -4,8 +4,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
-import { pick } from './helpers/workRepo'
-import { plain } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
+import { storedEvent } from './helpers/workRepo'
 import { planTaskRows } from '../pieces/taskState'
 import { planTasks } from '../pieces/planTasks'
 import { recordedOrder } from '../pieces/orderLines'
@@ -44,18 +44,18 @@ describe(planTaskRows.name, () => {
 
   it('marks done by a commit or a task-done, now for the first not done while an agent works, else to do', () => {
     const commits = [commit('a', 1, ['x.ts']), commit('b', 1, ['x.ts', 'y.ts']), commit('c', 'none')]
-    const work = { commits, events: [plain('e', WRITTEN_AT, { type: 'task-done', task: 3 })] }
-    expect(pick(planTaskRows(tasks, undefined, work, true), 'state')).toEqual(['done', 'now', 'done'])
-    expect(pick(planTaskRows(tasks, undefined, work, false), 'state')).toEqual(['done', 'todo', 'done'])
+    const work = { commits, events: [storedEvent('e', WRITTEN_AT, { type: 'task-done', task: 3 })] }
+    expect(valuesOf(planTaskRows(tasks, undefined, work, true), 'state')).toEqual(['done', 'now', 'done'])
+    expect(valuesOf(planTaskRows(tasks, undefined, work, false), 'state')).toEqual(['done', 'todo', 'done'])
     expect(planTaskRows(tasks, undefined, work, true)[0]!.files).toEqual(['x.ts', 'y.ts'])
-    expect(pick(planTaskRows(tasks, [2], { commits: [], events: [] }, false), 'n')).toEqual([2])
+    expect(valuesOf(planTaskRows(tasks, [2], { commits: [], events: [] }, false), 'n')).toEqual([2])
   })
 })
 
 describe(withPlacedTasks.name, () => {
   it('gives a commit with no Task line the task of its newest commit-placed, and leaves a Task line as it is', () => {
     const placed = (commit: string, task?: number) => {
-      return plain('e', WRITTEN_AT, { type: 'commit-placed', commit, task })
+      return storedEvent('e', WRITTEN_AT, { type: 'commit-placed', commit, task })
     }
     const events = [placed('abc', 1), placed('abc'), placed('def', 2)]
     const [one, two, three] = withPlacedTasks([commit('abc123'), commit('def456', 5), commit('zzz')], events)
@@ -87,7 +87,7 @@ describe(recordedOrder.name, () => {
   }
   const api = { piece: { handle: 'w-3-api', number: 3 }, tasks: [task(1, 'Other')] }
   const order = (list: string[], work?: string) => {
-    return [plain('o', WRITTEN_AT, { type: 'order-set', list, work })]
+    return [storedEvent('o', WRITTEN_AT, { type: 'order-set', list, work })]
   }
 
   it('matches a line to its piece and task, not inside a path or a longer name, and leaves it out of Up next', () => {
@@ -100,11 +100,22 @@ describe(recordedOrder.name, () => {
       'tasks 1 and 2',
     ]
     const { lines: matched, upNext } = recordedOrder(order(lines, 'w-2-site'), [site, api])!
-    expect(pick(matched, 'work')).toEqual(['w-2-site', 'w-3-api', 'w-2-site', undefined, 'w-2-site', undefined])
-    expect(pick(matched, 'task')).toEqual([1, 1, 2, undefined, undefined, undefined])
+    expect(valuesOf(matched, 'work')).toEqual([
+      'w-2-site',
+      'w-3-api',
+      'w-2-site',
+      undefined,
+      'w-2-site',
+      undefined,
+    ])
+    expect(valuesOf(matched, 'task')).toEqual([1, 1, 2, undefined, undefined, undefined])
     expect(matched[4]!.tasks).toEqual([3, 4])
-    expect(pick(upNext, 'text')).toEqual(['free line', 'tasks 1 and 2'])
+    expect(valuesOf(upNext, 'text')).toEqual(['free line', 'tasks 1 and 2'])
     const named = ['.work/2026-12-12-w-2-site/x.md', 'w-2-site-longer name', 'do w-2-site now']
-    expect(pick(recordedOrder(order(named), [site])!.lines, 'work')).toEqual([undefined, undefined, 'w-2-site'])
+    expect(valuesOf(recordedOrder(order(named), [site])!.lines, 'work')).toEqual([
+      undefined,
+      undefined,
+      'w-2-site',
+    ])
   })
 })

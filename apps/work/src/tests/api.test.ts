@@ -6,9 +6,9 @@ import { expect } from 'vitest'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { keepAgentText } from '../status/agentTexts'
-import { lead } from './helpers/workRepo'
+import { eventOf } from './helpers/workRepo'
 import { localHosts } from '../server/guard'
-import { pick } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
@@ -20,35 +20,39 @@ import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
 
 const repo = useTempRepo()
-const PLAN = '.work/2026-12-13-w-1-site/1-plan.md'
+const PIECE_FOLDER = '.work/2026-12-13-w-1-site'
+const PLAN = `${PIECE_FOLDER}/1-plan.md`
+const PAPER_MOST_BYTES = 256 * 1024
 
 /** One request to the API, as the server hands it over: a GET's fields are its query. */
 async function api(method: 'GET' | 'POST', path: string, fields: Record<string, unknown> = {}) {
+  // The cast holds because the tests give a GET's fields as texts only
   const query = new URLSearchParams(method === 'GET' ? (fields as Record<string, string>) : {})
   const request = { method, path, query, body: method === 'POST' ? fields : undefined }
   return await answerApi(request, repo.path, { run: gitSaying(), now: new Date('2026-12-13T12:00:00Z') })
 }
-const ask = lead('awaiting-owner', { question: 'Build it?', options: ['a'] })
+const ask = eventOf('awaiting-owner', { question: 'Build it?', options: ['a'] })
 
 describe('GET endpoints', () => {
   const setup = async () => {
     await saveLawBook(repo.path, LAW_BOOK)
-    writeEvents(repo.path, '2026-12-13T08:00:00', ask, lead('work-opened', { work: 'w-1-site', title: 'site' }))
+    writeEvents(repo.path, '2026-12-13T08:00:00', ask, eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFile(repo.path, PLAN, '### Task 1: A\nSee Q1 and <script>x</script>\nneedle here\n')
-    writeFile(repo.path, '.work/2026-12-13-w-1-site/big.txt', 'x'.repeat(256 * 1024 + 1))
-    writeFile(repo.path, '.work/2026-12-13-w-1-site/bin.dat', 'a\0b')
+    writeFile(repo.path, `${PIECE_FOLDER}/big.txt`, 'x'.repeat(PAPER_MOST_BYTES + 1))
+    writeFile(repo.path, `${PIECE_FOLDER}/bin.dat`, 'a\0b')
   }
 
   it('/api/site gives the open questions, the pieces with their papers named, never a text or a path of the machine', async () => {
     await setup()
     const { status, body } = await api('GET', '/api/site')
+    // The cast holds because /api/site answers this shape
     const site = body as {
       open: { questions: unknown[] }
       pieces: { papers: { name: string }[] }[]
       laws: unknown[]
     }
     expect([status, site.open.questions.length, site.laws.length]).toEqual([200, 1, 2])
-    expect(pick(site.pieces[0]!.papers, 'name')).toContain('1-plan.md')
+    expect(valuesOf(site.pieces[0]!.papers, 'name')).toContain('1-plan.md')
     const said = JSON.stringify(body)
     expect([said.includes('needle'), said.includes(repo.path.replaceAll('\\', '\\\\'))]).toEqual([false, false])
   })
@@ -56,30 +60,33 @@ describe('GET endpoints', () => {
   it('/api/paper gives a paper as text and HTML, and refuses a path no piece lists alike, a large one, a binary one', async () => {
     await setup()
     const { body } = await api('GET', '/api/paper', { path: PLAN })
+    // The cast holds because /api/paper answers this shape
     const paper = body as { text: string; html: string }
     expect(paper.text).toContain('needle')
     expect(paper.html).toContain('data-ref="Q1"')
     expect(paper.html).toContain('&lt;script&gt;')
     writeFile(repo.path, '.env', 'SECRET=1')
     const errorOf = async (path: string) => {
+      // The cast holds because /api/paper answers a refusal as { error }
       return ((await api('GET', '/api/paper', { path })).body as { error: string }).error
     }
     const hidden = ['.env', '../x', 'C:\\Windows\\win.ini', '.work/work.db', '.git/config', 'a/../.env', 'a\0b']
     for (const path of hidden) {
       expect(await errorOf(path), path).toBe('no paper of a piece of this week has this path')
     }
-    expect(await errorOf('.work/2026-12-13-w-1-site/big.txt')).toContain('larger than 256 KB')
-    expect(await errorOf('.work/2026-12-13-w-1-site/bin.dat')).toContain('is not text')
+    expect(await errorOf(`${PIECE_FOLDER}/big.txt`)).toContain('larger than 256 KB')
+    expect(await errorOf(`${PIECE_FOLDER}/bin.dat`)).toContain('is not text')
+    writeFile(repo.path, `${PIECE_FOLDER}/exact.txt`, 'x'.repeat(PAPER_MOST_BYTES))
+    expect((await api('GET', '/api/paper', { path: `${PIECE_FOLDER}/exact.txt` })).status).toBe(200)
   })
 
   it('/api/site names no path hidden for safety, but lists a paper too large or not text; /api/paper answers a hidden path as an unknown one, /api/find finds nothing in it', async () => {
     await setup()
-    const folder = '.work/2026-12-13-w-1-site'
-    const hidden = ['.git/config', `${folder}/.env.made-up`, '.work/made-up.md']
+    const hidden = ['.git/config', `${PIECE_FOLDER}/.env.made-up`, '.work/made-up.md']
     for (const file of hidden) {
       writeFile(repo.path, file, 'MADE_UP=secret')
     }
-    const opened = lead('work-opened', { work: 'w-2-old', title: 'old' })
+    const opened = eventOf('work-opened', { work: 'w-2-old', title: 'old' })
     for (const old of writeEvents(repo.path, '2026-12-13T09:00:00', opened)) {
       // Only an old event names a design and a plan: today's checks refuse them
       withWorkDb(repo.path, (db) => {
@@ -98,7 +105,7 @@ describe('GET endpoints', () => {
         return site.includes(`"name":"${name}"`)
       })
     ).toHaveLength(2)
-    for (const path of [hidden[0], `${folder}/.env.made-up`]) {
+    for (const path of [hidden[0], `${PIECE_FOLDER}/.env.made-up`]) {
       const refused = await api('GET', '/api/paper', { path })
       expect(refused, path).toEqual({
         status: 400,
@@ -114,6 +121,10 @@ describe('GET endpoints', () => {
     expect((await api('GET', '/api/agent', { id: 'a1' })).body).toMatchObject({
       brief: { html: expect.stringContaining('<strong>it</strong>') },
     })
+    expect(await api('GET', '/api/agent', { id: 'a2' })).toEqual({
+      status: 400,
+      body: { error: 'no brief or report is kept of an agent of this ID' },
+    })
     expect([
       (await api('GET', '/api/agent', { id: "' OR '1'='1" })).status,
       (await api('GET', '/api/find', { q: 'a' })).status,
@@ -124,7 +135,13 @@ describe('GET endpoints', () => {
     expect((await api('GET', '/api/find', { q: '.*' })).body).toMatchObject({ hits: [] })
   })
 
-  it('/api/changes tells when a watched file is written, and stops when told', () => {
+  it('answers 404 for a path that is no endpoint', async () => {
+    expect((await api('GET', '/api/nothing')).status).toBe(404)
+  })
+})
+
+describe(watchForChanges.name, () => {
+  it('tells when a watched file is written, and stops when told', () => {
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
@@ -154,19 +171,19 @@ describe('POST endpoints', () => {
     const again = await api('POST', '/api/answer', { question: 'Q1', answer: 'x' })
     expect(again).toMatchObject({ status: 409, body: { settled: { by: 'owner', answer: 'build' } } })
     expect(await post('/api/answer', { question: 'Q9', answer: 'x' })).toBe(400)
-    expect((await api('GET', '/api/nothing')).status).toBe(404)
   })
 
   it('/api/events records as the owner whatever by it says, refuses a type of no site, and settles a thing once', async () => {
     await post('/api/events', { type: 'note', text: 'hi', by: 'lead', q: 4 })
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'note', by: 'owner' })
     expect(await post('/api/events', { type: 'session-started', how: 'x' })).toBe(400)
-    const [put] = writeEvents(repo.path, '2026-12-13T08:00:00', lead('deferred', { what: 'w', until: 'u' }))
+    const [put] = writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('deferred', { what: 'w', until: 'u' }))
     const settle = { type: 'settled', event: put!.id, how: 'done' }
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
   })
 
   it('/api/work/open and /api/work/close open and close a piece, answered with its folder where it is now; a second close is 409', async () => {
+    // The cast holds because /api/work/open answers the piece, which has its folder
     const opened = (await api('POST', '/api/work/open', { title: 'Laws page' })).body as { folder: string }
     expect(opened).toMatchObject({ handle: 'w-1-laws-page' })
     writeFile(repo.path, `${opened.folder}/a.md`, 'a')

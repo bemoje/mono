@@ -22,15 +22,15 @@ import { withChangedLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
 
 const repo = useTempRepo()
-const [first, second] = LAW_BOOK.laws as [(typeof LAW_BOOK.laws)[0], (typeof LAW_BOOK.laws)[0]]
+const [first, second] = LAW_BOOK.laws
 const draft = { ...first, law: 'Be kind.' }
-const repealedOn = (number: number) => {
+const bookRepealing = (number: number) => {
   return withRepealedLaw(LAW_BOOK, number, { on: '2026-12-13', why: 'old' })
 }
 
 describe(checkedLawBook.name, () => {
   it('takes a law book as it is, and refuses what is not one, naming it by its place', () => {
-    expect(checkedLawBook(repealedOn(1)).laws[0]!.repealed?.why).toBe('old')
+    expect(checkedLawBook(bookRepealing(1)).laws[0]!.repealed?.why).toBe('old')
     const lawWith = (change: object) => {
       return { ...LAW_BOOK, laws: [{ ...first, ...change }] }
     }
@@ -76,10 +76,11 @@ describe('the file of the book', () => {
     expect(made).toBe(await format(lawsText(LAW_BOOK), { filepath: path.join(repo.path, LAWS_FILE) }))
     expect(made).toContain('**LAW-2. Never force a push.** `IRREVERSIBLE`')
     fs.rmSync(path.join(repo.path, '.claude'), { recursive: true })
-    await expect(
-      saveLawBook(repo.path, { ...LAW_BOOK, laws: [{ ...first, severity: 'x' as never }] })
-    ).rejects.toThrow('severity')
+    // A severity that is none is wrong on purpose: the cast gets it past the compiler
+    const bad = { ...first, severity: 'x' as never }
+    await expect(saveLawBook(repo.path, { ...LAW_BOOK, laws: [bad] })).rejects.toThrow('severity')
     expect(fs.existsSync(path.join(repo.path, LAW_BOOK_FILE))).toBe(false)
+    expect(fs.existsSync(path.join(repo.path, LAWS_FILE))).toBe(false)
   })
 })
 
@@ -91,8 +92,8 @@ describe('edits of the book', () => {
       law: 'Be kind.',
     })
     expect(messageOf(withChangedLaw, LAW_BOOK, 9, draft)).toContain('no law has the number 9')
-    expect(messageOf(withChangedLaw, repealedOn(1), 1, draft)).toContain('was repealed')
-    expect(messageOf(withRepealedLaw, repealedOn(1), 1, { on: '2026-12-14', why: 'again' })).toContain(
+    expect(messageOf(withChangedLaw, bookRepealing(1), 1, draft)).toContain('was repealed')
+    expect(messageOf(withRepealedLaw, bookRepealing(1), 1, { on: '2026-12-14', why: 'again' })).toContain(
       'was repealed'
     )
     expect(messageOf(withRepealedLaw, LAW_BOOK, 1, { on: '2026-12-14', why: ' ' })).toContain('why')
@@ -106,7 +107,7 @@ describe('citations of laws', () => {
 
   it('citationProblems names a law that does not exist and one repealed, paperCitationProblems skips "no such law"', () => {
     const files = [{ file: 'a.md', text: 'LAW-1 LAW-2 LAW-9' }]
-    expect(citationProblems(files, repealedOn(2).laws)).toEqual([
+    expect(citationProblems(files, bookRepealing(2).laws)).toEqual([
       'a.md: LAW-2 was repealed on 2026-12-13: old',
       'a.md: LAW-9 does not exist',
     ])
@@ -119,7 +120,7 @@ describe('the laws printed for Claude', () => {
   it('lawsAt prints the standing laws that hold in a situation, not a repealed law or one whose unless names it', () => {
     expect(lawsAt('PUSHING', LAW_BOOK)).toContain('LAW-2')
     expect(lawsAt('NOWHERE', LAW_BOOK)).toBe('')
-    expect(lawsAt('USING_A_LAW', repealedOn(1))).toBe('')
+    expect(lawsAt('USING_A_LAW', bookRepealing(1))).toBe('')
     expect(lawsAt('USING_A_LAW', { ...LAW_BOOK, laws: [second] })).toBe('')
   })
 })

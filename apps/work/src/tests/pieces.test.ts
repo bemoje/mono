@@ -1,4 +1,3 @@
-import type { WorkEvent } from '../events/workEvents'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findPieces } from '../pieces/pieces'
@@ -14,9 +13,10 @@ import os from 'node:os'
 import { isHidden } from '../pieces/paperPaths'
 import { readPaperFile } from '../pieces/paperPaths'
 import path from 'node:path'
-import { pick } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
 import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
+import { storedEvent } from './helpers/workRepo'
 import { takeNextPieceNumber } from '../pieces/pieces'
 import { titleSlug } from '../pieces/workNames'
 import { useTempRepo } from './helpers/workRepo'
@@ -26,16 +26,17 @@ import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
 
 const repo = useTempRepo()
-/** An event as written, with no database: an old one may have a design that a new one cannot. */
-const made = (body: object) => {
-  return { id: 'e', at: '2026-12-05T10:00:00', by: 'lead', ...body } as unknown as WorkEvent
-}
+const WRITTEN_AT = '2026-12-05T10:00:00'
 const opened = (number: number, title: string, more: object = {}) => {
-  return made({ type: 'work-opened', work: `w-${number}-${title}`, title, ...more })
+  return storedEvent('e', WRITTEN_AT, { type: 'work-opened', work: `w-${number}-${title}`, title, ...more })
 }
 const closed = (number: number, title: string) => {
-  return made({ type: 'work-closed', work: `w-${number}-${title}`, outcome: 'done' })
+  return storedEvent('e', WRITTEN_AT, { type: 'work-closed', work: `w-${number}-${title}`, outcome: 'done' })
 }
+// The piece is made from an old event, which may have a design that a new one cannot; there is the one piece
+const alpha = piecesOf([opened(1, 'alpha', { design: '.work/2026-12-05-w-1-alpha/design.md' })])[0]!
+const closedAlpha = { ...alpha, closed: { at: '2026-12-06T10:00:00Z', outcome: 'done' as const } }
+const ALPHA_DONE_FOLDER = '.work/.done/2026-12-05-w-1-alpha'
 
 describe(piecesOf.name, () => {
   const pieces = piecesOf([opened(1, 'alpha'), opened(12, 'beta-site'), closed(1, 'alpha')])
@@ -51,9 +52,9 @@ describe(piecesOf.name, () => {
 
   it('findPieces finds a piece by number however written, by handle, or by a part of handle or title', () => {
     for (const word of ['1', 'w-1', '#1', ' W-1 ', 'w-1-alpha', 'alp']) {
-      expect(pick(findPieces(pieces, word), 'number'), word).toEqual([1])
+      expect(valuesOf(findPieces(pieces, word), 'number'), word).toEqual([1])
     }
-    expect(pick(findPieces(pieces, 'SITE'), 'number')).toEqual([12])
+    expect(valuesOf(findPieces(pieces, 'SITE'), 'number')).toEqual([12])
   })
 
   it('oneOpenPiece gives the one open piece, or throws and lists the open ones', () => {
@@ -68,36 +69,34 @@ describe(takeNextPieceNumber.name, () => {
     expect([nextPieceNumber(repo.path), takeNextPieceNumber(repo.path), takeNextPieceNumber(repo.path)]).toEqual([
       1, 1, 2,
     ])
-    writeEvents(repo.path, '2026-12-05T10:00:00', { type: 'work-opened', by: 'lead', work: 'w-9-x', title: 'x' })
+    writeEvents(repo.path, WRITTEN_AT, { type: 'work-opened', by: 'lead', work: 'w-9-x', title: 'x' })
     expect([nextPieceNumber(repo.path), takeNextPieceNumber(repo.path)]).toEqual([10, 10])
   })
 })
 
 describe(pieceNow.name, () => {
-  const [piece] = piecesOf([opened(1, 'alpha', { design: '.work/2026-12-05-w-1-alpha/design.md' })])
-  const closedPiece = { ...piece!, closed: { at: '2026-12-06T10:00:00Z', outcome: 'done' as const } }
-  const doneFolder = '.work/.done/2026-12-05-w-1-alpha'
-
   it('is where the folder was made while the piece is open, and under .done once closed and moved', () => {
-    writeFile(repo.path, `${piece!.folder}/design.md`, 'd')
-    expect(pieceNow(repo.path, closedPiece).folder).toBe(piece!.folder)
-    moveToDone(repo.path, closedPiece)
-    expect(pieceNow(repo.path, closedPiece)).toMatchObject({
-      folder: doneFolder,
-      design: `${doneFolder}/design.md`,
+    writeFile(repo.path, `${alpha.folder}/design.md`, 'd')
+    expect(pieceNow(repo.path, closedAlpha).folder).toBe(alpha.folder)
+    moveToDone(repo.path, closedAlpha)
+    expect(pieceNow(repo.path, closedAlpha)).toMatchObject({
+      folder: ALPHA_DONE_FOLDER,
+      design: `${ALPHA_DONE_FOLDER}/design.md`,
     })
-    expect(pieceNow(repo.path, piece!).folder).toBe(piece!.folder)
+    expect(pieceNow(repo.path, alpha).folder).toBe(alpha.folder)
   })
+})
 
-  it('moveToDone gives the way back, refuses a folder there already, and ignores a piece with none', () => {
-    expect(messageOf(moveToDone, repo.path, closedPiece)).toBe('')
-    writeFile(repo.path, `${piece!.folder}/a.md`, 'a')
-    const back = moveToDone(repo.path, closedPiece)
-    expect(fs.existsSync(path.join(repo.path, piece!.folder))).toBe(false)
+describe(moveToDone.name, () => {
+  it('gives the way back, refuses a folder there already, and ignores a piece with none', () => {
+    expect(messageOf(moveToDone, repo.path, closedAlpha)).toBe('')
+    writeFile(repo.path, `${alpha.folder}/a.md`, 'a')
+    const back = moveToDone(repo.path, closedAlpha)
+    expect(fs.existsSync(path.join(repo.path, alpha.folder))).toBe(false)
     back()
-    expect(fs.existsSync(path.join(repo.path, piece!.folder, 'a.md'))).toBe(true)
-    fs.mkdirSync(path.join(repo.path, doneFolder), { recursive: true })
-    expect(messageOf(moveToDone, repo.path, closedPiece)).toContain('is there already')
+    expect(fs.existsSync(path.join(repo.path, alpha.folder, 'a.md'))).toBe(true)
+    fs.mkdirSync(path.join(repo.path, ALPHA_DONE_FOLDER), { recursive: true })
+    expect(messageOf(moveToDone, repo.path, closedAlpha)).toContain('is there already')
   })
 })
 
@@ -121,10 +120,25 @@ describe(readPaperFile.name, () => {
     for (const file of secrets) {
       writeFile(repo.path, file, 'MADE_UP=1')
     }
-    const outside = path.resolve(os.tmpdir(), 'elsewhere.md')
-    const elsewhere = ['.work/work.db', `${folder}/../work.db`, '.work/2026-12-05-w-2-beta/a.md']
-    for (const file of ['../x.md', outside, '', '.git/config', 'a/.GIT/config', ...secrets, ...elsewhere]) {
-      expect(read(file), file).toMatchObject({ refused: 'hidden' })
+    const outsideReason = 'is not a file inside the repository'
+    const gitReason = "is in git's own folder"
+    const secretsReason = 'is a file of secrets'
+    const folderReason = "but not in its piece's folder"
+    const refused: [string, string][] = [
+      ['../x.md', outsideReason],
+      [path.resolve(os.tmpdir(), 'elsewhere.md'), outsideReason],
+      ['', outsideReason],
+      ['.git/config', gitReason],
+      ['a/.GIT/config', gitReason],
+      ...secrets.map((file): [string, string] => {
+        return [file, secretsReason]
+      }),
+      ['.work/work.db', folderReason],
+      [`${folder}/../work.db`, folderReason],
+      ['.work/2026-12-05-w-2-beta/a.md', folderReason],
+    ]
+    for (const [file, reason] of refused) {
+      expect(read(file), file).toMatchObject({ refused: 'hidden', reason: expect.stringContaining(reason) })
     }
     expect(read(`${folder}/linked/a.md`)).toMatchObject({
       refused: 'hidden',

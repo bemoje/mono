@@ -8,28 +8,26 @@ import { expect } from 'vitest'
 import { it } from 'vitest'
 import { messageOf } from './helpers/workRepo'
 import { openMatters } from '../events/workEvents'
-import { pick } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
 import { questionAsNow } from '../events/workEvents'
+import { storedEvent } from './helpers/workRepo'
 import { withoutLongClosed } from '../events/workEvents'
 
 const WRITTEN_AT = '2026-12-01T10:00:00Z'
-const event = (id: string, body: object, at = WRITTEN_AT) => {
-  return { id, at, by: 'lead', ...body } as unknown as WorkEvent
-}
 
 describe(checkedEvent.name, () => {
   it('takes an event of every type with just its required fields', () => {
     for (const [type, fields] of Object.entries(EVENT_FIELDS)) {
       const input: Record<string, unknown> = { type, by: 'lead' }
       for (const [name, field] of Object.entries(fields)) {
-        const any = field.kind === 'number' ? 1 : field.kind === 'texts' ? ['a'] : 'a'
-        input[name] = field.required ? (field.values?.[0] ?? any) : undefined
+        const placeholder = field.kind === 'number' ? 1 : field.kind === 'texts' ? ['a'] : 'a'
+        input[name] = field.required ? (field.values?.[0] ?? placeholder) : undefined
       }
       expect(messageOf(checkedEvent, input), type).toBe('')
     }
   })
 
-  it('names what is wrong', () => {
+  it('refuses a non-object, an unknown type, a missing field, an extra field, a wrong by, a list with a blank text', () => {
     const note = { type: 'note', by: 'lead', text: 'a' }
     const cases: [unknown, string][] = [
       ['x', 'an event is an object'],
@@ -47,12 +45,16 @@ describe(checkedEvent.name, () => {
 
 describe('what the events say', () => {
   it('openMatters leaves out what a settled event names, and a doubt of a repealed law', () => {
-    const doubt = event('3', { type: 'law-doubted', law: 1, missing: 'm' })
-    const events = [event('1', { type: 'blocked', on: 'ci' }), event('2', { type: 'note', text: 'n' }), doubt]
-    const settled = event('4', { type: 'settled', event: '1', how: 'done' })
-    expect(pick(openMatters([...events, settled], LAW_BOOK.laws), 'id')).toEqual(['3'])
-    const repealed = { ...LAW_BOOK.laws[0]!, repealed: { on: '2026-12-05', why: 'old' } }
-    expect(pick(openMatters(events, [repealed]), 'id')).toEqual(['1'])
+    const doubt = storedEvent('3', WRITTEN_AT, { type: 'law-doubted', law: 1, missing: 'm' })
+    const events = [
+      storedEvent('1', WRITTEN_AT, { type: 'blocked', on: 'ci' }),
+      storedEvent('2', WRITTEN_AT, { type: 'note', text: 'n' }),
+      doubt,
+    ]
+    const settled = storedEvent('4', WRITTEN_AT, { type: 'settled', event: '1', how: 'done' })
+    expect(valuesOf(openMatters([...events, settled], LAW_BOOK.laws), 'id')).toEqual(['3'])
+    const repealed = { ...LAW_BOOK.laws[0], repealed: { on: '2026-12-05', why: 'old' } }
+    expect(valuesOf(openMatters(events, [repealed]), 'id')).toEqual(['1'])
   })
 
   it('answersIn reads lines that begin with a question number, with a colon or a space', () => {
@@ -64,11 +66,18 @@ describe('what the events say', () => {
   })
 
   it('questionAsNow lays what each reworded says over the question, the newest last', () => {
-    const asked = event('a', { type: 'awaiting-owner', q: 7, question: 'Which?', options: ['1'], says: ['1'] })
+    const asked = storedEvent('a', WRITTEN_AT, {
+      type: 'awaiting-owner',
+      q: 7,
+      question: 'Which?',
+      options: ['1'],
+      says: ['1'],
+    })
     const reworded = (body: object) => {
-      return event('b', { type: 'question-reworded', of: 'q7', ...body })
+      return storedEvent('b', WRITTEN_AT, { type: 'question-reworded', of: 'q7', ...body })
     }
     const events = [asked, reworded({ question: 'Which now?' }), reworded({ options: ['x'], pick: 'x' })]
+    // The cast holds because the event above is an awaiting-owner, which storedEvent does not say
     const now = questionAsNow(events, asked as WorkEvent & { type: 'awaiting-owner' })
     expect(now).toMatchObject({ question: 'Which now?', options: ['x'], pick: 'x' })
     expect(now.says).toBeUndefined()
@@ -80,19 +89,19 @@ describe(withoutLongClosed.name, () => {
 
   it('drops a piece closed over a week ago, old sessions and settled things of no piece, keeps what is open', () => {
     const closed = (id: string, work: string, at: string) => {
-      return event(id, { type: 'work-closed', work }, at)
+      return storedEvent(id, at, { type: 'work-closed', work })
     }
     const events = [
-      event('1', { type: 'work-opened', work: 'w-1-a' }),
+      storedEvent('1', WRITTEN_AT, { type: 'work-opened', work: 'w-1-a' }),
       closed('2', 'w-1-a', '2026-12-05T00:00:00Z'),
       closed('3', 'w-2-b', '2026-12-19T00:00:00Z'),
-      event('4', { type: 'session-started', how: 'startup' }),
-      event('5', { type: 'blocked', on: 'ci' }),
-      event('6', { type: 'deferred', what: 'x', until: 'y' }),
-      event('7', { type: 'settled', event: '5', how: 'done' }, '2026-12-02T00:00:00Z'),
-      event('8', { type: 'order-set', list: ['a'] }),
-      event('9', { type: 'order-set', list: ['b'] }, '2026-12-02T00:00:00Z'),
+      storedEvent('4', WRITTEN_AT, { type: 'session-started', how: 'startup' }),
+      storedEvent('5', WRITTEN_AT, { type: 'blocked', on: 'ci' }),
+      storedEvent('6', WRITTEN_AT, { type: 'deferred', what: 'x', until: 'y' }),
+      storedEvent('7', '2026-12-02T00:00:00Z', { type: 'settled', event: '5', how: 'done' }),
+      storedEvent('8', WRITTEN_AT, { type: 'order-set', list: ['a'] }),
+      storedEvent('9', '2026-12-02T00:00:00Z', { type: 'order-set', list: ['b'] }),
     ]
-    expect(pick(withoutLongClosed(events, now), 'id')).toEqual(['3', '6', '9'])
+    expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6', '9'])
   })
 })

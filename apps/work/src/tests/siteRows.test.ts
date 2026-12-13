@@ -3,9 +3,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
-import { lawRows } from '../../site/src/utils/lawRows'
-import { lead } from './helpers/workRepo'
-import { pick } from './helpers/workRepo'
+import { eventOf } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
 import { pieceState } from '../../site/src/utils/pieceState'
 import { rowsOf } from '../../site/src/utils/inboxRows'
 import { siteFacts } from '../server/siteFacts'
@@ -15,7 +14,11 @@ import { writeScenario } from './helpers/workRepo'
 
 const repo = useTempRepo()
 const NOW_MS = Date.parse('2026-12-13T08:30:00')
-const HOURS_LATER = NOW_MS + 2 * 60 * 60 * 1000
+const TWO_HOURS_LATER_MS = NOW_MS + 2 * 60 * 60 * 1000
+/** A put-off row is named by the id of its event, which is new each run. */
+const withoutId = (line: string) => {
+  return line.replace(/:[^:]*-[0-9a-f]{8}:/, ':id:')
+}
 const factsAt = (now = NOW_MS) => {
   return siteFacts(repo.path, { run: gitSaying(), now: new Date(now) })
 }
@@ -25,12 +28,12 @@ describe(rowsOf.name, () => {
     writeScenario(repo.path)
     const rows = rowsOf(factsAt(), NOW_MS)
     const described = rows.map((row) => {
-      return `${row.group}:${row.name}:${row.pill}`.replace(/:[^:]*-[0-9a-f]{8}:/, ':id:')
+      return withoutId(`${row.group}:${row.name}:${row.pill}`)
     })
     expect(described.join()).toBe(
       'needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,needs:id:until,work:a1:at work,pieces:w-1:running,next:order-2:not begun'
     )
-    expect(pick(rows, 'needsYou')).toEqual([true, true, true, false, false, false, false])
+    expect(valuesOf(rows, 'needsYou')).toEqual([true, true, true, false, false, false, false])
     expect(
       rows.find((row) => {
         return row.group === 'pieces'
@@ -40,14 +43,14 @@ describe(rowsOf.name, () => {
 
   it('lists an agent that has not reported quiet when its last sign is older than quietMs', () => {
     writeScenario(repo.path)
-    const facts = factsAt(HOURS_LATER)
+    const facts = factsAt(TWO_HOURS_LATER_MS)
     expect(
-      rowsOf(facts, HOURS_LATER).find((row) => {
+      rowsOf(facts, TWO_HOURS_LATER_MS).find((row) => {
         return row.name === 'a1'
       })!.pill
     ).toBe('quiet 2h')
     expect(pieceState(facts.pieces[0]!, facts, NOW_MS)).toBe('run')
-    expect(pieceState(facts.pieces[0]!, facts, HOURS_LATER)).toBe('quiet')
+    expect(pieceState(facts.pieces[0]!, facts, TWO_HOURS_LATER_MS)).toBe('quiet')
     expect(pieceState({ ...facts.pieces[0]!, agents: [] }, facts, NOW_MS)).toBe('idle')
   })
 })
@@ -58,15 +61,15 @@ describe(activityRows.name, () => {
     writeEvents(
       repo.path,
       '2026-12-13T08:40:00',
-      lead('question-reworded', { of: 'Q1', question: 'Build it now?' })
+      eventOf('question-reworded', { of: 'Q1', question: 'Build it now?' })
     )
     const commit = { subject: 'first', body: 'Work: w-1-site\nTask: 1' }
     const facts = siteFacts(repo.path, { run: gitSaying([commit]), now: new Date(NOW_MS) })
     const rows = activityRows(facts)
     const behind = rows.flatMap((row) => {
-      return pick(row.events, 'id') as string[]
+      return valuesOf(row.events, 'id') as string[]
     })
-    expect(behind.toSorted()).toEqual((pick(facts.events, 'id') as string[]).toSorted())
+    expect(behind.toSorted()).toEqual((valuesOf(facts.events, 'id') as string[]).toSorted())
     expect(
       rows.filter((row) => {
         return row.kind === 'commit'
@@ -79,5 +82,3 @@ describe(activityRows.name, () => {
     ).toBe('Build it now?')
   })
 })
-
-describe(lawRows.name, () => {})

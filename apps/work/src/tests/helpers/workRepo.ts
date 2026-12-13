@@ -32,12 +32,14 @@ export function useTempRepo(): { readonly path: string } {
 }
 
 /** An event to write: its type and fields, by the lead unless `by` says otherwise. */
-export function lead(type: string, body: object = {}): NewWorkEvent {
+export function eventOf(type: NewWorkEvent['type'], body: object = {}): NewWorkEvent {
+  // The cast holds because the fields are checked when the event is written (checkedEvent)
   return { type, by: 'lead', ...body } as NewWorkEvent
 }
 
 /** An event as written, with no database. */
-export function plain(id: string, at: string, body: object): WorkEvent {
+export function storedEvent(id: string, at: string, body: object): WorkEvent {
+  // The cast holds because nothing checks a stored event here: a test may make one that a new event could not be
   return { id, at, by: 'lead', ...body } as WorkEvent
 }
 
@@ -53,8 +55,9 @@ export function writeFile(main: string, file: string, text: string): void {
 }
 
 /** The `key` of each of `list`. */
-export function pick(list: readonly object[], key: string): unknown[] {
+export function valuesOf(list: readonly object[], key: string): unknown[] {
   return list.map((one) => {
+    // The cast holds because any object can be read by a key: a key it has not gives undefined
     return (one as Record<string, unknown>)[key]
   })
 }
@@ -69,36 +72,45 @@ export function messageOf<Args extends unknown[]>(fn: (...args: Args) => unknown
   }
 }
 
-const law = (number: number, text: string, when: string, severity: Law['severity'], more = {}): Law => {
+/** A law with the fields a test does not name made up. */
+const lawOf = (fields: Partial<Law> & Pick<Law, 'number' | 'law' | 'severity'>): Law => {
   return {
-    number,
-    law: text,
-    when: [{ when, reason: 'Why.', check: 'Look.' }],
+    when: [{ when: 'USING_A_LAW', reason: 'Why.', check: 'Look.' }],
     unless: [],
-    severity,
     consequence: 'It breaks.',
     enforced: { by: 'reader' },
     made: '2026-12-12',
-    ...more,
+    ...fields,
   }
 }
 
 /** A law book of two laws and two situations. */
-export const LAW_BOOK: LawBook = {
+export const LAW_BOOK = {
   whens: {
     USING_A_LAW: { what: 'A law is the reason for doing something.', seenBy: 'the reader' },
     PUSHING: { what: 'Running `git push`.', seenBy: 'the reader' },
   },
   laws: [
-    law(1, 'Say the law you act on.', 'USING_A_LAW', 'COSTLY'),
-    law(2, 'Never force a push.', 'PUSHING', 'IRREVERSIBLE', { unless: [{ when: 'USING_A_LAW' }] }),
-  ],
-}
+    lawOf({ number: 1, law: 'Say the law you act on.', severity: 'COSTLY' }),
+    lawOf({
+      number: 2,
+      law: 'Never force a push.',
+      severity: 'IRREVERSIBLE',
+      when: [{ when: 'PUSHING', reason: 'Why.', check: 'Look.' }],
+      unless: [{ when: 'USING_A_LAW' }],
+    }),
+  ] as const,
+} satisfies LawBook
 
 const RECORD = '\u001e'
 const FIELD = '\u001f'
 
 export type LoggedCommit = { subject: string; body?: string; files?: string[]; parents?: number }
+
+/** A sha of 40 hex digits for each number up to 255, with its first 7 apart from every other's. */
+const shaOf = (number: number) => {
+  return number.toString(16).padStart(2, '0').repeat(20)
+}
 
 /** A git that says what a test gives it: `log` the commits as `git log` with TASK_LOG_ARGS prints them, `remote` an origin. */
 export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
@@ -109,7 +121,7 @@ export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
     return commits
       .map((one, i) => {
         const parents = new Array(one.parents ?? 1).fill('p'.repeat(40)).join(' ')
-        const head = [String(i + 1).repeat(40), parents, '2026-12-12T11:00:00+01:00', one.subject]
+        const head = [shaOf(i + 1), parents, '2026-12-12T11:00:00+01:00', one.subject]
         return `${RECORD}${head.join(FIELD)}${FIELD}${one.body ?? ''}\n${FIELD}\n\n${(one.files ?? []).join('\n')}\n`
       })
       .join('')
@@ -118,22 +130,20 @@ export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
 
 /** A scenario for the site: an open piece with a plan, questions, a proposal, a put-off, two agents, an order. */
 export function writeScenario(main: string): void {
-  const event = (type: string, body: object) => {
-    return { type, by: 'lead', work: 'w-1-site', ...body } as NewWorkEvent
-  }
-  writeEvents(main, '2026-12-13T08:00:00', event('work-opened', { title: 'site' }))
+  const work = 'w-1-site'
+  writeEvents(main, '2026-12-13T08:00:00', eventOf('work-opened', { work, title: 'site' }))
   writeFile(main, '.work/2026-12-13-w-1-site/1-plan.md', '### Task 1: First\n### Task 2: Second\n')
   const options = ['yes', 'no']
   writeEvents(
     main,
     '2026-12-13T08:10:00',
-    event('awaiting-owner', { question: 'Build it?', options, holdsUp: 'task 2' }),
-    event('awaiting-owner', { work: undefined, question: 'Click it', options, kind: 'action' }),
-    event('law-proposal', { work: undefined, change: 'new', text: 'No sleeping', reason: 'r' }),
-    event('deferred', { work: undefined, what: 'later', until: '2026-12-30' }),
-    event('agent-joined', { by: 'hook', agent: 'a1', role: 'builder' }),
-    event('agent-joined', { by: 'hook', agent: 'a2', role: 'reviewer' }),
-    event('agent-reported', { by: 'hook', agent: 'a2', did: 'looked' }),
-    event('order-set', { list: ['w-1-site task 1: first', 'free work'] })
+    eventOf('awaiting-owner', { work, question: 'Build it?', options, holdsUp: 'task 2' }),
+    eventOf('awaiting-owner', { question: 'Click it', options, kind: 'action' }),
+    eventOf('law-proposal', { change: 'new', text: 'No sleeping', reason: 'r' }),
+    eventOf('deferred', { what: 'later', until: '2026-12-30' }),
+    eventOf('agent-joined', { work, by: 'hook', agent: 'a1', role: 'builder' }),
+    eventOf('agent-joined', { work, by: 'hook', agent: 'a2', role: 'reviewer' }),
+    eventOf('agent-reported', { work, by: 'hook', agent: 'a2', did: 'looked' }),
+    eventOf('order-set', { work, list: ['w-1-site task 1: first', 'free work'] })
   )
 }

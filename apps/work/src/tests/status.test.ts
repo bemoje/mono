@@ -1,5 +1,6 @@
 import { LAW_BOOK } from './helpers/workRepo'
 import type { LiveAgent } from '../status/statusLive'
+import type { LoggedCommit } from './helpers/workRepo'
 import { agentsOf } from '../status/statusGather'
 import { agentsWithNoWorkOf } from '../status/statusGather'
 import { attentionOf } from '../status/statusAttention'
@@ -8,9 +9,9 @@ import { expect } from 'vitest'
 import { gatherStatus } from '../status/statusGather'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
-import { lead } from './helpers/workRepo'
-import { pick } from './helpers/workRepo'
-import { plain } from './helpers/workRepo'
+import { eventOf } from './helpers/workRepo'
+import { valuesOf } from './helpers/workRepo'
+import { storedEvent } from './helpers/workRepo'
 import { readAllLive } from '../status/statusLive'
 import { statusText } from '../status/statusText'
 import { useTempRepo } from './helpers/workRepo'
@@ -22,19 +23,24 @@ const repo = useTempRepo()
 const NOW_DATE = new Date('2026-12-13T12:00:00Z')
 const PIECE_FOLDER = '.work/2026-12-12-w-3-site'
 const COMMIT = { subject: 'one', body: 'Work: w-3-site\nTask: 1', files: ['a.ts'] }
-const gathered = (commits: Parameters<typeof gitSaying>[0] = []) => {
+const gathered = (commits: LoggedCommit[] = []) => {
   return gatherStatus(repo.path, { run: gitSaying(commits), laws: LAW_BOOK.laws, now: NOW_DATE })
 }
 /** An open piece with a plan of two tasks, the second leaning on a law that does not exist. */
 function openPieceWithPlan() {
-  writeEvents(repo.path, '2026-12-12T10:00:00', lead('work-opened', { work: 'w-3-site', title: 'site' }))
+  writeEvents(repo.path, '2026-12-12T10:00:00', eventOf('work-opened', { work: 'w-3-site', title: 'site' }))
   writeFile(repo.path, `${PIECE_FOLDER}/1-plan.md`, '### Task 1: First\n### Task 2: Second\nSee LAW-9.\n')
 }
 
 describe('agents', () => {
-  const joined = plain('1', '2026-12-12T10:00:00Z', { type: 'agent-joined', work: 'w', agent: 'a1', role: 'r' })
+  const joined = storedEvent('1', '2026-12-12T10:00:00Z', {
+    type: 'agent-joined',
+    work: 'w',
+    agent: 'a1',
+    role: 'r',
+  })
   const report = { type: 'agent-reported', work: 'w', agent: 'a1', did: 'done' }
-  const reported = plain('2', '2026-12-12T10:05:00Z', report)
+  const reported = storedEvent('2', '2026-12-12T10:05:00Z', report)
 
   it('agentsOf says an agent reported when a report came, even before its joining, and at work again after a sign', () => {
     expect(agentsOf([joined], 'w')[0]).toMatchObject({ id: 'a1', reported: false })
@@ -50,15 +56,15 @@ describe('agents', () => {
 
   it('agentsWithNoWorkOf lists a dispatch no report answered, not one older than a day or one a report answered', () => {
     const dispatch = (id: string, at: string, kind: string) => {
-      return plain(id, at, { type: 'agent-dispatched', what: id, kind })
+      return storedEvent(id, at, { type: 'agent-dispatched', what: id, kind })
     }
     const events = [
       dispatch('old', '2026-12-10T10:00:00Z', 'Other'),
       dispatch('d1', '2026-12-12T10:00:00Z', 'Explore'),
       dispatch('d2', '2026-12-12T10:01:00Z', 'Explore'),
-      plain('r', '2026-12-12T10:05:00Z', { ...report, work: undefined, kind: 'Explore' }),
+      storedEvent('r', '2026-12-12T10:05:00Z', { ...report, work: undefined, kind: 'Explore' }),
     ]
-    expect(pick(agentsWithNoWorkOf(events, Date.parse('2026-12-12T12:00:00Z')), 'id')).toEqual(['d2'])
+    expect(valuesOf(agentsWithNoWorkOf(events, Date.parse('2026-12-12T12:00:00Z')), 'id')).toEqual(['d2'])
   })
 })
 
@@ -66,10 +72,10 @@ describe(gatherStatus.name, () => {
   it('gathers a piece with its plan, tasks, commits, papers and the stale citation of a law; git failing gives none', () => {
     openPieceWithPlan()
     const [piece] = gathered([COMMIT, { subject: 'two', body: 'Work: w-3-site' }]).pieces
-    expect(pick(piece!.tasks, 'state')).toEqual(['done', 'todo'])
-    expect(pick(piece!.commits, 'subject')).toEqual(['one', 'two'])
-    expect(pick(piece!.commitsWithNoTask, 'subject')).toEqual(['two'])
-    expect([piece!.files, pick(piece!.papers, 'name')]).toEqual([['a.ts'], ['1-plan.md']])
+    expect(valuesOf(piece!.tasks, 'state')).toEqual(['done', 'todo'])
+    expect(valuesOf(piece!.commits, 'subject')).toEqual(['one', 'two'])
+    expect(valuesOf(piece!.commitsWithNoTask, 'subject')).toEqual(['two'])
+    expect([piece!.files, valuesOf(piece!.papers, 'name')]).toEqual([['a.ts'], ['1-plan.md']])
     expect(gathered([COMMIT]).staleCitations[0]).toMatch(/1-plan\.md:3: LAW-9 does not exist$/)
     const noGit = () => {
       throw new Error('no git')
@@ -81,13 +87,17 @@ describe(gatherStatus.name, () => {
 
 describe(attentionOf.name, () => {
   it('names a piece whose tasks are all done, a commit with no Task line, a stale citation, an owner thing open a day', () => {
-    writeEvents(repo.path, '2026-12-10T10:00:00Z', lead('awaiting-owner', { question: 'Ship?', options: ['a'] }))
+    writeEvents(
+      repo.path,
+      '2026-12-10T10:00:00Z',
+      eventOf('awaiting-owner', { question: 'Ship?', options: ['a'] })
+    )
     openPieceWithPlan()
     const done = { subject: 'two', body: 'Work: w-3-site\nTask: 2' }
     const items = attentionOf(gathered([COMMIT, done, { subject: 'loose', body: 'Work: w-3-site' }]), NOW_DATE)
-    expect(pick(items, 'who')).toEqual(['lead', 'lead', 'lead', 'owner'])
+    expect(valuesOf(items, 'who')).toEqual(['lead', 'lead', 'lead', 'owner'])
     expect(
-      pick(items, 'key').map((key) => {
+      valuesOf(items, 'key').map((key) => {
         return String(key).split(':')[0]
       })
     ).toEqual(['close', 'no-task', 'cite', 'settle'])
@@ -102,10 +112,10 @@ describe(statusText.name, () => {
     writeEvents(
       repo.path,
       '2026-12-12T11:00:00Z',
-      lead('order-set', { list: ['w-3-site task 1: done', 'build the rest'] }),
-      lead('awaiting-owner', { question: 'Quiet one?', options, pick: 'a' }),
-      lead('awaiting-owner', { question: 'Loud one?', options, holdsUp: 'task 2' }),
-      lead('deferred', { what: 'later thing', until: '2026-12-30' })
+      eventOf('order-set', { list: ['w-3-site task 1: done', 'build the rest'] }),
+      eventOf('awaiting-owner', { question: 'Quiet one?', options, pick: 'a' }),
+      eventOf('awaiting-owner', { question: 'Loud one?', options, holdsUp: 'task 2' }),
+      eventOf('deferred', { what: 'later thing', until: '2026-12-30' })
     )
     const text = statusText(gathered([COMMIT]))
     expect(text.indexOf('Loud one?')).toBeLessThan(text.indexOf('Quiet one?'))
@@ -116,7 +126,7 @@ describe(statusText.name, () => {
 
   it('stays under 7,500 characters and says how many more the site has', () => {
     const question = (n: number) => {
-      return lead('awaiting-owner', { question: `${'x'.repeat(150)} ${n}`, options: ['a'] })
+      return eventOf('awaiting-owner', { question: `${'x'.repeat(150)} ${n}`, options: ['a'] })
     }
     writeEvents(
       repo.path,
