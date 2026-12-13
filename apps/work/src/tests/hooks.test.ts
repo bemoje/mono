@@ -9,12 +9,14 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { dispatchEventOf } from '../agents/agentHookEvents'
 import { expect } from 'vitest'
+import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { agentTextsKept } from '../database/agentTextsTable'
 import { LAW_BOOK } from './helpers/workRepo'
 import { eventOf } from './helpers/workRepo'
 import { markSessionToldUntilNow } from '../database/toldTable'
+import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
 import { readAgentTexts } from '../database/agentTextsTable'
 import { readEvents } from '../database/eventsTable'
@@ -155,6 +157,13 @@ describe(onAgentReported.name, () => {
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'y'.repeat(900) })
     expect(agentTextsKept(repo.path).get('a1')).toEqual({ brief: false, report: true })
+  })
+
+  it('keeps the whole report when the status file cannot be made again', () => {
+    fs.mkdirSync(path.join(repo.path, '.work/status.md'), { recursive: true })
+    const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'all of it' }
+    expect(onAgentReported(stop, repo.path, git)).toBe('')
+    expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'all of it' })
   })
 })
 

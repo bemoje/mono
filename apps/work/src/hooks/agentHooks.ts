@@ -48,8 +48,8 @@ export function onAgentJoined(input: unknown, mainCheckout: string): string {
 }
 
 /**
- * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, writes the status file, and
- * keeps the whole message.
+ * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, keeps the whole
+ * message, and writes the status file.
  */
 export function onAgentReported(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   const event = reportedEventOf(input, readEvents(mainCheckout))
@@ -57,10 +57,14 @@ export function onAgentReported(input: unknown, mainCheckout: string, run: RunGi
     return ''
   }
   appendEvents(mainCheckout, [event])
-  pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) })
   const report = lastMessageOf(input)
   if (report) {
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'report', text: report })
+  }
+  try {
+    pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) })
+  } catch {
+    // Made again by the next command or hook
   }
   return ''
 }
