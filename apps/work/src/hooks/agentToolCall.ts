@@ -1,5 +1,6 @@
 import type { RunGit } from '../git/runGit'
 import type { ToolCall } from '../status/statusLive'
+import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import { liveEntry } from '../status/statusLive'
 import { liveEntryInMainCheckout } from '../status/statusLive'
@@ -8,17 +9,83 @@ import { readLive } from '../status/statusLive'
 import { runGit } from '../git/runGit'
 import { writeLive } from '../status/statusLive'
 
+/** The tools that write a file: `Read` names one too, and writes none. */
+const WRITING_TOOLS: ReadonlySet<unknown> = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit'])
+
 /** What the hook's input says of the tool call. Of a shell command only its description is kept, never the command. */
-function toolCallOf(input: Record<string, unknown>): ToolCall {
-  const toolInput = isObject(input.tool_input) ? input.tool_input : {}
-  const file = toolInput.file_path ?? toolInput.notebook_path
+function toolCallOf(toolInput: Record<string, unknown>, input: Record<string, unknown>): ToolCall {
+  const file = WRITING_TOOLS.has(input.tool_name) ? (toolInput.file_path ?? toolInput.notebook_path) : undefined
   const { description } = toolInput
   return {
     before: input.hook_event_name === 'PreToolUse',
     tool: typeof input.tool_name === 'string' ? input.tool_name : 'tool',
     ...(typeof file === 'string' && file ? { file } : {}),
     ...(typeof description === 'string' && description.trim() ? { description: description.trim() } : {}),
+    ...(typeof toolInput.command === 'string' ? { shell: true } : {}),
   }
+}
+
+const isSamePath = (one: string, other: string) => {
+  return path.resolve(one).toLowerCase() === path.resolve(other).toLowerCase()
+}
+
+/** The nearest folder of a file that is there: a file tool may write in a folder it makes. */
+function folderOfFile(file: string): string {
+  let folder = path.dirname(file)
+  while (!fs.existsSync(folder) && path.dirname(folder) !== folder) {
+    folder = path.dirname(folder)
+  }
+  return folder
+}
+
+/**
+ * The folder a shell command begins by going to (`cd <path> &&`, or `;`), a Git Bash path (`/c/Users`) read as the
+ * Windows one. Evidence, not proof: the command may go elsewhere after.
+ */
+function folderOfCommand(command: string): string | undefined {
+  const match = /^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s"';&|]+))\s*(?:&&|;|\r?\n)/.exec(command)
+  const folder = match?.[1] ?? match?.[2] ?? match?.[3]
+  const drive = folder === undefined || process.platform !== 'win32' ? null : /^\/([a-z])(?=\/|$)/i.exec(folder)
+  return drive ? `${drive[1]}:/${folder!.slice('/c/'.length)}` : folder
+}
+
+/** The checkout of this repository a folder is in: the main one or a worktree. None for another repository, or none. */
+function checkoutOf(folder: string, main: string, run: RunGit): string | undefined {
+  try {
+    const said = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'], folder)
+    const [top = '', common = ''] = said.split('\n')
+    return isSamePath(path.dirname(common.trim()), main) ? path.resolve(top.trim()) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/**
+ * Where the agent works: the checkout of the file its file tool wrote, or of the folder its shell command begins by
+ * going to; else the worktree it was seen in before; else the session's folder. The hook's `cwd` alone tells nothing
+ * of a sub agent that goes to its worktree in its commands: it stays the session's, the main checkout. A worktree once
+ * seen stays the agent's: what it writes in the main checkout besides (its papers in `.work/`) does not move it.
+ */
+function checkoutOfCall(
+  input: { readonly cwd: string; readonly toolInput: Record<string, unknown> },
+  call: ToolCall,
+  context: { readonly main: string; readonly seenIn: string | undefined; readonly run: RunGit }
+): string {
+  const { cwd, toolInput } = input
+  const { main, seenIn, run } = context
+  const folder = call.file
+    ? folderOfFile(path.resolve(cwd, call.file))
+    : typeof toolInput.command === 'string'
+      ? folderOfCommand(toolInput.command)
+      : undefined
+  const shown = folder === undefined ? undefined : checkoutOf(path.resolve(cwd, folder), main, run)
+  if (shown && !isSamePath(shown, main)) {
+    return shown
+  }
+  if (seenIn !== undefined) {
+    return seenIn
+  }
+  return isSamePath(cwd, main) ? main : (checkoutOf(cwd, main, run) ?? main)
 }
 
 /**
@@ -32,11 +99,14 @@ export function agentToolCall(input: unknown, main: string, run: RunGit = runGit
     return ''
   }
   const agent = input.agent_id
-  const worktree = path.resolve(run(['rev-parse', '--show-toplevel'], input.cwd).trim())
-  const isInMainCheckout = worktree.toLowerCase() === path.resolve(main).toLowerCase()
-  const before = readLive(main, agent)
-  const call = toolCallOf(input)
-  const entry = isInMainCheckout
+  const toolInput = isObject(input.tool_input) ? input.tool_input : {}
+  const call = toolCallOf(toolInput, input)
+  const stored = readLive(main, agent)
+  const seenIn = stored?.worktree ? path.join(main, stored.worktree) : undefined
+  const worktree = checkoutOfCall({ cwd: input.cwd, toolInput }, call, { main, seenIn, run })
+  // An entry of another checkout is no start for this one
+  const before = stored && isSamePath(path.join(main, stored.worktree), worktree) ? stored : undefined
+  const entry = isSamePath(worktree, main)
     ? liveEntryInMainCheckout(main, before, call, { run })
     : liveEntry({ main, worktree }, before, call, { run })
   writeLive(main, agent, entry)

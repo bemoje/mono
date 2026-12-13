@@ -59,4 +59,19 @@ describe('hooks', () => {
     'the hooks > agentToolCall > should note what it is doing before the tool runs, and keep what it did last'
   )
   it.todo("the hooks > agentToolCall > should pass over the lead's own calls, which have no agent")
+  it.todo(
+    'the hooks > agentToolCall > should take the worktree of the file a writing tool wrote, not the session folder'
+  )
+  it.todo(
+    'the hooks > agentToolCall > should take the worktree a shell command begins by cd-ing to, a Git Bash path too'
+  )
+  it.todo(
+    'the hooks > agentToolCall > should keep a worktree once seen, for a call that shows none or the main checkout'
+  )
+  it.todo(
+    'the hooks > agentToolCall > should not move an agent for a file it reads, or a folder of another repository'
+  )
+  it.todo(
+    'the hooks > agentToolCall > should begin anew at the head of a worktree an agent of the main checkout moves to'
+  )
 })

@@ -8,7 +8,8 @@
  * - An agent's files are what differs between the commit its worktree stood at when it was first seen and its working
  *   tree now, as git says it; one is committed when `git status` no longer lists it. In the main checkout, where the
  *   lead and other agents change files too, only the files its own file tools wrote are its own (what others changed
- *   in them counts too), and its commits are those that touch them.
+ *   in them counts too), and its commits are those that touch them. What its shell commands change there cannot be
+ *   told from what others change, so it is not counted: `byShell` says it ran one.
  * - Of a shell command only its description is kept, never the command: a command may hold a secret, and this is read
  *   by a page.
  */
@@ -54,6 +55,8 @@ export type LiveAgent = {
    * them that differ. Never lost to an entry written at the same time (`writeLive`).
    */
   readonly written?: readonly string[]
+  /** In the main checkout: it ran a shell command, and what such a command changed is not among `files`. */
+  readonly byShell?: true
 }
 
 /** What a tool call says of the agent's doings: begun (`before` the tool ran) or over. */
@@ -64,6 +67,8 @@ export type ToolCall = {
   readonly file?: string
   /** A shell command's description, never the command. */
   readonly description?: string
+  /** A shell command: the call does not say what it changed. */
+  readonly shell?: true
 }
 
 const lines = (said: string) => {
@@ -276,9 +281,10 @@ export function liveEntryInMainCheckout(
   const touched = fileIn(main, call.file)
   const doings = doingsOf(before, call, { at, ...(touched ? { touched } : {}) })
   const written = writtenOf(before, touched ? { written: [touched] } : undefined)
+  const byShell = before?.byShell || call.shell ? ({ byShell: true } as const) : {}
   if (written.length === 0) {
     const start = before?.start || git(['rev-parse', 'HEAD']).trim()
-    return { at, worktree: '', start, ...doings, commits: 0, files: [] }
+    return { at, worktree: '', start, ...doings, commits: 0, files: [], ...byShell }
   }
   const since = { ...startAndNumstat(git, before?.start || undefined, written), files: written }
   return {
@@ -289,7 +295,19 @@ export function liveEntryInMainCheckout(
     commits: commitsSince(git, since.start, written),
     files: changedFiles(git, main, since, { before: before?.files ?? [], touched, at }),
     written,
+    ...byShell,
   }
+}
+
+/**
+ * Of two entries of an agent written at once, the one to keep: one in a worktree over one in the main checkout (a call
+ * that shows no worktree is made from the entry before it), else the newer.
+ */
+function keptOf(before: LiveAgent | undefined, entry: LiveAgent): LiveAgent {
+  if (before && Boolean(before.worktree) !== Boolean(entry.worktree)) {
+    return before.worktree ? before : entry
+  }
+  return !before || before.at <= entry.at ? entry : before
 }
 
 /** The files written of two entries of an agent, each once. */
@@ -328,15 +346,15 @@ export function readAllLive(main: string): Record<string, LiveAgent> {
 
 /**
  * Writes an agent's entry, and removes every entry not written for a week before `now`, with the texts of the agents
- * that have none (./agentTexts.ts). An entry newer than the one given stays: the hooks before and after one short
- * command of an agent run at the same time, and the one that began first (before the command) may end last. The files
- * either says were `written` are kept: those of the main checkout are known only so.
+ * that have none (./agentTexts.ts). An entry newer than the one given stays (`keptOf`): the hooks before and after one
+ * short command of an agent run at the same time, and the one that began first (before the command) may end last. The
+ * files either says were `written` are kept: those of the main checkout are known only so.
  */
 export function writeLive(main: string, agent: string, entry: LiveAgent, now = Date.now()): void {
   withWorkDb(main, (db) => {
     inWriteTransaction(db, () => {
       const before = entryOf(db.prepare('SELECT entry FROM live WHERE agent = ?').get(agent))
-      const newer = !before || before.at <= entry.at ? entry : before
+      const newer = keptOf(before, entry)
       const written = writtenOf(before, entry)
       db.prepare(
         'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'

@@ -43,7 +43,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json), each `node --import ts
 | `SubagentStart` | `agent-started` | Gives the sub agent the laws |
 | `PreToolUse`, `PostToolUse` on `Agent` | `agent-dispatched`, `agent-joined` | Record the agent, tied to the piece its brief names if any, and keep its brief |
 | `SubagentStop` | `agent-reported` | Records its report, and keeps it whole |
-| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing (of a shell command only its description) and the files it wrote |
+| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing (of a shell command only its description) and its files: all it changed in its worktree, found by where its file tools write or a command first `cd`s; in the main checkout only those its file tools wrote |
 
 ## The site
 

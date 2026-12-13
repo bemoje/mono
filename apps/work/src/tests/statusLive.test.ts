@@ -25,6 +25,8 @@ describe('statusLive', () => {
   )
   it.todo('writeLive > should drop an entry not written for a week')
   it.todo('writeLive > should keep the files either entry says were written, when the older one loses')
+  it.todo('writeLive > should keep an entry in a worktree over a newer one in the main checkout')
+  it.todo('liveEntryInMainCheckout > should say byShell once it ran a shell command, and list no file of it')
   it.todo(
     'writeLive > should drop the texts kept a week ago of an agent that has no entry, and keep those of one that has'
   )
