@@ -375,7 +375,7 @@ class UserMail {
 
 ### E1: A catch takes what it expects
 
-A `try` is for a known failure: catch that one, and let any other error through. A catch that turns every error into a default reads a file that does not parse as no file. Wrapped and thrown again, the error is kept as `cause`.
+A `try` is for a known failure: catch that one, and let any other error through. A catch that turns every error into a default reads a file that does not parse as no file. Wrapped and thrown again, the error is kept as `cause`. What is thrown on goes through `toError` (`@bemoje/object/toError`), so an Error is thrown, never an unknown value: ESLint fails on a bare rethrow (`bemoje/no-bare-rethrow`).
 
 ```ts
 // Bad: a file that does not parse is read as no file
@@ -392,7 +392,7 @@ try {
   if (isNotFound(error)) {
     return defaultValue
   }
-  throw error
+  throw toError(error)
 }
 ```
 
