@@ -3,11 +3,13 @@ import { answerApi } from '../server/api'
 import { apiRefusal } from '../server/guard'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { keepAgentText } from '../status/agentTexts'
 import { eventOf } from './helpers/workRepo'
 import { localHosts } from '../server/guard'
+import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
@@ -194,6 +196,38 @@ describe(watchForChanges.name, () => {
       writeFile(repo.path, '.claude/laws.json', '{"a":1}')
       vi.advanceTimersByTime(1000)
       expect(changed).toHaveBeenCalledTimes(1)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('tells when a paper of a piece the site shows is added, changed or removed, not one of a folder of no piece', () => {
+    writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
+    vi.useFakeTimers()
+    try {
+      const changed = vi.fn()
+      const stop = watchForChanges(repo.path, changed)
+      const looks = [
+        () => {
+          writeFile(repo.path, PLAN, '### Task 1: A')
+        },
+        () => {
+          writeFile(repo.path, PLAN, '### Task 1: A, longer')
+        },
+        () => {
+          fs.rmSync(path.join(repo.path, PLAN))
+        },
+        () => {
+          writeFile(repo.path, '.work/2026-12-13-w-9-none/a.md', 'a')
+        },
+      ]
+      const counts = looks.map((look) => {
+        look()
+        vi.advanceTimersByTime(500)
+        return changed.mock.calls.length
+      })
+      stop()
+      expect(counts).toEqual([1, 2, 3, 3])
     } finally {
       vi.useRealTimers()
     }

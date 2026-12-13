@@ -1,33 +1,39 @@
+/**
+ * When what the site shows has changed: the database of the work, the law book, a commit, or a paper of a piece it
+ * shows. Nothing tells a process that another wrote the database, so the server looks at the files a few times a
+ * second: when one was written since, has another size, or a paper was added or removed, the site asks for its rows
+ * again. The pieces shown are read again only when the database changed: a look is a stat of each file, and a listing
+ * of each shown piece's folder.
+ */
 import { LAWS_FILE } from '../laws/lawSections'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { WORK_DB } from '../events/workDb'
-/**
- * When what the site shows has changed: the database of the work, the law book, or a commit.
- * Nothing tells a process that another wrote the database, so the server looks at the files a few times a second:
- * when one was written since, or has another size, the site asks for its rows again.
- */
+import type { WorkPiece } from '../pieces/pieces'
 import fs from 'node:fs'
+import { paperPathsOf } from '../status/statusGather'
 import path from 'node:path'
+import { pieceNow } from '../pieces/pieceFiles'
+import { piecesOf } from '../pieces/pieces'
+import { readEvents } from '../events/eventStore'
+import { toError } from '@bemoje/object/toError'
+import { withoutLongClosed } from '../events/workEvents'
 
 const LOOK_EVERY_MS = 500
 
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
 const WATCHED = [WORK_DB, `${WORK_DB}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
 
-/** What the watched files of the main checkout look like now, as one text: another text means something changed. */
-function fingerprint(main: string): string {
-  return WATCHED.map((file) => {
-    const stats = fs.statSync(path.join(main, file), { throwIfNoEntry: false })
-    return stats ? `${stats.mtimeMs}:${stats.size}` : 'none'
-  }).join('|')
-}
-
-/** Calls `onChange` each time the watched files have changed, until the returned function is called. */
+/** Calls `onChange` each time the watched files or the papers of the shown pieces have changed, until the returned function is called. */
 export function watchForChanges(main: string, onChange: () => void): () => void {
-  let before = fingerprint(main)
+  let pieces = piecesShown(main)
+  let before = { base: fingerprint(main, WATCHED), papers: fingerprint(main, papersOf(main, pieces)) }
   const timer = setInterval(() => {
-    const now = fingerprint(main)
-    if (now !== before) {
+    const base = fingerprint(main, WATCHED)
+    if (base !== before.base) {
+      pieces = piecesShown(main)
+    }
+    const now = { base, papers: fingerprint(main, papersOf(main, pieces)) }
+    if (now.base !== before.base || now.papers !== before.papers) {
       before = now
       onChange()
     }
@@ -35,4 +41,35 @@ export function watchForChanges(main: string, onChange: () => void): () => void 
   return () => {
     clearInterval(timer)
   }
+}
+
+/** The pieces the site shows, open or closed this week, each with its folder where it is now. */
+function piecesShown(main: string): WorkPiece[] {
+  return piecesOf(withoutLongClosed(readEvents(main), Date.now())).map((piece) => {
+    return pieceNow(main, piece)
+  })
+}
+
+/** The paths of the papers of `pieces`; none of a folder moved while it is listed, which the next look finds. */
+function papersOf(main: string, pieces: readonly WorkPiece[]): string[] {
+  try {
+    return pieces.flatMap((piece) => {
+      return paperPathsOf(main, piece)
+    })
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+      return []
+    }
+    throw toError(error)
+  }
+}
+
+/** What the files of the main checkout look like now, as one text: another text means something changed. */
+function fingerprint(main: string, files: readonly string[]): string {
+  return files
+    .map((file) => {
+      const stats = fs.statSync(path.join(main, file), { throwIfNoEntry: false })
+      return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
+    })
+    .join('|')
 }
