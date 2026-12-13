@@ -22,6 +22,7 @@ import { recordEvent } from '../commands/eventCommands'
 import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/workRepo'
 import { recordingContextIn } from '../commands/recordingContext'
+import { wholeNumberOfOption } from '../commands/wholeNumberOption'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
 
@@ -40,6 +41,14 @@ describe(eventOfOptions.name, () => {
     const event = eventOfOptions({ type: 'awaiting-owner', options: asked }, context('agent'), gitSaying())
     expect(event).toEqual({ type: 'awaiting-owner', by: 'agent', question: 'Q?', options: ['only'], says: ['a'] })
     expect(optionsOf('law-doubted', { law: '4', missing: 'm' })).toMatchObject({ law: 4 })
+  })
+
+  it('refuses a number option that is not digits: empty, true, an exponent, a port of letters', () => {
+    for (const law of ['', true, '1e1', ' 4']) {
+      expect(messageOf(optionsOf, 'law-doubted', { law, missing: 'm' })).toContain('--law is a whole number')
+    }
+    expect(messageOf(wholeNumberOfOption, 'port', 'abc')).toBe('--port is a whole number, not abc')
+    expect(wholeNumberOfOption('port', '5941')).toBe(5941)
   })
 
   it('takes the question a settled event names by its number, and a reworded one only for a question there is', () => {

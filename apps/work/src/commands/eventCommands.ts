@@ -23,6 +23,7 @@ import { refreshStatusAndPrintAttention } from './recordingContext'
 import { findQuestion } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
+import { wholeNumberOfOption } from './wholeNumberOption'
 import { recordingContextIn } from './recordingContext'
 
 /** What each type of event is for, as its command's summary. */
@@ -90,19 +91,6 @@ function optionValueUsage(field: EventField): string {
   return field.required ? `<${word}>` : `[${word}]`
 }
 
-/**
- * A whole number an option gave as text.
- *
- * @throws {Error} When it is none: the message names the option.
- */
-function parseWholeNumber(flag: string, value: unknown): number {
-  const number = Number(value)
-  if (!Number.isInteger(number)) {
-    throw new TypeError(`--${flag} is a whole number, not ${String(value)}`)
-  }
-  return number
-}
-
 /** The id of the event `--event` names: a question's when it is given by its number, else the word itself. */
 function eventIdNamedBy(value: string, events: readonly WorkEvent[]): string {
   if (!/^Q\d+$/i.test(value)) {
@@ -134,11 +122,11 @@ function valueOfField(
   const { value, events } = given
   const list = Array.isArray(value) ? (value as unknown[]) : [value]
   if (spec.kind === 'number') {
-    return parseWholeNumber(flag, value)
+    return wholeNumberOfOption(flag, value)
   }
   if (spec.kind === 'numbers') {
     return list.map((one) => {
-      return parseWholeNumber(flag, one)
+      return wholeNumberOfOption(flag, one)
     })
   }
   if (spec.kind === 'texts') {

@@ -14,6 +14,7 @@ import { runGit } from '../git/runGit'
 import { saveLawBook } from '../laws/saveLawBook'
 import { shownPiece } from '../pieces/papers'
 import { recordingContextIn } from './recordingContext'
+import { wholeNumberOfOption } from './wholeNumberOption'
 
 const DEFAULT_SITE_PORT = 5917
 
@@ -97,7 +98,10 @@ export const cli = new Command('work')
       .setAction(async (opts) => {
         const { mainCheckout } = recordingContextIn()
         const { startSiteServer } = await import('../server/siteServer')
-        const { url } = await startSiteServer(mainCheckout, { port: Number(opts.port), run: runGit })
+        const { url } = await startSiteServer(mainCheckout, {
+          port: wholeNumberOfOption('port', opts.port),
+          run: runGit,
+        })
         console.log(`The site: ${url}`)
       })
   })
