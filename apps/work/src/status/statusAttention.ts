@@ -8,7 +8,7 @@
 import type { PieceStatus } from './statusGather'
 import type { StatusFacts } from './statusGather'
 import type { WorkEvent } from '../events/workEvent'
-import { SHORT_SHA_LENGTH } from '../pieces/taskState'
+import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { dayOf } from '../events/dayOf'
 import { openMatters } from '../events/openMatters'
 

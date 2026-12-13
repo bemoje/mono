@@ -1,13 +1,13 @@
 /**
  * Which paper the site gives, by a path the browser sent. It is only looked up among the papers of the pieces
  * `/api/site` lists, never joined to a folder, so a path that is none of them is refused alike, whether a file is
- * there or not. A listed one is read by the rule that also decides what `/api/site` lists (../pieces/paperPaths.ts).
+ * there or not. A listed one is read by the rule that also decides what `/api/site` lists (../pieces/papers.ts).
  */
 import type { RunGit } from '../git/runGit'
 import type { WorkPiece } from '../pieces/pieces'
-import { hiddenPaperReason } from '../pieces/paperPaths'
-import { paperPathsOf } from '../status/statusGather'
-import { readPaperFile } from '../pieces/paperPaths'
+import { hiddenPaperReason } from '../pieces/papers'
+import { paperPathsOf } from '../pieces/papers'
+import { readPaperFile } from '../pieces/papers'
 
 /** The answer to a path that is no paper listed: the same whether it is recorded and hidden, or unknown. */
 const NO_PAPER = 'no paper of a piece of this week has this path'

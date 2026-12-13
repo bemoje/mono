@@ -10,9 +10,9 @@ import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { WORK_DATABASE_FILE } from '../database/database'
 import type { WorkPiece } from '../pieces/pieces'
 import fs from 'node:fs'
-import { paperPathsOf } from '../status/statusGather'
+import { paperPathsOf } from '../pieces/papers'
 import path from 'node:path'
-import { pieceNow } from '../pieces/pieceFiles'
+import { locatedPiece } from '../pieces/pieceFolders'
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../database/eventsTable'
 import { toError } from '@bemoje/object/toError'
@@ -74,7 +74,7 @@ function watchForChanges(main: string, onChange: () => void): () => void {
 /** The pieces the site shows, open or closed this week, each with its folder where it is now. */
 function piecesShown(main: string): WorkPiece[] {
   return piecesOf(withoutLongClosed(readEvents(main), Date.now())).map((piece) => {
-    return pieceNow(main, piece)
+    return locatedPiece(main, piece)
   })
 }
 

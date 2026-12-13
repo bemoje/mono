@@ -18,13 +18,13 @@ import type { WorkEvent } from '../events/workEvent'
 type NamedTask = { readonly n: number; readonly title: string }
 
 /** A task of a plan, with whether it is done. */
-type PlanTask = NamedTask & { readonly state: string }
+type TaskWithState = NamedTask & { readonly state: string }
 
 /** A piece, as far as a line can name it. */
-export type PieceToName = {
+export type NameablePiece = {
   readonly handle: string
   readonly number: number
-  readonly tasks: readonly PlanTask[]
+  readonly tasks: readonly TaskWithState[]
 }
 
 /** A line of the order, with what it was matched to. */
@@ -53,10 +53,10 @@ const PIECE_NAME = /(?<![\w./-])w-(\d+)((?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/gi
 const TASK_NUMBERS = /\btasks?:?\s+(\d+(?:\s*(?:,|and|or|to|-)\s*\d+)*)/gi
 const NUMBER_OR_RANGE = /(\d+)(?:\s*(?:to|-)\s*(\d+))?/g
 /** A range longer than this is no range of a plan's tasks: its two ends are taken alone. */
-const MOST_RANGE = 1000
+const LONGEST_TASK_RANGE = 1000
 
 /** The first piece `words` name by `w-N` or by handle. */
-function namedPiece(words: string, pieces: readonly PieceToName[]): PieceToName | undefined {
+function firstPieceNamedIn(words: string, pieces: readonly NameablePiece[]): NameablePiece | undefined {
   for (const match of words.matchAll(PIECE_NAME)) {
     const piece = pieces.find((one) => {
       return one.number === Number(match[1])
@@ -70,8 +70,8 @@ function namedPiece(words: string, pieces: readonly PieceToName[]): PieceToName 
 }
 
 /** The numbers of `3` or `3 to 5`: 3, 4, 5. */
-function numbersOf(from: number, to: number): number[] {
-  return to > from && to - from <= MOST_RANGE
+function numbersInRange(from: number, to: number): number[] {
+  return to > from && to - from <= LONGEST_TASK_RANGE
     ? Array.from({ length: to - from + 1 }, (_, index) => {
         return from + index
       })
@@ -83,14 +83,14 @@ function taskNumbersIn(words: string): Set<number> {
   return new Set(
     [...words.matchAll(TASK_NUMBERS)].flatMap((match) => {
       return [...(match[1] ?? '').matchAll(NUMBER_OR_RANGE)].flatMap(([, from, to]) => {
-        return numbersOf(Number(from), Number(to ?? from))
+        return numbersInRange(Number(from), Number(to ?? from))
       })
     })
   )
 }
 
 /** Whether `words` hold `title` whole: not as a part of a longer word. */
-function holdsWhole(words: string, title: string): boolean {
+function containsWholeWords(words: string, title: string): boolean {
   const [haystack, needle] = [words.toLowerCase(), title.trim().toLowerCase()]
   if (!needle) {
     return false
@@ -116,13 +116,13 @@ export function taskNamedIn(words: string, tasks: readonly NamedTask[]): number 
     return numbers.length === 1 && isInPlan ? numbers[0] : undefined
   }
   const held = tasks.filter((task) => {
-    return holdsWhole(words, task.title)
+    return containsWholeWords(words, task.title)
   })
   return held.length === 1 ? held[0]?.n : undefined
 }
 
 /** The several tasks of `tasks` that `words` name by number, when all of them are done; none else. */
-function doneTasksNamedIn(words: string, tasks: readonly PlanTask[]): number[] | undefined {
+function doneTasksNamedIn(words: string, tasks: readonly TaskWithState[]): number[] | undefined {
   const numbers = [...taskNumbersIn(words)]
   const isAllDone = numbers.every((n) => {
     return tasks.some((task) => {
@@ -133,15 +133,15 @@ function doneTasksNamedIn(words: string, tasks: readonly PlanTask[]): number[] |
 }
 
 /** The order's lines, each matched to its piece and task; `work` is the piece the order was recorded with. */
-function orderLines(
+function matchOrderLines(
   list: readonly string[],
-  context: { readonly work?: string; readonly pieces: readonly PieceToName[] }
+  context: { readonly work?: string; readonly pieces: readonly NameablePiece[] }
 ): OrderLine[] {
   const ownPiece = context.pieces.find((piece) => {
     return piece.handle === context.work
   })
   return list.map((text) => {
-    const named = namedPiece(text, context.pieces)
+    const named = firstPieceNamedIn(text, context.pieces)
     const piece = named ?? ownPiece
     const task = piece ? taskNamedIn(text, piece.tasks) : undefined
     const tasks = piece && task === undefined ? doneTasksNamedIn(text, piece.tasks) : undefined
@@ -158,7 +158,7 @@ function orderLines(
 /** The order last recorded in `events`, its lines matched to the pieces as the status gives them, and Up next. */
 export function recordedOrder(
   events: readonly WorkEvent[],
-  pieces: readonly { readonly piece: Omit<PieceToName, 'tasks'>; readonly tasks: readonly PlanTask[] }[]
+  pieces: readonly { readonly piece: Omit<NameablePiece, 'tasks'>; readonly tasks: readonly TaskWithState[] }[]
 ): RecordedOrder | undefined {
   const set = events.findLast((event): event is OrderSet => {
     return event.type === 'order-set'
@@ -170,7 +170,7 @@ export function recordedOrder(
   const toName = pieces.map(({ piece, tasks }) => {
     return { handle: piece.handle, number: piece.number, tasks }
   })
-  const lines = orderLines(list, { ...(set.work ? { work: set.work } : {}), pieces: toName })
+  const lines = matchOrderLines(list, { ...(set.work ? { work: set.work } : {}), pieces: toName })
   return {
     set: recorded,
     lines,

@@ -30,8 +30,8 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { readPaper } from './paperFiles'
-import { readPaperFile } from '../pieces/paperPaths'
-import { shownPiece } from '../pieces/paperPaths'
+import { readPaperFile } from '../pieces/papers'
+import { shownPiece } from '../pieces/papers'
 import { withoutLongClosed } from '../events/eventRetention'
 
 const QUERY_LEAST = 2

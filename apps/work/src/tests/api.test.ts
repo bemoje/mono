@@ -1,5 +1,5 @@
 import { LAW_BOOK } from './helpers/workRepo'
-import { PAPER_MOST } from '../pieces/paperPaths'
+import { PAPER_MAX_BYTES } from '../pieces/papers'
 import { answerApi } from '../server/api'
 import { apiRefusal } from '../server/guard'
 import { describe } from 'vitest'
@@ -42,7 +42,7 @@ describe('GET endpoints', () => {
     await saveLawBook(repo.path, LAW_BOOK)
     writeEvents(repo.path, '2026-12-13T08:00:00', ask, eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
     writeFile(repo.path, PLAN, '### Task 1: A\nSee Q1 and <script>x</script>\nneedle here\n')
-    writeFile(repo.path, `${PIECE_FOLDER}/big.txt`, 'x'.repeat(PAPER_MOST + 1))
+    writeFile(repo.path, `${PIECE_FOLDER}/big.txt`, 'x'.repeat(PAPER_MAX_BYTES + 1))
     writeFile(repo.path, `${PIECE_FOLDER}/bin.dat`, 'a\0b')
   }
 
@@ -80,7 +80,7 @@ describe('GET endpoints', () => {
     }
     expect(await errorOf(`${PIECE_FOLDER}/big.txt`)).toContain('larger than 256 KB')
     expect(await errorOf(`${PIECE_FOLDER}/bin.dat`)).toContain('is not text')
-    writeFile(repo.path, `${PIECE_FOLDER}/exact.txt`, 'x'.repeat(PAPER_MOST))
+    writeFile(repo.path, `${PIECE_FOLDER}/exact.txt`, 'x'.repeat(PAPER_MAX_BYTES))
     expect((await api('GET', '/api/paper', { path: `${PIECE_FOLDER}/exact.txt` })).status).toBe(200)
   })
 

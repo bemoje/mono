@@ -113,7 +113,7 @@ const shaOf = (number: number) => {
   return number.toString(16).padStart(2, '0').repeat(20)
 }
 
-/** A git that says what a test gives it: `log` the commits as `git log` with TASK_LOG_ARGS prints them, `remote` an origin. */
+/** A git that says what a test gives it: `log` the commits as `git log` with COMMIT_LOG_ARGS prints them, `remote` an origin. */
 export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
   return (args) => {
     if (!args.includes('log')) {

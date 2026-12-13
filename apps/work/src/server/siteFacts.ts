@@ -20,12 +20,12 @@ import type { RecordedOrder } from '../pieces/orderLines'
 import type { RunGit } from '../git/runGit'
 import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/statusGather'
-import type { TaskCommit } from '../pieces/taskState'
+import type { PieceCommit } from '../pieces/commits'
 import type { WhenSpec } from '../laws/Law'
 import type { WorkEvent } from '../events/workEvent'
 import { agentsOf } from '../status/statusGather'
 import { attentionOf } from '../status/statusAttention'
-import { designAndPlanOf } from '../pieces/pieceFiles'
+import { designAndPlanOf } from '../pieces/papers'
 import { gatherStatus } from '../status/statusGather'
 import { agentTextsKept } from '../database/agentTextsTable'
 import { peekPieceNumber } from '../database/eventsTable'
@@ -41,7 +41,7 @@ import { taskNamedIn } from '../pieces/orderLines'
 export type SiteEvent = WorkEvent
 export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { readonly type: Type }>
 /** A commit that names a piece (`Work:`), with the task its `Task:` line or a `commit-placed` gives it. */
-export type SiteCommit = TaskCommit
+export type SiteCommit = PieceCommit
 /** What an agent is doing, its files and commits, as the hook around its tool calls last wrote it. */
 export type SiteLiveEntry = LiveAgent
 /** A field of a type of event the owner records: the form for it is drawn from it. */
@@ -83,7 +83,7 @@ export type OpenMatters = {
 export type SiteTask = {
   readonly n: number
   readonly title: string
-  /** As ../pieces/taskState.ts `planTaskRows` decides it. */
+  /** As ../pieces/pieceTasks.ts `pieceTasks` decides it. */
   readonly state: 'done' | 'now' | 'todo'
   readonly steps: readonly string[]
   /** The commits that carry it, by hash, newest first. */
@@ -103,7 +103,7 @@ export type SiteAgent = AgentStatus & {
 
 /**
  * A file of a piece's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
- * hidden one is not listed: one rule decides this and what `GET /api/paper` serves (../pieces/paperPaths.ts).
+ * hidden one is not listed: one rule decides this and what `GET /api/paper` serves (../pieces/papers.ts).
  */
 export type SitePaper = {
   readonly name: string

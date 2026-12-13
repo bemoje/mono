@@ -12,10 +12,10 @@
 import { WORK_FOLDER } from '../workFolder'
 
 /** The longest a title's part of a handle is: paths stay short on Windows. */
-const TITLE_LENGTH = 30
+const HANDLE_TITLE_MAX_LENGTH = 30
 
-const HANDLE = 'w-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*'
-const WORK_LINE = new RegExp(String.raw`^Work:[ \t]*(${HANDLE})(?:\.([a-z0-9-]+))?[ \t]*\r?$`, 'm')
+const HANDLE_PATTERN = 'w-[1-9][0-9]*-[a-z0-9]+(?:-[a-z0-9]+)*'
+const WORK_LINE_PATTERN = new RegExp(String.raw`^Work:[ \t]*(${HANDLE_PATTERN})(?:\.([a-z0-9-]+))?[ \t]*\r?$`, 'm')
 
 /** The letters that have no form without an accent to fall back on, as they are written in a-z. */
 const WRITTEN_IN_ASCII: Readonly<Record<string, string>> = { æ: 'ae', ø: 'oe', ß: 'ss' }
@@ -34,8 +34,8 @@ export function titleSlug(title: string): string {
   let slug = ''
   for (const word of words) {
     const next = slug ? `${slug}-${word}` : word
-    if (next.length > TITLE_LENGTH) {
-      return slug || word.slice(0, TITLE_LENGTH)
+    if (next.length > HANDLE_TITLE_MAX_LENGTH) {
+      return slug || word.slice(0, HANDLE_TITLE_MAX_LENGTH)
     }
     slug = next
   }
@@ -47,7 +47,7 @@ export function titleSlug(title: string): string {
  *
  * @throws {Error} When the number is not one, or the title leaves nothing to name the work by.
  */
-export function workHandle(number: number, title: string): string {
+export function pieceHandle(number: number, title: string): string {
   if (!Number.isInteger(number) || number < 1) {
     throw new Error(`${number} is not the number of a piece of work`)
   }
@@ -60,11 +60,11 @@ export function workHandle(number: number, title: string): string {
 
 /** The number of a handle (`w-7-laws`: 7), or none when it is not one. */
 export function numberOfHandle(handle: string): number | undefined {
-  return new RegExp(`^${HANDLE}$`).test(handle) ? Number(handle.split('-')[1]) : undefined
+  return new RegExp(`^${HANDLE_PATTERN}$`).test(handle) ? Number(handle.split('-')[1]) : undefined
 }
 
 /** `.work/2026-12-12-w-7-laws`: the local date of `openedAt` (ISO), then the handle. */
-export function workFolder(openedAt: string, handle: string): string {
+export function pieceFolder(openedAt: string, handle: string): string {
   const at = new Date(openedAt)
   const twoDigits = (n: number) => {
     return String(n).padStart(2, '0')
@@ -74,8 +74,8 @@ export function workFolder(openedAt: string, handle: string): string {
 }
 
 /** What a line `Work: w-7-laws.reviewer` of a brief or of a commit's message names, or nothing. The role is optional. */
-export function workOfText(text: string): { handle: string; role?: string } | undefined {
-  const match = WORK_LINE.exec(text)
+export function workLineOf(text: string): { handle: string; role?: string } | undefined {
+  const match = WORK_LINE_PATTERN.exec(text)
   if (!match) {
     return undefined
   }
@@ -83,7 +83,12 @@ export function workOfText(text: string): { handle: string; role?: string } | un
   return { handle: match[1]!, ...(match[2] ? { role: match[2] } : {}) }
 }
 
-/** `1795109614310-review-notes.md`: the time, then the name with anything but letters, digits, `.`, `_` and `-` made a hyphen. */
-export function stampedName(now: number, name: string): string {
+/**
+ * `1795109614310-review-notes.md`: the time, then the name with anything but letters, digits, `.`, `_` and `-` made a
+ * hyphen.
+ *
+ * @param now - Milliseconds since 1970.
+ */
+export function timestampedFileName(now: number, name: string): string {
   return `${Math.floor(now)}-${name.replaceAll(/[^A-Za-z0-9._-]/g, '-')}`
 }

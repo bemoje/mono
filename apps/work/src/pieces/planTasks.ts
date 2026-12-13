@@ -10,15 +10,15 @@ export type PlanTask = {
   readonly steps: readonly string[]
 }
 
-const FENCE = /^ {0,3}(`{3,}|~{3,})(.*)$/
-const TASK = /^### Task (\d+): (.*?)\s*$/
-const STEP = /^- \[[ xX]\] \*\*Step \d+: (.*?)\*\*/
+const FENCE_LINE = /^ {0,3}(`{3,}|~{3,})(.*)$/
+const TASK_HEADING = /^### Task (\d+): (.*?)\s*$/
+const STEP_LINE = /^- \[[ xX]\] \*\*Step \d+: (.*?)\*\*/
 
 type Fence = { readonly char: string; readonly length: number }
 
 /** The fence a line opens or closes: its character and how many of them, with what follows them on the line. */
 function fenceOf(line: string): (Fence & { readonly rest: string }) | undefined {
-  const marker = FENCE.exec(line)
+  const marker = FENCE_LINE.exec(line)
   const run = marker?.[1]
   return run ? { char: run.charAt(0), length: run.length, rest: marker[2] ?? '' } : undefined
 }
@@ -39,8 +39,8 @@ export function planTasks(markdown: string): PlanTask[] {
       continue
     }
     openFence = fenceOf(line)
-    const task = openFence ? undefined : TASK.exec(line)
-    const step = openFence || task ? undefined : STEP.exec(line)
+    const task = openFence ? undefined : TASK_HEADING.exec(line)
+    const step = openFence || task ? undefined : STEP_LINE.exec(line)
     if (task) {
       tasks.push({ n: Number(task[1]), title: task[2] ?? '', steps: [] })
     }

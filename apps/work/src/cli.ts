@@ -12,7 +12,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readLawBook } from './laws/lawBookFile'
 import { runGit } from './git/runGit'
 import { saveLawBook } from './laws/saveLawBook'
-import { shownPiece } from './pieces/paperPaths'
+import { shownPiece } from './pieces/papers'
 import { workContext } from './commands/workContext'
 
 /** The port the site is served at when none is given. */

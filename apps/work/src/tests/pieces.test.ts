@@ -1,30 +1,30 @@
-import { PAPER_MOST } from '../pieces/paperPaths'
+import { PAPER_MAX_BYTES } from '../pieces/papers'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { findPieces } from '../pieces/pieces'
+import { piecesNamedBy } from '../pieces/pieces'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 import { messageOf } from './helpers/workRepo'
-import { moveToDone } from '../pieces/pieceFiles'
+import { movePieceFolderToDone } from '../pieces/pieceFolders'
 import { peekPieceNumber } from '../database/eventsTable'
-import { numberOfHandle } from '../pieces/workNames'
-import { oneOpenPiece } from '../pieces/pieces'
+import { numberOfHandle } from '../pieces/pieceNames'
+import { requireOneOpenPiece } from '../pieces/pieces'
 import os from 'node:os'
-import { isHidden } from '../pieces/paperPaths'
+import { isHidden } from '../pieces/papers'
 import type { RunGit } from '../git/runGit'
-import { readPaperFile } from '../pieces/paperPaths'
+import { readPaperFile } from '../pieces/papers'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
-import { pieceNow } from '../pieces/pieceFiles'
+import { locatedPiece } from '../pieces/pieceFolders'
 import { piecesOf } from '../pieces/pieces'
 import { storedEvent } from './helpers/workRepo'
 import { takePieceNumber } from '../database/eventsTable'
-import { titleSlug } from '../pieces/workNames'
+import { titleSlug } from '../pieces/pieceNames'
 import { useTempRepo } from './helpers/workRepo'
-import { workHandle } from '../pieces/workNames'
-import { workOfText } from '../pieces/workNames'
+import { pieceHandle } from '../pieces/pieceNames'
+import { workLineOf } from '../pieces/pieceNames'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
 
@@ -54,17 +54,17 @@ describe(piecesOf.name, () => {
     expect(piecesOf([])).toEqual([])
   })
 
-  it('findPieces finds a piece by number however written, by handle, or by a part of handle or title', () => {
+  it('piecesNamedBy finds a piece by number however written, by handle, or by a part of handle or title', () => {
     for (const word of ['1', 'w-1', '#1', ' W-1 ', 'w-1-alpha', 'alp']) {
-      expect(valuesOf(findPieces(pieces, word), 'number'), word).toEqual([1])
+      expect(valuesOf(piecesNamedBy(pieces, word), 'number'), word).toEqual([1])
     }
-    expect(valuesOf(findPieces(pieces, 'SITE'), 'number')).toEqual([12])
+    expect(valuesOf(piecesNamedBy(pieces, 'SITE'), 'number')).toEqual([12])
   })
 
-  it('oneOpenPiece gives the one open piece, or throws and lists the open ones', () => {
-    expect(oneOpenPiece(pieces, undefined).number).toBe(12)
-    expect(messageOf(oneOpenPiece, pieces, 'alpha')).toContain('are: w-12-beta-site (beta-site)')
-    expect(messageOf(oneOpenPiece, [], undefined)).toContain('no piece of work is open')
+  it('requireOneOpenPiece gives the one open piece, or throws and lists the open ones', () => {
+    expect(requireOneOpenPiece(pieces, undefined).number).toBe(12)
+    expect(messageOf(requireOneOpenPiece, pieces, 'alpha')).toContain('are: w-12-beta-site (beta-site)')
+    expect(messageOf(requireOneOpenPiece, [], undefined)).toContain('no piece of work is open')
   })
 })
 
@@ -76,29 +76,29 @@ describe(takePieceNumber.name, () => {
   })
 })
 
-describe(pieceNow.name, () => {
+describe(locatedPiece.name, () => {
   it('is where the folder was made while the piece is open, and under .done once closed and moved', () => {
     writeFile(repo.path, `${alpha.folder}/design.md`, 'd')
-    expect(pieceNow(repo.path, closedAlpha).folder).toBe(alpha.folder)
-    moveToDone(repo.path, closedAlpha)
-    expect(pieceNow(repo.path, closedAlpha)).toMatchObject({
+    expect(locatedPiece(repo.path, closedAlpha).folder).toBe(alpha.folder)
+    movePieceFolderToDone(repo.path, closedAlpha)
+    expect(locatedPiece(repo.path, closedAlpha)).toMatchObject({
       folder: ALPHA_DONE_FOLDER,
       design: `${ALPHA_DONE_FOLDER}/design.md`,
     })
-    expect(pieceNow(repo.path, alpha).folder).toBe(alpha.folder)
+    expect(locatedPiece(repo.path, alpha).folder).toBe(alpha.folder)
   })
 })
 
-describe(moveToDone.name, () => {
+describe(movePieceFolderToDone.name, () => {
   it('gives the way back, refuses a folder there already, and ignores a piece with none', () => {
-    expect(messageOf(moveToDone, repo.path, closedAlpha)).toBe('')
+    expect(messageOf(movePieceFolderToDone, repo.path, closedAlpha)).toBe('')
     writeFile(repo.path, `${alpha.folder}/a.md`, 'a')
-    const back = moveToDone(repo.path, closedAlpha)
+    const back = movePieceFolderToDone(repo.path, closedAlpha)
     expect(fs.existsSync(path.join(repo.path, alpha.folder))).toBe(false)
     back()
     expect(fs.existsSync(path.join(repo.path, alpha.folder, 'a.md'))).toBe(true)
     fs.mkdirSync(path.join(repo.path, ALPHA_DONE_FOLDER), { recursive: true })
-    expect(messageOf(moveToDone, repo.path, closedAlpha)).toContain('is there already')
+    expect(messageOf(movePieceFolderToDone, repo.path, closedAlpha)).toContain('is there already')
   })
 })
 
@@ -157,7 +157,7 @@ describe(readPaperFile.name, () => {
   })
 
   it('gives no text of a file that is not there, too large or not text, and does not hide it', () => {
-    writeFile(repo.path, `${folder}/big.md`, 'x'.repeat(PAPER_MOST + 1))
+    writeFile(repo.path, `${folder}/big.md`, 'x'.repeat(PAPER_MAX_BYTES + 1))
     writeFile(repo.path, `${folder}/bin.md`, 'a\0b')
     const cases = [
       ['none.md', 'is not there'],
@@ -375,10 +375,10 @@ describe('the names of a piece', () => {
     expect(titleSlug('???')).toBe('')
   })
 
-  it('workHandle puts the number before the words, refuses what names nothing, and numberOfHandle reads it back', () => {
-    expect(workHandle(7, 'Laws page')).toBe('w-7-laws-page')
-    expect(messageOf(workHandle, 0, 'a')).toContain('not the number')
-    expect(messageOf(workHandle, 1, '!!')).toContain('no letter or digit')
+  it('pieceHandle puts the number before the words, refuses what names nothing, and numberOfHandle reads it back', () => {
+    expect(pieceHandle(7, 'Laws page')).toBe('w-7-laws-page')
+    expect(messageOf(pieceHandle, 0, 'a')).toContain('not the number')
+    expect(messageOf(pieceHandle, 1, '!!')).toContain('no letter or digit')
     expect([numberOfHandle('w-12-x-y'), numberOfHandle('w-x'), numberOfHandle('w-0-x')]).toEqual([
       12,
       undefined,
@@ -386,9 +386,9 @@ describe('the names of a piece', () => {
     ])
   })
 
-  it('workOfText reads a whole line that names a piece with its role, and nothing of a mention in a sentence', () => {
-    expect(workOfText('Do it.\nWork: w-3-a.reviewer\n')).toEqual({ handle: 'w-3-a', role: 'reviewer' })
-    expect(workOfText('see Work: w-3-a for more')).toBeUndefined()
-    expect(workOfText('Work: laws')).toBeUndefined()
+  it('workLineOf reads a whole line that names a piece with its role, and nothing of a mention in a sentence', () => {
+    expect(workLineOf('Do it.\nWork: w-3-a.reviewer\n')).toEqual({ handle: 'w-3-a', role: 'reviewer' })
+    expect(workLineOf('see Work: w-3-a for more')).toBeUndefined()
+    expect(workLineOf('Work: laws')).toBeUndefined()
   })
 })

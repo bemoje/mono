@@ -13,7 +13,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceState'
-import { SHORT_SHA_LENGTH } from '../../../src/pieces/taskState'
+import { SHORT_SHA_LENGTH } from '../../../src/pieces/commits'
 import { WHAT_LENGTH } from '../../../src/pieces/agentWork'
 import { spanShort } from './ages'
 

@@ -56,7 +56,7 @@ What it records goes into Claude's context, so (`src/server/guard.ts`, `workServ
 - It listens on `127.0.0.1` only, and on no other port when its own is busy.
 - A request needs a `Host` of `127.0.0.1:<port>` or `localhost:<port>` and, when sent, an `Origin` that is the page. The API also needs the run's token in `x-work-token`, given only to the served page.
 - `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'nonce-<run>'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
-- One rule (`src/pieces/paperPaths.ts`) decides what is listed and served. A path outside the repository, in `.git`, `.env` or `.env.*`, under `.work/` but outside its piece's folder, else ignored by git, or behind a link is named nowhere; a paper too large (256 KB) or not text is listed, its text not given.
+- One rule (`src/pieces/papers.ts`) decides what is listed and served. A path outside the repository, in `.git`, `.env` or `.env.*`, under `.work/` but outside its piece's folder, else ignored by git, or behind a link is named nowhere; a paper too large (256 KB) or not text is listed, its text not given.
 - Every write passes the typed checks: `EVENT_FIELDS` for an event, the law book's own for a law.
 
 Tests (`src/tests`): short unit tests of logic, one quick test per endpoint.

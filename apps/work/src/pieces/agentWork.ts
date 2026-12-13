@@ -7,7 +7,7 @@
 import type { NewWorkEvent } from '../events/workEvent'
 import type { WorkEvent } from '../events/workEvent'
 import { isObject } from '@bemoje/is/isObject'
-import { workOfText } from './workNames'
+import { workLineOf } from './pieceNames'
 
 /** The most of an agent's last message an `agent-reported` keeps. */
 const REPORT_LENGTH = 500
@@ -34,7 +34,7 @@ export function dispatchOf(
   const what = textOf(input.description) ?? prompt.split(/\r?\n/)[0]?.slice(0, WHAT_LENGTH)
   const kind = textOf(input.subagent_type)
   const model = textOf(input.model)
-  const named = workOfText(prompt)
+  const named = workLineOf(prompt)
   const isOpen = named !== undefined && openHandles.includes(named.handle)
   const event: NewWorkEvent = {
     type: 'agent-dispatched',
@@ -73,7 +73,7 @@ function agentIdOf(toolResponse: unknown): string | undefined {
  */
 export function joinedOf(toolInput: unknown, toolResponse: unknown): NewWorkEvent | undefined {
   const input = isObject(toolInput) ? toolInput : {}
-  const named = workOfText(briefOf(input) ?? '')
+  const named = workLineOf(briefOf(input) ?? '')
   const agent = agentIdOf(toolResponse)
   if (!agent) {
     return undefined

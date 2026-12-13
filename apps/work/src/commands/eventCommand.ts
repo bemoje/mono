@@ -8,7 +8,7 @@ import type { EventField } from '../events/eventFields'
 import type { NewWorkEvent } from '../events/workEvent'
 import type { PieceStatus } from '../status/statusGather'
 import type { RunGit } from '../git/runGit'
-import { SHORT_SHA_LENGTH } from '../pieces/taskState'
+import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { WHEN_OF_EVENT } from '../laws/lawReminders'
 import type { WorkContext } from './workContext'
 import type { WorkEvent } from '../events/workEvent'
@@ -17,7 +17,7 @@ import { appendEvents } from '../database/eventsTable'
 import { checkedEvent } from '../events/eventFields'
 import { gatherStatus } from '../status/statusGather'
 import { lawsAt } from '../laws/lawReminders'
-import { oneOpenPiece } from '../pieces/pieces'
+import { requireOneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
 import { printAttention } from './workContext'
 import { findQuestion } from '../events/questions'
@@ -235,7 +235,8 @@ export function eventOfOptions(
   context: WorkContext,
   run: RunGit = runGit
 ): NewWorkEvent {
-  const work = typeof opts.work === 'string' ? oneOpenPiece(piecesOf(context.events), opts.work).handle : undefined
+  const work =
+    typeof opts.work === 'string' ? requireOneOpenPiece(piecesOf(context.events), opts.work).handle : undefined
   const event: Record<string, unknown> = {
     type,
     by: context.by,

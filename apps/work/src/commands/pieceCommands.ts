@@ -6,21 +6,21 @@ import type { WorkEvent } from '../events/workEvent'
 import type { WorkOutcome } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { appendEvents } from '../database/eventsTable'
-import { findPieces } from '../pieces/pieces'
+import { piecesNamedBy } from '../pieces/pieces'
 import fs from 'node:fs'
-import { moveToDone } from '../pieces/pieceFiles'
-import { oneOpenPiece } from '../pieces/pieces'
+import { movePieceFolderToDone } from '../pieces/pieceFolders'
+import { requireOneOpenPiece } from '../pieces/pieces'
 import path from 'node:path'
-import { pieceNow } from '../pieces/pieceFiles'
+import { locatedPiece } from '../pieces/pieceFolders'
 import { piecesOf } from '../pieces/pieces'
 import { runGit } from '../git/runGit'
 import { settlementOf } from '../events/settlement'
-import { stampedName } from '../pieces/workNames'
+import { timestampedFileName } from '../pieces/pieceNames'
 import { takePieceNumber } from '../database/eventsTable'
-import { titleSlug } from '../pieces/workNames'
+import { titleSlug } from '../pieces/pieceNames'
 import { toError } from '@bemoje/object/toError'
-import { shownPiece } from '../pieces/paperPaths'
-import { workHandle } from '../pieces/workNames'
+import { shownPiece } from '../pieces/papers'
+import { pieceHandle } from '../pieces/pieceNames'
 
 export type OpenWorkOptions = {
   readonly title: string
@@ -55,7 +55,7 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
     // Before a number is taken for it
     throw new Error(`the title "${options.title}" has no letter or digit to name the work by`)
   }
-  const handle = workHandle(takePieceNumber(context.main), options.title)
+  const handle = pieceHandle(takePieceNumber(context.main), options.title)
   const written = appendEvents(context.main, [
     {
       type: 'work-opened',
@@ -80,7 +80,7 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
 export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
   const piece = pieceToClose(context.events, word)
   const closedAt = recordCloseAndMoveFolder(context, piece, { word, outcome })
-  return pieceNow(context.main, { ...piece, closed: { at: closedAt, outcome } })
+  return locatedPiece(context.main, { ...piece, closed: { at: closedAt, outcome } })
 }
 
 /** Records `work-closed` of `piece` and moves its folder, both or neither. Gives when it was closed. */
@@ -97,7 +97,7 @@ function recordCloseAndMoveFolder(
         pieceToClose(held, asked.word)
       },
       whenWritten: () => {
-        moves.push(moveToDone(context.main, piece))
+        moves.push(movePieceFolderToDone(context.main, piece))
       },
     })
     // One event was given, so one is written
@@ -112,14 +112,14 @@ function recordCloseAndMoveFolder(
 
 function pieceToClose(events: readonly WorkEvent[], word: string | undefined): WorkPiece {
   const pieces = piecesOf(events)
-  const named = word === undefined ? [] : findPieces(pieces, word)
+  const named = word === undefined ? [] : piecesNamedBy(pieces, word)
   const closing = events.find((event) => {
     return named.length === 1 && event.type === 'work-closed' && event.work === named[0]!.handle
   })
   if (closing) {
     throw new AlreadySettledError(`${closing.work} was closed before`, settlementOf(closing))
   }
-  return oneOpenPiece(pieces, word)
+  return requireOneOpenPiece(pieces, word)
 }
 
 /** A piece with all its names, as the lines `open` and `find` print. */
@@ -140,7 +140,7 @@ export function foundPieces(context: WorkContext, word: string | undefined, run:
     return shownPiece(context.main, piece, run)
   })
   if (word !== undefined) {
-    return findPieces(pieces, word)
+    return piecesNamedBy(pieces, word)
   }
   return pieces.filter((piece) => {
     return !piece.closed
@@ -155,7 +155,7 @@ export function newPaperPath(
   context: WorkContext,
   paper: { readonly name: string; readonly work?: string; readonly now?: number }
 ): string {
-  const { folder } = pieceNow(context.main, oneOpenPiece(piecesOf(context.events), paper.work))
+  const { folder } = locatedPiece(context.main, requireOneOpenPiece(piecesOf(context.events), paper.work))
   fs.mkdirSync(path.join(context.main, folder), { recursive: true })
-  return `${folder}/${stampedName(paper.now ?? Date.now(), paper.name)}`
+  return `${folder}/${timestampedFileName(paper.now ?? Date.now(), paper.name)}`
 }

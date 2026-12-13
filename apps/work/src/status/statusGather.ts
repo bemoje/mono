@@ -11,26 +11,26 @@
  */
 import type { Law } from '../laws/Law'
 import type { RunGit } from '../git/runGit'
-import { TASK_LOG_ARGS } from '../pieces/taskState'
-import type { TaskCommit } from '../pieces/taskState'
-import type { TaskRow } from '../pieces/taskState'
+import { COMMIT_LOG_ARGS } from '../pieces/commits'
+import type { PieceCommit } from '../pieces/commits'
+import type { PieceTask } from '../pieces/pieceTasks'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
-import { commitsOf } from '../pieces/taskState'
-import { commitsWithNoTask } from '../pieces/taskState'
-import { designAndPlanOf } from '../pieces/pieceFiles'
-import fs from 'node:fs'
+import { commitsOfLog } from '../pieces/commits'
+import { commitsWithNoTask } from '../pieces/commits'
+import { designAndPlanOf } from '../pieces/papers'
+import { paperPathsOf } from '../pieces/papers'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
-import { planTaskRows } from '../pieces/taskState'
+import { pieceTasks } from '../pieces/pieceTasks'
 import { planTasks } from '../pieces/planTasks'
 import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
-import { isHidden } from '../pieces/paperPaths'
-import { readPaperFile } from '../pieces/paperPaths'
-import { shownPiece } from '../pieces/paperPaths'
-import { withPlacedTasks } from '../pieces/taskState'
+import { isHidden } from '../pieces/papers'
+import { readPaperFile } from '../pieces/papers'
+import { shownPiece } from '../pieces/papers'
+import { withPlacedTasks } from '../pieces/commits'
 import { withoutLongClosed } from '../events/eventRetention'
 
 /**
@@ -41,7 +41,7 @@ const RESUMED_AFTER_MS = 2 * 60_000
 /** An agent dispatched with no piece is counted this long after its dispatch. */
 const NO_PIECE_COUNTED_MS = 24 * 60 * 60_000
 
-/** A paper of a piece that is not hidden (../pieces/paperPaths.ts). */
+/** A paper of a piece that is not hidden (../pieces/papers.ts). */
 export type StatusPaper = {
   readonly name: string
   /** From the main checkout. */
@@ -67,11 +67,11 @@ export type AgentStatus = {
 export type PieceStatus = {
   readonly piece: WorkPiece
   readonly agents: readonly AgentStatus[]
-  readonly tasks: readonly TaskRow[]
+  readonly tasks: readonly PieceTask[]
   /** The commits that name it, newest first, with the task a `commit-placed` gives one. */
-  readonly commits: readonly TaskCommit[]
+  readonly commits: readonly PieceCommit[]
   /** Those of them that should name a task of its plan and do not. */
-  readonly commitsWithNoTask: readonly TaskCommit[]
+  readonly commitsWithNoTask: readonly PieceCommit[]
   /** Its design, its plan and every file of its folder, newest first. */
   readonly papers: readonly StatusPaper[]
   /** When the newest thing known about it came in: an event of it, a commit that names it. */
@@ -103,33 +103,6 @@ function repoOf(main: string, run: RunGit): string | undefined {
   } catch {
     return undefined
   }
-}
-
-/** The files under a piece's folder, from the main checkout with `/`, the newest name first; none when it is not there. */
-function filesOfFolder(main: string, folder: string): string[] {
-  const dir = path.join(main, folder)
-  if (!fs.existsSync(dir)) {
-    return []
-  }
-  return fs
-    .readdirSync(dir, { recursive: true, withFileTypes: true })
-    .filter((entry) => {
-      return entry.isFile()
-    })
-    .map((entry) => {
-      return path.relative(main, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/')
-    })
-    .sort((a, b) => {
-      return path.basename(b).localeCompare(path.basename(a))
-    })
-}
-
-/** The paths a piece's papers may be at: its design and its plan, then the files of its folder. */
-export function paperPathsOf(main: string, piece: WorkPiece): string[] {
-  const named = [piece.design, piece.plan].filter((file) => {
-    return file !== undefined
-  })
-  return [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
 }
 
 /** A piece's papers: its design and its plan, then the files of its folder; none that is hidden. */
@@ -221,8 +194,8 @@ export function commitsByPiece(
   main: string,
   pieces: readonly WorkPiece[],
   run: RunGit
-): Map<string, TaskCommit[]> {
-  const byPiece = new Map<string, TaskCommit[]>()
+): Map<string, PieceCommit[]> {
+  const byPiece = new Map<string, PieceCommit[]>()
   if (pieces.length === 0) {
     return byPiece
   }
@@ -234,11 +207,11 @@ export function commitsByPiece(
     .sort()[0]
   let logged: string
   try {
-    logged = run([...TASK_LOG_ARGS, '--all', `--since=${oldest}`, '--grep=^Work: w-[0-9]'], main)
+    logged = run([...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`, '--grep=^Work: w-[0-9]'], main)
   } catch {
     return byPiece
   }
-  for (const commit of commitsOf(logged)) {
+  for (const commit of commitsOfLog(logged)) {
     if (commit.work) {
       byPiece.set(commit.work, [...(byPiece.get(commit.work) ?? []), commit])
     }
@@ -247,7 +220,7 @@ export function commitsByPiece(
 }
 
 /** The files the commits changed, each once, sorted; a merge changes none of its own. */
-export function filesOfCommits(commits: readonly TaskCommit[]): string[] {
+export function filesOfCommits(commits: readonly PieceCommit[]): string[] {
   const changed = commits.flatMap((commit) => {
     return commit.merge ? [] : commit.files
   })
@@ -258,7 +231,7 @@ export function filesOfCommits(commits: readonly TaskCommit[]): string[] {
 function tasksOf(
   papers: readonly StatusPaper[],
   piece: WorkPiece,
-  work: { readonly commits: readonly TaskCommit[]; readonly events: readonly WorkEvent[] },
+  work: { readonly commits: readonly PieceCommit[]; readonly events: readonly WorkEvent[] },
   rolesAtWork: readonly string[]
 ) {
   const { plan: planPath } = designAndPlanOf(
@@ -270,13 +243,15 @@ function tasksOf(
   const plan = papers.find((paper) => {
     return paper.path === planPath
   })
-  return plan?.text === undefined ? [] : planTaskRows(planTasks(plan.text), piece.tasks, work, rolesAtWork)
+  return plan?.text === undefined
+    ? []
+    : pieceTasks({ tasks: planTasks(plan.text), own: piece.tasks }, { ...work, rolesAtWork })
 }
 
 function pieceStatus(
   main: string,
   piece: WorkPiece,
-  known: { readonly events: readonly WorkEvent[]; readonly commits: readonly TaskCommit[]; readonly run: RunGit }
+  known: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
 ) {
   const { events, run } = known
   const ownEvents = events.filter((event) => {

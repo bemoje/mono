@@ -1,29 +1,29 @@
 /**
- * Which file is a paper of a piece, and reading it: one rule for what the site lists and serves, what the status
- * reads and what `yarn work find` names. A path is no free text (an old event names a design or a plan), so it is
- * judged by the name the system opens, not as it is spelled: a path is hidden, named nowhere, when it is outside the
- * checkout, has a name the app never makes (a `:` or a NUL), is spelled otherwise than the file it opens (a link, a
- * short name, a stream, another case), is in `.git`, is `.env` or `.env.*`, is under `.work/` but outside its piece's
- * folder (`.work/work.db`), is elsewhere ignored by git, or cannot be judged. A paper that is not hidden is listed;
- * its text is given when it is there, a regular file, at most `PAPER_MOST` bytes and text, and still the file judged
- * when it is read.
+ * A piece's papers: where they may be, which file is one, and reading it. One rule for what the site lists and serves,
+ * what the status reads and what `yarn work find` names. A path is no free text (an old event names a design or a
+ * plan), so it is judged by the name the system opens, not as it is spelled: a path is hidden, named nowhere, when it
+ * is outside the checkout, has a name the app never makes (a `:` or a NUL), is spelled otherwise than the file it
+ * opens (a link, a short name, a stream, another case), is in `.git`, is `.env` or `.env.*`, is under `.work/` but
+ * outside its piece's folder (`.work/work.db`), is elsewhere ignored by git, or cannot be judged. A paper that is not
+ * hidden is listed; its text is given when it is there, a regular file, at most `PAPER_MAX_BYTES` bytes and text, and
+ * still the file judged when it is read.
  */
 import type { RunGit } from '../git/runGit'
 import { WORK_FOLDER } from '../workFolder'
 import type { WorkPiece } from './pieces'
 import fs from 'node:fs'
 import path from 'node:path'
-import { pieceNow } from './pieceFiles'
+import { locatedPiece } from './pieceFolders'
 import { toError } from '@bemoje/object/toError'
 
 /** The most of a paper that is given; a larger one is opened from its path. */
-export const PAPER_MOST = 256 * 1024
+export const PAPER_MAX_BYTES = 256 * 1024
 
 /** Read only, and not waiting where the system can say so: a FIFO opened to be read waits for a writer. Windows has none. */
 const OPEN_TO_READ = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0)
 
 /** The exit code of `git check-ignore` for a path that no rule ignores. */
-const NOT_IGNORED = 1
+const NOT_IGNORED_EXIT_CODE = 1
 
 /** What decides a piece's paper: its folder where it is now, and git to ask what it ignores. */
 export type PaperRules = { readonly folder: string; readonly run: RunGit }
@@ -47,12 +47,54 @@ const CODES_OF_A_BUG: ReadonlySet<unknown> = new Set(['EBADF', 'EINVAL', 'EFAULT
 
 /** The piece where its folder is now, with no design or plan that is hidden. */
 export function shownPiece(main: string, piece: WorkPiece, run: RunGit): WorkPiece {
-  const now = pieceNow(main, piece)
+  const now = locatedPiece(main, piece)
   const { design, plan, ...rest } = now
   const isShown = (file: string | undefined): file is string => {
     return file !== undefined && hiddenPaperReason(main, file, { folder: now.folder, run }) === undefined
   }
   return { ...rest, ...(isShown(design) ? { design } : {}), ...(isShown(plan) ? { plan } : {}) }
+}
+
+/** The paths a piece's papers may be at: its design and its plan, then the files of its folder. */
+export function paperPathsOf(main: string, piece: WorkPiece): string[] {
+  const named = [piece.design, piece.plan].filter((file) => {
+    return file !== undefined
+  })
+  return [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
+}
+
+/** The files under a piece's folder, from the main checkout with `/`, the newest name first; none when it is not there. */
+function filesOfFolder(main: string, folder: string): string[] {
+  const dir = path.join(main, folder)
+  if (!fs.existsSync(dir)) {
+    return []
+  }
+  return fs
+    .readdirSync(dir, { recursive: true, withFileTypes: true })
+    .filter((entry) => {
+      return entry.isFile()
+    })
+    .map((entry) => {
+      return path.relative(main, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/')
+    })
+    .sort((a, b) => {
+      return path.basename(b).localeCompare(path.basename(a))
+    })
+}
+
+/** A piece's design and plan: the path its event names, else the newest `*-design.md` / `*-plan.md` of `paths`. */
+export function designAndPlanOf(
+  piece: WorkPiece,
+  paths: readonly string[]
+): { readonly design?: string; readonly plan?: string } {
+  const newest = (kind: 'design' | 'plan') => {
+    return paths.find((file) => {
+      return new RegExp(`(?:^|-)${kind}\\.md$`, 'i').test(path.basename(file))
+    })
+  }
+  const design = piece.design ?? newest('design')
+  const plan = piece.plan ?? newest('plan')
+  return { ...(design ? { design } : {}), ...(plan ? { plan } : {}) }
 }
 
 /** Why the path `file`, from the main checkout, is hidden; nothing when it is not. Never reads the file. */
@@ -157,14 +199,14 @@ function isIgnoredByGit(main: string, inside: string, run: RunGit): boolean {
     run(['check-ignore', '-q', '--', inside], main)
     return true
   } catch (error) {
-    return (error as { exitCode?: number }).exitCode !== NOT_IGNORED
+    return (error as { exitCode?: number }).exitCode !== NOT_IGNORED_EXIT_CODE
   }
 }
 
 /**
  * The text of the file at `full`, read from what was opened, and only when what was opened is still the file judged:
  * the same real path and the same file, of one name (a link put in its place since is not followed). A regular file, at
- * most `PAPER_MOST` bytes, no NUL byte.
+ * most `PAPER_MAX_BYTES` bytes, no NUL byte.
  */
 function readText(full: string, judged: JudgedFile): PaperRead {
   let fd: number
@@ -219,8 +261,8 @@ function readOpened(fd: number, full: string, judged: JudgedFile): PaperRead {
   if (!stat.isFile()) {
     return unreadable('is not a regular file')
   }
-  if (bytes > PAPER_MOST) {
-    return unreadable(`is larger than ${PAPER_MOST / 1024} KB: open it from its path`)
+  if (bytes > PAPER_MAX_BYTES) {
+    return unreadable(`is larger than ${PAPER_MAX_BYTES / 1024} KB: open it from its path`)
   }
   const content = readUpTo(fd, bytes)
   return content.includes(0)

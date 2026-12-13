@@ -1,17 +1,17 @@
-import type { TaskCommit } from '../pieces/taskState'
-import { commitsOf } from '../pieces/taskState'
+import type { PieceCommit } from '../pieces/commits'
+import { commitsOfLog } from '../pieces/commits'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { valuesOf } from './helpers/workRepo'
 import { storedEvent } from './helpers/workRepo'
-import { planTaskRows } from '../pieces/taskState'
+import { pieceTasks } from '../pieces/pieceTasks'
 import { planTasks } from '../pieces/planTasks'
 import { recordedOrder } from '../pieces/orderLines'
-import { withPlacedTasks } from '../pieces/taskState'
+import { withPlacedTasks } from '../pieces/commits'
 
-const commit = (sha: string, task?: TaskCommit['task'], files: string[] = []): TaskCommit => {
+const commit = (sha: string, task?: PieceCommit['task'], files: string[] = []): PieceCommit => {
   return {
     sha,
     subject: 's',
@@ -23,22 +23,22 @@ const commit = (sha: string, task?: TaskCommit['task'], files: string[] = []): T
 }
 const WRITTEN_AT = '2026-12-12T10:00:00Z'
 
-describe(commitsOf.name, () => {
+describe(commitsOfLog.name, () => {
   it('reads the Work and Task lines as whole lines of the body, and the files and merges', () => {
     const log = gitSaying([
       { subject: 'a', body: 'text\nWork: w-1-x\nTask: 3\nCo-Authored-By: me', files: ['a.ts', 'b.ts'] },
       { subject: 'b', body: 'about Task: 4 in a sentence\nTask: none\nWork: w-2-y', parents: 2 },
       { subject: 'c' },
     ])(['log'], '')
-    const [one, two, three] = commitsOf(log)
+    const [one, two, three] = commitsOfLog(log)
     expect(one).toMatchObject({ work: 'w-1-x', task: 3, files: ['a.ts', 'b.ts'], merge: false })
     expect(two).toMatchObject({ work: 'w-2-y', task: 'none', merge: true })
     expect([three?.subject, three?.work, three?.task]).toEqual(['c', undefined, undefined])
-    expect(commitsOf('')).toEqual([])
+    expect(commitsOfLog('')).toEqual([])
   })
 })
 
-describe(planTaskRows.name, () => {
+describe(pieceTasks.name, () => {
   const tasks = [1, 2, 3].map((n) => {
     return { n, title: `t${n}`, steps: [] }
   })
@@ -46,20 +46,27 @@ describe(planTaskRows.name, () => {
   it('marks done by a commit or a task-done, now for the first not done while an agent works, else to do', () => {
     const commits = [commit('a', 1, ['x.ts']), commit('b', 1, ['x.ts', 'y.ts']), commit('c', 'none')]
     const work = { commits, events: [storedEvent('e', WRITTEN_AT, { type: 'task-done', task: 3 })] }
-    expect(valuesOf(planTaskRows(tasks, undefined, work, ['implementer']), 'state')).toEqual([
+    expect(
+      valuesOf(pieceTasks({ tasks, own: undefined }, { ...work, rolesAtWork: ['implementer'] }), 'state')
+    ).toEqual(['done', 'now', 'done'])
+    expect(valuesOf(pieceTasks({ tasks, own: undefined }, { ...work, rolesAtWork: [] }), 'state')).toEqual([
       'done',
-      'now',
+      'todo',
       'done',
     ])
-    expect(valuesOf(planTaskRows(tasks, undefined, work, []), 'state')).toEqual(['done', 'todo', 'done'])
-    expect(planTaskRows(tasks, undefined, work, ['implementer'])[0]?.files).toEqual(['x.ts', 'y.ts'])
-    expect(valuesOf(planTaskRows(tasks, [2], { commits: [], events: [] }, []), 'n')).toEqual([2])
+    expect(pieceTasks({ tasks, own: undefined }, { ...work, rolesAtWork: ['implementer'] })[0]?.files).toEqual([
+      'x.ts',
+      'y.ts',
+    ])
+    expect(valuesOf(pieceTasks({ tasks, own: [2] }, { commits: [], events: [], rolesAtWork: [] }), 'n')).toEqual([
+      2,
+    ])
   })
 
   it('marks now, not done, a task that the role of an agent at work names: task-N, or tasks-N-M', () => {
     const work = { commits: [commit('a', 1), commit('b', 2)], events: [] }
     const states = (roles: string[]) => {
-      return valuesOf(planTaskRows(tasks, undefined, work, roles), 'state')
+      return valuesOf(pieceTasks({ tasks, own: undefined }, { ...work, rolesAtWork: roles }), 'state')
     }
     expect(states(['task-1'])).toEqual(['now', 'done', 'todo'])
     expect(states(['tasks-2-3'])).toEqual(['done', 'now', 'now'])

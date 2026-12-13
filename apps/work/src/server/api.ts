@@ -16,7 +16,7 @@ import { dayOf } from '../events/dayOf'
 import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
-import { oneOpenPiece } from '../pieces/pieces'
+import { requireOneOpenPiece } from '../pieces/pieces'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
 import { openWork } from '../commands/pieceCommands'
@@ -31,7 +31,7 @@ import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
-import { shownPiece } from '../pieces/paperPaths'
+import { shownPiece } from '../pieces/papers'
 import { withSituation } from '../laws/lawEdits'
 
 export type ApiRequest = {
@@ -138,7 +138,9 @@ function recordEvent(body: Body, context: ApiContext): unknown {
   }
   const check = fields.type === 'settled' ? settlingCheck(fields, context) : undefined
   const handle =
-    typeof work === 'string' && work ? oneOpenPiece(piecesOf(readEvents(context.main)), work).handle : undefined
+    typeof work === 'string' && work
+      ? requireOneOpenPiece(piecesOf(readEvents(context.main)), work).handle
+      : undefined
   const event = checkedEvent({ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) })
   return appendEvents(context.main, [event], { ...(check ? { check } : {}) })
 }
