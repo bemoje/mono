@@ -1,61 +1,62 @@
 # @bemoje/work
 
-How work is done in this repo with Claude Code. A session starts knowing nothing of the ones before, so what it must know is kept here: pieces of work, typed events, the laws, and a site where the owner reads and answers. Private: it is not published.
+How work is done in this repo with Claude Code: pieces of work, typed events, the laws, and a console where the owner reads and answers. Private: not published.
 
 ```sh
 yarn work --help          # each command: yarn work <command> --help
-yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
+yarn work serve           # the console, http://127.0.0.1:5917 (--port for another)
 ```
 
 ## State
 
-All of it is in the main checkout, which a worktree reaches too. Git ignores `.work/`.
+In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite (`node:sqlite`): `events` (append-only, one JSON row each; `EVENT_FIELDS` in `src/events/workEvents.ts` says every type's fields), `counters` (the numbers of pieces and of `Q<n>`), `live` (what sub agents are doing), `told` (what each session has been told of the owner's doings), `agent_texts` (each sub agent's brief and whole report, as long as its `live` row). Nothing is kept in a file of its own.
-- `.work/status.md`: the text a session gets at its start, made from the events by every command, hook and write of the site; `yarn work views` makes it again.
-- `.work/<date>-<handle>/`: a piece's folder.
+- `.work/work.db`, SQLite: the events, append-only; `EVENT_FIELDS` in `src/events/workEvents.ts` is the one table of their types and fields.
+- `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`, and after every command, hook and write).
+- `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place.
 
 ## Pieces of work
 
-A piece is a label on the branch at hand: no branch of its own, no pull request. `yarn work open --title "..."` prints its names; `find`, `file`, `close` and `event` are the other commands.
+A piece is a label on the branch at hand. `yarn work open --title "..."` prints its names; `find`, `file` (a new paper's path), `close` and `event <type>` are the other commands.
 
-```
-handle          w-7-laws                     the number, then the title's words
-its folder      .work/2026-12-12-w-7-laws/   local only
-a commit's line Work: w-7-laws               and Task: N for a task of its plan
-a brief's line  Work: w-7-laws.reviewer      first line of a sub agent's brief; the role is optional
-```
-
-Every design, spec, plan and handoff is a paper in the piece's folder, a path made by `yarn work file`. A piece takes no design or plan path. A plan's tasks are its `### Task N: <title>` lines; a task is done when a commit of the piece ends with `Task: N`.
+- A commit of it ends with `Work: w-7-laws`, and `Task: N` for a task of its plan (`### Task N: <title>`). A task is also done by a `task-done` event; a commit with no `Task:` line gets its task, or none, by `commit-placed`.
+- A sub agent's brief begins with `Work: w-7-laws.reviewer`; the role is optional.
 
 ## Laws
 
-`.claude/laws.json` is the book. `.claude/laws.md` is made from it by `yarn work laws` and imported by `CLAUDE.md`; nothing rewrites `CLAUDE.md`. The book is checked when read. Only the owner makes, changes or repeals a law.
+`yarn work laws` makes `.claude/laws.md`, which `CLAUDE.md` imports, from the book `.claude/laws.json`. Only the owner changes a law.
 
 ## Hooks
 
-Set in [`.claude/settings.json`](/.claude/settings.json), each `node --import tsx apps/work/src/hook.ts <name>`. A hook never fails the session: whatever goes wrong, it prints nothing and exits 0.
+Set in [`.claude/settings.json`](/.claude/settings.json) as `apps/work/src/hook.ts <name>`; none fails the session.
 
-| Hook | Name | Does |
-| --- | --- | --- |
-| `SessionStart` | `session-start` | Records the session, prints the status and what needs the lead's attention |
-| `UserPromptSubmit` | `user-prompt-submit` | Settles a typed `Q<n>` answer, and tells the session what the owner did on the site since it was last told |
-| `SubagentStart` | `agent-started` | Gives the sub agent the laws |
-| `PreToolUse`, `PostToolUse` on `Agent` | `agent-dispatched`, `agent-joined` | Record the agent, tied to the piece its brief names if any, and keep its brief |
-| `SubagentStop` | `agent-reported` | Records its report, and keeps it whole |
-| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing (of a shell command only its description) and its files: all it changed in its worktree, found by where its file tools write or a command first `cd`s; in the main checkout only those its file tools wrote |
+- `session-start` prints the status and what needs the lead's attention.
+- `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the console. `/q` asks for the same.
+- `agent-*` give sub agents the laws and record their briefs, work and reports.
 
-## The site
+## The console
 
-`yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 application in `site/`, no build step. It names the repository it serves, shows the status, and lets the owner answer a question, record an event, open and close a piece, settle a thing put off, and make, change and repeal a law and describe a situation. What it writes is read back by the prompt hook.
+`yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 page in `site/` at `/`, no build step, a narrow layout below 900 px.
 
-What it records is later put into Claude's context, so it is guarded (`src/server/guard.ts`):
+- Places: Inbox (what needs the owner, the pieces), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
+- `?` shows the keys sheet, drawn from `site/src/utils/keyMap.ts`. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
 
-- It answers only a `Host` of `127.0.0.1:<port>` or `localhost:<port>`, and only an `Origin` that is its own page.
-- The API also needs the token of the run, in the header `x-work-token`. Only the served page is given it (a meta tag); it is never in a URL.
-- A `Content-Security-Policy` allows only the page's own files, and a style element only with the run's nonce. Nothing is loaded from the net.
-- The server takes no other port when its own is busy.
+### API
 
-## Tests
+A body is JSON, 1 MB at most.
 
-Every test of `src/tests` is an `it.todo`, by the owner's word, until the implementation is done.
+- `GET /api/site` is all the console shows. `/api/paper?path=` and `/api/agent?id=` give a paper's text and a sub agent's brief and report. `/api/find?q=` finds plain text (2 to 200 characters) in papers and changed files' paths: 30 hits at most. `/api/changes` is an event stream.
+- `POST /api/answer`, `/api/events` (`decision`, `note`, `deferred`, `blocked`, `found`, `order-set`, `settled`), `/api/work/open`, `/api/work/close`, `/api/laws/new`, `/change`, `/repeal`, `/situation`.
+- A refusal is a 400 `{ error }`; a thing settled already (a question answered, a piece closed, a law repealed) is a 409 `{ error, settled: { at, by, how, answer? } }`.
+
+### Security
+
+What it records goes into Claude's context, so (`src/server/guard.ts`, `workServer.ts`):
+
+- It listens on `127.0.0.1` only, and on no other port when its own is busy.
+- A request needs a `Host` of `127.0.0.1:<port>` or `localhost:<port>` and, when sent, an `Origin` that is the page. The API also needs the run's token in `x-work-token`, given only to the served page.
+- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'nonce-<run>'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
+- A paper is served only from the paths `/api/site` lists, as a text file of 256 KB at most, not behind a link, not in `.git`, not ignored by git unless under `.work/`.
+- Every write passes the typed checks: `EVENT_FIELDS` for an event, the law book's own for a law.
+
+Tests (`src/tests`): short unit tests of logic, one quick test per endpoint.
