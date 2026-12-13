@@ -1,6 +1,7 @@
 import { exportChains } from './exportChains'
 import fs from 'node:fs'
 import path from 'node:path'
+import { readPackageJson } from './readPackageJson'
 
 // Per package directory: what was found, and the mtime of every file that was read or looked for to find it (none for a
 // file that was not there)
@@ -82,11 +83,14 @@ function findSubpaths(packageDir: string, read: (file: string) => string, exists
   return subpaths
 }
 
-function readExports(packageDir: string, read: (file: string) => string): Record<string, unknown> {
+// A package.json that is not there or not JSON has no exports
+function readExports(packageDir: string, read: (file: string) => string): Readonly<Record<string, unknown>> {
   try {
-    const { exports } = JSON.parse(read(path.join(packageDir, 'package.json')))
-    return typeof exports === 'object' && exports !== null ? exports : {}
-  } catch {
-    return {}
+    return readPackageJson(packageDir, read)?.exports ?? {}
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      return {}
+    }
+    throw error
   }
 }

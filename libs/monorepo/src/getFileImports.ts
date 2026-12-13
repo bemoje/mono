@@ -63,7 +63,7 @@ function readImportDeclaration(node: ts.ImportDeclaration, sourceFile: ts.Source
   const bindings = clause?.namedBindings
   return {
     kind: 'import',
-    ...readSpecifier(node.moduleSpecifier, sourceFile),
+    ...readSpecifier(node.moduleSpecifier),
     defaultName: clause?.name?.text,
     namespaceName: bindings && typescript.isNamespaceImport(bindings) ? bindings.name.text : undefined,
     named: bindings && typescript.isNamedImports(bindings) ? readNamed(bindings.elements, isTypeOnly) : [],
@@ -81,7 +81,7 @@ function readExportDeclaration(node: ts.ExportDeclaration, sourceFile: ts.Source
   const clause = node.exportClause
   return {
     kind: 'export',
-    ...readSpecifier(node.moduleSpecifier, sourceFile),
+    ...readSpecifier(node.moduleSpecifier),
     defaultName: undefined,
     namespaceName: clause && typescript.isNamespaceExport(clause) ? clause.name.text : undefined,
     named: clause && typescript.isNamedExports(clause) ? readNamed(clause.elements, node.isTypeOnly) : [],
@@ -99,7 +99,7 @@ function readImportEquals(node: ts.ImportEqualsDeclaration, sourceFile: ts.Sourc
   }
   return {
     kind: 'require',
-    ...readSpecifier(reference.expression, sourceFile),
+    ...readSpecifier(reference.expression),
     defaultName: undefined,
     namespaceName: node.name.text,
     named: [],
@@ -119,7 +119,7 @@ function readCall(node: ts.CallExpression, sourceFile: ts.SourceFile): ReadImpor
   }
   return {
     kind: isDynamic ? 'dynamic' : 'require',
-    ...readSpecifier(argument, sourceFile),
+    ...readSpecifier(argument),
     defaultName: undefined,
     namespaceName: undefined,
     named: [],
@@ -128,8 +128,8 @@ function readCall(node: ts.CallExpression, sourceFile: ts.SourceFile): ReadImpor
   }
 }
 
-/** The specifier of a module, what it names, and where its text is: between the quotes. */
-function readSpecifier(literal: ts.StringLiteralLike, sourceFile: ts.SourceFile) {
+/** The specifier of a module, and what it names. */
+function readSpecifier(literal: ts.StringLiteralLike) {
   const specifier = literal.text
   return {
     specifier,
@@ -140,8 +140,6 @@ function readSpecifier(literal: ts.StringLiteralLike, sourceFile: ts.SourceFile)
         : isBuiltin(specifier)
           ? ('builtin' as const)
           : ('package' as const),
-    specifierStart: literal.getStart(sourceFile) + 1,
-    specifierEnd: literal.end - 1,
   }
 }
 

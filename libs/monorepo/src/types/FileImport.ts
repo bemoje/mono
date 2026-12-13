@@ -17,10 +17,6 @@ export interface FileImport {
    * path from a root.
    */
   specifierType: 'builtin' | 'package' | 'relative' | 'absolute'
-  /** Where the specifier starts in the file: the first character between its quotes. */
-  specifierStart: number
-  /** Where the specifier ends in the file: the position of its closing quote. */
-  specifierEnd: number
   /** The name of a default import (`import x from`). */
   defaultName: string | undefined
   /** The name of the namespace: `import * as x from`, `export * as x from` and `import x = require()`. */

@@ -56,4 +56,11 @@ describe(subpathsOfIndexExports.name, () => {
     write('c.ts', `export const c = 1\n`)
     expect([...subpathsOfIndexExports(dir)]).toEqual([['c', 'c']])
   })
+
+  it('lets through a failure to read package.json other than its absence or not being JSON', () => {
+    fs.mkdirSync(path.join(dir, 'odd/package.json'), { recursive: true })
+    expect(() => {
+      return subpathsOfIndexExports(path.join(dir, 'odd'))
+    }).toThrow(expect.objectContaining({ code: 'EISDIR' }))
+  })
 })

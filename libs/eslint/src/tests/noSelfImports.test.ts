@@ -10,8 +10,8 @@ RuleTester.it = vitest.it
 RuleTester.itOnly = vitest.it.only
 RuleTester.describe = vitest.describe
 
-// The rule reads the package.json above the linted file, so the test makes packages on disk: one with `exports`, and
-// one without
+// The rule reads the package.json above the linted file, so the test makes packages on disk. The real path: the rule
+// resolves the file's path.
 const root = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'no-self-imports-')))
 vitest.afterAll(() => {
   return fs.rmSync(root, { recursive: true, force: true })
@@ -31,12 +31,17 @@ write(
       './foo': './src/foo.ts',
       './bar': './src/bar.ts',
       './cond': { import: './x' },
+      './gone': './src/gone.ts',
     },
   })
 )
 write('pkg/src/index.ts', `export * from './foo'\nexport * from './bar'\nexport const inIndex = 1\n`)
-write('pkg/src/foo.ts', `export const foo = 1\n`)
+write('pkg/src/foo.ts', `export const foo = 1\nexport type FooOptions = {}\n`)
 write('pkg/src/bar.ts', `export const bar = 1\n`)
+write('pkg/src/nameless/package.json', JSON.stringify({ type: 'module' }))
+write('pkg/src/broken/package.json', `{ "name": `)
+write('one/package.json', JSON.stringify({ name: 'one', exports: './src/index.ts' }))
+write('one/src/index.ts', `export const one = 1\n`)
 write('app/package.json', JSON.stringify({ name: 'app' }))
 
 const ruleTester = new RuleTester({ languageOptions: { parserOptions: { tsconfigRootDir: root } } })
@@ -44,78 +49,155 @@ const error = (source: string) => {
   return { messageId: 'self-import', data: { source } } as const
 }
 const inPkg = path.join(root, 'pkg/src/lib/user.ts')
-const inApp = path.join(root, 'app/src/main.ts')
 
 ruleTester.run('no-self-imports', noSelfImports, {
   valid: [
-    { code: `import { foo } from '../foo'`, filename: inPkg },
-    // Another package, one whose name starts with this one's, and a computed import
-    { code: `import { other } from '@fx/other'`, filename: inPkg },
-    { code: `import { x } from '@fx/pkg-two'`, filename: inPkg },
-    { code: `const m = await import(name)`, filename: inPkg },
-    { code: `import { foo } from '@fx/pkg'`, filename: inApp },
+    { name: 'a relative import', filename: inPkg, code: `import { foo } from '../foo'` },
+    { name: 'another package', filename: inPkg, code: `import { other } from '@fx/other'` },
+    { name: 'a package whose name starts with the own', filename: inPkg, code: `import { x } from '@fx/pkg-two'` },
+    { name: 'an import() of an expression', filename: inPkg, code: `const m = await import(name)` },
+    {
+      name: 'the package from a file of another package',
+      filename: path.join(root, 'app/src/main.ts'),
+      code: `import { foo } from '@fx/pkg'`,
+    },
+    {
+      name: 'a file with no package.json above it',
+      filename: path.join(root, 'lone/file.ts'),
+      code: `import { foo } from '@fx/pkg'`,
+    },
+    {
+      name: 'a file under a package.json that is not JSON, nearer than its package',
+      filename: path.join(root, 'pkg/src/broken/user.ts'),
+      code: `import { foo } from '@fx/pkg'`,
+    },
   ],
   invalid: [
-    // The file of the one name, the same quotes
     {
-      code: `import { foo } from "@fx/pkg"`,
+      name: 'the name of one file, in the same quotes',
       filename: inPkg,
+      code: `import { foo } from "@fx/pkg"`,
       errors: [error('@fx/pkg')],
       output: `import { foo } from "../foo"`,
     },
     {
-      code: `import { foo as renamed } from '@fx/pkg'`,
+      name: 'a renamed name, from a sibling',
       filename: path.join(root, 'pkg/src/user.ts'),
+      code: `import { foo as renamed } from '@fx/pkg'`,
       errors: [error('@fx/pkg')],
       output: `import { foo as renamed } from './foo'`,
     },
-    // Names of two files, a name of the index, and a namespace: the index
     {
-      code: `import { foo, bar } from '@fx/pkg'`,
+      name: 'a value and a type of one file',
       filename: inPkg,
+      code: `import { foo, type FooOptions } from '@fx/pkg'`,
+      errors: [error('@fx/pkg')],
+      output: `import { foo, type FooOptions } from '../foo'`,
+    },
+    {
+      name: 'a type-only import',
+      filename: inPkg,
+      code: `import type { foo } from '@fx/pkg'`,
+      errors: [error('@fx/pkg')],
+      output: `import type { foo } from '../foo'`,
+    },
+    {
+      name: 'names of two files: the index',
+      filename: inPkg,
+      code: `import { foo, bar } from '@fx/pkg'`,
       errors: [error('@fx/pkg')],
       output: `import { foo, bar } from '../index'`,
     },
     {
-      code: `import { inIndex } from '@fx/pkg'`,
+      name: 'a name of the index itself',
       filename: inPkg,
+      code: `import { inIndex } from '@fx/pkg'`,
       errors: [error('@fx/pkg')],
       output: `import { inIndex } from '../index'`,
     },
     {
-      code: `import * as pkg from '@fx/pkg'`,
+      name: 'a namespace import: the index',
       filename: inPkg,
+      code: `import * as pkg from '@fx/pkg'`,
       errors: [error('@fx/pkg')],
       output: `import * as pkg from '../index'`,
     },
-    // A subpath
     {
-      code: `import type { Bar } from '@fx/pkg/bar'`,
+      name: 'a default import: the index',
       filename: inPkg,
+      code: `import pkg from '@fx/pkg'`,
+      errors: [error('@fx/pkg')],
+      output: `import pkg from '../index'`,
+    },
+    {
+      name: 'an import for its side effects: the index',
+      filename: inPkg,
+      code: `import '@fx/pkg'`,
+      errors: [error('@fx/pkg')],
+      output: `import '../index'`,
+    },
+    {
+      name: 'a subpath',
+      filename: inPkg,
+      code: `import type { Bar } from '@fx/pkg/bar'`,
       errors: [error('@fx/pkg/bar')],
       output: `import type { Bar } from '../bar'`,
     },
-    // Every way to load a module
     {
-      code: `export { foo } from '@fx/pkg'\nexport * from '@fx/pkg/bar'`,
+      name: 'a re-export of names and of all',
       filename: inPkg,
-      errors: [error('@fx/pkg'), error('@fx/pkg/bar')],
-      output: `export { foo } from '../foo'\nexport * from '../bar'`,
+      code: `export { foo } from '@fx/pkg'\nexport * from '@fx/pkg'\nexport * from '@fx/pkg/bar'`,
+      errors: [error('@fx/pkg'), error('@fx/pkg'), error('@fx/pkg/bar')],
+      output: `export { foo } from '../foo'\nexport * from '../index'\nexport * from '../bar'`,
     },
     {
-      code: `await import('@fx/pkg/foo')\nrequire('@fx/pkg/foo')\nimport x = require('@fx/pkg/foo')`,
+      name: 'import(), require() and import x = require()',
       filename: inPkg,
+      code: `await import('@fx/pkg/foo')\nrequire('@fx/pkg/foo')\nimport x = require('@fx/pkg/foo')`,
       errors: [error('@fx/pkg/foo'), error('@fx/pkg/foo'), error('@fx/pkg/foo')],
       output: `await import('../foo')\nrequire('../foo')\nimport x = require('../foo')`,
     },
-    // No file to point at: a subpath with conditions, one not in `exports`, and a package without `exports`
-    { code: `import { c } from '@fx/pkg/cond'`, filename: inPkg, errors: [error('@fx/pkg/cond')], output: null },
     {
-      code: `import { m } from '@fx/pkg/missing'`,
+      name: 'a package.json without a name between the file and its package',
+      filename: path.join(root, 'pkg/src/nameless/user.ts'),
+      code: `import { foo } from '@fx/pkg'`,
+      errors: [error('@fx/pkg')],
+      output: `import { foo } from '../foo'`,
+    },
+    {
+      name: 'exports that are one path: the index',
+      filename: path.join(root, 'one/src/user.ts'),
+      code: `import { one } from 'one'`,
+      errors: [error('one')],
+      output: `import { one } from './index'`,
+    },
+    {
+      name: 'no fix: a subpath with conditions',
       filename: inPkg,
+      code: `import { c } from '@fx/pkg/cond'`,
+      errors: [error('@fx/pkg/cond')],
+      output: null,
+    },
+    {
+      name: 'no fix: a subpath that exports do not name',
+      filename: inPkg,
+      code: `import { m } from '@fx/pkg/missing'`,
       errors: [error('@fx/pkg/missing')],
       output: null,
     },
-    { code: `import { a } from 'app'`, filename: inApp, errors: [error('app')], output: null },
+    {
+      name: 'no fix: a subpath whose file is not there, as of a build',
+      filename: inPkg,
+      code: `import { g } from '@fx/pkg/gone'`,
+      errors: [error('@fx/pkg/gone')],
+      output: null,
+    },
+    {
+      name: 'no fix: a package without exports',
+      filename: path.join(root, 'app/src/main.ts'),
+      code: `import { a } from 'app'`,
+      errors: [error('app')],
+      output: null,
+    },
   ],
 })

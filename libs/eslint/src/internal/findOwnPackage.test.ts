@@ -1,0 +1,22 @@
+import { afterAll } from 'vitest'
+import { describe } from 'vitest'
+import { expect } from 'vitest'
+import { findOwnPackage } from './findOwnPackage'
+import fs from 'node:fs'
+import { it } from 'vitest'
+import os from 'node:os'
+import path from 'node:path'
+
+const dir = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'find-own-package-')))
+afterAll(() => {
+  return fs.rmSync(dir, { recursive: true, force: true })
+})
+
+describe(findOwnPackage.name, () => {
+  it('should let through a failure to read a package.json other than its absence or not being JSON', () => {
+    fs.mkdirSync(path.join(dir, 'pkg/package.json'), { recursive: true })
+    expect(() => {
+      return findOwnPackage(path.join(dir, 'pkg/file.ts'))
+    }).toThrow(expect.objectContaining({ code: 'EISDIR' }))
+  })
+})

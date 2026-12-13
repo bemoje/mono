@@ -1,23 +1,20 @@
 import { AST_NODE_TYPES } from '@typescript-eslint/utils'
+import type { OwnPackage } from './internal/OwnPackage'
+import type { TSESLint } from '@typescript-eslint/utils'
 import type { TSESTree } from '@typescript-eslint/utils'
 import { createRule } from './createRule'
+import { findOwnPackage } from './internal/findOwnPackage'
 import fs from 'node:fs'
 import { moduleExportName } from './internal/moduleExportName'
 import path from 'node:path'
+import { relativeSpecifier } from './internal/relativeSpecifier'
 import { subpathsOfIndexExports } from './internal/subpathsOfIndexExports'
-
-/** The package that a file is in, and the `exports` of its package.json. */
-interface OwnPackage {
-  dir: string
-  name: string
-  exports: Record<string, unknown>
-}
 
 /**
  * Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of
  * it: in `@bemoje/object`, `import { filterObject } from '@bemoje/object'` becomes `from './filterObject'`. The fix
  * points at the file of the package's `exports` that the import names: the subpath's, the one file that exports
- * every imported name, or else the index. A package without such `exports` is reported and not fixed.
+ * every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
  */
 export const noSelfImports = createRule({
   name: 'no-self-imports',
@@ -27,36 +24,27 @@ export const noSelfImports = createRule({
     messages: {
       'self-import': "'{{source}}' is the package of this file: import its file by a relative path.",
     },
-    type: 'problem',
+    type: 'suggestion',
     schema: [],
   },
 
   create(context) {
-    const own = ownPackageOf(context.physicalFilename)
-    if (!own) {
+    const ownPackage = findOwnPackage(context.physicalFilename)
+    if (!ownPackage) {
       return {}
     }
 
-    const check = (source: TSESTree.Node | null | undefined, names?: string[]) => {
+    const reportSelfImport = (source: TSESTree.Node | null | undefined, names?: readonly string[]) => {
       if (source?.type !== AST_NODE_TYPES.Literal || typeof source.value !== 'string') {
         return
       }
-      const value = source.value
-      if (value !== own.name && !value.startsWith(`${own.name}/`)) {
+      const specifier = source.value
+      if (!isOwnPackageSpecifier(ownPackage.name, specifier)) {
         return
       }
-      const target = targetFile(own, value, names)
       context.report({
-        data: { source: value },
-        fix: target
-          ? (fixer) => {
-              const quote = source.raw[0]
-              return fixer.replaceText(
-                source,
-                `${quote}${relativeSpecifier(context.physicalFilename, target)}${quote}`
-              )
-            }
-          : null,
+        data: { source: specifier },
+        fix: selfImportFix(source, targetFile(ownPackage, specifier, names), context.physicalFilename),
         messageId: 'self-import',
         node: source,
       })
@@ -64,10 +52,10 @@ export const noSelfImports = createRule({
 
     return {
       ImportDeclaration(node) {
-        check(node.source, importedNames(node))
+        reportSelfImport(node.source, importedNames(node))
       },
       ExportNamedDeclaration(node) {
-        check(
+        reportSelfImport(
           node.source,
           node.specifiers.map((specifier) => {
             return moduleExportName(specifier.local)
@@ -75,88 +63,82 @@ export const noSelfImports = createRule({
         )
       },
       ExportAllDeclaration(node) {
-        check(node.source)
+        reportSelfImport(node.source)
       },
       ImportExpression(node) {
-        check(node.source)
+        reportSelfImport(node.source)
       },
       CallExpression(node) {
         if (node.callee.type === AST_NODE_TYPES.Identifier && node.callee.name === 'require') {
-          check(node.arguments[0])
+          reportSelfImport(node.arguments[0])
         }
       },
       TSExternalModuleReference(node) {
-        check(node.expression)
+        reportSelfImport(node.expression)
       },
     }
   },
 })
 
+/** Whether a module specifier names the package or a subpath of it. */
+function isOwnPackageSpecifier(packageName: string, specifier: string): boolean {
+  return specifier === packageName || specifier.startsWith(`${packageName}/`)
+}
+
 /** The names a declaration imports, as the module has them; undefined when it takes the module as a whole. */
 function importedNames(node: TSESTree.ImportDeclaration): string[] | undefined {
-  const names = node.specifiers.map((specifier) => {
-    return specifier.type === AST_NODE_TYPES.ImportSpecifier ? moduleExportName(specifier.imported) : undefined
+  const named = node.specifiers.filter((specifier) => {
+    return specifier.type === AST_NODE_TYPES.ImportSpecifier
   })
-  return names.length &&
-    names.every((name) => {
-      return name !== undefined
-    })
-    ? (names as string[])
+  const isEveryNamed = named.length > 0 && named.length === node.specifiers.length
+  return isEveryNamed
+    ? named.map((specifier) => {
+        return moduleExportName(specifier.imported)
+      })
     : undefined
 }
 
 /**
  * The file that an import of the package's own name stands for: that of its subpath, or, for the package name, the
- * one file of a subpath that exports all the names, or else the index.
+ * one file of a subpath that exports all the names, or else the index. Undefined when `exports` name no file there.
  */
-function targetFile(own: OwnPackage, source: string, names: string[] | undefined): string | undefined {
-  const subpath = source === own.name ? '.' : `./${source.slice(own.name.length + 1)}`
-  const key = subpath === '.' ? (subpathOfAll(own.dir, names) ?? '.') : subpath
-  const file = own.exports[key]
-  return typeof file === 'string' ? path.resolve(own.dir, file) : undefined
+function targetFile(
+  ownPackage: OwnPackage,
+  specifier: string,
+  names: readonly string[] | undefined
+): string | undefined {
+  const subpath =
+    specifier === ownPackage.name
+      ? (subpathOfAll(ownPackage.dir, names) ?? '.')
+      : `./${specifier.slice(ownPackage.name.length + 1)}`
+  const file = ownPackage.exports[subpath]
+  const filepath = typeof file === 'string' ? path.resolve(ownPackage.dir, file) : undefined
+  return filepath && fs.existsSync(filepath) ? filepath : undefined
 }
 
 /** The subpath of the index's exports (`./foo`) that every one of the names comes from, if there is one. */
-function subpathOfAll(dir: string, names: string[] | undefined): string | undefined {
+function subpathOfAll(dir: string, names: readonly string[] | undefined): string | undefined {
+  const subpathOfName = subpathsOfIndexExports(dir)
   const subpaths = new Set(
     (names ?? []).map((name) => {
-      return subpathsOfIndexExports(dir).get(name)
+      return subpathOfName.get(name)
     })
   )
   const [only] = subpaths
   return subpaths.size === 1 && only !== undefined ? `./${only}` : undefined
 }
 
-/** The specifier of a file from another, as the repo writes it: posix, no extension, `./` in front of a sibling. */
-function relativeSpecifier(from: string, to: string): string {
-  const relative = path
-    .relative(path.dirname(from), to)
-    .replaceAll('\\', '/')
-    .replace(/\.[cm]?[jt]sx?$/, '')
-  return relative.startsWith('.') ? relative : `./${relative}`
-}
-
-/** The package of a file: the nearest package.json above it with a name. */
-function ownPackageOf(filename: string): OwnPackage | undefined {
-  for (let dir = path.dirname(path.resolve(filename)); ; dir = path.dirname(dir)) {
-    const json = readJson(path.join(dir, 'package.json'))
-    if (typeof json?.name === 'string') {
-      return { dir, name: json.name, exports: isRecord(json.exports) ? json.exports : {} }
-    }
-    if (path.dirname(dir) === dir) {
-      return undefined
-    }
+/** The fix that puts the relative path of the target in place of the specifier, in the same quotes; none without one. */
+function selfImportFix(
+  source: TSESTree.Literal,
+  target: string | undefined,
+  filename: string
+): TSESLint.ReportFixFunction | null {
+  if (!target) {
+    return null
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
-}
-
-function readJson(file: string): Record<string, unknown> | undefined {
-  try {
-    return JSON.parse(fs.readFileSync(file, 'utf8'))
-  } catch {
-    return undefined
+  return (fixer) => {
+    const quote = source.raw[0]
+    return fixer.replaceText(source, `${quote}${relativeSpecifier(filename, target)}${quote}`)
   }
 }

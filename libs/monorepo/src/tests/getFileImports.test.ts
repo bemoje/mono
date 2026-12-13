@@ -70,7 +70,6 @@ describe(getFileImports.name, () => {
     ).toEqual(["import { a } from './a'", "import b from 'b';", "import * as c from 'node:path'"])
     for (const imp of imports) {
       expect(code.slice(imp.start, imp.end)).toBe(imp.code)
-      expect(code.slice(imp.specifierStart, imp.specifierEnd)).toBe(imp.specifier)
     }
     expect(imports[1].defaultName).toBe('b')
     expect(imports[2]).toMatchObject({ namespaceName: 'c', defaultName: undefined, named: [] })
@@ -178,9 +177,6 @@ describe(getFileImports.name, () => {
     expect(imports[0]).toMatchObject({ namespaceName: 'fs', isTypeOnly: false })
     expect(imports[1]).toMatchObject({ namespaceName: 'Types', isTypeOnly: true })
     expect(imports[2]).toMatchObject({ code: "import('./lazy')", namespaceName: undefined, named: [] })
-    for (const imp of imports) {
-      expect(code.slice(imp.specifierStart, imp.specifierEnd)).toBe(imp.specifier)
-    }
   })
 
   it('should leave out a module that is not a string, as code that does not compile can have it', () => {

@@ -6,6 +6,7 @@ import { enforceNoSelfImports } from '../enforceNoSelfImports'
 import { enforceSplitImports } from '../enforceSplitImports'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import path from 'node:path'
 
 /**
  * ESLint's own config type takes the entries as they are, with no cast: the type checker holds this line to it
@@ -44,7 +45,7 @@ describe('the ready-made config entries', () => {
   it('enforceNoSelfImports alone turns its rule on, and its fix names the file', () => {
     // The file is in this package
     const code = `import { splitImports } from "@bemoje/eslint";`
-    const filename = 'libs/eslint/src/file.js'
+    const filename = path.join(import.meta.dirname, '..', 'file.js')
     const messages = new Linter().verify(code, asConfig(enforceNoSelfImports), filename)
     expect(
       messages.map((message) => {
