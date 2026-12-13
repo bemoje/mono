@@ -98,8 +98,8 @@ function ownerDoingLine(event: WorkEvent, events: readonly WorkEvent[]): string 
  * @param session - The session's ID.
  * @param readAll - Gives every event, to name what the owner's events refer to; called only when there is news.
  */
-export function takeOwnerNews(main: string, session: string, readAll: () => WorkEvent[]): string {
-  const done = takeOwnerEventsUntold(main, session)
+export function takeOwnerNews(mainCheckout: string, session: string, readAll: () => WorkEvent[]): string {
+  const done = takeOwnerEventsUntold(mainCheckout, session)
   if (done.length === 0) {
     return ''
   }

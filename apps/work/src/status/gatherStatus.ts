@@ -67,9 +67,9 @@ export type StatusFacts = {
 }
 
 /** The repository on GitHub as the origin's address names it, `owner/name`. */
-function githubRepoOf(main: string, run: RunGit): string | undefined {
+function githubRepoOf(mainCheckout: string, run: RunGit): string | undefined {
   try {
-    const url = run(['remote', 'get-url', 'origin'], main).trim()
+    const url = run(['remote', 'get-url', 'origin'], mainCheckout).trim()
     return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url)?.[1]
   } catch {
     return undefined
@@ -77,9 +77,9 @@ function githubRepoOf(main: string, run: RunGit): string | undefined {
 }
 
 /** A piece's papers: its design and its plan, then the files of its folder; none that is hidden. */
-function readPapers(main: string, piece: WorkPiece, run: RunGit): Paper[] {
-  return paperPathsOf(main, piece).flatMap((file) => {
-    const paper = readPaperFile(main, file, { folder: piece.folder, run })
+function readPapers(mainCheckout: string, piece: WorkPiece, run: RunGit): Paper[] {
+  return paperPathsOf(mainCheckout, piece).flatMap((file) => {
+    const paper = readPaperFile(mainCheckout, file, { folder: piece.folder, run })
     if (isHidden(paper)) {
       return []
     }
@@ -117,7 +117,7 @@ function pieceTasksOf(
 }
 
 function gatherPieceStatus(
-  main: string,
+  mainCheckout: string,
   piece: WorkPiece,
   known: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
 ) {
@@ -127,9 +127,9 @@ function gatherPieceStatus(
   })
   const commits = withPlacedTasks(known.commits, ownEvents)
   const agents = agentsOfPiece(events, piece.handle, (agent) => {
-    return readAgentActivity(main, agent)?.at
+    return readAgentActivity(mainCheckout, agent)?.at
   })
-  const papers = readPapers(main, piece, run)
+  const papers = readPapers(mainCheckout, piece, run)
   const rolesAtWork = agents.flatMap((agent) => {
     return agent.reported ? [] : [agent.role]
   })
@@ -160,19 +160,23 @@ function gatherPieceStatus(
 
 /** Everything there is, gathered once: what the status file and the site are made of. */
 export function gatherStatus(
-  main: string,
+  mainCheckout: string,
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): StatusFacts {
   const now = how.now ?? Date.now()
-  const events = withoutLongClosed(readEvents(main), now)
+  const events = withoutLongClosed(readEvents(mainCheckout), now)
   const found = piecesOf(events).map((piece) => {
-    return shownPiece(main, piece, how.run)
+    return shownPiece(mainCheckout, piece, how.run)
   })
-  const commits = readCommitsByPiece(main, found, how.run)
+  const commits = readCommitsByPiece(mainCheckout, found, how.run)
   const pieces = found.map((piece) => {
-    return gatherPieceStatus(main, piece, { events, commits: commits.get(piece.handle) ?? [], run: how.run })
+    return gatherPieceStatus(mainCheckout, piece, {
+      events,
+      commits: commits.get(piece.handle) ?? [],
+      run: how.run,
+    })
   })
-  const repo = githubRepoOf(main, how.run)
+  const repo = githubRepoOf(mainCheckout, how.run)
   // Not a closed piece's papers: they are history, cited what stood when they were written, and nobody edits them
   const openPapers = pieces.flatMap((one) => {
     return one.piece.closed ? [] : one.papers
@@ -185,7 +189,7 @@ export function gatherStatus(
   )
   return {
     madeAt: new Date(now).toISOString(),
-    root: path.resolve(main).replaceAll('\\', '/'),
+    root: path.resolve(mainCheckout).replaceAll('\\', '/'),
     ...(repo ? { repo } : {}),
     laws: how.laws,
     events,

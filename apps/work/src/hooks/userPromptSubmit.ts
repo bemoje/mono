@@ -20,15 +20,15 @@ class AnswersChangedError extends Error {}
  * Records what the message answers, checked again inside the write lock as the site's `answerQuestion` does: of two
  * answers at once, one is written and the other read anew, settled before. What to tell the lead, and whether it wrote.
  */
-function recordAnswers(prompt: string, main: string): { say: string; isWritten: boolean } {
+function recordAnswers(prompt: string, mainCheckout: string): { say: string; isWritten: boolean } {
   for (let tries = 1; ; tries++) {
-    const answered = settlementsOfAnswers(prompt, readEvents(main))
+    const answered = settlementsOfAnswers(prompt, readEvents(mainCheckout))
     if (answered.events.length === 0) {
       return { say: answered.say, isWritten: false }
     }
     const asRead = JSON.stringify(answered.events)
     try {
-      appendEvents(main, answered.events, {
+      appendEvents(mainCheckout, answered.events, {
         check: (held) => {
           if (JSON.stringify(settlementsOfAnswers(prompt, held).events) !== asRead) {
             throw new AnswersChangedError()
@@ -45,11 +45,11 @@ function recordAnswers(prompt: string, main: string): { say: string; isWritten: 
 }
 
 /** What the hook tells the session of a line of the owner's message that begins `Q<number>`: settled, and the status file written again. */
-function recordAnswersAndRefreshStatus(prompt: string, main: string, run: RunGit): string {
-  const { say, isWritten } = recordAnswers(prompt, main)
+function recordAnswersAndRefreshStatus(prompt: string, mainCheckout: string, run: RunGit): string {
+  const { say, isWritten } = recordAnswers(prompt, mainCheckout)
   if (isWritten) {
     try {
-      pruneEventsAndWriteStatus(main, { run, laws: readLawsOrNone(main) })
+      pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) })
     } catch {
       // Made again by the next command or hook
     }
@@ -63,17 +63,19 @@ function recordAnswersAndRefreshStatus(prompt: string, main: string, run: RunGit
  * colon or a space, settles that question with the answer; a number nobody asked, or one settled before, is said and
  * not guessed at. It tells the lead which question was answered, and writes the status file again.
  */
-export function onUserPromptSubmit(input: unknown, main: string, run: RunGit = runGit): string {
+export function onUserPromptSubmit(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   if (!isObject(input) || typeof input.prompt !== 'string') {
     return ''
   }
   const told =
     typeof input.session_id === 'string' && input.session_id
-      ? takeOwnerNews(main, input.session_id, () => {
-          return readEvents(main)
+      ? takeOwnerNews(mainCheckout, input.session_id, () => {
+          return readEvents(mainCheckout)
         })
       : ''
-  const typed = /^\s*Q\d/im.test(input.prompt) ? recordAnswersAndRefreshStatus(input.prompt, main, run) : ''
+  const typed = /^\s*Q\d/im.test(input.prompt)
+    ? recordAnswersAndRefreshStatus(input.prompt, mainCheckout, run)
+    : ''
   const say = [told, typed].filter(Boolean).join('\n')
   return say ? additionalContextOutput('UserPromptSubmit', say) : ''
 }

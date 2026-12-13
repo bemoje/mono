@@ -263,11 +263,11 @@ type CallAndLastRow = { readonly before: AgentActivity | undefined; readonly cal
 
 /** The row of an agent in a worktree of its own as it is now, from git in the worktree and from what the tool call says. */
 export function activityInWorktree(
-  folders: { readonly main: string; readonly worktree: string },
+  folders: { readonly mainCheckout: string; readonly worktree: string },
   seen: CallAndLastRow,
   how: { readonly run: RunGit; readonly now?: number }
 ): AgentActivity {
-  const { main, worktree } = folders
+  const { mainCheckout, worktree } = folders
   const { before, call } = seen
   const at = new Date(how.now ?? Date.now()).toISOString()
   const git = gitIn(worktree, how.run)
@@ -275,7 +275,7 @@ export function activityInWorktree(
   const touched = relativePathInside(worktree, call.file)
   return {
     at,
-    worktree: path.relative(main, worktree).replaceAll('\\', '/'),
+    worktree: path.relative(mainCheckout, worktree).replaceAll('\\', '/'),
     start: since.start,
     ...doingAndDid(before, call, { at, ...(touched ? { touched } : {}) }),
     commits: countCommitsSince(git, since.start),
@@ -288,7 +288,7 @@ export function activityInWorktree(
  * asked; a row of before its `start` was kept begins now.
  */
 export function activityInMainCheckout(
-  main: string,
+  mainCheckout: string,
   seen: CallAndLastRow,
   how: { readonly run: RunGit; readonly now?: number }
 ): AgentActivity {
@@ -297,8 +297,8 @@ export function activityInMainCheckout(
   if (before?.start && call.before) {
     return { ...before, at, ...doingAndDid(before, call, { at }) }
   }
-  const git = gitIn(main, how.run)
-  const touched = relativePathInside(main, call.file)
+  const git = gitIn(mainCheckout, how.run)
+  const touched = relativePathInside(mainCheckout, call.file)
   const doings = doingAndDid(before, call, { at, ...(touched ? { touched } : {}) })
   const written = mergedWrittenFiles(before, touched ? { written: [touched] } : undefined)
   const byShell = before?.byShell || call.shell ? ({ byShell: true } as const) : {}
@@ -313,7 +313,11 @@ export function activityInMainCheckout(
     start: since.start,
     ...doings,
     commits: countCommitsSince(git, since.start, written),
-    files: changedFilesSince(git, { ...since, worktree: main }, { before: before?.files ?? [], touched, at }),
+    files: changedFilesSince(
+      git,
+      { ...since, worktree: mainCheckout },
+      { before: before?.files ?? [], touched, at }
+    ),
     written,
     ...byShell,
   }

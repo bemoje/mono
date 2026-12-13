@@ -32,9 +32,9 @@ function pathAfterMove(file: string | undefined, from: string, to: string): stri
  * The piece with its folder, design and plan where they are now: under `.work/.done/` when it is closed and its
  * folder is there, else where the folder was made.
  */
-export function locatedPiece(main: string, piece: WorkPiece): WorkPiece {
+export function locatedPiece(mainCheckout: string, piece: WorkPiece): WorkPiece {
   const [made, done] = [madeFolderOf(piece), doneFolderOf(piece)]
-  const folder = piece.closed && fs.existsSync(path.join(main, done)) ? done : made
+  const folder = piece.closed && fs.existsSync(path.join(mainCheckout, done)) ? done : made
   const [design, plan] = [pathAfterMove(piece.design, made, folder), pathAfterMove(piece.plan, made, folder)]
   return { ...piece, folder, ...(design ? { design } : {}), ...(plan ? { plan } : {}) }
 }
@@ -46,8 +46,8 @@ export function locatedPiece(main: string, piece: WorkPiece): WorkPiece {
  * @returns The way back, for a close that is not written after all.
  * @throws {Error} When the rename fails (a file in it open, on Windows) or a folder of that name is there already.
  */
-export function movePieceFolderToDone(main: string, piece: WorkPiece): () => void {
-  const [made, done] = [path.join(main, madeFolderOf(piece)), path.join(main, doneFolderOf(piece))]
+export function movePieceFolderToDone(mainCheckout: string, piece: WorkPiece): () => void {
+  const [made, done] = [path.join(mainCheckout, madeFolderOf(piece)), path.join(mainCheckout, doneFolderOf(piece))]
   if (!fs.existsSync(made)) {
     return () => {
       // Nothing was moved

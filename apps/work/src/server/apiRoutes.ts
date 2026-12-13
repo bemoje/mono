@@ -46,7 +46,7 @@ export type ApiRequest = {
 
 export type ApiAnswer = { readonly status: number; readonly body: unknown }
 
-type ApiContext = { readonly main: string; readonly run: RunGit; readonly now: number }
+type ApiContext = { readonly mainCheckout: string; readonly run: RunGit; readonly now: number }
 type Fields = Readonly<Record<string, unknown>>
 /** A route is given a POST's body, or a GET's query, as its fields. */
 type Route = (body: Fields, context: ApiContext) => unknown
@@ -81,12 +81,16 @@ function requiredLawNumber(body: Fields): number {
 /** The owner answers a question on the site: `Q12`, and the answer in their words. */
 function answerQuestion(body: Fields, context: ApiContext): unknown {
   const [name, answer] = [requiredText(body, 'question'), requiredText(body, 'answer')]
-  const asked = requireOpenQuestion(readEvents(context.main), name)
-  return appendEvents(context.main, [{ type: 'settled', by: 'owner', event: asked.id, how: 'answered', answer }], {
-    check: (held) => {
-      requireOpenQuestion(held, name)
-    },
-  })
+  const asked = requireOpenQuestion(readEvents(context.mainCheckout), name)
+  return appendEvents(
+    context.mainCheckout,
+    [{ type: 'settled', by: 'owner', event: asked.id, how: 'answered', answer }],
+    {
+      check: (held) => {
+        requireOpenQuestion(held, name)
+      },
+    }
+  )
 }
 
 /** The question `name` names (`Q12`), open. Throws when none has its number, or it is settled already. */
@@ -109,7 +113,7 @@ function settlementCheck(fields: Fields, context: ApiContext): (held: readonly W
   if (fields.how !== 'done' && fields.how !== 'dropped') {
     throw new Error('settled: how is done or dropped; a question is answered')
   }
-  const { laws } = readLawBook(context.main)
+  const { laws } = readLawBook(context.mainCheckout)
   return (held) => {
     const isOpen = openMatters(held, laws).some((event) => {
       return event.id === fields.event
@@ -139,14 +143,14 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   const check = fields.type === 'settled' ? settlementCheck(fields, context) : undefined
   const handle =
     typeof work === 'string' && work
-      ? requireOneOpenPiece(piecesOf(readEvents(context.main)), work).handle
+      ? requireOneOpenPiece(piecesOf(readEvents(context.mainCheckout)), work).handle
       : undefined
   const event = checkedEvent({ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) })
-  return appendEvents(context.main, [event], { ...(check ? { check } : {}) })
+  return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
 function ownerRecordingContext(context: ApiContext) {
-  return { main: context.main, events: readEvents(context.main), by: 'owner' as const }
+  return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' as const }
 }
 
 /** Opens a piece by its title: its papers are made in its folder. */
@@ -160,7 +164,7 @@ function closePieceForOwner(body: Fields, context: ApiContext): unknown {
     throw new Error(`outcome is "${outcome}", not done or given-up`)
   }
   return shownPiece(
-    context.main,
+    context.mainCheckout,
     closePiece(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
     context.run
   )
@@ -195,10 +199,10 @@ async function saveLawBookAndNote(
   change: (book: LawBook) => LawBook,
   said: (book: LawBook) => string
 ): Promise<SavedBook> {
-  const book = change(readLawBook(context.main))
-  await saveLawBook(context.main, book)
+  const book = change(readLawBook(context.mainCheckout))
+  await saveLawBook(context.mainCheckout, book)
   try {
-    appendEvents(context.main, [{ type: 'note', by: 'owner', text: said(book) }])
+    appendEvents(context.mainCheckout, [{ type: 'note', by: 'owner', text: said(book) }])
     return { book }
   } catch (error) {
     return { book, eventFailed: error instanceof Error ? error.message : String(error) }
@@ -217,7 +221,7 @@ function refuseRepealed(book: LawBook, number: number, context: ApiContext): voi
   if (!repealed) {
     return
   }
-  const note = readEvents(context.main).findLast((event) => {
+  const note = readEvents(context.mainCheckout).findLast((event) => {
     return event.type === 'note' && event.text === repealNoteText(number, repealed.why)
   })
   const { at, by } = note ?? { at: repealed.on, by: 'owner' as const }
@@ -248,16 +252,16 @@ function highestLawNumber(book: LawBook): number {
 
 const ROUTES: Readonly<Record<string, Route>> = {
   'GET /api/site': (_body, context) => {
-    return siteFacts(context.main, context)
+    return siteFacts(context.mainCheckout, context)
   },
   'GET /api/paper': (query, context) => {
-    return paperTextAndHtml(context.main, requiredText(query, 'path'), context)
+    return paperTextAndHtml(context.mainCheckout, requiredText(query, 'path'), context)
   },
   'GET /api/agent': (query, context) => {
-    return agentTextsAndHtml(context.main, requiredText(query, 'id'), context)
+    return agentTextsAndHtml(context.mainCheckout, requiredText(query, 'id'), context)
   },
   'GET /api/find': (query, context) => {
-    return findText(context.main, requiredText(query, 'q'), context)
+    return findText(context.mainCheckout, requiredText(query, 'q'), context)
   },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
@@ -327,7 +331,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
  */
 export async function answerApiRequest(
   request: ApiRequest,
-  main: string,
+  mainCheckout: string,
   how: { readonly run: RunGit; readonly now?: number }
 ): Promise<ApiAnswer> {
   const route = ROUTES[`${request.method} ${request.path}`]
@@ -340,12 +344,12 @@ export async function answerApiRequest(
   try {
     const fields = request.method === 'GET' ? Object.fromEntries(request.query) : request.body
     const body = await route(isObject(fields) ? fields : {}, {
-      main,
+      mainCheckout,
       run: how.run,
       now: how.now ?? Date.now(),
     })
     if (request.method === 'POST') {
-      pruneEventsAndWriteStatus(main, { run: how.run, laws: readLawBook(main).laws })
+      pruneEventsAndWriteStatus(mainCheckout, { run: how.run, laws: readLawBook(mainCheckout).laws })
     }
     return { status: OK, body }
   } catch (error) {

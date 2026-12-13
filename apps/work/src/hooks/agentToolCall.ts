@@ -52,11 +52,11 @@ function folderCommandStartsIn(command: string): string | undefined {
 }
 
 /** The checkout of this repository a folder is in: the main one or a worktree. None for another repository, or none. */
-function checkoutContaining(folder: string, main: string, run: RunGit): string | undefined {
+function checkoutContaining(folder: string, mainCheckout: string, run: RunGit): string | undefined {
   try {
     const said = run(['rev-parse', '--path-format=absolute', '--show-toplevel', '--git-common-dir'], folder)
     const [top = '', common = ''] = said.split('\n')
-    return isSamePath(path.dirname(common.trim()), main) ? path.resolve(top.trim()) : undefined
+    return isSamePath(path.dirname(common.trim()), mainCheckout) ? path.resolve(top.trim()) : undefined
   } catch {
     return undefined
   }
@@ -73,23 +73,25 @@ function checkoutContaining(folder: string, main: string, run: RunGit): string |
 function checkoutOfToolCall(
   input: { readonly cwd: string; readonly toolInput: Record<string, unknown> },
   call: ToolCall,
-  context: { readonly main: string; readonly seenIn: string | undefined; readonly run: RunGit }
+  context: { readonly mainCheckout: string; readonly seenIn: string | undefined; readonly run: RunGit }
 ): string {
   const { cwd, toolInput } = input
-  const { main, seenIn, run } = context
+  const { mainCheckout, seenIn, run } = context
   const folder = call.file
     ? nearestExistingFolder(path.resolve(cwd, call.file))
     : typeof toolInput.command === 'string'
       ? folderCommandStartsIn(toolInput.command)
       : undefined
-  const shown = folder === undefined ? undefined : checkoutContaining(path.resolve(cwd, folder), main, run)
-  if (shown && !isSamePath(shown, main)) {
+  const shown = folder === undefined ? undefined : checkoutContaining(path.resolve(cwd, folder), mainCheckout, run)
+  if (shown && !isSamePath(shown, mainCheckout)) {
     return shown
   }
   if (seenIn !== undefined) {
     return seenIn
   }
-  return isSamePath(cwd, main) ? main : (checkoutContaining(cwd, main, run) ?? main)
+  return isSamePath(cwd, mainCheckout)
+    ? mainCheckout
+    : (checkoutContaining(cwd, mainCheckout, run) ?? mainCheckout)
 }
 
 /**
@@ -98,21 +100,21 @@ function checkoutOfToolCall(
  * (../agents/agentActivity.ts). The lead's own calls have no `agent_id` and are passed over. It records no event and
  * prints nothing.
  */
-export function onAgentToolCall(input: unknown, main: string, run: RunGit = runGit): string {
+export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   if (!isObject(input) || typeof input.agent_id !== 'string' || !input.agent_id || typeof input.cwd !== 'string') {
     return ''
   }
   const agent = input.agent_id
   const toolInput = isObject(input.tool_input) ? input.tool_input : {}
   const call = toolCallOf(toolInput, input)
-  const stored = readAgentActivity(main, agent)
-  const seenIn = stored?.worktree ? path.join(main, stored.worktree) : undefined
-  const worktree = checkoutOfToolCall({ cwd: input.cwd, toolInput }, call, { main, seenIn, run })
+  const stored = readAgentActivity(mainCheckout, agent)
+  const seenIn = stored?.worktree ? path.join(mainCheckout, stored.worktree) : undefined
+  const worktree = checkoutOfToolCall({ cwd: input.cwd, toolInput }, call, { mainCheckout, seenIn, run })
   // An entry of another checkout is no start for this one
-  const before = stored && isSamePath(path.join(main, stored.worktree), worktree) ? stored : undefined
-  const entry = isSamePath(worktree, main)
-    ? activityInMainCheckout(main, { before, call }, { run })
-    : activityInWorktree({ main, worktree }, { before, call }, { run })
-  saveAgentActivityAndPrune(main, { agent, activity: entry })
+  const before = stored && isSamePath(path.join(mainCheckout, stored.worktree), worktree) ? stored : undefined
+  const entry = isSamePath(worktree, mainCheckout)
+    ? activityInMainCheckout(mainCheckout, { before, call }, { run })
+    : activityInWorktree({ mainCheckout, worktree }, { before, call }, { run })
+  saveAgentActivityAndPrune(mainCheckout, { agent, activity: entry })
   return ''
 }

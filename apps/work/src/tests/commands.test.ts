@@ -27,7 +27,7 @@ import { writeFile } from './helpers/workRepo'
 
 const repo = useTempRepo()
 const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
-  return { main: repo.path, events: readEvents(repo.path), by }
+  return { mainCheckout: repo.path, events: readEvents(repo.path), by }
 }
 const optionsOf = (type: WorkEventType, opts: Record<string, unknown>, run: RunGit = gitSaying()) => {
   return eventOfOptions({ type, options: opts }, context(), run)
@@ -134,7 +134,7 @@ describe('where a command runs', () => {
 
   it('the main checkout holds the .git all worktrees share; the lead records from it, an agent from a worktree', () => {
     expect(findMainCheckout('/any', saying(repo.path))).toBe(repo.path)
-    expect(recordingContextIn('/any', saying(repo.path))).toMatchObject({ main: repo.path, by: 'lead' })
+    expect(recordingContextIn('/any', saying(repo.path))).toMatchObject({ mainCheckout: repo.path, by: 'lead' })
     expect(recordingContextIn('/any', saying(`${repo.path}-wt`)).by).toBe('agent')
   })
 })

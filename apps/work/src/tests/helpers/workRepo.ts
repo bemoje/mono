@@ -44,15 +44,15 @@ export function storedEvent(id: string, at: string, body: object): WorkEvent {
   return { id, at, by: 'lead', ...body } as WorkEvent
 }
 
-/** Writes events into the database of `main` at the ISO time `at`, as the commands do. */
-export function writeEvents(main: string, at: string, ...events: NewWorkEvent[]): WorkEvent[] {
-  return appendEvents(main, events, { now: Date.parse(at) })
+/** Writes events into the database of `mainCheckout` at the ISO time `at`, as the commands do. */
+export function writeEvents(mainCheckout: string, at: string, ...events: NewWorkEvent[]): WorkEvent[] {
+  return appendEvents(mainCheckout, events, { now: Date.parse(at) })
 }
 
-/** Writes a file of `main`, its folders made. */
-export function writeFile(main: string, file: string, text: string): void {
-  fs.mkdirSync(path.dirname(path.join(main, file)), { recursive: true })
-  fs.writeFileSync(path.join(main, file), text)
+/** Writes a file of `mainCheckout`, its folders made. */
+export function writeFile(mainCheckout: string, file: string, text: string): void {
+  fs.mkdirSync(path.dirname(path.join(mainCheckout, file)), { recursive: true })
+  fs.writeFileSync(path.join(mainCheckout, file), text)
 }
 
 /** The `key` of each of `list`. */
@@ -130,13 +130,13 @@ export function gitSaying(commits: readonly LoggedCommit[] = []): RunGit {
 }
 
 /** A scenario for the site: an open piece with a plan, questions, a proposal, a put-off, two agents, an order. */
-export function writeScenario(main: string): void {
+export function writeScenario(mainCheckout: string): void {
   const work = 'w-1-site'
-  writeEvents(main, '2026-12-13T08:00:00', eventOf('work-opened', { work, title: 'site' }))
-  writeFile(main, '.work/2026-12-13-w-1-site/1-plan.md', '### Task 1: First\n### Task 2: Second\n')
+  writeEvents(mainCheckout, '2026-12-13T08:00:00', eventOf('work-opened', { work, title: 'site' }))
+  writeFile(mainCheckout, '.work/2026-12-13-w-1-site/1-plan.md', '### Task 1: First\n### Task 2: Second\n')
   const options = ['yes', 'no']
   writeEvents(
-    main,
+    mainCheckout,
     '2026-12-13T08:10:00',
     eventOf('awaiting-owner', { work, question: 'Build it?', options, holdsUp: 'task 2' }),
     eventOf('awaiting-owner', { question: 'Click it', options, kind: 'action' }),

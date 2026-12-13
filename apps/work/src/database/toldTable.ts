@@ -16,8 +16,8 @@ const WEEK_MS = 7 * 24 * 60 * 60 * 1000
  *
  * @param now - Milliseconds since 1970.
  */
-export function markSessionToldUntilNow(main: string, session: string, now = Date.now()): void {
-  withDatabase(main, (db) => {
+export function markSessionToldUntilNow(mainCheckout: string, session: string, now = Date.now()): void {
+  withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
       saveToldMarkAndForgetOld(db, { session, seq: lastEventSeq(db) }, now)
     })
@@ -31,11 +31,11 @@ export function markSessionToldUntilNow(main: string, session: string, now = Dat
  *
  * @param now - Milliseconds since 1970.
  */
-export function takeOwnerEventsUntold(main: string, session: string, now = Date.now()): WorkEvent[] {
-  if (!databaseExists(main)) {
+export function takeOwnerEventsUntold(mainCheckout: string, session: string, now = Date.now()): WorkEvent[] {
+  if (!databaseExists(mainCheckout)) {
     return []
   }
-  return withDatabase(main, (db) => {
+  return withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
       const last = lastEventSeq(db)
       const mark = db.prepare('SELECT seq FROM told WHERE session = ?').get(session)

@@ -55,8 +55,8 @@ export function openPiece(context: RecordingContext, options: OpenPieceOptions):
     // Before a number is taken for it
     throw new Error(`the title "${options.title}" has no letter or digit to name the work by`)
   }
-  const handle = pieceHandle(takePieceNumber(context.main), options.title)
-  const written = appendEvents(context.main, [
+  const handle = pieceHandle(takePieceNumber(context.mainCheckout), options.title)
+  const written = appendEvents(context.mainCheckout, [
     {
       type: 'work-opened',
       by: context.by,
@@ -80,7 +80,7 @@ export function openPiece(context: RecordingContext, options: OpenPieceOptions):
 export function closePiece(context: RecordingContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
   const piece = requirePieceToClose(context.events, word)
   const closedAt = recordCloseAndMoveFolder(context, piece, { word, outcome })
-  return locatedPiece(context.main, { ...piece, closed: { at: closedAt, outcome } })
+  return locatedPiece(context.mainCheckout, { ...piece, closed: { at: closedAt, outcome } })
 }
 
 /** Records `work-closed` of `piece` and moves its folder, both or neither. Gives when it was closed. */
@@ -92,12 +92,12 @@ function recordCloseAndMoveFolder(
   const moves: (() => void)[] = []
   try {
     const event = { type: 'work-closed', by: context.by, work: piece.handle, outcome: asked.outcome } as const
-    const [written] = appendEvents(context.main, [event], {
+    const [written] = appendEvents(context.mainCheckout, [event], {
       check: (held) => {
         requirePieceToClose(held, asked.word)
       },
       whenWritten: () => {
-        moves.push(movePieceFolderToDone(context.main, piece))
+        moves.push(movePieceFolderToDone(context.mainCheckout, piece))
       },
     })
     // One event was given, so one is written
@@ -141,7 +141,7 @@ export function foundPieces(
   run: RunGit = runGit
 ): WorkPiece[] {
   const pieces = piecesOf(context.events).map((piece) => {
-    return shownPiece(context.main, piece, run)
+    return shownPiece(context.mainCheckout, piece, run)
   })
   if (word !== undefined) {
     return piecesNamedBy(pieces, word)
@@ -159,7 +159,7 @@ export function makePaperFolderAndPath(
   context: RecordingContext,
   paper: { readonly name: string; readonly work?: string; readonly now?: number }
 ): string {
-  const { folder } = locatedPiece(context.main, requireOneOpenPiece(piecesOf(context.events), paper.work))
-  fs.mkdirSync(path.join(context.main, folder), { recursive: true })
+  const { folder } = locatedPiece(context.mainCheckout, requireOneOpenPiece(piecesOf(context.events), paper.work))
+  fs.mkdirSync(path.join(context.mainCheckout, folder), { recursive: true })
   return `${folder}/${timestampedFileName(paper.now ?? Date.now(), paper.name)}`
 }

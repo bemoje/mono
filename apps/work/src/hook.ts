@@ -6,7 +6,7 @@
 import fs from 'node:fs'
 import { findMainCheckout } from './git/runGit'
 
-type HookHandler = (input: unknown, main: string) => string
+type HookHandler = (input: unknown, mainCheckout: string) => string
 
 const HANDLER_OF_HOOK: Readonly<Record<string, () => Promise<HookHandler>>> = {
   'session-start': async () => {

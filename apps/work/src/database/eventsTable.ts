@@ -27,8 +27,8 @@ const ID_START_BELOW = 0xf0_00_00_00
 const ID_DIGITS = 8
 
 /** Every event of the main checkout, oldest first. A checkout with no database holds none. */
-export function readEvents(main: string): WorkEvent[] {
-  return databaseExists(main) ? withDatabase(main, selectEvents) : []
+export function readEvents(mainCheckout: string): WorkEvent[] {
+  return databaseExists(mainCheckout) ? withDatabase(mainCheckout, selectEvents) : []
 }
 
 /** Every event the open database holds, oldest first. */
@@ -52,12 +52,12 @@ function selectEvents(db: DatabaseSync): WorkEvent[] {
  *   written then.
  */
 export function appendEvents(
-  main: string,
+  mainCheckout: string,
   events: readonly NewWorkEvent[],
   how: { now?: number; check?: (held: readonly WorkEvent[]) => void; whenWritten?: () => void } = {}
 ): WorkEvent[] {
   const made = checkAndStamp(events, how.now ?? Date.now())
-  return withDatabase(main, (db) => {
+  return withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
       how.check?.(selectEvents(db))
       const written = numberNewQuestions(db, made)
@@ -104,11 +104,11 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
  *
  * @param now - Milliseconds since 1970.
  */
-export function deleteEventsClosedLongAgo(main: string, now: number): number {
-  if (!databaseExists(main)) {
+export function deleteEventsClosedLongAgo(mainCheckout: string, now: number): number {
+  if (!databaseExists(mainCheckout)) {
     return 0
   }
-  return withDatabase(main, (db) => {
+  return withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
       const held = selectEvents(db)
       const kept = new Set(
@@ -132,8 +132,8 @@ export function deleteEventsClosedLongAgo(main: string, now: number): number {
  * Takes the next piece's number, in one transaction: one more than the highest the events hold, or the counter's
  * when that is higher (the events of a piece closed long ago are deleted, its number is not given again).
  */
-export function takePieceNumber(main: string): number {
-  return withDatabase(main, (db) => {
+export function takePieceNumber(mainCheckout: string): number {
+  return withDatabase(mainCheckout, (db) => {
     return inWriteTransaction(db, () => {
       return takeCounterNumbers(db, PIECE_COUNTER, { count: 1, atLeast: aboveUsedPieceNumbers(db) })
     })
@@ -141,11 +141,11 @@ export function takePieceNumber(main: string): number {
 }
 
 /** The number the next piece opened gets, as `takePieceNumber` would take it now; nothing is taken. */
-export function peekPieceNumber(main: string): number {
-  if (!databaseExists(main)) {
+export function peekPieceNumber(mainCheckout: string): number {
+  if (!databaseExists(mainCheckout)) {
     return 1
   }
-  return withDatabase(main, (db) => {
+  return withDatabase(mainCheckout, (db) => {
     return peekCounter(db, PIECE_COUNTER, aboveUsedPieceNumbers(db))
   })
 }

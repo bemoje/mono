@@ -28,7 +28,7 @@ type AgentTextKind = 'brief' | 'report'
  * @param now - Milliseconds since 1970.
  */
 export function saveAgentText(
-  main: string,
+  mainCheckout: string,
   saved: { readonly agent: string; readonly kind: AgentTextKind; readonly text: string },
   now = Date.now()
 ): void {
@@ -36,7 +36,7 @@ export function saveAgentText(
     saved.kind === 'brief'
       ? 'INSERT INTO agent_texts (agent, brief, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET brief = excluded.brief, at = excluded.at'
       : 'INSERT INTO agent_texts (agent, report, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET report = excluded.report, at = excluded.at'
-  withDatabase(main, (db) => {
+  withDatabase(mainCheckout, (db) => {
     db.prepare(insert).run(saved.agent, capped(saved.text), new Date(now).toISOString())
   })
 }
@@ -48,11 +48,11 @@ function capped(text: string): string {
 }
 
 /** An agent's brief and report, or none when neither is kept. */
-export function readAgentTexts(main: string, agent: string): AgentTexts | undefined {
-  if (!databaseExists(main)) {
+export function readAgentTexts(mainCheckout: string, agent: string): AgentTexts | undefined {
+  if (!databaseExists(mainCheckout)) {
     return undefined
   }
-  const row = withDatabase(main, (db) => {
+  const row = withDatabase(mainCheckout, (db) => {
     return db.prepare('SELECT brief, report, at FROM agent_texts WHERE agent = ?').get(agent)
   })
   if (!row) {
@@ -67,11 +67,11 @@ export function readAgentTexts(main: string, agent: string): AgentTexts | undefi
 }
 
 /** Which texts are kept of each agent that has any, by agent: flags, what the site is told of them, not the texts. */
-export function agentTextsKept(main: string): Map<string, { brief: boolean; report: boolean }> {
-  if (!databaseExists(main)) {
+export function agentTextsKept(mainCheckout: string): Map<string, { brief: boolean; report: boolean }> {
+  if (!databaseExists(mainCheckout)) {
     return new Map()
   }
-  const rows = withDatabase(main, (db) => {
+  const rows = withDatabase(mainCheckout, (db) => {
     return db
       .prepare('SELECT agent, brief IS NOT NULL AS brief, report IS NOT NULL AS report FROM agent_texts')
       .all()

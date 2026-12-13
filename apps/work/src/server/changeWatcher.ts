@@ -36,7 +36,7 @@ const WATCHED_FILES = [
  * One watcher for every open stream of a server: it starts with the first listener and stops with the last, and tells
  * each listener of every change. Gives `listen`, which returns how to stop listening.
  */
-export function sharedChangeWatch(main: string): (onChange: () => void) => () => void {
+export function sharedChangeWatch(mainCheckout: string): (onChange: () => void) => () => void {
   const listeners = new Set<() => void>()
   let stopWatching: (() => void) | undefined
   const tellAll = () => {
@@ -46,7 +46,7 @@ export function sharedChangeWatch(main: string): (onChange: () => void) => () =>
   }
   return (onChange) => {
     listeners.add(onChange)
-    stopWatching ??= watchForChanges(main, tellAll)
+    stopWatching ??= watchForChanges(mainCheckout, tellAll)
     return () => {
       listeners.delete(onChange)
       if (listeners.size === 0) {
@@ -58,18 +58,18 @@ export function sharedChangeWatch(main: string): (onChange: () => void) => () =>
 }
 
 /** Calls `onChange` each time the watched files or the papers of the shown pieces have changed, until the returned function is called. */
-function watchForChanges(main: string, onChange: () => void): () => void {
-  let pieces = piecesShown(main)
+function watchForChanges(mainCheckout: string, onChange: () => void): () => void {
+  let pieces = piecesShown(mainCheckout)
   let before = {
-    base: fingerprint(main, WATCHED_FILES),
-    papers: fingerprint(main, paperPathsOfPieces(main, pieces)),
+    base: fingerprint(mainCheckout, WATCHED_FILES),
+    papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)),
   }
   const timer = setInterval(() => {
-    const base = fingerprint(main, WATCHED_FILES)
+    const base = fingerprint(mainCheckout, WATCHED_FILES)
     if (base !== before.base) {
-      pieces = piecesShown(main)
+      pieces = piecesShown(mainCheckout)
     }
-    const after = { base, papers: fingerprint(main, paperPathsOfPieces(main, pieces)) }
+    const after = { base, papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)) }
     if (after.base !== before.base || after.papers !== before.papers) {
       before = after
       onChange()
@@ -81,17 +81,17 @@ function watchForChanges(main: string, onChange: () => void): () => void {
 }
 
 /** The pieces the site shows, open or closed this week, each with its folder where it is now. */
-function piecesShown(main: string): WorkPiece[] {
-  return piecesOf(withoutLongClosed(readEvents(main), Date.now())).map((piece) => {
-    return locatedPiece(main, piece)
+function piecesShown(mainCheckout: string): WorkPiece[] {
+  return piecesOf(withoutLongClosed(readEvents(mainCheckout), Date.now())).map((piece) => {
+    return locatedPiece(mainCheckout, piece)
   })
 }
 
 /** The paths of the papers of `pieces`; none of a folder moved while it is listed, which the next look finds. */
-function paperPathsOfPieces(main: string, pieces: readonly WorkPiece[]): string[] {
+function paperPathsOfPieces(mainCheckout: string, pieces: readonly WorkPiece[]): string[] {
   try {
     return pieces.flatMap((piece) => {
-      return paperPathsOf(main, piece)
+      return paperPathsOf(mainCheckout, piece)
     })
   } catch (error) {
     if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
@@ -102,13 +102,13 @@ function paperPathsOfPieces(main: string, pieces: readonly WorkPiece[]): string[
 }
 
 /** What the files of the main checkout look like now, as one text: another text means something changed. */
-function fingerprint(main: string, files: readonly string[]): string {
+function fingerprint(mainCheckout: string, files: readonly string[]): string {
   return files
     .map((file) => {
       if (isGateLog(file)) {
         return file
       }
-      const stats = fs.statSync(path.join(main, file), { throwIfNoEntry: false })
+      const stats = fs.statSync(path.join(mainCheckout, file), { throwIfNoEntry: false })
       return stats ? `${file}:${stats.mtimeMs}:${stats.size}` : `${file}:none`
     })
     .join('|')

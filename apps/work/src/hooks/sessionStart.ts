@@ -21,18 +21,18 @@ const CUT_NOTICE_ROOM = 100
  * `.work/status.md`, then what needs the lead's attention, then where
  * the laws are. Its plain output is added to the session's context. Whatever goes wrong, it gives what it has.
  */
-export function onSessionStart(input: unknown, main: string, run: RunGit = runGit): string {
+export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
   if (!isObject(input) || typeof input.source !== 'string' || !input.source) {
     return ''
   }
   try {
-    appendEvents(main, [{ type: 'session-started', by: 'hook', how: input.source }])
+    appendEvents(mainCheckout, [{ type: 'session-started', by: 'hook', how: input.source }])
   } catch {
     // Unrecorded: the session starts
   }
   try {
     if (typeof input.session_id === 'string' && input.session_id) {
-      markSessionToldUntilNow(main, input.session_id)
+      markSessionToldUntilNow(mainCheckout, input.session_id)
     }
   } catch {
     // Not marked: its first prompt marks it
@@ -40,13 +40,13 @@ export function onSessionStart(input: unknown, main: string, run: RunGit = runGi
   let attention: string[] = []
   try {
     attention = attentionLines(
-      pruneEventsAndWriteStatus(main, { run, laws: readLawsOrNone(main) }).attention,
+      pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) }).attention,
       'lead'
     )
   } catch {
     // The status file as it was last written
   }
-  const file = path.join(main, STATUS_FILE)
+  const file = path.join(mainCheckout, STATUS_FILE)
   const status = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : ''
   const tail = [
     ...(attention.length > 0 ? ['', 'Needs your attention (the lead):', ...attention] : []),

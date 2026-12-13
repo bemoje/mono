@@ -16,10 +16,10 @@ const NO_PAPER = 'no paper of a piece of this week has this path'
 export type ListedPaper = { readonly path: string; readonly work: string; readonly folder: string }
 
 /** The papers of `pieces` that are not hidden, as `/api/site` lists them, each with its piece. */
-export function listedPapers(main: string, pieces: readonly WorkPiece[], run: RunGit): ListedPaper[] {
+export function listedPapers(mainCheckout: string, pieces: readonly WorkPiece[], run: RunGit): ListedPaper[] {
   return pieces.flatMap((piece) => {
-    return paperPathsOf(main, piece).flatMap((file) => {
-      const isHidden = hiddenPaperReason(main, file, { folder: piece.folder, run }) !== undefined
+    return paperPathsOf(mainCheckout, piece).flatMap((file) => {
+      const isHidden = hiddenPaperReason(mainCheckout, file, { folder: piece.folder, run }) !== undefined
       return isHidden ? [] : [{ path: file, work: piece.handle, folder: piece.folder }]
     })
   })
@@ -31,7 +31,7 @@ export function listedPapers(main: string, pieces: readonly WorkPiece[], run: Ru
  * @throws {Error} With a plain reason, never the text, when it is not given.
  */
 export function readPaper(
-  main: string,
+  mainCheckout: string,
   asked: string,
   known: { readonly listed: readonly ListedPaper[]; readonly run: RunGit }
 ): string {
@@ -42,7 +42,7 @@ export function readPaper(
     throw new Error(NO_PAPER)
   }
   // From here on, the path is the server's own, as the listing made it
-  const read = readPaperFile(main, paper.path, { folder: paper.folder, run: known.run })
+  const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: known.run })
   if ('refused' in read) {
     throw new Error(read.refused === 'hidden' ? NO_PAPER : read.reason)
   }

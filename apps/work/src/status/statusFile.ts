@@ -34,12 +34,12 @@ function writeFileAtomically(file: string, text: string): void {
  * What was gathered, and what needs attention, are given back.
  */
 export function pruneEventsAndWriteStatus(
-  main: string,
+  mainCheckout: string,
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): { facts: StatusFacts; attention: AttentionItem[] } {
   const now = how.now ?? Date.now()
-  deleteEventsClosedLongAgo(main, now)
-  const facts = gatherStatus(main, { run: how.run, laws: how.laws, now })
-  writeFileAtomically(path.join(main, STATUS_FILE), statusText(facts))
+  deleteEventsClosedLongAgo(mainCheckout, now)
+  const facts = gatherStatus(mainCheckout, { run: how.run, laws: how.laws, now })
+  writeFileAtomically(path.join(mainCheckout, STATUS_FILE), statusText(facts))
   return { facts, attention: attentionOf(facts, now) }
 }

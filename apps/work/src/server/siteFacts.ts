@@ -328,12 +328,12 @@ function siteEvent(event: WorkEvent): SiteEvent {
 }
 
 /** Everything the console shows of the main checkout, gathered now. */
-export function siteFacts(main: string, how: { readonly run: RunGit; readonly now?: number }): SiteFacts {
+export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; readonly now?: number }): SiteFacts {
   const now = how.now ?? Date.now()
-  const book = readLawBook(main)
-  const facts = gatherStatus(main, { run: how.run, laws: book.laws, now })
-  const live = readAllAgentActivity(main)
-  const texts = agentTextsKept(main)
+  const book = readLawBook(mainCheckout)
+  const facts = gatherStatus(mainCheckout, { run: how.run, laws: book.laws, now })
+  const live = readAllAgentActivity(mainCheckout)
+  const texts = agentTextsKept(mainCheckout)
   const open = openMattersByKind(facts)
   const context = { facts, questions: open.questions, forClaude: attentionOf(facts, now), texts }
   const noPieceAgents = agentsWithNoPiece(facts.events, (agent) => {
@@ -342,14 +342,14 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
   const order = recordedOrder(facts.events, facts.pieces)
   return {
     madeAt: facts.madeAt,
-    repoName: path.basename(path.resolve(main)),
+    repoName: path.basename(path.resolve(mainCheckout)),
     ...(facts.repo ? { repo: facts.repo } : {}),
     quietMs: QUIET_MS,
     open,
     pieces: facts.pieces.map((status) => {
       return sitePiece(status, context)
     }),
-    nextPieceNumber: peekPieceNumber(main),
+    nextPieceNumber: peekPieceNumber(mainCheckout),
     agentsWithNoPiece: withKeptTextFlags(noPieceAgents, texts),
     live,
     events: facts.events.map(siteEvent),

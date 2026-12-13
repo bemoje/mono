@@ -42,17 +42,17 @@ const CREATE_TABLES = `
 `
 
 /** Whether the main checkout has a database yet: a reader makes none. */
-export function databaseExists(main: string): boolean {
-  return fs.existsSync(path.join(main, WORK_DATABASE_FILE))
+export function databaseExists(mainCheckout: string): boolean {
+  return fs.existsSync(path.join(mainCheckout, WORK_DATABASE_FILE))
 }
 
 /**
  * Opens the database of the main checkout, gives it to `work`, and closes it. Makes the folder and the tables when
  * they are not there.
  */
-export function withDatabase<T>(main: string, work: (db: DatabaseSync) => T): T {
-  fs.mkdirSync(path.join(main, WORK_FOLDER), { recursive: true })
-  const db = new DatabaseSync(path.join(main, WORK_DATABASE_FILE))
+export function withDatabase<T>(mainCheckout: string, work: (db: DatabaseSync) => T): T {
+  fs.mkdirSync(path.join(mainCheckout, WORK_FOLDER), { recursive: true })
+  const db = new DatabaseSync(path.join(mainCheckout, WORK_DATABASE_FILE))
   try {
     db.exec(`PRAGMA busy_timeout = ${BUSY_TIMEOUT_MS}; PRAGMA journal_mode = WAL;`)
     db.exec(CREATE_TABLES)

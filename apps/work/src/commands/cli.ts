@@ -33,7 +33,7 @@ export const cli = new Command('work')
       .setAction((opts) => {
         const context = recordingContextIn()
         console.log(pieceNameLines(openPiece(context, opts)).join('\n'))
-        refreshStatusAndPrintAttention(context.main)
+        refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
@@ -45,9 +45,9 @@ export const cli = new Command('work')
       .setAction((opts) => {
         const context = recordingContextIn()
         const outcome = opts.givenUp ? 'given-up' : 'done'
-        const piece = shownPiece(context.main, closePiece(context, opts.work, outcome), runGit)
+        const piece = shownPiece(context.mainCheckout, closePiece(context, opts.work, outcome), runGit)
         console.log(pieceNameLines(piece).join('\n'))
-        refreshStatusAndPrintAttention(context.main)
+        refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
@@ -79,8 +79,8 @@ export const cli = new Command('work')
 
   .addCommand('views', (cmd) => {
     return cmd.setSummary('Make the text view again: .work/status.md.').setAction(() => {
-      const { main } = recordingContextIn()
-      pruneEventsAndWriteStatus(main, { run: runGit, laws: readLawBook(main).laws })
+      const { mainCheckout } = recordingContextIn()
+      pruneEventsAndWriteStatus(mainCheckout, { run: runGit, laws: readLawBook(mainCheckout).laws })
       console.log(STATUS_FILE)
     })
   })
@@ -95,9 +95,9 @@ export const cli = new Command('work')
         defaultValue: String(DEFAULT_SITE_PORT),
       })
       .setAction(async (opts) => {
-        const { main } = recordingContextIn()
+        const { mainCheckout } = recordingContextIn()
         const { startSiteServer } = await import('../server/siteServer')
-        const { url } = await startSiteServer(main, { port: Number(opts.port), run: runGit })
+        const { url } = await startSiteServer(mainCheckout, { port: Number(opts.port), run: runGit })
         console.log(`The site: ${url}`)
       })
   })
@@ -106,8 +106,8 @@ export const cli = new Command('work')
     return cmd
       .setSummary('Write the laws as text for Claude (.claude/laws.md) from the law book (.claude/laws.json).')
       .setAction(async () => {
-        const { main } = recordingContextIn()
-        const written = await saveLawBook(main, readLawBook(main))
+        const { mainCheckout } = recordingContextIn()
+        const written = await saveLawBook(mainCheckout, readLawBook(mainCheckout))
         console.log(written.join('\n'))
       })
   })

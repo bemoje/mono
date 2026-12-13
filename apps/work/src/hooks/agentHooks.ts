@@ -24,25 +24,25 @@ import { runGit } from '../git/runGit'
  * The `PreToolUse` hook on `Agent`: records `agent-dispatched`, and says to the lead when the brief names a piece of
  * work that is not open. The agent has no ID yet.
  */
-export function onAgentDispatched(input: unknown, main: string): string {
-  const openHandles = piecesOf(readEvents(main)).flatMap((piece) => {
+export function onAgentDispatched(input: unknown, mainCheckout: string): string {
+  const openHandles = piecesOf(readEvents(mainCheckout)).flatMap((piece) => {
     return piece.closed ? [] : [piece.handle]
   })
   const { event, say } = dispatchEventOf(isObject(input) ? input.tool_input : undefined, openHandles)
-  appendEvents(main, [event])
+  appendEvents(mainCheckout, [event])
   return say ? additionalContextOutput('PreToolUse', say) : ''
 }
 
 /** The `PostToolUse` hook on `Agent`: records `agent-joined` when the response gives an ID, and keeps the brief. */
-export function onAgentJoined(input: unknown, main: string): string {
+export function onAgentJoined(input: unknown, mainCheckout: string): string {
   const event = isObject(input) ? joinedEventOf(input.tool_input, input.tool_response) : undefined
   if (!event?.agent) {
     return ''
   }
-  appendEvents(main, [event])
+  appendEvents(mainCheckout, [event])
   const brief = briefOf(isObject(input) ? input.tool_input : undefined)
   if (brief) {
-    saveAgentText(main, { agent: event.agent, kind: 'brief', text: brief })
+    saveAgentText(mainCheckout, { agent: event.agent, kind: 'brief', text: brief })
   }
   return ''
 }
@@ -51,16 +51,16 @@ export function onAgentJoined(input: unknown, main: string): string {
  * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, writes the status file, and
  * keeps the whole message.
  */
-export function onAgentReported(input: unknown, main: string, run: RunGit = runGit): string {
-  const event = reportedEventOf(input, readEvents(main))
+export function onAgentReported(input: unknown, mainCheckout: string, run: RunGit = runGit): string {
+  const event = reportedEventOf(input, readEvents(mainCheckout))
   if (!event?.agent) {
     return ''
   }
-  appendEvents(main, [event])
-  pruneEventsAndWriteStatus(main, { run, laws: readLawsOrNone(main) })
+  appendEvents(mainCheckout, [event])
+  pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) })
   const report = lastMessageOf(input)
   if (report) {
-    saveAgentText(main, { agent: event.agent, kind: 'report', text: report })
+    saveAgentText(mainCheckout, { agent: event.agent, kind: 'report', text: report })
   }
   return ''
 }
@@ -69,6 +69,6 @@ export function onAgentReported(input: unknown, main: string, run: RunGit = runG
  * The `SubagentStart` hook: gives every sub agent the laws as added context. A general-purpose sub agent is given
  * CLAUDE.md already; the Explore and Plan agents are not, and they can run commands.
  */
-export function onAgentStarted(input: unknown, main: string): string {
-  return agentStartedOutput(input, readLawBook(main))
+export function onAgentStarted(input: unknown, mainCheckout: string): string {
+  return agentStartedOutput(input, readLawBook(mainCheckout))
 }

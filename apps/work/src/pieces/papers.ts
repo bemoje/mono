@@ -57,26 +57,26 @@ type JudgedFile = { readonly file: string; readonly real: string }
 const CODES_OF_A_BUG: ReadonlySet<unknown> = new Set(['EBADF', 'EINVAL', 'EFAULT'])
 
 /** The piece where its folder is now, with no design or plan that is hidden. */
-export function shownPiece(main: string, piece: WorkPiece, run: RunGit): WorkPiece {
-  const now = locatedPiece(main, piece)
+export function shownPiece(mainCheckout: string, piece: WorkPiece, run: RunGit): WorkPiece {
+  const now = locatedPiece(mainCheckout, piece)
   const { design, plan, ...rest } = now
   const isShown = (file: string | undefined): file is string => {
-    return file !== undefined && hiddenPaperReason(main, file, { folder: now.folder, run }) === undefined
+    return file !== undefined && hiddenPaperReason(mainCheckout, file, { folder: now.folder, run }) === undefined
   }
   return { ...rest, ...(isShown(design) ? { design } : {}), ...(isShown(plan) ? { plan } : {}) }
 }
 
 /** The paths a piece's papers may be at: its design and its plan, then the files of its folder. */
-export function paperPathsOf(main: string, piece: WorkPiece): string[] {
+export function paperPathsOf(mainCheckout: string, piece: WorkPiece): string[] {
   const named = [piece.design, piece.plan].filter((file) => {
     return file !== undefined
   })
-  return [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
+  return [...new Set([...named, ...filesOfFolder(mainCheckout, piece.folder)])]
 }
 
 /** The files under a piece's folder, from the main checkout with `/`, the newest name first; none when it is not there. */
-function filesOfFolder(main: string, folder: string): string[] {
-  const dir = path.join(main, folder)
+function filesOfFolder(mainCheckout: string, folder: string): string[] {
+  const dir = path.join(mainCheckout, folder)
   if (!fs.existsSync(dir)) {
     return []
   }
@@ -86,7 +86,7 @@ function filesOfFolder(main: string, folder: string): string[] {
       return entry.isFile()
     })
     .map((entry) => {
-      return path.relative(main, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/')
+      return path.relative(mainCheckout, path.join(entry.parentPath, entry.name)).replaceAll('\\', '/')
     })
     .sort((a, b) => {
       return path.basename(b).localeCompare(path.basename(a))
@@ -109,21 +109,21 @@ export function designAndPlanOf(
 }
 
 /** Why the path `file`, from the main checkout, is hidden; nothing when it is not. Never reads the file. */
-export function hiddenPaperReason(main: string, file: string, rules: PaperRules): string | undefined {
-  const judged = judgedPath(main, file, rules)
+export function hiddenPaperReason(mainCheckout: string, file: string, rules: PaperRules): string | undefined {
+  const judged = judgedPath(mainCheckout, file, rules)
   return 'hidden' in judged ? judged.hidden : undefined
 }
 
 /** The paper at `file`, from the main checkout, as the rule reads it. */
-export function readPaperFile(main: string, file: string, rules: PaperRules): PaperRead {
-  const judged = judgedPath(main, file, rules)
+export function readPaperFile(mainCheckout: string, file: string, rules: PaperRules): PaperRead {
+  const judged = judgedPath(mainCheckout, file, rules)
   if ('hidden' in judged) {
     return { refused: 'hidden', reason: judged.hidden }
   }
   if (judged.real === undefined) {
     return { refused: 'unreadable', reason: `${file} is not there` }
   }
-  return readSmallTextFile(path.resolve(main, file), { file, real: judged.real })
+  return readSmallTextFile(path.resolve(mainCheckout, file), { file, real: judged.real })
 }
 
 /** Whether the rule hides a paper: it is named nowhere. */
@@ -132,15 +132,15 @@ export function isHidden(paper: PaperRead): boolean {
 }
 
 /** The path judged by its name as given, then by the name the system opens, which has to be the same. */
-function judgedPath(main: string, file: string, rules: PaperRules): JudgedPath {
-  const given = path.relative(main, path.resolve(main, file))
+function judgedPath(mainCheckout: string, file: string, rules: PaperRules): JudgedPath {
+  const given = path.relative(mainCheckout, path.resolve(mainCheckout, file))
   const spelled = spellingReason(file, given)
   if (spelled) {
     return { hidden: spelled }
   }
   let found: { readonly relative: string; readonly real: string | undefined }
   try {
-    found = foundPath(main, given)
+    found = foundPath(mainCheckout, given)
   } catch (error) {
     if (isFileSystemError(error)) {
       return { hidden: `${file} cannot be judged: its text is not shown` }
@@ -153,7 +153,7 @@ function judgedPath(main: string, file: string, rules: PaperRules): JudgedPath {
       hidden: `${file} is not where its path says (a link, or another name of a file): its text is not shown`,
     }
   }
-  const named = nameReason(main, found.relative.split(path.sep).join('/'), rules)
+  const named = nameReason(mainCheckout, found.relative.split(path.sep).join('/'), rules)
   return named ? { hidden: named } : { real: found.real }
 }
 
@@ -171,19 +171,25 @@ function spellingReason(file: string, given: string): string | undefined {
  * The path from the checkout of what `given` opens, as the system names it, and the file's real path when it is
  * there: the nearest part of it that is there, resolved, then the rest as given.
  */
-function foundPath(main: string, given: string): { readonly relative: string; readonly real: string | undefined } {
-  const full = path.resolve(main, given)
+function foundPath(
+  mainCheckout: string,
+  given: string
+): { readonly relative: string; readonly real: string | undefined } {
+  const full = path.resolve(mainCheckout, given)
   let nearest = full
   while (!fs.lstatSync(nearest, { throwIfNoEntry: false })) {
     nearest = path.dirname(nearest)
   }
   const real = fs.realpathSync.native(nearest)
-  const relative = path.join(path.relative(fs.realpathSync.native(main), real), path.relative(nearest, full))
+  const relative = path.join(
+    path.relative(fs.realpathSync.native(mainCheckout), real),
+    path.relative(nearest, full)
+  )
   return { relative, real: nearest === full ? real : undefined }
 }
 
 /** Why a path, by its own name from the checkout with `/`, is hidden. */
-function nameReason(main: string, inside: string, rules: PaperRules): string | undefined {
+function nameReason(mainCheckout: string, inside: string, rules: PaperRules): string | undefined {
   const parts = inside.toLowerCase().split('/')
   // Git never ignores its own folder, which may hold a remote's credentials
   if (parts.includes('.git')) {
@@ -201,13 +207,15 @@ function nameReason(main: string, inside: string, rules: PaperRules): string | u
       ? undefined
       : `${inside} is in ${WORK_FOLDER} but not in its piece's folder: its text is not shown`
   }
-  return isIgnoredByGit(main, inside, rules.run) ? `${inside} is ignored by git: its text is not shown` : undefined
+  return isIgnoredByGit(mainCheckout, inside, rules.run)
+    ? `${inside} is ignored by git: its text is not shown`
+    : undefined
 }
 
 /** Whether git ignores a path of the checkout. What git cannot say counts as ignored: the safe side. */
-function isIgnoredByGit(main: string, inside: string, run: RunGit): boolean {
+function isIgnoredByGit(mainCheckout: string, inside: string, run: RunGit): boolean {
   try {
-    run(['check-ignore', '-q', '--', inside], main)
+    run(['check-ignore', '-q', '--', inside], mainCheckout)
     return true
   } catch (error) {
     return (error as { exitCode?: number }).exitCode !== NOT_IGNORED_EXIT_CODE

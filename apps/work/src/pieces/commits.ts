@@ -49,7 +49,7 @@ const TASK_LINE = /^Task: (\d+|none)$/i
 
 /** The commits that name a piece of work, newest first, by the piece; none when git does not say. */
 export function readCommitsByPiece(
-  main: string,
+  mainCheckout: string,
   pieces: readonly WorkPiece[],
   run: RunGit
 ): Map<string, PieceCommit[]> {
@@ -65,7 +65,7 @@ export function readCommitsByPiece(
     .sort()[0]
   let logged: string
   try {
-    logged = run([...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`, '--grep=^Work: w-[0-9]'], main)
+    logged = run([...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`, '--grep=^Work: w-[0-9]'], mainCheckout)
   } catch {
     return byPiece
   }

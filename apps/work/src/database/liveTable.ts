@@ -15,21 +15,21 @@ import { mergedWrittenFiles } from '../agents/agentActivity'
 const ACTIVITY_KEPT_MS = 7 * 24 * 60 * 60 * 1000
 
 /** An agent's row as it was last written, or none. */
-export function readAgentActivity(main: string, agent: string): AgentActivity | undefined {
-  if (!databaseExists(main)) {
+export function readAgentActivity(mainCheckout: string, agent: string): AgentActivity | undefined {
+  if (!databaseExists(mainCheckout)) {
     return undefined
   }
-  return withDatabase(main, (db) => {
+  return withDatabase(mainCheckout, (db) => {
     return parseActivityRow(db.prepare('SELECT entry FROM live WHERE agent = ?').get(agent))
   })
 }
 
 /** Every agent's row, by agent: what the site shows of the agents at work. */
-export function readAllAgentActivity(main: string): Record<string, AgentActivity> {
-  if (!databaseExists(main)) {
+export function readAllAgentActivity(mainCheckout: string): Record<string, AgentActivity> {
+  if (!databaseExists(mainCheckout)) {
     return {}
   }
-  return withDatabase(main, (db) => {
+  return withDatabase(mainCheckout, (db) => {
     const rows = db.prepare('SELECT agent, entry FROM live ORDER BY agent').all()
     return Object.fromEntries(
       rows.map((row) => {
@@ -48,11 +48,11 @@ export function readAllAgentActivity(main: string): Record<string, AgentActivity
  * @param now - Milliseconds since 1970.
  */
 export function saveAgentActivityAndPrune(
-  main: string,
+  mainCheckout: string,
   saved: { readonly agent: string; readonly activity: AgentActivity },
   now = Date.now()
 ): void {
-  withDatabase(main, (db) => {
+  withDatabase(mainCheckout, (db) => {
     inWriteTransaction(db, () => {
       const before = parseActivityRow(db.prepare('SELECT entry FROM live WHERE agent = ?').get(saved.agent))
       const newer = activityToKeep(before, saved.activity)

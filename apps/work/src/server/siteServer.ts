@@ -84,9 +84,9 @@ function streamChanges(
 }
 
 /** The part of the server that is the work's own: the guard in front of everything, the API, and the token in the page. */
-function workApiPlugin(main: string, served: { port: number; token: string; run: RunGit }): Plugin {
+function workApiPlugin(mainCheckout: string, served: { port: number; token: string; run: RunGit }): Plugin {
   const hosts = localHosts(served.port)
-  const listen = sharedChangeWatch(main)
+  const listen = sharedChangeWatch(mainCheckout)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
       streamChanges(listen, request, response)
@@ -96,7 +96,7 @@ function workApiPlugin(main: string, served: { port: number; token: string; run:
       const body = await readJsonBody(request)
       const answered = await answerApiRequest(
         { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
-        main,
+        mainCheckout,
         served
       )
       sendJson(response, answered.status, answered.body)
@@ -135,12 +135,12 @@ function workApiPlugin(main: string, served: { port: number; token: string; run:
 }
 
 /**
- * Starts the server of the site for the main checkout `main`, and gives its address and how to stop it.
+ * Starts the server of the site for `mainCheckout`, and gives its address and how to stop it.
  *
  * @throws {Error} When the port is taken: it takes no other, so the address is the one the owner knows.
  */
 export async function startSiteServer(
-  main: string,
+  mainCheckout: string,
   how: { readonly port: number; readonly run: RunGit }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
   const token = randomBytes(TOKEN_BYTES).toString('hex')
@@ -157,7 +157,7 @@ export async function startSiteServer(
       strictPort: true,
       headers: { 'content-security-policy': contentSecurityPolicy(nonce) },
     },
-    plugins: [vue(), workApiPlugin(main, { port: how.port, token, run: how.run })],
+    plugins: [vue(), workApiPlugin(mainCheckout, { port: how.port, token, run: how.run })],
   })
   await server.listen()
   return {

@@ -193,11 +193,11 @@ function fullShaOfPieceCommit(status: PieceStatus, commit: string): string {
  * A `task-done` or `commit-placed` checked against its piece as the status sees it: a task of its plan not done yet,
  * a commit of it with no `Task:` line, given then by its whole sha. Any other event as it is.
  */
-function checkedOnPiece(event: NewWorkEvent, main: string, run: RunGit): NewWorkEvent {
+function checkedOnPiece(event: NewWorkEvent, mainCheckout: string, run: RunGit): NewWorkEvent {
   if (event.type !== 'task-done' && event.type !== 'commit-placed') {
     return event
   }
-  const status = gatherStatus(main, { run, laws: readLawBook(main).laws }).pieces.find((one) => {
+  const status = gatherStatus(mainCheckout, { run, laws: readLawBook(mainCheckout).laws }).pieces.find((one) => {
     return one.piece.handle === event.work
   })
   if (!status) {
@@ -254,7 +254,7 @@ export function eventOfOptions(
       event[field] = valueOfField({ type, field }, spec, { value, events: context.events })
     }
   }
-  return checkedOnPiece(checkedEvent(event), context.main, run)
+  return checkedOnPiece(checkedEvent(event), context.mainCheckout, run)
 }
 
 /**
@@ -262,10 +262,10 @@ export function eventOfOptions(
  */
 export function recordEvent(context: RecordingContext, event: NewWorkEvent): string[] {
   // One event was given, so one is written
-  const written = appendEvents(context.main, [event])[0]!
+  const written = appendEvents(context.mainCheckout, [event])[0]!
   const number = 'q' in written ? written.q : undefined
   const when = SITUATION_OF_EVENT_TYPE[written.type]
-  const laws = when ? lawsHoldingIn(when, readLawBook(context.main)) : ''
+  const laws = when ? lawsHoldingIn(when, readLawBook(context.mainCheckout)) : ''
   return [`${written.id}${number === undefined ? '' : ` Q${number}`}`, ...(laws ? [laws] : [])]
 }
 
@@ -290,7 +290,7 @@ function commandOfEventType(type: WorkEventType) {
       for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
         console.log(line)
       }
-      refreshStatusAndPrintAttention(context.main)
+      refreshStatusAndPrintAttention(context.mainCheckout)
     })
   }
 }
