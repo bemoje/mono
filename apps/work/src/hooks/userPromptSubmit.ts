@@ -1,7 +1,7 @@
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../events/eventStore'
-import { isObject } from './hookAnswer'
+import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
 import { ownerOnSite } from './ownerOnSite'
 import { readEvents } from '../events/eventStore'

@@ -8,6 +8,7 @@ import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteData'
 import { appendEvents } from '../events/eventStore'
 import { closeWork } from '../commands/pieceCommands'
+import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
 import { oneOpenPiece } from '../pieces/pieces'
 import { openMatters } from '../events/workEvents'
@@ -42,10 +43,6 @@ const OK = 200
 const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const DATE_LENGTH = '2026-12-12'.length
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** A field of a body that has to be a text. Throws when it is none. */
 function textOf(body: Body, field: string): string {

@@ -1,5 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { isObject } from '../isObject'
 import { it } from 'vitest'
 
@@ -60,5 +61,13 @@ describe(isObject.name, () => {
     expect(isObject(['foo', 'bar'])).toBe(false)
     expect(isObject(undefined)).toBe(false)
     expect(isObject(null)).toBe(false)
+  })
+
+  it('narrows to a record whose keys can be read', () => {
+    const value: unknown = { key: 'value' }
+    if (isObject(value)) {
+      expectTypeOf(value).toEqualTypeOf<Record<string, unknown>>()
+      expect(value.key).toBe('value')
+    }
   })
 })

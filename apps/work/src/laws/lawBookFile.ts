@@ -1,13 +1,14 @@
-import type { Law } from './Law'
-import type { LawBook } from './Law'
-import type { LawSeverity } from './Law'
-import type { WhenSpec } from './Law'
 /**
  * The law book of a repository as a file, `.claude/laws.json`: committed, so the laws have a history and go where
  * the repository goes. The code reads it; the site changes it (../server), and with it the section of CLAUDE.md that
  * shows it. Nothing but JSON's own shape is checked by a compiler, so what is read is checked here.
  */
+import type { Law } from './Law'
+import type { LawBook } from './Law'
+import type { LawSeverity } from './Law'
+import type { WhenSpec } from './Law'
 import fs from 'node:fs'
+import { isObject } from '@bemoje/is/isObject'
 import path from 'node:path'
 
 /** The file, from the root of the checkout. */
@@ -17,10 +18,6 @@ const LAW_SEVERITIES: readonly LawSeverity[] = ['IRREVERSIBLE', 'COSTLY', 'UNTID
 const LAW_KEEPERS: readonly Law['enforced']['by'][] = ['reader', 'reminder', 'refusal']
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 /** Throws that `what` of the law book is not as it has to be. */
 function refuse(what: string, problem: string): never {

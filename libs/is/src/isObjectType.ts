@@ -4,13 +4,13 @@
  * @param value The value to check.
  * @returns A boolean indicating whether the provided value is an object type.
  * @example
- * isObject({});
+ * isObjectType({});
  * //=> true
- * isObject([1]);
+ * isObjectType([1]);
  * //=> true
- * isObject(123);
+ * isObjectType(123);
  * //=> false
  */
 export function isObjectType(value: unknown): value is object {
-  return value != null && typeof value === 'object'
+  return value !== null && typeof value === 'object'
 }

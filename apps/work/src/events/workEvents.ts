@@ -6,6 +6,7 @@
  * options of `yarn work event` (../commands/eventCommand.ts).
  */
 import type { Law } from '../laws/Law'
+import { isObject } from '@bemoje/is/isObject'
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -218,10 +219,6 @@ export function questionNumber(event: WorkEvent): number | undefined {
 /** Whether an event is a question to the owner that has no number yet: it gets one when it is written. */
 export function isQuestionToNumber(event: WorkEvent): boolean {
   return QUESTIONS.has(event.type) && questionNumber(event) === undefined
-}
-
-const isObject = (value: unknown): value is Record<string, unknown> => {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
 /** Why `value` is not of `field`'s kind, or none. */

@@ -1,6 +1,6 @@
 import type { RunGit } from '../git/runGit'
 import type { ToolCall } from '../status/statusLive'
-import { isObject } from './hookAnswer'
+import { isObject } from '@bemoje/is/isObject'
 import { liveEntry } from '../status/statusLive'
 import { liveEntryInMainCheckout } from '../status/statusLive'
 import path from 'node:path'

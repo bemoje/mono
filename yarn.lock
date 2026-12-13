@@ -586,6 +586,7 @@ __metadata:
   resolution: "@bemoje/work@workspace:apps/work"
   dependencies:
     "@bemoje/cli": "workspace:^"
+    "@bemoje/is": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@types/node": "npm:^24.19.4"
     "@vitejs/plugin-vue": "npm:^6.1.1"

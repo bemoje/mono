@@ -6,6 +6,7 @@
  */
 import type { NewWorkEvent } from '../events/workEvents'
 import type { WorkEvent } from '../events/workEvents'
+import { isObject } from '@bemoje/is/isObject'
 import { workOfText } from './workNames'
 
 /** The most of an agent's last message an `agent-reported` keeps. */
@@ -14,10 +15,6 @@ const REPORT_LENGTH = 500
 const WHAT_LENGTH = 120
 /** The role of an agent whose brief names a piece and no role. */
 const NO_ROLE = 'agent'
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
 
 function textOf(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined
