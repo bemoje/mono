@@ -113,7 +113,7 @@ async function confirm(): Promise<void> {
   }
 }
 
-useKeys('needsYou', {
+useKeys('selectedThing', {
   done: () => {
     if (!canConfirm.value) {
       return false

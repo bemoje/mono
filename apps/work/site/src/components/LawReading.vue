@@ -92,7 +92,7 @@ function repeal(): boolean {
   return true
 }
 
-useKeys('needsYou', { change, repeal })
+useKeys('selectedThing', { change, repeal })
 </script>
 
 <template>

@@ -10,7 +10,7 @@ import { useKeys } from '../composables/useKeys'
 
 /** The chips of Laws and the button that makes a law: `m` does the same. */
 useKeys('list', { nextChip: selectNextChip })
-useKeys('needsYou', {
+useKeys('selectedThing', {
   makeLaw: () => {
     if (paneForm.value) {
       return false

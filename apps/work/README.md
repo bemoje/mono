@@ -39,7 +39,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json) as `apps/work/src/hook.
 `yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 page in `site/` at `/`, no build step, a narrow layout below 900 px.
 
 - Places: Inbox (what needs the owner, the pieces), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
-- `?` shows the keys sheet, drawn from `site/src/utils/keyMap.ts`. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
+- `?` shows the keys sheet, drawn from `site/src/utils/keyTable.ts`. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
 
 ### API
 

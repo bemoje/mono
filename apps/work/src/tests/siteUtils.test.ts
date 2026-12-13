@@ -11,6 +11,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
+import { keyLabelOf } from '../../site/src/utils/keyLabels'
 import { markedParts } from '../../site/src/utils/paletteRank'
 import { nextChipId } from '../../site/src/utils/listChips'
 import { isPiecePlace } from '../../site/src/utils/pieceNames'
@@ -295,5 +296,17 @@ describe(nextChipId.name, () => {
       { id: 'a', label: 'A' },
     ]
     expect([nextChipId(chips, ''), nextChipId(chips, 'a'), nextChipId([], '')]).toEqual(['a', '', undefined])
+  })
+})
+
+describe(keyLabelOf.name, () => {
+  it("writes the first key of an action as the sheet does: a chord's parts, a sequence's steps, a glyph", () => {
+    const labels = [
+      keyLabelOf('list', 'copy'),
+      keyLabelOf('everywhere', 'reset'),
+      keyLabelOf('everywhere', 'goInbox'),
+      keyLabelOf('form', 'close'),
+    ]
+    expect(labels).toEqual(['y', 'Shift Alt Home', 'g i', 'Esc'])
   })
 })

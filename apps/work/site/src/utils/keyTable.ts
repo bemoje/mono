@@ -2,13 +2,15 @@
  * Every key of the console, row by row with its words, and the keys of an overlay and a form that its rows already
  * name. `composables/useKeys.ts` acts on this table only, and the keys sheet draws it, so neither can go stale.
  */
+import { SEQUENCE_SEPARATOR } from './keyChords'
+import { normalizedChord } from './keyChords'
 
 /** Where a key acts; `useKeys` tries them in this order, the first in front. */
 export const KEY_SCOPES = [
   'overlay',
   'form',
   'answering',
-  'needsYou',
+  'selectedThing',
   'piece',
   'splitter',
   'list',
@@ -16,10 +18,7 @@ export const KEY_SCOPES = [
 ] as const
 export type KeyScope = (typeof KEY_SCOPES)[number]
 
-/**
- * A key and what it does. A chord is `event.key` with its modifiers before it in the order Ctrl, Alt, Shift, Meta:
- * `Ctrl+K`, `Shift+Alt+Home`, `Shift+C`; two chords with a space are a sequence: `g i`.
- */
+/** A key and what it does: its chord, as `keyChords.ts` writes one. */
 type PlainKey = {
   readonly chord: string
   readonly action: string
@@ -45,15 +44,12 @@ type SendingKey = {
 export type KeyBinding = PlainKey | SendingKey
 
 /** A row of the frame: its keys and its words. A range draws its first and last key: `1 to 9`. */
-type KeyRow = {
+export type KeyRow = {
   readonly scope: KeyScope
   readonly words: string
   readonly keys: readonly KeyBinding[]
   readonly range?: true
 }
-
-/** What the sheet draws of a row's keys: a key, or a word between keys. */
-export type KeyLabel = { readonly kbd: string } | { readonly text: string }
 
 /** The scopes the frame draws, as its columns and headings: the overlay's and the form's keys are among their rows. */
 export const SHEET_COLUMNS = [
@@ -65,21 +61,12 @@ export const SHEET_COLUMNS = [
   ],
   [
     { scope: 'answering', title: 'Answering, with the question selected' },
-    { scope: 'needsYou', title: 'On other things that need you' },
+    { scope: 'selectedThing', title: 'On other things that need you' },
   ],
 ] as const satisfies readonly (readonly { readonly scope: KeyScope; readonly title: string }[])[]
 
-const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
-const SEQUENCE_SEPARATOR = ' '
-const MODIFIERS = ['Ctrl', 'Alt', 'Shift', 'Meta'] as const
-const KEY_GLYPHS: Readonly<Record<string, string>> = {
-  'ArrowDown': '↓',
-  'ArrowUp': '↑',
-  'ArrowLeft': '←',
-  'ArrowRight': '→',
-  'Escape': 'Esc',
-  ' ': 'Space',
-}
+/** The keys that choose by number: an option, a kind of event. */
+export const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 
 type BindingOf<Rows extends readonly KeyRow[]> = Rows[number]['keys'][number]
 type SendingActionOf<Rows extends readonly KeyRow[]> = Extract<BindingOf<Rows>, { sends: true }>['action']
@@ -94,25 +81,6 @@ function digitKeys<const Action extends string>(
   return DIGITS.map((chord) => {
     return { chord, action }
   })
-}
-
-function isLetter(key: string): boolean {
-  return /^\p{L}$/u.test(key)
-}
-
-/** A chord as the table compares it: its modifiers in one order, a letter small (Shift says the case). */
-function normalizedChord(chord: string): string {
-  return chord
-    .split(SEQUENCE_SEPARATOR)
-    .map((step) => {
-      const parts = step.length > 1 ? step.split('+') : [step]
-      const key = parts.at(-1) ?? ''
-      const mods = MODIFIERS.filter((mod) => {
-        return parts.slice(0, -1).includes(mod)
-      })
-      return [...mods, isLetter(key) ? key.toLowerCase() : key].join('+')
-    })
-    .join(SEQUENCE_SEPARATOR)
 }
 
 function drawnChords(rows: readonly KeyRow[]): Set<string> {
@@ -297,20 +265,20 @@ export const KEY_ROWS = checkedKeyRows([
   },
 
   {
-    scope: 'needsYou',
+    scope: 'selectedThing',
     words: 'Something only you can do: Done',
     keys: [{ chord: 'Ctrl+Enter', action: 'done', sends: true, inField: true }],
   },
   {
-    scope: 'needsYou',
+    scope: 'selectedThing',
     words: 'A law in doubt: it still holds (asks first)',
     keys: [{ chord: 'h', action: 'stillHolds' }],
   },
-  { scope: 'needsYou', words: 'A law: change it, in the pane', keys: [{ chord: 'c', action: 'change' }] },
-  { scope: 'needsYou', words: 'A law: repeal it, asks why', keys: [{ chord: 'Shift+R', action: 'repeal' }] },
-  { scope: 'needsYou', words: 'On Laws: make a law', keys: [{ chord: 'm', action: 'makeLaw' }] },
+  { scope: 'selectedThing', words: 'A law: change it, in the pane', keys: [{ chord: 'c', action: 'change' }] },
+  { scope: 'selectedThing', words: 'A law: repeal it, asks why', keys: [{ chord: 'Shift+R', action: 'repeal' }] },
+  { scope: 'selectedThing', words: 'On Laws: make a law', keys: [{ chord: 'm', action: 'makeLaw' }] },
   {
-    scope: 'needsYou',
+    scope: 'selectedThing',
     words: 'Something put off: done, dropped',
     keys: [
       { chord: 'Shift+D', action: 'putOffDone' },
@@ -392,52 +360,4 @@ export function sequenceEndsFrom(first: string): ScopedKey[] {
     .flatMap(([, keys]) => {
       return keys
     })
-}
-
-/** Joins a sequence's steps: `g` and `i` make `g i`. */
-export function joinSequence(first: string, second: string): string {
-  return `${first}${SEQUENCE_SEPARATOR}${second}`
-}
-
-/**
- * The chord of a press, as the table writes it. Ctrl, Alt and Meta count exactly, so the browser's Ctrl+L or
- * Alt+Left match no key of the table. A letter counts small with Shift as it is held, so Caps Lock and Ctrl (Ctrl K
- * gives `k`) change nothing. Shift does not count for a sign: `?` or `/` is made with Shift on one keyboard and
- * without on another. AltGr, which Windows reports as Ctrl and Alt, is no modifier: `[` on a Danish keyboard is AltGr 8.
- */
-export function chordOf(event: KeyboardEvent): string {
-  const isAltGr = event.getModifierState('AltGraph')
-  const key = event.key
-  const isSign = [...key].length === 1 && !isLetter(key)
-  const held = {
-    Ctrl: event.ctrlKey && !isAltGr,
-    Alt: event.altKey && !isAltGr,
-    Shift: event.shiftKey && !isSign,
-    Meta: event.metaKey,
-  }
-  const mods = MODIFIERS.filter((mod) => {
-    return held[mod]
-  })
-  const name = isLetter(key) ? key.toLowerCase() : key
-  return [...mods, key === ' ' ? 'Space' : name].join('+')
-}
-
-function chordLabel(chord: string): string {
-  return chord
-    .split('+')
-    .map((part) => {
-      return KEY_GLYPHS[part] ?? part
-    })
-    .join(' ')
-}
-
-/** What the sheet draws of a row's keys, as the frame draws them: `Ctrl K`, `g` `i`, `1` to `9`. */
-export function keyLabelsOf(row: KeyTableRow): KeyLabel[] {
-  const labels = row.keys.flatMap((key): KeyLabel[] => {
-    return key.chord.split(SEQUENCE_SEPARATOR).map((step) => {
-      return { kbd: chordLabel(step) }
-    })
-  })
-  const [first, last] = [labels.at(0), labels.at(-1)]
-  return 'range' in row && first && last ? [first, { text: 'to' }, last] : labels
 }

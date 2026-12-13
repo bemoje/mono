@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import ConsoleDialog from './ConsoleDialog.vue'
-import { KEY_ROWS } from '../utils/keyMap'
-import type { KeyScope } from '../utils/keyMap'
-import { SHEET_COLUMNS } from '../utils/keyMap'
-import { keyLabelsOf } from '../utils/keyMap'
+import { KEY_ROWS } from '../utils/keyTable'
+import type { KeyScope } from '../utils/keyTable'
+import { SHEET_COLUMNS } from '../utils/keyTable'
+import { keyLabelsOf } from '../utils/keyLabels'
 
 /**
  * The keys (`?`), drawn from the table of keys as the frame "The keys" groups them, in the console's dialog.

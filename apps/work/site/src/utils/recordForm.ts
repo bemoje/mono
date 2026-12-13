@@ -5,6 +5,7 @@
  */
 import type { SiteEventField } from '../../../src/server/siteFacts'
 import type { SiteOrder } from '../../../src/server/siteFacts'
+import { DIGITS } from './keyTable'
 
 /** The fields of each type that the site records, as the site's data gives them. */
 type EventFieldTable = Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
@@ -48,8 +49,6 @@ const VALUE_WORDS: Readonly<Record<string, string>> = {
   'decision.who.lead': "Claude's, I agree",
 }
 
-const MOST_KINDS = 9
-
 function capitalized(word: string): string {
   return `${word.charAt(0).toUpperCase()}${word.slice(1)}`
 }
@@ -57,7 +56,7 @@ function capitalized(word: string): string {
 /** The kinds the site records, in the table's order, each with the key that chooses it. */
 export function recordKindsOf(table: EventFieldTable): RecordKind[] {
   return Object.keys(table)
-    .slice(0, MOST_KINDS)
+    .slice(0, DIGITS.length)
     .map((type, index) => {
       return { type, title: KIND_TITLES[type] ?? capitalized(type), key: String(index + 1) }
     })

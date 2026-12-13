@@ -1,26 +1,26 @@
 /**
  * The one owner of the console's keyboard: one `keydown` listener on the window acts on the table of
- * `utils/keyMap.ts`, and a component handles the actions of its scope by name with `useKeys`. No component listens
+ * `utils/keyTable.ts`, and a component handles the actions of its scope by name with `useKeys`. No component listens
  * for a key of the table itself.
  *
  * Which scope has a press:
  * - An open overlay is the only scope: the page behind it is inert. Otherwise the scopes are tried in the order of
- *   `KEY_SCOPES`, the first in front: form, answering, needsYou, piece, splitter, list, everywhere.
+ *   `KEY_SCOPES`, the first in front: form, answering, selectedThing, piece, splitter, list, everywhere.
  * - In a field only the keys marked `inField` are tried; on a held key's repeat only those that move.
  * - The first handler that does not return `false` acts, and the press ends there, its default prevented. When none
  *   acts, the browser has it, but for a key the console claims (Ctrl K, `/`) outside a field, and Ctrl K in one.
  */
-import type { ActionOf } from '../utils/keyMap'
-import { KEYS_BY_CHORD } from '../utils/keyMap'
-import { KEY_SCOPES } from '../utils/keyMap'
-import type { KeyScope } from '../utils/keyMap'
-import type { ScopedKey } from '../utils/keyMap'
-import { beginsSequence } from '../utils/keyMap'
-import { chordOf } from '../utils/keyMap'
+import type { ActionOf } from '../utils/keyTable'
+import { KEYS_BY_CHORD } from '../utils/keyTable'
+import { KEY_SCOPES } from '../utils/keyTable'
+import type { KeyScope } from '../utils/keyTable'
+import type { ScopedKey } from '../utils/keyTable'
+import { beginsSequence } from '../utils/keyTable'
+import { chordOf } from '../utils/keyChords'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
-import { joinSequence } from '../utils/keyMap'
-import { sequenceEndsFrom } from '../utils/keyMap'
+import { joinSequence } from '../utils/keyChords'
+import { sequenceEndsFrom } from '../utils/keyTable'
 
 /** A sequence (`g i`) not ended within this long is over. */
 const SEQUENCE_MS = 1000
