@@ -198,7 +198,7 @@ useKeys('list', { open })
         </tbody>
       </table>
       <p v-if="live.byShell" class="meta">
-        {{ files.length ? 'It also ran' : 'It ran' }} a command whose changes are not listed.
+        {{ files.length ? 'It also ran' : 'It ran' }} a shell command whose changes are not listed.
       </p>
       <p v-else-if="!files.length" class="meta">It has changed no file yet.</p>
       <p class="meta">
