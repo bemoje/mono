@@ -4,12 +4,14 @@
  */
 import { EVENT_WRITERS } from './workEvent'
 import type { NewWorkEvent } from './workEvent'
-import { WORK_OUTCOMES } from './workEvent'
+import { PIECE_OUTCOMES } from './workEvent'
+import { QUESTION_KINDS } from './workEvent'
+import { SETTLED_HOWS } from './workEvent'
 import type { WorkEventType } from './workEvent'
 import { isObject } from '@bemoje/is/isObject'
 
 /** What a field holds: text, a whole number, a list of texts or of whole numbers. */
-export type FieldKind = 'text' | 'number' | 'texts' | 'numbers'
+type FieldKind = 'text' | 'number' | 'texts' | 'numbers'
 
 export interface EventField {
   readonly kind: FieldKind
@@ -37,14 +39,14 @@ export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string
   'agent-dispatched': { what: REQUIRED_TEXT, role: OPTIONAL_TEXT, kind: OPTIONAL_TEXT, model: OPTIONAL_TEXT },
   'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
   'agent-reported': { did: REQUIRED_TEXT, needs: OPTIONAL_TEXT, kind: OPTIONAL_TEXT },
-  'work-closed': { outcome: { kind: 'text', required: true, values: WORK_OUTCOMES } },
+  'work-closed': { outcome: { kind: 'text', required: true, values: PIECE_OUTCOMES } },
   'awaiting-owner': {
     q: OPTIONAL_NUMBER,
     question: REQUIRED_TEXT,
     options: { kind: 'texts', required: true },
     says: { kind: 'texts' },
     pick: OPTIONAL_TEXT,
-    kind: { kind: 'text', values: ['decision', 'action'] },
+    kind: { kind: 'text', values: QUESTION_KINDS },
     why: OPTIONAL_TEXT,
     how: OPTIONAL_TEXT,
     holdsUp: OPTIONAL_TEXT,
@@ -55,7 +57,7 @@ export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string
     options: { kind: 'texts' },
     says: { kind: 'texts' },
     pick: OPTIONAL_TEXT,
-    kind: { kind: 'text', values: ['decision', 'action'] },
+    kind: { kind: 'text', values: QUESTION_KINDS },
     why: OPTIONAL_TEXT,
     how: OPTIONAL_TEXT,
     holdsUp: OPTIONAL_TEXT,
@@ -74,7 +76,7 @@ export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string
   'found': { where: REQUIRED_TEXT, what: REQUIRED_TEXT },
   'settled': {
     event: REQUIRED_TEXT,
-    how: { kind: 'text', required: true, values: ['answered', 'done', 'dropped', 'made-a-law', 'refused'] },
+    how: { kind: 'text', required: true, values: SETTLED_HOWS },
     answer: OPTIONAL_TEXT,
   },
   'decision': {

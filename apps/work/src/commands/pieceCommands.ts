@@ -3,7 +3,7 @@ import { AlreadySettledError } from '../events/settlement'
 import type { RunGit } from '../git/runGit'
 import type { RecordingContext } from './recordingContext'
 import type { WorkEvent } from '../events/workEvent'
-import type { WorkOutcome } from '../events/workEvent'
+import type { PieceOutcome } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { appendEvents } from '../database/eventsTable'
 import { piecesNamedBy } from '../pieces/pieces'
@@ -77,7 +77,7 @@ export function openPiece(context: RecordingContext, options: OpenPieceOptions):
  * @throws {AlreadySettledError} When `word` names one piece and it is closed, also by another writer at the same moment.
  * @throws {Error} When its folder cannot be moved: the piece stays open.
  */
-export function closePiece(context: RecordingContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
+export function closePiece(context: RecordingContext, word: string | undefined, outcome: PieceOutcome): WorkPiece {
   const piece = requirePieceToClose(context.events, word)
   const closedAt = recordCloseAndMoveFolder(context, piece, { word, outcome })
   return locatedPiece(context.mainCheckout, { ...piece, closed: { at: closedAt, outcome } })
@@ -87,7 +87,7 @@ export function closePiece(context: RecordingContext, word: string | undefined, 
 function recordCloseAndMoveFolder(
   context: RecordingContext,
   piece: WorkPiece,
-  asked: { readonly word: string | undefined; readonly outcome: WorkOutcome }
+  asked: { readonly word: string | undefined; readonly outcome: PieceOutcome }
 ): string {
   const moves: (() => void)[] = []
   try {

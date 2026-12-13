@@ -32,6 +32,7 @@ import { keptTextFlagsByAgent } from '../database/agentTextsTable'
 import { peekPieceNumber } from '../database/pieceNumbers'
 import { openMatters } from '../events/openMatters'
 import path from 'node:path'
+import { lastRewording } from '../events/questions'
 import { questionAsReworded } from '../events/questions'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readLawBook } from '../laws/lawBookFile'
@@ -215,17 +216,15 @@ function withKeptTextFlags(agents: readonly AgentStatus[], texts: KeptTexts): Si
 }
 
 function siteQuestionOf(asked: SiteEventOf<'awaiting-owner'>, facts: StatusFacts): SiteQuestion {
-  const reworded = facts.events.findLast((event) => {
-    return event.type === 'question-reworded' && event.of.trim().toLowerCase() === `q${asked.q}`
-  })
-  const now = questionAsReworded(facts.events, asked)
+  const reworded = lastRewording(facts.events, asked)
+  const asReworded = questionAsReworded(facts.events, asked)
   const tasks = facts.pieces.find((one) => {
     return one.piece.handle === asked.work
   })?.tasks
-  const holdsUpTask = now.holdsUp && tasks ? taskNamedIn(now.holdsUp, tasks) : undefined
+  const holdsUpTask = asReworded.holdsUp && tasks ? taskNamedIn(asReworded.holdsUp, tasks) : undefined
   return {
-    asked: now,
-    ...(reworded && asked.q !== undefined ? { rewordedAt: reworded.at } : {}),
+    asked: asReworded,
+    ...(reworded ? { rewordedAt: reworded.at } : {}),
     ...(holdsUpTask === undefined ? {} : { holdsUpTask }),
   }
 }

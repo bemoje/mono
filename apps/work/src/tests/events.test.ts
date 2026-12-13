@@ -9,7 +9,10 @@ import { it } from 'vitest'
 import { messageOf } from './helpers/workRepo'
 import { openMatters } from '../events/openMatters'
 import { valuesOf } from './helpers/workRepo'
+import { hasAnswerLine } from '../events/ownerAnswers'
 import { questionAsReworded } from '../events/questions'
+import { questionName } from '../events/questions'
+import { questionNumberOfName } from '../events/questions'
 import { storedEvent } from './helpers/workRepo'
 import { withoutLongClosed } from '../events/eventRetention'
 
@@ -63,6 +66,24 @@ describe('what the events say', () => {
       { q: 12, answer: 'yes' },
       { q: 3, answer: 'later, ok' },
     ])
+    expect([hasAnswerLine('ok\nQ2 yes'), hasAnswerLine('Q2'), hasAnswerLine('see Q2: yes')]).toEqual([
+      true,
+      false,
+      false,
+    ])
+  })
+
+  it('names a question Q and its number, and reads the number of such a name only', () => {
+    const asked = storedEvent('a', WRITTEN_AT, {
+      type: 'awaiting-owner',
+      q: 7,
+      question: 'Which?',
+      options: ['1'],
+    })
+    const note = storedEvent('b', WRITTEN_AT, { type: 'note', text: 't' })
+    expect([questionName(asked), questionName(note)]).toEqual(['Q7', undefined])
+    const names = ['Q12', 'q3', '12', 'Q', 'Q1x', ' Q1']
+    expect(names.map(questionNumberOfName)).toEqual([12, 3, undefined, undefined, undefined, undefined])
   })
 
   it('questionAsReworded lays what each reworded says over the question, the newest last', () => {

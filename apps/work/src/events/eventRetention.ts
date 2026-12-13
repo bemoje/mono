@@ -1,7 +1,9 @@
 import type { WorkEvent } from './workEvent'
 import type { WorkEventType } from './workEvent'
+import { daysToMs } from '@bemoje/date/daysToMs'
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** What is over for longer than this is left out. */
+const KEPT_AFTER_OVER_MS = daysToMs(7)
 
 /** What the hooks record of a session and of an agent: of use while it is new, and with no piece of work nothing ever closes it. */
 const HOOK_RECORD_TYPES: ReadonlySet<WorkEventType> = new Set([
@@ -12,37 +14,26 @@ const HOOK_RECORD_TYPES: ReadonlySet<WorkEventType> = new Set([
 ])
 
 /**
- * `events` without what is over for more than a week before `now` (only what is open is kept at hand): those of a
- * piece of work closed that long ago; and, of the events that name no piece (nothing closes those, so they would stay
- * for ever), what the hooks record of sessions and agents once it is that old, a thing to settle that was settled
- * that long ago, with the event that settled it, the settling of a thing of such a closed piece, and an order that a
- * later one replaced that long ago. A thing to settle that is still open stays, however old.
+ * `events` without what is over for more than a week before `now`: only what is open is kept at hand. A thing to
+ * settle that is still open stays, however old. Left out:
+ *
+ * - the events of a piece closed that long ago, and the settling of a thing of it;
+ * - of the events that name no piece (nothing closes them): what the hooks record once it is that old, a thing settled
+ *   that long ago with its settling, and an order a later one replaced that long ago.
  *
  * @param now - Milliseconds since 1970.
  */
 export function withoutLongClosed(events: readonly WorkEvent[], now: number): WorkEvent[] {
-  const old = (event: WorkEvent) => {
-    return now - Date.parse(event.at) > WEEK_MS
+  const isOlderThanAWeek = (event: WorkEvent) => {
+    return now - Date.parse(event.at) > KEPT_AFTER_OVER_MS
   }
-  const closed = new Set(
-    events.flatMap((event) => {
-      return event.type === 'work-closed' && event.work && old(event) ? [event.work] : []
-    })
-  )
+  const closed = piecesClosedLongAgo(events, isOlderThanAWeek)
   const byId = new Map(
     events.map((event) => {
       return [event.id, event]
     })
   )
-  // A settled thing and its settling go together, when neither names a piece and the settling is old
-  const settledLongAgo = new Set(
-    events.flatMap((event) => {
-      if (event.type !== 'settled' || event.work || !old(event)) {
-        return []
-      }
-      return byId.get(event.event)?.work ? [] : [event.id, event.event]
-    })
-  )
+  const settledLongAgo = idsSettledLongAgo(events, { byId, isOlderThanAWeek })
   const latestOrder = events.findLast((event) => {
     return event.type === 'order-set'
   })
@@ -51,14 +42,44 @@ export function withoutLongClosed(events: readonly WorkEvent[], now: number): Wo
       return !closed.has(event.work)
     }
     if (HOOK_RECORD_TYPES.has(event.type)) {
-      return !old(event)
+      return !isOlderThanAWeek(event)
     }
     if (event.type === 'settled' && closed.has(byId.get(event.event)?.work ?? '')) {
       return false
     }
     if (event.type === 'order-set') {
-      return event === latestOrder || !old(event)
+      return event === latestOrder || !isOlderThanAWeek(event)
     }
     return !settledLongAgo.has(event.id)
   })
+}
+
+/** The handles of the pieces closed long ago. */
+function piecesClosedLongAgo(
+  events: readonly WorkEvent[],
+  isOlderThanAWeek: (event: WorkEvent) => boolean
+): Set<string> {
+  return new Set(
+    events.flatMap((event) => {
+      return event.type === 'work-closed' && event.work && isOlderThanAWeek(event) ? [event.work] : []
+    })
+  )
+}
+
+/** The ids of what was settled long ago and of its settling: they go together, when neither names a piece. */
+function idsSettledLongAgo(
+  events: readonly WorkEvent[],
+  context: {
+    readonly byId: ReadonlyMap<string, WorkEvent>
+    readonly isOlderThanAWeek: (event: WorkEvent) => boolean
+  }
+): Set<string> {
+  return new Set(
+    events.flatMap((event) => {
+      if (event.type !== 'settled' || event.work || !context.isOlderThanAWeek(event)) {
+        return []
+      }
+      return context.byId.get(event.event)?.work ? [] : [event.id, event.event]
+    })
+  )
 }

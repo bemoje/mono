@@ -11,6 +11,7 @@ import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
 import { openMatters } from '../events/openMatters'
 import { questionAsReworded } from '../events/questions'
+import { questionName } from '../events/questions'
 import { recordedOrder } from '../pieces/orderLines'
 
 /** The longest a line may be (a law's line is never cut). */
@@ -79,10 +80,6 @@ function linesThatFit(
   return left > 0 ? [...shown, moreLine(left)] : shown
 }
 
-const questionName = (event: WorkEvent) => {
-  return 'q' in event && event.q !== undefined ? `Q${event.q}` : event.id
-}
-
 /** How many lines of the order are tasks of a plan: left out of what comes next, as the site's Up next leaves them. */
 function inPlansLine(order: RecordedOrder | undefined): string[] {
   const count = order ? order.lines.length - order.upNext.length : 0
@@ -119,12 +116,12 @@ function questionLine(event: WorkEvent & { type: 'awaiting-owner' }): string {
     ? ` [${(event.says?.length === event.options.length ? event.says : event.options).join(' / ')}]`
     : ''
   if (holdsSomethingUp(event)) {
-    return `- ${questionName(event)}: ${event.question} (holds up: ${event.holdsUp})${event.pick ? ` (pick: ${event.pick})` : ''}${options}`
+    return `- ${questionName(event) ?? event.id}: ${event.question} (holds up: ${event.holdsUp})${event.pick ? ` (pick: ${event.pick})` : ''}${options}`
   }
   if (event.pick) {
-    return shortenLine(`- ${questionName(event)}: ${event.question} (pick: ${event.pick})`, SHORT_LINE)
+    return shortenLine(`- ${questionName(event) ?? event.id}: ${event.question} (pick: ${event.pick})`, SHORT_LINE)
   }
-  return `- ${questionName(event)}: ${event.question}${options}`
+  return `- ${questionName(event) ?? event.id}: ${event.question}${options}`
 }
 
 /** The deferred items nearest first: those that begin with a date, soonest first; then those that wait on the owner; then the rest. */
@@ -205,7 +202,7 @@ function statusSections(facts: StatusFacts): Section[] {
   ]
   const lawLines = laws.map((event) => {
     return event.type === 'law-proposal'
-      ? `- ${questionName(event)}: ${event.change}${event.law ? ` of LAW-${event.law}` : ''}: ${event.text}`
+      ? `- ${questionName(event) ?? event.id}: ${event.change}${event.law ? ` of LAW-${event.law}` : ''}: ${event.text}`
       : event.type === 'law-doubted'
         ? `- LAW-${event.law} in doubt: ${event.missing}`
         : event.type === 'law-broken'

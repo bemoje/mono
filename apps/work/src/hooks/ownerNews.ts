@@ -1,5 +1,5 @@
 import type { WorkEvent } from '../events/workEvent'
-import { questionAsReworded } from '../events/questions'
+import { questionTextOf } from '../events/questions'
 import { questionNumber } from '../events/questions'
 import { takeOwnerEventsUntold } from '../database/toldTable'
 
@@ -14,11 +14,9 @@ function shortened(text: string): string {
 /** What a thing to settle is, in short. */
 function matterSummary(event: WorkEvent, events: readonly WorkEvent[]): string {
   switch (event.type) {
-    case 'awaiting-owner': {
-      return shortened(questionAsReworded(events, event).question)
-    }
+    case 'awaiting-owner':
     case 'law-proposal': {
-      return shortened(event.text)
+      return shortened(questionTextOf(events, event))
     }
     case 'deferred': {
       return shortened(event.what)

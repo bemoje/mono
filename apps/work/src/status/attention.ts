@@ -11,6 +11,7 @@ import type { WorkEvent } from '../events/workEvent'
 import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { dayOf } from '../events/dayOf'
 import { openMatters } from '../events/openMatters'
+import { questionName } from '../events/questions'
 
 export type AttentionItem = {
   readonly who: 'lead' | 'owner'
@@ -155,7 +156,7 @@ function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
     if (what === undefined || !isOpenForLong) {
       return []
     }
-    const name = 'q' in matter && matter.q !== undefined ? `Q${matter.q}` : matter.type
+    const name = questionName(matter) ?? matter.type
     return [
       {
         who: 'owner',

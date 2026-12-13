@@ -7,7 +7,8 @@ import { takeOwnerNews } from './ownerNews'
 import { readEvents } from '../database/eventsTable'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
-import { settlementsOfAnswers } from '../events/ownerAnswers'
+import { answersToRecord } from '../events/ownerAnswers'
+import { hasAnswerLine } from '../events/ownerAnswers'
 import { toError } from '@bemoje/object/toError'
 
 /** Tries before a message whose questions keep being settled by another write at the same time is given up. */
@@ -22,7 +23,7 @@ class AnswersChangedError extends Error {}
  */
 function recordAnswers(prompt: string, mainCheckout: string): { say: string; isWritten: boolean } {
   for (let tries = 1; ; tries++) {
-    const answered = settlementsOfAnswers(prompt, readEvents(mainCheckout))
+    const answered = answersToRecord(prompt, readEvents(mainCheckout))
     if (answered.events.length === 0) {
       return { say: answered.say, isWritten: false }
     }
@@ -30,7 +31,7 @@ function recordAnswers(prompt: string, mainCheckout: string): { say: string; isW
     try {
       appendEvents(mainCheckout, answered.events, {
         check: (held) => {
-          if (JSON.stringify(settlementsOfAnswers(prompt, held).events) !== asRead) {
+          if (JSON.stringify(answersToRecord(prompt, held).events) !== asRead) {
             throw new AnswersChangedError()
           }
         },
@@ -73,9 +74,7 @@ export function onUserPromptSubmit(input: unknown, mainCheckout: string, run: Ru
           return readEvents(mainCheckout)
         })
       : ''
-  const typed = /^\s*Q\d/im.test(input.prompt)
-    ? recordAnswersAndRefreshStatus(input.prompt, mainCheckout, run)
-    : ''
+  const typed = hasAnswerLine(input.prompt) ? recordAnswersAndRefreshStatus(input.prompt, mainCheckout, run) : ''
   const say = [told, typed].filter(Boolean).join('\n')
   return say ? additionalContextOutput('UserPromptSubmit', say) : ''
 }

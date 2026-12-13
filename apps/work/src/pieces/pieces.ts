@@ -4,7 +4,7 @@
  * line `Work: <handle>`, a sub agent's brief by the same line.
  */
 import type { WorkEvent } from '../events/workEvent'
-import type { WorkOutcome } from '../events/workEvent'
+import type { PieceOutcome } from '../events/workEvent'
 import { numberOfHandle } from './pieceNames'
 import { pieceFolder } from './pieceNames'
 
@@ -24,7 +24,7 @@ export type WorkPiece = {
   readonly plan?: string
   /** Which of the plan's tasks are its own; all of them when none are said. */
   readonly tasks?: readonly number[]
-  readonly closed?: { readonly at: string; readonly outcome: WorkOutcome }
+  readonly closed?: { readonly at: string; readonly outcome: PieceOutcome }
 }
 
 /** Every piece the events hold, in the order opened. */

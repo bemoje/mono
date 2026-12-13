@@ -23,6 +23,7 @@ import { openPiece } from '../commands/pieceCommands'
 import { paperTextAndHtml } from './siteTexts'
 import { piecesOf } from '../pieces/pieces'
 import { findQuestion } from '../events/questions'
+import { questionNumberOfName } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
@@ -95,7 +96,8 @@ function answerQuestion(body: Fields, context: ApiContext): unknown {
 
 /** The question `name` names (`Q12`), open. Throws when none has its number, or it is settled already. */
 function requireOpenQuestion(events: readonly WorkEvent[], name: string): WorkEvent {
-  const asked = findQuestion(events, Number(name.replace(/^Q/i, '')))
+  const number = questionNumberOfName(name)
+  const asked = number === undefined ? undefined : findQuestion(events, number)
   if (!asked) {
     throw new Error(`${name}: no question has that number`)
   }

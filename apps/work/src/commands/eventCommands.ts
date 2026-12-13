@@ -21,6 +21,7 @@ import { requireOneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
 import { refreshStatusAndPrintAttention } from './recordingContext'
 import { findQuestion } from '../events/questions'
+import { questionNumberOfName } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { wholeNumberOfOption } from './wholeNumberOption'
@@ -93,10 +94,11 @@ function optionValueUsage(field: EventField): string {
 
 /** The id of the event `--event` names: a question's when it is given by its number, else the word itself. */
 function eventIdNamedBy(value: string, events: readonly WorkEvent[]): string {
-  if (!/^Q\d+$/i.test(value)) {
+  const number = questionNumberOfName(value)
+  if (number === undefined) {
     return value
   }
-  const asked = findQuestion(events, Number(value.slice(1)))
+  const asked = findQuestion(events, number)
   if (!asked) {
     throw new Error(`--event ${value}: no question has that number`)
   }
@@ -105,7 +107,7 @@ function eventIdNamedBy(value: string, events: readonly WorkEvent[]): string {
 
 /** `--of` as the number of a question there is: a question no rewording can reach would be said anew nowhere. */
 function checkedQuestionName(value: string, events: readonly WorkEvent[]): string {
-  const number = /^Q\d+$/i.test(value) ? Number(value.slice(1)) : undefined
+  const number = questionNumberOfName(value)
   if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
     throw new Error(`--of ${value}: no question (awaiting-owner) has that number`)
   }

@@ -20,13 +20,18 @@ interface WorkEventBase {
   readonly session?: string
 }
 
-export type QuestionKind = 'decision' | 'action'
+/** What a question is: a choice, or something only the owner can do or confirm. */
+export const QUESTION_KINDS = ['decision', 'action'] as const
+type QuestionKind = (typeof QUESTION_KINDS)[number]
 /** How a piece of work may end. */
-export const WORK_OUTCOMES = ['done', 'given-up'] as const
-export type WorkOutcome = (typeof WORK_OUTCOMES)[number]
+export const PIECE_OUTCOMES = ['done', 'given-up'] as const
+export type PieceOutcome = (typeof PIECE_OUTCOMES)[number]
+/** How a `settled` says a thing ended. */
+export const SETTLED_HOWS = ['answered', 'done', 'dropped', 'made-a-law', 'refused'] as const
+export type SettledHow = (typeof SETTLED_HOWS)[number]
 
 /** What a question says, each part of which a `question-reworded` may say anew. */
-interface QuestionWords {
+interface RewordableFields {
   readonly question?: string
   readonly options?: readonly string[]
   readonly says?: readonly string[]
@@ -36,7 +41,7 @@ interface QuestionWords {
   readonly how?: string
   readonly holdsUp?: string
 }
-/** The fields of `QuestionWords`. */
+/** The fields of `RewordableFields`. */
 export const REWORDABLE_FIELDS = ['question', 'options', 'says', 'pick', 'kind', 'why', 'how', 'holdsUp'] as const
 
 type WorkEventBody =
@@ -60,7 +65,7 @@ type WorkEventBody =
     }
   | { readonly type: 'agent-joined'; readonly role: string; readonly what?: string }
   | { readonly type: 'agent-reported'; readonly did: string; readonly needs?: string; readonly kind?: string }
-  | { readonly type: 'work-closed'; readonly outcome: WorkOutcome }
+  | { readonly type: 'work-closed'; readonly outcome: PieceOutcome }
   | {
       readonly type: 'awaiting-owner'
       readonly q?: number
@@ -84,7 +89,7 @@ type WorkEventBody =
       readonly type: 'question-reworded'
       /** The question, by its number: `Q15`. */
       readonly of: string
-    } & QuestionWords)
+    } & RewordableFields)
   | { readonly type: 'deferred'; readonly what: string; readonly until: string }
   | {
       readonly type: 'law-proposal'
@@ -102,7 +107,7 @@ type WorkEventBody =
       readonly type: 'settled'
       /** The id of the event that is over. */
       readonly event: string
-      readonly how: 'answered' | 'done' | 'dropped' | 'made-a-law' | 'refused'
+      readonly how: SettledHow
       readonly answer?: string
     }
   | { readonly type: 'decision'; readonly what: string; readonly who: 'owner' | 'lead'; readonly why: string }

@@ -29,6 +29,7 @@ import { readAgentTexts } from '../database/agentTextsTable'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
+import { questionName } from '../events/questions'
 import { readPaper } from './paperReading'
 import { readPaperFile } from '../pieces/papers'
 import { shownPiece } from '../pieces/papers'
@@ -61,7 +62,8 @@ function referenceTargetsOf(
   week: ReturnType<typeof eventsAndPiecesOfWeek>
 ): ReferenceTargets {
   const questions = week.events.flatMap((event) => {
-    return event.type === 'awaiting-owner' && event.q !== undefined ? [`Q${event.q}`] : []
+    const name = event.type === 'awaiting-owner' ? questionName(event) : undefined
+    return name === undefined ? [] : [name]
   })
   const laws = readLawBook(mainCheckout).laws.map((law) => {
     return `LAW-${law.number}`
