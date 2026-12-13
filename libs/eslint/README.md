@@ -10,11 +10,13 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 
 - [**bemojePlugin**](./src/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
 - [**createRule**](./src/createRule.ts): Helper to create an ESLint rule with a consistent format.
+- [**enforceNoBareRethrow**](./src/enforceNoBareRethrow.ts): A ready-made ESLint flat config entry that turns the rule `no-bare-rethrow` on as an error: a caught value is thrown on as an Error, not as it is. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoBlankLineBetweenCommentAndDeclaration**](./src/enforceNoBlankLineBetweenCommentAndDeclaration.ts): A ready-made ESLint flat config entry that turns the rule `no-blank-line-between-comment-and-declaration` on as an error: a block comment over several lines has no blank line between it and the code right after it. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoIndexImports**](./src/enforceNoIndexImports.ts): A ready-made ESLint flat config entry that turns the rule `no-index-imports` on as an error: a name imported from a workspace package comes from the subpath of its file, not from the package's index. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceNoSelfImports**](./src/enforceNoSelfImports.ts): A ready-made ESLint flat config entry that turns the rule `no-self-imports` on as an error: a file imports its own package by a relative path, not by the package's name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**enforceSplitImports**](./src/enforceSplitImports.ts): A ready-made ESLint flat config entry that turns the rule `split-imports` on as an error: one import declaration per imported name. Put it in the list a config file exports, with no plugin to register and no rule name to type.
 - [**eslintPluginBemoje**](./src/eslintPluginBemoje.ts): ESLint plugin for Bemoje projects.
+- [**noBareRethrow**](./src/noBareRethrow.ts): Disallow throwing a caught value on as it is, as it may be no Error: the parameter of a `catch` clause, or the first parameter of a function passed to `.catch()`, whatever its name, also through `as`, `!` or `satisfies`. A name is resolved by its scope, so an inner function's own parameter of the same name is not one. An alias is not followed.
 - [**noBlankLineBetweenCommentAndDeclaration**](./src/noBlankLineBetweenCommentAndDeclaration.ts): Enforce no blank lines between block comments and the next declaration. A file's header, the comment that nothing comes before, is left alone.
 - [**noIndexImports**](./src/noIndexImports.ts): Require a name imported from a workspace package to come from the subpath of the file that exports it, not from the package's index: `import { filterObject } from '@bemoje/object'` becomes `import { filterObject } from '@bemoje/object/filterObject'`. The index loads every file of the package; the subpath loads one. The subpaths are the `exports` of the package's package.json that point at one file.
 - [**noSelfImports**](./src/noSelfImports.ts): Require a file to import the files of its own package by a relative path, not by the package's name or a subpath of it: in `@bemoje/object`, `import { filterObject } from '@bemoje/object'` becomes `from './filterObject'`. The fix points at the file of the package's `exports` that the import names: the subpath's, the one file that exports every imported name, or else the index. Where `exports` name no such file, or it is not there, it is only reported.
@@ -45,6 +47,7 @@ Each rule has a ready-made config entry. Import the ones you want and put them i
 
 ```js
 // eslint.config.mjs
+import { enforceNoBareRethrow } from '@bemoje/eslint'
 import { enforceNoBlankLineBetweenCommentAndDeclaration } from '@bemoje/eslint'
 import { enforceNoIndexImports } from '@bemoje/eslint'
 import { enforceNoSelfImports } from '@bemoje/eslint'
@@ -55,12 +58,13 @@ export default [
   enforceNoBlankLineBetweenCommentAndDeclaration,
   enforceNoIndexImports,
   enforceNoSelfImports,
+  enforceNoBareRethrow,
 ]
 ```
 
 The entries fit ESLint's own config type, so a typed `eslint.config.ts` (`const config: Linter.Config[] = [...]`) takes them with no cast.
 
-A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`, `bemoje/no-index-imports`, `bemoje/no-self-imports`, `bemoje/one-named-export`, `bemoje/unique-export-names`.
+A rule's full name, for an `eslint-disable` comment, is `bemoje/<rule>`: `bemoje/split-imports`, `bemoje/no-blank-line-between-comment-and-declaration`, `bemoje/no-index-imports`, `bemoje/no-self-imports`, `bemoje/no-bare-rethrow`, `bemoje/one-named-export`, `bemoje/unique-export-names`.
 
 ### Plugin Setup (Flat Config)
 
@@ -88,6 +92,40 @@ export default [{ plugins, rules }]
 ```
 
 ## Rules
+
+### no-bare-rethrow
+
+Disallows throwing a caught value on as it is: it may be no Error. Not auto-fixable: the fix would add an import that a project may not have.
+
+**Incorrect:**
+
+```ts
+try {
+  run()
+} catch (error) {
+  throw error
+}
+promise.catch((failure) => {
+  throw failure as Error
+})
+```
+
+**Correct:**
+
+```ts
+import { toError } from '@bemoje/object/toError'
+
+try {
+  run()
+} catch (error) {
+  throw toError(error)
+}
+```
+
+- A caught value is the parameter of a `catch` clause, or the first parameter of a function passed first to `.catch()`, whatever its name. The thrown name is resolved by its scope: an inner function's own parameter of the same name is not one.
+- `as`, `<T>`, `!` and `satisfies` around it change nothing.
+- An alias is not followed: `const x = error; throw x` is not reported. Nor is a part of a destructured parameter.
+- Where a caught value must be thrown on as it is (a value a caller compares by identity), say why in an `eslint-disable` comment.
 
 ### no-blank-line-between-comment-and-declaration
 

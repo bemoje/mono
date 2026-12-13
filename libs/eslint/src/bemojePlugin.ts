@@ -1,5 +1,6 @@
 import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
+import { noBareRethrow } from './noBareRethrow'
 import { noBlankLineBetweenCommentAndDeclaration } from './noBlankLineBetweenCommentAndDeclaration'
 import { noIndexImports } from './noIndexImports'
 import { noSelfImports } from './noSelfImports'
@@ -11,6 +12,7 @@ import { uniqueExportNames } from './uniqueExportNames'
  * The rules, as written with typescript-eslint.
  */
 const rules = {
+  'no-bare-rethrow': noBareRethrow,
   'no-blank-line-between-comment-and-declaration': noBlankLineBetweenCommentAndDeclaration,
   'no-index-imports': noIndexImports,
   'no-self-imports': noSelfImports,

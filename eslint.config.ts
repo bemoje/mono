@@ -98,20 +98,6 @@ const COMPUTED_IMPORT = {
     'import() takes a string literal here: the import graph that `dk run` decides from cannot follow a computed path. Where it has to be computed, say why in an eslint-disable comment.',
 }
 
-/**
- * A caught value thrown on as it is, which may be no Error. A selector cannot compare two names, so it names those this
- * repo gives a caught value.
- */
-const BARE_RETHROW = {
-  selector: ['error', 'e', 'thrown']
-    .map((name) => {
-      return `CatchClause[param.name='${name}'] ThrowStatement[argument.name='${name}']`
-    })
-    .join(', '),
-  message:
-    'A caught value may be no Error: throw it on as `throw toError(error)` (@bemoje/object/toError). Where it has to stay as it is, say why in an eslint-disable comment.',
-}
-
 /** What ESLint leaves out: what the query of its files in repo.config.ts leaves out (`'!ignored'`, the .gitignore). */
 const eslintFiles = globsOf(tags, ...repo.tools.eslint.files)
 if (!eslintFiles.ok) {
@@ -227,16 +213,6 @@ export default defineConfig([
   },
 
   {
-    // What a source rethrows is an Error. It holds the import rule of mono/import-graph too, as the next entry both.
-    name: 'mono/source-rethrow',
-    files: SOURCE_FILES,
-    ignores: RELAXED_FILES,
-    rules: {
-      'no-restricted-syntax': ['error', COMPUTED_IMPORT, BARE_RETHROW],
-    },
-  },
-
-  {
     // A file of a lib exports by name, the name of the file, and has no default export: the barrel and the `exports` of
     // a lib name its files that way. A rule of one entry replaces the one of an earlier entry, so it holds the import
     // rule of mono/import-graph too.
@@ -247,7 +223,6 @@ export default defineConfig([
       'no-restricted-syntax': [
         'error',
         COMPUTED_IMPORT,
-        BARE_RETHROW,
         { selector: 'ExportDefaultDeclaration', message: NO_DEFAULT_EXPORT },
         { selector: "ExportSpecifier[exported.name='default']", message: NO_DEFAULT_EXPORT },
       ],
@@ -294,6 +269,7 @@ export default defineConfig([
     files: SOURCE_FILES,
     ignores: RELAXED_FILES,
     rules: {
+      'bemoje/no-bare-rethrow': 'error',
       'complexity': ['warn'],
       'unicorn/consistent-empty-array-spread': ['error'],
       'unicorn/new-for-builtins': ['error'],

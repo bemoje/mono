@@ -1,5 +1,6 @@
 import { Linter } from 'eslint'
 import { describe } from 'vitest'
+import { enforceNoBareRethrow } from '../enforceNoBareRethrow'
 import { enforceNoBlankLineBetweenCommentAndDeclaration } from '../enforceNoBlankLineBetweenCommentAndDeclaration'
 import { enforceNoIndexImports } from '../enforceNoIndexImports'
 import { enforceNoSelfImports } from '../enforceNoSelfImports'
@@ -56,6 +57,17 @@ describe('the ready-made config entries', () => {
     expect(new Linter().verifyAndFix(code, asConfig(enforceNoSelfImports), filename).output).toBe(
       `import { splitImports } from "./splitImports";`
     )
+  })
+
+  it('enforceNoBareRethrow alone turns its rule on, which names toError', () => {
+    const code = `try {} catch (error) { throw error }`
+    const messages = new Linter().verify(code, asConfig(enforceNoBareRethrow), 'file.js')
+    expect(
+      messages.map((message) => {
+        return [message.ruleId, message.severity]
+      })
+    ).toEqual([['bemoje/no-bare-rethrow', 2]])
+    expect(messages[0]?.message).toContain('toError(error)')
   })
 
   it('enforceNoBlankLineBetweenCommentAndDeclaration alone turns its rule on', () => {
