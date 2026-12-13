@@ -9,11 +9,44 @@ import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { settledBy } from '../events/workAnswers'
 
+/** Tries before a message whose questions keep being settled by another write at the same time is given up. */
+const MOST_TRIES = 3
+
+/** Another write settled what the message answers while it was read. */
+class AnswersChanged extends Error {}
+
+/**
+ * Records what the message answers, checked again inside the write lock as the site's `answerQuestion` does: of two
+ * answers at once, one is written and the other read anew, settled before. What to tell the lead, and whether it wrote.
+ */
+function recordAnswers(prompt: string, main: string): { say: string; isWritten: boolean } {
+  for (let tries = 1; ; tries++) {
+    const answered = settledBy(prompt, readEvents(main))
+    if (answered.events.length === 0) {
+      return { say: answered.say, isWritten: false }
+    }
+    const asRead = JSON.stringify(answered.events)
+    try {
+      appendEvents(main, answered.events, {
+        check: (held) => {
+          if (JSON.stringify(settledBy(prompt, held).events) !== asRead) {
+            throw new AnswersChanged()
+          }
+        },
+      })
+      return { say: answered.say, isWritten: true }
+    } catch (error) {
+      if (!(error instanceof AnswersChanged) || tries === MOST_TRIES) {
+        throw error
+      }
+    }
+  }
+}
+
 /** What the hook tells the session of a line of the owner's message that begins `Q<number>`: settled, and the views made again. */
 function settledByTyping(prompt: string, main: string, run: RunGit): string {
-  const { events, say } = settledBy(prompt, readEvents(main))
-  if (events.length > 0) {
-    appendEvents(main, events)
+  const { say, isWritten } = recordAnswers(prompt, main)
+  if (isWritten) {
     try {
       makeViews(main, { run, laws: readLawsOrNone(main) })
     } catch {
