@@ -18,6 +18,7 @@ import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
 import { siteData } from './siteData'
+import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
@@ -181,6 +182,9 @@ function newestNumber(book: LawBook): number {
 const ROUTES: Readonly<Record<string, Route>> = {
   'GET /api/status': (_body, context) => {
     return siteData(context.main, context)
+  },
+  'GET /api/site': (_body, context) => {
+    return siteFacts(context.main, context)
   },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordEvent,

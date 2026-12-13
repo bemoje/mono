@@ -12,4 +12,7 @@ describe('pieces', () => {
   it.todo('oneOpenPiece > should refuse no word when several are open, and say how to open one when none is')
   it.todo('takeNextPieceNumber > should count up from one, and never give a number twice')
   it.todo('takeNextPieceNumber > should go on from the highest number the events hold when the counter is behind')
+  it.todo(
+    'nextPieceNumber > should give the number takeNextPieceNumber takes next, take none, and make no database'
+  )
 })

@@ -20,6 +20,9 @@ describe('workEvents', () => {
     'what the events say > withoutLongClosed drops, of what names no piece, old session and agent records and what was settled long ago'
   )
   it.todo(
+    'what the events say > withoutLongClosed drops a settled that names no piece with the thing of a long closed piece it settled, and an order replaced over a week ago, never the latest'
+  )
+  it.todo(
     'a question said anew > questionAsNow lays what each question-reworded says over the question, the newest last'
   )
   it.todo('a question said anew > checkedEvent takes the new fields of a question and refuses a kind that is none')

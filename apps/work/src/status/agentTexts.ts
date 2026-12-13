@@ -67,6 +67,23 @@ export function readAgentTexts(main: string, agent: string): AgentTexts | undefi
   }
 }
 
+/** Which texts are kept of each agent that has any, by agent: what the site is told of them, not the texts. */
+export function keptAgentTexts(main: string): Map<string, { brief: boolean; report: boolean }> {
+  if (!hasWorkDb(main)) {
+    return new Map()
+  }
+  const rows = withWorkDb(main, (db) => {
+    return db
+      .prepare('SELECT agent, brief IS NOT NULL AS brief, report IS NOT NULL AS report FROM agent_texts')
+      .all()
+  })
+  return new Map(
+    rows.map((row) => {
+      return [String(row.agent), { brief: row.brief === 1, report: row.report === 1 }]
+    })
+  )
+}
+
 /** Removes the texts kept before `oldest` of every agent that has no live entry: it went, or never had one. */
 export function dropTextsOfGoneAgents(db: DatabaseSync, oldest: string): void {
   db.prepare('DELETE FROM agent_texts WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)

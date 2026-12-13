@@ -1,6 +1,9 @@
+import type { DatabaseSync } from 'node:sqlite'
 import type { WorkEvent } from '../events/workEvents'
 import type { WorkOutcome } from '../events/workEvents'
+import { hasWorkDb } from '../events/workDb'
 import { inWriteTransaction } from '../events/workDb'
+import { nextNumber } from '../events/workDb'
 /**
  * The pieces of work, as the events say them: a piece is a label on the branch at hand, opened by a `work-opened`
  * and ended by a `work-closed`. It has no branch and no pull request: an event names it by its handle, a commit by a
@@ -108,10 +111,25 @@ export function oneOpenPiece(pieces: readonly WorkPiece[], word: string | undefi
 export function takeNextPieceNumber(main: string): number {
   return withWorkDb(main, (db) => {
     return inWriteTransaction(db, () => {
-      const used = piecesOf(readEventsIn(db)).map((piece) => {
-        return piece.number
-      })
-      return takeNumbers(db, WORK_COUNTER, { count: 1, atLeast: Math.max(0, ...used) + 1 })
+      return takeNumbers(db, WORK_COUNTER, { count: 1, atLeast: aboveUsed(db) })
     })
   })
+}
+
+/** The number the next piece opened gets, as `takeNextPieceNumber` would take it now; nothing is taken. */
+export function nextPieceNumber(main: string): number {
+  if (!hasWorkDb(main)) {
+    return 1
+  }
+  return withWorkDb(main, (db) => {
+    return nextNumber(db, WORK_COUNTER, aboveUsed(db))
+  })
+}
+
+/** One more than the highest number of a piece the events hold. */
+function aboveUsed(db: DatabaseSync): number {
+  const used = piecesOf(readEventsIn(db)).map((piece) => {
+    return piece.number
+  })
+  return Math.max(0, ...used) + 1
 }

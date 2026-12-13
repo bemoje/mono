@@ -74,14 +74,18 @@ export function inWriteTransaction<T>(db: DatabaseSync, work: () => T): T {
   }
 }
 
+/** The number the counter `name` gives next, or `atLeast` when that is higher; nothing is taken. */
+export function nextNumber(db: DatabaseSync, name: string, atLeast: number): number {
+  const row = db.prepare('SELECT next FROM counters WHERE name = ?').get(name)
+  return Math.max(typeof row?.next === 'number' ? row.next : 1, atLeast)
+}
+
 /**
  * Takes `count` numbers of the counter `name`, in a write transaction: the first is the counter's next, or `atLeast`
  * when that is higher (the counter is new, or behind what is already used). Never one given before.
  */
 export function takeNumbers(db: DatabaseSync, name: string, take: { count: number; atLeast: number }): number {
-  const row = db.prepare('SELECT next FROM counters WHERE name = ?').get(name)
-  const kept = typeof row?.next === 'number' ? row.next : 1
-  const first = Math.max(kept, take.atLeast)
+  const first = nextNumber(db, name, take.atLeast)
   db.prepare(
     'INSERT INTO counters (name, next) VALUES (?, ?) ON CONFLICT (name) DO UPDATE SET next = excluded.next'
   ).run(name, first + take.count)

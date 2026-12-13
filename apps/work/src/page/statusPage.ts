@@ -58,6 +58,8 @@ export type StatusPaper = {
   readonly path: string
   /** Its text; Markdown when the name ends with `.md`. None for a file too large or not text. */
   readonly text?: string
+  /** Its size; none when it is not there. */
+  readonly bytes?: number
 }
 
 /** What is long, or looked at rarely, opens over the page. */

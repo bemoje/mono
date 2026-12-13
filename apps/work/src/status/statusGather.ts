@@ -95,14 +95,23 @@ function repoOf(main: string, run: RunGit): string | undefined {
   }
 }
 
-/** A file's text, or none when it is not there, too large or not text. */
-function textOf(file: string): string | undefined {
+/** A file's size, none when it is not there. */
+function sizeOf(file: string): number | undefined {
   try {
-    if (fs.statSync(file).size > PAPER_MAX_BYTES) {
+    return fs.statSync(file).size
+  } catch {
+    return undefined
+  }
+}
+
+/** A file's text, or none when it is not there, too large or not text. */
+function textOf(file: string, bytes: number | undefined): string | undefined {
+  try {
+    if (bytes === undefined || bytes > PAPER_MAX_BYTES) {
       return undefined
     }
-    const bytes = fs.readFileSync(file)
-    return bytes.includes(0) ? undefined : bytes.toString('utf8')
+    const read = fs.readFileSync(file)
+    return read.includes(0) ? undefined : read.toString('utf8')
   } catch {
     return undefined
   }
@@ -137,21 +146,25 @@ function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
   })
   const files = [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
   return files.map((file) => {
-    const text = paperProblem(main, file, run) === undefined ? textOf(path.join(main, file)) : undefined
-    return { name: path.basename(file), path: file, ...(text === undefined ? {} : { text }) }
+    const bytes = sizeOf(path.join(main, file))
+    const text = paperProblem(main, file, run) === undefined ? textOf(path.join(main, file), bytes) : undefined
+    return {
+      name: path.basename(file),
+      path: file,
+      ...(text === undefined ? {} : { text }),
+      ...(bytes === undefined ? {} : { bytes }),
+    }
   })
 }
 
 /**
  * The agents of a piece, by its `agent-joined` events, each reported when an `agent-reported` of it came and it shows
  * no sign of life since (`liveAt`: when the hook around its tool calls last wrote its entry). Its report is its last:
- * an agent that stops while it waits on work of its own reports at every stop.
- *
- * @public For statusGather.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
+ * an agent that stops while it waits on work of its own reports at every stop. With no `handle`, the agents of no piece.
  */
 export function agentsOf(
   events: readonly WorkEvent[],
-  handle: string,
+  handle: string | undefined,
   liveAt: (agent: string) => string | undefined = () => {
     return
   }

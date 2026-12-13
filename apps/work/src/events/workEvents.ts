@@ -389,8 +389,9 @@ const PASSING: ReadonlySet<WorkEventType> = new Set([
  * `events` without what is over for more than a week before `now` (only what is open is kept at hand): those of a
  * piece of work closed that long ago; and, of the events that name no
  * piece (nothing closes those, so they would stay for ever), what the hooks record of sessions and agents once it is
- * that old, and a thing to settle that was settled that long ago, with the event that settled it. A thing to settle
- * that is still open stays, however old.
+ * that old, a thing to settle that was settled that long ago, with the event that settled it, the settling of a thing
+ * of such a closed piece, and an order that a later one replaced that long ago. A thing to settle that is still open
+ * stays, however old.
  */
 export function withoutLongClosed(events: readonly WorkEvent[], now: number): WorkEvent[] {
   const old = (event: WorkEvent) => {
@@ -415,12 +416,21 @@ export function withoutLongClosed(events: readonly WorkEvent[], now: number): Wo
       return byId.get(event.event)?.work ? [] : [event.id, event.event]
     })
   )
+  const latestOrder = events.findLast((event) => {
+    return event.type === 'order-set'
+  })
   return events.filter((event) => {
     if (event.work) {
       return !closed.has(event.work)
     }
     if (PASSING.has(event.type)) {
       return !old(event)
+    }
+    if (event.type === 'settled' && closed.has(byId.get(event.event)?.work ?? '')) {
+      return false
+    }
+    if (event.type === 'order-set') {
+      return event === latestOrder || !old(event)
     }
     return !settledLongAgo.has(event.id)
   })
