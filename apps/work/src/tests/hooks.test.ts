@@ -3,6 +3,7 @@ import { afterEach } from 'vitest'
 import { agentDispatched } from '../hooks/agentHooks'
 import { agentJoined } from '../hooks/agentHooks'
 import { agentReported } from '../hooks/agentHooks'
+import { agentStarted } from '../hooks/agentHooks'
 import { agentToolCall } from '../hooks/agentToolCall'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
@@ -11,12 +12,14 @@ import { expect } from 'vitest'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { keptAgentTexts } from '../status/agentTexts'
+import { LAW_BOOK } from './helpers/workRepo'
 import { eventOf } from './helpers/workRepo'
 import { markSessionStart } from '../events/toldMarks'
 import { valuesOf } from './helpers/workRepo'
 import { readAgentTexts } from '../status/agentTexts'
 import { readEvents } from '../events/eventStore'
 import { readLive } from '../status/statusLive'
+import { saveLawBook } from '../laws/saveLawBook'
 import { sessionStart } from '../hooks/sessionStart'
 import { useTempRepo } from './helpers/workRepo'
 import { userPromptSubmit } from '../hooks/userPromptSubmit'
@@ -152,6 +155,14 @@ describe(agentReported.name, () => {
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'y'.repeat(900) })
     expect(keptAgentTexts(repo.path).get('a1')).toEqual({ brief: false, report: true })
+  })
+})
+
+describe(agentStarted.name, () => {
+  it('gives a sub agent of any type the laws, and nothing for an input with no type', async () => {
+    await saveLawBook(repo.path, LAW_BOOK)
+    expect(contextOf(agentStarted({ agent_type: 'Explore' }, repo.path))).toContain('Never force a push.')
+    expect([agentStarted({}, repo.path), agentStarted(['Explore'], repo.path)]).toEqual(['', ''])
   })
 })
 
