@@ -962,176 +962,6 @@ div.gh .note {
   cursor: default;
 }
 
-/* A piece's page (Task 10 of w-3): its head, and the columns of its tasks and its story */
-.phead {
-  display: flex;
-  flex: none;
-  flex-wrap: wrap;
-  gap: 12px;
-  align-items: center;
-  min-height: 56px;
-  padding: 8px 16px;
-  background: var(--panel);
-  border-bottom: 1px solid var(--line);
-}
-
-.phead .bar {
-  width: 120px;
-}
-
-.g.tight td {
-  height: 30px;
-  padding: 3px 10px;
-}
-
-.g.tight .pill {
-  max-width: 100%;
-  overflow: hidden;
-}
-
-.g col.k-first {
-  width: 64px;
-}
-
-.g col.k-meta {
-  width: 96px;
-}
-
-.missing {
-  gap: 10px;
-  align-items: flex-start;
-  padding: 24px 18px;
-}
-
-/* A piece's pane (Task 11 of w-3): an agent's files and texts, a paper */
-.agent-files {
-  font-size: 12px;
-}
-
-.agent-files .path {
-  width: 72%;
-  overflow-wrap: anywhere;
-}
-
-.agent-files .nums {
-  width: 28%;
-  text-align: right;
-  white-space: nowrap;
-}
-
-.agent-files .pill {
-  height: 16px;
-}
-
-.said {
-  max-height: 50dvh;
-  padding: 8px 10px;
-  margin: 0;
-  overflow: auto;
-  font-family: var(--mono);
-  font-size: 12px;
-  line-height: 18px;
-  color: var(--ink2);
-  overflow-wrap: anywhere;
-  white-space: pre-wrap;
-  background: var(--sunk);
-  border-radius: 6px;
-}
-
-.said:focus-visible {
-  outline: 2px solid var(--run);
-  outline-offset: 1px;
-}
-
-.paper {
-  line-height: 1.55;
-  overflow-wrap: anywhere;
-}
-
-.paper > :first-child {
-  margin-top: 0;
-}
-
-.paper h1,
-.paper h2,
-.paper h3,
-.paper h4,
-.paper h5,
-.paper h6 {
-  margin: 18px 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.paper h1 {
-  font-size: 15px;
-}
-
-.paper p,
-.paper ul,
-.paper ol,
-.paper pre,
-.paper blockquote {
-  margin: 0 0 10px;
-}
-
-.paper ul,
-.paper ol {
-  padding-left: 20px;
-}
-
-.paper code {
-  padding: 1px 4px;
-  font-family: var(--mono);
-  font-size: 12px;
-  background: var(--sunk);
-  border-radius: 4px;
-}
-
-.paper pre {
-  padding: 8px 10px;
-  white-space: pre-wrap;
-  background: var(--sunk);
-  border-radius: 6px;
-}
-
-.paper pre code {
-  padding: 0;
-  background: none;
-}
-
-.paper a {
-  color: var(--run);
-  text-underline-offset: 3px;
-}
-
-.paper blockquote {
-  padding-left: 12px;
-  color: var(--ink2);
-  border-left: 3px solid var(--line2);
-}
-
-.paper table {
-  display: block;
-  margin: 0 0 10px;
-  overflow-x: auto;
-  font-size: 12.5px;
-  border-collapse: collapse;
-}
-
-.paper th,
-.paper td {
-  padding: 4px 8px;
-  text-align: left;
-  border: 1px solid var(--line);
-}
-
-.paper hr {
-  margin: 14px 0;
-  border: 0;
-  border-top: 1px solid var(--line);
-}
-
 /* Activity (Task 12): a day's heading, the piece chip that holds a native select, a record's fields */
 div.gh .when {
   font-weight: 400;
@@ -1194,6 +1024,47 @@ div.gh .when {
   gap: 8px;
   padding: 8px 10px;
   margin-top: 6px;
+}
+
+/* A piece's page (Task 10 of w-3): its head, and the columns of its tasks and its story */
+.phead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.phead .bar {
+  width: 120px;
+}
+
+.g.tight td {
+  height: 30px;
+  padding: 3px 10px;
+}
+
+.g.tight .pill {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.g col.k-first {
+  width: 64px;
+}
+
+.g col.k-meta {
+  width: 96px;
+}
+
+.missing {
+  gap: 10px;
+  align-items: flex-start;
+  padding: 24px 18px;
 }
 
 /* Laws (Task 13): the table's columns, the parts of the law forms */
