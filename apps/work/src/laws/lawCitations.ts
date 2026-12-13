@@ -1,6 +1,7 @@
 /**
- * Citations of laws: which laws a text cites, and which citations name a law that does not exist or was repealed. The
- * gathering runs it over the papers of the open pieces.
+ * Citations of laws: which laws a text cites, and which citations name a law that does not exist or was repealed. A
+ * test runs it over CLAUDE.md, the commands and the READMEs (../tests/repoLaws.test.ts), the gathering over the papers
+ * of the open pieces.
  */
 import type { Law } from './Law'
 

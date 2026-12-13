@@ -19,13 +19,11 @@ async function formattedAs(file: string, text: string): Promise<string> {
 }
 
 /**
- * Saves a law book: the book's file, and the laws as text made from it. Both texts are made before either is
- * written, so a book that is none changes nothing.
+ * The two files of the laws of `book` as they are written, by their path from the root.
  *
- * @returns The files written, from the root.
  * @throws {Error} When the book is no law book (`checkedLawBook`).
  */
-export async function saveLawBook(root: string, book: LawBook): Promise<string[]> {
+export async function lawFileTexts(root: string, book: LawBook): Promise<Readonly<Record<string, string>>> {
   const texts = [
     [LAW_BOOK_FILE, lawBookText(book)],
     [LAWS_FILE, lawsText(book)],
@@ -35,7 +33,19 @@ export async function saveLawBook(root: string, book: LawBook): Promise<string[]
       return [file, await formattedAs(path.join(root, file), text)] as const
     })
   )
-  for (const [file, text] of formatted) {
+  return Object.fromEntries(formatted)
+}
+
+/**
+ * Saves a law book: the book's file, and the laws as text made from it. Both texts are made before either is
+ * written, so a book that is none changes nothing.
+ *
+ * @returns The files written, from the root.
+ * @throws {Error} When the book is no law book (`checkedLawBook`).
+ */
+export async function saveLawBook(root: string, book: LawBook): Promise<string[]> {
+  const formatted = await lawFileTexts(root, book)
+  for (const [file, text] of Object.entries(formatted)) {
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
     fs.writeFileSync(path.join(root, file), text)
   }
