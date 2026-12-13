@@ -110,6 +110,13 @@ export default defineConfig([
   },
 
   {
+    // The site of apps/work runs in the browser
+    name: 'mono/browser',
+    files: ['apps/work/site/**'],
+    languageOptions: { globals: { ...globals.browser } },
+  },
+
+  {
     name: 'mono/javascript',
     files: JS_FILES,
     languageOptions: {
