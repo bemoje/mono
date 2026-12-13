@@ -1,0 +1,71 @@
+<script setup lang="ts">
+import type { SitePiece } from '../../../src/server/siteFacts'
+import { computed } from 'vue'
+import { hasDoubt } from '../stores/workData'
+import { needsYou } from '../stores/workData'
+import { now } from '../stores/workData'
+import { pieceMark } from '../utils/pieceState'
+import { pieceState } from '../utils/pieceState'
+import { place } from '../stores/placeState'
+import { ref } from 'vue'
+import { site } from '../stores/workData'
+import { watch } from 'vue'
+
+/**
+ * The tabs of a narrow window: Inbox, Activity, Laws, and Pieces, which lists the open pieces the wide top bar
+ * shows as tabs. Hidden by the stylesheet while the window is wide.
+ */
+const isListed = ref(false)
+
+const isInPiece = computed(() => {
+  return place.value.startsWith('w-')
+})
+
+const openPieces = computed(() => {
+  return (site.value?.pieces ?? []).filter((piece) => {
+    return !piece.closed
+  })
+})
+
+function markOf(piece: SitePiece): { dot: string; tone: string } {
+  return pieceMark(site.value ? pieceState(piece, site.value, now.value) : 'idle')
+}
+
+function tabClass(on: boolean): string {
+  return on ? 'tab on' : 'tab'
+}
+
+watch(place, () => {
+  isListed.value = false
+})
+</script>
+
+<template>
+  <nav class="ntabs" aria-label="Places">
+    <a :class="tabClass(place === 'inbox')" href="#/inbox">
+      Inbox<span v-if="needsYou" class="n c-attn">{{ needsYou }}</span>
+    </a>
+    <a :class="tabClass(place === 'activity')" href="#/activity">Activity</a>
+    <a :class="tabClass(place === 'laws')" href="#/laws">
+      Laws<span v-if="hasDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
+    </a>
+    <button
+      :class="tabClass(isInPiece || isListed)"
+      type="button"
+      aria-controls="narrow-pieces"
+      :aria-expanded="isListed"
+      @click="isListed = !isListed">
+      Pieces
+    </button>
+  </nav>
+  <ul v-if="isListed" id="narrow-pieces" class="npieces" @click="isListed = false">
+    <li v-for="piece in openPieces" :key="piece.handle">
+      <a :class="tabClass(place === `w-${piece.number}`)" :href="`#/w-${piece.number}`">
+        <span :class="[markOf(piece).dot, markOf(piece).tone]"></span>
+        <span class="mono">w-{{ piece.number }}</span>
+        <span class="cut">{{ piece.title }}</span>
+      </a>
+    </li>
+    <li v-if="openPieces.length === 0" class="meta">No piece is open.</li>
+  </ul>
+</template>

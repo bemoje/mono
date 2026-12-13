@@ -246,7 +246,7 @@ useKeys('list', {
       <button class="btn gh" type="button" @click="dismiss">Dismiss <span class="kbd">Esc</span></button>
     </div>
     <template v-else>
-      <div class="row">
+      <div class="row answer-bar">
         <button class="btn pri" type="button" :disabled="!canSend" @click="submit">
           {{ isMine ? 'Sending' : 'Answer' }} <span class="kbd">Ctrl Enter</span>
         </button>

@@ -7,6 +7,7 @@ import { needsYou } from '../stores/workData'
 import { now } from '../stores/workData'
 import { openPalette } from '../stores/paletteState'
 import { overlay } from '../stores/placeState'
+import { pieceMark } from '../utils/pieceState'
 import { pieceState } from '../utils/pieceState'
 import { site } from '../stores/workData'
 
@@ -21,8 +22,7 @@ const openPieces = computed(() => {
 })
 
 function markOf(piece: SitePiece): { dot: string; tone: string } {
-  const state = site.value ? pieceState(piece, site.value, now.value) : 'idle'
-  return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
+  return pieceMark(site.value ? pieceState(piece, site.value, now.value) : 'idle')
 }
 
 /** A piece is named by its number: `w-12`. */

@@ -35,6 +35,7 @@ import { place } from './stores/placeState'
 import { refresh } from './stores/workData'
 import { startClock } from './stores/workData'
 import { startKeys } from './composables/useKeys'
+import { startNarrow } from './stores/narrowState'
 import { startPlace } from './stores/placeState'
 import { useKeys } from './composables/useKeys'
 import { watchEffect } from 'vue'
@@ -85,6 +86,7 @@ onMounted(() => {
     startClock(),
     followChanges({ onChange: refresh, onRefused: markRestarted }),
     startPlace(),
+    startNarrow(),
     startKeys()
   )
 })

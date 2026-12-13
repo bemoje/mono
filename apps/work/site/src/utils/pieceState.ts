@@ -22,6 +22,11 @@ export function pieceState(piece: SitePiece, site: SiteFacts, now: number): Piec
   return isAlive ? 'run' : 'quiet'
 }
 
+/** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or quiet, else a ring. */
+export function pieceMark(state: PieceState): { readonly dot: string; readonly tone: string } {
+  return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
+}
+
 /** What a piece's pill says, and how it is drawn: running, quiet, all done, open; a closed piece says how it closed. */
 export function pieceLook(
   piece: SitePiece,
