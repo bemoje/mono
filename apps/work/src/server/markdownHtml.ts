@@ -13,6 +13,9 @@ export type ReferenceTargets = {
 
 const MARKDOWN = new MarkdownIt({ html: false, linkify: true })
 
+/** A name a text may link: `Q12`, `LAW-3`, a piece's handle or `w-7`; not inside a path or a longer name. */
+const REFERENCE_PATTERN = /(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g
+
 function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
@@ -20,7 +23,7 @@ function escapeHtml(text: string): string {
 /** `text` with what it names made into links that jump to it (`data-ref`): `Q12`, `LAW-3`, a piece's handle and `w-7`. */
 function linkReferencesInText(text: string, targets: ReferenceTargets): string {
   // Not inside a path or a longer name: `.work/2026-12-12-w-46-x/notes.md` names a file, not the piece
-  return text.replaceAll(/(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g, (name: string) => {
+  return text.replaceAll(REFERENCE_PATTERN, (name: string) => {
     const id = /^w-\d+$/.test(name) ? targets.pieces.get(Number(name.slice('w-'.length))) : name
     return id && targets.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
   })
@@ -48,7 +51,7 @@ export function markdownHtml(text: string, targets: ReferenceTargets): string {
   return linkReferences(MARKDOWN.render(text), targets)
 }
 
-/** A paper's text as HTML: Markdown when its file `name` ends in `.md`, any other text in a `pre`. */
-export function paperHtml(name: string, text: string, targets: ReferenceTargets): string {
-  return name.toLowerCase().endsWith('.md') ? markdownHtml(text, targets) : `<pre>${escapeHtml(text)}</pre>`
+/** A paper's text as HTML: Markdown when its `fileName` ends in `.md`, any other text in a `pre`. */
+export function paperHtml(fileName: string, text: string, targets: ReferenceTargets): string {
+  return fileName.toLowerCase().endsWith('.md') ? markdownHtml(text, targets) : `<pre>${escapeHtml(text)}</pre>`
 }

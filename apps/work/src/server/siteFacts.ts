@@ -10,6 +10,9 @@
  *   last written. Only decisions and notes of no piece, and what is still open, stay longer.
  */
 import type { AgentStatus } from '../agents/agentStatus'
+import type { AttentionItem } from '../status/attention'
+import type { Paper } from '../pieces/papers'
+import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/lawBook'
@@ -45,11 +48,11 @@ export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { r
 /** A commit that names a piece (`Work:`), with the task its `Task:` line or a `commit-placed` gives it. */
 export type SiteCommit = PieceCommit
 /** What an agent is doing, its files and commits, as the hook around its tool calls last wrote it. */
-export type SiteAgentActivity = AgentActivity
+type SiteAgentActivity = AgentActivity
 /** A field of a type of event the owner records: the form for it is drawn from it. */
 export type SiteEventField = EventField
 /** A situation a law may hold in. */
-export type SiteSituation = Situation
+type SiteSituation = Situation
 /**
  * A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts).
  */
@@ -70,7 +73,7 @@ export type SiteQuestion = {
 }
 
 /** What is open until a `settled` names it, by kind. */
-export type SiteOpenMatters = {
+type SiteOpenMatters = {
   readonly questions: readonly SiteQuestion[]
   /** A law proposed, changed or repealed: answered as a question, by its number. */
   readonly proposals: readonly SiteEventOf<'law-proposal'>[]
@@ -178,8 +181,7 @@ export type SiteOrder = RecordedOrder
 /** The types of event the owner records by hand on the site. */
 export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found', 'order-set'] as const
 
-/** An agent at work with no sign of life for this long is quiet. */
-const QUIET_MS = 30 * 60 * 1000
+const QUIET_MS = minutesToMs(30)
 
 /** Everything the console shows. */
 export type SiteFacts = {
@@ -249,7 +251,7 @@ function openMattersByKind(facts: StatusFacts): SiteOpenMatters {
   }
 }
 
-function sitePaper(paper: PieceStatus['papers'][number]): SitePaper {
+function sitePaper(paper: Paper): SitePaper {
   return { name: paper.name, path: paper.path, ...(paper.bytes === undefined ? {} : { bytes: paper.bytes }) }
 }
 
@@ -280,13 +282,13 @@ function siteTasks(status: PieceStatus, facts: StatusFacts, questions: readonly 
 type PieceContext = {
   readonly facts: StatusFacts
   readonly questions: readonly SiteQuestion[]
-  readonly forClaude: ReturnType<typeof attentionOf>
+  readonly forClaude: readonly AttentionItem[]
   readonly texts: KeptTexts
 }
 
 function sitePiece(status: PieceStatus, context: PieceContext): SitePiece {
   const { tasks: _own, design: _design, plan: _plan, ...piece } = status.piece
-  const named = designAndPlanOf(
+  const designAndPlan = designAndPlanOf(
     status.piece,
     status.papers.map((paper) => {
       return paper.path
@@ -294,7 +296,7 @@ function sitePiece(status: PieceStatus, context: PieceContext): SitePiece {
   )
   return {
     ...piece,
-    ...named,
+    ...designAndPlan,
     newsAt: status.newsAt,
     tasks: siteTasks(status, context.facts, context.questions),
     commits: status.commits,

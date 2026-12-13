@@ -15,7 +15,9 @@ import { localHosts } from './guard'
 import { pageRefusal } from './guard'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { sharedChangeWatch } from './changeWatcher'
+import type { ListenForChanges } from './changeWatcher'
+import { changeListenerOf } from './changeWatcher'
+import { toError } from '@bemoje/object/toError'
 import vue from '@vitejs/plugin-vue'
 
 /** The site's own code: `apps/work/site`. */
@@ -23,9 +25,11 @@ const SITE_FOLDER = path.join(import.meta.dirname, '../../site')
 const LOOPBACK = '127.0.0.1'
 const API_PREFIX = '/api/'
 /** The stream that tells the page when what it shows has changed. */
-const CHANGES_ROUTE = '/api/changes'
+const CHANGES_ROUTE = `${API_PREFIX}changes`
+const OK = 200
+const BAD_REQUEST = 400
 const FORBIDDEN = 403
-const MOST_BODY_BYTES = 1024 * 1024
+const MAX_BODY_BYTES = 1024 * 1024
 const TOKEN_BYTES = 32
 const NONCE_BYTES = 16
 
@@ -60,22 +64,20 @@ async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request) {
-    size += (chunk as Buffer).length
-    if (size > MOST_BODY_BYTES) {
+    // The cast holds because a request whose encoding is not set gives its body as Buffers
+    const bytes = chunk as Buffer
+    size += bytes.length
+    if (size > MAX_BODY_BYTES) {
       throw new Error('the body of the request is too large')
     }
-    chunks.push(chunk as Buffer)
+    chunks.push(bytes)
   }
   return size === 0 ? undefined : (JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown)
 }
 
 /** Keeps the response open, and writes a line to it each time what the site shows has changed. */
-function streamChanges(
-  listen: ReturnType<typeof sharedChangeWatch>,
-  request: IncomingMessage,
-  response: ServerResponse
-): void {
-  response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
+function streamChanges(listen: ListenForChanges, request: IncomingMessage, response: ServerResponse): void {
+  response.writeHead(OK, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
   response.write('data: listening\n\n')
   const stop = listen(() => {
     response.write('data: changed\n\n')
@@ -86,7 +88,7 @@ function streamChanges(
 /** The part of the server that is the work's own: the guard in front of everything, the API, and the token in the page. */
 function workApiPlugin(mainCheckout: string, served: { port: number; token: string; run: RunGit }): Plugin {
   const hosts = localHosts(served.port)
-  const listen = sharedChangeWatch(mainCheckout)
+  const listen = changeListenerOf(mainCheckout)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES_ROUTE) {
       streamChanges(listen, request, response)
@@ -97,11 +99,11 @@ function workApiPlugin(mainCheckout: string, served: { port: number; token: stri
       const answered = await answerApiRequest(
         { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
         mainCheckout,
-        served
+        { run: served.run }
       )
       sendJson(response, answered.status, answered.body)
     } catch (error) {
-      sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) })
+      sendJson(response, BAD_REQUEST, { error: toError(error).message })
     }
   }
   return {

@@ -33,16 +33,16 @@ export function listedPapers(mainCheckout: string, pieces: readonly Piece[], run
 export function readPaper(
   mainCheckout: string,
   asked: string,
-  known: { readonly listed: readonly ListedPaper[]; readonly run: RunGit }
+  how: { readonly listed: readonly ListedPaper[]; readonly run: RunGit }
 ): string {
-  const paper = known.listed.find((one) => {
+  const paper = how.listed.find((one) => {
     return one.path === asked
   })
   if (!paper) {
     throw new Error(NO_PAPER)
   }
   // From here on, the path is the server's own, as the listing made it
-  const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: known.run })
+  const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: how.run })
   if ('refused' in read) {
     throw new Error(read.refused === 'hidden' ? NO_PAPER : read.reason)
   }

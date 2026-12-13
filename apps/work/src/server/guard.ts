@@ -10,7 +10,7 @@ export type RequestHeaders = {
   readonly host: string | undefined
   /** The `Origin` header: a browser sends it with every request another page makes, and with every POST. */
   readonly origin: string | undefined
-  /** The `x-work-token` header. */
+  /** The header named `TOKEN_HEADER`. */
   readonly token: string | undefined
 }
 

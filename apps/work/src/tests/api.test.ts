@@ -15,7 +15,7 @@ import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
-import { sharedChangeWatch } from '../server/changeWatcher'
+import { changeListenerOf } from '../server/changeWatcher'
 import { useTempRepo } from './helpers/workRepo'
 import { vi } from 'vitest'
 import { withDatabase } from '../database/database'
@@ -183,12 +183,12 @@ describe('GET endpoints', () => {
   })
 })
 
-describe(sharedChangeWatch.name, () => {
+describe(changeListenerOf.name, () => {
   it('tells when a watched file is written, and stops when told', () => {
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
-      const stop = sharedChangeWatch(repo.path)(changed)
+      const stop = changeListenerOf(repo.path)(changed)
       vi.advanceTimersByTime(1000)
       writeFile(repo.path, '.claude/laws.json', '{}')
       vi.advanceTimersByTime(500)
@@ -205,7 +205,7 @@ describe(sharedChangeWatch.name, () => {
     vi.useFakeTimers()
     const stats = vi.spyOn(fs, 'statSync')
     try {
-      const listen = sharedChangeWatch(repo.path)
+      const listen = changeListenerOf(repo.path)
       const statsOfTick = (): number => {
         stats.mockClear()
         vi.advanceTimersByTime(500)
@@ -237,7 +237,7 @@ describe(sharedChangeWatch.name, () => {
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
-      const stop = sharedChangeWatch(repo.path)(changed)
+      const stop = changeListenerOf(repo.path)(changed)
       const log = `${PIECE_FOLDER}/gate-small-fixes.log`
       const counts = ['started', 'started\npassed (1)'].map((text) => {
         writeFile(repo.path, log, text)
@@ -256,7 +256,7 @@ describe(sharedChangeWatch.name, () => {
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
-      const stop = sharedChangeWatch(repo.path)(changed)
+      const stop = changeListenerOf(repo.path)(changed)
       const looks = [
         () => {
           writeFile(repo.path, PLAN, '### Task 1: A')

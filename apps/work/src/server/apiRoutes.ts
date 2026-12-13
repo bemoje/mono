@@ -8,12 +8,14 @@ import { SITE_EVENT_TYPES } from './siteFacts'
 import { AlreadySettledError } from '../events/settlement'
 import type { SiteSettlementRefusal } from './siteFacts'
 import type { WorkEvent } from '../events/workEvent'
+import type { RecordingContext } from '../commands/recordingContext'
+import { PIECE_OUTCOMES } from '../events/workEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
 import { closePiece } from '../commands/pieceCommands'
 import { dayOf } from '../events/dayOf'
-import { findText } from './siteTexts'
+import { searchPapersAndChangedFiles } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { requireOneOpenPiece } from '../pieces/pieces'
@@ -156,8 +158,9 @@ function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   return appendEvents(context.mainCheckout, [event], { ...(check ? { check } : {}) })
 }
 
-function ownerRecordingContext(context: ApiContext) {
-  return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' as const }
+/** What a piece's command records the owner's write with: it reads every event, so it is made only for that write. */
+function ownerRecordingContext(context: ApiContext): RecordingContext {
+  return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
 }
 
 /** Opens a piece by its title: its papers are made in its folder. */
@@ -165,10 +168,14 @@ function openPieceForOwner(body: Fields, context: ApiContext): unknown {
   return openPiece(ownerRecordingContext(context), { title: requiredText(body, 'title') })
 }
 
+/** Closes a piece, done or given up: answered with the piece where its folder is now. */
 function closePieceForOwner(body: Fields, context: ApiContext): unknown {
-  const outcome = requiredText(body, 'outcome')
-  if (outcome !== 'done' && outcome !== 'given-up') {
-    throw new Error(`outcome is "${outcome}", not done or given-up`)
+  const asked = requiredText(body, 'outcome')
+  const outcome = PIECE_OUTCOMES.find((one) => {
+    return one === asked
+  })
+  if (!outcome) {
+    throw new Error(`outcome is "${asked}", not ${PIECE_OUTCOMES.join(' or ')}`)
   }
   return shownPiece(
     context.mainCheckout,
@@ -325,7 +332,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
     return agentTextsAndHtml(context.mainCheckout, requiredText(query, 'id'), context)
   },
   'GET /api/find': (query, context) => {
-    return findText(context.mainCheckout, requiredText(query, 'q'), context)
+    return searchPapersAndChangedFiles(context.mainCheckout, requiredText(query, 'q'), context)
   },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordOwnerEvent,
@@ -370,7 +377,7 @@ export async function answerApiRequest(
       const body: SiteSettlementRefusal = { error: error.message, settled: error.settled }
       return { status: CONFLICT, body }
     }
-    return { status: BAD_REQUEST, body: { error: error instanceof Error ? error.message : String(error) } }
+    return { status: BAD_REQUEST, body: { error: toError(error).message } }
   }
 }
 

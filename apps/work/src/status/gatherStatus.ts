@@ -23,17 +23,14 @@ import { paperPathsOf } from '../pieces/papers'
 import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
-import { piecesOf } from '../pieces/pieces'
 import { pieceTasks } from '../pieces/pieceTasks'
 import { planTasks } from '../pieces/planTasks'
-import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
 import { readCommitsByPiece } from '../pieces/commits'
 import { isHiddenPaper } from '../pieces/paperJudging'
 import { readPaperFile } from '../pieces/paperJudging'
-import { shownPiece } from '../pieces/papers'
 import { withPlacedTasks } from '../pieces/commits'
-import { withoutLongClosed } from '../events/eventRetention'
+import { weekOfWork } from '../pieces/weekOfWork'
 
 export type PieceStatus = {
   readonly piece: Piece
@@ -175,10 +172,7 @@ export function gatherStatus(
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): StatusFacts {
   const now = how.now ?? Date.now()
-  const events = withoutLongClosed(readEvents(mainCheckout), now)
-  const shownPieces = piecesOf(events).map((piece) => {
-    return shownPiece(mainCheckout, piece, how.run)
-  })
+  const { events, pieces: shownPieces } = weekOfWork(mainCheckout, { run: how.run, now })
   const commits = readCommitsByPiece(mainCheckout, shownPieces, how.run)
   const pieces = shownPieces.map((piece) => {
     return gatherPieceStatus(mainCheckout, piece, {

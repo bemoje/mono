@@ -10,6 +10,7 @@ import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { WORK_DATABASE_FILE } from '../database/database'
 import type { Piece } from '../pieces/pieces'
 import fs from 'node:fs'
+import { isFileSystemError } from '../fileSystemError'
 import { paperPathsOf } from '../pieces/papers'
 import path from 'node:path'
 import { locatedPiece } from '../pieces/pieceFolders'
@@ -21,7 +22,7 @@ import { withoutLongClosed } from '../events/eventRetention'
 const LOOK_EVERY_MS = 500
 
 /** The name of a gate's log: `gate-<role>.log`. */
-const GATE_LOG = /^gate-.*\.log$/
+const GATE_LOG_NAME_PATTERN = /^gate-.*\.log$/
 
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
 const WATCHED_FILES = [
@@ -32,11 +33,14 @@ const WATCHED_FILES = [
   '.git/logs/HEAD',
 ]
 
+/** Listens for changes: calls `onChange` at each, and gives how to stop listening. */
+export type ListenForChanges = (onChange: () => void) => () => void
+
 /**
- * One watcher for every open stream of a server: it starts with the first listener and stops with the last, and tells
- * each listener of every change. Gives `listen`, which returns how to stop listening.
+ * How to listen for changes of the main checkout, all listeners sharing one watcher: it starts with the first
+ * listener and stops with the last, and tells each listener of every change.
  */
-export function sharedChangeWatch(mainCheckout: string): (onChange: () => void) => () => void {
+export function changeListenerOf(mainCheckout: string): ListenForChanges {
   const listeners = new Set<() => void>()
   let stopWatching: (() => void) | undefined
   const tellAll = () => {
@@ -60,18 +64,18 @@ export function sharedChangeWatch(mainCheckout: string): (onChange: () => void) 
 /** Calls `onChange` each time the watched files or the papers of the shown pieces have changed, until the returned function is called. */
 function watchForChanges(mainCheckout: string, onChange: () => void): () => void {
   let pieces = piecesShown(mainCheckout)
-  let before = {
-    base: fingerprint(mainCheckout, WATCHED_FILES),
+  let lastSeen = {
+    watchedFiles: fingerprint(mainCheckout, WATCHED_FILES),
     papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)),
   }
   const timer = setInterval(() => {
-    const base = fingerprint(mainCheckout, WATCHED_FILES)
-    if (base !== before.base) {
+    const watchedFiles = fingerprint(mainCheckout, WATCHED_FILES)
+    if (watchedFiles !== lastSeen.watchedFiles) {
       pieces = piecesShown(mainCheckout)
     }
-    const after = { base, papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)) }
-    if (after.base !== before.base || after.papers !== before.papers) {
-      before = after
+    const seen = { watchedFiles, papers: fingerprint(mainCheckout, paperPathsOfPieces(mainCheckout, pieces)) }
+    if (seen.watchedFiles !== lastSeen.watchedFiles || seen.papers !== lastSeen.papers) {
+      lastSeen = seen
       onChange()
     }
   }, LOOK_EVERY_MS)
@@ -80,21 +84,21 @@ function watchForChanges(mainCheckout: string, onChange: () => void): () => void
   }
 }
 
-/** The pieces the site shows, open or closed this week, each with its folder where it is now. */
+/** The pieces the site shows, open or closed this week, each with its folder where it is now: found with no git, as often as the database changes. */
 function piecesShown(mainCheckout: string): Piece[] {
   return piecesOf(withoutLongClosed(readEvents(mainCheckout), Date.now())).map((piece) => {
     return locatedPiece(mainCheckout, piece)
   })
 }
 
-/** The paths of the papers of `pieces`; none of a folder moved while it is listed, which the next look finds. */
+/** The paths of the papers of `pieces`; none when a folder cannot be listed (one moved while it was), which the next look finds. */
 function paperPathsOfPieces(mainCheckout: string, pieces: readonly Piece[]): string[] {
   try {
     return pieces.flatMap((piece) => {
       return paperPathsOf(mainCheckout, piece)
     })
   } catch (error) {
-    if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+    if (isFileSystemError(error)) {
       return []
     }
     throw toError(error)
@@ -119,5 +123,5 @@ function fingerprint(mainCheckout: string, files: readonly string[]): string {
  * and not shown live, so only its coming and going counts as a change.
  */
 function isGateLog(file: string): boolean {
-  return GATE_LOG.test(path.basename(file))
+  return GATE_LOG_NAME_PATTERN.test(path.basename(file))
 }
