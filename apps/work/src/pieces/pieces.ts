@@ -23,7 +23,10 @@ export type WorkPiece = {
   readonly title: string
   /** ISO. */
   readonly openedAt: string
-  /** Its folder of papers, from the main checkout, with `/`. It may not be there: a piece needs no papers. */
+  /**
+   * Its folder of papers where it was made, from the main checkout, with `/`; ./pieceFiles.ts `pieceNow` says where it
+   * is now. It may not be there: a piece needs no papers.
+   */
   readonly folder: string
   /** Its design and its plan, as paths from the main checkout. */
   readonly design?: string

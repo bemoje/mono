@@ -22,6 +22,7 @@ import { gatherStatus } from '../status/statusGather'
 import { listedPapers } from './paperFiles'
 import { paperHtml } from './paperText'
 import path from 'node:path'
+import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { readAgentTexts } from '../status/agentTexts'
 import { readAllLive } from '../status/statusLive'
@@ -45,7 +46,10 @@ type How = { readonly run: RunGit; readonly now: Date }
 /** The events and the pieces of this week, as `/api/site` gives them. */
 function weekOf(main: string, now: Date): { events: WorkEvent[]; pieces: WorkPiece[] } {
   const events = withoutLongClosed(readEvents(main), now.getTime())
-  return { events, pieces: piecesOf(events) }
+  const pieces = piecesOf(events).map((piece) => {
+    return pieceNow(main, piece)
+  })
+  return { events, pieces }
 }
 
 /** What a text may name: the questions, the laws and the pieces of this week. */

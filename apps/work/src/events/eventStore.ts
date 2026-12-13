@@ -70,15 +70,17 @@ function numbered(db: DatabaseSync, events: readonly WorkEvent[]): WorkEvent[] {
 /**
  * Writes events to the main checkout: each gets its id and time, a question its number. All of them or none.
  * `check` is given the events held, inside the write lock, and refuses by a throw: two writers that settle the same
- * thing at once cannot both pass it.
+ * thing at once cannot both pass it. `whenWritten` does what goes with them, still inside the lock: a throw takes them
+ * back.
  *
  * @returns The events as written.
- * @throws {Error} When one is of the wrong shape (`checkedEvent`), or `check` throws: none is written then.
+ * @throws {Error} When one is of the wrong shape (`checkedEvent`), or `check` or `whenWritten` throws: none is
+ *   written then.
  */
 export function appendEvents(
   main: string,
   events: readonly NewWorkEvent[],
-  how: { now?: number; check?: (held: readonly WorkEvent[]) => void } = {}
+  how: { now?: number; check?: (held: readonly WorkEvent[]) => void; whenWritten?: () => void } = {}
 ): WorkEvent[] {
   const made = stamped(events, how.now ?? Date.now())
   return withWorkDb(main, (db) => {
@@ -89,6 +91,7 @@ export function appendEvents(
       for (const event of written) {
         insert.run(event.id, JSON.stringify(event))
       }
+      how.whenWritten?.()
       return written
     })
   })

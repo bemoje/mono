@@ -23,6 +23,7 @@ import fs from 'node:fs'
 import { paperCitationProblems } from '../laws/lawCitations'
 import { paperProblem } from '../pieces/paperPaths'
 import path from 'node:path'
+import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { planTaskRows } from '../pieces/taskState'
 import { planTasks } from '../pieces/planTasks'
@@ -336,7 +337,9 @@ export function gatherStatus(
 ): StatusFacts {
   const now = how.now ?? new Date()
   const events = withoutLongClosed(readEvents(main), now.getTime())
-  const found = piecesOf(events)
+  const found = piecesOf(events).map((piece) => {
+    return pieceNow(main, piece)
+  })
   const commits = commitsByPiece(main, found, how.run)
   const pieces = found.map((piece) => {
     return pieceStatus(main, piece, { events, commits: commits.get(piece.handle) ?? [], run: how.run })

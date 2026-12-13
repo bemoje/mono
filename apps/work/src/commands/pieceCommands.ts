@@ -7,8 +7,10 @@ import { appendEvents } from '../events/eventStore'
 import { findPieces } from '../pieces/pieces'
 /** The commands of a piece of work: open, close, find, and the path of a new paper. */
 import fs from 'node:fs'
+import { moveToDone } from '../pieces/pieceFiles'
 import { oneOpenPiece } from '../pieces/pieces'
 import path from 'node:path'
+import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { settledOf } from '../events/settledAlready'
 import { stampedName } from '../pieces/workNames'
@@ -64,17 +66,31 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
 }
 
 /**
- * Closes the one open piece `word` names (the only open one when no word is given): records `work-closed`.
+ * Closes the one open piece `word` names (the only open one when no word is given): records `work-closed` and,
+ * inside the same write lock, moves its folder to `.work/.done/`. A move that fails takes the close back; a close
+ * that fails to be written once the folder moved moves it back.
  *
  * @throws {SettledAlready} When `word` names one piece and it is closed, also by another writer at the same moment.
+ * @throws {Error} When its folder cannot be moved: the piece stays open.
  */
 export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
   const piece = pieceToClose(context.events, word)
-  appendEvents(context.main, [{ type: 'work-closed', by: context.by, work: piece.handle, outcome }], {
-    check: (held) => {
-      pieceToClose(held, word)
-    },
-  })
+  const moves: (() => void)[] = []
+  try {
+    appendEvents(context.main, [{ type: 'work-closed', by: context.by, work: piece.handle, outcome }], {
+      check: (held) => {
+        pieceToClose(held, word)
+      },
+      whenWritten: () => {
+        moves.push(moveToDone(context.main, piece))
+      },
+    })
+  } catch (error) {
+    for (const moveBack of moves) {
+      moveBack()
+    }
+    throw error
+  }
   return piece
 }
 
@@ -104,7 +120,9 @@ export function pieceLines(piece: WorkPiece): string[] {
 
 /** The pieces `word` names, closed ones too; with no word, the open ones. */
 export function foundPieces(context: WorkContext, word: string | undefined): WorkPiece[] {
-  const pieces = piecesOf(context.events)
+  const pieces = piecesOf(context.events).map((piece) => {
+    return pieceNow(context.main, piece)
+  })
   if (word !== undefined) {
     return findPieces(pieces, word)
   }
@@ -121,7 +139,7 @@ export function newPaperPath(
   context: WorkContext,
   paper: { readonly name: string; readonly work?: string; readonly now?: number }
 ): string {
-  const piece = oneOpenPiece(piecesOf(context.events), paper.work)
-  fs.mkdirSync(path.join(context.main, piece.folder), { recursive: true })
-  return `${piece.folder}/${stampedName(paper.now ?? Date.now(), paper.name)}`
+  const { folder } = pieceNow(context.main, oneOpenPiece(piecesOf(context.events), paper.work))
+  fs.mkdirSync(path.join(context.main, folder), { recursive: true })
+  return `${folder}/${stampedName(paper.now ?? Date.now(), paper.name)}`
 }
