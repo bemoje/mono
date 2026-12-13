@@ -304,6 +304,11 @@ export const KEY_ROWS = checkedRows([
       { chord: 'Tab', action: 'narrow', inField: true },
     ],
   },
+  {
+    scope: 'overlay',
+    words: 'Send it (Open a piece)',
+    keys: [{ chord: 'Ctrl+Enter', action: 'send', sends: true, inField: true }],
+  },
 
   // A form in the pane (record, a law): the rows of Answering draw them
   {

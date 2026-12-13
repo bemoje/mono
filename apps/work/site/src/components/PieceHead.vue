@@ -2,6 +2,7 @@
 import { askToClose } from '../stores/piecePageState'
 import { computed } from 'vue'
 import { now } from '../stores/workData'
+import { openRecord } from '../stores/recordState'
 import { piece } from '../stores/piecePageState'
 import { pieceLook } from '../utils/pieceState'
 import { pieceState } from '../utils/pieceState'
@@ -43,9 +44,7 @@ function widthOf(): string {
       Plan <span class="kbd">p</span>
     </button>
     <template v-if="!piece.closed">
-      <button class="btn" type="button" disabled title="Recording is not built yet">
-        Record <span class="kbd">r</span>
-      </button>
+      <button class="btn" type="button" @click="openRecord">Record <span class="kbd">r</span></button>
       <button class="btn gh" type="button" @click="askToClose">Close <span class="kbd">Shift C</span></button>
     </template>
   </div>

@@ -13,10 +13,12 @@ import LawChips from './components/LawChips.vue'
 import LawKeys from './components/LawKeys.vue'
 import LawList from './components/LawList.vue'
 import LawPane from './components/LawPane.vue'
+import OpenPiece from './components/OpenPiece.vue'
 import PieceHead from './components/PieceHead.vue'
 import PieceKeys from './components/PieceKeys.vue'
 import PieceList from './components/PieceList.vue'
 import PiecePane from './components/PiecePane.vue'
+import RecordPane from './components/RecordPane.vue'
 import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
@@ -24,6 +26,8 @@ import { markRestarted } from './stores/workData'
 import { needsYou } from './stores/workData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
+import { openForm } from './stores/placeState'
+import { openRecord } from './stores/recordState'
 import { overlay } from './stores/placeState'
 import { place } from './stores/placeState'
 import { refresh } from './stores/workData'
@@ -56,6 +60,10 @@ useKeys('everywhere', {
   },
   keys: () => {
     overlay.value = 'keys'
+  },
+  record: openRecord,
+  openPiece: () => {
+    overlay.value = 'open'
   },
 })
 
@@ -90,7 +98,8 @@ onUnmounted(() => {
     <template v-else-if="place === 'activity'" #list><ActivityList /></template>
     <template v-else-if="place === 'laws'" #list><LawList /></template>
     <template v-else-if="isPiece" #list><PieceList /></template>
-    <template v-if="place === 'inbox'" #pane><InboxPane /></template>
+    <template v-if="openForm === 'record'" #pane><RecordPane /></template>
+    <template v-else-if="place === 'inbox'" #pane><InboxPane /></template>
     <template v-else-if="place === 'activity'" #pane><EventPane /></template>
     <template v-else-if="place === 'laws'" #pane><LawPane /></template>
     <template v-else-if="isPiece" #pane><PiecePane /></template>
@@ -100,6 +109,7 @@ onUnmounted(() => {
     <template v-else-if="isPiece" #keys><PieceKeys /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
+      <OpenPiece v-else-if="overlay === 'open'" @close="closeOverlay" />
     </template>
   </ConsoleShell>
 </template>

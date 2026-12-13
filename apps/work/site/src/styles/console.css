@@ -776,9 +776,8 @@ button.link {
   outline-offset: -2px;
 }
 
-/* The keys (?): a native modal dialog over a scrim */
-.sheet {
-  width: min(1180px, calc(100vw - 48px));
+/* A native modal dialog over a scrim: the keys (?) and Open a piece (n) */
+.dlg {
   max-height: calc(100dvh - 48px);
   padding: 0;
   overflow: auto;
@@ -789,8 +788,12 @@ button.link {
   box-shadow: var(--shadow);
 }
 
-.sheet::backdrop {
+.dlg::backdrop {
   background: var(--scrim);
+}
+
+.sheet {
+  width: min(1180px, calc(100vw - 48px));
 }
 
 .sheet-body {
@@ -1380,4 +1383,22 @@ div.gh .when {
   margin: 14px 0;
   border: 0;
   border-top: 1px solid var(--line);
+}
+
+/* Recording an event and opening a piece (Task 14 of w-3) */
+.dlg.ask {
+  width: min(640px, calc(100vw - 48px));
+  margin-top: 96px;
+  margin-bottom: auto;
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+
+.row.choice {
+  flex-wrap: wrap;
+  gap: 12px;
 }

@@ -184,8 +184,8 @@ watch(drafts, () => {
   }
 })
 
-/** The one overlay open over the page: the keys, Search or do (Task 15), Open a piece (Task 14). */
-export const overlay = ref<'' | 'keys'>('')
+/** The one overlay open over the page: the keys, Open a piece, and Search or do (Task 15). */
+export const overlay = ref<'' | 'keys' | 'open'>('')
 
 /** The id of a row's element for a name, for `aria-activedescendant` of the list. */
 export function rowIdOf(name: string): string {

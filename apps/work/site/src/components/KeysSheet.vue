@@ -1,21 +1,14 @@
 <script setup lang="ts">
+import ConsoleDialog from './ConsoleDialog.vue'
 import { KEY_ROWS } from '../utils/keyMap'
 import type { KeyScope } from '../utils/keyMap'
 import { SHEET_COLUMNS } from '../utils/keyMap'
 import { labelsOf } from '../utils/keyMap'
-import { onBeforeUnmount } from 'vue'
-import { onMounted } from 'vue'
-import { useKeys } from '../composables/useKeys'
-import { useTemplateRef } from 'vue'
 
 /**
- * The keys (`?`), drawn from the table of keys as the frame "The keys" groups them, in a native modal `<dialog>`:
- * the page behind is inert, focus stays inside, Esc closes it, and focus goes back to where it was.
+ * The keys (`?`), drawn from the table of keys as the frame "The keys" groups them, in the console's dialog.
  */
 const emit = defineEmits<{ close: [] }>()
-
-const dialog = useTemplateRef<HTMLDialogElement>('dialog')
-let focusedBefore: Element | null = null
 
 function rowsOf(scope: KeyScope): (typeof KEY_ROWS)[number][] {
   return KEY_ROWS.filter((row) => {
@@ -26,24 +19,10 @@ function rowsOf(scope: KeyScope): (typeof KEY_ROWS)[number][] {
 function close(): void {
   emit('close')
 }
-
-useKeys('overlay', { close })
-
-onMounted(() => {
-  focusedBefore = document.activeElement
-  dialog.value?.showModal()
-})
-
-onBeforeUnmount(() => {
-  dialog.value?.close()
-  if (focusedBefore instanceof HTMLElement && focusedBefore.isConnected) {
-    focusedBefore.focus({ preventScroll: true })
-  }
-})
 </script>
 
 <template>
-  <dialog ref="dialog" class="sheet" aria-labelledby="keys-title" @cancel.prevent="close">
+  <ConsoleDialog class="sheet" labelled-by="keys-title" @close="close">
     <div class="ph">
       <h2 id="keys-title" class="h1">The keys</h2>
       <span class="grow"></span>
@@ -92,5 +71,5 @@ onBeforeUnmount(() => {
         </div>
       </div>
     </div>
-  </dialog>
+  </ConsoleDialog>
 </template>
