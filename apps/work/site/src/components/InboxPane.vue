@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import AgentPane from './AgentPane.vue'
-import AnswerPane from './AnswerPane.vue'
+import AnswerForm from './AnswerForm.vue'
 import type { InboxRow } from '../utils/inboxRows'
 import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
@@ -18,7 +18,7 @@ import { useCopy } from '../composables/useCopy'
 
 /**
  * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
- * (`AnswerPane`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
+ * (`AnswerForm`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
  * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
  * draft of it in sight.
  */
@@ -78,7 +78,7 @@ const answerable = computed(() => {
     v-if="selectedRow?.thing.kind === 'question' && answerable"
     :question="selectedRow.thing.question"
     :receipt>
-    <template #answer><AnswerPane :key="answerable.name" :thing="answerable" /></template>
+    <template #answer><AnswerForm :key="answerable.name" :thing="answerable" /></template>
   </QuestionPane>
   <AgentPane
     v-else-if="selectedRow?.thing.kind === 'agent'"
@@ -88,7 +88,7 @@ const answerable = computed(() => {
   <PieceSummary v-else-if="selectedRow?.thing.kind === 'piece'" :piece="selectedRow.thing.piece" />
   <MatterPane v-else-if="selectedRow" :row="selectedRow" :receipt>
     <template #actions>
-      <AnswerPane v-if="answerable" :key="answerable.name" :thing="answerable" />
+      <AnswerForm v-if="answerable" :key="answerable.name" :thing="answerable" />
       <MatterActions v-else :key="selectedRow.name" :row="selectedRow" />
     </template>
   </MatterPane>

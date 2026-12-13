@@ -4,7 +4,7 @@ import ActivityKeyHints from './components/ActivityKeyHints.vue'
 import ActivityList from './components/ActivityList.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import ConsoleShell from './components/ConsoleShell.vue'
-import EventPane from './components/EventPane.vue'
+import ActivityRowPane from './components/ActivityRowPane.vue'
 import InboxChips from './components/InboxChips.vue'
 import InboxKeyHints from './components/InboxKeyHints.vue'
 import InboxList from './components/InboxList.vue'
@@ -18,7 +18,7 @@ import OpenPieceDialog from './components/OpenPieceDialog.vue'
 import PieceHead from './components/PieceHead.vue'
 import PieceKeyHints from './components/PieceKeyHints.vue'
 import PieceList from './components/PieceList.vue'
-import PiecePane from './components/PiecePane.vue'
+import PiecePagePane from './components/PiecePagePane.vue'
 import RecordPane from './components/RecordPane.vue'
 import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
@@ -31,6 +31,9 @@ import { openFormName } from './stores/placeState'
 import { openPalette } from './stores/paletteState'
 import { openRecordForm } from './stores/recordState'
 import { overlay } from './stores/placeState'
+import { closeOverlay } from './stores/placeState'
+import { isPiecePlace } from './utils/pieceNames'
+import { showOverlay } from './stores/placeState'
 import { place } from './stores/placeState'
 import { refreshSiteFacts } from './stores/siteData'
 import { followClock } from './stores/siteData'
@@ -42,14 +45,9 @@ import { watchEffect } from 'vue'
 
 const stops: (() => void)[] = []
 
-/** A piece's page: the place is `w-12`. */
 const isPiece = computed(() => {
-  return place.value.startsWith('w-')
+  return isPiecePlace(place.value)
 })
-
-function closeOverlay(): void {
-  overlay.value = ''
-}
 
 useKeys('everywhere', {
   goInbox: () => {
@@ -62,7 +60,7 @@ useKeys('everywhere', {
     goTo('laws')
   },
   keys: () => {
-    overlay.value = 'keys'
+    showOverlay('keys')
   },
   search: () => {
     openPalette()
@@ -72,7 +70,7 @@ useKeys('everywhere', {
   },
   record: openRecordForm,
   openPiece: () => {
-    overlay.value = 'open'
+    showOverlay('open')
   },
 })
 
@@ -110,9 +108,9 @@ onUnmounted(() => {
     <template v-else-if="isPiece" #list><PieceList /></template>
     <template v-if="openFormName === 'record'" #pane><RecordPane /></template>
     <template v-else-if="place === 'inbox'" #pane><InboxPane /></template>
-    <template v-else-if="place === 'activity'" #pane><EventPane /></template>
+    <template v-else-if="place === 'activity'" #pane><ActivityRowPane /></template>
     <template v-else-if="place === 'laws'" #pane><LawPane /></template>
-    <template v-else-if="isPiece" #pane><PiecePane /></template>
+    <template v-else-if="isPiece" #pane><PiecePagePane /></template>
     <template v-if="place === 'inbox'" #keys><InboxKeyHints /></template>
     <template v-else-if="place === 'activity'" #keys><ActivityKeyHints /></template>
     <template v-else-if="place === 'laws'" #keys><LawKeyHints /></template>
