@@ -1,4 +1,6 @@
+import { SettledAlready } from '../events/settledAlready'
 import type { WorkContext } from './workContext'
+import type { WorkEvent } from '../events/workEvents'
 import type { WorkOutcome } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
 import { appendEvents } from '../events/eventStore'
@@ -8,6 +10,7 @@ import fs from 'node:fs'
 import { oneOpenPiece } from '../pieces/pieces'
 import path from 'node:path'
 import { piecesOf } from '../pieces/pieces'
+import { settledOf } from '../events/settledAlready'
 import { stampedName } from '../pieces/workNames'
 import { takeNextPieceNumber } from '../pieces/pieces'
 import { titleSlug } from '../pieces/workNames'
@@ -60,11 +63,31 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
   return piecesOf(written)[0]!
 }
 
-/** Closes the one open piece `word` names (the only open one when no word is given): records `work-closed`. */
+/**
+ * Closes the one open piece `word` names (the only open one when no word is given): records `work-closed`.
+ *
+ * @throws {SettledAlready} When `word` names one piece and it is closed, also by another writer at the same moment.
+ */
 export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
-  const piece = oneOpenPiece(piecesOf(context.events), word)
-  appendEvents(context.main, [{ type: 'work-closed', by: context.by, work: piece.handle, outcome }])
+  const piece = pieceToClose(context.events, word)
+  appendEvents(context.main, [{ type: 'work-closed', by: context.by, work: piece.handle, outcome }], {
+    check: (held) => {
+      pieceToClose(held, word)
+    },
+  })
   return piece
+}
+
+function pieceToClose(events: readonly WorkEvent[], word: string | undefined): WorkPiece {
+  const pieces = piecesOf(events)
+  const named = word === undefined ? [] : findPieces(pieces, word)
+  const closing = events.find((event) => {
+    return named.length === 1 && event.type === 'work-closed' && event.work === named[0]!.handle
+  })
+  if (closing) {
+    throw new SettledAlready(`${closing.work} was closed before`, settledOf(closing))
+  }
+  return oneOpenPiece(pieces, word)
 }
 
 /** A piece with all its names, as the lines `open` and `find` print. */

@@ -11,6 +11,9 @@ describe('eventStore', () => {
     'the event store > appendEvents > should number above every number the events hold, when the counter is behind them'
   )
   it.todo('the event store > appendEvents > should write none of the events when one is of the wrong shape')
+  it.todo(
+    'the event store > appendEvents > should give check the events held inside the write lock, and write none when it throws'
+  )
   it.todo('the event store > appendEvents > should take the owner as a writer, and no other name')
   it.todo(
     'the event store > readEvents > should hold no event in a checkout with no database, and make none by reading'

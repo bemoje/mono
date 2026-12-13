@@ -19,6 +19,7 @@ import type { PieceStatus } from '../status/statusGather'
 import { QUIET_MS } from '../page/statusPage'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteData'
+import type { Settled } from '../events/settledAlready'
 import type { StatusFacts } from '../status/statusGather'
 import type { TaskCommit } from '../pieces/taskState'
 import type { WhenSpec } from '../laws/Law'
@@ -51,6 +52,10 @@ export type SiteEventField = EventField
 export type SiteSituation = WhenSpec
 /** A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts). */
 export type SiteOrderLine = OrderLine
+/** What settled a thing: when, who, how, and the answer when there was one. */
+export type SiteSettled = Settled
+/** The body of a 409: a write refused because what it would settle is settled already, and by what. */
+export type SiteSettledRefusal = { readonly error: string; readonly settled: SiteSettled }
 
 /** A question to the owner that is open, as it reads now. */
 export type SiteQuestion = {

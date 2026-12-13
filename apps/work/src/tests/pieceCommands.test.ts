@@ -13,6 +13,9 @@ describe('pieceCommands', () => {
     'the commands of a piece of work > closeWork > should close the one open piece, or the one a word names, with how it ended'
   )
   it.todo(
+    'the commands of a piece of work > closeWork > should throw SettledAlready with its work-closed for a piece closed before'
+  )
+  it.todo(
     'the commands of a piece of work > foundPieces > should give the open pieces with no word, and those a word names, closed ones too'
   )
   it.todo(
