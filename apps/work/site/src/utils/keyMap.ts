@@ -1,5 +1,5 @@
 /**
- * Every key of the console: the frame "The keys" of the canvas of w-3, row by row with its words, and the keys of an
+ * Every key of the console, row by row with its words, and the keys of an
  * overlay and a form that its rows already name. `composables/useKeys.ts` acts on this table only, and the keys sheet
  * draws it, so neither can go stale.
  */

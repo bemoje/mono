@@ -44,7 +44,7 @@ function recordAnswers(prompt: string, main: string): { say: string; isWritten: 
   }
 }
 
-/** What the hook tells the session of a line of the owner's message that begins `Q<number>`: settled, and the views made again. */
+/** What the hook tells the session of a line of the owner's message that begins `Q<number>`: settled, and the status file written again. */
 function settledByTyping(prompt: string, main: string, run: RunGit): string {
   const { say, isWritten } = recordAnswers(prompt, main)
   if (isWritten) {
@@ -61,7 +61,7 @@ function settledByTyping(prompt: string, main: string, run: RunGit): string {
  * The `UserPromptSubmit` hook, on every message of the owner (`prompt`). It tells the session what the owner did on
  * the site since the session was last told (./ownerOnSite.ts). A line of the message that begins `Q<number>`, then a
  * colon or a space, settles that question with the answer; a number nobody asked, or one settled before, is said and
- * not guessed at. It tells the lead which question was answered, and makes the views again.
+ * not guessed at. It tells the lead which question was answered, and writes the status file again.
  */
 export function userPromptSubmit(input: unknown, main: string, run: RunGit = runGit): string {
   if (!isObject(input) || typeof input.prompt !== 'string') {

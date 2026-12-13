@@ -1,7 +1,7 @@
 /**
  * The law book of a repository as a file, `.claude/laws.json`: committed, so the laws have a history and go where
- * the repository goes. The code reads it; the site changes it (../server), and with it the section of CLAUDE.md that
- * shows it. Nothing but JSON's own shape is checked by a compiler, so what is read is checked here.
+ * the repository goes. The code reads it; the site changes it (../server), and with it `.claude/laws.md`,
+ * which CLAUDE.md takes in. Nothing but JSON's own shape is checked by a compiler, so what is read is checked here.
  */
 import type { Law } from './Law'
 import type { LawBook } from './Law'

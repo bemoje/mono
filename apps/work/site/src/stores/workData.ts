@@ -24,7 +24,6 @@ export const needsYou = computed(() => {
   return open ? open.questions.length + open.proposals.length + open.doubts.length + open.breaches.length : 0
 })
 
-/** Whether a law is in doubt. */
 export const hasDoubt = computed(() => {
   return (site.value?.open.doubts.length ?? 0) > 0
 })

@@ -1,5 +1,5 @@
 /*
- * The console: the tokens and the parts of the frames (the canvas of w-3). Light only. System fonts only, weights 400
+ * The console: the tokens and the parts of its frames. Light only. System fonts only, weights 400
  * and 600. A part is named as its frame names it: pill, chip, kbd, gh (group head), g (the list's table), ph (pane
  * head), banner, btn.
  */
@@ -943,7 +943,7 @@ div.gh .note {
   opacity: 0.5;
 }
 
-/* Answering and settling in the pane (Task 9) */
+/* Answering and settling in the pane */
 .q.done {
   color: var(--ink2);
 }
@@ -1026,7 +1026,7 @@ div.gh .when {
   margin-top: 6px;
 }
 
-/* A piece's page (Task 10 of w-3): its head, and the columns of its tasks and its story */
+/* A piece's page: its head, and the columns of its tasks and its story */
 .phead {
   display: flex;
   flex: none;
@@ -1274,7 +1274,7 @@ div.gh .when {
   gap: 12px;
 }
 
-/* Search or do, Ctrl K (Task 15 of w-3) */
+/* Search or do, Ctrl K */
 .dlg.pal {
   width: min(640px, calc(100vw - 48px));
   margin-top: 96px;

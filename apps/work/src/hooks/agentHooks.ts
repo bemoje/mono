@@ -48,7 +48,7 @@ export function agentJoined(input: unknown, main: string): string {
 }
 
 /**
- * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, makes the views, and
+ * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, writes the status file, and
  * keeps the whole message.
  */
 export function agentReported(input: unknown, main: string, run: RunGit = runGit): string {

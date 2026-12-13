@@ -186,7 +186,7 @@ watch(drafts, () => {
 /** The draft that is the title of the piece the Open a piece form opens: Search or do fills it. */
 export const OPEN_PIECE_DRAFT = 'open/piece'
 
-/** The one overlay open over the page: the keys, Open a piece, and Search or do (Task 15). */
+/** The one overlay open over the page: the keys, Open a piece, and Search or do. */
 export const overlay = ref<'' | 'keys' | 'open' | 'search'>('')
 
 /** The id of a row's element for a name, for `aria-activedescendant` of the list. */

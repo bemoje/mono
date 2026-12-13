@@ -9,7 +9,7 @@ import { progressOf } from '../utils/inboxRows'
 import { site } from '../stores/workData'
 import { useKeys } from '../composables/useKeys'
 
-/** A piece, read: where its tasks are, its commits, its agents, its decisions. Its page (Task 10) is `Enter`. */
+/** A piece, read: where its tasks are, its commits, its agents, its decisions. Its page is `Enter`. */
 const props = defineProps<{ piece: SitePiece }>()
 
 const progress = computed(() => {

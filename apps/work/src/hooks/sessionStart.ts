@@ -17,7 +17,7 @@ const CUT_NOTICE_ROOM = 100
 
 /**
  * The `SessionStart` hook, for every kind of start (`source`: `startup`, `resume`, `clear`, `compact`): records
- * `session-started`, marks the session as told of the owner's doings up to now, makes the views, and gives
+ * `session-started`, marks the session as told of the owner's doings up to now, writes the status file, and gives
  * `.work/status.md`, then what needs the lead's attention, then where
  * the laws are. Its plain output is added to the session's context. Whatever goes wrong, it gives what it has.
  */
@@ -41,7 +41,7 @@ export function sessionStart(input: unknown, main: string, run: RunGit = runGit)
   try {
     attention = attentionLines(makeViews(main, { run, laws: readLawsOrNone(main) }).attention, 'lead')
   } catch {
-    // The views as they were last made
+    // The status file as it was last written
   }
   const file = path.join(main, STATUS_TEXT)
   const status = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : ''

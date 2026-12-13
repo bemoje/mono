@@ -15,7 +15,7 @@ import { designAndPlanOf } from '../pieces/pieceFiles'
  *
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
  * - An agent is at work while an `agent-joined` of it has no `agent-reported` after it, or when the hook around its
- *   tool calls saw it at work after its last report (`.work/live/`, ./statusLive.ts): it was sent on, and no event
+ *   tool calls saw it at work after its last report (the table `live` of `.work/work.db`, ./statusLive.ts): it was sent on, and no event
  *   says so.
  * - A piece's last news is the newest of its events and of its commits.
  */
@@ -315,7 +315,7 @@ function pieceStatus(
   } satisfies PieceStatus
 }
 
-/** Everything there is, gathered once: what the two views are made of. */
+/** Everything there is, gathered once: what the status file and the site are made of. */
 export function gatherStatus(
   main: string,
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }

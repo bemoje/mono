@@ -67,7 +67,6 @@ export const NARROW_WORDS: Readonly<Record<Narrow, string>> = {
 
 type Group = { readonly title: 'Go to' | 'Do'; readonly items: readonly PaletteItem[] }
 
-/** What was typed. */
 export const query = ref('')
 export const narrow = ref<Narrow>('')
 

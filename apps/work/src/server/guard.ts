@@ -7,7 +7,6 @@
 import { timingSafeEqual } from 'node:crypto'
 
 export type RequestFacts = {
-  /** The `Host` header. */
   readonly host: string | undefined
   /** The `Origin` header: a browser sends it with every request another page makes, and with every POST. */
   readonly origin: string | undefined

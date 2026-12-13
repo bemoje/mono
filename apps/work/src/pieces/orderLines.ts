@@ -1,6 +1,6 @@
 /**
  * The lines of the recorded order (`order-set`), each matched to the piece it names and to the task of that piece's
- * plan it names, so that a line a plan already has is not listed again as what comes next (the owner's Q10).
+ * plan it names, so that a line a plan already has is not listed again as what comes next.
  *
  * - A line names a piece by its short name `w-N` or its handle, not inside a path or a longer name: the first one that
  *   is a piece counts.
@@ -45,7 +45,7 @@ export type RecordedOrder = {
   /** The `order-set` that recorded it, without its list. */
   readonly set: Omit<OrderSet, 'list'>
   readonly lines: readonly OrderLine[]
-  /** Its lines that name no task of a plan (the owner's Q10). */
+  /** Its lines that name no task of a plan. */
   readonly upNext: readonly OrderLine[]
 }
 

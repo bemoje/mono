@@ -6,15 +6,14 @@ import { WORK_DIR } from '../pieces/workNames'
 import { attentionOf } from './statusAttention'
 import { dropClosedLongAgo } from '../events/eventStore'
 /**
- * Makes the text view in the main checkout: `.work/status.md`, short enough to print at a
- * session's start. The other view, the site, asks for its rows when it shows them (../server).
+ * Writes the status file in the main checkout: `.work/status.md`, short enough to print at a session's start.
  */
 import fs from 'node:fs'
 import { gatherStatus } from './statusGather'
 import path from 'node:path'
 import { statusText } from './statusText'
 
-/** The text view, in the main checkout. */
+/** The status file, from the root of the main checkout. */
 export const STATUS_TEXT = `${WORK_DIR}/status.md`
 
 /** Writes `text` to `file` whole: a temporary name first, then put in place. */

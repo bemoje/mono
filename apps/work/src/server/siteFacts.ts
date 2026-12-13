@@ -39,7 +39,6 @@ import { taskNamedIn } from '../pieces/orderLines'
 
 /** An event as it was recorded, oldest first: Activity and a piece's story are made of them. */
 export type SiteEvent = WorkEvent
-/** An event of one type. */
 export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { readonly type: Type }>
 /** A commit that names a piece (`Work:`), with the task its `Task:` line or a `commit-placed` gives it. */
 export type SiteCommit = TaskCommit
@@ -171,7 +170,7 @@ export type SiteLaw = Law & {
   readonly open: readonly (SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'> | SiteEventOf<'law-proposal'>)[]
 }
 
-/** The order last recorded, its lines matched, and Up next: its lines that name no task of a plan (the owner's Q10). */
+/** The order last recorded, its lines matched, and Up next: its lines that name no task of a plan. */
 export type SiteOrder = RecordedOrder
 
 /** The types of event the owner records by hand on the site. */

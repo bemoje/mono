@@ -10,7 +10,7 @@
  * Nobody types a name by hand: the commands and the hooks build them here, and read them back here.
  */
 
-/** The folder of the events, the views and every piece's papers, in the main checkout. Ignored by git. */
+/** The folder of the events, the status file and every piece's papers, in the main checkout. Ignored by git. */
 export const WORK_DIR = '.work'
 
 /** The longest a title's part of a handle is: paths stay short on Windows. */

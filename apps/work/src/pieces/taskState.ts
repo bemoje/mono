@@ -41,7 +41,6 @@ export type TaskCommit = {
   /** Its task was given by a `commit-placed` event, not by its message. */
   readonly placed?: true
   readonly files: readonly string[]
-  /** A merge commit. */
   readonly merge: boolean
 }
 
