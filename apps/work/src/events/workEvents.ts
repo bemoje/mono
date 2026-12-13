@@ -10,7 +10,7 @@ import type { Law } from '../laws/Law'
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 /** Who records an event: a hook, Claude in the main checkout, a sub agent in a worktree of its own, the owner on the site. */
-export const EVENT_WRITERS = ['hook', 'lead', 'agent', 'owner'] as const
+const EVENT_WRITERS = ['hook', 'lead', 'agent', 'owner'] as const
 
 interface WorkEventBase {
   /** `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the same twice. */

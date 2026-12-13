@@ -15,7 +15,7 @@ const LOOK_EVERY_MS = 500
 const WATCHED = [WORK_DB, `${WORK_DB}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
 
 /** What the watched files of the main checkout look like now, as one text: another text means something changed. */
-export function fingerprint(main: string): string {
+function fingerprint(main: string): string {
   return WATCHED.map((file) => {
     const stats = fs.statSync(path.join(main, file), { throwIfNoEntry: false })
     return stats ? `${stats.mtimeMs}:${stats.size}` : 'none'

@@ -21,6 +21,12 @@ export default {
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
   // below does not also get the settings of the pattern that matches it ("apps/*"): what it needs of them is repeated.
   workspaces: {
+    '.': {
+      // The typecheck task of devkit starts vue-tsc when `tools.typescript.checker` of repo.config.ts is 'vue-tsc':
+      // nothing imports it and no script names it.
+      ignoreDependencies: ['vue-tsc'],
+    },
+
     'apps/*': {
       entry: ['src/*.ts'],
     },

@@ -148,6 +148,8 @@ function valueOfField(
  * with `--work` (an open piece, by any of its names) and `--agent`.
  *
  * @throws {Error} When a value is of the wrong kind, a required field is missing, or `--work` names no open piece.
+ *
+ * @public For eventCommand.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function eventOfOptions(
   type: WorkEventType,
@@ -173,7 +175,11 @@ export function eventOfOptions(
   return checkedEvent(event)
 }
 
-/** Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then the laws of its situation. */
+/**
+ * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then the laws of its situation.
+ *
+ * @public For eventCommand.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
+ */
 export function recordEvent(context: WorkContext, event: NewWorkEvent): string[] {
   // One event was given, so one is written
   const written = appendEvents(context.main, [event])[0]!

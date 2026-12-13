@@ -13,8 +13,8 @@ import path from 'node:path'
 /** The file, from the root of the checkout. */
 export const LAW_BOOK_FILE = '.claude/laws.json'
 
-export const LAW_SEVERITIES: readonly LawSeverity[] = ['IRREVERSIBLE', 'COSTLY', 'UNTIDY']
-export const LAW_KEEPERS: readonly Law['enforced']['by'][] = ['reader', 'reminder', 'refusal']
+const LAW_SEVERITIES: readonly LawSeverity[] = ['IRREVERSIBLE', 'COSTLY', 'UNTIDY']
+const LAW_KEEPERS: readonly Law['enforced']['by'][] = ['reader', 'reminder', 'refusal']
 
 const DATE = /^\d{4}-\d{2}-\d{2}$/
 

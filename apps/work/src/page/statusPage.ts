@@ -297,7 +297,11 @@ function withReferencesInText(text: string, known: Known): string {
   })
 }
 
-/** `html` with what its text names made into links to their rows. Only in text: never inside a tag, a link or code. */
+/**
+ * `html` with what its text names made into links to their rows. Only in text: never inside a tag, a link or code.
+ *
+ * @public For statusPage.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
+ */
 export function withReferences(html: string, known: Known): string {
   let depthInLinkOrCode = 0
   return html

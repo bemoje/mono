@@ -86,7 +86,7 @@ export function dayLabel(now: number, iso: string): string {
 }
 
 /** The clock today, else the day. */
-export function short(now: number, iso: string): string {
+function short(now: number, iso: string): string {
   const time = new Date(iso)
   return dayKey(iso) === dayKey(new Date(now).toISOString())
     ? clock(iso)

@@ -83,11 +83,11 @@ function plainOf(value: SiteValue): string {
 }
 
 /** The words of some values, for the search and a row's label. */
-export function plain(values: readonly SiteValue[] | undefined): string {
+function plain(values: readonly SiteValue[] | undefined): string {
   return (values ?? []).map(plainOf).join(' ')
 }
 
-export function lineText(line: SiteLine): string {
+function lineText(line: SiteLine): string {
   return `${plain(line.key)} ${plain(line.value)}`
 }
 
