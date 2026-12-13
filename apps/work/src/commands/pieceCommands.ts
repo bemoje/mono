@@ -24,6 +24,7 @@ import { pieceHandle } from '../pieces/pieceNames'
 
 export type OpenPieceOptions = {
   readonly title: string
+  /** The words of `--tasks`, each a number or numbers with commas: `['7', '8']`, `['7,8']`. */
   readonly tasks?: readonly string[]
 }
 
@@ -110,12 +111,21 @@ function recordCloseAndMoveFolder(
   }
 }
 
+/**
+ * The open piece `word` names, to close.
+ *
+ * @throws {AlreadySettledError} When `word` names one piece and it is closed.
+ * @throws {Error} When it names no open piece, or several (`requireOneOpenPiece`).
+ */
 function requirePieceToClose(events: readonly WorkEvent[], word: string | undefined): Piece {
   const pieces = piecesOf(events)
-  const named = word === undefined ? [] : piecesNamedBy(pieces, word)
-  const closing = events.find((event) => {
-    return named.length === 1 && event.type === 'work-closed' && event.work === named[0]!.handle
-  })
+  const [only, ...others] = word === undefined ? [] : piecesNamedBy(pieces, word)
+  const closing =
+    only && others.length === 0
+      ? events.find((event) => {
+          return event.type === 'work-closed' && event.work === only.handle
+        })
+      : undefined
   if (closing) {
     throw new AlreadySettledError(`${closing.work} was closed before`, settlementOf(closing))
   }
@@ -135,7 +145,11 @@ export function pieceNameLines(piece: Piece): string[] {
 }
 
 /** The pieces `word` names, closed ones too; with no word, the open ones. A design or plan that is hidden is left out. */
-export function foundPieces(context: RecordingContext, word: string | undefined, run: RunGit = runGit): Piece[] {
+export function shownPiecesNamedBy(
+  context: RecordingContext,
+  word: string | undefined,
+  run: RunGit = runGit
+): Piece[] {
   const pieces = piecesOf(context.events).map((piece) => {
     return shownPiece(context.mainCheckout, piece, run)
   })
@@ -150,12 +164,14 @@ export function foundPieces(context: RecordingContext, word: string | undefined,
 /**
  * The path of a new paper of a piece, from the main checkout: its folders made, not the file, its name stamped with
  * the time so that the papers sort in the order made.
+ *
+ * @param asked.now - Milliseconds since 1970.
  */
 export function makePaperFolderAndPath(
   context: RecordingContext,
-  paper: { readonly name: string; readonly work?: string; readonly now?: number }
+  asked: { readonly name: string; readonly work?: string; readonly now?: number }
 ): string {
-  const { folder } = locatedPiece(context.mainCheckout, requireOneOpenPiece(piecesOf(context.events), paper.work))
+  const { folder } = locatedPiece(context.mainCheckout, requireOneOpenPiece(piecesOf(context.events), asked.work))
   fs.mkdirSync(path.join(context.mainCheckout, folder), { recursive: true })
-  return `${folder}/${timestampedFileName(paper.name, paper.now ?? Date.now())}`
+  return `${folder}/${timestampedFileName(asked.name, asked.now ?? Date.now())}`
 }

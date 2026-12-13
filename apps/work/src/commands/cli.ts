@@ -2,12 +2,12 @@ import { Command } from '@bemoje/cli/Command'
 import { STATUS_FILE } from '../status/statusFile'
 import { addEventCommands } from './eventCommands'
 import { closePiece } from './pieceCommands'
-import { foundPieces } from './pieceCommands'
+import { shownPiecesNamedBy } from './pieceCommands'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { makePaperFolderAndPath } from './pieceCommands'
 import { openPiece } from './pieceCommands'
 import { pieceNameLines } from './pieceCommands'
-import { refreshStatusAndPrintAttention } from './recordingContext'
+import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import pkg from '../../package.json' with { type: 'json' }
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -58,7 +58,7 @@ export const cli = new Command('work')
       .addArgument('[word]', { description: 'A number (7, w-7), a handle, or a part of a title.' })
       .setAction((word) => {
         // An argument that is left out is not undefined
-        const found = foundPieces(recordingContextIn(), typeof word === 'string' ? word : undefined)
+        const found = shownPiecesNamedBy(recordingContextIn(), typeof word === 'string' ? word : undefined)
         console.log(found.length > 0 ? found.flatMap(pieceNameLines).join('\n') : 'No piece of work is named.')
         process.exitCode = found.length > 0 ? 0 : 1
       })

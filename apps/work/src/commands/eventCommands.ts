@@ -19,11 +19,12 @@ import { gatherStatus } from '../status/gatherStatus'
 import { lawsHoldingIn } from '../laws/lawReminders'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
-import { refreshStatusAndPrintAttention } from './recordingContext'
+import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import { findQuestion } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
+import { toError } from '@bemoje/object/toError'
 import { wholeNumberOfOption } from './wholeNumberOption'
 import { recordingContextIn } from './recordingContext'
 
@@ -105,8 +106,11 @@ function eventIdNamedBy(value: string, events: readonly WorkEvent[]): string {
   return asked.event.id
 }
 
-/** `--of` as the number of a question there is: a question no rewording can reach would be said anew nowhere. */
-function checkedQuestionName(value: string, events: readonly WorkEvent[]): string {
+/**
+ * The name `--of` gives a question, `Q<n>`. Only a question (`awaiting-owner`) that is there may be named: a rewording
+ * of another would say nothing anew.
+ */
+function questionNameOf(value: string, events: readonly WorkEvent[]): string {
   const number = questionNumberOfName(value)
   if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
     throw new Error(`--of ${value}: no question (awaiting-owner) has that number`)
@@ -122,7 +126,7 @@ function valueOfField(
 ): unknown {
   const flag = kebabCase(name.field)
   const { value, events } = given
-  const list = Array.isArray(value) ? (value as unknown[]) : [value]
+  const list: readonly unknown[] = Array.isArray(value) ? value : [value]
   if (spec.kind === 'number') {
     return wholeNumberOfOption(flag, value)
   }
@@ -138,43 +142,53 @@ function valueOfField(
     return eventIdNamedBy(String(value), events)
   }
   if (name.type === 'question-reworded' && name.field === 'of') {
-    return checkedQuestionName(String(value), events)
+    return questionNameOf(String(value), events)
   }
   return value
 }
 
+/** A task or a commit that is none of its piece as the status sees it: `checkedOnPiece` says the event's type. */
+class PieceCheckProblem extends Error {}
+
 /** Throws unless `task` is one of the piece's tasks. */
 function requireTaskOfPiece(status: PieceStatus, task: number): void {
-  const numbers = status.tasks.map((row) => {
-    return row.n
+  const numbers = status.tasks.map((one) => {
+    return one.n
   })
   if (!numbers.includes(task)) {
-    throw new Error(
+    throw new PieceCheckProblem(
       `task ${task} is no task of ${status.piece.handle} (${numbers.join(', ') || 'it has no plan'})`
     )
   }
 }
 
-const SHA_START = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},40}$`, 'i')
+/** The characters of a whole sha. */
+const FULL_SHA_LENGTH = 40
+/** A sha, or its first `SHORT_SHA_LENGTH` or more characters. */
+const SHA_PREFIX_PATTERN = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},${FULL_SHA_LENGTH}}$`, 'i')
 
 /** The whole sha of the commit of the piece that `commit` begins, when its message has no `Task:` line. */
 function fullShaOfPieceCommit(status: PieceStatus, commit: string): string {
   const { handle } = status.piece
-  if (!SHA_START.test(commit)) {
-    throw new Error(`commit ${commit} is not a sha or its first ${SHORT_SHA_LENGTH} or more characters`)
+  if (!SHA_PREFIX_PATTERN.test(commit)) {
+    throw new PieceCheckProblem(
+      `commit ${commit} is not a sha or its first ${SHORT_SHA_LENGTH} or more characters`
+    )
   }
   const named = status.commits.filter((one) => {
     return one.sha.startsWith(commit.toLowerCase())
   })
   const [found] = named
   if (!found) {
-    throw new Error(`commit ${commit} is no commit of ${handle}: none whose message has the line Work: ${handle}`)
+    throw new PieceCheckProblem(
+      `commit ${commit} is no commit of ${handle}: none whose message has the line Work: ${handle}`
+    )
   }
   if (named.length > 1) {
-    throw new Error(`commit ${commit} begins more than one commit of ${handle}: give more of it`)
+    throw new PieceCheckProblem(`commit ${commit} begins more than one commit of ${handle}: give more of it`)
   }
   if (found.task !== undefined && !found.placed) {
-    throw new Error(`commit ${commit} has a Task: line of its own`)
+    throw new PieceCheckProblem(`commit ${commit} has a Task: line of its own`)
   }
   return found.sha
 }
@@ -187,7 +201,8 @@ function checkedOnPiece(event: NewWorkEvent, mainCheckout: string, run: RunGit):
   if (event.type !== 'task-done' && event.type !== 'commit-placed') {
     return event
   }
-  const status = gatherStatus(mainCheckout, { run, laws: readLawBook(mainCheckout).laws }).pieces.find((one) => {
+  // No laws: they decide nothing of a piece's tasks and commits, and a broken law book does not stop this
+  const status = gatherStatus(mainCheckout, { run, laws: [] }).pieces.find((one) => {
     return one.piece.handle === event.work
   })
   if (!status) {
@@ -200,15 +215,18 @@ function checkedOnPiece(event: NewWorkEvent, mainCheckout: string, run: RunGit):
     if (event.type === 'commit-placed') {
       return { ...event, commit: fullShaOfPieceCommit(status, event.commit) }
     }
-    const isDone = status.tasks.some((row) => {
-      return row.n === event.task && row.state === 'done'
+    const isDone = status.tasks.some((task) => {
+      return task.n === event.task && task.state === 'done'
     })
     if (isDone) {
-      throw new Error(`task ${event.task} of ${event.work} is done already`)
+      throw new PieceCheckProblem(`task ${event.task} of ${event.work} is done already`)
     }
     return event
   } catch (error) {
-    throw new Error(`${event.type}: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+    if (error instanceof PieceCheckProblem) {
+      throw new TypeError(`${event.type}: ${error.message}`, { cause: error })
+    }
+    throw toError(error)
   }
 }
 
@@ -288,6 +306,7 @@ function commandOfEventType(type: WorkEventType) {
 /** Adds a command for each type of event to the `event` command. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- as commandOfEventType
 export function addEventCommands(cmd: Command<[], any, any>) {
+  // The cast holds because EVENT_FIELDS has a key for each type, and no other
   for (const type of Object.keys(EVENT_FIELDS) as WorkEventType[]) {
     cmd.addCommand(type, commandOfEventType(type))
   }

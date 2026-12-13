@@ -1,12 +1,9 @@
-/** Where a command runs, and what every command ends with. */
+/** Where a command runs: the main checkout, its events, and who records. */
 import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvent'
-import { attentionLines } from '../status/attention'
 import { findMainCheckout } from '../git/mainCheckout'
-import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { isSamePath } from '../isSamePath'
 import { readEvents } from '../database/eventsTable'
-import { toError } from '@bemoje/object/toError'
 import { runGit } from '../git/runGit'
 
 export type RecordingContext = {
@@ -23,24 +20,4 @@ export function recordingContextIn(cwd: string = process.cwd(), run: RunGit = ru
   const here = run(['rev-parse', '--show-toplevel'], cwd).trim()
   const isMainCheckout = isSamePath(here, mainCheckout)
   return { mainCheckout, events: readEvents(mainCheckout), by: isMainCheckout ? 'lead' : 'agent' }
-}
-
-/** What a command that records ends with: `refreshStatusForLead`, its lines printed to stderr. */
-export function refreshStatusAndPrintAttention(mainCheckout: string): void {
-  for (const line of refreshStatusForLead(mainCheckout)) {
-    console.error(line)
-  }
-}
-
-/**
- * The status file written again, and what needs the lead's attention as lines for stderr. A failure here does not
- * fail the command, whose own work is done: the next command writes the status file.
- */
-function refreshStatusForLead(mainCheckout: string): string[] {
-  try {
-    const lines = attentionLines(pruneEventsAndWriteStatus(mainCheckout, runGit), 'lead')
-    return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
-  } catch (error) {
-    return [`The status file was not made again: ${toError(error).message}`]
-  }
 }

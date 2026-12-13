@@ -7,7 +7,7 @@ import { closePiece } from '../commands/pieceCommands'
 import { describe } from 'vitest'
 import { eventOfOptions } from '../commands/eventCommands'
 import { expect } from 'vitest'
-import { foundPieces } from '../commands/pieceCommands'
+import { shownPiecesNamedBy } from '../commands/pieceCommands'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
@@ -130,7 +130,7 @@ describe(closePiece.name, () => {
     expect(() => {
       return closePiece(context(), 'w-1', 'done')
     }).toThrow(AlreadySettledError)
-    expect(foundPieces(context(), undefined)).toEqual([])
+    expect(shownPiecesNamedBy(context(), undefined)).toEqual([])
   })
 })
 
