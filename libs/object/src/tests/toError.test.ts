@@ -1,3 +1,5 @@
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -45,21 +47,33 @@ describe(toError.name, () => {
     expect(toError(error)).toBe(error)
   })
 
-  it('should do the same where the runtime has no Error.isError', () => {
-    const isError = Error.isError
-    // @ts-expect-error: as in Safari, which has no Error.isError
-    delete Error.isError
-    try {
-      const error = vm.runInNewContext('new TypeError("x")') as unknown
+  describe('where the runtime has no Error.isError, as Safari', () => {
+    // there is one: the tests run on a node that has Error.isError (24.3 and later)
+    const isError = Object.getOwnPropertyDescriptor(Error, 'isError')!
+    beforeEach(() => {
+      Reflect.deleteProperty(Error, 'isError')
+    })
+    afterEach(() => {
+      Object.defineProperty(Error, 'isError', isError)
+    })
+
+    it('should return an Error as it is, and wrap one of another realm', () => {
       const own = new Error('y')
-      expect(toError(error)).toBe(error)
+      const error = vm.runInNewContext('new TypeError("x")') as unknown
       expect(toError(own)).toBe(own)
+      expect(toError(error).cause).toBe(error)
+    })
+
+    it('should wrap an object that only says it is an Error', () => {
+      const value = { [Symbol.toStringTag]: 'Error' }
+      expect(toError(value)).toMatchObject({ message: '[object Error]', cause: value })
+    })
+
+    it('should not throw for a value that cannot be made text', () => {
       for (const value of unprintableValues()) {
         expectWrappedUnprintable(value)
       }
-    } finally {
-      Error.isError = isError
-    }
+    })
   })
 })
 
