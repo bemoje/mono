@@ -8,6 +8,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { WORK_DIR } from '../pieces/workNames'
 import fs from 'node:fs'
 import path from 'node:path'
+import { toError } from '@bemoje/object/toError'
 
 export const WORK_DB = `${WORK_DIR}/work.db`
 
@@ -70,7 +71,7 @@ export function inWriteTransaction<T>(db: DatabaseSync, work: () => T): T {
     return result
   } catch (error) {
     db.exec('ROLLBACK')
-    throw error
+    throw toError(error)
   }
 }
 

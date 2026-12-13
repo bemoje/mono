@@ -125,6 +125,7 @@ __metadata:
     "@bemoje/config": "workspace:^"
     "@bemoje/fs": "workspace:^"
     "@bemoje/number": "workspace:^"
+    "@bemoje/object": "workspace:^"
     "@bemoje/os": "workspace:^"
     "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"
@@ -535,6 +536,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/tasks@workspace:libs/tasks"
   dependencies:
+    "@bemoje/object": "workspace:^"
     "@bemoje/queue": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     fs-extra: "npm:^11.4.1"

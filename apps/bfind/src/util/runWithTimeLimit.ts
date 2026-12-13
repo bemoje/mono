@@ -1,4 +1,5 @@
 import vm from 'node:vm'
+import { toError } from '@bemoje/object/toError'
 
 /** What a timeout of node:vm throws. */
 const TIMEOUT_CODE = 'ERR_SCRIPT_EXECUTION_TIMEOUT'
@@ -20,7 +21,7 @@ export function runWithTimeLimit(run: () => void, ms: number): boolean {
     if (codeOf(error) === TIMEOUT_CODE) {
       return false
     }
-    throw error
+    throw toError(error)
   }
 }
 

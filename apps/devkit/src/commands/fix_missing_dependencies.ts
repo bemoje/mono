@@ -102,7 +102,7 @@ async function runCommands(
       }
     } catch (error) {
       if (signal?.aborted) {
-        throw error
+        throw toError(error)
       }
       logger.error(toError(error).message)
       failed.push(cmd)

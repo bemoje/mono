@@ -4,6 +4,7 @@ import type { CliOptions } from './types/CliOptions'
 import type { Logger } from '@bemoje/node/Logger'
 import { closeBrowserPages } from './utils/closeBrowserPages'
 import puppeteer from 'puppeteer'
+import { toError } from '@bemoje/object/toError'
 
 /**
  * Ensures the user is logged in to LinkedIn by first checking login status with a headless browser,
@@ -66,7 +67,7 @@ export async function userLogin(options: CliOptions, logger: Logger): Promise<vo
     logger.info('LinkedIn login detected. You are now logged in.')
   } catch (error) {
     logger.error('Failed to log in to LinkedIn.')
-    throw error
+    throw toError(error)
   } finally {
     await closeBrowserPages(browser)
     await browser.close()

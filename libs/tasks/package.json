@@ -23,6 +23,7 @@
     "platform": "node"
   },
   "dependencies": {
+    "@bemoje/object": "workspace:^",
     "@bemoje/queue": "workspace:^",
     "fs-extra": "^11.4.1",
     "glob": "^15.0.0",

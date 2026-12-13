@@ -13,9 +13,12 @@ describe(unlessCancelled.name, () => {
     expect(await unlessCancelled(Promise.reject(cancelled))).toBeUndefined()
   })
 
-  it('should throw any other error on', async () => {
+  it('should throw any other error on, and a value that is no Error as the cause of one', async () => {
     await expect(unlessCancelled(Promise.reject(new Error('broken')))).rejects.toThrow('broken')
     const notAnError = Object.assign(Object.create(null), { name: 'ExitPromptError' })
-    await expect(unlessCancelled(Promise.reject(notAnError))).rejects.toBe(notAnError)
+    await expect(unlessCancelled(Promise.reject(notAnError))).rejects.toMatchObject({
+      message: 'Unknown error occurred.',
+      cause: notAnError,
+    })
   })
 })

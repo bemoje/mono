@@ -34,6 +34,7 @@
     "@bemoje/config": "workspace:^",
     "@bemoje/fs": "workspace:^",
     "@bemoje/number": "workspace:^",
+    "@bemoje/object": "workspace:^",
     "@bemoje/os": "workspace:^",
     "@bemoje/prompt": "workspace:^",
     "@bemoje/run": "workspace:^",

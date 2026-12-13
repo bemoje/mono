@@ -26,6 +26,7 @@ import { resolveGlobs } from './resolveGlobs'
 import { runHandler } from './runHandler'
 import { taskInMode } from './taskInMode'
 import { writeTaskRecord } from '../writeTaskRecord'
+import { toError } from '@bemoje/object/toError'
 
 /** What a round leaves for the next. */
 type RoundCarry = Pick<TaskRunOptions, 'record' | 'importGraph' | 'isGraphStale' | 'lastSeen'>
@@ -345,7 +346,7 @@ export class TaskRun {
     } catch (error) {
       const isStopped = control.stopSignal.aborted || control.killSignal.aborted
       log.error(`${isStopped ? 'stopped' : 'failed'} after ${took()}`)
-      throw error
+      throw toError(error)
     } finally {
       // Its run may have written any file, also one it does not name: what is hashed after it is hashed again
       this.options.hashCache.clear()

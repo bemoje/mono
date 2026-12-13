@@ -1,6 +1,7 @@
 import type { ContentSearchThread } from './ThreadedContentSearch'
 import { Worker } from 'node:worker_threads'
 import fs from 'node:fs'
+import { toError } from '@bemoje/object/toError'
 
 /**
  * Starts the thread that searches the contents of files: the script of this process again, as `runSelf` starts it,
@@ -11,7 +12,7 @@ import fs from 'node:fs'
 export function startContentSearchThread(): ContentSearchThread {
   const worker = new Worker(fs.realpathSync(process.argv[1]))
   worker.on('error', (error) => {
-    throw error
+    throw toError(error)
   })
   return worker
 }

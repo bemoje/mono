@@ -9,6 +9,7 @@ import { reachable } from './internal/reachable'
 import { resolveGlobs } from './internal/resolveGlobs'
 import { taskInMode } from './internal/taskInMode'
 import upath from 'upath'
+import { toError } from '@bemoje/object/toError'
 
 /** How many files are read at once. */
 const CONCURRENCY = 32
@@ -85,8 +86,8 @@ export async function hashTaskFiles(
 
 /** A file that is not there has no hash; any other error is thrown again. */
 function orMissing(error: unknown): undefined {
-  if ((error as { code?: unknown }).code === 'ENOENT') {
+  if (typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT') {
     return
   }
-  throw error
+  throw toError(error)
 }

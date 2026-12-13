@@ -8,6 +8,7 @@ import { readEvents } from '../events/eventStore'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { settledBy } from '../events/workAnswers'
+import { toError } from '@bemoje/object/toError'
 
 /** Tries before a message whose questions keep being settled by another write at the same time is given up. */
 const MOST_TRIES = 3
@@ -37,7 +38,7 @@ function recordAnswers(prompt: string, main: string): { say: string; isWritten: 
       return { say: answered.say, isWritten: true }
     } catch (error) {
       if (!(error instanceof AnswersChanged) || tries === MOST_TRIES) {
-        throw error
+        throw toError(error)
       }
     }
   }
