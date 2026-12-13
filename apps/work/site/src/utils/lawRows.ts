@@ -5,7 +5,7 @@
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
-import type { Tone } from './pieceLook'
+import type { Tone } from './look'
 import { questionName } from './questionNames'
 import { questionRowName } from './questionNames'
 

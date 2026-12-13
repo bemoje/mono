@@ -55,7 +55,7 @@ const isTwoLines = computed(() => {
       </div>
       <div v-if="isTwoLines" class="cut meta">{{ row.note }}</div>
     </td>
-    <td class="id">{{ row.piece }}</td>
+    <td class="id">{{ row.pieceName }}</td>
     <td class="t">{{ shortAge(nowMs, row.at) }}</td>
   </tr>
 </template>

@@ -12,7 +12,8 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
-import type { Tone } from './pieceLook'
+import type { Mark } from './look'
+import type { Tone } from './look'
 import { questionName } from './questionNames'
 import { settledHowWords } from './settlements'
 import { shortSha } from './pieceNames'
@@ -39,7 +40,7 @@ export type PieceRow = {
   /** A task's number; nothing in the story. */
   readonly label: string
   readonly tone: Tone
-  readonly mark: 'dot' | 'ring'
+  readonly mark: Mark
   readonly pill: string
   /** An agent's role, said in bold before the text. */
   readonly bold?: string
@@ -64,7 +65,7 @@ export type PieceRow = {
 type StoryLook = {
   readonly pill: string
   readonly tone?: Tone
-  readonly mark?: 'dot' | 'ring'
+  readonly mark?: Mark
   readonly mono?: string
   readonly title: string
   readonly note?: string

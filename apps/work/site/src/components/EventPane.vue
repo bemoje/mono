@@ -7,7 +7,7 @@ import { eventFieldsShown } from '../utils/activityRows'
 import { nowMs } from '../stores/siteData'
 import { rowAsNow } from '../utils/activityRows'
 import { siteFacts } from '../stores/siteData'
-import { whenWords } from '../utils/activityRows'
+import { whenWords } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
 /**
@@ -26,7 +26,7 @@ const looks = computed(() => {
 
 const piece = computed(() => {
   return siteFacts.value?.pieces.find((one) => {
-    return one.handle === row.value?.work
+    return one.handle === row.value?.pieceHandle
   })
 })
 
@@ -81,7 +81,7 @@ const taskWords = computed(() => {
         ><span v-if="row.mark" :class="row.mark"></span>{{ row.pill }}</span
       >
       <span class="meta">{{ meta }}</span>
-      <span v-if="row.piece" class="ref push">{{ row.piece }}</span>
+      <span v-if="row.pieceName" class="ref push">{{ row.pieceName }}</span>
     </div>
     <div class="pb">
       <p class="q">{{ row.headline }}</p>
@@ -109,10 +109,10 @@ const taskWords = computed(() => {
           <dt>Recorded</dt>
           <dd>{{ clockTime(first.at) }} by {{ whoWords(first.by) }}</dd>
         </template>
-        <template v-if="row.work">
+        <template v-if="row.pieceHandle">
           <dt>Piece</dt>
           <dd>
-            <span class="ref">{{ row.piece }}</span> {{ piece?.title }}
+            <span class="ref">{{ row.pieceName }}</span> {{ piece?.title }}
           </dd>
         </template>
         <template v-if="row.run?.agent">

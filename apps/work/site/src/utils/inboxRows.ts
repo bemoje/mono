@@ -10,7 +10,8 @@ import type { SiteOrderLine } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { TaskProgress } from './pieceLook'
-import type { Tone } from './pieceLook'
+import type { Mark } from './look'
+import type { Tone } from './look'
 import { pieceLook } from './pieceLook'
 import { taskProgress } from './pieceLook'
 import { agentTitle } from './agentSign'
@@ -43,7 +44,7 @@ export type InboxRow = {
   readonly label: string
   readonly group: InboxGroup
   readonly tone: Tone
-  readonly mark: 'dot' | 'ring'
+  readonly mark: Mark
   readonly pill: string
   readonly title: string
   /** The short name of its piece, `w-12`, or none. */

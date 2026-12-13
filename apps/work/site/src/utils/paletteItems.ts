@@ -95,7 +95,7 @@ function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem 
     text: row.kind === 'question' ? (row.note ?? row.text) : row.headline,
     note: isOpen ? row.pill : row.kind === 'question' ? row.text : 'answered',
     isOpen,
-    piece: row.piece,
+    piece: row.pieceName,
     names: name ? [name.toLowerCase(), String(questionNumber(asked))] : [],
     go: isOpen ? { to: 'inbox', name: inboxName } : { to: 'activity', name: row.name },
   })
@@ -111,7 +111,7 @@ function eventItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem {
     isOpen: row.events.some((event) => {
       return open.has(event.id)
     }),
-    piece: row.piece,
+    piece: row.pieceName,
     go: { to: 'activity', name: row.name },
   })
 }

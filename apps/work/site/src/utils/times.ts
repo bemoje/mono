@@ -1,11 +1,29 @@
 /** Times as the site writes them. */
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const MONTH_NAMES = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+]
+const MONTH_SHORT_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
+const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const SECOND_MS = 1000
 const MINUTE_S = 60
 const HOUR_S = 60 * MINUTE_S
 const DAY_S = 24 * HOUR_S
 const WEEK_S = 7 * DAY_S
-const NOW_S = 10
+/** An age below this is `now`. */
+const JUST_NOW_S = 10
+/** An age below a minute is said in steps of this. */
+const SECONDS_STEP_S = 10
 
 function twoDigits(n: number): string {
   return String(n).padStart(2, '0')
@@ -22,11 +40,11 @@ export function age(now: number, iso: string): string {
     return ''
   }
   const seconds = Math.floor((now - then) / SECOND_MS)
-  if (seconds < NOW_S) {
+  if (seconds < JUST_NOW_S) {
     return 'now'
   }
   if (seconds < MINUTE_S) {
-    return `${Math.floor(seconds / NOW_S) * NOW_S} s`
+    return `${Math.floor(seconds / SECONDS_STEP_S) * SECONDS_STEP_S} s`
   }
   if (seconds < HOUR_S) {
     return `${Math.floor(seconds / MINUTE_S)} min`
@@ -38,7 +56,7 @@ export function age(now: number, iso: string): string {
     return `${Math.floor(seconds / DAY_S)} d`
   }
   const day = new Date(then)
-  return `${day.getDate()} ${MONTHS[day.getMonth()]}`
+  return `${day.getDate()} ${MONTH_SHORT_NAMES[day.getMonth()]}`
 }
 
 /**
@@ -106,20 +124,56 @@ function shortTime(now: number, iso: string): string {
   }
   return localDay(iso) === localDay(new Date(now).toISOString())
     ? clockTime(iso)
-    : `${time.getDate()} ${MONTHS[time.getMonth()]}`
+    : `${time.getDate()} ${MONTH_SHORT_NAMES[time.getMonth()]}`
 }
 
 /**
- * A time as `as` says: its age, its clock or its short form; in full when it says none.
+ * A time in a style: its age, its clock or its short form; in full with no style.
  *
  * @param now - Milliseconds since the epoch.
  */
-export function timeText(now: number, time: string, as?: 'age' | 'clock' | 'short'): string {
-  if (as === 'age') {
+export function timeText(now: number, time: string, style?: 'age' | 'clock' | 'short'): string {
+  if (style === 'age') {
     return age(now, time)
   }
-  if (as === 'clock') {
+  if (style === 'clock') {
     return clockTime(time)
   }
-  return as === 'short' ? shortTime(now, time) : fullTime(time)
+  return style === 'short' ? shortTime(now, time) : fullTime(time)
+}
+
+/**
+ * A heading's words for a local day: `Today` with `Monday 14`, `Yesterday`, or the day in full.
+ *
+ * @param now - Milliseconds since the epoch.
+ * @param day - A local day, as `localDay` writes it: `2026-12-13`.
+ */
+export function dayHeading(now: number, day: string): { readonly title: string; readonly sub: string } {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  const named = new Date(year, month - 1, date)
+  const name = `${DAY_NAMES[named.getDay()]} ${date}`
+  const today = new Date(now)
+  const isDay = (time: Date): boolean => {
+    return localDay(time.toISOString()) === day
+  }
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12)
+  if (isDay(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12))) {
+    return { title: 'Today', sub: name }
+  }
+  return isDay(yesterday)
+    ? { title: 'Yesterday', sub: name }
+    : { title: `${name} ${MONTH_NAMES[named.getMonth()]}`, sub: '' }
+}
+
+/**
+ * A time as the pane words it: `10:40 today`, `17:12 yesterday`, `09:15, 12 December`.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
+export function whenWords(now: number, iso: string): string {
+  const { title } = dayHeading(now, localDay(iso))
+  const time = new Date(iso)
+  return title === 'Today' || title === 'Yesterday'
+    ? `${clockTime(iso)} ${title.toLowerCase()}`
+    : `${clockTime(iso)}, ${time.getDate()} ${MONTH_NAMES[time.getMonth()]}`
 }

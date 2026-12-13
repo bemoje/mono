@@ -27,7 +27,7 @@ const openPieces = computed(() => {
   })
 })
 
-function markOf(piece: SitePiece): { dot: string; tone: string } {
+function markOf(piece: SitePiece): { mark: string; toneClass: string } {
   return pieceMark(siteFacts.value ? pieceAgentState(piece, siteFacts.value, nowMs.value) : 'idle')
 }
 
@@ -61,7 +61,7 @@ watch(place, () => {
   <ul v-if="isListed" id="narrow-pieces" class="npieces" @click="isListed = false">
     <li v-for="piece in openPieces" :key="piece.handle">
       <a :class="tabClass(place === `w-${piece.number}`)" :href="`#/w-${piece.number}`">
-        <span :class="[markOf(piece).dot, markOf(piece).tone]"></span>
+        <span :class="[markOf(piece).mark, markOf(piece).toneClass]"></span>
         <span class="mono">w-{{ piece.number }}</span>
         <span class="cut">{{ piece.title }}</span>
       </a>

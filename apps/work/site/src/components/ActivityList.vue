@@ -4,7 +4,7 @@ import { allRows } from '../stores/activityState'
 import { computed } from 'vue'
 import { copyName } from '../stores/activityState'
 import { selectedRow } from '../stores/activityState'
-import { dayHeading } from '../utils/activityRows'
+import { dayHeading } from '../utils/times'
 import { goTo } from '../stores/placeState'
 import { moveBy } from '../stores/activityState'
 import { moveByGroup } from '../stores/activityState'
@@ -38,11 +38,11 @@ const oldest = computed(() => {
 })
 
 function open(): boolean {
-  const piece = selectedRow.value?.piece
+  const piece = selectedRow.value?.pieceName
   if (!piece) {
     return false
   }
-  goTo(piece as `w-${number}`)
+  goTo(piece)
   return true
 }
 

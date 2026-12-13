@@ -21,7 +21,7 @@ const openPieces = computed(() => {
   })
 })
 
-function markOf(piece: SitePiece): { dot: string; tone: string } {
+function markOf(piece: SitePiece): { mark: string; toneClass: string } {
   return pieceMark(siteFacts.value ? pieceAgentState(piece, siteFacts.value, nowMs.value) : 'idle')
 }
 
@@ -60,7 +60,7 @@ function tabClass(place: string): string {
           :class="tabClass(nameOf(piece))"
           :href="`#/${nameOf(piece)}`"
           :title="piece.title">
-          <span :class="[markOf(piece).dot, markOf(piece).tone]"></span>
+          <span :class="[markOf(piece).mark, markOf(piece).toneClass]"></span>
           <span class="mono">{{ nameOf(piece) }}</span>
         </a>
       </div>

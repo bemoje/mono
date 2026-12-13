@@ -75,7 +75,8 @@ const rowByNameOrEventId = computed(() => {
 function isShown(row: ActivityRow): boolean {
   const needle = filterWords.value.trim().toLowerCase()
   const isOfPiece =
-    !pieceFilter.value || (pieceFilter.value === NO_PIECE_FILTER ? !row.work : row.work === pieceFilter.value)
+    !pieceFilter.value ||
+    (pieceFilter.value === NO_PIECE_FILTER ? !row.pieceHandle : row.pieceHandle === pieceFilter.value)
   return (!activeChip.value || row.kind === activeChip.value) && isOfPiece && row.search.includes(needle)
 }
 

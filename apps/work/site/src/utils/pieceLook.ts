@@ -1,10 +1,9 @@
 /** What a piece's mark in the top bar and its row say: an agent at work, quiet, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
+import type { Mark } from './look'
+import type { Tone } from './look'
 import { isAgentQuiet } from './agentSign'
-
-/** What a pill or a mark is coloured by: the tokens of the stylesheet. */
-export type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
 
 export type PieceAgentState = 'run' | 'quiet' | 'idle'
 
@@ -30,8 +29,21 @@ export function pieceAgentState(piece: SitePiece, site: SiteFacts, now: number):
 }
 
 /** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or quiet, else a ring. */
-export function pieceMark(state: PieceAgentState): { readonly dot: string; readonly tone: string } {
-  return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
+export function pieceMark(state: PieceAgentState): { readonly mark: Mark; readonly toneClass: string } {
+  return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${state}` }
+}
+
+/**
+ * A piece's mark as it is now; a ring while the facts are not there yet.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
+export function pieceMarkNow(
+  piece: SitePiece,
+  facts: SiteFacts | undefined,
+  now: number
+): { readonly mark: Mark; readonly toneClass: string } {
+  return pieceMark(facts ? pieceAgentState(piece, facts, now) : 'idle')
 }
 
 /** Tasks done of all; none when the piece has no plan. */
@@ -60,7 +72,7 @@ export function pieceLook(
   piece: SitePiece,
   state: PieceAgentState,
   progress: TaskProgress | undefined
-): { readonly pill: string; readonly tone: Tone; readonly mark: 'dot' | 'ring' } {
+): { readonly pill: string; readonly tone: Tone; readonly mark: Mark } {
   if (piece.closed) {
     return { pill: piece.closed.outcome === 'done' ? 'done' : 'given up', tone: 'done', mark: 'dot' }
   }

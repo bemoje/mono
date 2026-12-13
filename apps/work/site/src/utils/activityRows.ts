@@ -15,9 +15,11 @@
 import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
+import type { PiecePlace } from './pieceNames'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { RunEvents } from './agentRuns'
-import type { Tone } from './pieceLook'
+import type { Mark } from './look'
+import type { Tone } from './look'
 import { agentRunsOf } from './agentRuns'
 import { isQuietSince } from './agentSign'
 import { clockTime } from './times'
@@ -28,22 +30,6 @@ import { shortPieceName } from './pieceNames'
 import { shortSha } from './pieceNames'
 import { settledHowWords } from './settlements'
 import { shortSpan } from './times'
-
-const MONTHS = [
-  'January',
-  'February',
-  'March',
-  'April',
-  'May',
-  'June',
-  'July',
-  'August',
-  'September',
-  'October',
-  'November',
-  'December',
-]
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
 export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' | 'note' | 'other'
 
@@ -61,7 +47,7 @@ export type ActivityRow = {
   readonly name: string
   readonly kind: ActivityKind
   readonly tone: Tone
-  readonly mark: 'dot' | 'ring' | ''
+  readonly mark: Mark | ''
   readonly pill: string
   /** Bold, or a hash in mono, before the text: `Q21`, `LAW-5`, `builder`, `a3f9c21`. */
   readonly lead?: string
@@ -72,11 +58,12 @@ export type ActivityRow = {
   /** The thing in one line, whole: what the pane leads with. */
   readonly headline: string
   /** The handle of its piece, or none. */
-  readonly work: string
-  /** The short name of its piece, `w-12`, or none. */
-  readonly piece: string
+  readonly pieceHandle: string
+  /** The name of its piece, `w-12`, or none. */
+  readonly pieceName: PiecePlace | ''
   readonly at: string
-  readonly ms: number
+  /** `at` in milliseconds since the epoch: what the rows are sorted by. */
+  readonly atMs: number
   /** Its local day, `2026-12-13`: what it is grouped under. */
   readonly day: string
   readonly isDim: boolean
@@ -104,34 +91,7 @@ const SETTLED_PILL: Readonly<Record<string, string>> = {
   'refused': 'refused',
 }
 const UNHAPPY_OUTCOMES = new Set(['dropped', 'refused'])
-const SEARCH_LENGTH = 6000
-
-/** A heading's words for a local day: `Today` with `Monday 14`, `Yesterday`, or the day in full. */
-export function dayHeading(now: number, key: string): { readonly title: string; readonly sub: string } {
-  const [year = 0, month = 1, date = 1] = key.split('-').map(Number)
-  const day = new Date(year, month - 1, date)
-  const name = `${DAYS[day.getDay()]} ${date}`
-  const today = new Date(now)
-  const isDay = (time: Date): boolean => {
-    return localDay(time.toISOString()) === key
-  }
-  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12)
-  if (isDay(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12))) {
-    return { title: 'Today', sub: name }
-  }
-  return isDay(yesterday)
-    ? { title: 'Yesterday', sub: name }
-    : { title: `${name} ${MONTHS[day.getMonth()]}`, sub: '' }
-}
-
-/** A time as the pane words it: `10:40 today`, `17:12 yesterday`, `09:15, 12 December`. */
-export function whenWords(now: number, iso: string): string {
-  const { title } = dayHeading(now, localDay(iso))
-  const day = new Date(iso)
-  return title === 'Today' || title === 'Yesterday'
-    ? `${clockTime(iso)} ${title.toLowerCase()}`
-    : `${clockTime(iso)}, ${day.getDate()} ${MONTHS[day.getMonth()]}`
-}
+const SEARCH_TEXT_MAX_LENGTH = 6000
 
 function textOfValue(value: unknown): string {
   if (typeof value === 'string') {
@@ -231,11 +191,17 @@ function pieceTitle(handle: string | undefined, facts: SiteFacts): string {
 /** The first field of a type the table names, for a type this file does not know. */
 function firstFieldOf(event: SiteEvent, facts: SiteFacts): string {
   const names = Object.keys(facts.eventFields[event.type] ?? {})
-  const record = event as unknown as Record<string, unknown>
+  const fields = fieldsOfEvent(event)
   const name = names.find((one) => {
-    return textOfValue(record[one])
+    return textOfValue(fields[one])
   })
-  return name ? textOfValue(record[name]) : event.type
+  return name ? textOfValue(fields[name]) : event.type
+}
+
+/** An event's fields by name, for reading a field the table names. */
+function fieldsOfEvent(event: SiteEvent): Readonly<Record<string, unknown>> {
+  // The cast holds because an event is a plain object of fields: JSON from the server
+  return event as unknown as Readonly<Record<string, unknown>>
 }
 
 function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
@@ -334,12 +300,9 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
     case 'settled': {
       return otherLook('settled', `${settledHowWords(event.how)}${event.answer ? `: ${event.answer}` : ''}`)
     }
-    case 'awaiting-owner': {
-      return questionLook(event, [])
-    }
     default: {
-      const unknown = event as SiteEvent
-      return otherLook(unknown.type, firstFieldOf(unknown, facts))
+      // A question (`foldedEventRow` gives it to questionLook), or a type a newer server records
+      return otherLook(event.type, firstFieldOf(event, facts))
     }
   }
 }
@@ -351,22 +314,22 @@ function searchTextOf(parts: readonly unknown[]): string {
     })
   )
     .toLowerCase()
-    .slice(0, SEARCH_LENGTH)
+    .slice(0, SEARCH_TEXT_MAX_LENGTH)
 }
 
-function activityRow(
-  look: ActivityLook,
-  base: {
-    name: string
-    at: string
-    work: string
-    events: readonly SiteEvent[]
-    commit?: SiteCommit
-    run?: AgentRun
-  }
-): ActivityRow {
-  const { name, at, work, events, commit, run } = base
-  const piece = shortPieceName(work)
+/** What a row is made of besides its look: its name, its time, its piece, and the events, commit or run behind it. */
+type RowSource = {
+  readonly name: string
+  readonly at: string
+  readonly pieceHandle: string
+  readonly events: readonly SiteEvent[]
+  readonly commit?: SiteCommit
+  readonly run?: AgentRun
+}
+
+function activityRow(look: ActivityLook, source: RowSource): ActivityRow {
+  const { name, at, pieceHandle, events, commit, run } = source
+  const pieceName = shortPieceName(pieceHandle)
   return {
     name,
     kind: look.kind,
@@ -378,16 +341,16 @@ function activityRow(
     text: look.text,
     ...(look.note ? { note: look.note } : {}),
     headline: look.headline,
-    work,
-    piece,
+    pieceHandle,
+    pieceName,
     at,
-    ms: Date.parse(at),
+    atMs: Date.parse(at),
     day: localDay(at),
     isDim: look.isDim ?? false,
     events,
     ...(commit ? { commit } : {}),
     ...(run ? { run } : {}),
-    search: searchTextOf([look.lead, look.pill, piece, work, events, commit, look.text, look.note]),
+    search: searchTextOf([look.lead, look.pill, pieceName, pieceHandle, events, commit, look.text, look.note]),
   }
 }
 
@@ -404,7 +367,7 @@ function commitRow(commit: SiteCommit): ActivityRow {
     headline: commit.subject,
     isDim: commit.merge,
   }
-  return activityRow(look, { name: commit.sha, at: commit.at, work: commit.work ?? '', events: [], commit })
+  return activityRow(look, { name: commit.sha, at: commit.at, pieceHandle: commit.work ?? '', events: [], commit })
 }
 
 function eventsOfRun(run: RunEvents): SiteEvent[] {
@@ -432,7 +395,7 @@ function runRow(run: RunEvents): ActivityRow {
   const sentAt = began ?? first?.at ?? ''
   const what = joined?.what ?? dispatched?.what ?? ''
   const role = joined?.role ?? dispatched?.role ?? (what || 'agent')
-  const work =
+  const pieceHandle =
     joined?.work ??
     dispatched?.work ??
     reports.find((report) => {
@@ -440,12 +403,7 @@ function runRow(run: RunEvents): ActivityRow {
     })?.work ??
     ''
   const did = firstLine(summary?.did) || what
-  const span = ended && began ? ` (${shortSpan(Date.parse(ended.at) - Date.parse(began))})` : ''
-  const when = ended
-    ? began
-      ? `ran ${clockTime(began)} to ${clockTime(ended.at)}${span}`
-      : `reported ${clockTime(ended.at)}`
-    : `sent ${clockTime(sentAt)}`
+  const when = runTimeText({ began, endedAt: ended?.at, sentAt })
   const text = `${when}${ended && did ? `: ${did}` : ''}`
   const look: ActivityLook = {
     kind: 'agent',
@@ -459,7 +417,7 @@ function runRow(run: RunEvents): ActivityRow {
   return activityRow(look, {
     name: first?.id ?? '',
     at: ended?.at ?? sentAt,
-    work,
+    pieceHandle,
     events,
     run: {
       role,
@@ -470,14 +428,35 @@ function runRow(run: RunEvents): ActivityRow {
   })
 }
 
-/** A row as it reads now: an open run is at work, or quiet since its last sign (the live entry's, else its join). */
+/** When a run ran: from when it began to its report, or when it reported, or when it was sent while it is open. */
+function runTimeText(times: {
+  readonly began?: string
+  readonly endedAt?: string
+  readonly sentAt: string
+}): string {
+  const { began, endedAt, sentAt } = times
+  if (!endedAt) {
+    return `sent ${clockTime(sentAt)}`
+  }
+  if (!began) {
+    return `reported ${clockTime(endedAt)}`
+  }
+  return `ran ${clockTime(began)} to ${clockTime(endedAt)} (${shortSpan(Date.parse(endedAt) - Date.parse(began))})`
+}
+
+/**
+ * A row as it reads now: an open run is at work, or quiet since its last sign (its activity's time, else when it was
+ * sent). As it was made while the facts are not there yet.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
 export function rowAsNow(
   row: ActivityRow,
-  facts: SiteFacts,
+  facts: SiteFacts | undefined,
   now: number
 ): { readonly tone: Tone; readonly text: string } {
   const { run } = row
-  if (!run || run.reportedAt) {
+  if (!facts || !run || run.reportedAt) {
     return { tone: row.tone, text: row.text }
   }
   const sign = (run.agent ? facts.live[run.agent]?.at : undefined) ?? run.sentAt
@@ -487,8 +466,15 @@ export function rowAsNow(
     : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, at work` }
 }
 
-function questionKey(event: SiteEvent): string {
-  return event.type === 'awaiting-owner' || event.type === 'law-proposal' ? `q${event.q ?? ''}` : ''
+/** The key a question is found by, small: `q12`; none for another event, or a question with no number. */
+function questionKey(event: SiteEvent): string | undefined {
+  const isQuestion = event.type === 'awaiting-owner' || event.type === 'law-proposal'
+  return isQuestion && event.q !== undefined ? `q${event.q}` : undefined
+}
+
+/** The key of the question a rewording names, as `questionKey` writes it: its `of`, small. */
+function rewordedTargetKey(event: SiteEventOf<'question-reworded'>): string {
+  return event.of.trim().toLowerCase()
 }
 
 function foldedEventRow(
@@ -502,7 +488,7 @@ function foldedEventRow(
   return activityRow(withSettlement(base, folded.settled), {
     name: event.id,
     at: last.at,
-    work: event.work ?? '',
+    pieceHandle: event.work ?? '',
     events,
   })
 }
@@ -510,25 +496,7 @@ function foldedEventRow(
 /** Every thing that happened, newest first; a stable order when two share a time. */
 export function activityRows(facts: SiteFacts): ActivityRow[] {
   const { events } = facts
-  const settledOf = new Map<string, SettledEvent>()
-  const byId = new Map<string, SiteEvent>()
-  const askedAs = new Map<string, SiteEvent>()
-  for (const event of events) {
-    byId.set(event.id, event)
-    if (event.type === 'settled') {
-      settledOf.set(event.event, event)
-    }
-    if (questionKey(event).length > 1) {
-      askedAs.set(questionKey(event), event)
-    }
-  }
-  const rewordedOf = new Map<string, SiteEventOf<'question-reworded'>[]>()
-  for (const event of events) {
-    const target = event.type === 'question-reworded' ? askedAs.get(event.of.trim().toLowerCase()) : undefined
-    if (event.type === 'question-reworded' && target) {
-      rewordedOf.set(target.id, [...(rewordedOf.get(target.id) ?? []), event])
-    }
-  }
+  const index = indexEvents(events)
   const runs = agentRunsOf(events)
   const inRuns = new Set(
     runs.flatMap((run) => {
@@ -537,24 +505,53 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
       })
     })
   )
-  const things = events.flatMap((event) => {
+  const eventRows = events.flatMap((event) => {
     const isFolded =
       inRuns.has(event.id) ||
-      (event.type === 'settled' && byId.has(event.event)) ||
-      (event.type === 'question-reworded' && askedAs.has(event.of.trim().toLowerCase()))
+      (event.type === 'settled' && index.byId.has(event.event)) ||
+      (event.type === 'question-reworded' && index.askedAs.has(rewordedTargetKey(event)))
     if (isFolded) {
       return []
     }
-    return [
-      foldedEventRow(event, { reworded: rewordedOf.get(event.id) ?? [], settled: settledOf.get(event.id) }, facts),
-    ]
+    const folded = { reworded: index.rewordedOf.get(event.id) ?? [], settled: index.settledOf.get(event.id) }
+    return [foldedEventRow(event, folded, facts)]
   })
   const commits = facts.pieces.flatMap((piece) => {
     return piece.commits.map(commitRow)
   })
-  return [...things, ...runs.map(runRow), ...commits].sort((a, b) => {
-    return b.ms - a.ms || b.name.localeCompare(a.name)
+  return [...eventRows, ...runs.map(runRow), ...commits].sort((a, b) => {
+    return b.atMs - a.atMs || b.name.localeCompare(a.name)
   })
+}
+
+/** The events by id, each `settled` by the event it settles, each question by its key, and the rewordings of each. */
+function indexEvents(events: readonly SiteEvent[]): {
+  readonly byId: ReadonlyMap<string, SiteEvent>
+  readonly settledOf: ReadonlyMap<string, SettledEvent>
+  readonly askedAs: ReadonlyMap<string, SiteEvent>
+  readonly rewordedOf: ReadonlyMap<string, SiteEventOf<'question-reworded'>[]>
+} {
+  const byId = new Map<string, SiteEvent>()
+  const settledOf = new Map<string, SettledEvent>()
+  const askedAs = new Map<string, SiteEvent>()
+  for (const event of events) {
+    byId.set(event.id, event)
+    if (event.type === 'settled') {
+      settledOf.set(event.event, event)
+    }
+    const key = questionKey(event)
+    if (key) {
+      askedAs.set(key, event)
+    }
+  }
+  const rewordedOf = new Map<string, SiteEventOf<'question-reworded'>[]>()
+  for (const event of events) {
+    const target = event.type === 'question-reworded' ? askedAs.get(rewordedTargetKey(event)) : undefined
+    if (event.type === 'question-reworded' && target) {
+      rewordedOf.set(target.id, [...(rewordedOf.get(target.id) ?? []), event])
+    }
+  }
+  return { byId, settledOf, askedAs, rewordedOf }
 }
 
 /** What the pane shows of an event beyond who, when and where: its fields by their own names, in the table's order. */
@@ -562,14 +559,14 @@ export function eventFieldsShown(
   event: SiteEvent,
   facts: SiteFacts
 ): { readonly name: string; readonly value: string | readonly string[] }[] {
-  const record = event as unknown as Record<string, unknown>
+  const fields = fieldsOfEvent(event)
   const own = Object.keys(facts.eventFields[event.type] ?? {})
   const base = new Set(['id', 'at', 'type', 'by', 'work', 'agent', 'session'])
-  const extra = Object.keys(record).filter((name) => {
+  const extra = Object.keys(fields).filter((name) => {
     return !base.has(name) && !own.includes(name)
   })
   return [...own, ...extra].flatMap((name): { name: string; value: string | readonly string[] }[] => {
-    const value = record[name]
+    const value = fields[name]
     if (value === undefined) {
       return []
     }
