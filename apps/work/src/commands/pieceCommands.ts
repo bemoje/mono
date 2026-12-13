@@ -18,7 +18,8 @@ import { settledOf } from '../events/settledAlready'
 import { stampedName } from '../pieces/workNames'
 import { takeNextPieceNumber } from '../pieces/pieces'
 import { titleSlug } from '../pieces/workNames'
-import { withoutHiddenPapers } from '../pieces/paperPaths'
+import { toError } from '@bemoje/object/toError'
+import { shownPiece } from '../pieces/paperPaths'
 import { workHandle } from '../pieces/workNames'
 
 export type OpenWorkOptions = {
@@ -78,12 +79,12 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
  */
 export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
   const piece = pieceToClose(context.events, word)
-  const closedAt = writeClose(context, piece, { word, outcome })
+  const closedAt = recordCloseAndMoveFolder(context, piece, { word, outcome })
   return pieceNow(context.main, { ...piece, closed: { at: closedAt, outcome } })
 }
 
 /** Records `work-closed` of `piece` and moves its folder, both or neither. Gives when it was closed. */
-function writeClose(
+function recordCloseAndMoveFolder(
   context: WorkContext,
   piece: WorkPiece,
   asked: { readonly word: string | undefined; readonly outcome: WorkOutcome }
@@ -105,7 +106,7 @@ function writeClose(
     for (const moveBack of moves) {
       moveBack()
     }
-    throw error
+    throw toError(error)
   }
 }
 
@@ -136,7 +137,7 @@ export function pieceLines(piece: WorkPiece): string[] {
 /** The pieces `word` names, closed ones too; with no word, the open ones. A design or plan that is hidden is left out. */
 export function foundPieces(context: WorkContext, word: string | undefined, run: RunGit = runGit): WorkPiece[] {
   const pieces = piecesOf(context.events).map((piece) => {
-    return withoutHiddenPapers(context.main, pieceNow(context.main, piece), run)
+    return shownPiece(context.main, piece, run)
   })
   if (word !== undefined) {
     return findPieces(pieces, word)

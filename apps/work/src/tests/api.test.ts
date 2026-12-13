@@ -72,27 +72,25 @@ describe('GET endpoints', () => {
     expect(await errorOf('.work/2026-12-13-w-1-site/bin.dat')).toContain('is not text')
   })
 
-  it('/api/site lists no paper refused for safety but one too large or not text; /api/paper and /api/find give nothing of it', async () => {
+  it('/api/site names no path hidden for safety, but lists a paper too large or not text; /api/paper answers a hidden path as an unknown one, /api/find finds nothing in it', async () => {
     await setup()
     const folder = '.work/2026-12-13-w-1-site'
     const hidden = ['.git/config', `${folder}/.env.made-up`, '.work/made-up.md']
     for (const file of hidden) {
       writeFile(repo.path, file, 'MADE_UP=secret')
     }
-    const [old] = writeEvents(
-      repo.path,
-      '2026-12-13T09:00:00',
-      lead('work-opened', { work: 'w-2-old', title: 'old' })
-    )
-    // Only an old event names a design and a plan: today's checks refuse them
-    withWorkDb(repo.path, (db) => {
-      const body = JSON.stringify({ ...old, design: hidden[0], plan: hidden[2] })
-      return db.prepare('UPDATE events SET body = ? WHERE id = ?').run(body, old!.id)
-    })
+    const opened = lead('work-opened', { work: 'w-2-old', title: 'old' })
+    for (const old of writeEvents(repo.path, '2026-12-13T09:00:00', opened)) {
+      // Only an old event names a design and a plan: today's checks refuse them
+      withWorkDb(repo.path, (db) => {
+        const body = JSON.stringify({ ...old, design: hidden[0], plan: hidden[2] })
+        return db.prepare('UPDATE events SET body = ? WHERE id = ?').run(body, old.id)
+      })
+    }
     const site = JSON.stringify((await api('GET', '/api/site')).body)
     expect(
       hidden.filter((file) => {
-        return site.includes(`"path":"${file}"`)
+        return site.includes(file)
       })
     ).toEqual([])
     expect(
@@ -100,7 +98,13 @@ describe('GET endpoints', () => {
         return site.includes(`"name":"${name}"`)
       })
     ).toHaveLength(2)
-    expect((await api('GET', '/api/paper', { path: `${folder}/.env.made-up` })).status).toBe(400)
+    for (const path of [hidden[0], `${folder}/.env.made-up`]) {
+      const refused = await api('GET', '/api/paper', { path })
+      expect(refused, path).toEqual({
+        status: 400,
+        body: { error: 'no paper of a piece of this week has this path' },
+      })
+    }
     expect((await api('GET', '/api/find', { q: 'made_up' })).body).toMatchObject({ hits: [] })
   })
 
@@ -162,15 +166,21 @@ describe('POST endpoints', () => {
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
   })
 
-  it('/api/work/open and /api/work/close open and close a piece, and a second close is 409', async () => {
-    const opened = await api('POST', '/api/work/open', { title: 'Laws page' })
-    expect(opened.body).toMatchObject({ handle: 'w-1-laws-page' })
+  it('/api/work/open and /api/work/close open and close a piece, answered with its folder where it is now; a second close is 409', async () => {
+    const opened = (await api('POST', '/api/work/open', { title: 'Laws page' })).body as { folder: string }
+    expect(opened).toMatchObject({ handle: 'w-1-laws-page' })
+    writeFile(repo.path, `${opened.folder}/a.md`, 'a')
     const close = { work: 'w-1', outcome: 'done' }
     expect(await post('/api/work/close', { ...close, outcome: 'maybe' })).toBe(400)
-    expect([await post('/api/work/close', close), await post('/api/work/close', close)]).toEqual([200, 409])
+    const closed = await api('POST', '/api/work/close', close)
+    expect(closed).toMatchObject({
+      status: 200,
+      body: { folder: opened.folder.replace('.work/', '.work/.done/') },
+    })
+    expect(await post('/api/work/close', close)).toBe(409)
   })
 
-  it('/api/laws/new, change, situation and repeal save the book, and a repealed law is refused 409', async () => {
+  it('/api/laws/new, change, situation and repeal save the book; a repealed law is refused 409, a draft missing a field 400 naming the field', async () => {
     await saveLawBook(repo.path, LAW_BOOK)
     const law = { ...LAW_BOOK.laws[0]!, number: undefined, made: undefined, law: 'Be kind.' }
     const statuses = [

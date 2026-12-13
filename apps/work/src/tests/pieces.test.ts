@@ -4,6 +4,7 @@ import { expect } from 'vitest'
 import { findPieces } from '../pieces/pieces'
 import fs from 'node:fs'
 import { it } from 'vitest'
+import { vi } from 'vitest'
 import { messageOf } from './helpers/workRepo'
 import { moveToDone } from '../pieces/pieceFiles'
 import { nextPieceNumber } from '../pieces/pieces'
@@ -154,6 +155,60 @@ describe(readPaperFile.name, () => {
         false,
       ])
     }
+  })
+
+  it('hides, and never throws for, a path the app never makes or that cannot be judged: a colon, a NUL, too long', () => {
+    for (const file of [`${folder}/a:b.md`, `${folder}/a\0b`, `${folder}/${'x'.repeat(40_000)}`]) {
+      expect(read(file), file.slice(0, 40)).toMatchObject({ refused: 'hidden' })
+    }
+  })
+
+  it('does not follow a link put in place of a folder between the judging and the opening', () => {
+    writeFile(repo.path, `${folder}/sub/a.md`, 'paper')
+    writeFile(repo.path, 'docs/a.md', 'MADE_UP=1')
+    const open = fs.openSync
+    const swapIn = vi.spyOn(fs, 'openSync').mockImplementationOnce((...args: Parameters<typeof fs.openSync>) => {
+      fs.renameSync(path.join(repo.path, folder, 'sub'), path.join(repo.path, folder, 'old'))
+      fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, folder, 'sub'), 'junction')
+      return open(...args)
+    })
+    try {
+      expect(read(`${folder}/sub/a.md`)).toMatchObject({
+        refused: 'hidden',
+        reason: expect.stringContaining('changed'),
+      })
+    } finally {
+      swapIn.mockRestore()
+    }
+  })
+
+  describe.runIf(process.platform === 'win32')('on Windows', () => {
+    const writeSecrets = () => {
+      for (const file of ['.env', '.git/config', '.work/work.db']) {
+        writeFile(repo.path, file, 'MADE_UP=1')
+      }
+    }
+
+    it('judges a path by the name Windows opens: a stream, another case, a trailing dot or space', () => {
+      writeSecrets()
+      const streams = ['.env::$DATA', '.ENV::$DATA', '.git::$INDEX_ALLOCATION/config']
+      for (const file of [...streams, '.work::$INDEX_ALLOCATION/work.db', '.ENV', '.Git/config']) {
+        expect(read(file), file).toMatchObject({ refused: 'hidden' })
+      }
+      for (const file of ['.env ', '.env .', '.git /config', '.git./config', '.work./work.db']) {
+        expect('text' in read(file), file).toBe(false)
+      }
+    })
+
+    it('judges a short 8.3 name by the long name it stands for; skipped where the volume makes none', (context) => {
+      writeSecrets()
+      if (!fs.existsSync(path.join(repo.path, 'ENV~1'))) {
+        context.skip('this volume makes no 8.3 names')
+      }
+      for (const file of ['ENV~1', 'GIT~1/config', 'WORK~1/work.db']) {
+        expect(read(file), file).toMatchObject({ refused: 'hidden' })
+      }
+    })
   })
 })
 

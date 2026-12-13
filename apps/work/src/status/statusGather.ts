@@ -22,7 +22,6 @@ import { designAndPlanOf } from '../pieces/pieceFiles'
 import fs from 'node:fs'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
-import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { planTaskRows } from '../pieces/taskState'
 import { planTasks } from '../pieces/planTasks'
@@ -30,8 +29,8 @@ import { readEvents } from '../events/eventStore'
 import { readLive } from './statusLive'
 import { isHidden } from '../pieces/paperPaths'
 import { readPaperFile } from '../pieces/paperPaths'
+import { shownPiece } from '../pieces/paperPaths'
 import { withPlacedTasks } from '../pieces/taskState'
-import { withoutHiddenPapers } from '../pieces/paperPaths'
 import { withoutLongClosed } from '../events/workEvents'
 
 /**
@@ -315,7 +314,7 @@ export function gatherStatus(
   const now = how.now ?? new Date()
   const events = withoutLongClosed(readEvents(main), now.getTime())
   const found = piecesOf(events).map((piece) => {
-    return withoutHiddenPapers(main, pieceNow(main, piece), how.run)
+    return shownPiece(main, piece, how.run)
   })
   const commits = commitsByPiece(main, found, how.run)
   const pieces = found.map((piece) => {

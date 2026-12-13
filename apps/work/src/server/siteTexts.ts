@@ -22,7 +22,6 @@ import { gatherStatus } from '../status/statusGather'
 import { listedPapers } from './paperFiles'
 import { paperHtml } from './paperText'
 import path from 'node:path'
-import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
 import { readAgentTexts } from '../status/agentTexts'
 import { readAllLive } from '../status/statusLive'
@@ -30,6 +29,7 @@ import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
 import { readPaper } from './paperFiles'
 import { readPaperFile } from '../pieces/paperPaths'
+import { shownPiece } from '../pieces/paperPaths'
 import { withoutLongClosed } from '../events/workEvents'
 
 const QUERY_LEAST = 2
@@ -45,10 +45,10 @@ const ID_MOST = 100
 type How = { readonly run: RunGit; readonly now: Date }
 
 /** The events and the pieces of this week, as `/api/site` gives them. */
-function weekOf(main: string, now: Date): { events: WorkEvent[]; pieces: WorkPiece[] } {
-  const events = withoutLongClosed(readEvents(main), now.getTime())
+function weekOf(main: string, how: How): { events: WorkEvent[]; pieces: WorkPiece[] } {
+  const events = withoutLongClosed(readEvents(main), how.now.getTime())
   const pieces = piecesOf(events).map((piece) => {
-    return pieceNow(main, piece)
+    return shownPiece(main, piece, how.run)
   })
   return { events, pieces }
 }
@@ -76,9 +76,9 @@ function knownOf(main: string, week: ReturnType<typeof weekOf>): Known {
 
 /** A paper's text, by the path `/api/site` lists it at. */
 export function paperText(main: string, asked: string, how: How): SitePaperText {
-  const week = weekOf(main, how.now)
+  const week = weekOf(main, how)
   const { pieces } = week
-  const text = readPaper(main, asked, { listed: listedPapers(main, pieces), run: how.run })
+  const text = readPaper(main, asked, { listed: listedPapers(main, pieces, how.run), run: how.run })
   return { path: asked, text, html: paperHtml(path.basename(asked), text, knownOf(main, week)) }
 }
 
@@ -87,12 +87,12 @@ export function paperText(main: string, asked: string, how: How): SitePaperText 
  *
  * @throws {Error} When none is kept of an agent of that ID.
  */
-export function agentTexts(main: string, id: string, now: Date): SiteAgentTexts {
+export function agentTexts(main: string, id: string, how: How): SiteAgentTexts {
   const kept = id.length > ID_MOST ? undefined : readAgentTexts(main, id)
   if (!kept) {
     throw new Error('no brief or report is kept of an agent of this ID')
   }
-  const known = knownOf(main, weekOf(main, now))
+  const known = knownOf(main, weekOf(main, how))
   const asHtml = (text: string): SiteText => {
     return { text, html: blockHtml(text, known) }
   }
@@ -164,8 +164,8 @@ function changedFiles(main: string, how: How): SiteHit[] {
 /** Where the words of `query` are: in the papers of the newest pieces first, then in the paths of changed files. */
 export function findText(main: string, query: string, how: How): SiteFound {
   const words = wordsOf(query)
-  const { pieces } = weekOf(main, how.now)
-  const listed = listedPapers(main, [...pieces].reverse())
+  const { pieces } = weekOf(main, how)
+  const listed = listedPapers(main, [...pieces].reverse(), how.run)
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, PAPERS_MOST)) {
     const read = readPaperFile(main, paper.path, { folder: paper.folder, run: how.run })

@@ -5,17 +5,22 @@
  */
 import type { RunGit } from '../git/runGit'
 import type { WorkPiece } from '../pieces/pieces'
+import { hiddenPaperReason } from '../pieces/paperPaths'
 import { paperPathsOf } from '../status/statusGather'
 import { readPaperFile } from '../pieces/paperPaths'
 
-/** A path a paper of a piece may be at, with the piece and its folder. */
+/** The answer to a path that is no paper listed: the same whether it is recorded and hidden, or unknown. */
+const NO_PAPER = 'no paper of a piece of this week has this path'
+
+/** A paper of a piece that is not hidden, with the piece and its folder. */
 export type ListedPaper = { readonly path: string; readonly work: string; readonly folder: string }
 
-/** The paths the papers of `pieces` may be at, each with its piece. */
-export function listedPapers(main: string, pieces: readonly WorkPiece[]): ListedPaper[] {
+/** The papers of `pieces` that are not hidden, as `/api/site` lists them, each with its piece. */
+export function listedPapers(main: string, pieces: readonly WorkPiece[], run: RunGit): ListedPaper[] {
   return pieces.flatMap((piece) => {
-    return paperPathsOf(main, piece).map((file) => {
-      return { path: file, work: piece.handle, folder: piece.folder }
+    return paperPathsOf(main, piece).flatMap((file) => {
+      const isHidden = hiddenPaperReason(main, file, { folder: piece.folder, run }) !== undefined
+      return isHidden ? [] : [{ path: file, work: piece.handle, folder: piece.folder }]
     })
   })
 }
@@ -34,12 +39,12 @@ export function readPaper(
     return one.path === asked
   })
   if (!paper) {
-    throw new Error('no paper of a piece of this week has this path')
+    throw new Error(NO_PAPER)
   }
   // From here on, the path is the server's own, as the listing made it
   const read = readPaperFile(main, paper.path, { folder: paper.folder, run: known.run })
   if ('refused' in read) {
-    throw new Error(read.reason)
+    throw new Error(read.refused === 'hidden' ? NO_PAPER : read.reason)
   }
   return read.text
 }

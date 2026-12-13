@@ -12,6 +12,7 @@ import pkg from '../package.json' with { type: 'json' }
 import { readLawBook } from './laws/lawBookFile'
 import { runGit } from './git/runGit'
 import { saveLawBook } from './laws/saveLawBook'
+import { shownPiece } from './pieces/paperPaths'
 import { workContext } from './commands/workContext'
 
 function printAttention(main: string): void {
@@ -51,8 +52,8 @@ export const cli = new Command('work')
       .setAction((opts) => {
         const context = workContext()
         const outcome = opts.givenUp ? 'given-up' : 'done'
-        const piece = closeWork(context, opts.work, outcome)
-        console.log(`${piece.handle} is closed: ${outcome}`)
+        const piece = shownPiece(context.main, closeWork(context, opts.work, outcome), runGit)
+        console.log([`${piece.handle} is closed: ${outcome}`, ...pieceLines(piece)].join('\n'))
         printAttention(context.main)
       })
   })

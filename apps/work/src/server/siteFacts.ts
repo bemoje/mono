@@ -319,6 +319,15 @@ function siteLaws(facts: StatusFacts, open: OpenMatters): SiteLaw[] {
   })
 }
 
+/** An event as the site gets it: an old `work-opened` without its design and plan, which its piece gives if shown. */
+function siteEvent(event: WorkEvent): SiteEvent {
+  if (event.type !== 'work-opened') {
+    return event
+  }
+  const { design: _design, plan: _plan, ...rest } = event
+  return rest
+}
+
 /** Everything the console shows of the main checkout, gathered now. */
 export function siteFacts(main: string, how: { readonly run: RunGit; readonly now?: Date }): SiteFacts {
   const now = how.now ?? new Date()
@@ -344,7 +353,7 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
     nextPieceNumber: nextPieceNumber(main),
     agentsWithNoPiece: withTexts(agentsWithNoPiece, texts),
     live,
-    events: facts.events,
+    events: facts.events.map(siteEvent),
     laws: siteLaws(facts, open),
     situations: book.whens,
     ...(order ? { order } : {}),
