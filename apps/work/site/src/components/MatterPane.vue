@@ -4,9 +4,9 @@ import type { Receipt } from '../stores/writeState'
 import { ago } from '../utils/ages'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
-import { now } from '../stores/workData'
+import { now } from '../stores/siteData'
 import { shortOf } from '../utils/inboxRows'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { whoWords } from '../utils/inboxRows'
 
 /**

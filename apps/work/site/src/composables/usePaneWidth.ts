@@ -28,7 +28,7 @@ function storedWidth(): number {
   }
 }
 
-function store(width: number): void {
+function storeWidth(width: number): void {
   try {
     localStorage.setItem(STORAGE_KEY, String(Math.round(width)))
   } catch {
@@ -55,11 +55,11 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
     return { '--pane-width': `${width.value}px` }
   })
 
-  function keep(next: number): void {
+  function clampAndKeep(next: number): void {
     kept.value = Math.min(Math.max(next, MIN_WIDTH), max.value)
   }
 
-  function begin(event: PointerEvent): void {
+  function beginDrag(event: PointerEvent): void {
     if (event.button !== 0 || !(event.currentTarget instanceof HTMLElement)) {
       return
     }
@@ -68,39 +68,39 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
     dragging.value = true
   }
 
-  function move(event: PointerEvent): void {
+  function dragTo(event: PointerEvent): void {
     if (drag) {
-      keep(drag.width + drag.x - event.clientX)
+      clampAndKeep(drag.width + drag.x - event.clientX)
     }
   }
 
-  function end(): void {
+  function endDrag(): void {
     if (drag) {
       drag = undefined
       dragging.value = false
-      store(width.value)
+      storeWidth(width.value)
     }
   }
 
-  function set(next: number): void {
-    keep(next)
-    store(width.value)
+  function setAndStore(next: number): void {
+    clampAndKeep(next)
+    storeWidth(width.value)
   }
 
   useKeys(
     'splitter',
     {
       wider: () => {
-        set(width.value + STEP)
+        setAndStore(width.value + STEP)
       },
       narrower: () => {
-        set(width.value - STEP)
+        setAndStore(width.value - STEP)
       },
       narrowest: () => {
-        set(MIN_WIDTH)
+        setAndStore(MIN_WIDTH)
       },
       widest: () => {
-        set(max.value)
+        setAndStore(max.value)
       },
     },
     () => {
@@ -128,11 +128,11 @@ export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLE
     width,
     min: MIN_WIDTH,
     max,
-    begin,
-    move,
-    end,
+    beginDrag,
+    dragTo,
+    endDrag,
     reset: () => {
-      set(DEFAULT_WIDTH)
+      setAndStore(DEFAULT_WIDTH)
     },
   }
 }

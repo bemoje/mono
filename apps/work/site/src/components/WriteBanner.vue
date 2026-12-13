@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Refusal } from '../utils/answerWords'
-import { lost } from '../stores/workData'
+import { connectionLost } from '../stores/siteData'
 import { notLiveWords } from '../utils/answerWords'
 
 /**
@@ -30,7 +30,7 @@ const emit = defineEmits<{ dismiss: [] }>()
     </span>
     <button class="link" type="button" @click="emit('dismiss')">Dismiss</button>
   </div>
-  <div v-else-if="lost" class="banner p-quiet" role="status">
-    <span> <b>Not live.</b> {{ notLiveWords(lost) }} {{ kept }} </span>
+  <div v-else-if="connectionLost" class="banner p-quiet" role="status">
+    <span> <b>Not live.</b> {{ notLiveWords(connectionLost) }} {{ kept }} </span>
   </div>
 </template>

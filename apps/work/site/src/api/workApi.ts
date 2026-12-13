@@ -34,14 +34,14 @@ export class ApiError extends Error {
 }
 
 /** A request to the API, with the token. The answer as it comes: the change stream reads its body itself. */
-export function request(path: string, init: RequestInit = {}): Promise<Response> {
+export function requestWithToken(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
   headers.set(TOKEN_HEADER, token)
   return fetch(path, { ...init, headers, cache: 'no-store' })
 }
 
 /** The answer's JSON. Throws an `ApiError` with the server's reason when it refused. */
-async function answerOf(response: Response): Promise<unknown> {
+async function jsonOrThrow(response: Response): Promise<unknown> {
   const body = (await response.json().catch(() => {
     return {}
   })) as { error?: string; settled?: SiteSettlement }
@@ -52,34 +52,38 @@ async function answerOf(response: Response): Promise<unknown> {
 }
 
 /** What the console shows: `GET /api/site`. */
-export async function getSite(): Promise<SiteFacts> {
-  return (await answerOf(await request('/api/site'))) as SiteFacts
+export async function fetchSiteFacts(): Promise<SiteFacts> {
+  return (await jsonOrThrow(await requestWithToken('/api/site'))) as SiteFacts
 }
 
 /** A paper's text, by its path as `/api/site` lists it: `GET /api/paper`. */
-export async function getPaper(path: string, signal: AbortSignal): Promise<SitePaperText> {
-  return (await answerOf(
-    await request(`/api/paper?path=${encodeURIComponent(path)}`, { signal })
+export async function fetchPaper(path: string, signal: AbortSignal): Promise<SitePaperText> {
+  return (await jsonOrThrow(
+    await requestWithToken(`/api/paper?path=${encodeURIComponent(path)}`, { signal })
   )) as SitePaperText
 }
 
 /** An agent's brief and whole report, those that are kept: `GET /api/agent`. */
-export async function getAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
-  return (await answerOf(await request(`/api/agent?id=${encodeURIComponent(id)}`, { signal }))) as SiteAgentTexts
+export async function fetchAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
+  return (await jsonOrThrow(
+    await requestWithToken(`/api/agent?id=${encodeURIComponent(id)}`, { signal })
+  )) as SiteAgentTexts
 }
 
 /** Where words stand in the papers and in the paths of changed files: `GET /api/find`, given up when `signal` aborts. */
-export async function findText(words: string, signal: AbortSignal): Promise<SiteFound> {
-  return (await answerOf(await request(`/api/find?q=${encodeURIComponent(words)}`, { signal }))) as SiteFound
+export async function searchPapersAndFiles(words: string, signal: AbortSignal): Promise<SiteFound> {
+  return (await jsonOrThrow(
+    await requestWithToken(`/api/find?q=${encodeURIComponent(words)}`, { signal })
+  )) as SiteFound
 }
 
 /** A write of the owner's, given up when `signal` aborts. Throws an `ApiError` with the server's reason when it refused. */
-export async function post(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
+export async function postWrite(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
   const init = {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
     ...(signal ? { signal } : {}),
   }
-  return answerOf(await request(path, init))
+  return jsonOrThrow(await requestWithToken(path, init))
 }

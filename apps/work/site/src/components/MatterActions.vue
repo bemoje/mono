@@ -4,11 +4,11 @@ import type { Settling } from '../stores/writeState'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
-import { lost } from '../stores/workData'
+import { connectionLost } from '../stores/siteData'
 import { receipts } from '../stores/writeState'
 import { refusals } from '../stores/writeState'
-import { send } from '../stores/writeState'
-import { sending } from '../stores/writeState'
+import { sendWrite } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { settling } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
@@ -68,15 +68,15 @@ const receipt = computed(() => {
 })
 
 const isFrozen = computed(() => {
-  return Boolean(sending.value) || Boolean(refusal.value)
+  return Boolean(writeUnderWay.value) || Boolean(refusal.value)
 })
 
 const isMine = computed(() => {
-  return sending.value?.name === props.row.name
+  return writeUnderWay.value?.name === props.row.name
 })
 
 const canConfirm = computed(() => {
-  return !isFrozen.value && !lost.value && (isBreach.value || Boolean(chosen.value))
+  return !isFrozen.value && !connectionLost.value && (isBreach.value || Boolean(chosen.value))
 })
 
 function offer(id: Settling): boolean {
@@ -98,7 +98,7 @@ async function confirm(): Promise<void> {
   const { how, answer } = chosen.value ?? { how: 'done' as const }
   const words = how === 'done' ? 'done' : 'dropped'
   const target = { name, label, doing: 'settle' } as const
-  const written = await send(
+  const written = await sendWrite(
     target,
     '/api/events',
     { type: 'settled', event: name, how, ...(answer ? { answer } : {}) },
@@ -173,7 +173,7 @@ useKeys('answering', {
         <b>{{ refusal.head }}</b> {{ refusal.reason }}
       </span>
     </div>
-    <div v-else-if="lost" class="banner p-quiet" role="status">
+    <div v-else-if="connectionLost" class="banner p-quiet" role="status">
       <span> <b>Not live.</b> Nothing can be sent until the server is back. </span>
     </div>
     <div v-else-if="chosen" class="banner p-attn" role="status">

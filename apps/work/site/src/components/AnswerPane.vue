@@ -7,13 +7,13 @@ import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
 import { drafts } from '../stores/placeState'
 import { focusList } from '../utils/focusList'
-import { lost } from '../stores/workData'
+import { connectionLost } from '../stores/siteData'
 import { moveBy } from '../stores/inboxState'
-import { moveToNeed } from '../stores/inboxState'
+import { moveToNextNeed } from '../stores/inboxState'
 import { receipts } from '../stores/writeState'
 import { refusals } from '../stores/writeState'
-import { send } from '../stores/writeState'
-import { sending } from '../stores/writeState'
+import { sendWrite } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
@@ -65,11 +65,11 @@ const receipt = computed(() => {
 
 /** Nothing changes while a write is under way, nor under a refusal that is not yet dismissed. */
 const isFrozen = computed(() => {
-  return Boolean(sending.value) || Boolean(refusal.value)
+  return Boolean(writeUnderWay.value) || Boolean(refusal.value)
 })
 
 const isMine = computed(() => {
-  return sending.value?.name === props.thing.name
+  return writeUnderWay.value?.name === props.thing.name
 })
 
 /** What an answer sends: the choice and the words; an action with neither is done. */
@@ -79,7 +79,7 @@ const text = computed(() => {
 })
 
 const canSend = computed(() => {
-  return !isFrozen.value && !lost.value && Boolean(props.thing.number) && Boolean(text.value)
+  return !isFrozen.value && !connectionLost.value && Boolean(props.thing.number) && Boolean(text.value)
 })
 
 const sendsWords = computed(() => {
@@ -111,7 +111,7 @@ async function submit(): Promise<void> {
   const { name, number } = props.thing
   const said = text.value
   const target = { name, label: number ?? name, doing: 'answer' } as const
-  const written = await send(target, '/api/answer', { question: number, answer: said }, (at) => {
+  const written = await sendWrite(target, '/api/answer', { question: number, answer: said }, (at) => {
     return { at, pill: `answered ${clock(at)}`, said }
   })
   if (written) {
@@ -144,7 +144,7 @@ useKeys('answering', {
     return true
   },
   later: () => {
-    return !sending.value && (moveToNeed() || moveBy(1))
+    return !writeUnderWay.value && (moveToNextNeed() || moveBy(1))
   },
   unchoose: () => {
     if (refusal.value) {
@@ -183,7 +183,9 @@ useKeys('list', {
       </template>
     </p>
     <div class="row">
-      <button class="btn" type="button" @click="moveToNeed">Next that needs you <span class="kbd">u</span></button>
+      <button class="btn" type="button" @click="moveToNextNeed">
+        Next that needs you <span class="kbd">u</span>
+      </button>
     </div>
   </template>
   <template v-else>
@@ -204,8 +206,8 @@ useKeys('list', {
         <b>{{ refusal.head }}</b> {{ refusal.reason }} Your draft is kept.
       </span>
     </div>
-    <div v-else-if="lost" class="banner p-quiet" role="status">
-      <span> <b>Not live.</b> {{ notLiveWords(lost) }} Your draft is kept. </span>
+    <div v-else-if="connectionLost" class="banner p-quiet" role="status">
+      <span> <b>Not live.</b> {{ notLiveWords(connectionLost) }} Your draft is kept. </span>
     </div>
     <div v-if="thing.how" class="code">{{ thing.how }}</div>
     <div class="col opts">
@@ -233,7 +235,7 @@ useKeys('list', {
       class="in ta"
       aria-label="Your words"
       :placeholder="thing.options.length ? 'Your own words, with or without an option (w)' : 'Your own words (w)'"
-      :readonly="Boolean(sending)"></textarea>
+      :readonly="Boolean(writeUnderWay)"></textarea>
     <div v-if="refusal" class="row">
       <button class="btn" type="button" @click="copyDraft">
         {{ copied ? 'Copied' : 'Copy the draft' }} <span class="kbd">y</span>
@@ -245,7 +247,11 @@ useKeys('list', {
         <button class="btn pri" type="button" :disabled="!canSend" @click="submit">
           {{ isMine ? 'Sending' : 'Answer' }} <span class="kbd">Ctrl Enter</span>
         </button>
-        <button class="btn" type="button" :disabled="Boolean(sending)" @click="moveToNeed() || moveBy(1)">
+        <button
+          class="btn"
+          type="button"
+          :disabled="Boolean(writeUnderWay)"
+          @click="moveToNextNeed() || moveBy(1)">
           Later <span class="kbd">l</span>
         </button>
       </div>

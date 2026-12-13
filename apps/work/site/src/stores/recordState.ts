@@ -11,33 +11,33 @@ import { focusList } from '../utils/focusList'
 import { isComplete } from '../utils/recordForm'
 import { kindsOf } from '../utils/recordForm'
 import { openForm } from './placeState'
-import { piece } from './piecePageState'
+import { pieceInView } from './piecePageState'
 import { place } from './placeState'
 import { refusals } from './writeState'
-import { send } from './writeState'
-import { sending } from './writeState'
-import { site } from './workData'
+import { sendWrite } from './writeState'
+import { writeUnderWay } from './writeState'
+import { site } from './siteData'
 import { startOf } from '../utils/recordForm'
 import { watch } from 'vue'
 
-const NO_PIECE = 'none'
-const FORM = 'record'
+const NO_PIECE_LABEL = 'none'
+const RECORD_FORM = 'record'
 
 /** What the event is of: `w-12` and the piece's handle, or none. */
-type RecordOn = { readonly label: string; readonly handle?: string }
+type RecordTarget = { readonly label: string; readonly handle?: string }
 
 /** The piece in view, when it is open, else none; undefined on a piece's page that is closed or that the data lacks. */
-export const recordOn = computed((): RecordOn | undefined => {
+export const recordOn = computed((): RecordTarget | undefined => {
   if (!place.value.startsWith('w-')) {
-    return { label: NO_PIECE }
+    return { label: NO_PIECE_LABEL }
   }
-  const open = piece.value && !piece.value.closed ? piece.value : undefined
+  const open = pieceInView.value && !pieceInView.value.closed ? pieceInView.value : undefined
   return open ? { label: `w-${open.number}`, handle: open.handle } : undefined
 })
 
 /** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */
 export const formName = computed(() => {
-  return `${FORM}/${recordOn.value?.label}`
+  return `${RECORD_FORM}/${recordOn.value?.label}`
 })
 
 export const kinds = computed(() => {
@@ -45,7 +45,7 @@ export const kinds = computed(() => {
 })
 
 /** The kind chosen for this piece: the draft's, else the first. */
-export const kind = computed(() => {
+export const chosenKind = computed(() => {
   const kept = drafts[`${formName.value}/kind`]
   return (
     kinds.value.find((one) => {
@@ -55,24 +55,24 @@ export const kind = computed(() => {
 })
 
 export const fields = computed((): RecordField[] => {
-  return kind.value ? fieldsOf(kind.value.type, site.value?.eventFields ?? {}) : []
+  return chosenKind.value ? fieldsOf(chosenKind.value.type, site.value?.eventFields ?? {}) : []
 })
 
-function draftKey(field: RecordField): string {
-  return `${formName.value}/${kind.value?.type}/${field.name}`
+function draftKeyOf(field: RecordField): string {
+  return `${formName.value}/${chosenKind.value?.type}/${field.name}`
 }
 
 /** What a field holds: what the owner typed, else what it starts with. */
-export function textOf(field: RecordField): string {
-  return drafts[draftKey(field)] ?? startOf(kind.value?.type ?? '', field, site.value?.order)
+export function fieldText(field: RecordField): string {
+  return drafts[draftKeyOf(field)] ?? startOf(chosenKind.value?.type ?? '', field, site.value?.order)
 }
 
 /** Types into a field: a text that is what the field starts with is no draft. */
 export function typeInto(field: RecordField, typed: string): void {
-  if (typed === startOf(kind.value?.type ?? '', field, site.value?.order)) {
-    delete drafts[draftKey(field)]
+  if (typed === startOf(chosenKind.value?.type ?? '', field, site.value?.order)) {
+    delete drafts[draftKeyOf(field)]
   } else {
-    drafts[draftKey(field)] = typed
+    drafts[draftKeyOf(field)] = typed
   }
 }
 
@@ -83,20 +83,20 @@ export function chooseKind(type: string): void {
 /** Whether a field starts with something the owner did not type: the order starts with Up next. */
 export const startsFilled = computed(() => {
   return fields.value.some((field) => {
-    return field.values.length === 0 && startOf(kind.value?.type ?? '', field, site.value?.order) !== ''
+    return field.values.length === 0 && startOf(chosenKind.value?.type ?? '', field, site.value?.order) !== ''
   })
 })
 
-const texts = computed(() => {
+const fieldTexts = computed(() => {
   return Object.fromEntries(
     fields.value.map((field) => {
-      return [field.name, textOf(field)]
+      return [field.name, fieldText(field)]
     })
   )
 })
 
 export const canSend = computed(() => {
-  return Boolean(kind.value) && isComplete(fields.value, texts.value)
+  return Boolean(chosenKind.value) && isComplete(fields.value, fieldTexts.value)
 })
 
 export const refusal = computed(() => {
@@ -104,59 +104,59 @@ export const refusal = computed(() => {
 })
 
 export const isBusy = computed(() => {
-  return sending.value?.name === formName.value
+  return writeUnderWay.value?.name === formName.value
 })
 
 /** A refusal goes with its form: the words stay in the draft. */
-function forgetRefusals(): void {
+function dismissRecordRefusals(): void {
   for (const name of Object.keys(refusals)) {
-    if (name.startsWith(`${FORM}/`)) {
+    if (name.startsWith(`${RECORD_FORM}/`)) {
       delete refusals[name]
     }
   }
 }
 
 /** Opens the form on the piece in view; false when that piece is closed or the data lacks it, or a write is under way. */
-export function openRecord(): boolean {
-  if (!recordOn.value || !site.value || sending.value) {
+export function openRecordForm(): boolean {
+  if (!recordOn.value || !site.value || writeUnderWay.value) {
     return false
   }
-  openForm.value = FORM
+  openForm.value = RECORD_FORM
   return true
 }
 
 /** Closes the form and keeps the draft. */
-export function closeRecord(): void {
-  forgetRefusals()
+export function closeRecordForm(): void {
+  dismissRecordRefusals()
   openForm.value = ''
   focusList()
 }
 
 /** Closes the form and drops everything typed in it for this piece, whatever the kind. */
-export function discardRecord(): void {
+export function discardRecordForm(): void {
   for (const name of Object.keys(drafts)) {
     if (name.startsWith(`${formName.value}/`)) {
       delete drafts[name]
     }
   }
-  closeRecord()
+  closeRecordForm()
 }
 
 /** Sends the event of the form; once the server wrote it the form closes and its words are dropped. */
-export async function submit(): Promise<void> {
+export async function sendRecordForm(): Promise<void> {
   const on = recordOn.value
-  const chosen = kind.value
+  const chosen = chosenKind.value
   if (!on || !chosen || !canSend.value) {
     return
   }
-  const body = eventBody(chosen.type, fields.value, texts.value, on.handle)
-  const keys = fields.value.map(draftKey)
+  const body = eventBody(chosen.type, fields.value, fieldTexts.value, on.handle)
+  const keys = fields.value.map(draftKeyOf)
   const words = `${chosen.title.toLowerCase()}${on.handle ? ` on ${on.label}` : ''}`
-  if (await send({ name: formName.value, label: words, doing: 'record' }, '/api/events', body)) {
+  if (await sendWrite({ name: formName.value, label: words, doing: 'record' }, '/api/events', body)) {
     for (const key of keys) {
       delete drafts[key]
     }
-    closeRecord()
+    closeRecordForm()
   }
 }
 
@@ -166,8 +166,8 @@ watch(
     return recordOn.value?.label
   },
   () => {
-    if (openForm.value === FORM) {
-      forgetRefusals()
+    if (openForm.value === RECORD_FORM) {
+      dismissRecordRefusals()
       openForm.value = ''
     }
   }

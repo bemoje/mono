@@ -7,9 +7,9 @@ import NarrowTabs from './NarrowTabs.vue'
 import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
 import { openPane } from '../stores/narrowState'
-import { paneOpen } from '../stores/narrowState'
-import { reset } from '../stores/placeState'
-import { rowIdOf } from '../stores/placeState'
+import { isPaneOpen } from '../stores/narrowState'
+import { clearFiltersAndSelection } from '../stores/placeState'
+import { rowElementId } from '../stores/placeState'
 import { selected } from '../stores/placeState'
 import { useKeys } from '../composables/useKeys'
 import { usePaneWidth } from '../composables/usePaneWidth'
@@ -18,7 +18,7 @@ import { useTemplateRef } from 'vue'
 /**
  * The frame of every place: the top bar, a list and a pane, the status bar. The places fill `head` (a piece's),
  * `tools`, `list`, `pane` and `keys`; an overlay goes in `overlay`. The list's rows are one stop of Tab, a
- * listbox: a row is an `option` with the id `rowIdOf` gives its name and `aria-selected`, and the selected one is
+ * listbox: a row is an `option` with the id `rowElementId` gives its name and `aria-selected`, and the selected one is
  * the active descendant. In a narrow window the list and the pane are screens of their own: a row chosen by touch or
  * Enter, and the head's buttons, show the pane.
  */
@@ -32,9 +32,9 @@ const {
   width,
   min,
   max,
-  begin,
-  move,
-  end,
+  beginDrag,
+  dragTo,
+  endDrag,
   reset: resetWidth,
 } = usePaneWidth(
   () => {
@@ -46,7 +46,7 @@ const {
 )
 
 const activeRow = computed(() => {
-  return selected.value ? rowIdOf(selected.value) : undefined
+  return selected.value ? rowElementId(selected.value) : undefined
 })
 
 /** A row (an option) of the list was touched, or a button of the head pressed. */
@@ -70,14 +70,14 @@ function close(): boolean {
 useKeys('everywhere', {
   close,
   reset: () => {
-    reset()
+    clearFiltersAndSelection()
     focusList()
   },
 })
 </script>
 
 <template>
-  <div :class="['app', 'frame', { 'pane-open': paneOpen }]">
+  <div :class="['app', 'frame', { 'pane-open': isPaneOpen }]">
     <ConsoleTopBar :place="place" />
     <NarrowTabs />
     <div class="head" @click="openPaneOf"><slot name="head"></slot></div>
@@ -110,11 +110,11 @@ useKeys('everywhere', {
         :aria-valuenow="Math.round(width)"
         :aria-valuemin="min"
         :aria-valuemax="Math.round(max)"
-        @pointerdown="begin"
-        @pointermove="move"
-        @pointerup="end"
-        @pointercancel="end"
-        @lostpointercapture="end"
+        @pointerdown="beginDrag"
+        @pointermove="dragTo"
+        @pointerup="endDrag"
+        @pointercancel="endDrag"
+        @lostpointercapture="endDrag"
         @dblclick="resetWidth"></div>
     </div>
     <ConsoleStatusBar>

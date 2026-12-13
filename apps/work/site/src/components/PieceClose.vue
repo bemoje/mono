@@ -2,14 +2,14 @@
 import type { SitePiece } from '../../../src/server/siteFacts'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
-import { lost } from '../stores/workData'
+import { connectionLost } from '../stores/siteData'
 import { onBeforeUnmount } from 'vue'
 import { openForm } from '../stores/placeState'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { refusals } from '../stores/writeState'
-import { send as sendWrite } from '../stores/writeState'
-import { sending } from '../stores/writeState'
+import { sendWrite } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 import { watch } from 'vue'
 
@@ -46,7 +46,7 @@ const refusal = computed(() => {
 })
 
 const isBusy = computed(() => {
-  return sending.value?.name === name.value
+  return writeUnderWay.value?.name === name.value
 })
 
 const notDone = computed(() => {
@@ -67,7 +67,7 @@ function choose(chord: string): boolean {
 }
 
 async function send(): Promise<boolean> {
-  if (!outcome.value || sending.value || lost.value) {
+  if (!outcome.value || writeUnderWay.value || connectionLost.value) {
     return false
   }
   const target = { name: name.value, label: label.value, doing: 'close' } as const
@@ -139,7 +139,11 @@ onBeforeUnmount(() => {
     <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="delete refusals[name]" />
   </div>
   <div class="pf">
-    <button class="btn pri" type="button" :disabled="!outcome || Boolean(sending) || Boolean(lost)" @click="send">
+    <button
+      class="btn pri"
+      type="button"
+      :disabled="!outcome || Boolean(writeUnderWay) || Boolean(connectionLost)"
+      @click="send">
       {{ isBusy ? 'Closing' : `Close ${label}` }} <span class="kbd">Ctrl Enter</span>
     </button>
     <button class="btn gh" type="button" :disabled="isBusy" @click="close">

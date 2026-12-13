@@ -7,7 +7,7 @@ import { SEVERITIES } from '../utils/lawForm'
 import { changeBody } from '../utils/lawForm'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
-import { describeSituation } from '../stores/lawFormState'
+import { openSituationForm } from '../stores/lawFormState'
 import { drafts } from '../stores/placeState'
 import { focusList } from '../utils/focusList'
 import { makeBody } from '../utils/lawForm'
@@ -16,9 +16,9 @@ import { reactive } from 'vue'
 import { readLawFields } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
-import { sending } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { showLaw } from '../stores/lawFormState'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { useTemplateRef } from 'vue'
 import { watch } from 'vue'
 
@@ -42,11 +42,11 @@ const refusal = computed(() => {
 })
 
 const isBusy = computed(() => {
-  return sending.value?.name === props.form.key
+  return writeUnderWay.value?.name === props.form.key
 })
 
 const isLocked = computed(() => {
-  return Boolean(sending.value)
+  return Boolean(writeUnderWay.value)
 })
 
 const situations = computed(() => {
@@ -149,7 +149,7 @@ onMounted(() => {
           <template v-if="hasSituation(one.when)">{{ situations[one.when.trim()]?.what }}</template>
           <template v-else>
             Not in the book yet.
-            <button class="link" type="button" :disabled="isLocked" @click="describeSituation(one.when.trim())">
+            <button class="link" type="button" :disabled="isLocked" @click="openSituationForm(one.when.trim())">
               Describe it
             </button>
           </template>
@@ -178,7 +178,7 @@ onMounted(() => {
           @click="fields.when.push({ when: '', reason: '', check: '' })">
           Add a situation it holds in
         </button>
-        <button class="btn gh" type="button" :disabled="isLocked" @click="describeSituation('')">
+        <button class="btn gh" type="button" :disabled="isLocked" @click="openSituationForm('')">
           Describe a new situation
         </button>
       </div>

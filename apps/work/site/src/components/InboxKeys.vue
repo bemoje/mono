@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copied } from '../stores/inboxState'
-import { counts } from '../stores/inboxState'
-import { current } from '../stores/inboxState'
+import { chipCounts } from '../stores/inboxState'
+import { selectedRow } from '../stores/inboxState'
 import { settling } from '../stores/writeState'
 
 /** The most options of a question the keys `1` to `9` reach. */
@@ -10,12 +10,12 @@ const MOST_OPTIONS = 9
 
 /** The kind of what is selected, as far as its keys go: a question and a proposal are answered, the rest settled. */
 const kind = computed(() => {
-  return current.value?.thing.kind
+  return selectedRow.value?.thing.kind
 })
 
 /** How many options the keys `1` to `n` choose. */
 const optionCount = computed(() => {
-  const thing = current.value?.thing
+  const thing = selectedRow.value?.thing
   if (thing?.kind === 'question') {
     return Math.min(thing.question.asked.options.length, MOST_OPTIONS)
   }
@@ -28,7 +28,7 @@ const isAnswering = computed(() => {
 
 /** A put-off thing or a doubt, with the choice made and not yet confirmed. */
 const isConfirming = computed(() => {
-  return Boolean(current.value && settling[current.value.name])
+  return Boolean(selectedRow.value && settling[selectedRow.value.name])
 })
 </script>
 
@@ -54,7 +54,7 @@ const isConfirming = computed(() => {
   </template>
   <span v-else-if="kind === 'doubt'"><span class="kbd">h</span> still holds</span>
   <span v-else-if="kind === 'breach'"><span class="kbd">Ctrl Enter</span> done</span>
-  <span v-if="counts.needs"><span class="kbd">u</span> next that needs you</span>
+  <span v-if="chipCounts.needs"><span class="kbd">u</span> next that needs you</span>
   <span v-else><span class="kbd">g</span> <span class="kbd">a</span> today's activity</span>
   <span><span class="kbd">/</span> filter</span>
   <span><span class="kbd">?</span> all keys</span>

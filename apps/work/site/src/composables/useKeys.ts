@@ -25,7 +25,7 @@ import { sequencesFrom } from '../utils/keyMap'
 /** A sequence (`g i`) not ended within this long is over. */
 const SEQUENCE_MS = 1000
 /** Keys that are no key of their own: a modifier alone, a dead key, an IME's. */
-const NO_KEYS = new Set([
+const NOT_KEYS = new Set([
   'Control',
   'Alt',
   'AltGraph',
@@ -54,10 +54,10 @@ type Registration = {
 type Focus = 'field' | 'control' | 'page'
 
 const registrations: Registration[] = []
-let pending = ''
+let pendingSequenceStart = ''
 let pendingTimer: ReturnType<typeof setTimeout> | undefined
 
-function focusOf(target: EventTarget | null): Focus {
+function focusKindOf(target: EventTarget | null): Focus {
   if (!(target instanceof HTMLElement)) {
     return 'page'
   }
@@ -71,7 +71,7 @@ function focusOf(target: EventTarget | null): Focus {
 }
 
 /** The registrations that may have a press, front first: an open overlay hides every other. */
-function reachable(): Registration[] {
+function reachableRegistrations(): Registration[] {
   const on = registrations.filter((registration) => {
     return registration.isOn()
   })
@@ -95,9 +95,9 @@ function isUsable(key: ScopedKey, event: KeyboardEvent, focus: Focus): boolean {
 }
 
 /** Gives a chord to the first scope whose handler acts on it. */
-function act(chord: string, event: KeyboardEvent, focus: Focus): boolean {
+function actOnChord(chord: string, event: KeyboardEvent, focus: Focus): boolean {
   const keys = KEYS_BY_CHORD.get(chord) ?? []
-  const front = reachable()
+  const front = reachableRegistrations()
   for (const scope of KEY_SCOPES) {
     for (const key of keys) {
       const handler = key.scope === scope && isUsable(key, event, focus) ? handlerOf(key, front) : undefined
@@ -111,20 +111,20 @@ function act(chord: string, event: KeyboardEvent, focus: Focus): boolean {
 }
 
 function endSequence(): void {
-  pending = ''
+  pendingSequenceStart = ''
   clearTimeout(pendingTimer)
 }
 
 /** A sequence begins only where one of its ends has a handler: `g` alone does nothing behind an overlay. */
 function beginSequence(chord: string, event: KeyboardEvent, focus: Focus): boolean {
-  const front = reachable()
+  const front = reachableRegistrations()
   const canEnd =
     beginsSequence(chord) &&
     sequencesFrom(chord).some((key) => {
       return isUsable(key, event, focus) && handlerOf(key, front)
     })
   if (canEnd) {
-    pending = chord
+    pendingSequenceStart = chord
     pendingTimer = setTimeout(endSequence, SEQUENCE_MS)
     event.preventDefault()
   }
@@ -139,21 +139,24 @@ function isClaimed(chord: string, focus: Focus): boolean {
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.isComposing || event.defaultPrevented || NO_KEYS.has(event.key)) {
+  if (event.isComposing || event.defaultPrevented || NOT_KEYS.has(event.key)) {
     return
   }
-  const focus = focusOf(event.target)
+  const focus = focusKindOf(event.target)
   const chord = chordOf(event)
-  const first = pending
+  const first = pendingSequenceStart
   endSequence()
   if (focus === 'control' && (chord === 'Enter' || chord === 'Space')) {
     return
   }
   // The second key of a pair that is no sequence is a press of its own: it is never swallowed
-  if (first && act(sequenceOf(first, chord), event, focus)) {
+  if (first && actOnChord(sequenceOf(first, chord), event, focus)) {
     return
   }
-  if (act(chord, event, focus) || (focus !== 'field' && !event.repeat && beginSequence(chord, event, focus))) {
+  if (
+    actOnChord(chord, event, focus) ||
+    (focus !== 'field' && !event.repeat && beginSequence(chord, event, focus))
+  ) {
     return
   }
   if (isClaimed(chord, focus)) {
@@ -162,7 +165,7 @@ function onKeydown(event: KeyboardEvent): void {
 }
 
 /** Listens to the keyboard, until the returned function is called. */
-export function startKeys(): () => void {
+export function listenToKeys(): () => void {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('blur', endSequence)
   return () => {

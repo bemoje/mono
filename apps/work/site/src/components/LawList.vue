@@ -2,14 +2,14 @@
 import { chip } from '../stores/lawState'
 import { computed } from 'vue'
 import { copyName } from '../stores/lawState'
-import { current } from '../stores/lawState'
+import { selectedRow } from '../stores/lawState'
 import { moveBy } from '../stores/lawState'
 import { moveByGroup } from '../stores/lawState'
 import { pinSelection } from '../stores/lawState'
-import { rowIdOf } from '../stores/placeState'
+import { rowElementId } from '../stores/placeState'
 import { select } from '../stores/placeState'
 import { selected } from '../stores/placeState'
-import { shown } from '../stores/lawState'
+import { shownRows } from '../stores/lawState'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 import { watch } from 'vue'
@@ -36,10 +36,10 @@ useKeys('list', {
 })
 
 useScrollToRow(() => {
-  return current.value?.name
+  return selectedRow.value?.name
 })
 
-watch([selected, current], pinSelection, { immediate: true })
+watch([selected, selectedRow], pinSelection, { immediate: true })
 </script>
 
 <template>
@@ -62,12 +62,12 @@ watch([selected, current], pinSelection, { immediate: true })
     </thead>
     <tbody>
       <tr
-        v-for="row in shown"
-        :id="rowIdOf(row.name)"
+        v-for="row in shownRows"
+        :id="rowElementId(row.name)"
         :key="row.name"
         role="option"
-        :aria-selected="row.name === current?.name"
-        :class="{ sel: row.name === current?.name, dim: row.isDim }"
+        :aria-selected="row.name === selectedRow?.name"
+        :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
         @click="select(row.name)">
         <td class="id">{{ row.label }}</td>
         <td>
@@ -89,7 +89,7 @@ watch([selected, current], pinSelection, { immediate: true })
       </tr>
     </tbody>
   </table>
-  <div v-if="shown.length === 0" class="row empty">
+  <div v-if="shownRows.length === 0" class="row empty">
     <span class="meta">{{ emptyWords }}</span>
   </div>
 </template>

@@ -1,23 +1,23 @@
 <script setup lang="ts">
 import ConsoleDialog from './ConsoleDialog.vue'
-import { NARROW_WORDS } from '../stores/paletteState'
+import { NARROWING_WORDS } from '../stores/paletteState'
 import type { PaletteItem } from '../utils/paletteItems'
 import { QUERY_MOST } from '../stores/paletteState'
-import { choose } from '../stores/paletteState'
-import { current } from '../stores/paletteState'
+import { chooseItem } from '../stores/paletteState'
+import { chosenItem } from '../stores/paletteState'
 import { groups } from '../stores/paletteState'
 import { hasNothingToGoTo } from '../stores/paletteState'
-import { move } from '../stores/paletteState'
-import { narrow } from '../stores/paletteState'
-import { narrowNext } from '../stores/paletteState'
-import { nextNarrowWords } from '../stores/paletteState'
+import { moveChoice } from '../stores/paletteState'
+import { narrowing } from '../stores/paletteState'
+import { narrowToNextKind } from '../stores/paletteState'
+import { nextNarrowingWords } from '../stores/paletteState'
 import { nextTick } from 'vue'
 import { partsOf } from '../utils/paletteRank'
 import { phrase } from '../stores/paletteState'
 import { query } from '../stores/paletteState'
-import { run } from '../stores/paletteState'
-import { runCurrent } from '../stores/paletteState'
-import { status } from '../stores/paletteState'
+import { runItem } from '../stores/paletteState'
+import { runChosenItem } from '../stores/paletteState'
+import { footerStatus } from '../stores/paletteState'
 import { useKeys } from '../composables/useKeys'
 import { watch } from 'vue'
 import { words } from '../stores/paletteState'
@@ -40,18 +40,18 @@ function needlesOf(one: PaletteItem): readonly string[] {
 
 useKeys('overlay', {
   next: () => {
-    return move(1)
+    return moveChoice(1)
   },
   previous: () => {
-    return move(-1)
+    return moveChoice(-1)
   },
-  open: runCurrent,
-  narrow: narrowNext,
+  open: runChosenItem,
+  narrow: narrowToNextKind,
 })
 
 watch(
   () => {
-    return current.value?.id
+    return chosenItem.value?.id
   },
   async (id) => {
     await nextTick()
@@ -86,12 +86,12 @@ watch(
         aria-autocomplete="list"
         aria-expanded="true"
         aria-controls="pal-list"
-        :aria-activedescendant="current ? idOf(current.id) : undefined"
+        :aria-activedescendant="chosenItem ? idOf(chosenItem.id) : undefined"
         autofocus
         autocomplete="off"
         spellcheck="false"
         :maxlength="QUERY_MOST" />
-      <span v-if="narrow" class="pill p-idle">only {{ NARROW_WORDS[narrow] }}</span>
+      <span v-if="narrowing" class="pill p-idle">only {{ NARROWING_WORDS[narrowing] }}</span>
       <span class="kbd">Esc</span>
     </div>
     <p v-if="hasNothingToGoTo" class="meta pal-none">Nothing to go to for this.</p>
@@ -102,12 +102,12 @@ watch(
           v-for="one in group.items"
           :id="idOf(one.id)"
           :key="one.id"
-          :class="['pal-it', { on: current?.id === one.id }]"
+          :class="['pal-it', { on: chosenItem?.id === one.id }]"
           role="option"
-          :aria-selected="current?.id === one.id"
+          :aria-selected="chosenItem?.id === one.id"
           @mousedown.prevent
-          @mousemove="choose(one)"
-          @click="run(one)">
+          @mousemove="chooseItem(one)"
+          @click="runItem(one)">
           <span class="k">{{ one.label }}</span>
           <span class="cut">
             <template v-if="one.lead">{{ one.lead }}</template>
@@ -120,7 +120,7 @@ watch(
             {{ ' ' }}
             <span v-if="one.note" class="meta">{{ one.note }}</span>
           </span>
-          <span v-if="current?.id === one.id" class="kbd">Enter</span>
+          <span v-if="chosenItem?.id === one.id" class="kbd">Enter</span>
           <span v-else></span>
         </div>
       </div>
@@ -128,9 +128,9 @@ watch(
     <div class="row pal-foot">
       <span><span class="kbd">↑</span> <span class="kbd">↓</span> move</span>
       <span><span class="kbd">Enter</span> go or do</span>
-      <span><span class="kbd">Tab</span> {{ nextNarrowWords }}</span>
+      <span><span class="kbd">Tab</span> {{ nextNarrowingWords }}</span>
       <span class="grow"></span>
-      <span class="meta" role="status">{{ status }}</span>
+      <span class="meta" role="status">{{ footerStatus }}</span>
     </div>
   </ConsoleDialog>
 </template>

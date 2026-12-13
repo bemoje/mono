@@ -11,7 +11,7 @@ import { reactive } from 'vue'
 import { readSituation } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
-import { sending } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { situationBody } from '../utils/lawForm'
 import { useTemplateRef } from 'vue'
 import { watch } from 'vue'
@@ -31,7 +31,7 @@ const refusal = computed(() => {
 })
 
 const isLocked = computed(() => {
-  return Boolean(sending.value)
+  return Boolean(writeUnderWay.value)
 })
 
 function discard(): void {
@@ -80,7 +80,7 @@ onMounted(() => {
     action="Describe it"
     busy-word="Describing"
     :can-send="Boolean(fields.name.trim())"
-    :is-busy="sending?.name === form.key"
+    :is-busy="writeUnderWay?.name === form.key"
     :refusal="refusal"
     @send="submit"
     @close="close"

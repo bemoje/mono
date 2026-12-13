@@ -1,6 +1,6 @@
 /**
  * The law book as the owner sees it: its rows, narrowed by a chip, and the one selected. The data comes from
- * `workData`, the selection lives in the address (`placeState`). The chips' counts are of everything.
+ * `siteData`, the selection lives in the address (`placeState`). The chips' counts are of everything.
  */
 import type { LawRow } from '../utils/lawRows'
 import { computed } from 'vue'
@@ -9,7 +9,7 @@ import { lawRows } from '../utils/lawRows'
 import { rowCursor } from '../utils/rowCursor'
 import { select } from './placeState'
 import { selected } from './placeState'
-import { site } from './workData'
+import { site } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
 /** Which rows a chip shows: the book as it stands, with what is proposed, or the repealed laws. */
@@ -39,14 +39,14 @@ function isShownBy(on: LawChip, row: LawRow): boolean {
 }
 
 /** The rows the chip leaves. */
-export const shown = computed(() => {
+export const shownRows = computed(() => {
   return allRows.value.filter((row) => {
     return isShownBy(chip.value, row)
   })
 })
 
 /** How many rows each chip shows: of the whole book. */
-export const counts = computed(() => {
+export const chipCounts = computed(() => {
   const count = (on: LawChip): number => {
     return allRows.value.filter((row) => {
       return isShownBy(on, row)
@@ -60,23 +60,23 @@ export const counts = computed(() => {
 })
 
 /** The selected row; the top one while the address names none the list shows. */
-export const current = computed(() => {
+export const selectedRow = computed(() => {
   return (
-    shown.value.find((row) => {
+    shownRows.value.find((row) => {
       return row.name === selected.value
-    }) ?? shown.value[0]
+    }) ?? shownRows.value[0]
   )
 })
 
 const cursor = rowCursor({
   rows: () => {
-    return shown.value
+    return shownRows.value
   },
   groupOf: (row) => {
     return row.group
   },
   current: () => {
-    return current.value
+    return selectedRow.value
   },
   choose: select,
 })
@@ -91,7 +91,7 @@ export function setChip(id: LawChip): void {
 }
 
 /** The chip after this one, round to the first. */
-export function nextChip(): void {
+export function selectNextChip(): void {
   const at = CHIPS.findIndex((each) => {
     return each.id === chip.value
   })
@@ -100,7 +100,7 @@ export function nextChip(): void {
 
 /** Copies the selected row's name: `LAW-5`, or a proposal's `Q19`. */
 export function copyName(): boolean {
-  const row = current.value
+  const row = selectedRow.value
   if (row) {
     void copy(row.proposal ? row.name : row.label)
   }
@@ -109,7 +109,7 @@ export function copyName(): boolean {
 
 /** While the address names nothing, the top row is selected into it, and stays as rows come in. */
 export function pinSelection(): void {
-  if (!selected.value && current.value) {
-    select(current.value.name)
+  if (!selected.value && selectedRow.value) {
+    select(selectedRow.value.name)
   }
 }

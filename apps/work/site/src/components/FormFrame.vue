@@ -2,8 +2,8 @@
 import type { Refusal } from '../utils/answerWords'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
-import { lost } from '../stores/workData'
-import { sending } from '../stores/writeState'
+import { connectionLost } from '../stores/siteData'
+import { writeUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
 /**
@@ -23,7 +23,7 @@ const props = defineProps<{
 const emit = defineEmits<{ send: []; close: []; dismiss: []; discard: [] }>()
 
 const isSendable = computed(() => {
-  return props.canSend && !sending.value && !lost.value
+  return props.canSend && !writeUnderWay.value && !connectionLost.value
 })
 
 useKeys('form', {
@@ -35,7 +35,7 @@ useKeys('form', {
     return true
   },
   close: () => {
-    if (sending.value) {
+    if (writeUnderWay.value) {
       return true
     }
     if (props.refusal) {
@@ -64,7 +64,7 @@ useKeys('form', {
     <button
       class="btn gh"
       type="button"
-      :disabled="Boolean(sending)"
+      :disabled="Boolean(writeUnderWay)"
       title="Close it and drop what is typed"
       @click="emit('discard')">
       Cancel

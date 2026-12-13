@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copied } from '../stores/lawState'
-import { current } from '../stores/lawState'
+import { selectedRow } from '../stores/lawState'
 import { paneForm } from '../stores/lawFormState'
 
 /** What the status bar says of Laws: the keys of a form while one is in the pane, else of the selected law. */
 const isStanding = computed(() => {
-  return Boolean(current.value?.law && !current.value.law.repealed)
+  return Boolean(selectedRow.value?.law && !selectedRow.value.law.repealed)
 })
 
 const hasDoubt = computed(() => {
   return Boolean(
-    current.value?.law?.open.some((event) => {
+    selectedRow.value?.law?.open.some((event) => {
       return event.type === 'law-doubted'
     })
   )

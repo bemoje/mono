@@ -3,22 +3,22 @@ import FormFrame from './FormFrame.vue'
 import type { RecordField } from '../utils/recordForm'
 import { canSend } from '../stores/recordState'
 import { chooseKind } from '../stores/recordState'
-import { closeRecord } from '../stores/recordState'
+import { closeRecordForm } from '../stores/recordState'
 import { computed } from 'vue'
-import { discardRecord } from '../stores/recordState'
+import { discardRecordForm } from '../stores/recordState'
 import { fields } from '../stores/recordState'
 import { formName } from '../stores/recordState'
 import { isBusy } from '../stores/recordState'
-import { kind } from '../stores/recordState'
+import { chosenKind } from '../stores/recordState'
 import { kinds } from '../stores/recordState'
 import { onMounted } from 'vue'
 import { recordOn } from '../stores/recordState'
 import { refusal } from '../stores/recordState'
 import { refusals } from '../stores/writeState'
-import { sending } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { startsFilled } from '../stores/recordState'
-import { submit } from '../stores/recordState'
-import { textOf } from '../stores/recordState'
+import { sendRecordForm } from '../stores/recordState'
+import { fieldText } from '../stores/recordState'
 import { typeInto } from '../stores/recordState'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
@@ -31,11 +31,11 @@ import { useTemplateRef } from 'vue'
 const kindRow = useTemplateRef<HTMLElement>('kindRow')
 
 const action = computed(() => {
-  return `Record ${kind.value?.title.toLowerCase() ?? 'event'}`
+  return `Record ${chosenKind.value?.title.toLowerCase() ?? 'event'}`
 })
 
 const isLocked = computed(() => {
-  return Boolean(sending.value)
+  return Boolean(writeUnderWay.value)
 })
 
 function typed(field: RecordField, event: Event): void {
@@ -69,10 +69,10 @@ onMounted(() => {
     :can-send="canSend"
     :is-busy="isBusy"
     :refusal="refusal"
-    @send="submit"
-    @close="closeRecord"
+    @send="sendRecordForm"
+    @close="closeRecordForm"
     @dismiss="delete refusals[formName]"
-    @discard="discardRecord">
+    @discard="discardRecordForm">
     <template v-if="recordOn?.handle" #ref
       ><span class="ref">{{ recordOn.label }}</span></template
     >
@@ -80,24 +80,24 @@ onMounted(() => {
       <button
         v-for="one in kinds"
         :key="one.type"
-        :class="['chip', { on: kind?.type === one.type }]"
+        :class="['chip', { on: chosenKind?.type === one.type }]"
         type="button"
         role="tab"
-        :aria-selected="kind?.type === one.type"
+        :aria-selected="chosenKind?.type === one.type"
         :disabled="isLocked"
         @click="chooseKind(one.type)">
         <span class="kbd">{{ one.key }}</span> {{ one.title }}
       </button>
     </div>
-    <template v-for="field in fields" :key="`${kind?.type}/${field.name}`">
+    <template v-for="field in fields" :key="`${chosenKind?.type}/${field.name}`">
       <div v-if="field.values.length > 0" class="row choice">
         <span class="lab flat">{{ field.label }}</span>
         <button
           v-for="one in field.values"
           :key="one.value"
-          :class="['chip', { on: textOf(field) === one.value }]"
+          :class="['chip', { on: fieldText(field) === one.value }]"
           type="button"
-          :aria-pressed="textOf(field) === one.value"
+          :aria-pressed="fieldText(field) === one.value"
           :disabled="isLocked"
           @click="typeInto(field, one.value)">
           {{ one.words }}
@@ -110,14 +110,14 @@ onMounted(() => {
           class="in"
           inputmode="numeric"
           autocomplete="off"
-          :value="textOf(field)"
+          :value="fieldText(field)"
           :readonly="isLocked"
           @input="typed(field, $event)" />
         <textarea
           v-else
           class="in ta"
           :rows="field.kind === 'texts' || field.kind === 'numbers' ? 6 : 3"
-          :value="textOf(field)"
+          :value="fieldText(field)"
           :readonly="isLocked"
           @input="typed(field, $event)"></textarea>
       </label>

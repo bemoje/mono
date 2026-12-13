@@ -8,20 +8,20 @@ import type { Doing } from '../utils/answerWords'
 import { GIVE_UP_MS } from '../utils/answerWords'
 import type { Refusal } from '../utils/answerWords'
 import { computed } from 'vue'
-import { lost } from './workData'
-import { markRestarted } from './workData'
-import { now } from './workData'
-import { post } from '../api/workApi'
+import { connectionLost } from './siteData'
+import { markServerRestarted } from './siteData'
+import { now } from './siteData'
+import { postWrite } from '../api/workApi'
 import { reactive } from 'vue'
 import { ref } from 'vue'
-import { refresh } from './workData'
+import { refreshSiteFacts } from './siteData'
 import { refusalOf } from '../utils/answerWords'
 import { rowsOf } from '../utils/inboxRows'
-import { site } from './workData'
+import { site } from './siteData'
 import { watch } from 'vue'
 
 /** What a write is for: the name of the row or form, what the owner calls it (`Q21`), and what the server is asked to do. */
-export type Target = { readonly name: string; readonly label: string; readonly doing: Doing }
+export type WriteTarget = { readonly name: string; readonly label: string; readonly doing: Doing }
 
 /** What a write that went through left: when, the pill of the pane's head, and what was said. */
 export type Receipt = { readonly at: string; readonly pill: string; readonly said: string }
@@ -30,7 +30,7 @@ export type Receipt = { readonly at: string; readonly pill: string; readonly sai
 export type Settling = 'done' | 'dropped' | 'holds'
 
 /** The write under way. */
-export const sending = ref<Target>()
+export const writeUnderWay = ref<WriteTarget>()
 
 /** What the server said of a write that did not go through, by the row's name, until it is dismissed. */
 export const refusals = reactive<Record<string, Refusal>>({})
@@ -59,40 +59,40 @@ function writtenAt(written: unknown): string {
  * row or form. Nothing is sent while another write is under way or the server is not live. A write with no
  * `receipt` leaves none: the form that sent it closes.
  */
-export async function send(
-  target: Target,
+export async function sendWrite(
+  target: WriteTarget,
   path: string,
   body: unknown,
   receipt?: (at: string) => Receipt
 ): Promise<boolean> {
-  if (sending.value || lost.value) {
+  if (writeUnderWay.value || connectionLost.value) {
     return false
   }
   delete refusals[target.name]
-  sending.value = target
+  writeUnderWay.value = target
   const stopper = new AbortController()
   const timer = setTimeout(() => {
     stopper.abort()
   }, GIVE_UP_MS)
   try {
-    const written = await post(path, body, stopper.signal)
+    const written = await postWrite(path, body, stopper.signal)
     if (receipt) {
       receipts[target.name] = receipt(writtenAt(written))
       lastSent.value = target.label
     }
-    refresh()
+    refreshSiteFacts()
     return true
   } catch (thrown) {
     refusals[target.name] = refusalOf(thrown, target.label, target.doing, stopper.signal.aborted)
     if (thrown instanceof ApiError && thrown.isRestarted) {
-      markRestarted()
+      markServerRestarted()
     } else {
-      refresh()
+      refreshSiteFacts()
     }
     return false
   } finally {
     clearTimeout(timer)
-    sending.value = undefined
+    writeUnderWay.value = undefined
   }
 }
 

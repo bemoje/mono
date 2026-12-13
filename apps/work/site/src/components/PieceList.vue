@@ -1,48 +1,48 @@
 <script setup lang="ts">
 import type { PieceRow } from '../utils/pieceRows'
 import { ageShort } from '../utils/ages'
-import { askToClose } from '../stores/piecePageState'
+import { openCloseForm } from '../stores/piecePageState'
 import { computed } from 'vue'
 import { copyName } from '../stores/piecePageState'
-import { current } from '../stores/piecePageState'
+import { selectedRow } from '../stores/piecePageState'
 import { goToSection } from '../stores/piecePageState'
-import { isMissing } from '../stores/piecePageState'
+import { isPieceMissing } from '../stores/piecePageState'
 import { moveBy } from '../stores/piecePageState'
 import { moveBySection } from '../stores/piecePageState'
 import { noTasksWords } from '../utils/pieceRows'
-import { now } from '../stores/workData'
-import { piece } from '../stores/piecePageState'
+import { now } from '../stores/siteData'
+import { pieceInView } from '../stores/piecePageState'
 import { place } from '../stores/placeState'
 import { progressOf } from '../utils/inboxRows'
-import { rowIdOf } from '../stores/placeState'
+import { rowElementId } from '../stores/placeState'
 import { select } from '../stores/placeState'
 import { showPaper } from '../stores/piecePageState'
-import { site } from '../stores/workData'
-import { story } from '../stores/piecePageState'
-import { tasks } from '../stores/piecePageState'
+import { site } from '../stores/siteData'
+import { storyRowsInView } from '../stores/piecePageState'
+import { taskRowsInView } from '../stores/piecePageState'
 import { timeText } from '../utils/ages'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 
 /** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 const sections = computed(() => {
-  const progress = piece.value ? progressOf(piece.value) : undefined
+  const progress = pieceInView.value ? progressOf(pieceInView.value) : undefined
   return [
     {
       id: 'tasks',
       title: 'Tasks',
       count: progress ? `${progress.done} of ${progress.all}` : '0',
       key: 't',
-      rows: tasks.value,
+      rows: taskRowsInView.value,
       note: '',
-      none: piece.value ? noTasksWords(piece.value) : '',
+      none: pieceInView.value ? noTasksWords(pieceInView.value) : '',
     },
     {
       id: 'story',
       title: 'Story',
-      count: String(story.value.length),
+      count: String(storyRowsInView.value.length),
       key: 's',
-      rows: story.value,
+      rows: storyRowsInView.value,
       note: 'events, commits and agents, newest first',
       none: 'Nothing has happened on this piece yet.',
     },
@@ -87,22 +87,22 @@ useKeys('piece', {
     return goToSection('story')
   },
   design: () => {
-    return showPaper(piece.value?.design)
+    return showPaper(pieceInView.value?.design)
   },
   plan: () => {
-    return showPaper(piece.value?.plan)
+    return showPaper(pieceInView.value?.plan)
   },
-  closePiece: askToClose,
+  closePiece: openCloseForm,
 })
 
 useScrollToRow(() => {
-  return current.value?.name
+  return selectedRow.value?.name
 })
 </script>
 
 <template>
   <div v-if="!site" class="row empty"><span class="meta">Loading.</span></div>
-  <div v-else-if="isMissing" class="col missing">
+  <div v-else-if="isPieceMissing" class="col missing">
     <p class="h2">{{ place }} is not here.</p>
     <p class="ink2">
       The data holds no piece by that number: it was closed more than a week ago, or it was never opened.
@@ -111,7 +111,7 @@ useScrollToRow(() => {
       <a class="btn" href="#/inbox">Back to the Inbox <span class="kbd">g</span> <span class="kbd">i</span></a>
     </div>
   </div>
-  <template v-else-if="piece">
+  <template v-else-if="pieceInView">
     <template v-for="section in sections" :key="section.id">
       <div class="gh">
         {{ section.title }}<span class="mono">{{ section.count }}</span
@@ -132,11 +132,11 @@ useScrollToRow(() => {
         <tbody>
           <tr
             v-for="row in section.rows"
-            :id="rowIdOf(row.name)"
+            :id="rowElementId(row.name)"
             :key="row.name"
             role="option"
-            :aria-selected="row.name === current?.name"
-            :class="{ sel: row.name === current?.name, dim: row.isDim }"
+            :aria-selected="row.name === selectedRow?.name"
+            :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
             @click="select(row.name)">
             <td class="id">{{ firstOf(row) }}</td>
             <td>

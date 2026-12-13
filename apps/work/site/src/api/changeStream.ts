@@ -2,7 +2,7 @@
  * The server's word that what the site shows has changed (`/api/changes`). Read with `fetch`, not `EventSource`,
  * which cannot send the token in a header.
  */
-import { request } from './workApi'
+import { requestWithToken } from './workApi'
 
 export type ChangeHandlers = {
   /** What the site shows may have changed: a change, or the stream ended or came back, so changes were missed. */
@@ -17,7 +17,7 @@ const FORBIDDEN = 403
 const MESSAGE_END = '\n\n'
 
 /** The data lines of one message: `data: changed` gives `changed`. */
-function dataOf(message: string): string[] {
+function dataLinesOf(message: string): string[] {
   return message
     .split('\n')
     .filter((line) => {
@@ -37,7 +37,7 @@ async function readMessages(body: ReadableStream<Uint8Array>, onMessage: (data: 
     // A letter may be split between two chunks: the decoder keeps its first bytes for the next
     const messages = (unread + decoder.decode(chunk.value, { stream: true })).split(MESSAGE_END)
     unread = messages.pop() ?? ''
-    for (const data of messages.flatMap(dataOf)) {
+    for (const data of messages.flatMap(dataLinesOf)) {
       onMessage(data)
     }
   }
@@ -51,7 +51,7 @@ export function followChanges(handlers: ChangeHandlers): () => void {
     while (!stopper.signal.aborted) {
       let wasOpen = false
       try {
-        const response = await request('/api/changes', { signal: stopper.signal })
+        const response = await requestWithToken('/api/changes', { signal: stopper.signal })
         if (response.status === FORBIDDEN) {
           handlers.onRefused()
           return

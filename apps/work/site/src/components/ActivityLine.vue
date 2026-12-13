@@ -4,12 +4,12 @@ import { ageShort } from '../utils/ages'
 import { chip } from '../stores/activityState'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
-import { current } from '../stores/activityState'
-import { now } from '../stores/workData'
-import { rowIdOf } from '../stores/placeState'
+import { selectedRow } from '../stores/activityState'
+import { now } from '../stores/siteData'
+import { rowElementId } from '../stores/placeState'
 import { select } from '../stores/placeState'
 import { shownAs } from '../utils/activityRows'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 
 /**
  * One line of the log. Its own component, so that moving the selection redraws the two lines that change and not the
@@ -18,7 +18,7 @@ import { site } from '../stores/workData'
 const props = defineProps<{ row: ActivityRow }>()
 
 const isSelected = computed(() => {
-  return current.value?.name === props.row.name
+  return selectedRow.value?.name === props.row.name
 })
 
 const looks = computed(() => {
@@ -33,7 +33,7 @@ const isTwoLines = computed(() => {
 
 <template>
   <tr
-    :id="rowIdOf(row.name)"
+    :id="rowElementId(row.name)"
     role="option"
     :aria-selected="isSelected"
     :class="{ sel: isSelected, dim: row.isDim }"

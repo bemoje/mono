@@ -6,14 +6,14 @@
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { place } from './placeState'
 import { reactive } from 'vue'
-import { site } from './workData'
+import { site } from './siteData'
 import { watch } from 'vue'
 
-const LOOKED_STORE = 'work-pieces-looked'
+const LOOKED_STORAGE_KEY = 'work-pieces-looked'
 
-function keptLooks(): Record<string, string> {
+function readStoredLooks(): Record<string, string> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(LOOKED_STORE) ?? '{}')
+    const parsed: unknown = JSON.parse(localStorage.getItem(LOOKED_STORAGE_KEY) ?? '{}')
     const entries = typeof parsed === 'object' && parsed !== null ? Object.entries(parsed) : []
     return Object.fromEntries(
       entries.filter(([, at]) => {
@@ -26,11 +26,11 @@ function keptLooks(): Record<string, string> {
 }
 
 /** When each piece was last looked at, by handle. */
-const looked = reactive<Record<string, string>>(keptLooks())
+const looked = reactive<Record<string, string>>(readStoredLooks())
 
 watch(looked, () => {
   try {
-    localStorage.setItem(LOOKED_STORE, JSON.stringify(looked))
+    localStorage.setItem(LOOKED_STORAGE_KEY, JSON.stringify(looked))
   } catch {
     // No storage: what was looked at is forgotten with the page
   }

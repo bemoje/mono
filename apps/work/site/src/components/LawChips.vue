@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import { CHIPS } from '../stores/lawState'
 import { chip } from '../stores/lawState'
-import { counts } from '../stores/lawState'
-import { nextChip } from '../stores/lawState'
+import { chipCounts } from '../stores/lawState'
+import { selectNextChip } from '../stores/lawState'
 import { openLawForm } from '../stores/lawFormState'
 import { paneForm } from '../stores/lawFormState'
 import { setChip } from '../stores/lawState'
 import { useKeys } from '../composables/useKeys'
 
 /** The chips of Laws and the button that makes a law: `m` does the same. */
-useKeys('list', { nextChip })
+useKeys('list', { nextChip: selectNextChip })
 useKeys('needsYou', {
   makeLaw: () => {
     if (paneForm.value) {
@@ -30,7 +30,7 @@ useKeys('needsYou', {
       :class="['chip', { on: chip === each.id }]"
       :aria-pressed="chip === each.id"
       @click="setChip(each.id)">
-      {{ each.label }} <span class="mono c-idle">{{ counts.get(each.id) ?? 0 }}</span>
+      {{ each.label }} <span class="mono c-idle">{{ chipCounts.get(each.id) ?? 0 }}</span>
     </button>
     <span class="grow"></span>
     <button class="btn" type="button" :disabled="Boolean(paneForm)" @click="openLawForm('make')">

@@ -4,9 +4,9 @@ import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import { ago } from '../utils/ages'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
-import { getAgentTexts } from '../api/workApi'
-import { now } from '../stores/workData'
-import { site } from '../stores/workData'
+import { fetchAgentTexts } from '../api/workApi'
+import { now } from '../stores/siteData'
+import { site } from '../stores/siteData'
 import { spanShort } from '../utils/ages'
 import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
@@ -123,7 +123,7 @@ function open(): boolean {
     return false
   }
   load((signal) => {
-    return getAgentTexts(props.agent.id, signal)
+    return fetchAgentTexts(props.agent.id, signal)
   })
   return true
 }

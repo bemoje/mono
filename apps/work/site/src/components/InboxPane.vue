@@ -9,7 +9,7 @@ import QuestionPane from './QuestionPane.vue'
 import { answerableOfProposal } from '../utils/answerWords'
 import { answerableOfQuestion } from '../utils/answerWords'
 import { computed } from 'vue'
-import { current } from '../stores/inboxState'
+import { selectedRow } from '../stores/inboxState'
 import { drafts } from '../stores/placeState'
 import { gone } from '../stores/inboxState'
 import { lastSent } from '../stores/writeState'
@@ -33,7 +33,7 @@ function dismiss(): void {
 }
 
 const receipt = computed(() => {
-  return current.value ? receipts[current.value.name] : undefined
+  return selectedRow.value ? receipts[selectedRow.value.name] : undefined
 })
 
 /** Claude hears of what the owner answered or settled here with their next chat message. */
@@ -53,7 +53,7 @@ function copyDraft(): void {
 }
 
 const answerable = computed(() => {
-  const row = current.value
+  const row = selectedRow.value
   if (row?.thing.kind === 'question') {
     return answerableOfQuestion(row.thing.question, row.name)
   }
@@ -65,7 +65,7 @@ const answerable = computed(() => {
   <div v-if="gone" class="banner p-quiet gone" role="status">
     <span class="grow">
       <b>{{ gone.words }}</b>
-      {{ current ? `The pane shows ${nameOf(current)} instead.` : 'Nothing is left to show.' }}
+      {{ selectedRow ? `The pane shows ${nameOf(selectedRow)} instead.` : 'Nothing is left to show.' }}
       <template v-if="isOwnWrite">Claude hears of it with your next chat message.</template>
       <template v-if="goneDraft">Your draft is kept: "{{ goneDraft }}"</template>
     </span>
@@ -75,21 +75,21 @@ const answerable = computed(() => {
     <button class="link" type="button" @click="dismiss">Dismiss</button>
   </div>
   <QuestionPane
-    v-if="current?.thing.kind === 'question' && answerable"
-    :question="current.thing.question"
+    v-if="selectedRow?.thing.kind === 'question' && answerable"
+    :question="selectedRow.thing.question"
     :receipt>
     <template #answer><AnswerPane :key="answerable.name" :thing="answerable" /></template>
   </QuestionPane>
   <AgentPane
-    v-else-if="current?.thing.kind === 'agent'"
-    :key="current.thing.agent.id"
-    :agent="current.thing.agent"
-    :work="current.thing.work" />
-  <PieceSummary v-else-if="current?.thing.kind === 'piece'" :piece="current.thing.piece" />
-  <MatterPane v-else-if="current" :row="current" :receipt>
+    v-else-if="selectedRow?.thing.kind === 'agent'"
+    :key="selectedRow.thing.agent.id"
+    :agent="selectedRow.thing.agent"
+    :work="selectedRow.thing.work" />
+  <PieceSummary v-else-if="selectedRow?.thing.kind === 'piece'" :piece="selectedRow.thing.piece" />
+  <MatterPane v-else-if="selectedRow" :row="selectedRow" :receipt>
     <template #actions>
       <AnswerPane v-if="answerable" :key="answerable.name" :thing="answerable" />
-      <MatterActions v-else :key="current.name" :row="current" />
+      <MatterActions v-else :key="selectedRow.name" :row="selectedRow" />
     </template>
   </MatterPane>
   <div v-else class="pb"><p class="meta">Nothing is selected: nothing in the list matches.</p></div>

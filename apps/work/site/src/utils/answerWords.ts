@@ -4,7 +4,7 @@
 import { ApiError } from '../api/workApi'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
-import type { Lost } from '../stores/workData'
+import type { ConnectionLoss } from '../stores/siteData'
 import type { SiteSettlement } from '../../../src/server/siteFacts'
 import { clock } from './ages'
 import { whoWords } from './inboxRows'
@@ -110,7 +110,7 @@ function settledWords(label: string, settled: SiteSettlement): string {
 }
 
 /** Why nothing can be sent while the server is not live. */
-export function notLiveWords(lost: Lost | undefined): string {
+export function notLiveWords(lost: ConnectionLoss | undefined): string {
   return lost?.why === 'restarted' ? RESTARTED_SENTENCE : 'Nothing can be sent until the server is back.'
 }
 

@@ -3,16 +3,16 @@ import ActivityLine from './ActivityLine.vue'
 import { allRows } from '../stores/activityState'
 import { computed } from 'vue'
 import { copyName } from '../stores/activityState'
-import { current } from '../stores/activityState'
+import { selectedRow } from '../stores/activityState'
 import { dayHeading } from '../utils/activityRows'
 import { goTo } from '../stores/placeState'
 import { moveBy } from '../stores/activityState'
 import { moveByGroup } from '../stores/activityState'
-import { named } from '../stores/activityState'
-import { now } from '../stores/workData'
+import { namedRow } from '../stores/activityState'
+import { now } from '../stores/siteData'
 import { pinSelection } from '../stores/activityState'
 import { selected } from '../stores/placeState'
-import { shown } from '../stores/activityState'
+import { shownRows } from '../stores/activityState'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 import { watch } from 'vue'
@@ -23,7 +23,7 @@ import { words } from '../stores/activityState'
  * It ends by saying how far back the data goes.
  */
 const days = computed(() => {
-  const groups = Map.groupBy(shown.value, (row) => {
+  const groups = Map.groupBy(shownRows.value, (row) => {
     return row.day
   })
   return [...groups.entries()].map(([day, rows]) => {
@@ -38,7 +38,7 @@ const oldest = computed(() => {
 })
 
 function open(): boolean {
-  const piece = current.value?.piece
+  const piece = selectedRow.value?.piece
   if (!piece) {
     return false
   }
@@ -64,14 +64,14 @@ useKeys('list', {
 })
 
 useScrollToRow(() => {
-  return current.value?.name
+  return selectedRow.value?.name
 })
 
-watch([named, selected, current], pinSelection, { immediate: true })
+watch([namedRow, selected, selectedRow], pinSelection, { immediate: true })
 </script>
 
 <template>
-  <div v-if="shown.length === 0 && allRows.length > 0" class="row empty">
+  <div v-if="shownRows.length === 0 && allRows.length > 0" class="row empty">
     <span class="meta">{{
       words.trim() ? `Nothing matches "${words.trim()}".` : 'Nothing matches the filters.'
     }}</span>

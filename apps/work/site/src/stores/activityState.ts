@@ -1,6 +1,6 @@
 /**
  * Activity as the owner sees it: the log's rows, narrowed by a chip, a piece and the words after `/`, and the one
- * selected. The data comes from `workData`, the selection lives in the address (`placeState`). The chips' counts are
+ * selected. The data comes from `siteData`, the selection lives in the address (`placeState`). The chips' counts are
  * of everything; what is narrowed is only what is listed.
  */
 import type { ActivityKind } from '../utils/activityRows'
@@ -11,7 +11,7 @@ import { filters } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { select } from './placeState'
 import { selected } from './placeState'
-import { site } from './workData'
+import { site } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
 /** Which kind of line a chip shows; none shows all. */
@@ -53,7 +53,7 @@ export const piece = computed(() => {
   return filters.activity?.piece ?? ''
 })
 
-const byName = computed(() => {
+const rowByName = computed(() => {
   return new Map(
     allRows.value.flatMap((row) => {
       return [
@@ -73,12 +73,12 @@ function isShown(row: ActivityRow): boolean {
 }
 
 /** The rows the chip, the piece and the words leave. */
-export const shown = computed(() => {
+export const shownRows = computed(() => {
   return allRows.value.filter(isShown)
 })
 
 /** How many of everything there are, by chip: of the whole, never of what is shown. */
-export const counts = computed(() => {
+export const chipCounts = computed(() => {
   const all = new Map<string, number>([['', allRows.value.length]])
   for (const row of allRows.value) {
     all.set(row.kind, (all.get(row.kind) ?? 0) + 1)
@@ -87,28 +87,28 @@ export const counts = computed(() => {
 })
 
 /** The line of the thing the address names: by the first event of a line or by any event behind it. */
-export const named = computed(() => {
-  return byName.value.get(selected.value)
+export const namedRow = computed(() => {
+  return rowByName.value.get(selected.value)
 })
 
 /** The selected row; the top one while the address names none the list shows. */
-export const current = computed(() => {
+export const selectedRow = computed(() => {
   return (
-    shown.value.find((row) => {
-      return row.name === named.value?.name
-    }) ?? shown.value[0]
+    shownRows.value.find((row) => {
+      return row.name === namedRow.value?.name
+    }) ?? shownRows.value[0]
   )
 })
 
 const cursor = rowCursor({
   rows: () => {
-    return shown.value
+    return shownRows.value
   },
   groupOf: (row) => {
     return row.day
   },
   current: () => {
-    return current.value
+    return selectedRow.value
   },
   choose: select,
 })
@@ -123,7 +123,7 @@ export function setChip(id: ActivityChip): void {
 }
 
 /** The chip after this one, round to the first. */
-export function nextChip(): void {
+export function selectNextChip(): void {
   const at = CHIPS.findIndex((each) => {
     return each.id === chip.value
   })
@@ -144,7 +144,7 @@ export function setWords(typed: string): void {
 
 /** Copies the selected line's name: its event's id, or a commit's hash. */
 export function copyName(): boolean {
-  const row = current.value
+  const row = selectedRow.value
   if (row) {
     void copy(row.name)
   }
@@ -158,10 +158,10 @@ export function copyName(): boolean {
  * list shows its top line meanwhile, and the selection is back when the filter is gone.
  */
 export function pinSelection(): void {
-  const onRow = named.value?.name
+  const onRow = namedRow.value?.name
   if (onRow && onRow !== selected.value) {
     select(onRow)
-  } else if (!selected.value && current.value) {
-    select(current.value.name)
+  } else if (!selected.value && selectedRow.value) {
+    select(selectedRow.value.name)
   }
 }

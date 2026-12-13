@@ -2,11 +2,11 @@
 import EventFields from './EventFields.vue'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
-import { current } from '../stores/activityState'
+import { selectedRow } from '../stores/activityState'
 import { fieldsOf } from '../utils/activityRows'
-import { now } from '../stores/workData'
+import { now } from '../stores/siteData'
 import { shownAs } from '../utils/activityRows'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { whenWords } from '../utils/activityRows'
 import { whoWords } from '../utils/inboxRows'
 
@@ -17,7 +17,7 @@ import { whoWords } from '../utils/inboxRows'
 const SHOWN_FILES = 12
 
 const row = computed(() => {
-  return current.value
+  return selectedRow.value
 })
 
 const looks = computed(() => {

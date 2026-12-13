@@ -4,7 +4,7 @@ import type { SitePaper } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
 import { copied } from '../stores/piecePageState'
 import { copyPath } from '../stores/piecePageState'
-import { getPaper } from '../api/workApi'
+import { fetchPaper } from '../api/workApi'
 import { useLoaded } from '../composables/useLoaded'
 import { watch } from 'vue'
 
@@ -30,7 +30,7 @@ watch(
   },
   () => {
     load((signal) => {
-      return getPaper(props.paper.path, signal)
+      return fetchPaper(props.paper.path, signal)
     })
   },
   { immediate: true }

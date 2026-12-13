@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
-import { hasDoubt } from '../stores/workData'
-import { needsYou } from '../stores/workData'
-import { now } from '../stores/workData'
+import { hasLawInDoubt } from '../stores/siteData'
+import { needsYouCount } from '../stores/siteData'
+import { now } from '../stores/siteData'
 import { pieceMark } from '../utils/pieceState'
 import { pieceState } from '../utils/pieceState'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { watch } from 'vue'
 
 /**
@@ -43,11 +43,11 @@ watch(place, () => {
 <template>
   <nav class="ntabs" aria-label="Places">
     <a :class="tabClass(place === 'inbox')" href="#/inbox">
-      Inbox<span v-if="needsYou" class="n c-attn">{{ needsYou }}</span>
+      Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
     <a :class="tabClass(place === 'activity')" href="#/activity">Activity</a>
     <a :class="tabClass(place === 'laws')" href="#/laws">
-      Laws<span v-if="hasDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
+      Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
     </a>
     <button
       :class="tabClass(isInPiece || isListed)"

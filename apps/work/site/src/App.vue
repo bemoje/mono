@@ -23,20 +23,20 @@ import RecordPane from './components/RecordPane.vue'
 import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
-import { markRestarted } from './stores/workData'
-import { needsYou } from './stores/workData'
+import { markServerRestarted } from './stores/siteData'
+import { needsYouCount } from './stores/siteData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { openForm } from './stores/placeState'
 import { openPalette } from './stores/paletteState'
-import { openRecord } from './stores/recordState'
+import { openRecordForm } from './stores/recordState'
 import { overlay } from './stores/placeState'
 import { place } from './stores/placeState'
-import { refresh } from './stores/workData'
-import { startClock } from './stores/workData'
-import { startKeys } from './composables/useKeys'
-import { startNarrow } from './stores/narrowState'
-import { startPlace } from './stores/placeState'
+import { refreshSiteFacts } from './stores/siteData'
+import { startClock } from './stores/siteData'
+import { listenToKeys } from './composables/useKeys'
+import { followNarrowHistory } from './stores/narrowState'
+import { followAddress } from './stores/placeState'
 import { useKeys } from './composables/useKeys'
 import { watchEffect } from 'vue'
 
@@ -70,24 +70,24 @@ useKeys('everywhere', {
   goPiece: () => {
     openPalette('piece')
   },
-  record: openRecord,
+  record: openRecordForm,
   openPiece: () => {
     overlay.value = 'open'
   },
 })
 
 watchEffect(() => {
-  document.title = needsYou.value ? `(${needsYou.value}) Work` : 'Work'
+  document.title = needsYouCount.value ? `(${needsYouCount.value}) Work` : 'Work'
 })
 
 onMounted(() => {
-  refresh()
+  refreshSiteFacts()
   stops.push(
     startClock(),
-    followChanges({ onChange: refresh, onRefused: markRestarted }),
-    startPlace(),
-    startNarrow(),
-    startKeys()
+    followChanges({ onChange: refreshSiteFacts, onRefused: markServerRestarted }),
+    followAddress(),
+    followNarrowHistory(),
+    listenToKeys()
   )
 })
 

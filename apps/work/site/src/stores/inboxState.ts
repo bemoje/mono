@@ -1,6 +1,6 @@
 /**
  * The Inbox as the owner sees it: its rows, narrowed by a chip and the words after `/`, the one selected (the top
- * row while none is), and what became of the selected thing when it went away. The data comes from `workData`, the
+ * row while none is), and what became of the selected thing when it went away. The data comes from `siteData`, the
  * selection lives in the address (`placeState`).
  */
 import type { InboxGroup } from '../utils/inboxRows'
@@ -10,14 +10,14 @@ import { computed } from 'vue'
 import { filters } from './placeState'
 import { goneWords } from '../utils/inboxRows'
 import { markLooked } from './lookedState'
-import { now } from './workData'
+import { now } from './siteData'
 import { place } from './placeState'
 import { ref } from 'vue'
 import { rowCursor } from '../utils/rowCursor'
 import { rowsOf } from '../utils/inboxRows'
 import { select } from './placeState'
 import { selected } from './placeState'
-import { site } from './workData'
+import { site } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
 
@@ -80,12 +80,12 @@ function isShown(row: InboxRow): boolean {
 }
 
 /** The rows the chip and the words leave. */
-export const shown = computed(() => {
+export const shownRows = computed(() => {
   return allRows.value.filter(isShown)
 })
 
 /** How many of everything there are: of the whole, never of what is shown. A thing put off counts as none. */
-export const counts = computed(() => {
+export const chipCounts = computed(() => {
   const counted = allRows.value.filter((row) => {
     return row.group !== 'needs' || row.needsYou
   })
@@ -98,11 +98,11 @@ export const counts = computed(() => {
 })
 
 /** The selected row; the top one while the address names none the list shows. */
-export const current = computed(() => {
+export const selectedRow = computed(() => {
   return (
-    shown.value.find((row) => {
+    shownRows.value.find((row) => {
       return row.name === selected.value
-    }) ?? shown.value[0]
+    }) ?? shownRows.value[0]
   )
 })
 
@@ -117,13 +117,13 @@ export function choose(name: string): void {
 
 const cursor = rowCursor({
   rows: () => {
-    return shown.value
+    return shownRows.value
   },
   groupOf: (row) => {
     return row.group
   },
   current: () => {
-    return current.value
+    return selectedRow.value
   },
   choose,
 })
@@ -134,8 +134,8 @@ const { indexOfCurrent } = cursor
 export const { moveBy, moveByGroup } = cursor
 
 /** The next row that waits on the owner, after the selected one and round to the top. */
-export function moveToNeed(): boolean {
-  const rows = shown.value
+export function moveToNextNeed(): boolean {
+  const rows = shownRows.value
   const from = indexOfCurrent()
   const next = [...rows.slice(from + 1), ...rows.slice(0, from)].find((row) => {
     return row.needsYou
@@ -153,7 +153,7 @@ export function setChip(id: InboxChip): void {
 }
 
 /** The chip after this one, round to the first. */
-export function nextChip(): void {
+export function selectNextChip(): void {
   const at = CHIPS.findIndex((each) => {
     return each.id === chip.value
   })
@@ -168,7 +168,7 @@ export function setWords(typed: string): void {
 
 /** Copies the selected row's name: `Q21`, `LAW-5`, `w-12`. */
 export function copyName(): boolean {
-  const row = current.value
+  const row = selectedRow.value
   if (row) {
     void copy(row.label)
   }
@@ -201,15 +201,15 @@ watch(allRows, (rows, before) => {
     return
   }
   gone.value = { words: goneWords(was, site.value, clock), name: was.name }
-  const next = neighbourOf(was.name, before.filter(isShown), shown.value)
+  const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     select(next.name)
   }
 })
 
 /** A piece's summary, shown, is looked at: the top bar then leaves its news out until something new comes in. */
-watch([current, site], () => {
-  if (place.value === 'inbox' && current.value?.thing.kind === 'piece') {
-    markLooked(current.value.thing.piece.handle)
+watch([selectedRow, site], () => {
+  if (place.value === 'inbox' && selectedRow.value?.thing.kind === 'piece') {
+    markLooked(selectedRow.value.thing.piece.handle)
   }
 })

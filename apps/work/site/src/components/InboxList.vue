@@ -7,18 +7,18 @@ import { chip } from '../stores/inboxState'
 import { choose } from '../stores/inboxState'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
-import { current } from '../stores/inboxState'
+import { selectedRow } from '../stores/inboxState'
 import { goTo } from '../stores/placeState'
 import { lastAnswered } from '../utils/inboxRows'
 import { lastReported } from '../utils/inboxRows'
 import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
-import { moveToNeed } from '../stores/inboxState'
-import { now } from '../stores/workData'
+import { moveToNextNeed } from '../stores/inboxState'
+import { now } from '../stores/siteData'
 import { progressWidth } from '../utils/pieceState'
-import { rowIdOf } from '../stores/placeState'
-import { shown } from '../stores/inboxState'
-import { site } from '../stores/workData'
+import { rowElementId } from '../stores/placeState'
+import { shownRows } from '../stores/inboxState'
+import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 import { words } from '../stores/inboxState'
@@ -34,7 +34,7 @@ const GROUPS: readonly { id: InboxGroup; title: string; note?: string }[] = [
 const sections = computed(() => {
   const isUnfiltered = !words.value.trim()
   return GROUPS.flatMap((group) => {
-    const rows = shown.value.filter((row) => {
+    const rows = shownRows.value.filter((row) => {
       return row.group === group.id
     })
     const isListed =
@@ -78,7 +78,7 @@ function pick(row: InboxRow): void {
 }
 
 function open(): boolean {
-  const thing = current.value?.thing
+  const thing = selectedRow.value?.thing
   if (thing?.kind !== 'piece') {
     return false
   }
@@ -99,13 +99,13 @@ useKeys('list', {
   previousGroup: () => {
     return moveByGroup(-1)
   },
-  nextNeed: moveToNeed,
+  nextNeed: moveToNextNeed,
   copy: copyName,
   open,
 })
 
 useScrollToRow(() => {
-  return current.value?.name
+  return selectedRow.value?.name
 })
 </script>
 
@@ -154,11 +154,11 @@ useScrollToRow(() => {
       <tbody>
         <tr
           v-for="row in section.rows"
-          :id="rowIdOf(row.name)"
+          :id="rowElementId(row.name)"
           :key="row.name"
           role="option"
-          :aria-selected="row.name === current?.name"
-          :class="{ sel: row.name === current?.name, dim: row.isDim }"
+          :aria-selected="row.name === selectedRow?.name"
+          :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
           @click="pick(row)">
           <td class="id">{{ row.label }}</td>
           <td>

@@ -9,7 +9,7 @@ import { onMounted } from 'vue'
 import { refusals } from '../stores/writeState'
 import { repealBody } from '../utils/lawForm'
 import { sendLawWrite } from '../stores/lawFormState'
-import { sending } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
 import { showLaw } from '../stores/lawFormState'
 import { useTemplateRef } from 'vue'
 
@@ -74,7 +74,7 @@ onMounted(() => {
     :action="`Repeal ${label}`"
     busy-word="Repealing"
     :can-send="Boolean(why.trim())"
-    :is-busy="sending?.name === form.key"
+    :is-busy="writeUnderWay?.name === form.key"
     :refusal="refusal"
     @send="submit"
     @close="close"
@@ -82,7 +82,7 @@ onMounted(() => {
     @discard="discard">
     <label class="col">
       <span class="lab">Why it is repealed</span>
-      <textarea ref="field" v-model="why" class="in ta" :readonly="Boolean(sending)"></textarea>
+      <textarea ref="field" v-model="why" class="in ta" :readonly="Boolean(writeUnderWay)"></textarea>
     </label>
   </FormFrame>
 </template>

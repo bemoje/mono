@@ -1,15 +1,15 @@
 <script setup lang="ts">
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
-import { hasDoubt } from '../stores/workData'
+import { hasLawInDoubt } from '../stores/siteData'
 import { hasNews } from '../stores/lookedState'
-import { needsYou } from '../stores/workData'
-import { now } from '../stores/workData'
+import { needsYouCount } from '../stores/siteData'
+import { now } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
 import { overlay } from '../stores/placeState'
 import { pieceMark } from '../utils/pieceState'
 import { pieceState } from '../utils/pieceState'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 
 /** Where the owner is: `inbox`, `activity`, `laws` or a piece as `w-12`. */
 const props = defineProps<{ place: string }>()
@@ -45,11 +45,11 @@ function tabClass(place: string): string {
     <span class="h2">Work</span>
     <span class="mono repo">{{ site?.repoName }}</span>
     <a :class="tabClass('inbox')" href="#/inbox">
-      Inbox<span v-if="needsYou" class="n c-attn">{{ needsYou }}</span>
+      Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
     <a :class="tabClass('activity')" href="#/activity">Activity</a>
     <a :class="tabClass('laws')" href="#/laws">
-      Laws<span v-if="hasDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
+      Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
     </a>
     <template v-if="openPieces.length">
       <span class="vsep" aria-hidden="true"></span>

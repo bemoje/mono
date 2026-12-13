@@ -12,7 +12,7 @@ export type Loaded<Value> =
   | { readonly state: 'ready'; readonly value: Value }
   | { readonly state: 'failed'; readonly said: string }
 
-function saidOf(thrown: unknown): string {
+function failureWords(thrown: unknown): string {
   if (thrown instanceof ApiError) {
     return thrown.message
   }
@@ -50,7 +50,7 @@ export function useLoaded<Value>(): {
         },
         (thrown: unknown) => {
           if (current === own) {
-            loaded.value = { state: 'failed', said: saidOf(thrown) }
+            loaded.value = { state: 'failed', said: failureWords(thrown) }
           }
         }
       )

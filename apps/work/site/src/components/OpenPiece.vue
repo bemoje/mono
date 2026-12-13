@@ -4,12 +4,12 @@ import { OPEN_PIECE_DRAFT } from '../stores/placeState'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { drafts } from '../stores/placeState'
-import { lost } from '../stores/workData'
+import { connectionLost } from '../stores/siteData'
 import { onBeforeUnmount } from 'vue'
 import { refusals } from '../stores/writeState'
-import { send as sendWrite } from '../stores/writeState'
-import { sending } from '../stores/writeState'
-import { site } from '../stores/workData'
+import { sendWrite } from '../stores/writeState'
+import { writeUnderWay } from '../stores/writeState'
+import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 
 /**
@@ -43,11 +43,11 @@ const refusal = computed(() => {
 })
 
 const isBusy = computed(() => {
-  return sending.value?.name === NAME
+  return writeUnderWay.value?.name === NAME
 })
 
 const canSend = computed(() => {
-  return Boolean(title.value.trim()) && !sending.value && !lost.value
+  return Boolean(title.value.trim()) && !writeUnderWay.value && !connectionLost.value
 })
 
 function close(): void {
@@ -99,7 +99,7 @@ onBeforeUnmount(() => {
           class="in"
           autofocus
           autocomplete="off"
-          :readonly="Boolean(sending)"
+          :readonly="Boolean(writeUnderWay)"
           aria-describedby="open-help" />
       </label>
       <p id="open-help" class="meta">
@@ -114,7 +114,7 @@ onBeforeUnmount(() => {
       <button
         class="btn gh"
         type="button"
-        :disabled="Boolean(sending)"
+        :disabled="Boolean(writeUnderWay)"
         title="Close it and drop the title"
         @click="discard">
         Cancel

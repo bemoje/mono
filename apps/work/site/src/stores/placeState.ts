@@ -13,14 +13,14 @@ import { reactive } from 'vue'
 import { ref } from 'vue'
 import { rowsOf } from '../utils/inboxRows'
 import { shallowRef } from 'vue'
-import { site } from './workData'
+import { site } from './siteData'
 import { watch } from 'vue'
 
 const FIXED_PLACES = ['inbox', 'activity', 'laws'] as const
 const PIECE_PLACE = /^w-[1-9]\d{0,5}$/
 const LONGEST_NAME = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
-const DRAFTS_STORE = 'work-drafts'
+const DRAFTS_STORAGE_KEY = 'work-drafts'
 
 /** A place: the Inbox, Activity, Laws, or a piece's page by its number. */
 export type Place = (typeof FIXED_PLACES)[number] | `w-${number}`
@@ -34,7 +34,7 @@ function isPlace(text: string): text is Place {
   return (FIXED_PLACES as readonly string[]).includes(text) || PIECE_PLACE.test(text)
 }
 
-function decoded(text: string): string {
+function decodedOrEmpty(text: string): string {
   try {
     return decodeURIComponent(text)
   } catch {
@@ -43,17 +43,17 @@ function decoded(text: string): string {
 }
 
 /** The place and name an address says, an old site's too; the Inbox when it says none. */
-function addressOf(hash: string): Address {
+function parseAddress(hash: string): Address {
   const [place = '', name = '', ...more] = fromOldAddress(hash).replace(/^#\/?/, '').split('/')
   if (!isPlace(place)) {
     return { place: 'inbox', name: '' }
   }
-  const named = more.length === 0 ? decoded(name) : ''
+  const named = more.length === 0 ? decodedOrEmpty(name) : ''
   const isName = named.length <= LONGEST_NAME && !CONTROL_CHARACTERS.test(named)
   return { place, name: isName ? named : '' }
 }
 
-function hashOf(address: Address): string {
+function hashOfAddress(address: Address): string {
   return address.name ? `#/${address.place}/${encodeURIComponent(address.name)}` : `#/${address.place}`
 }
 
@@ -63,13 +63,13 @@ function pieceOf(place: Place, facts: SiteFacts): SiteFacts['pieces'][number] | 
   })
 }
 
-function inboxNames(facts: SiteFacts): string[] {
+function inboxRowNames(facts: SiteFacts): string[] {
   return rowsOf(facts, Date.now()).map((row) => {
     return row.name
   })
 }
 
-function pieceNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): string[] {
+function pieceRowNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): string[] {
   return [
     ...piece.tasks.map((task) => {
       return `task-${task.n}`
@@ -100,9 +100,9 @@ function pieceNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): strin
  * The names a place's rows go by: `Q21`, an event's id, an agent's id, `w-12`, `order-3` (the order's third line),
  * `LAW-4` (and a law proposal's `Q19`, answered or not), a commit's sha, `task-3`, a paper's path.
  */
-function namesIn(place: Place, facts: SiteFacts): Set<string> {
+function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
   if (place === 'inbox') {
-    return new Set(inboxNames(facts))
+    return new Set(inboxRowNames(facts))
   }
   if (place === 'activity') {
     const commits = facts.pieces.flatMap((piece) => {
@@ -126,25 +126,25 @@ function namesIn(place: Place, facts: SiteFacts): Set<string> {
     ])
   }
   const piece = pieceOf(place, facts)
-  return new Set(piece ? pieceNames(piece, facts) : [])
+  return new Set(piece ? pieceRowNames(piece, facts) : [])
 }
 
 /** The address as it was read: not yet matched against the site's data. */
-const address = shallowRef<Address>(addressOf(location.hash))
+const address = shallowRef<Address>(parseAddress(location.hash))
 
 /** Where the owner is, as the address says: a piece the site's data does not hold is named still, and its page says so. */
 export const place = computed<Place>(() => {
   return address.value.place
 })
 
-const known = computed(() => {
-  return site.value ? namesIn(place.value, site.value) : new Set<string>()
+const knownNames = computed(() => {
+  return site.value ? rowNamesIn(place.value, site.value) : new Set<string>()
 })
 
 /** The selected thing's name, only when the site's data holds it in this place; none before the data comes. */
 export const selected = computed(() => {
   const { place: named, name } = address.value
-  return named === place.value && known.value.has(name) ? name : ''
+  return named === place.value && knownNames.value.has(name) ? name : ''
 })
 
 /** Each list's filter, by place (`inbox`, `activity`, `laws`, `piece`). */
@@ -155,9 +155,9 @@ export const filters = reactive<Record<string, ListFilter>>({})
  */
 export const openForm = ref('')
 
-function keptDrafts(): Record<string, string> {
+function readStoredDrafts(): Record<string, string> {
   try {
-    const parsed: unknown = JSON.parse(sessionStorage.getItem(DRAFTS_STORE) ?? '{}')
+    const parsed: unknown = JSON.parse(sessionStorage.getItem(DRAFTS_STORAGE_KEY) ?? '{}')
     const entries = typeof parsed === 'object' && parsed !== null ? Object.entries(parsed) : []
     return Object.fromEntries(
       entries.filter(([, text]) => {
@@ -171,13 +171,14 @@ function keptDrafts(): Record<string, string> {
 
 /**
  * What the owner typed in a form and did not send, by what it is for (`answer/Q21`): kept for the session in
- * `sessionStorage`, through a reload and `reset`, which never touches it. A form deletes its own once it is sent.
+ * `sessionStorage`, through a reload and `clearFiltersAndSelection`, which never touches it. A form deletes its own
+ * once it is sent.
  */
-export const drafts = reactive<Record<string, string>>(keptDrafts())
+export const drafts = reactive<Record<string, string>>(readStoredDrafts())
 
 watch(drafts, () => {
   try {
-    sessionStorage.setItem(DRAFTS_STORE, JSON.stringify(drafts))
+    sessionStorage.setItem(DRAFTS_STORAGE_KEY, JSON.stringify(drafts))
   } catch {
     // No storage: the drafts last as long as the page
   }
@@ -190,30 +191,30 @@ export const OPEN_PIECE_DRAFT = 'open/piece'
 export const overlay = ref<'' | 'keys' | 'open' | 'search'>('')
 
 /** The id of a row's element for a name, for `aria-activedescendant` of the list. */
-export function rowIdOf(name: string): string {
+export function rowElementId(name: string): string {
   return `row-${encodeURIComponent(name)}`
 }
 
 /** Whether `hash` says the place and thing in view; before a `hashchange` is followed, the one it leaves. */
-export function isInView(hash: string): boolean {
-  const named = addressOf(hash)
+export function isAddressInView(hash: string): boolean {
+  const named = parseAddress(hash)
   return named.place === address.value.place && named.name === address.value.name
 }
 
 /** Goes to a place, as a new entry of the history: back comes here again. The place is this one at once. */
 export function goTo(where: Place, name = ''): void {
   address.value = { place: where, name }
-  location.hash = hashOf({ place: where, name })
+  location.hash = hashOfAddress({ place: where, name })
 }
 
 /** Selects a thing of this place, in the same entry of the history: back goes to the place before, not the row. */
 export function select(name: string): void {
   address.value = { place: place.value, name }
-  history.replaceState(history.state, '', hashOf(address.value))
+  history.replaceState(history.state, '', hashOfAddress(address.value))
 }
 
 /** Starts clean (Shift Alt Home): every filter and the selection cleared, any form closed, the Inbox; drafts stay. */
-export function reset(): void {
+export function clearFiltersAndSelection(): void {
   for (const where of Object.keys(filters)) {
     delete filters[where]
   }
@@ -222,16 +223,16 @@ export function reset(): void {
 }
 
 /** Follows the address, and writes back what of it counts once the data came, until the returned function is called. */
-export function startPlace(): () => void {
+export function followAddress(): () => void {
   const onHashChange = (): void => {
-    address.value = addressOf(location.hash)
+    address.value = parseAddress(location.hash)
   }
   const stopCleaning = watch(
     [site, place, selected, address],
     () => {
       const shown = { place: place.value, name: site.value ? selected.value : address.value.name }
-      if (hashOf(shown) !== location.hash) {
-        history.replaceState(history.state, '', hashOf(shown))
+      if (hashOfAddress(shown) !== location.hash) {
+        history.replaceState(history.state, '', hashOfAddress(shown))
       }
     },
     { immediate: true }

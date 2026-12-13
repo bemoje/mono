@@ -4,13 +4,13 @@ import FilterField from './FilterField.vue'
 import { NO_PIECE } from '../stores/activityState'
 import { chip } from '../stores/activityState'
 import { computed } from 'vue'
-import { counts } from '../stores/activityState'
-import { nextChip } from '../stores/activityState'
+import { chipCounts } from '../stores/activityState'
+import { selectNextChip } from '../stores/activityState'
 import { piece } from '../stores/activityState'
 import { setChip } from '../stores/activityState'
 import { setPiece } from '../stores/activityState'
 import { setWords } from '../stores/activityState'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { words } from '../stores/activityState'
 
@@ -25,7 +25,7 @@ function pickPiece(event: Event): void {
   setPiece((event.target as HTMLSelectElement).value)
 }
 
-useKeys('list', { nextChip })
+useKeys('list', { nextChip: selectNextChip })
 </script>
 
 <template>
@@ -38,7 +38,7 @@ useKeys('list', { nextChip })
       :aria-pressed="chip === each.id"
       @click="setChip(each.id)">
       {{ each.label }}
-      <span v-if="each.id === 'decision'" class="mono c-idle">{{ counts.get('decision') ?? 0 }}</span>
+      <span v-if="each.id === 'decision'" class="mono c-idle">{{ chipCounts.get('decision') ?? 0 }}</span>
     </button>
     <span class="grow"></span>
     <span :class="['chip pick', { on: piece }]">

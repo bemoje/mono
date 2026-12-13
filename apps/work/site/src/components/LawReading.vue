@@ -2,14 +2,14 @@
 import MatterActions from './MatterActions.vue'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
-import { current } from '../stores/lawState'
-import { now } from '../stores/workData'
+import { selectedRow } from '../stores/lawState'
+import { now } from '../stores/siteData'
 import { openLawForm } from '../stores/lawFormState'
 import { receipts } from '../stores/writeState'
 import { rowsOf } from '../utils/inboxRows'
 import { select } from '../stores/placeState'
 import { shortOf } from '../utils/inboxRows'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/inboxRows'
 
@@ -22,7 +22,7 @@ const KEPT = { reader: 'the reader', reminder: 'a reminder', refusal: 'a refusal
 const KEPT_IN = { reader: '', reminder: ' from ', refusal: ' in ' } as const
 
 const law = computed(() => {
-  return current.value?.law
+  return selectedRow.value?.law
 })
 
 const isStanding = computed(() => {

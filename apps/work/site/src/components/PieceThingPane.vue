@@ -5,11 +5,11 @@ import { computed } from 'vue'
 import { fieldsOf } from '../utils/activityRows'
 import { full } from '../utils/ages'
 import { goTo } from '../stores/placeState'
-import { now } from '../stores/workData'
-import { piece } from '../stores/piecePageState'
+import { now } from '../stores/siteData'
+import { pieceInView } from '../stores/piecePageState'
 import { select } from '../stores/placeState'
 import { shortSha } from '../utils/pieceRows'
-import { site } from '../stores/workData'
+import { site } from '../stores/siteData'
 import { timeText } from '../utils/ages'
 import { whoWords } from '../utils/inboxRows'
 
@@ -46,7 +46,7 @@ const dispatch = computed(() => {
 /** The commits that carry the task, as the piece holds them. */
 const taskCommits = computed(() => {
   return (task.value?.commits ?? []).flatMap((sha) => {
-    const found = piece.value?.commits.find((one) => {
+    const found = pieceInView.value?.commits.find((one) => {
       return one.sha === sha
     })
     return found ? [found] : []
@@ -56,7 +56,7 @@ const taskCommits = computed(() => {
 /** The task a commit names: none named, none by its own word, or one of the plan. */
 const commitTask = computed(() => {
   const named = commit.value?.task
-  const title = piece.value?.tasks.find((one) => {
+  const title = pieceInView.value?.tasks.find((one) => {
     return one.n === named
   })?.title
   return { n: typeof named === 'number' ? named : undefined, title, none: named === 'none' }
