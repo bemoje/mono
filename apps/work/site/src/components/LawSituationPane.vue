@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import LawFormFrame from './LawFormFrame.vue'
+import FormFrame from './FormFrame.vue'
 import type { LawPaneForm } from '../stores/lawFormState'
 import type { SituationFields } from '../utils/lawForm'
 import { closeLawForm } from '../stores/lawFormState'
@@ -74,7 +74,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <LawFormFrame
+  <FormFrame
     title="Describe a situation"
     note="a new one, or one of the book said anew"
     action="Describe it"
@@ -105,5 +105,5 @@ onMounted(() => {
       <span class="lab">What can see the moment: a hook, a command, or the reader</span>
       <input v-model="fields.seenBy" class="in" :readonly="isLocked" />
     </label>
-  </LawFormFrame>
+  </FormFrame>
 </template>

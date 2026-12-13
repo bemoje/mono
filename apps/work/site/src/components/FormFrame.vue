@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import type { Refusal } from '../utils/answerWords'
+import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { lost } from '../stores/workData'
 import { sending } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
 /**
- * What the forms of the law book share: the head, the refusal or the Not live banner, the footer with the one key
- * that sends. While a write is under way nothing is sent twice and Esc waits; Esc dismisses a refusal first, then
- * closes the form and keeps the draft; Cancel closes it and drops the draft.
+ * What the forms in the pane share (a law, an event): the head, the refusal or the Not live banner, the footer with
+ * the one key that sends. While a write is under way nothing is sent twice and Esc waits; Esc dismisses a refusal
+ * first, then closes the form and keeps the draft; Cancel closes it and drops the draft.
  */
 const props = defineProps<{
   title: string
@@ -23,12 +24,6 @@ const emit = defineEmits<{ send: []; close: []; dismiss: []; discard: [] }>()
 
 const isSendable = computed(() => {
   return props.canSend && !sending.value && !lost.value
-})
-
-const lostWords = computed(() => {
-  return lost.value?.why === 'restarted'
-    ? 'The server was started again: reload this page to go on.'
-    : 'Nothing can be sent until the server is back.'
 })
 
 useKeys('form', {
@@ -56,30 +51,10 @@ useKeys('form', {
 <template>
   <div class="ph">
     <b>{{ title }}</b><span class="meta">{{ note }}</span
-    ><span class="kbd push">Esc</span>
+    ><slot name="ref"></slot><span class="kbd push">Esc</span>
   </div>
   <div class="pb form">
-    <div v-if="refusal" class="banner p-err" role="alert">
-      <svg
-        viewBox="0 0 24 24"
-        width="14"
-        height="14"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true">
-        <circle cx="12" cy="12" r="9"></circle>
-        <path d="M12 8v5M12 16.5v.5"></path>
-      </svg>
-      <span class="grow">
-        <b>{{ refusal.head }}</b> {{ refusal.reason }} Everything you typed is kept.
-      </span>
-      <button class="link" type="button" @click="emit('dismiss')">Dismiss</button>
-    </div>
-    <div v-else-if="lost" class="banner p-quiet" role="status">
-      <span> <b>Not live.</b> {{ lostWords }} Everything you typed is kept. </span>
-    </div>
+    <WriteBanner :refusal="refusal" kept="Everything you typed is kept." @dismiss="emit('dismiss')" />
     <slot></slot>
   </div>
   <div class="pf">

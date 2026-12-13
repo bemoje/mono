@@ -28,8 +28,8 @@ export type Answerable = {
 /** Why a write did not go through, in the words the pane gives it. */
 export type Refusal = { readonly head: string; readonly reason: string }
 
-/** What the server takes: a question is answered, anything else is settled. */
-export type Doing = 'answer' | 'settle'
+/** What the server is asked: a question is answered, a thing settled, a piece closed or opened, an event recorded. */
+export type Doing = 'answer' | 'settle' | 'close' | 'open' | 'record'
 
 /** How long a write waits for the server before it fails. */
 export const GIVE_UP_MS = 10_000
@@ -39,7 +39,13 @@ const PROPOSAL_OPTIONS: readonly AnswerOption[] = [
   { say: 'no', means: 'Leave the laws as they are.', isPick: false },
 ]
 const BY_PLACE: Readonly<Record<string, string>> = { owner: 'by you', lead: 'in the chat' }
-const HEADS: Readonly<Record<Doing, string>> = { answer: 'Not answered.', settle: 'Not recorded.' }
+const HEADS: Readonly<Record<Doing, string>> = {
+  answer: 'Not answered.',
+  settle: 'Not recorded.',
+  close: 'Not closed.',
+  open: 'Not opened.',
+  record: 'Not recorded.',
+}
 
 /** The option that is Claude's pick: the one the pick names by its word or its meaning. */
 function isPickIndex(

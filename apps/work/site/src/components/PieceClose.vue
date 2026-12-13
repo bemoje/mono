@@ -1,29 +1,26 @@
 <script setup lang="ts">
-import { ApiError } from '../api/workApi'
 import type { SitePiece } from '../../../src/server/siteFacts'
-import { clock } from '../utils/ages'
+import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { lost } from '../stores/workData'
-import { markRestarted } from '../stores/workData'
 import { onBeforeUnmount } from 'vue'
 import { openForm } from '../stores/placeState'
 import { place } from '../stores/placeState'
-import { post } from '../api/workApi'
 import { ref } from 'vue'
-import { refresh } from '../stores/workData'
+import { refusals } from '../stores/writeState'
+import { send as sendWrite } from '../stores/writeState'
+import { sending } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 import { watch } from 'vue'
-import { whoWords } from '../utils/inboxRows'
 
 /**
  * Closing a piece, in the pane: the owner chooses how it ends (`1` done, `2` given up) and `Ctrl Enter` sends. Nothing
- * is sent by the choice. While the write is under way the form is locked; a refusal stays in it, with who and when
- * when the piece was closed before.
+ * is sent by the choice. The write is the console's one way of writing (`writeState`): the form is locked while it is
+ * under way, and a refusal stays in it, with who and when when the piece was closed before, until the form closes.
  */
 const props = defineProps<{ piece: SitePiece }>()
 
 type Outcome = 'done' | 'given-up'
-const GIVE_UP_MS = 10_000
 const OUTCOMES: readonly {
   readonly id: Outcome
   readonly key: string
@@ -35,17 +32,27 @@ const OUTCOMES: readonly {
 ]
 
 const outcome = ref<Outcome>()
-const isBusy = ref(false)
-const refusal = ref('')
+
+const label = computed(() => {
+  return `w-${props.piece.number}`
+})
+
+const name = computed(() => {
+  return `close/${label.value}`
+})
+
+const refusal = computed(() => {
+  return refusals[name.value]
+})
+
+const isBusy = computed(() => {
+  return sending.value?.name === name.value
+})
 
 const notDone = computed(() => {
   return props.piece.tasks.filter((task) => {
     return task.state !== 'done'
   }).length
-})
-
-const label = computed(() => {
-  return `w-${props.piece.number}`
 })
 
 function choose(chord: string): boolean {
@@ -59,43 +66,14 @@ function choose(chord: string): boolean {
   return true
 }
 
-function refusalWords(thrown: unknown, isGivenUp: boolean): string {
-  if (isGivenUp) {
-    return 'The server did not answer in 10 s. It may not have heard: look at the story before sending again.'
-  }
-  if (!(thrown instanceof ApiError)) {
-    return 'The server does not answer.'
-  }
-  const { settled } = thrown
-  return settled
-    ? `${thrown.message}. It was settled at ${clock(settled.at)} by ${whoWords(settled.by)}.`
-    : thrown.message
-}
-
 async function send(): Promise<boolean> {
-  if (!outcome.value || isBusy.value || lost.value) {
+  if (!outcome.value || sending.value || lost.value) {
     return false
   }
-  isBusy.value = true
-  refusal.value = ''
-  const stopper = new AbortController()
-  const timer = setTimeout(() => {
-    stopper.abort()
-  }, GIVE_UP_MS)
-  try {
-    await post('/api/work/close', { work: props.piece.handle, outcome: outcome.value }, stopper.signal)
+  const target = { name: name.value, label: label.value, doing: 'close' } as const
+  const body = { work: props.piece.handle, outcome: outcome.value }
+  if (await sendWrite(target, '/api/work/close', body)) {
     openForm.value = ''
-    refresh()
-  } catch (thrown) {
-    refusal.value = refusalWords(thrown, stopper.signal.aborted)
-    if (thrown instanceof ApiError && thrown.isRestarted) {
-      markRestarted()
-    } else {
-      refresh()
-    }
-  } finally {
-    clearTimeout(timer)
-    isBusy.value = false
   }
   return true
 }
@@ -104,6 +82,7 @@ function close(): boolean {
   if (isBusy.value) {
     return false
   }
+  delete refusals[name.value]
   openForm.value = ''
   return true
 }
@@ -123,6 +102,7 @@ useKeys(
 /** The form is of this piece: it ends with the place, and when the page is left. */
 watch(place, close)
 onBeforeUnmount(() => {
+  delete refusals[name.value]
   if (openForm.value === 'close') {
     openForm.value = ''
   }
@@ -156,12 +136,10 @@ onBeforeUnmount(() => {
       {{ notDone }} of {{ piece.tasks.length }} tasks are not done.
     </p>
     <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press Ctrl Enter.</p>
-    <div v-if="refusal" class="banner p-err" role="alert">
-      <span class="grow"><b>Not closed.</b> {{ refusal }}</span>
-    </div>
+    <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="delete refusals[name]" />
   </div>
   <div class="pf">
-    <button class="btn pri" type="button" :disabled="!outcome || isBusy || Boolean(lost)" @click="send">
+    <button class="btn pri" type="button" :disabled="!outcome || Boolean(sending) || Boolean(lost)" @click="send">
       {{ isBusy ? 'Closing' : `Close ${label}` }} <span class="kbd">Ctrl Enter</span>
     </button>
     <button class="btn gh" type="button" :disabled="isBusy" @click="close">

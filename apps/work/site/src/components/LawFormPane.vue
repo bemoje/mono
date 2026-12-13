@@ -1,7 +1,7 @@
 <script setup lang="ts">
+import FormFrame from './FormFrame.vue'
 import { KEEPERS } from '../utils/lawForm'
 import type { LawFields } from '../utils/lawForm'
-import LawFormFrame from './LawFormFrame.vue'
 import type { LawPaneForm } from '../stores/lawFormState'
 import { SEVERITIES } from '../utils/lawForm'
 import { changeBody } from '../utils/lawForm'
@@ -112,7 +112,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <LawFormFrame
+  <FormFrame
     :title="`${isChange ? 'Change' : 'Make'} ${form.label}`"
     :note="note"
     :action="`${isChange ? 'Change' : 'Make'} ${form.label}`"
@@ -262,5 +262,5 @@ onMounted(() => {
       </div>
     </div>
     <template #note>Unless: optional, below</template>
-  </LawFormFrame>
+  </FormFrame>
 </template>

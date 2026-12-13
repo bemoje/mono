@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import LawFormFrame from './LawFormFrame.vue'
+import FormFrame from './FormFrame.vue'
 import type { LawPaneForm } from '../stores/lawFormState'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
@@ -68,7 +68,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <LawFormFrame
+  <FormFrame
     :title="`Repeal ${label}?`"
     :note="form.from ? `from ${form.from}, it stays in the book, as history` : 'it stays in the book, as history'"
     :action="`Repeal ${label}`"
@@ -84,5 +84,5 @@ onMounted(() => {
       <span class="lab">Why it is repealed</span>
       <textarea ref="field" v-model="why" class="in ta" :readonly="Boolean(sending)"></textarea>
     </label>
-  </LawFormFrame>
+  </FormFrame>
 </template>

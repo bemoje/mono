@@ -14,6 +14,8 @@ describe('writeState', () => {
   it.todo('send > should give up after 10 s and keep the refusal')
   it.todo('send > should send nothing while the server is not live')
   it.todo('refusals > should go with the thing when it is no longer open')
+  it.todo('refusals > should stay with a form, named with a /, until the form closes')
+  it.todo('send > should leave no receipt when sent with none')
 })
 
 describe('AnswerPane', () => {

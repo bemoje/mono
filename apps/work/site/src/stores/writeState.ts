@@ -1,6 +1,7 @@
 /**
- * The owner's writes from the Inbox: the one under way, what each refusal said, what was settled, and the choice
- * not yet confirmed. One write at a time: while one is under way no other starts.
+ * The owner's writes, from any place: the one under way, what each refusal said, what was settled, and the choice
+ * not yet confirmed. One write at a time: while one is under way no other starts. A write is named by what it is
+ * about: an open row of the Inbox (`Q21`), or a form (`record/w-12`, as its draft is named).
  */
 import { ApiError } from '../api/workApi'
 import type { Doing } from '../utils/answerWords'
@@ -19,7 +20,7 @@ import { rowsOf } from '../utils/inboxRows'
 import { site } from './workData'
 import { watch } from 'vue'
 
-/** What a write is for: the row's name, what the owner calls it (`Q21`), and what the server is asked to do. */
+/** What a write is for: the name of the row or form, what the owner calls it (`Q21`), and what the server is asked to do. */
 export type Target = { readonly name: string; readonly label: string; readonly doing: Doing }
 
 /** What a write that went through left: when, the pill of the pane's head, and what was said. */
@@ -34,13 +35,13 @@ export const sending = ref<Target>()
 /** What the server said of a write that did not go through, by the row's name, until it is dismissed. */
 export const refusals = reactive<Record<string, Refusal>>({})
 
-/** What a write that went through left, by the row's name. */
+/** What a write that went through left, by the row's name. Only a write sent with a receipt leaves one. */
 export const receipts = reactive<Record<string, Receipt>>({})
 
 /** The choice made and not yet confirmed, by the row's name: kept in memory only. */
 export const settling = reactive<Record<string, Settling>>({})
 
-/** The label of what was answered or settled last, so the pane can say Claude hears of it. */
+/** The label of what was answered or settled last (a write sent with a receipt), so the pane can say Claude hears of it. */
 export const lastSent = ref('')
 
 export const refusedCount = computed(() => {
@@ -55,13 +56,14 @@ function writtenAt(written: unknown): string {
 
 /**
  * Sends one write, waiting at most `GIVE_UP_MS`. True when the server wrote it; else the refusal is kept for the
- * row. Nothing is sent while another write is under way or the server is not live.
+ * row or form. Nothing is sent while another write is under way or the server is not live. A write with no
+ * `receipt` leaves none: the form that sent it closes.
  */
 export async function send(
   target: Target,
   path: string,
   body: unknown,
-  receipt: (at: string) => Receipt
+  receipt?: (at: string) => Receipt
 ): Promise<boolean> {
   if (sending.value || lost.value) {
     return false
@@ -73,8 +75,11 @@ export async function send(
     stopper.abort()
   }, GIVE_UP_MS)
   try {
-    receipts[target.name] = receipt(writtenAt(await post(path, body, stopper.signal)))
-    lastSent.value = target.label
+    const written = await post(path, body, stopper.signal)
+    if (receipt) {
+      receipts[target.name] = receipt(writtenAt(written))
+      lastSent.value = target.label
+    }
     refresh()
     return true
   } catch (thrown) {
