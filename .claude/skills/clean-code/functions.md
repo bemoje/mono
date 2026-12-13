@@ -12,16 +12,26 @@ function validate(args, values, argDefs, optionDefs, rawNames, invalid) {}
 function findCommandLineErrors(cmd: ICommand, line: CommandLine) {}
 ```
 
-## F2: No output arguments
+## F2: What was passed is not changed
 
-Return the result. Do not fill in what was passed.
+Return the result. Do not fill in or change what was passed, also not an options object to set its defaults.
 
 ```ts
 // Bad: fills in `counts`
 function countExtensions(fspaths: string[], counts: Record<string, number>): void {}
 
 // Good
-function countExtensions(fspaths: string[]): Record<string, number> {}
+function countExtensions(fspaths: readonly string[]): Record<string, number> {}
+
+// Bad: the caller's options are changed
+function walk(dirpath: string, options: WalkOptions) {
+  options.depth ??= 1
+}
+
+// Good
+function walk(dirpath: string, options: WalkOptions) {
+  const { depth = 1 } = options
+}
 ```
 
 Where it is kept for speed, as an index that is built in one array by many walks, the name says it (N7): `addFilesOfPATH(..., PATHS)`.

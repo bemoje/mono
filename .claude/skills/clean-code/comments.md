@@ -1,4 +1,4 @@
-# Comments (C1-C5)
+# Comments (C1-C6)
 
 The code says what it does. A comment says why, or what cannot be read from the code. Before a comment that explains what the code does: a better name or a function (N1, G30).
 
@@ -29,8 +29,12 @@ One sentence where one does. The words chosen, no filler.
 
 Deleted. Git has it.
 
+## C6: No banners
+
+No line of dashes or slashes to mark a part of a file. A file whose parts need marking is two files.
+
 ## Where the repo decides
 
 - TSDoc is minimal: it assumes a reader who knows TypeScript and reads in an IDE. No `@param` or `@returns` for what the types say (README, TSDoc).
-- Every export of a lib has TSDoc: `yarn dk tasks missing-tsdoc-files` fails without it.
+- Every value export of a lib has a TSDoc summary: ESLint fails without it (`jsdoc/require-jsdoc`, `jsdoc/require-description`).
 - A quarter of what you first would write (CLAUDE.md).

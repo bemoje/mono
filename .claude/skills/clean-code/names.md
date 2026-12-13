@@ -55,7 +55,7 @@ const MAX = 25
 const MAX_FILES_TO_OPEN = 25
 ```
 
-## N6: No type or scope encoded in the name
+## N6: No type, scope or owner encoded in the name
 
 ```ts
 // Bad
@@ -65,6 +65,16 @@ const arrPaths: string[] = []
 // Good
 const name = 'config'
 const paths: string[] = []
+```
+
+Nor the name of what holds it:
+
+```ts
+// Bad
+type Workspace = { workspaceName: string; workspaceDir: string }
+
+// Good
+type Workspace = { name: string; dir: string }
 ```
 
 No `I` in front of a new interface. `ICommand` and `IHelp` of `@bemoje/cli` are from before and stay.

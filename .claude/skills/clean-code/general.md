@@ -1,4 +1,4 @@
-# General (G, TS)
+# General (G, S, E, TS)
 
 ## G3: Boundary conditions are handled
 
@@ -17,6 +17,8 @@ const sub = findCommand(this, words[subIndex])!
 
 The same logic, number or text in two places is one function or one constant. A copy is a change that will be made in one place only.
 
+Once is about one piece of knowledge, not about code that looks alike: two pieces that change for different reasons stay two. A wrong shared function is worse than a copy.
+
 ```ts
 // Bad: the rule in the prompt and again in the config check
 const twice = chosen.filter(isClipboardAction).length > 1
@@ -33,9 +35,9 @@ Export what the users need and no more. `protected` and an export are promises: 
 
 A branch that cannot run, a variable that is not read, an import that is not used: deleted.
 
-## G10: A variable is declared where it is used
+## G10: Declared where it is used
 
-Not at the top of the function, lines before its first use.
+A variable not at the top of the function, lines before its first use. A helper of a file below the function that first calls it, so the file reads from the top down: the export first, then its steps in the order they are called.
 
 ## G11: Consistent
 
@@ -141,6 +143,56 @@ const dirpath = ctx.cmd.config.history.dirpath
 const dirpath = history.dirpath
 ```
 
+A chain on one object that returns `this`, as a builder, is not reaching through: it is one object.
+
+## S1: One reason to change
+
+A class or a file serves one purpose. Its methods use most of its fields; a group of methods that use fields of their own is a class of its own.
+
+```ts
+// Bad: two groups, each on a field of its own
+class Users {
+  constructor(
+    private db: Db,
+    private mailer: Mailer
+  ) {}
+  find(id: string) {}
+  save(user: User) {}
+  sendWelcome(user: User) {}
+}
+
+// Good
+class UserStore {
+  constructor(private db: Db) {}
+}
+class UserMail {
+  constructor(private mailer: Mailer) {}
+}
+```
+
+## E1: A catch takes what it expects
+
+A `try` is for a known failure: catch that one, and let any other error through. A catch that turns every error into a default reads a file that does not parse as no file. Wrapped and thrown again, the error is kept as `cause`.
+
+```ts
+// Bad: a file that does not parse is read as no file
+try {
+  return await fs.readJson(filepath)
+} catch {
+  return defaultValue
+}
+
+// Good
+try {
+  return await fs.readJson(filepath)
+} catch (error) {
+  if (isNotFound(error)) {
+    return defaultValue
+  }
+  throw error
+}
+```
+
 ## TS2: A union of literals, not loose strings
 
 ```ts
@@ -162,4 +214,17 @@ function show(value: any): string {}
 
 // Good
 function show(value: unknown): string {}
+```
+
+## TS4: What is not changed is `readonly`
+
+A parameter the function only reads is `readonly`: then the compiler keeps F2. A constant table is `as const`.
+
+```ts
+// Bad
+function countFileTypes(fspaths: string[]) {}
+
+// Good
+function countFileTypes(fspaths: readonly string[]) {}
+const LEVELS = ['error', 'warn', 'info'] as const
 ```

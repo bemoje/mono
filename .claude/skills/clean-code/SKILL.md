@@ -14,13 +14,13 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 - **N3** The standard word, where there is one
 - **N4** Unambiguous
 - **N5** As long as the scope is wide
-- **N6** No type or scope encoded in the name
+- **N6** No type, scope or owner encoded in the name
 - **N7** A side effect is in the name
 
 ## Functions: [functions.md](./functions.md)
 
 - **F1** At most three arguments
-- **F2** No output arguments
+- **F2** What was passed is not changed
 - **F3** No flag arguments
 - **F4** No dead functions
 - **G30** One thing
@@ -33,7 +33,7 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 - **G5** Said once
 - **G8** A small public interface
 - **G9** No dead code
-- **G10** A variable is declared where it is used
+- **G10** Declared where it is used, a helper below its caller
 - **G11** Consistent
 - **G16** No obscured intent
 - **G19** Explanatory variables
@@ -43,8 +43,11 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 - **G29** Positive conditions
 - **G31** Order that matters is in the code
 - **G36** One dot: no reaching through objects
+- **S1** One reason to change
+- **E1** A catch takes what it expects
 - **TS2** A union of literals, not loose strings
 - **TS3** No `any` at a boundary
+- **TS4** What is not changed is `readonly`
 
 ## Comments: [comments.md](./comments.md)
 
@@ -53,6 +56,7 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 - **C3** No comment that repeats the code
 - **C4** Written well, and short
 - **C5** No commented-out code
+- **C6** No banners
 
 ## Tests: [tests.md](./tests.md)
 
@@ -64,7 +68,7 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 - **T6** All around a bug
 - **T7** A pattern in what fails
 - **T8** A pattern in what is not covered
-- **T9** Fast
+- **T9** Fast, and on its own
 
 ## How to use it
 
