@@ -9,7 +9,6 @@ import { RepoFolder } from './RepoFolder'
  * (repo.config.ts, the README that the task readme writes). Every other config file is the repo's to declare, in its
  * repo.config.ts (`RepoConfig`).
  */
-export type RepoRootFile = (typeof RepoRootFile)[keyof typeof RepoRootFile]
 export const RepoRootFile = {
   /** The root package.json, whose `workspaces` say where the workspaces are. */
   packageJson: BuiltPackageFile.packageJson,
@@ -28,3 +27,4 @@ export const RepoRootFile = {
   /** What yarn writes when it has installed. */
   installState: `${RepoFolder.yarn}/install-state.gz`,
 } as const
+export type RepoRootFile = (typeof RepoRootFile)[keyof typeof RepoRootFile]

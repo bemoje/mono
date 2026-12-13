@@ -4,6 +4,7 @@ import { bemojePlugin } from '@bemoje/eslint/bemojePlugin'
 import { createHash } from 'node:crypto'
 import { defineConfig } from 'eslint/config'
 import eslintConfigPrettier from 'eslint-config-prettier'
+import eslintPluginJsdoc from 'eslint-plugin-jsdoc'
 import eslintPluginUnicorn from 'eslint-plugin-unicorn'
 import { findWorkspace } from '@bemoje/monorepo/findWorkspace'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
@@ -78,6 +79,10 @@ const LIB_EXPORT_FILES = ['libs/*/src/*.ts', 'libs/*/src/types/*.ts']
 /** Every file of a lib's src/, at any depth. */
 const LIB_SOURCE_FILES = ['libs/*/src/**/*.ts']
 
+/** An export statement of a value, a re-export included: what has TSDoc in a lib, types aside. */
+const VALUE_EXPORT =
+  'ExportNamedDeclaration[exportKind="value"]:not([declaration.type=/^TS(Interface|TypeAlias)Declaration$/])'
+
 /** The files that no build publishes, with a semantic extname prefix: no export of a lib. */
 const NOT_EXPORT_FILES = ['**/*.{test,spec,example,benchmark,temp,wip,d}.*']
 
@@ -146,6 +151,7 @@ export default defineConfig([
       'split-and-sort-imports': splitAndSortImports,
       'unused-imports': unusedImports,
       'unicorn': eslintPluginUnicorn,
+      'jsdoc': eslintPluginJsdoc,
       'bemoje': pluginVersionedBySource(bemojePlugin, '@bemoje/eslint'),
     },
   },
@@ -159,6 +165,12 @@ export default defineConfig([
     rules: {
       'bemoje/one-named-export': ['error', { matchFilename: true }],
       'bemoje/unique-export-names': ['error', { files: LIB_EXPORT_FILES }],
+      // Each value export has a TSDoc summary right above it. The fixer would write an empty comment.
+      'jsdoc/require-jsdoc': [
+        'error',
+        { enableFixer: false, require: { FunctionDeclaration: false }, contexts: [VALUE_EXPORT] },
+      ],
+      'jsdoc/require-description': ['error', { contexts: [VALUE_EXPORT] }],
     },
   },
 

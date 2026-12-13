@@ -5,7 +5,6 @@
  * `'!ignored'`, and planning a task asks git nothing), the workspaces from the `workspaces` of the root package.json and
  * the package.json of each. Whether git holds a file is no tag: it is a list of files (`listRepoFiles`).
  */
-export type RepoProvidedTag = keyof typeof RepoProvidedTag
 export const RepoProvidedTag = {
   ignored: 'what the .gitignore of the root leaves out',
   root: 'in no workspace',
@@ -15,3 +14,4 @@ export const RepoProvidedTag = {
   private: 'in a workspace whose package.json says `"private": true`, which is not published',
   published: 'in a workspace that is published: its package.json does not say `"private": true`',
 } as const
+export type RepoProvidedTag = keyof typeof RepoProvidedTag

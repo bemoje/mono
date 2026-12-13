@@ -7,7 +7,6 @@ import { indexTs } from '../tasks/indexTs'
 import { install } from '../tasks/install'
 import { knip } from '../tasks/knip'
 import { missingDependencies } from '../tasks/missingDependencies'
-import { missingTsdocFiles } from '../tasks/missingTsdocFiles'
 import { platformCheck } from '../tasks/platformCheck'
 import { prettier } from '../tasks/prettier'
 import { readme } from '../tasks/readme'
@@ -32,7 +31,6 @@ export const GATE_TASKS: readonly Task[] = Object.freeze([
   typecheck,
   knip,
   platformCheck,
-  missingTsdocFiles,
   test,
   coverage,
   readme,

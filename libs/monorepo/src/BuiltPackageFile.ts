@@ -4,8 +4,8 @@
  * They are the names npm gives the files of any package, so they are also those of a workspace's folder
  * (`Workspace.packageJsonPath`) and of an installed package.
  */
-export type BuiltPackageFile = (typeof BuiltPackageFile)[keyof typeof BuiltPackageFile]
 export const BuiltPackageFile = {
   packageJson: 'package.json',
   readme: 'README.md',
 } as const
+export type BuiltPackageFile = (typeof BuiltPackageFile)[keyof typeof BuiltPackageFile]

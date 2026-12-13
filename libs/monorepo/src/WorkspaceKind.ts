@@ -6,8 +6,8 @@
  * The kinds are a convention of the tools: the 'workspaces' patterns of the root package.json only say where
  * workspaces are, not what they are.
  */
-export type WorkspaceKind = keyof typeof WorkspaceKind
 export const WorkspaceKind = {
   lib: 'libs',
   app: 'apps',
 } as const
+export type WorkspaceKind = keyof typeof WorkspaceKind

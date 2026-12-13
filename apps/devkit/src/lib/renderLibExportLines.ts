@@ -6,7 +6,7 @@ import upath from 'upath'
  * ('?' when it has none).
  *
  * @param libPath - The path of the lib from the repo root, e.g. 'libs/string'.
- * @param exports - The exports of that lib (`checkLibsTsDoc`).
+ * @param exports - The exports of that lib (`getLibsExportsTsDoc`).
  */
 export function renderLibExportLines(libPath: string, exports: LibExportTsDoc[]): string[] {
   return exports.map(({ name, filepath, summary }) => {

@@ -10,7 +10,6 @@ import { indexTs } from './tasks/indexTs'
 import { install } from './tasks/install'
 import { knip } from './tasks/knip'
 import { missingDependencies } from './tasks/missingDependencies'
-import { missingTsdocFiles } from './tasks/missingTsdocFiles'
 import pkg from '../package.json' with { type: 'json' }
 import { platformCheck } from './tasks/platformCheck'
 import { prettier } from './tasks/prettier'
@@ -150,7 +149,6 @@ export const cli = new Command('devkit')
       .addCommand(typecheck.name, commandOfTask(typecheck))
       .addCommand(knip.name, commandOfTask(knip))
       .addCommand(platformCheck.name, commandOfTask(platformCheck))
-      .addCommand(missingTsdocFiles.name, commandOfTask(missingTsdocFiles))
       .addCommand(test.name, commandOfTask(test))
       .addCommand(coverage.name, commandOfTask(coverage))
       .addCommand(readme.name, commandOfTask(readme))

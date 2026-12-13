@@ -3,7 +3,6 @@
  * coverage report go (`Workspace.distDir`), the caches of the tools and of the tasks, where packages are
  * installed (in the root and in a workspace), yarn's own folder, and the changesets.
  */
-export type RepoFolder = (typeof RepoFolder)[keyof typeof RepoFolder]
 export const RepoFolder = {
   dist: '.dist',
   cache: '.cache',
@@ -11,3 +10,4 @@ export const RepoFolder = {
   yarn: '.yarn',
   changesets: '.changeset',
 } as const
+export type RepoFolder = (typeof RepoFolder)[keyof typeof RepoFolder]

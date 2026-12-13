@@ -3,10 +3,10 @@
 // @reads **/*
 
 import { afterEach } from 'vitest'
-import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
+import { getLibsExportsTsDoc } from '@bemoje/monorepo/getLibsExportsTsDoc'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from '../lib/repoReport'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
@@ -16,10 +16,10 @@ import { renderReadmes } from '../lib/renderReadmes'
 import upath from 'upath'
 import { vi } from 'vitest'
 
-vi.mock('@bemoje/monorepo/checkLibsTsDoc', () => {
+vi.mock('@bemoje/monorepo/getLibsExportsTsDoc', () => {
   return {
-    checkLibsTsDoc: vi.fn(() => {
-      return { exports: [] }
+    getLibsExportsTsDoc: vi.fn(() => {
+      return []
     }),
   }
 })
@@ -31,9 +31,9 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
 
   it('should give the README of each lib that exports something with the list of its exports, after the root README, and write none', async () => {
     const readmeOfArray = fs.readFileSync(upath.join(getRepoRootDirpath(), 'libs/array/README.md'), 'utf8')
-    vi.mocked(checkLibsTsDoc).mockReturnValueOnce({
-      exports: [{ lib: 'array', name: 'arrSwap', filepath: 'libs/array/src/arrSwap.ts', summary: 'Swaps.' }],
-    } as never)
+    vi.mocked(getLibsExportsTsDoc).mockReturnValueOnce([
+      { lib: 'array', name: 'arrSwap', filepath: 'libs/array/src/arrSwap.ts', summary: 'Swaps.' },
+    ])
     const outputFile = vi.spyOn(fs, 'outputFile')
     const writeFile = vi.spyOn(fs, 'writeFile')
     const readmes = await renderAll()

@@ -4,9 +4,9 @@ import type { ReportedTag } from './repoReport'
 import type { ReportedWorkspace } from './repoReport'
 import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
-import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
+import { getLibsExportsTsDoc } from '@bemoje/monorepo/getLibsExportsTsDoc'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
@@ -79,7 +79,7 @@ function renderTOC(readmeMarkdown: string): string {
  * The list of the libs for the root README, and the README of each lib with the list of its exports (`libReadmes`).
  */
 async function renderLibsExportedModules(libReadmes: Map<string, string>): Promise<string> {
-  const { exports } = checkLibsTsDoc()
+  const exports = getLibsExportsTsDoc()
   const lines: string[] = []
   for (const workspace of getLibWorkspaces()) {
     const lib = upath.basename(workspace.path)

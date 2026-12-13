@@ -8,9 +8,9 @@ import { RepoRootFile } from './RepoRootFile'
  * so they are the same in every repo it builds, whatever else the repo declares. `getChangesetStatus` counts a change
  * of one of them as unreleased.
  */
-export type WorkspaceBuildFile = (typeof WorkspaceBuildFile)[keyof typeof WorkspaceBuildFile]
 export const WorkspaceBuildFile = {
   readme: BuiltPackageFile.readme,
   tsconfig: RepoRootFile.tsconfig,
   tsupConfig: 'tsup.config.ts',
 } as const
+export type WorkspaceBuildFile = (typeof WorkspaceBuildFile)[keyof typeof WorkspaceBuildFile]

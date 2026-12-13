@@ -4,9 +4,9 @@
  * (`Workspace.srcDir`, `Workspace.examplesDir`, `Workspace.buildDir`); a name alone is for matching
  * a path against.
  */
-export type WorkspaceFolder = (typeof WorkspaceFolder)[keyof typeof WorkspaceFolder]
 export const WorkspaceFolder = {
   src: 'src',
   examples: 'examples',
   build: 'dist',
 } as const
+export type WorkspaceFolder = (typeof WorkspaceFolder)[keyof typeof WorkspaceFolder]
