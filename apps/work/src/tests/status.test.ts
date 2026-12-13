@@ -102,6 +102,7 @@ describe(attentionOf.name, () => {
         return String(key).split(':')[0]
       })
     ).toEqual(['close', 'no-task', 'cite', 'settle'])
+    expect(items[1]?.say).toMatch(/^commit 0303030 \("loose"\).* --commit 0303030 /)
     expect(items.at(-1)?.say).toContain('Q1, open since 2026-12-10: Ship?')
   })
 })

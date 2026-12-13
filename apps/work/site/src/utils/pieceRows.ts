@@ -13,6 +13,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceState'
+import { SHORT_SHA_LENGTH } from '../../../src/pieces/taskState'
 import { spanShort } from './ages'
 
 export type PieceSection = 'tasks' | 'story'
@@ -54,7 +55,6 @@ export type PieceRow = {
   readonly thing: PieceThing
 }
 
-const SHA_LENGTH = 7
 /** As `WHAT_LENGTH` of `src/pieces/agentWork.ts`: how much of a dispatch's description a join keeps. */
 const WHAT_LENGTH = 120
 
@@ -87,7 +87,7 @@ type Sortable = {
 
 /** A commit's hash as the page writes it. */
 export function shortSha(sha: string): string {
-  return sha.slice(0, SHA_LENGTH)
+  return sha.slice(0, SHORT_SHA_LENGTH)
 }
 
 const SETTLED_WORDS: Readonly<Record<string, string>> = {

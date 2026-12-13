@@ -10,6 +10,9 @@ import type { PlanTask } from './planTasks'
 import type { WorkEvent } from '../events/workEvents'
 import { workOfText } from './workNames'
 
+/** How many characters of a commit's sha name it where a person reads it. */
+export const SHORT_SHA_LENGTH = 7
+
 const RECORD = '\u001e'
 const FIELD = '\u001f'
 

@@ -8,6 +8,7 @@
 import type { PieceStatus } from './statusGather'
 import type { StatusFacts } from './statusGather'
 import type { WorkEvent } from '../events/workEvents'
+import { SHORT_SHA_LENGTH } from '../pieces/taskState'
 import { openMatters } from '../events/workEvents'
 
 export type AttentionItem = {
@@ -25,7 +26,6 @@ export type AttentionItem = {
 const DAY_MS = 24 * 60 * 60 * 1000
 /** The most lines one reader is given at a time. */
 const MOST_LINES = 10
-const SHORT_SHA_LENGTH = 10
 const DATE_LENGTH = '2026-12-12'.length
 
 /** What the hooks record by themselves: no answer to an agent's report. */

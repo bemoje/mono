@@ -21,6 +21,7 @@ import type { Tone } from './pieceState'
 import { clock } from './ages'
 import { dayKey } from './ages'
 import { shortOf } from './inboxRows'
+import { shortSha } from './pieceRows'
 import { spanShort } from './ages'
 
 const MONTHS = [
@@ -38,7 +39,6 @@ const MONTHS = [
   'December',
 ]
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
-const SHORT_SHA = 7
 
 export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' | 'note' | 'other'
 
@@ -312,7 +312,7 @@ function describe(event: SiteEvent, facts: SiteFacts): Look {
     }
     case 'commit-placed': {
       const task = event.task === undefined ? 'no task' : `task ${event.task}`
-      return other('placed', `${event.commit.slice(0, SHORT_SHA)} placed on ${task}`)
+      return other('placed', `${shortSha(event.commit)} placed on ${task}`)
     }
     case 'session-started': {
       return { ...other('session', `A session began: ${event.how}`), kind: 'agent', isDim: true }
@@ -395,7 +395,7 @@ function commitRow(commit: SiteCommit): ActivityRow {
     tone: 'idle',
     mark: '',
     pill: 'commit',
-    lead: commit.sha.slice(0, SHORT_SHA),
+    lead: shortSha(commit.sha),
     text: commit.subject,
     ...(task ? { note: task } : {}),
     headline: commit.subject,

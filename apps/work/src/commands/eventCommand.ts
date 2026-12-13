@@ -8,6 +8,7 @@ import type { EventField } from '../events/workEvents'
 import type { NewWorkEvent } from '../events/workEvents'
 import type { PieceStatus } from '../status/statusGather'
 import type { RunGit } from '../git/runGit'
+import { SHORT_SHA_LENGTH } from '../pieces/taskState'
 import { WHEN_OF_EVENT } from '../laws/lawReminders'
 import type { WorkContext } from './workContext'
 import type { WorkEvent } from '../events/workEvents'
@@ -70,7 +71,7 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   where: 'Where it is: a file, a command, a part of the repo.',
   on: 'What it waits on.',
   task: 'The number of a task of the plan of the piece.',
-  commit: 'A commit of the piece: its sha, or the first 7 or more characters of it.',
+  commit: `A commit of the piece: its sha, or the first ${SHORT_SHA_LENGTH} or more characters of it.`,
 }
 
 /** The fields no option of their own gives: a question's number is given when the event is written, the piece by --work. */
@@ -164,11 +165,13 @@ function checkTask(status: PieceStatus, task: number): void {
   }
 }
 
+const SHA_START = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},40}$`, 'i')
+
 /** The whole sha of the commit of the piece that `commit` begins, when its message has no `Task:` line. */
 function placedSha(status: PieceStatus, commit: string): string {
   const { handle } = status.piece
-  if (!/^[\da-f]{7,40}$/i.test(commit)) {
-    throw new Error(`commit ${commit} is not a sha or its first 7 or more characters`)
+  if (!SHA_START.test(commit)) {
+    throw new Error(`commit ${commit} is not a sha or its first ${SHORT_SHA_LENGTH} or more characters`)
   }
   const named = status.commits.filter((one) => {
     return one.sha.startsWith(commit.toLowerCase())
