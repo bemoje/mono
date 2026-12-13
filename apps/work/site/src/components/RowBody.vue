@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import AnswerOptions from './AnswerOptions.vue'
+import RowActions from './RowActions.vue'
 import RowSection from './RowSection.vue'
 import type { SiteRow } from '../../../src/page/statusPage'
 
@@ -7,6 +9,8 @@ defineProps<{ row: SiteRow }>()
 
 <template>
   <div class="body">
+    <AnswerOptions v-if="row.answerAs && row.options && row.filter === 'open'" :row="row" />
+    <RowActions v-if="row.acts" :row="row" />
     <div :class="row.blocks.length > 1 ? 'side' : 'one'">
       <div v-for="(block, blockIndex) in row.blocks" :key="blockIndex" :class="{ narrow: blockIndex > 0 }">
         <RowSection

@@ -94,6 +94,11 @@ export type StatusOption = {
   readonly pick?: true
 }
 
+export type RowActs = {
+  /** The id of the open thing that "Done" or "Drop" settles. */
+  readonly settle?: string
+}
+
 export type StatusRow = {
   readonly tab: StatusTab
   /** Its name in the address: `Q15`, a piece's handle, `LAW-4`, an event's id. */
@@ -121,6 +126,8 @@ export type StatusRow = {
   /** `Q29`: what an option's button copies in front of its word. */
   readonly answerAs?: string
   readonly options?: readonly StatusOption[]
+  /** What the owner can do to it on the site, besides answering. */
+  readonly acts?: RowActs
   /** One block of sections, or several side by side (a piece of work: its lines, papers and agents; tasks; events). */
   readonly blocks: readonly (readonly StatusSection[])[]
   /** Everything else the thing holds: who recorded it, when, its id. */

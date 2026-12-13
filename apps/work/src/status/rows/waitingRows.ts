@@ -70,6 +70,7 @@ function deferredRow(event: EventOf<'deferred'>, base: MatterBase): StatusRow {
     ...titled(event.what),
     cells: { holds: text(`until ${event.until}`), work: workOf(event.work) },
     newsAt: newest(event.at, base.answer?.at),
+    ...(base.isOpen ? { acts: { settle: event.id } } : {}),
     blocks: [[{ lines: base.answered }]],
     record: recordOf(event, ['what', 'until']),
   }

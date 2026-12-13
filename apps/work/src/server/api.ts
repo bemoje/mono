@@ -10,6 +10,7 @@ import { appendEvents } from '../events/eventStore'
 import { closeWork } from '../commands/pieceCommands'
 import { makeViews } from '../status/statusViews'
 import { oneOpenPiece } from '../pieces/pieces'
+import { openMatters } from '../events/workEvents'
 import { openWork } from '../commands/pieceCommands'
 import { piecesOf } from '../pieces/pieces'
 import { questionOf } from '../events/workEvents'
@@ -81,10 +82,31 @@ function answerQuestion(body: Body, context: ApiContext): unknown {
   ])
 }
 
+/**
+ * Throws unless a `settled` the owner records names a thing still open, as done or dropped: a question is answered
+ * (`answerQuestion`).
+ */
+function checkSettling(fields: Body, context: ApiContext): void {
+  if (fields.how !== 'done' && fields.how !== 'dropped') {
+    throw new Error('settled: how is done or dropped; a question is answered')
+  }
+  const open = openMatters(readEvents(context.main), readLawBook(context.main).laws)
+  if (
+    !open.some((event) => {
+      return event.id === fields.event
+    })
+  ) {
+    throw new Error(`settled: ${String(fields.event)} is nothing open to settle`)
+  }
+}
+
 /** The owner records an event on the site: its type and its fields, and the open piece it belongs to by any name. */
 function recordEvent(body: Body, context: ApiContext): unknown {
   // Who wrote it and a question's number are never the site's to say
   const { work, by: _by, q: _q, ...fields } = body
+  if (fields.type === 'settled') {
+    checkSettling(fields, context)
+  }
   const handle =
     typeof work === 'string' && work ? oneOpenPiece(piecesOf(readEvents(context.main)), work).handle : undefined
   return appendEvents(context.main, [{ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) } as never])
