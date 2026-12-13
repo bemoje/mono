@@ -2,6 +2,7 @@ import { LAWS_FILE } from '../laws/lawSections'
 import { LAW_BOOK } from './helpers/workRepo'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { checkedLawBook } from '../laws/lawBookFile'
+import { checkedLawDraft } from '../laws/lawBookFile'
 import { citationProblems } from '../laws/lawCitations'
 import { citedLaws } from '../laws/lawCitations'
 import { describe } from 'vitest'
@@ -43,6 +44,25 @@ describe(checkedLawBook.name, () => {
     ]
     for (const [book, message] of cases) {
       expect(messageOf(checkedLawBook, book)).toContain(message)
+    }
+    expect(messageOf(checkedLawBook, lawWith({ enforced: 'x' }))).toBe(
+      '.claude/laws.json: laws[0].enforced is not an object'
+    )
+  })
+})
+
+describe(checkedLawDraft.name, () => {
+  it('names the field of the draft that is missing or wrong by the rules of the book, not the book', () => {
+    const { number: _number, made: _made, ...whole } = first
+    expect(checkedLawDraft(whole, LAW_BOOK.whens)).toEqual(whole)
+    const cases: [object, string][] = [
+      [{ law: 'Be kind.' }, 'when is missing'],
+      [{ ...whole, enforced: undefined }, 'enforced is missing'],
+      [{ ...whole, when: [{ ...whole.when[0], check: ' ' }] }, 'when[0].check is not a text'],
+      [{ ...whole, severity: 'BAD' }, 'severity is "BAD", not one of IRREVERSIBLE, COSTLY, UNTIDY'],
+    ]
+    for (const [draft, message] of cases) {
+      expect(messageOf(checkedLawDraft, draft, LAW_BOOK.whens)).toBe(message)
     }
   })
 })

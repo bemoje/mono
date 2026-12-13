@@ -3,7 +3,6 @@
  * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
  */
 import type { LawBook } from '../laws/Law'
-import type { LawDraft } from '../laws/lawEdits'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
 import { SettledAlready } from '../events/settledAlready'
@@ -11,6 +10,7 @@ import type { SiteSettledRefusal } from './siteFacts'
 import type { WorkEvent } from '../events/workEvents'
 import { agentTexts } from './siteTexts'
 import { appendEvents } from '../events/eventStore'
+import { checkedLawDraft } from '../laws/lawBookFile'
 import { closeWork } from '../commands/pieceCommands'
 import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
@@ -217,20 +217,12 @@ function refuseRepealed(book: LawBook, number: number, context: ApiContext): voi
   })
 }
 
-/** The fields of a law the owner writes: its number, the day it was made and a repeal are never the site's to say. */
-const DRAFT_FIELDS = ['law', 'when', 'unless', 'severity', 'consequence', 'enforced'] as const
-
-function draftOf(body: Body): LawDraft {
-  if (!isObject(body.law)) {
-    throw new Error('law is missing')
-  }
-  const { law } = body
-  // Checked as a law of the book when the book is: `checkedLawBook` names what is not as it has to be
-  return Object.fromEntries(
-    DRAFT_FIELDS.flatMap((field) => {
-      return field in law ? [[field, law[field]]] : []
-    })
-  ) as LawDraft
+/** The sentence of the law `number` of a book that has it. */
+function sentenceOf(book: LawBook, number: number): string {
+  // The book was saved with it
+  return book.laws.find((one) => {
+    return one.number === number
+  })!.law
 }
 
 /** The highest number of the book: a new law's. */
@@ -260,27 +252,28 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/work/open': openPiece,
   'POST /api/work/close': closePiece,
   'POST /api/laws/new': (body, context) => {
-    const draft = draftOf(body)
     return savedBook(
       context,
       (book) => {
+        const draft = checkedLawDraft(body.law, book.whens)
         return withNewLaw(book, draft, context.now.toISOString().slice(0, DATE_LENGTH))
       },
       (book) => {
-        return `LAW-${newestNumber(book)} made: ${draft.law}`
+        const number = newestNumber(book)
+        return `LAW-${number} made: ${sentenceOf(book, number)}`
       }
     )
   },
   'POST /api/laws/change': (body, context) => {
-    const [number, draft] = [lawNumberOf(body), draftOf(body)]
+    const number = lawNumberOf(body)
     return savedBook(
       context,
       (book) => {
         refuseRepealed(book, number, context)
-        return withChangedLaw(book, number, draft)
+        return withChangedLaw(book, number, checkedLawDraft(body.law, book.whens))
       },
-      () => {
-        return `LAW-${number} changed: ${draft.law}`
+      (book) => {
+        return `LAW-${number} changed: ${sentenceOf(book, number)}`
       }
     )
   },

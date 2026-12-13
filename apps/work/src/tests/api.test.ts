@@ -149,6 +149,10 @@ describe('POST endpoints', () => {
       await post('/api/laws/situation', { name: 'lower', what: 'w', seenBy: 'h' }),
     ]
     expect(statuses).toEqual([200, 200, 200, 200, 409, 400])
+    for (const path of ['/api/laws/new', '/api/laws/change']) {
+      const refused = await api('POST', path, { number: 2, law: { law: 'Only this.' } })
+      expect(refused, path).toMatchObject({ status: 400, body: { error: 'when is missing' } })
+    }
     const book = readLawBook(repo.path)
     expect(book.laws.at(-1)).toMatchObject({ number: 3, law: 'Be kinder.', repealed: { why: 'too kind' } })
     expect(book.whens).toHaveProperty('WAITING')
