@@ -6,8 +6,9 @@ import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
 import PieceSummary from './PieceSummary.vue'
 import QuestionPane from './QuestionPane.vue'
-import { answerableOfProposal } from '../utils/answerable'
-import { answerableOfQuestion } from '../utils/answerable'
+import { answerDraftKey } from '../stores/draftState'
+import { answerableOf } from '../utils/answerable'
+import { choiceDraftKey } from '../stores/draftState'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/inboxState'
 import { drafts } from '../stores/draftState'
@@ -22,57 +23,67 @@ import { useCopy } from '../composables/useCopy'
  * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
  * draft of it in sight.
  */
-const { copied, copy } = useCopy()
-
-function nameOf(row: InboxRow): string {
-  return row.thing.kind === 'line' ? `line ${row.label}` : row.label
-}
-
-function dismiss(): void {
-  gone.value = undefined
-}
+const { copied, failed: copyFailed, copy } = useCopy()
 
 const receipt = computed(() => {
   return selectedRow.value ? receipts[selectedRow.value.name] : undefined
 })
 
-/** Claude hears of what the owner answered or settled here with their next chat message. */
+const insteadWords = computed(() => {
+  return selectedRow.value
+    ? `The pane shows ${labelOfRow(selectedRow.value)} instead.`
+    : 'Nothing is left to show.'
+})
+
+/** Whether the thing went away by the owner's own answer or settling here: Claude hears of it. */
 const isOwnWrite = computed(() => {
-  return Boolean(gone.value && lastReceiptLabel.value && gone.value.words.startsWith(`${lastReceiptLabel.value} `))
+  return Boolean(gone.value && lastReceiptLabel.value && gone.value.label === lastReceiptLabel.value)
 })
 
 /** What the owner had typed of an answer to the thing that went away. */
 const goneDraft = computed(() => {
-  const name = gone.value?.name
-  const [words, option] = [drafts[`answer/${name}`], drafts[`choice/${name}`]]
+  const name = gone.value?.name ?? ''
+  const [words, option] = [drafts[answerDraftKey(name)], drafts[choiceDraftKey(name)]]
   return [option === undefined ? '' : `option ${Number(option) + 1}`, words ?? ''].filter(Boolean).join(': ')
 })
 
-function copyDraft(): void {
-  void copy(goneDraft.value)
-}
+const copyGoneDraftWords = computed(() => {
+  if (copied.value) {
+    return 'Copied'
+  }
+  return copyFailed.value ? 'Not copied' : 'Copy'
+})
 
 const answerable = computed(() => {
-  const row = selectedRow.value
-  if (row?.thing.kind === 'question') {
-    return answerableOfQuestion(row.thing.question, row.name)
-  }
-  return row?.thing.kind === 'proposal' ? answerableOfProposal(row.thing.event, row.name) : undefined
+  return selectedRow.value ? answerableOf(selectedRow.value) : undefined
 })
+
+/** What the banner calls a row: a line of the order is `line 3`. */
+function labelOfRow(row: InboxRow): string {
+  return row.thing.kind === 'line' ? `line ${row.label}` : row.label
+}
+
+function dismissGoneNotice(): void {
+  gone.value = undefined
+}
+
+function copyGoneDraft(): void {
+  void copy(goneDraft.value)
+}
 </script>
 
 <template>
   <div v-if="gone" class="banner p-quiet gone" role="status">
     <span class="grow">
       <b>{{ gone.words }}</b>
-      {{ selectedRow ? `The pane shows ${nameOf(selectedRow)} instead.` : 'Nothing is left to show.' }}
+      {{ insteadWords }}
       <template v-if="isOwnWrite">Claude hears of it with your next chat message.</template>
       <template v-if="goneDraft">Your draft is kept: "{{ goneDraft }}"</template>
     </span>
-    <button v-if="goneDraft" class="link" type="button" @click="copyDraft">
-      {{ copied ? 'Copied' : 'Copy' }}
+    <button v-if="goneDraft" class="link" type="button" @click="copyGoneDraft">
+      {{ copyGoneDraftWords }}
     </button>
-    <button class="link" type="button" @click="dismiss">Dismiss</button>
+    <button class="link" type="button" @click="dismissGoneNotice">Dismiss</button>
   </div>
   <QuestionPane
     v-if="selectedRow?.thing.kind === 'question' && answerable"
@@ -84,7 +95,7 @@ const answerable = computed(() => {
     v-else-if="selectedRow?.thing.kind === 'agent'"
     :key="selectedRow.thing.agent.id"
     :agent="selectedRow.thing.agent"
-    :work="selectedRow.thing.work" />
+    :piece-handle="selectedRow.thing.work" />
   <PieceSummary v-else-if="selectedRow?.thing.kind === 'piece'" :piece="selectedRow.thing.piece" />
   <MatterPane v-else-if="selectedRow" :row="selectedRow" :receipt>
     <template #actions>

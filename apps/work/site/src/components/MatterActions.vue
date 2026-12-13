@@ -1,14 +1,22 @@
 <script setup lang="ts">
+import type { ActionOf } from '../utils/keyTable'
 import type { InboxRow } from '../utils/inboxRows'
+import type { InboxThing } from '../utils/inboxRows'
+import KeyCap from './KeyCap.vue'
+import ReceiptNote from './ReceiptNote.vue'
 import type { Settling } from '../stores/inboxState'
+import WriteBanner from './WriteBanner.vue'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
+import { dismissRefusal } from '../stores/writeState'
 import { focusList } from '../utils/focusList'
 import { connectionLost } from '../stores/siteData'
+import { isWriteFrozen } from '../stores/writeState'
+import { isWriteUnderWay } from '../stores/writeState'
+import { keyLabelOf } from '../utils/keyLabels'
 import { receipts } from '../stores/writeState'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
-import { writeUnderWay } from '../stores/writeState'
 import { clearSettling } from '../stores/inboxState'
 import { setSettling } from '../stores/inboxState'
 import { settling } from '../stores/inboxState'
@@ -24,28 +32,31 @@ const props = defineProps<{ row: InboxRow }>()
 type Offer = {
   readonly id: Settling
   readonly label: string
-  readonly key: string
+  readonly keyAction: ActionOf<'selectedThing'>
   readonly ask: string
   readonly how: 'done' | 'dropped'
   readonly answer?: string
 }
 
-const OFFERS: Readonly<Record<string, readonly Offer[]>> = {
+const OFFERS: Partial<Record<InboxThing['kind'], readonly Offer[]>> = {
   putOff: [
-    { id: 'done', label: 'Done', key: 'Shift D', ask: 'Mark it done?', how: 'done' },
-    { id: 'dropped', label: 'Drop it', key: 'Shift X', ask: 'Drop it?', how: 'dropped' },
+    { id: 'done', label: 'Done', keyAction: 'putOffDone', ask: 'Mark it done?', how: 'done' },
+    { id: 'dropped', label: 'Drop it', keyAction: 'putOffDropped', ask: 'Drop it?', how: 'dropped' },
   ],
   doubt: [
     {
       id: 'holds',
       label: 'It still holds',
-      key: 'h',
+      keyAction: 'stillHolds',
       ask: 'Record that the law still holds?',
       how: 'done',
       answer: 'it still holds',
     },
   ],
 }
+
+const CONFIRM_KEY = keyLabelOf('selectedThing', 'done')
+const TAKE_BACK_KEY = keyLabelOf('answering', 'unchoose')
 
 const offers = computed(() => {
   return OFFERS[props.row.thing.kind] ?? []
@@ -70,18 +81,30 @@ const receipt = computed(() => {
 })
 
 const isFrozen = computed(() => {
-  return Boolean(writeUnderWay.value) || Boolean(refusal.value)
+  return isWriteFrozen(props.row.name)
 })
 
-const isMine = computed(() => {
-  return writeUnderWay.value?.name === props.row.name
+const isThisWriteUnderWay = computed(() => {
+  return isWriteUnderWay(props.row.name)
 })
 
 const canConfirm = computed(() => {
   return !isFrozen.value && !connectionLost.value && (isBreach.value || Boolean(chosen.value))
 })
 
-function offer(id: Settling): boolean {
+/** The choice is asked about while nothing the server said, or its being away, stands in front of it. */
+const isAsking = computed(() => {
+  return Boolean(chosen.value) && !refusal.value && !connectionLost.value
+})
+
+const confirmWords = computed(() => {
+  if (isThisWriteUnderWay.value) {
+    return 'Sending'
+  }
+  return chosen.value ? 'Confirm' : 'Done'
+})
+
+function chooseOffer(id: Settling): boolean {
   const known = offers.value.some((one) => {
     return one.id === id
   })
@@ -91,20 +114,15 @@ function offer(id: Settling): boolean {
   return known
 }
 
-function dismiss(): void {
-  delete refusals[props.row.name]
-}
-
-async function confirm(): Promise<void> {
+async function sendSettlement(): Promise<void> {
   const { name, label } = props.row
   const { how, answer } = chosen.value ?? { how: 'done' as const }
-  const words = how === 'done' ? 'done' : 'dropped'
   const target = { name, label, kind: 'settle' } as const
   const written = await sendWrite(
     target,
     { path: '/api/events', body: { type: 'settled', event: name, how, ...(answer ? { answer } : {}) } },
     (at) => {
-      return { at, pill: `${words} ${clockTime(at)}`, said: answer ?? words }
+      return { at, pill: `${how} ${clockTime(at)}`, said: answer ?? how }
     }
   )
   if (written) {
@@ -118,17 +136,17 @@ useKeys('selectedThing', {
     if (!canConfirm.value) {
       return false
     }
-    void confirm()
+    void sendSettlement()
     return true
   },
   stillHolds: () => {
-    return offer('holds')
+    return chooseOffer('holds')
   },
   putOffDone: () => {
-    return offer('done')
+    return chooseOffer('done')
   },
   putOffDropped: () => {
-    return offer('dropped')
+    return chooseOffer('dropped')
   },
 })
 
@@ -136,7 +154,7 @@ useKeys('selectedThing', {
 useKeys('answering', {
   unchoose: () => {
     if (refusal.value) {
-      dismiss()
+      dismissRefusal(props.row.name)
       return true
     }
     if (isFrozen.value || !chosen.value) {
@@ -149,37 +167,12 @@ useKeys('answering', {
 </script>
 
 <template>
-  <template v-if="receipt">
-    <div class="code">{{ receipt.said }}</div>
-    <p class="meta">
-      Claude hears of it with your next chat message. The row leaves Needs you; it stays in the piece's story and
-      in Activity.
-    </p>
-  </template>
+  <ReceiptNote v-if="receipt" :receipt="receipt" />
   <template v-else-if="offers.length || isBreach">
-    <div v-if="refusal" class="banner p-err" role="alert">
-      <svg
-        viewBox="0 0 24 24"
-        width="14"
-        height="14"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        stroke-linecap="round"
-        aria-hidden="true">
-        <circle cx="12" cy="12" r="9"></circle>
-        <path d="M12 8v5M12 16.5v.5"></path>
-      </svg>
+    <WriteBanner :refusal="refusal" />
+    <div v-if="isAsking" class="banner p-attn" role="status">
       <span>
-        <b>{{ refusal.head }}</b> {{ refusal.reason }}
-      </span>
-    </div>
-    <div v-else-if="connectionLost" class="banner p-quiet" role="status">
-      <span> <b>Not live.</b> Nothing can be sent until the server is back. </span>
-    </div>
-    <div v-else-if="chosen" class="banner p-attn" role="status">
-      <span>
-        <b>{{ chosen.ask }}</b> Ctrl Enter confirms, Esc takes it back.
+        <b>{{ chosen?.ask }}</b> {{ CONFIRM_KEY }} confirms, {{ TAKE_BACK_KEY }} takes it back.
       </span>
     </div>
     <div class="row">
@@ -190,19 +183,19 @@ useKeys('answering', {
         type="button"
         :aria-pressed="one.id === chosen?.id"
         :disabled="isFrozen"
-        @click="offer(one.id)">
-        {{ one.label }} <span class="kbd">{{ one.key }}</span>
+        @click="chooseOffer(one.id)">
+        {{ one.label }} <KeyCap scope="selectedThing" :action="one.keyAction" />
       </button>
-      <button v-if="refusal" class="btn gh" type="button" @click="dismiss">
-        Dismiss <span class="kbd">Esc</span>
+      <button v-if="refusal" class="btn gh" type="button" @click="dismissRefusal(row.name)">
+        Dismiss <KeyCap scope="answering" action="unchoose" />
       </button>
       <button
         v-else-if="chosen || isBreach"
         class="btn pri"
         type="button"
         :disabled="!canConfirm"
-        @click="confirm">
-        {{ isMine ? 'Sending' : chosen ? 'Confirm' : 'Done' }} <span class="kbd">Ctrl Enter</span>
+        @click="sendSettlement">
+        {{ confirmWords }} <KeyCap scope="selectedThing" action="done" />
       </button>
     </div>
   </template>

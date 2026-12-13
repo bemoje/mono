@@ -1,11 +1,18 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
+import { SHOWN_FILES_MAX } from '../utils/fileChanges'
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { fetchAgentTexts } from '../api/workApi'
+import { isAgentQuiet } from '../utils/agentSign'
+import { lastSignOf } from '../utils/agentSign'
+import { lineTotals } from '../utils/fileChanges'
 import { nowMs } from '../stores/siteData'
+import { pieceNameOf } from '../utils/pieceNames'
+import { pieceOfHandle } from '../utils/pieceNames'
 import { siteFacts } from '../stores/siteData'
 import { shortSpan } from '../utils/times'
 import { useKeys } from '../composables/useKeys'
@@ -15,78 +22,62 @@ import { useLoaded } from '../composables/useLoaded'
  * A sub agent in the pane, in the Inbox and on a piece's page: what it does now and did last, its files with their
  * numbers, its commits, how long it has been quiet; and on Enter its brief and its whole report, fetched once then.
  * The page keys this by the agent's id, so another agent is another pane, and an answer that comes late has nowhere
- * to show.
+ * to show. `pieceHandle` is the piece it works for, given where the page is not that piece's.
  */
-const props = defineProps<{ agent: SiteAgent; work?: string }>()
+const props = defineProps<{ agent: SiteAgent; pieceHandle?: string }>()
 
-const SHOWN_FILES = 12
 const PARTS = ['brief', 'report'] as const
 const ABSOLUTE_PATH = /^([A-Za-z]:|\/)/
 
 const { loaded, load } = useLoaded<SiteAgentTexts>()
 
-/** The piece it works for, named where the page is not that piece's. */
 const piece = computed(() => {
-  return props.work
-    ? siteFacts.value?.pieces.find((one) => {
-        return one.handle === props.work
-      })
-    : undefined
+  return props.pieceHandle && siteFacts.value ? pieceOfHandle(siteFacts.value, props.pieceHandle) : undefined
 })
 
 const live = computed(() => {
   return siteFacts.value?.live[props.agent.id]
 })
 
-const sign = computed(() => {
-  return Date.parse(live.value?.at ?? props.agent.joinedAt)
+/** When it last showed a sign of life (ISO). */
+const lastSignAt = computed(() => {
+  return siteFacts.value ? lastSignOf(props.agent, siteFacts.value) : props.agent.joinedAt
 })
 
 const isQuiet = computed(() => {
-  return !props.agent.reported && nowMs.value - sign.value > (siteFacts.value?.quietMs ?? Infinity)
+  const facts = siteFacts.value
+  return !props.agent.reported && facts !== undefined && isAgentQuiet(props.agent, facts, nowMs.value)
 })
 
-const tone = computed(() => {
-  return props.agent.reported ? 'c-done' : isQuiet.value ? 'c-quiet' : 'c-run pulse'
+const dotClasses = computed(() => {
+  if (props.agent.reported) {
+    return 'c-done'
+  }
+  return isQuiet.value ? 'c-quiet' : 'c-run pulse'
 })
 
 const signWords = computed(() => {
   const { reported, reportedAt } = props.agent
   return reported && reportedAt
     ? `reported ${ago(nowMs.value, reportedAt)}`
-    : `last sign ${ago(nowMs.value, new Date(sign.value).toISOString())}`
+    : `last sign ${ago(nowMs.value, lastSignAt.value)}`
 })
 
 const files = computed(() => {
   return live.value?.files ?? []
 })
 
-const shown = computed(() => {
-  return files.value.slice(0, SHOWN_FILES)
+const shownFiles = computed(() => {
+  return files.value.slice(0, SHOWN_FILES_MAX)
 })
 
-const rest = computed(() => {
-  const more = files.value.slice(SHOWN_FILES)
-  return {
-    count: more.length,
-    plus: more.reduce((sum, file) => {
-      return sum + file.plus
-    }, 0),
-    minus: more.reduce((sum, file) => {
-      return sum + file.minus
-    }, 0),
-  }
+const restOfFiles = computed(() => {
+  const more = files.value.slice(SHOWN_FILES_MAX)
+  return { count: more.length, ...lineTotals(more) }
 })
 
-const totals = computed(() => {
-  return {
-    plus: files.value.reduce((sum, file) => {
-      return sum + file.plus
-    }, 0),
-    minus: files.value.reduce((sum, file) => {
-      return sum + file.minus
-    }, 0),
-  }
+const allFilesTotals = computed(() => {
+  return lineTotals(files.value)
 })
 
 /** Where it works, never an absolute path of the machine. */
@@ -98,28 +89,31 @@ const workplace = computed(() => {
   return ABSOLUTE_PATH.test(folder) ? (folder.split('/').findLast(Boolean) ?? 'a worktree') : folder
 })
 
-const kept = computed(() => {
-  const { hasBrief, hasReport } = props.agent
-  return hasBrief && hasReport ? 'its brief and report' : hasBrief ? 'its brief' : 'its report'
-})
-
-const isKept = computed(() => {
+const hasKeptTexts = computed(() => {
   return props.agent.hasBrief || props.agent.hasReport
 })
 
+const keptTextsWords = computed(() => {
+  const { hasBrief, hasReport } = props.agent
+  if (hasBrief && hasReport) {
+    return 'its brief and report'
+  }
+  return hasBrief ? 'its brief' : 'its report'
+})
+
 /** Not asked for yet, or asked and refused, or asked before its report came. */
-const canOpen = computed(() => {
+const canLoadTexts = computed(() => {
   const value = loaded.value
   return (
-    isKept.value &&
+    hasKeptTexts.value &&
     (value.state === 'idle' ||
       value.state === 'failed' ||
       (value.state === 'ready' && props.agent.hasReport && !value.value.report))
   )
 })
 
-function open(): boolean {
-  if (!canOpen.value) {
+function loadTexts(): boolean {
+  if (!canLoadTexts.value) {
     return false
   }
   load((signal) => {
@@ -128,24 +122,24 @@ function open(): boolean {
   return true
 }
 
-useKeys('list', { open })
+useKeys('list', { open: loadTexts })
 </script>
 
 <template>
   <div class="ph">
-    <span :class="['dot', tone]"></span>
+    <span :class="['dot', dotClasses]"></span>
     <b>{{ agent.role }}</b>
     <span v-if="agent.what" class="meta cut">{{ agent.what }}</span>
     <span class="meta push">{{ signWords }}</span>
   </div>
   <div class="pb">
     <div v-if="isQuiet" class="banner p-quiet" role="status">
-      <span>No sign of life for {{ shortSpan(nowMs - sign) }}.</span>
+      <span>No sign of life for {{ shortSpan(nowMs - Date.parse(lastSignAt)) }}.</span>
     </div>
     <div v-if="piece" class="col field">
       <span class="lbl">Piece</span>
       <p>
-        <span class="ref">w-{{ piece.number }}</span> {{ piece.title }}
+        <span class="ref">{{ pieceNameOf(piece) }}</span> {{ piece.title }}
       </p>
     </div>
     <div v-if="agent.reported" class="col field">
@@ -167,17 +161,17 @@ useKeys('list', { open })
       </div>
       <p v-if="!live" class="meta">No sign of life yet.</p>
     </template>
-    <div v-if="live" class="col field files-of">
+    <div v-if="live" class="col field">
       <span class="lbl"
         >Its files, {{ files.length
         }}<template v-if="files.length"
-          >: <span class="c-done">+{{ totals.plus }}</span>
-          <span class="c-err">&minus;{{ totals.minus }}</span></template
+          >: <span class="c-done">+{{ allFilesTotals.plus }}</span>
+          <span class="c-err">&minus;{{ allFilesTotals.minus }}</span></template
         >, {{ live.commits }} {{ live.commits === 1 ? 'commit' : 'commits' }}</span
       >
       <table v-if="files.length" class="g tight agent-files">
         <tbody>
-          <tr v-for="file in shown" :key="file.path">
+          <tr v-for="file in shownFiles" :key="file.path">
             <td class="mono path">
               {{ file.path }}
               <span v-if="file.state !== 'changed'" class="pill p-idle">{{
@@ -189,10 +183,11 @@ useKeys('list', { open })
               {{ ' ' }}<span v-if="file.minus" class="c-err">&minus;{{ file.minus }}</span>
             </td>
           </tr>
-          <tr v-if="rest.count">
-            <td class="mono c-idle">{{ rest.count }} more</td>
+          <tr v-if="restOfFiles.count">
+            <td class="mono c-idle">{{ restOfFiles.count }} more</td>
             <td class="mono nums">
-              <span class="c-done">+{{ rest.plus }}</span> <span class="c-err">&minus;{{ rest.minus }}</span>
+              <span class="c-done">+{{ restOfFiles.plus }}</span>
+              <span class="c-err">&minus;{{ restOfFiles.minus }}</span>
             </td>
           </tr>
         </tbody>
@@ -206,10 +201,12 @@ useKeys('list', { open })
       </p>
     </div>
     <div class="col field">
-      <p v-if="!isKept" class="meta">No brief or report is kept of this agent.</p>
+      <p v-if="!hasKeptTexts" class="meta">No brief or report is kept of this agent.</p>
       <template v-else-if="loaded.state === 'idle'">
         <p class="meta">
-          <button class="btn" type="button" @click="open">Open {{ kept }} <span class="kbd">Enter</span></button>
+          <button class="btn" type="button" @click="loadTexts">
+            Open {{ keptTextsWords }} <KeyCap scope="list" action="open" />
+          </button>
           <template v-if="!agent.hasReport && !agent.reported"> Its report comes when it stops.</template>
         </p>
       </template>
@@ -217,7 +214,7 @@ useKeys('list', { open })
       <div v-else-if="loaded.state === 'failed'" class="banner p-err" role="alert">
         <span>
           <b>It could not be read.</b> {{ loaded.said }}
-          <button class="link" type="button" @click="open">Try again</button>
+          <button class="link" type="button" @click="loadTexts">Try again</button>
         </span>
       </div>
       <template v-else-if="loaded.state === 'ready'">
@@ -229,8 +226,8 @@ useKeys('list', { open })
         </template>
         <p class="meta">
           Kept {{ clockTime(loaded.value.at) }}.
-          <template v-if="canOpen">
-            Its report came since: <button class="link" type="button" @click="open">load it</button>.
+          <template v-if="canLoadTexts">
+            Its report came since: <button class="link" type="button" @click="loadTexts">load it</button>.
           </template>
         </p>
       </template>

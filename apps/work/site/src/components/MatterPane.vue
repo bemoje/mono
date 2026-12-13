@@ -2,12 +2,12 @@
 import type { InboxRow } from '../utils/inboxRows'
 import type { Receipt } from '../stores/writeState'
 import { ago } from '../utils/times'
-import { clockTime } from '../utils/times'
 import { computed } from 'vue'
+import { keyLabelOf } from '../utils/keyLabels'
+import { matterDetailOf } from '../utils/matterDetails'
 import { nowMs } from '../stores/siteData'
-import { shortPieceName } from '../utils/pieceNames'
+import { pieceOfPlace } from '../utils/pieceNames'
 import { siteFacts } from '../stores/siteData'
-import { whoWords } from '../utils/settlements'
 
 /**
  * A thing other than a question that waits on the owner or is put off, a law proposal, a doubt, a breach, and a line
@@ -15,52 +15,14 @@ import { whoWords } from '../utils/settlements'
  */
 const props = defineProps<{ row: InboxRow; receipt?: Receipt }>()
 
-type Fact = readonly [name: string, value: string]
-type Detail = { readonly headline: string; readonly notes: readonly string[]; readonly facts: readonly Fact[] }
+const COPY_KEY = keyLabelOf('list', 'copy')
 
-function recorded(event: { readonly at: string; readonly by: string }): Fact {
-  return ['Recorded', `${clockTime(event.at)} by ${whoWords(event.by)}`]
-}
-
-const detail = computed((): Detail => {
-  const { thing } = props.row
-  if (thing.kind === 'proposal') {
-    const { event } = thing
-    const law: Fact[] = event.law === undefined ? [] : [['Law', `LAW-${event.law}`]]
-    return { headline: event.text, notes: [event.reason], facts: [...law, recorded(event)] }
-  }
-  if (thing.kind === 'doubt' || thing.kind === 'breach') {
-    const law = siteFacts.value?.laws.find((one) => {
-      return one.number === thing.event.law
-    })
-    const notes =
-      thing.kind === 'doubt'
-        ? [`What is missing: ${thing.event.missing}`]
-        : [`What happened: ${thing.event.what}`, `Done about it: ${thing.event.done}`]
-    const named = law ? `${props.row.label}, ${law.severity}` : props.row.label
-    return { headline: law?.law ?? props.row.title, notes, facts: [['Law', named], recorded(thing.event)] }
-  }
-  if (thing.kind === 'putOff') {
-    return {
-      headline: thing.event.what,
-      notes: [`Put off until ${thing.event.until}.`],
-      facts: [recorded(thing.event)],
-    }
-  }
-  if (thing.kind === 'line') {
-    return {
-      headline: thing.line.text,
-      notes: [`Line ${thing.n} of your order. No plan holds it yet.`],
-      facts: [['Order set', clockTime(thing.at)]],
-    }
-  }
-  return { headline: props.row.title, notes: [], facts: [] }
+const detail = computed(() => {
+  return matterDetailOf(props.row, siteFacts.value)
 })
 
 const piece = computed(() => {
-  return siteFacts.value?.pieces.find((one) => {
-    return shortPieceName(one.handle) === props.row.pieceName
-  })
+  return siteFacts.value ? pieceOfPlace(props.row.pieceName, siteFacts.value) : undefined
 })
 </script>
 
@@ -89,7 +51,7 @@ const piece = computed(() => {
       </template>
       <dt>Id</dt>
       <dd class="mono">
-        {{ row.name }} <span class="meta">y copies {{ row.label }}</span>
+        {{ row.name }} <span class="meta">{{ COPY_KEY }} copies {{ row.label }}</span>
       </dd>
     </dl>
   </div>

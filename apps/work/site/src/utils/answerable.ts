@@ -27,27 +27,23 @@ const PROPOSAL_OPTIONS: readonly AnswerOption[] = [
   { say: 'no', means: 'Leave the laws as they are.', isPick: false },
 ]
 
-/**
- * The option that is Claude's pick: the one the pick names by its word or its meaning.
- *
- * @param says - The word of each option, one per option; none when the question gives none.
- */
-export function isPickedOption(
-  asked: SiteEventOf<'awaiting-owner'>,
-  index: number,
-  says: readonly string[] | undefined
-): boolean {
-  const named = asked.pick?.trim().toLowerCase()
-  return (
-    named !== undefined &&
-    [says?.[index], asked.options[index]].some((one) => {
-      return one?.trim().toLowerCase() === named
-    })
-  )
+/** A row of the Inbox as the pane answers it: a question or a law proposal; none for another row. */
+export function answerableOf(row: InboxRow): Answerable | undefined {
+  if (row.thing.kind === 'question') {
+    return answerableOfQuestion(row.thing.question, row.name)
+  }
+  return row.thing.kind === 'proposal' ? answerableOfProposal(row.thing.event, row.name) : undefined
+}
+
+/** What an answer says: the chosen option's word, then what the owner wrote after a comma. */
+export function answerText(chosen: AnswerOption | undefined, words: string): string {
+  const word = chosen ? (chosen.say ?? chosen.means) : ''
+  const typed = words.trim()
+  return word && typed ? `${word}, ${typed}` : word || typed
 }
 
 /** A question as the pane answers it. The words an option has are used only when there is one per option. */
-export function answerableOfQuestion(question: SiteQuestion, name: string): Answerable {
+function answerableOfQuestion(question: SiteQuestion, name: string): Answerable {
   const { asked } = question
   const says = asked.says?.length === asked.options.length ? asked.says : undefined
   return {
@@ -63,8 +59,27 @@ export function answerableOfQuestion(question: SiteQuestion, name: string): Answ
   }
 }
 
+/**
+ * The option that is Claude's pick: the one the pick names by its word or its meaning.
+ *
+ * @param says - The word of each option, one per option; none when the question gives none.
+ */
+function isPickedOption(
+  asked: SiteEventOf<'awaiting-owner'>,
+  index: number,
+  says: readonly string[] | undefined
+): boolean {
+  const named = asked.pick?.trim().toLowerCase()
+  return (
+    named !== undefined &&
+    [says?.[index], asked.options[index]].some((one) => {
+      return one?.trim().toLowerCase() === named
+    })
+  )
+}
+
 /** A law proposal as the pane answers it: yes or no. */
-export function answerableOfProposal(event: SiteEventOf<'law-proposal'>, name: string): Answerable {
+function answerableOfProposal(event: SiteEventOf<'law-proposal'>, name: string): Answerable {
   return {
     name,
     ...numberOf(event),
@@ -77,19 +92,4 @@ export function answerableOfProposal(event: SiteEventOf<'law-proposal'>, name: s
 function numberOf(event: SiteEvent): Pick<Answerable, 'number'> {
   const number = questionName(event)
   return number === undefined ? {} : { number }
-}
-
-/** A row of the Inbox as the pane answers it: a question or a law proposal; none for another row. */
-export function answerableOf(row: InboxRow): Answerable | undefined {
-  if (row.thing.kind === 'question') {
-    return answerableOfQuestion(row.thing.question, row.name)
-  }
-  return row.thing.kind === 'proposal' ? answerableOfProposal(row.thing.event, row.name) : undefined
-}
-
-/** What an answer says: the chosen option's word, then what the owner wrote after a comma. */
-export function answerText(chosen: AnswerOption | undefined, words: string): string {
-  const word = chosen ? (chosen.say ?? chosen.means) : ''
-  const typed = words.trim()
-  return word && typed ? `${word}, ${typed}` : word || typed
 }
