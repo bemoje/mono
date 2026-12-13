@@ -2,7 +2,7 @@
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**and**](./src/and.ts): An argument of a query that selects what all of its arguments select: `{ and: [...] }`. For use inside `or`: at the top of a query, several arguments already select what all of them select.
 - [**areDisjoint**](./src/areDisjoint.ts): Whether no path is in both lists.

@@ -6,7 +6,7 @@ Extended Map class and utilities for sorting, filtering, mapping, and managing k
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**ExtMap**](./src/ExtMap.ts): Minimal Extended Map class focused only on Map-specific utilities. It is a Map: whatever takes a Map takes it.
 - [**TimeoutWeakMap**](./src/TimeoutWeakMap.ts): A WeakMap with automatic timeout-based expiry for entries. Entries are automatically removed after a specified timeout period. Accessing an entry refreshes its timeout, extending its lifetime. This is useful for caching scenarios where you want automatic cleanup of unused entries while keeping frequently accessed ones alive. It uses only the timers that every platform has. In node a timer does not keep the process alive.

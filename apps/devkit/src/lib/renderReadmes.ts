@@ -6,66 +6,57 @@ import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import { checkLibsTsDoc } from '@bemoje/monorepo/checkLibsTsDoc'
 import fs from 'fs-extra'
-import { getInstalledPackageDescription } from './getInstalledPackageDescription'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from './repoReport'
 import { getRootPackageJson } from '@bemoje/monorepo/getRootPackageJson'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from './repoGlobs'
-import { readmeTemplateFilepath } from '../core/constants/paths'
 import { renderLibExportLines } from './renderLibExportLines'
-import { spliceReadmeExports } from './spliceReadmeExports'
+import { spliceReadmePart } from './spliceReadmePart'
 import upath from 'upath'
 import { workspacesOf } from './repoReport'
 
 /**
- * Renders the READMEs that devkit writes, and writes none: the root README.md from its template, and the README of
- * each lib that exports something, with the list of its exports. Before Prettier formats them.
+ * Renders the READMEs that devkit writes, and writes none: the root README.md, each part between its tags made new
+ * (`spliceReadmePart`), and the README of each lib that exports something, with the list of its exports between its
+ * tags. Before Prettier formats them.
  *
  * @param warn - Is given each problem of repo.config.ts (`loadRepoGlobs`), one line each: what it cannot take is left
  * out of the tables.
  * @returns Each README, by its path from the root, the root's first.
  */
 export async function renderReadmes(warn: (line: string) => void): Promise<Map<string, string>> {
-  let md = await fs.readFile(readmeTemplateFilepath, 'utf8')
+  let md = await fs.readFile(upath.join(getRepoRootDirpath(), RepoRootFile.readme), 'utf8')
+  const putPart = (name: string, content: string) => {
+    md = spliceReadmePart(md, name, content, RepoRootFile.readme)
+  }
   const rootPackageJson = await getRootPackageJson()
 
   const libReadmes = new Map<string, string>()
   const libsExportedModules = await renderLibsExportedModules(libReadmes)
 
-  md = md.replace('<!-- REPO_NAME -->', rootPackageJson.name)
-  md = md.replace('<!-- REPO_DESCRIPTION -->', rootPackageJson.description)
-  md = md.replace('<!-- LIBRARY_EXPORTED_MODULES -->', libsExportedModules)
+  putPart('REPO_NAME', rootPackageJson.name)
+  putPart('REPO_DESCRIPTION', rootPackageJson.description)
+  putPart('EXPORTED_MODULES', libsExportedModules)
   const { problems } = await loadRepoGlobs(getRepoRootDirpath())
   for (const { message } of problems) {
     warn(message)
   }
-  md = md.replace('<!-- TAGS_TABLE -->', renderTags(await getReportedTags(getRepoRootDirpath())))
-  md = md.replace('<!-- WORKSPACES_TABLE -->', renderWorkspaces(workspacesOf(getRepoRootDirpath())))
-  md = md.replace('<!-- APPS_LIST -->', renderApps())
-
-  const toc = await renderTOC(md)
-  md = md.replace('<!-- TOC_TABLE -->', toc)
-
-  // From the installed packages: npm is not asked, so this works offline
-  for (const [placeholder, name] of [
-    ['<!-- ES_TOOLKIT_INFO -->', 'es-toolkit'],
-    ['<!-- ITER_TOOLS_INFO -->', 'iter-tools'],
-    ['<!-- TYPE_FEST_INFO -->', 'type-fest'],
-    ['<!-- UPATH_INFO -->', 'upath'],
-    ['<!-- FS_EXTRA_INFO -->', 'fs-extra'],
-    ['<!-- ANSI_COLORS_INFO -->', 'ansi-colors'],
-  ]) {
-    md = md.replace(placeholder, getInstalledPackageDescription(name, getRepoRootDirpath()))
-  }
+  putPart('TAGS', renderTags(await getReportedTags(getRepoRootDirpath())))
+  putPart('WORKSPACES', renderWorkspaces(workspacesOf(getRepoRootDirpath())))
+  putPart('APPS', renderApps())
+  // Last: it is made from the headings, the name of the repo in the first of them
+  putPart('TOC', renderTOC(md))
 
   return new Map([[RepoRootFile.readme, md], ...libReadmes])
 }
 
-async function renderTOC(readmeMarkdown: string): Promise<string> {
+/** The table of contents, from the headings of the README, each without the tags of a part in it. */
+function renderTOC(readmeMarkdown: string): string {
   return readmeMarkdown
     .replaceAll(/\n```\w+\n[^`]+\n```\n/gs, '\n')
+    .replaceAll(/<!--.*?-->/g, '')
     .split('\n')
     .filter((line) => {
       return /^#+ /.test(line)
@@ -102,9 +93,10 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
     lines.push(`- [**${workspace.path}**](/${readmePath}): ${workspace.packageJson.description}`)
     libReadmes.set(
       readmePath,
-      spliceReadmeExports(
+      spliceReadmePart(
         await fs.readFile(upath.join(getRepoRootDirpath(), readmePath), 'utf8'),
-        renderLibExportLines(workspace.path, libExports),
+        'EXPORTS',
+        renderLibExportLines(workspace.path, libExports).join('\n'),
         readmePath
       )
     )

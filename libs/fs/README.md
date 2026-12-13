@@ -6,7 +6,7 @@ File system utilities for reading, updating, and managing files and directories.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**deleteOlderThan**](./src/deleteOlderThan.ts): Delete files older than a given timestamp
 - [**getFileAge**](./src/getFileAge.ts): Retrieves the age of a file in milliseconds.

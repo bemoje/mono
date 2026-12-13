@@ -6,7 +6,7 @@ Array manipulation and table processing utilities for TypeScript.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**arrFindIndices**](./src/arrFindIndices.ts): Returns an array of indices where the predicate function returns true for the corresponding element in the input array.
 - [**arrGetOrDefault**](./src/arrGetOrDefault.ts): Get array element at index or create it using factory function if it doesn't exist.

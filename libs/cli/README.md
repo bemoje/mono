@@ -6,7 +6,7 @@ A type-safe CLI framework for building command-line interfaces with typed argume
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**Command**](./src/Command.ts): a type-safe CLI composer that can parse argv and generate help without execution coupling.
 - [**CommandLineError**](./src/CommandLineError.ts): What `execute()` of a parse result rejects with when the command line is not valid: an option that is not known, an argument that is missing, a value that is not allowed. `errors` has a message for each problem, which the message of the error has a line each of.

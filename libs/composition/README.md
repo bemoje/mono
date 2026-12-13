@@ -6,7 +6,7 @@ Class composition utilities for views, proxy-based inheritance, object inspectio
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**Inspector**](./src/Inspector.ts): Inspector provides customizable object inspection and serialization using the Composition pattern. Composes target classes with inspection capabilities, allowing selective property display and custom formatting.
 - [**OptionsConfigurator**](./src/OptionsConfigurator.ts): A utility function to configure options based on a given schema or properties. This function provides a builder pattern to define and validate options, including handling default values, required keys, and optional keys.

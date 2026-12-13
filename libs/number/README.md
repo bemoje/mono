@@ -6,7 +6,7 @@ Number formatting, rounding, and mathematical utilities.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**NumberFormatter**](./src/NumberFormatter.ts): A utility class for formatting and parsing numbers with locale-specific separators. This class allows for customizing thousand and decimal separators, setting precision for decimal places, and supports different locales for international number formatting.
 - [**bytesToKilobytes**](./src/bytesToKilobytes.ts): Converts a given number of bytes into kilobytes.

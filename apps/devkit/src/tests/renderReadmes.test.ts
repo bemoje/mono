@@ -1,5 +1,5 @@
-// The template, repo.config.ts, the README and the TSDoc of every lib, the installed packages, and every file of the repo,
-// which the table of the tags counts
+// The README, repo.config.ts, the README and the TSDoc of every lib, and every file of the repo, which the table of the
+// tags counts
 // @reads **/*
 
 import { afterEach } from 'vitest'
@@ -11,6 +11,7 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getReportedTags } from '../lib/repoReport'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { it } from 'vitest'
+import { readmePartTags } from '../lib/spliceReadmePart'
 import { renderReadmes } from '../lib/renderReadmes'
 import upath from 'upath'
 import { vi } from 'vitest'
@@ -48,10 +49,37 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
     expect(await renderRoot()).toBe(await renderRoot())
   })
 
+  it('should change only what is between the tags of the parts, and nothing at a second run', async () => {
+    const root = getRepoRootDirpath()
+    const current = fs.readFileSync(upath.join(root, 'README.md'), 'utf8')
+    const readme = await renderRoot()
+    expect(outsideTheParts(readme)).toBe(outsideTheParts(current))
+    const written = vi.spyOn(fs, 'readFile').mockImplementation((async (file: string) => {
+      return file === upath.join(root, 'README.md') ? readme : fs.readFileSync(file, 'utf8')
+    }) as never)
+    expect(await renderRoot()).toBe(readme)
+    written.mockRestore()
+  })
+
+  it('should fail naming the tag and the README when a tag of a part is not in the README', async () => {
+    vi.spyOn(fs, 'readFile').mockResolvedValueOnce('# repo\n' as never)
+    await expect(renderReadmes(vi.fn())).rejects.toThrow('REPO_NAME_START generated, overwritten -->')
+    vi.spyOn(fs, 'readFile').mockResolvedValueOnce('# repo\n' as never)
+    await expect(renderReadmes(vi.fn())).rejects.toThrow('is not in README.md')
+  })
+
+  it('should make the table of contents from the headings of the README, the repo name in the first without its tags', async () => {
+    const readme = await renderRoot()
+    const toc = partOf(readme, 'TOC')
+    const name = partOf(readme, 'REPO_NAME')
+    expect(toc.split('\n')[0]).toBe(`- [${name}](#${name})`)
+    expect(toc).toContain('\n  - [Table of Contents](#table-of-contents)\n')
+    expect(toc).not.toContain('<!--')
+  })
+
   it('should fill the table of the tags: each with what it is, its definition, and no count of files', async () => {
     const tags = await getReportedTags(getRepoRootDirpath())
     const readme = await renderRoot()
-    expect(readme).not.toContain('<!-- TAGS_TABLE -->')
     expect(rowsOf(readme, 'Tag')).toEqual(
       tags.map((tag) => {
         return [
@@ -80,7 +108,6 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
       return workspace.kind === 'app'
     })
     expect(apps.length).toBeGreaterThan(1)
-    expect(readme).not.toContain('<!-- APPS_LIST -->')
     for (const { path, packageJson } of apps) {
       expect(packageJson.description, path).toBeTruthy()
       expect(readme).toContain(`\n- [${upath.basename(path)}](/${path}/README.md) - ${packageJson.description}\n`)
@@ -100,7 +127,6 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
         })
         .join(', ')
     }
-    expect(readme).not.toContain('<!-- WORKSPACES_TABLE -->')
     // This repo has no workspace of no kind: its row is left out
     expect(named(undefined)).toBe('')
     expect(rowsOf(readme, 'Kind')).toEqual([
@@ -109,6 +135,17 @@ describe(renderReadmes.name, { timeout: 60_000 }, () => {
     ])
   })
 })
+
+/** The README with what is between the tags of each part taken out. */
+function outsideTheParts(readme: string): string {
+  return readme.replaceAll(/(<!-- (\w+)_START generated, overwritten -->)[^]*?(<!-- \2_END -->)/g, '$1$3')
+}
+
+/** What is between the tags of the part `name`, without the empty lines around it. */
+function partOf(readme: string, name: string): string {
+  const [start, end] = readmePartTags(name)
+  return readme.slice(readme.indexOf(start) + start.length, readme.indexOf(end)).trim()
+}
 
 /** Renders the root README. */
 async function renderRoot(): Promise<string> {

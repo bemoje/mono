@@ -6,7 +6,7 @@ Utilities for tables of data: rows of objects, 2D arrays and CSV headers.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**formatAsStringTable**](./src/formatAsStringTable.ts): Formats an array of objects into a string table with customizable column formatters.
 - [**iterateTableArrayAsObjects**](./src/iterateTableArrayAsObjects.ts): Generator that iterates through a 2D table array, yielding objects with header keys and row values.

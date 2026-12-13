@@ -70,4 +70,4 @@ Two things keep this workable:
 
 ## Docs
 
-See repo root [README](README.md) for code style and other guidelines and important information. Note that the [README](README.md) is auto-generated. To change the content, edit the [source template](docs/readmeTemplate.md) instead. How the laws, the events and the status are made: [apps/work](apps/work/README.md).
+See repo root [README](README.md) for code style and other guidelines and important information. Edit `README.md` itself, outside the parts between its generated tags: those are written by `yarn dk tasks readme --fix`, which `yarn prepush` runs. How the laws, the events and the status are made: [apps/work](apps/work/README.md).

@@ -1,6 +1,7 @@
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
+import { readmePartTags } from './spliceReadmePart'
 
 /** The index of a lib, as a path from its folder. */
 const INDEX = `${WorkspaceFolder.src}/${WorkspaceEntryFile.lib}`
@@ -40,9 +41,9 @@ export function renderTsupConfigOfNewLib(): string {
   ])
 }
 
-/** The README.md of a new lib, with the two markers that the task readme writes the list of its exports between. */
+/** The README.md of a new lib, with the two tags that the task readme writes the list of its exports between. */
 export function renderReadmeOfNewLib(libraryName: string): string {
-  return renderLines([`# ${libraryName}`, '', '## Exports', '', '<!-- EXPORTS_START -->', '<!-- EXPORTS_END -->'])
+  return renderLines([`# ${libraryName}`, '', '## Exports', '', ...readmePartTags('EXPORTS')])
 }
 
 /** The tsconfig.json of a new lib. */

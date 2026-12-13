@@ -8,9 +8,9 @@ import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 
 /**
- * Writes the READMEs that devkit writes (`renderReadmes`): the root README.md from its template, and the list of the
- * exports into the README of each lib, each as Prettier formats it, and each only when it is not so already: the task
- * `readme`.
+ * Writes the READMEs that devkit writes (`renderReadmes`): the parts of the root README.md between their generated
+ * tags, and the list of the exports into the README of each lib, each as Prettier formats it, and each only when it is
+ * not so already: the task `readme`.
  *
  * @param log - Where it prints: each README it wrote, and its `error`.
  * @param options.isFix - When false, it writes nothing, and fails naming each README that is not as it would be
@@ -39,7 +39,7 @@ export async function buildReadme(log: ConsoleLike, { isFix }: { readonly isFix:
       return log.error(file)
     })
     throw new CheckFailedError(
-      `These READMEs are not as they are written from the template and the exports of the libs:\n${stale.join('\n')}\nWrite them with \`yarn dk tasks readme --fix\`, or \`yarn prepush\`.`
+      `These READMEs are not as they are written, in their generated parts:\n${stale.join('\n')}\nWrite them with \`yarn dk tasks readme --fix\`, or \`yarn prepush\`.`
     )
   }
 }

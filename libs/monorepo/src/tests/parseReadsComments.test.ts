@@ -6,15 +6,15 @@ import { parseReadsComments } from '../parseReadsComments'
 describe(parseReadsComments.name, () => {
   it('should give the globs of every @reads line before the first line of code, in their order', () => {
     const code = [
-      '// The template and the READMEs',
-      '// @reads docs/readmeTemplate.md libs/*/README.md',
+      '// The spec and the READMEs',
+      '// @reads docs/spec.md libs/*/README.md',
       '',
       '//@reads   **/package.json  !**/*.test.ts  ',
       "import { it } from 'vitest'",
       '// not an @read line',
     ].join('\r\n')
     expect(parseReadsComments(code, 'a.test.ts')).toEqual({
-      globs: ['docs/readmeTemplate.md', 'libs/*/README.md', '**/package.json', '!**/*.test.ts'],
+      globs: ['docs/spec.md', 'libs/*/README.md', '**/package.json', '!**/*.test.ts'],
       problems: [],
     })
   })

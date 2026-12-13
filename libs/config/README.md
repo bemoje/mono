@@ -6,7 +6,7 @@ Configuration file management with JSON persistence and TypeBox schema validatio
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**ConfigFile**](./src/ConfigFile.ts): Configuration file manager that provides schema validation and file I/O using the Strategy pattern. Ensures that only one instance of ConfigFile exists per file path, and allows for loading and updating configuration data with validation and default values applied. With `history`, every config it loads or saves is kept as a copy in its `dirpath`, when it differs from the newest one: the newest `max` of them (`ConfigHistory`). The schema is saved beside the config, which names it, for an editor to check the config by (`JsonFileStrategy`).
 - [**ConfigHistory**](./src/ConfigHistory.ts): Copies of a config file in a directory, each named by the local time it was taken, as `2026-12-09_19-30-02.json`. The newest `max` are kept.

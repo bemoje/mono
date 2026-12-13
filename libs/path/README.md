@@ -6,7 +6,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
 - [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.

@@ -6,7 +6,7 @@ Lightweight date and time utilities for formatting, time-unit conversion, and du
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**Timer**](./src/Timer.ts): Returns a function that returns the elapsed time since invokation.
 - [**dateString**](./src/dateString.ts): Reutnrs the date formatted as: yyyy-MM-dd

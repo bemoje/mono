@@ -10,7 +10,7 @@ import { renderPackageJsonOfNewLib } from '../lib/newLibFiles'
 import { renderReadmeOfNewLib } from '../lib/newLibFiles'
 import { renderTsconfigJsonOfNewLib } from '../lib/newLibFiles'
 import { renderTsupConfigOfNewLib } from '../lib/newLibFiles'
-import { spliceReadmeExports } from '../lib/spliceReadmeExports'
+import { spliceReadmePart } from '../lib/spliceReadmePart'
 import upath from 'upath'
 
 describe('the files of a new lib', () => {
@@ -55,7 +55,7 @@ describe('the files of a new lib', () => {
     it('should have the name of the lib, and take the exports that the task readme writes into it', () => {
       const readme = renderReadmeOfNewLib('@bemoje/new')
       expect(readme).toMatch(/^# @bemoje\/new\n/)
-      expect(spliceReadmeExports(readme, ['- one'], 'README.md')).toContain('\n- one\n')
+      expect(spliceReadmePart(readme, 'EXPORTS', '- one', 'README.md')).toContain('\n- one\n')
     })
   })
 

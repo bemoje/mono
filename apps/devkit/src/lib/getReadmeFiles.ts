@@ -5,8 +5,9 @@ import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import upath from 'upath'
 
 /**
- * The READMEs of the repo, as paths from the root: the root's, which the task readme writes from its template, and
- * that of every workspace that has one (`getWorkspaces`), which it writes the exports of a lib into and formats.
+ * The READMEs of the repo, as paths from the root: the root's, and
+ * that of every workspace that has one (`getWorkspaces`): the task readme writes the generated parts of them (in a
+ * lib's, its exports) and formats them.
  *
  * @param root - The repo root.
  */

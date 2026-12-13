@@ -6,7 +6,7 @@ The config command of a CLI: edit the config file, see where it is, list its his
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**configCommand**](./src/configCommand.ts): Makes the command `config` of a CLI, for a config file that keeps a history: `edit` opens it in a text editor, `path` prints where it is, `history` lists the copies of earlier configs, `restore` replaces it with one of them or another file, and `reset` with the defaults. Add it to the CLI as a command made elsewhere, with subcommands of the app's own when it has any. It then inherits the options and the logger of the CLI.
 

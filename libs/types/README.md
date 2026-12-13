@@ -6,6 +6,6 @@ A collection of utility types that extend TypeScript's standard library to help 
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 <!-- EXPORTS_END -->

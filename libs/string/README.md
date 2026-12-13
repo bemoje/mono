@@ -6,7 +6,7 @@ String manipulation utilities for casing, wrapping, line processing, and charact
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**countFloatDecimals**](./src/countFloatDecimals.ts): Counts the number of decimal places in a floating-point number.
 - [**endsWithIncompleteUtfPairSurrogate**](./src/endsWithIncompleteUtfPairSurrogate.ts): Returns true if the string ends with an incomplete UTF-16 surrogate pair. This is useful for determining if a string can be safely concatenated with another string.

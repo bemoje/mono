@@ -6,7 +6,7 @@ Regular expression execution with the details of every match: index, groups, lin
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**rexec**](./src/rexec.ts): Easily perform regex 'exec' on a string. An iterable is returned which steps through the exec process and yields all the details you might need.
 - [**rexecIterator**](./src/rexecIterator.ts): Returns an iterator over all matches of the given regular expression in the provided string. Each match includes its capturing groups.

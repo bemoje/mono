@@ -6,7 +6,7 @@ Operating system detection and platform-specific utilities.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**defaultOpenInEditorCommand**](./src/defaultOpenInEditorCommand.ts): Get the default command to open a file in in a text editor. If VSCode is installed, this is used. Otherwise, the default text editor of the OS is used.
 - [**getAppDataPath**](./src/getAppDataPath.ts): Get the app data path, depending on the current OS (win, osx, linux).

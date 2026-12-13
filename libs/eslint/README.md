@@ -6,7 +6,7 @@ Custom ESLint plugin and rule utilities for consistent code style in TypeScript 
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**bemojePlugin**](./src/bemojePlugin.ts): The one plugin object that every ready-made config entry of this package registers, under the name `bemoje`. ESLint accepts the same plugin name in several config entries only when it is the same object each time, so the entries share this one. A rule's full name is `bemoje/<rule>`, for an `eslint-disable` comment.
 - [**createRule**](./src/createRule.ts): Helper to create an ESLint rule with a consistent format.

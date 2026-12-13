@@ -1,10 +1,16 @@
-# mono
+# <!-- REPO_NAME_START generated, overwritten -->mono<!-- REPO_NAME_END -->
+
+<!-- REPO_DESCRIPTION_START generated, overwritten -->
 
 TypeScript utility libraries monorepo. Libraries are published to npm under the @bemoje scope.
+
+<!-- REPO_DESCRIPTION_END -->
 
 This mono-repo also uses various custom repo management CLI tools, scripts and automated tasks.
 
 ## Table of Contents
+
+<!-- TOC_START generated, overwritten -->
 
 - [mono](#mono)
   - [Table of Contents](#table-of-contents)
@@ -29,7 +35,11 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
     - [Test Patterns](#test-patterns)
   - [Libraries](#libraries)
 
+<!-- TOC_END -->
+
 ## Apps
+
+<!-- APPS_START generated, overwritten -->
 
 - [bfind](/apps/bfind/README.md) - Fast file path and content search in interactive prompt.
 - [devkit](/apps/devkit/README.md) - Development utilities for the monorepo.
@@ -37,6 +47,8 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 - [pkg-runner](/apps/pkg-runner/README.md) - A CLI tool to run npm/yarn scripts with an interactive prompt to select which script(s) to run.
 - [playground](/apps/playground/README.md) - Scratch/dev workspace for experimentation.
 - [work](/apps/work/README.md) - How work is done in this repo with Claude Code: laws, pieces of work, typed events, and their status as a text and as a page.
+
+<!-- APPS_END -->
 
 ## Scripts
 
@@ -53,6 +65,8 @@ A tag is a glob, a list of globs, or an object of `files` (a glob or a list of t
 - A temp file is `*.temp.*`: it can be deleted at any time with no harm, and is never in git.
 
 The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit makes their globs from the files named, and they can be named as any other:
+
+<!-- TAGS_START generated, overwritten -->
 
 | Tag | What it is | Definition |
 | --- | --- | --- |
@@ -102,6 +116,8 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `private` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace whose package.json says `"private": true`, which is not published | `{apps/playground,apps/work,libs/tasks}/**` |
 | `published` | (devkit, from `package.json` and `the package.json of each workspace`) in a workspace that is published: its package.json does not say `"private": true` | `{apps/bfind,apps/devkit,apps/linkedin-resume,apps/pkg-runner,libs/array,libs/cli,libs/cli-config,libs/composition,libs/config,libs/crypto,libs/date,libs/decorators,libs/eslint,libs/fn,libs/fs,libs/is,libs/iter,libs/map,libs/monorepo,libs/node,libs/number,libs/object,libs/os,libs/path,libs/profiler,libs/prompt,libs/queue,libs/regex,libs/run,libs/stacktrace,libs/string,libs/table,libs/tags,libs/template,libs/terminal,libs/tschema,libs/types}/**` |
 
+<!-- TAGS_END -->
+
 ### Asking the tags
 
 - `yarn dk report tags <file...>` prints the tags of each file (a path from the root; it need not be there).
@@ -112,10 +128,14 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 
 Workspaces are discovered from glob patterns defined in [`package.json`](/package.json):
 
+<!-- WORKSPACES_START generated, overwritten -->
+
 | Kind | Workspaces |
 | --- | --- |
 | lib | `libs/array`, `libs/cli`, `libs/cli-config`, `libs/composition`, `libs/config`, `libs/crypto`, `libs/date`, `libs/decorators`, `libs/eslint`, `libs/fn`, `libs/fs`, `libs/is`, `libs/iter`, `libs/map`, `libs/monorepo`, `libs/node`, `libs/number`, `libs/object`, `libs/os`, `libs/path`, `libs/profiler`, `libs/prompt`, `libs/queue`, `libs/regex`, `libs/run`, `libs/stacktrace`, `libs/string`, `libs/table`, `libs/tags`, `libs/tasks`, `libs/template`, `libs/terminal`, `libs/tschema`, `libs/types` |
 | app | `apps/bfind`, `apps/devkit`, `apps/linkedin-resume`, `apps/pkg-runner`, `apps/playground`, `apps/work` |
+
+<!-- WORKSPACES_END -->
 
 ### Documentation
 
@@ -283,6 +303,8 @@ describe(ClassToTest.name, () => {
 
 ## Libraries
 
+<!-- EXPORTED_MODULES_START generated, overwritten -->
+
 - [**libs/array**](/libs/array/README.md): Array manipulation and table processing utilities for TypeScript.
 - [**libs/cli**](/libs/cli/README.md): A type-safe CLI framework for building command-line interfaces with typed arguments, options, subcommands, and auto-generated help - without execution coupling.
 - [**libs/cli-config**](/libs/cli-config/README.md): The config command of a CLI: edit the config file, see where it is, list its history, restore a copy and reset it.
@@ -316,3 +338,5 @@ describe(ClassToTest.name, () => {
 - [**libs/template**](/libs/template/README.md): A TypeScript template engine with schema validation and pluggable rendering strategies.
 - [**libs/terminal**](/libs/terminal/README.md): Terminal utilities for interactive prompts, tables and display management.
 - [**libs/tschema**](/libs/tschema/README.md): TypeScript schema validation utilities based on TypeBox.
+
+<!-- EXPORTED_MODULES_END -->

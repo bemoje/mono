@@ -6,7 +6,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**arrAssign**](./src/arrAssign.ts): Array assignment function that merges arrays excluding null and undefined values.
 - [**className**](./src/className.ts): Get the class name of an object from its constructor.

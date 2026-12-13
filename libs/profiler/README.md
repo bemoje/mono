@@ -6,7 +6,7 @@ Performance profiling utilities for measuring execution time of functions, class
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**Profiler**](./src/Profiler.ts): A utility class for profiling functions, classes, and modules to measure execution time and other performance metrics.
 

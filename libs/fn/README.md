@@ -6,7 +6,7 @@ Higher-order function utilities for argument binding, context manipulation, spyi
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**bindArg**](./src/bindArg.ts): Binds a specified argument to the provided function, returning a new function that requires only the remaining arguments at call time.
 - [**bindArgs**](./src/bindArgs.ts): Binds specified arguments to the provided function, returning a new function that requires only the remaining arguments at call time.

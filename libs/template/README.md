@@ -4,7 +4,7 @@ A TypeScript template engine with schema validation and pluggable rendering stra
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**JsonFileTemplateStrategy**](./src/JsonFileTemplateStrategy.ts): Template strategy for handling JSON file templates with structured object schemas. Converts structured objects to formatted JSON strings and parses JSON strings back to typed objects. Uses pretty-printing with 2-space indentation for human-readable output.
 - [**StringTemplateStrategy**](./src/StringTemplateStrategy.ts): Template strategy for handling simple string templates. Provides pass-through behavior for string templates where the template and rendered output are both plain strings. Useful for text-based templates that don't require parsing or complex structure.

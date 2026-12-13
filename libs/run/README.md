@@ -316,7 +316,7 @@ Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**ExecaError**](./src/ExecaError.ts): execa's error of a run that failed: what a function of run rejects with, or resolves with for `reject: false`.
 - [**ExecaSyncError**](./src/ExecaSyncError.ts): execa's error of a synchronous run that failed: what a `...Sync` function throws, or returns for `reject: false`.

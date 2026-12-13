@@ -12,7 +12,7 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
 import { runInstall } from '@bemoje/monorepo/runInstall'
-import { spliceReadmeExports } from '../lib/spliceReadmeExports'
+import { spliceReadmePart } from '../lib/spliceReadmePart'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -128,7 +128,7 @@ describe(createLibsWorkspaceAction.name, () => {
     it('should give the lib a README that the task readme can write the exports into', () => {
       const readme = fs.readFileSync(upath.join(root, 'libs/new/README.md'), 'utf8')
       expect(() => {
-        return spliceReadmeExports(readme, ['- one'], 'README.md')
+        return spliceReadmePart(readme, 'EXPORTS', '- one', 'README.md')
       }).not.toThrow()
     })
 

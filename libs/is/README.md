@@ -6,7 +6,7 @@ Type checking and validation utilities with composable validators and detailed e
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**IsArrayWhereEach**](./src/IsArrayWhereEach.ts): Creates a validator function that checks whether the input is an array where all elements are valid according to every validator provided.
 - [**IsFileExt**](./src/IsFileExt.ts): Creates a validator function that checks if a string has the specified file extension (case-insensitive).

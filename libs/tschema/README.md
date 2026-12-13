@@ -6,7 +6,7 @@ TypeScript schema validation utilities based on TypeBox.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**SchemaValidationError**](./src/SchemaValidationError.ts): Error thrown when a value does not match a given schema. Contains an array of ValueError instances with details about each violation. Its message is the one given and a line for each place that is violated: where it is, what was expected and what is there, as `port: Expected number, got "80"`.
 - [**assertValidSchema**](./src/assertValidSchema.ts): Asserts that data conforms to a TypeBox schema, throwing a SchemaValidationError if it doesn't.

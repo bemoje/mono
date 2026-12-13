@@ -6,7 +6,7 @@ Utility functions for working with iterables, especially map-like key-value pair
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**filterArray**](./src/filterArray.ts): Filter an array based on a predicate function.
 - [**filterIterable**](./src/filterIterable.ts): Filter an iterable based on a predicate function.

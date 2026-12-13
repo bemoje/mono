@@ -6,7 +6,7 @@ Beautiful, color-formatted stack trace output for Node.js errors with syntax-hig
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**enablePrettyStackTrace**](./src/enablePrettyStackTrace.ts): Enables pretty stack trace formatting for uncaught exceptions. The process ends with exit code 1 once the stack trace is written, as node ends it: with a listener of `uncaughtException`, node itself goes on and ends with 0.
 - [**prettyStackTrace**](./src/prettyStackTrace.ts): Formats stack traces with colors and improved readability for debugging.

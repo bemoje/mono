@@ -6,7 +6,7 @@ Terminal prompts for Node.js that `@inquirer/prompts` does not have: a checkbox 
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**AutocompleteMultiselectPrompt**](./src/AutocompleteMultiselectPrompt.ts): The autocomplete multiselect prompt of `@clack/prompts`, as a class: what is typed narrows the options, space (de)selects the one at the cursor, ctrl+a (de)selects every option shown, and enter with nothing selected selects the one at the cursor, or every option shown when typing, and submits. `options` may be a function, called with the prompt as `this` each time what is typed changes, to find the options for it. `secondConfirm` adds a key that submits as enter does: `confirmedWithSecond` tells which one did. Page up/down go through `history`, as what is typed.
 - [**isCancel**](./src/isCancel.ts): Whether what a prompt of this lib resolved to (`AutocompleteMultiselectPrompt.start`) says that it was cancelled. Ask this one, not `isCancel` of `@clack/prompts`: a program that has loaded clack twice imports one that does not know the cancel symbol of the other, which is the one that the prompts of this lib resolve to.

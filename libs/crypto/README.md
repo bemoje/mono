@@ -6,7 +6,7 @@ Encryption, decryption, and string hashing utilities built on the Web Crypto API
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**decrypt**](./src/decrypt.ts): Decrypts what `encrypt` returned. Built on the Web Crypto API, so it runs in node and in a browser. It also decrypts what `encrypt` returned before it sealed its data: hex from the first character, the IV (32 characters) and then the data, AES-256-CBC. Of that format a wrong key is not always noticed: now and then the result is a string of garbage and no error.
 - [**encrypt**](./src/encrypt.ts): Encrypts a string with AES-256-GCM, which also seals it: `decrypt` throws for a wrong key and for data that was changed. The key is derived from `privateKey` with PBKDF2 (100k iterations) and a salt of its own for each call. Built on the Web Crypto API, so it runs in node and in a browser.

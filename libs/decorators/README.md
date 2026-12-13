@@ -6,7 +6,7 @@ TypeScript decorators for lazy property initialization and method memoization.
 
 ## Exports
 
-<!-- EXPORTS_START -->
+<!-- EXPORTS_START generated, overwritten -->
 
 - [**lazyProp**](./src/lazyProp.ts): Decorator to memoize a method or getter accessor property.
 - [**memoizeAsync**](./src/memoizeAsync.ts): Decorator to memoize an async method. Uses memoizee library, so if params are objects, the decorator needs a normalizer function.
