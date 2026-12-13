@@ -6,8 +6,8 @@
  *   value of the environment is in it, but in what an event's own words say.
  * - A paper is named with its size, never its text; an agent says only whether its brief and report are kept.
  * - Its size is bounded by what ../events/eventRetention.ts `withoutLongClosed` keeps, about a week of work: a closed
- *   piece goes with its events, commits and papers a week after it closed, a live entry a week after it was last
- *   written. Only decisions and notes of no piece, and what is still open, stay longer.
+ *   piece goes with its events, commits and papers a week after it closed, an agent's activity a week after it was
+ *   last written. Only decisions and notes of no piece, and what is still open, stay longer.
  */
 import type { AgentStatus } from '../agents/agentStatus'
 import { EVENT_FIELDS } from '../events/eventFields'
@@ -43,7 +43,7 @@ export type SiteEventOf<Type extends SiteEvent['type']> = Extract<SiteEvent, { r
 /** A commit that names a piece (`Work:`), with the task its `Task:` line or a `commit-placed` gives it. */
 export type SiteCommit = PieceCommit
 /** What an agent is doing, its files and commits, as the hook around its tool calls last wrote it. */
-export type SiteLiveEntry = AgentActivity
+export type SiteAgentActivity = AgentActivity
 /** A field of a type of event the owner records: the form for it is drawn from it. */
 export type SiteEventField = EventField
 /** A situation a law may hold in. */
@@ -53,9 +53,9 @@ export type SiteSituation = Situation
  */
 export type SiteOrderLine = OrderLine
 /** What settled a thing: when, who, how, and the answer when there was one. */
-export type SiteSettled = Settlement
+export type SiteSettlement = Settlement
 /** The body of a 409: a write refused because what it would settle is settled already, and by what. */
-export type SiteSettledRefusal = { readonly error: string; readonly settled: SiteSettled }
+export type SiteSettlementRefusal = { readonly error: string; readonly settled: SiteSettlement }
 
 /** A question to the owner that is open, as it reads now. */
 export type SiteQuestion = {
@@ -68,7 +68,7 @@ export type SiteQuestion = {
 }
 
 /** What is open until a `settled` names it, by kind. */
-export type OpenMatters = {
+export type SiteOpenMatters = {
   readonly questions: readonly SiteQuestion[]
   /** A law proposed, changed or repealed: answered as a question, by its number. */
   readonly proposals: readonly SiteEventOf<'law-proposal'>[]
@@ -188,13 +188,13 @@ export type SiteFacts = {
   readonly repo?: string
   /** An agent at work with no sign of life for this long is quiet. */
   readonly quietMs: number
-  readonly open: OpenMatters
+  readonly open: SiteOpenMatters
   /** In the order opened. */
   readonly pieces: readonly SitePiece[]
   readonly nextPieceNumber: number
   readonly agentsWithNoPiece: readonly SiteAgent[]
   /** By agent. */
-  readonly live: Readonly<Record<string, SiteLiveEntry>>
+  readonly live: Readonly<Record<string, SiteAgentActivity>>
   readonly events: readonly SiteEvent[]
   readonly laws: readonly SiteLaw[]
   /** The situations of the law book, by name. */
@@ -206,14 +206,14 @@ export type SiteFacts = {
 
 type KeptTexts = ReturnType<typeof agentTextsKept>
 
-function withTexts(agents: readonly AgentStatus[], texts: KeptTexts): SiteAgent[] {
+function withKeptTextFlags(agents: readonly AgentStatus[], texts: KeptTexts): SiteAgent[] {
   return agents.map((agent) => {
     const kept = texts.get(agent.id)
     return { ...agent, hasBrief: kept?.brief ?? false, hasReport: kept?.report ?? false }
   })
 }
 
-function openQuestion(asked: SiteEventOf<'awaiting-owner'>, facts: StatusFacts): SiteQuestion {
+function siteQuestionOf(asked: SiteEventOf<'awaiting-owner'>, facts: StatusFacts): SiteQuestion {
   const reworded = facts.events.findLast((event) => {
     return event.type === 'question-reworded' && event.of.trim().toLowerCase() === `q${asked.q}`
   })
@@ -229,7 +229,7 @@ function openQuestion(asked: SiteEventOf<'awaiting-owner'>, facts: StatusFacts):
   }
 }
 
-function openMattersByKind(facts: StatusFacts): OpenMatters {
+function openMattersByKind(facts: StatusFacts): SiteOpenMatters {
   const open = openMatters(facts.events, facts.laws)
   const ofType = <Type extends SiteEvent['type']>(type: Type) => {
     return open.filter((event): event is SiteEventOf<Type> => {
@@ -238,7 +238,7 @@ function openMattersByKind(facts: StatusFacts): OpenMatters {
   }
   return {
     questions: ofType('awaiting-owner').map((asked) => {
-      return openQuestion(asked, facts)
+      return siteQuestionOf(asked, facts)
     }),
     proposals: ofType('law-proposal'),
     doubts: ofType('law-doubted'),
@@ -298,7 +298,7 @@ function sitePiece(status: PieceStatus, context: PieceContext): SitePiece {
     newsAt: status.newsAt,
     tasks: siteTasks(status, context.facts, context.questions),
     commits: status.commits,
-    agents: withTexts(status.agents, context.texts),
+    agents: withKeptTextFlags(status.agents, context.texts),
     papers: status.papers.map(sitePaper),
     forClaude: context.forClaude.flatMap((item) => {
       return item.who === 'lead' && item.work === piece.handle ? [item.say] : []
@@ -306,7 +306,7 @@ function sitePiece(status: PieceStatus, context: PieceContext): SitePiece {
   }
 }
 
-function siteLaws(facts: StatusFacts, open: OpenMatters): SiteLaw[] {
+function siteLaws(facts: StatusFacts, open: SiteOpenMatters): SiteLaw[] {
   const ofLaws = [...open.doubts, ...open.breaches, ...open.proposals]
   return facts.laws.map((law) => {
     return {
@@ -350,7 +350,7 @@ export function siteFacts(main: string, how: { readonly run: RunGit; readonly no
       return sitePiece(status, context)
     }),
     nextPieceNumber: peekPieceNumber(main),
-    agentsWithNoPiece: withTexts(noPieceAgents, texts),
+    agentsWithNoPiece: withKeptTextFlags(noPieceAgents, texts),
     live,
     events: facts.events.map(siteEvent),
     laws: siteLaws(facts, open),

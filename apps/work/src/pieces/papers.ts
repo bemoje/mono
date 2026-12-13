@@ -123,7 +123,7 @@ export function readPaperFile(main: string, file: string, rules: PaperRules): Pa
   if (judged.real === undefined) {
     return { refused: 'unreadable', reason: `${file} is not there` }
   }
-  return readText(path.resolve(main, file), { file, real: judged.real })
+  return readSmallTextFile(path.resolve(main, file), { file, real: judged.real })
 }
 
 /** Whether the rule hides a paper: it is named nowhere. */
@@ -219,7 +219,7 @@ function isIgnoredByGit(main: string, inside: string, run: RunGit): boolean {
  * the same real path and the same file, of one name (a link put in its place since is not followed). A regular file, at
  * most `PAPER_MAX_BYTES` bytes, no NUL byte.
  */
-function readText(full: string, judged: JudgedFile): PaperRead {
+function readSmallTextFile(full: string, judged: JudgedFile): PaperRead {
   let fd: number
   try {
     fd = fs.openSync(full, OPEN_TO_READ)
@@ -257,7 +257,7 @@ function closeRead(fd: number): void {
   }
 }
 
-/** The text of the opened file `fd`, as readText gives it. */
+/** The text of the opened file `fd`, as readSmallTextFile gives it. */
 function readOpened(fd: number, full: string, judged: JudgedFile): PaperRead {
   const { file } = judged
   const stat = fs.fstatSync(fd, { bigint: true })

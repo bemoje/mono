@@ -51,7 +51,7 @@ A body is JSON, 1 MB at most.
 
 ### Security
 
-What it records goes into Claude's context, so (`src/server/guard.ts`, `workServer.ts`):
+What it records goes into Claude's context, so (`src/server/guard.ts`, `siteServer.ts`):
 
 - It listens on `127.0.0.1` only, and on no other port when its own is busy.
 - A request needs a `Host` of `127.0.0.1:<port>` or `localhost:<port>` and, when sent, an `Origin` that is the page. The API also needs the run's token in `x-work-token`, given only to the served page.

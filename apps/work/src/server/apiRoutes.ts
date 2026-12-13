@@ -6,9 +6,9 @@ import type { LawBook } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
 import { AlreadySettledError } from '../events/settlement'
-import type { SiteSettledRefusal } from './siteFacts'
+import type { SiteSettlementRefusal } from './siteFacts'
 import type { WorkEvent } from '../events/workEvent'
-import { agentTexts } from './siteTexts'
+import { agentTextsAndHtml } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
 import { closeWork } from '../commands/pieceCommands'
@@ -20,7 +20,7 @@ import { requireOneOpenPiece } from '../pieces/pieces'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
 import { openWork } from '../commands/pieceCommands'
-import { paperText } from './siteTexts'
+import { paperTextAndHtml } from './siteTexts'
 import { piecesOf } from '../pieces/pieces'
 import { findQuestion } from '../events/questions'
 import { readEvents } from '../database/eventsTable'
@@ -47,9 +47,9 @@ export type ApiRequest = {
 export type ApiAnswer = { readonly status: number; readonly body: unknown }
 
 type ApiContext = { readonly main: string; readonly run: RunGit; readonly now: number }
-type Body = Readonly<Record<string, unknown>>
+type Fields = Readonly<Record<string, unknown>>
 /** A route is given a POST's body, or a GET's query, as its fields. */
-type Route = (body: Body, context: ApiContext) => unknown
+type Route = (body: Fields, context: ApiContext) => unknown
 
 const OK = 200
 const BAD_REQUEST = 400
@@ -62,7 +62,7 @@ function dayOfTime(now: number): string {
 }
 
 /** A field of a body that has to be a text. Throws when it is none. */
-function textOf(body: Body, field: string): string {
+function requiredText(body: Fields, field: string): string {
   const value = body[field]
   if (typeof value !== 'string' || !value.trim()) {
     throw new Error(`${field} is missing`)
@@ -71,7 +71,7 @@ function textOf(body: Body, field: string): string {
 }
 
 /** A field of a body that has to be the number of a law. Throws when it is none. */
-function lawNumberOf(body: Body): number {
+function requiredLawNumber(body: Fields): number {
   if (!Number.isInteger(body.number)) {
     throw new TypeError('number is not the number of a law')
   }
@@ -79,18 +79,18 @@ function lawNumberOf(body: Body): number {
 }
 
 /** The owner answers a question on the site: `Q12`, and the answer in their words. */
-function answerQuestion(body: Body, context: ApiContext): unknown {
-  const [name, answer] = [textOf(body, 'question'), textOf(body, 'answer')]
-  const asked = openQuestion(readEvents(context.main), name)
+function answerQuestion(body: Fields, context: ApiContext): unknown {
+  const [name, answer] = [requiredText(body, 'question'), requiredText(body, 'answer')]
+  const asked = requireOpenQuestion(readEvents(context.main), name)
   return appendEvents(context.main, [{ type: 'settled', by: 'owner', event: asked.id, how: 'answered', answer }], {
     check: (held) => {
-      openQuestion(held, name)
+      requireOpenQuestion(held, name)
     },
   })
 }
 
 /** The question `name` names (`Q12`), open. Throws when none has its number, or it is settled already. */
-function openQuestion(events: readonly WorkEvent[], name: string): WorkEvent {
+function requireOpenQuestion(events: readonly WorkEvent[], name: string): WorkEvent {
   const asked = findQuestion(events, Number(name.replace(/^Q/i, '')))
   if (!asked) {
     throw new Error(`${name}: no question has that number`)
@@ -105,7 +105,7 @@ function openQuestion(events: readonly WorkEvent[], name: string): WorkEvent {
  * The check of a `settled` the owner records, as done or dropped: a question is answered (`answerQuestion`). It
  * throws unless the thing it names is still open when it is written.
  */
-function settlingCheck(fields: Body, context: ApiContext): (held: readonly WorkEvent[]) => void {
+function settlementCheck(fields: Fields, context: ApiContext): (held: readonly WorkEvent[]) => void {
   if (fields.how !== 'done' && fields.how !== 'dropped') {
     throw new Error('settled: how is done or dropped; a question is answered')
   }
@@ -127,7 +127,7 @@ function settlingCheck(fields: Body, context: ApiContext): (held: readonly WorkE
 }
 
 /** The owner records an event on the site: its type and its fields, and the open piece it belongs to by any name. */
-function recordEvent(body: Body, context: ApiContext): unknown {
+function recordOwnerEvent(body: Fields, context: ApiContext): unknown {
   // Who wrote it and a question's number are never the site's to say
   const { work, by: _by, q: _q, ...fields } = body
   const isSiteType = SITE_EVENT_TYPES.some((type) => {
@@ -136,7 +136,7 @@ function recordEvent(body: Body, context: ApiContext): unknown {
   if (!isSiteType && fields.type !== 'settled') {
     throw new Error(`"${String(fields.type)}" is not recorded on the site (${SITE_EVENT_TYPES.join(', ')})`)
   }
-  const check = fields.type === 'settled' ? settlingCheck(fields, context) : undefined
+  const check = fields.type === 'settled' ? settlementCheck(fields, context) : undefined
   const handle =
     typeof work === 'string' && work
       ? requireOneOpenPiece(piecesOf(readEvents(context.main)), work).handle
@@ -145,48 +145,52 @@ function recordEvent(body: Body, context: ApiContext): unknown {
   return appendEvents(context.main, [event], { ...(check ? { check } : {}) })
 }
 
-function ownersContext(context: ApiContext) {
+function ownerRecordingContext(context: ApiContext) {
   return { main: context.main, events: readEvents(context.main), by: 'owner' as const }
 }
 
 /** Opens a piece by its title: its papers are made in its folder. */
-function openPiece(body: Body, context: ApiContext): unknown {
-  return openWork(ownersContext(context), { title: textOf(body, 'title') })
+function openPieceForOwner(body: Fields, context: ApiContext): unknown {
+  return openWork(ownerRecordingContext(context), { title: requiredText(body, 'title') })
 }
 
-function closePiece(body: Body, context: ApiContext): unknown {
-  const outcome = textOf(body, 'outcome')
+function closePieceForOwner(body: Fields, context: ApiContext): unknown {
+  const outcome = requiredText(body, 'outcome')
   if (outcome !== 'done' && outcome !== 'given-up') {
     throw new Error(`outcome is "${outcome}", not done or given-up`)
   }
-  return shownPiece(context.main, closeWork(ownersContext(context), textOf(body, 'work'), outcome), context.run)
+  return shownPiece(
+    context.main,
+    closeWork(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
+    context.run
+  )
 }
 
 /** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */
 type SavedBook = { readonly book: LawBook; readonly eventFailed?: string }
 
 /** The site's writes of the law book, one after another: each changes the book the one before saved. */
-let bookWrites: Promise<unknown> = Promise.resolve()
+let lawBookWriteQueue: Promise<unknown> = Promise.resolve()
 
 /**
  * Saves the law book as the owner changed it, with the laws as text, then records a note of the owner's that says
  * what changed (`said`), so the timeline and a running session learn of it. The book stays saved when the note fails.
  */
-function savedBook(
+function queueLawBookChange(
   context: ApiContext,
   change: (book: LawBook) => LawBook,
   said: (book: LawBook) => string
 ): Promise<SavedBook> {
-  const saving = bookWrites.then(() => {
-    return saveChangedBook(context, change, said)
+  const saving = lawBookWriteQueue.then(() => {
+    return saveLawBookAndNote(context, change, said)
   })
-  bookWrites = saving.catch(() => {
+  lawBookWriteQueue = saving.catch(() => {
     return
   })
   return saving
 }
 
-async function saveChangedBook(
+async function saveLawBookAndNote(
   context: ApiContext,
   change: (book: LawBook) => LawBook,
   said: (book: LawBook) => string
@@ -201,7 +205,7 @@ async function saveChangedBook(
   }
 }
 
-const repealNote = (number: number, why: string) => {
+const repealNoteText = (number: number, why: string) => {
   return `LAW-${number} repealed: ${why}`
 }
 
@@ -214,7 +218,7 @@ function refuseRepealed(book: LawBook, number: number, context: ApiContext): voi
     return
   }
   const note = readEvents(context.main).findLast((event) => {
-    return event.type === 'note' && event.text === repealNote(number, repealed.why)
+    return event.type === 'note' && event.text === repealNoteText(number, repealed.why)
   })
   const { at, by } = note ?? { at: repealed.on, by: 'owner' as const }
   throw new AlreadySettledError(`LAW-${number} was repealed on ${repealed.on}`, {
@@ -234,7 +238,7 @@ function sentenceOf(book: LawBook, number: number): string {
 }
 
 /** The highest number of the book: a new law's. */
-function newestNumber(book: LawBook): number {
+function highestLawNumber(book: LawBook): number {
   return Math.max(
     ...book.laws.map((law) => {
       return law.number
@@ -247,34 +251,34 @@ const ROUTES: Readonly<Record<string, Route>> = {
     return siteFacts(context.main, context)
   },
   'GET /api/paper': (query, context) => {
-    return paperText(context.main, textOf(query, 'path'), context)
+    return paperTextAndHtml(context.main, requiredText(query, 'path'), context)
   },
   'GET /api/agent': (query, context) => {
-    return agentTexts(context.main, textOf(query, 'id'), context)
+    return agentTextsAndHtml(context.main, requiredText(query, 'id'), context)
   },
   'GET /api/find': (query, context) => {
-    return findText(context.main, textOf(query, 'q'), context)
+    return findText(context.main, requiredText(query, 'q'), context)
   },
   'POST /api/answer': answerQuestion,
-  'POST /api/events': recordEvent,
-  'POST /api/work/open': openPiece,
-  'POST /api/work/close': closePiece,
+  'POST /api/events': recordOwnerEvent,
+  'POST /api/work/open': openPieceForOwner,
+  'POST /api/work/close': closePieceForOwner,
   'POST /api/laws/new': (body, context) => {
-    return savedBook(
+    return queueLawBookChange(
       context,
       (book) => {
         const draft = checkedLawDraft(body.law, book.whens)
         return withNewLaw(book, draft, dayOfTime(context.now))
       },
       (book) => {
-        const number = newestNumber(book)
+        const number = highestLawNumber(book)
         return `LAW-${number} made: ${sentenceOf(book, number)}`
       }
     )
   },
   'POST /api/laws/change': (body, context) => {
-    const number = lawNumberOf(body)
-    return savedBook(
+    const number = requiredLawNumber(body)
+    return queueLawBookChange(
       context,
       (book) => {
         refuseRepealed(book, number, context)
@@ -286,21 +290,25 @@ const ROUTES: Readonly<Record<string, Route>> = {
     )
   },
   'POST /api/laws/repeal': (body, context) => {
-    const [number, why] = [lawNumberOf(body), textOf(body, 'why')]
-    return savedBook(
+    const [number, why] = [requiredLawNumber(body), requiredText(body, 'why')]
+    return queueLawBookChange(
       context,
       (book) => {
         refuseRepealed(book, number, context)
         return withRepealedLaw(book, number, { on: dayOfTime(context.now), why })
       },
       () => {
-        return repealNote(number, why)
+        return repealNoteText(number, why)
       }
     )
   },
   'POST /api/laws/situation': (body, context) => {
-    const [name, what, seenBy] = [textOf(body, 'name'), textOf(body, 'what'), textOf(body, 'seenBy')]
-    return savedBook(
+    const [name, what, seenBy] = [
+      requiredText(body, 'name'),
+      requiredText(body, 'what'),
+      requiredText(body, 'seenBy'),
+    ]
+    return queueLawBookChange(
       context,
       (book) => {
         return withSituation(book, name, { what, seenBy })
@@ -314,10 +322,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
 
 /**
  * Answers a request to the API. What the owner asked for that cannot be done (a field missing, a law that is none)
- * is a 400 with the reason, never a throw; what is settled already, a 409 that says by what. After a write the text view is made again, so a session that starts next
- * prints what the owner did.
+ * is a 400 with the reason, never a throw; what is settled already, a 409 that says by what. After a write the status
+ * file is written again, so a session that starts next prints what the owner did.
  */
-export async function answerApi(
+export async function answerApiRequest(
   request: ApiRequest,
   main: string,
   how: { readonly run: RunGit; readonly now?: number }
@@ -342,7 +350,7 @@ export async function answerApi(
     return { status: OK, body }
   } catch (error) {
     if (error instanceof AlreadySettledError) {
-      const body: SiteSettledRefusal = { error: error.message, settled: error.settled }
+      const body: SiteSettlementRefusal = { error: error.message, settled: error.settled }
       return { status: CONFLICT, body }
     }
     return { status: BAD_REQUEST, body: { error: error instanceof Error ? error.message : String(error) } }

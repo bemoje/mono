@@ -24,7 +24,13 @@ const LOOK_EVERY_MS = 500
 const GATE_LOG = /^gate-.*\.log$/
 
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
-const WATCHED = [WORK_DATABASE_FILE, `${WORK_DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
+const WATCHED_FILES = [
+  WORK_DATABASE_FILE,
+  `${WORK_DATABASE_FILE}-wal`,
+  LAW_BOOK_FILE,
+  LAWS_TEXT_FILE,
+  '.git/logs/HEAD',
+]
 
 /**
  * One watcher for every open stream of a server: it starts with the first listener and stops with the last, and tells
@@ -54,15 +60,18 @@ export function sharedChangeWatch(main: string): (onChange: () => void) => () =>
 /** Calls `onChange` each time the watched files or the papers of the shown pieces have changed, until the returned function is called. */
 function watchForChanges(main: string, onChange: () => void): () => void {
   let pieces = piecesShown(main)
-  let before = { base: fingerprint(main, WATCHED), papers: fingerprint(main, papersOf(main, pieces)) }
+  let before = {
+    base: fingerprint(main, WATCHED_FILES),
+    papers: fingerprint(main, paperPathsOfPieces(main, pieces)),
+  }
   const timer = setInterval(() => {
-    const base = fingerprint(main, WATCHED)
+    const base = fingerprint(main, WATCHED_FILES)
     if (base !== before.base) {
       pieces = piecesShown(main)
     }
-    const now = { base, papers: fingerprint(main, papersOf(main, pieces)) }
-    if (now.base !== before.base || now.papers !== before.papers) {
-      before = now
+    const after = { base, papers: fingerprint(main, paperPathsOfPieces(main, pieces)) }
+    if (after.base !== before.base || after.papers !== before.papers) {
+      before = after
       onChange()
     }
   }, LOOK_EVERY_MS)
@@ -79,7 +88,7 @@ function piecesShown(main: string): WorkPiece[] {
 }
 
 /** The paths of the papers of `pieces`; none of a folder moved while it is listed, which the next look finds. */
-function papersOf(main: string, pieces: readonly WorkPiece[]): string[] {
+function paperPathsOfPieces(main: string, pieces: readonly WorkPiece[]): string[] {
   try {
     return pieces.flatMap((piece) => {
       return paperPathsOf(main, piece)

@@ -5,7 +5,7 @@ import { ApiError } from '../api/workApi'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { Lost } from '../stores/workData'
-import type { SiteSettled } from '../../../src/server/siteFacts'
+import type { SiteSettlement } from '../../../src/server/siteFacts'
 import { clock } from './ages'
 import { whoWords } from './inboxRows'
 
@@ -102,7 +102,7 @@ export function answerText(chosen: AnswerOption | undefined, words: string): str
 }
 
 /** What settled a thing, in a sentence: `Q21 was settled at 11:04 in the chat: "build".` */
-function settledWords(label: string, settled: SiteSettled): string {
+function settledWords(label: string, settled: SiteSettlement): string {
   const by = BY_PLACE[settled.by] ?? `by ${whoWords(settled.by)}`
   const how = settled.how === 'answered' ? '' : ` (${settled.how})`
   const answer = settled.answer ? `: "${settled.answer}"` : ''

@@ -1,6 +1,6 @@
 import { LAW_BOOK } from './helpers/workRepo'
 import { PAPER_MAX_BYTES } from '../pieces/papers'
-import { answerApi } from '../server/api'
+import { answerApiRequest } from '../server/apiRoutes'
 import { apiRefusal } from '../server/guard'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -15,7 +15,7 @@ import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
-import { sharedChangeWatch } from '../server/changes'
+import { sharedChangeWatch } from '../server/changeWatcher'
 import { useTempRepo } from './helpers/workRepo'
 import { vi } from 'vitest'
 import { withDatabase } from '../database/database'
@@ -33,7 +33,7 @@ async function api(method: 'GET' | 'POST', path: string, fields: Record<string, 
   // The cast holds because the tests give a GET's fields as texts only
   const query = new URLSearchParams(method === 'GET' ? (fields as Record<string, string>) : {})
   const request = { method, path, query, body: method === 'POST' ? fields : undefined }
-  return await answerApi(request, repo.path, { run: gitSaying(), now: NOW_MS })
+  return await answerApiRequest(request, repo.path, { run: gitSaying(), now: NOW_MS })
 }
 const ask = eventOf('awaiting-owner', { question: 'Build it?', options: ['a'] })
 
@@ -168,7 +168,7 @@ describe('GET endpoints', () => {
       query: new URLSearchParams({ q: 'find' }),
       body: undefined,
     }
-    const { body } = await answerApi(request, repo.path, { run: gitSaying(commits), now: NOW_MS })
+    const { body } = await answerApiRequest(request, repo.path, { run: gitSaying(commits), now: NOW_MS })
     expect(body).toEqual({
       hits: [
         { path: 'src/b-find.ts', work },

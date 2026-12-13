@@ -6,7 +6,7 @@ import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
-import type { SiteSettled } from '../../../src/server/siteFacts'
+import type { SiteSettlement } from '../../../src/server/siteFacts'
 
 /** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
 const TOKEN_HEADER = 'x-work-token'
@@ -21,7 +21,7 @@ export class ApiError extends Error {
     message: string,
     readonly status: number,
     /** What settled the thing a write would settle, when the server refused it with a 409. */
-    readonly settled?: SiteSettled
+    readonly settled?: SiteSettlement
   ) {
     super(message)
     this.name = 'ApiError'
@@ -44,7 +44,7 @@ export function request(path: string, init: RequestInit = {}): Promise<Response>
 async function answerOf(response: Response): Promise<unknown> {
   const body = (await response.json().catch(() => {
     return {}
-  })) as { error?: string; settled?: SiteSettled }
+  })) as { error?: string; settled?: SiteSettlement }
   if (!response.ok) {
     throw new ApiError(body.error ?? `the server answered ${response.status}`, response.status, body.settled)
   }

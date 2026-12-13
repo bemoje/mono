@@ -5,29 +5,29 @@
 import MarkdownIt from 'markdown-it'
 
 /** What a reference in a text may name: ids, and the pieces of work by their number. */
-export type Known = {
+export type ReferenceTargets = {
   readonly ids: ReadonlySet<string>
   /** A piece's id by its number. */
   readonly pieces: ReadonlyMap<number, string>
 }
 
-const markdown = new MarkdownIt({ html: false, linkify: true })
+const MARKDOWN = new MarkdownIt({ html: false, linkify: true })
 
 function escapeHtml(text: string): string {
   return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 }
 
 /** `text` with what it names made into links that jump to it (`data-ref`): `Q12`, `LAW-3`, a piece's handle and `w-7`. */
-function withReferencesInText(text: string, known: Known): string {
+function linkReferencesInText(text: string, targets: ReferenceTargets): string {
   // Not inside a path or a longer name: `.work/2026-12-12-w-46-x/notes.md` names a file, not the piece
   return text.replaceAll(/(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g, (name: string) => {
-    const id = /^w-\d+$/.test(name) ? known.pieces.get(Number(name.slice('w-'.length))) : name
-    return id && known.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
+    const id = /^w-\d+$/.test(name) ? targets.pieces.get(Number(name.slice('w-'.length))) : name
+    return id && targets.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
   })
 }
 
 /** `html` with what its text names made into links. Only in text: never inside a tag, a link or code. */
-function withReferences(html: string, known: Known): string {
+function linkReferences(html: string, targets: ReferenceTargets): string {
   let depthInLinkOrCode = 0
   return html
     .split(/(<[^>]*>)/)
@@ -38,17 +38,17 @@ function withReferences(html: string, known: Known): string {
         depthInLinkOrCode -= 1
       }
       const isText = !part.startsWith('<') && depthInLinkOrCode === 0
-      return isText ? withReferencesInText(part, known) : part
+      return isText ? linkReferencesInText(part, targets) : part
     })
     .join('')
 }
 
-/** Markdown of blocks, as HTML. */
-export function blockHtml(text: string, known: Known): string {
-  return withReferences(markdown.render(text), known)
+/** Markdown as HTML, what it names made links. */
+export function markdownHtml(text: string, targets: ReferenceTargets): string {
+  return linkReferences(MARKDOWN.render(text), targets)
 }
 
-/** A paper's text as HTML: Markdown made, any other text in a `pre`. */
-export function paperHtml(name: string, text: string, known: Known): string {
-  return name.toLowerCase().endsWith('.md') ? blockHtml(text, known) : `<pre>${escapeHtml(text)}</pre>`
+/** A paper's text as HTML: Markdown when its file `name` ends in `.md`, any other text in a `pre`. */
+export function paperHtml(name: string, text: string, targets: ReferenceTargets): string {
+  return name.toLowerCase().endsWith('.md') ? markdownHtml(text, targets) : `<pre>${escapeHtml(text)}</pre>`
 }

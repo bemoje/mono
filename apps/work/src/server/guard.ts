@@ -6,7 +6,7 @@
  */
 import { timingSafeEqual } from 'node:crypto'
 
-export type RequestFacts = {
+export type RequestHeaders = {
   readonly host: string | undefined
   /** The `Origin` header: a browser sends it with every request another page makes, and with every POST. */
   readonly origin: string | undefined
@@ -22,33 +22,33 @@ export function localHosts(port: number): string[] {
   return [`127.0.0.1:${port}`, `localhost:${port}`]
 }
 
-function isSameText(a: string, b: string): boolean {
+function isEqualInConstantTime(a: string, b: string): boolean {
   const [bytesA, bytesB] = [Buffer.from(a), Buffer.from(b)]
   return bytesA.length === bytesB.length && timingSafeEqual(bytesA, bytesB)
 }
 
 /** Why a request for the page or its files is refused; nothing when it is answered. */
-export function pageRefusal(request: RequestFacts, hosts: readonly string[]): string | undefined {
-  if (request.host === undefined || !hosts.includes(request.host)) {
+export function pageRefusal(headers: RequestHeaders, hosts: readonly string[]): string | undefined {
+  if (headers.host === undefined || !hosts.includes(headers.host)) {
     return 'this server answers only at its own local address'
   }
   const isFromOwnPage =
-    request.origin === undefined ||
+    headers.origin === undefined ||
     hosts.some((host) => {
-      return request.origin === `http://${host}`
+      return headers.origin === `http://${host}`
     })
   return isFromOwnPage ? undefined : 'this server answers only its own page'
 }
 
 /** Why a request to the API is refused; nothing when it is answered. */
 export function apiRefusal(
-  request: RequestFacts,
+  headers: RequestHeaders,
   allowed: { hosts: readonly string[]; token: string }
 ): string | undefined {
-  const refusal = pageRefusal(request, allowed.hosts)
+  const refusal = pageRefusal(headers, allowed.hosts)
   if (refusal) {
     return refusal
   }
-  const hasToken = request.token !== undefined && isSameText(request.token, allowed.token)
+  const hasToken = headers.token !== undefined && isEqualInConstantTime(headers.token, allowed.token)
   return hasToken ? undefined : 'the token of this run is missing or wrong: load the page again'
 }

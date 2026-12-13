@@ -8,22 +8,22 @@ import type { Plugin } from 'vite'
 import type { RunGit } from '../git/runGit'
 import type { ServerResponse } from 'node:http'
 import { TOKEN_HEADER } from './guard'
-import { answerApi } from './api'
+import { answerApiRequest } from './apiRoutes'
 import { apiRefusal } from './guard'
 import { createServer } from 'vite'
 import { localHosts } from './guard'
 import { pageRefusal } from './guard'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
-import { sharedChangeWatch } from './changes'
+import { sharedChangeWatch } from './changeWatcher'
 import vue from '@vitejs/plugin-vue'
 
 /** The site's own code: `apps/work/site`. */
-const SITE_DIR = path.join(import.meta.dirname, '../../site')
+const SITE_FOLDER = path.join(import.meta.dirname, '../../site')
 const LOOPBACK = '127.0.0.1'
-const API = '/api/'
+const API_PREFIX = '/api/'
 /** The stream that tells the page when what it shows has changed. */
-const CHANGES = '/api/changes'
+const CHANGES_ROUTE = '/api/changes'
 const FORBIDDEN = 403
 const MOST_BODY_BYTES = 1024 * 1024
 const TOKEN_BYTES = 32
@@ -33,7 +33,7 @@ const NONCE_BYTES = 16
  * What the page may load and run: only its own files. A style element needs the nonce of the run, which Vite's client
  * puts on the ones it makes. `'self'` takes in Vite's websocket on the same address.
  */
-function contentPolicy(nonce: string): string {
+function contentSecurityPolicy(nonce: string): string {
   return [
     "default-src 'self'",
     "script-src 'self'",
@@ -45,7 +45,7 @@ function contentPolicy(nonce: string): string {
   ].join('; ')
 }
 
-function send(response: ServerResponse, status: number, body: unknown): void {
+function sendJson(response: ServerResponse, status: number, body: unknown): void {
   response.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   response.end(JSON.stringify(body))
 }
@@ -56,7 +56,7 @@ function headerOf(request: IncomingMessage, name: string): string | undefined {
 }
 
 /** The body of a request as JSON; nothing for a request with none. Throws on a body that is too large or no JSON. */
-async function bodyOf(request: IncomingMessage): Promise<unknown> {
+async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = []
   let size = 0
   for await (const chunk of request) {
@@ -84,40 +84,40 @@ function streamChanges(
 }
 
 /** The part of the server that is the work's own: the guard in front of everything, the API, and the token in the page. */
-function workPlugin(main: string, served: { port: number; token: string; run: RunGit }): Plugin {
+function workApiPlugin(main: string, served: { port: number; token: string; run: RunGit }): Plugin {
   const hosts = localHosts(served.port)
   const listen = sharedChangeWatch(main)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
-    if (url.pathname === CHANGES) {
+    if (url.pathname === CHANGES_ROUTE) {
       streamChanges(listen, request, response)
       return
     }
     try {
-      const body = await bodyOf(request)
-      const answered = await answerApi(
+      const body = await readJsonBody(request)
+      const answered = await answerApiRequest(
         { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
         main,
         served
       )
-      send(response, answered.status, answered.body)
+      sendJson(response, answered.status, answered.body)
     } catch (error) {
-      send(response, 400, { error: error instanceof Error ? error.message : String(error) })
+      sendJson(response, 400, { error: error instanceof Error ? error.message : String(error) })
     }
   }
   return {
     name: 'work',
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
-        const facts = {
+        const headers = {
           host: headerOf(request, 'host'),
           origin: headerOf(request, 'origin'),
           token: headerOf(request, TOKEN_HEADER),
         }
         const url = new URL(request.url ?? '/', `http://${LOOPBACK}`)
-        const isApi = url.pathname.startsWith(API)
-        const refusal = isApi ? apiRefusal(facts, { hosts, token: served.token }) : pageRefusal(facts, hosts)
+        const isApi = url.pathname.startsWith(API_PREFIX)
+        const refusal = isApi ? apiRefusal(headers, { hosts, token: served.token }) : pageRefusal(headers, hosts)
         if (refusal) {
-          send(response, FORBIDDEN, { error: refusal })
+          sendJson(response, FORBIDDEN, { error: refusal })
           return
         }
         if (isApi) {
@@ -139,7 +139,7 @@ function workPlugin(main: string, served: { port: number; token: string; run: Ru
  *
  * @throws {Error} When the port is taken: it takes no other, so the address is the one the owner knows.
  */
-export async function startWorkServer(
+export async function startSiteServer(
   main: string,
   how: { readonly port: number; readonly run: RunGit }
 ): Promise<{ url: string; stop: () => Promise<void> }> {
@@ -147,7 +147,7 @@ export async function startWorkServer(
   const nonce = randomBytes(NONCE_BYTES).toString('base64')
   const server = await createServer({
     configFile: false,
-    root: SITE_DIR,
+    root: SITE_FOLDER,
     clearScreen: false,
     logLevel: 'warn',
     html: { cspNonce: nonce },
@@ -155,9 +155,9 @@ export async function startWorkServer(
       host: LOOPBACK,
       port: how.port,
       strictPort: true,
-      headers: { 'content-security-policy': contentPolicy(nonce) },
+      headers: { 'content-security-policy': contentSecurityPolicy(nonce) },
     },
-    plugins: [vue(), workPlugin(main, { port: how.port, token, run: how.run })],
+    plugins: [vue(), workApiPlugin(main, { port: how.port, token, run: how.run })],
   })
   await server.listen()
   return {
