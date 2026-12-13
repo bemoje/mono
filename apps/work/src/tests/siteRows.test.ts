@@ -5,6 +5,7 @@ import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { eventOf } from './helpers/workRepo'
 import { valuesOf } from './helpers/workRepo'
+import { noTasksWords } from '../../site/src/utils/pieceRows'
 import { pieceState } from '../../site/src/utils/pieceState'
 import { rowsOf } from '../../site/src/utils/inboxRows'
 import { siteFacts } from '../server/siteFacts'
@@ -82,5 +83,14 @@ describe(activityRows.name, () => {
         return row.lead === 'Q1'
       })?.text
     ).toBe('Build it now?')
+  })
+})
+
+describe(noTasksWords.name, () => {
+  it('says there is no plan, or no task line in the plan, and where the design is when there is one', () => {
+    expect(noTasksWords({})).toMatch(/^No plan yet: .*line each\.$/)
+    expect(noTasksWords({ plan: 'p.md' })).toMatch(/^The plan has no .*lines\.$/)
+    expect(noTasksWords({ plan: 'p.md', design: 'd.md' })).toMatch(/lines\. Its design is under Design \(d\)\.$/)
+    expect(noTasksWords({ design: 'd.md' })).toMatch(/^No plan yet: .*Design \(d\)\.$/)
   })
 })

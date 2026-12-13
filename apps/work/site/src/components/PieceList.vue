@@ -9,6 +9,7 @@ import { goToSection } from '../stores/piecePageState'
 import { isMissing } from '../stores/piecePageState'
 import { moveBy } from '../stores/piecePageState'
 import { moveBySection } from '../stores/piecePageState'
+import { noTasksWords } from '../utils/pieceRows'
 import { now } from '../stores/workData'
 import { piece } from '../stores/piecePageState'
 import { place } from '../stores/placeState'
@@ -23,8 +24,6 @@ import { timeText } from '../utils/ages'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 
-const NO_PLAN = 'No plan yet: its tasks come from the plan, a "### Task N:" line each.'
-
 /** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 const sections = computed(() => {
   const progress = piece.value ? progressOf(piece.value) : undefined
@@ -36,7 +35,7 @@ const sections = computed(() => {
       key: 't',
       rows: tasks.value,
       note: '',
-      none: piece.value?.design ? `${NO_PLAN} Its design is under Design (d).` : NO_PLAN,
+      none: piece.value ? noTasksWords(piece.value) : '',
     },
     {
       id: 'story',

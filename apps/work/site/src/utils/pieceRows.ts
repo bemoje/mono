@@ -228,6 +228,14 @@ export function taskRows(piece: SitePiece): PieceRow[] {
   })
 }
 
+/** What the piece's empty list of tasks says: that it has no plan yet, or a plan with no task line yet; and where its design is. */
+export function noTasksWords(piece: Pick<SitePiece, 'design' | 'plan'>): string {
+  const why = piece.plan
+    ? 'The plan has no "### Task N:" line yet: its tasks come from those lines.'
+    : 'No plan yet: its tasks come from the plan, a "### Task N:" line each.'
+  return piece.design ? `${why} Its design is under Design (d).` : why
+}
+
 type StoryDraft = Pick<PieceRow, 'name' | 'tone' | 'mark' | 'pill' | 'title' | 'thing'> & Partial<PieceRow>
 
 function storyRow(row: StoryDraft): PieceRow {
