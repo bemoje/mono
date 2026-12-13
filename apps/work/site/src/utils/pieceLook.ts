@@ -28,11 +28,6 @@ export function pieceAgentState(piece: SitePiece, site: SiteFacts, now: number):
   return isAlive ? 'run' : 'quiet'
 }
 
-/** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or quiet, else a ring. */
-export function pieceMark(state: PieceAgentState): { readonly mark: Mark; readonly toneClass: string } {
-  return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${state}` }
-}
-
 /**
  * A piece's mark as it is now; a ring while the facts are not there yet.
  *
@@ -44,6 +39,11 @@ export function pieceMarkNow(
   now: number
 ): { readonly mark: Mark; readonly toneClass: string } {
   return pieceMark(facts ? pieceAgentState(piece, facts, now) : 'idle')
+}
+
+/** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or quiet, else a ring. */
+function pieceMark(state: PieceAgentState): { readonly mark: Mark; readonly toneClass: string } {
+  return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${state}` }
 }
 
 /** Tasks done of all; none when the piece has no plan. */

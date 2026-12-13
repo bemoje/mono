@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** The law book as a table, the law in doubt first; a row is an option of the shell's listbox. */
 import ListRow from './ListRow.vue'
 import { activeChip } from '../stores/lawState'
 import { computed } from 'vue'
@@ -14,7 +15,6 @@ import { shownRows } from '../stores/lawState'
 import { useListKeys } from '../composables/useListKeys'
 import { watch } from 'vue'
 
-/** The law book as a table, the law in doubt first; a row is an option of the shell's listbox. */
 const emptyWords = computed(() => {
   return activeChip.value === 'repealed'
     ? 'No law is repealed.'

@@ -1,4 +1,10 @@
 <script setup lang="ts">
+/**
+ * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
+ * (`AnswerForm`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
+ * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
+ * draft of it in sight.
+ */
 import AgentPane from './AgentPane.vue'
 import AnswerForm from './AnswerForm.vue'
 import type { InboxRow } from '../utils/inboxRows'
@@ -17,12 +23,6 @@ import { lastReceiptLabel } from '../stores/writeState'
 import { receipts } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
 
-/**
- * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
- * (`AnswerForm`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
- * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
- * draft of it in sight.
- */
 const { copied, failed: copyFailed, copy } = useCopy()
 
 const receipt = computed(() => {

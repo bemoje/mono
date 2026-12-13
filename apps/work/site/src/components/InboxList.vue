@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
 import ListRow from './ListRow.vue'
@@ -23,7 +24,6 @@ import { siteFacts } from '../stores/siteData'
 import { useListKeys } from '../composables/useListKeys'
 import { filterWords } from '../stores/inboxState'
 
-/** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
 const GROUPS: readonly { id: InboxGroup; title: string; note?: string }[] = [
   { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
   { id: 'work', title: 'At work' },

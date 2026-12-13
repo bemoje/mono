@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 import KeyCap from './KeyCap.vue'
 import ListRow from './ListRow.vue'
 import type { PieceRow } from '../utils/pieceRows'
@@ -26,7 +27,6 @@ import { timeText } from '../utils/times'
 import { useKeys } from '../composables/useKeys'
 import { useListKeys } from '../composables/useListKeys'
 
-/** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 const sections = computed(() => {
   const progress = pieceInView.value ? taskProgress(pieceInView.value) : undefined
   return [

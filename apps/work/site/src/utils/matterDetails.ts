@@ -29,7 +29,7 @@ const DETAIL_OF_KIND: {
 } = {
   proposal: ({ thing: { event } }) => {
     const law: MatterFact[] = event.law === undefined ? [] : [['Law', `LAW-${event.law}`]]
-    return { headline: event.text, notes: [event.reason], facts: [...law, recorded(event)] }
+    return { headline: event.text, notes: [event.reason], facts: [...law, recordedFact(event)] }
   },
   doubt: ({ row, thing: { event } }, facts) => {
     return lawMatterDetail(row, { event, notes: [`What is missing: ${event.missing}`] }, facts)
@@ -39,7 +39,7 @@ const DETAIL_OF_KIND: {
     return lawMatterDetail(row, { event, notes }, facts)
   },
   putOff: ({ thing: { event } }) => {
-    return { headline: event.what, notes: [`Put off until ${event.until}.`], facts: [recorded(event)] }
+    return { headline: event.what, notes: [`Put off until ${event.until}.`], facts: [recordedFact(event)] }
   },
   line: ({ thing }) => {
     return {
@@ -58,7 +58,7 @@ export function matterDetailOf(row: InboxRow, facts: SiteFacts | undefined): Mat
   return detailOf ? detailOf({ row, thing: row.thing }, facts) : { headline: row.title, notes: [], facts: [] }
 }
 
-function recorded(event: { readonly at: string; readonly by: string }): MatterFact {
+function recordedFact(event: { readonly at: string; readonly by: string }): MatterFact {
   return ['Recorded', `${clockTime(event.at)} by ${whoWords(event.by)}`]
 }
 
@@ -75,5 +75,9 @@ function lawMatterDetail(
     return one.number === matter.event.law
   })
   const named = law ? `${row.label}, ${law.severity}` : row.label
-  return { headline: law?.law ?? row.title, notes: matter.notes, facts: [['Law', named], recorded(matter.event)] }
+  return {
+    headline: law?.law ?? row.title,
+    notes: matter.notes,
+    facts: [['Law', named], recordedFact(matter.event)],
+  }
 }

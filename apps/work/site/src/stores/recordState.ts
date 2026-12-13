@@ -44,7 +44,7 @@ export const recordTarget = computed((): RecordTarget | undefined => {
 })
 
 /** What the form is named by: the start of its drafts' names, and its write's and its refusal's. */
-export const recordFormName = computed(() => {
+const recordFormName = computed(() => {
   return `${RECORD_FORM}/${recordTarget.value?.label}`
 })
 

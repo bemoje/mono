@@ -18,7 +18,7 @@ export type WriteKind = 'answer' | 'settle' | 'close' | 'open' | 'record'
 type FailedWrite = { readonly label: string; readonly kind: WriteKind }
 
 /** That the server was started again, as the status bar says it; a sentence elsewhere. */
-export const RESTARTED_WORDS = 'the server was started again: reload this page to go on'
+const RESTARTED_WORDS = 'the server was started again: reload this page to go on'
 const RESTARTED_SENTENCE = sentenceOf(RESTARTED_WORDS)
 const SETTLED_WHERE: Readonly<Record<string, string>> = { owner: 'by you', lead: 'in the chat' }
 const REFUSAL_HEADS: Readonly<Record<WriteKind, string>> = {

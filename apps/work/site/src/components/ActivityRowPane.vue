@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * What the selected line of Activity is, whole: its words, its fields by their own names, who recorded it, when, for
+ * which piece, its id; and, for a line made of several events (a run, a question and its answer), each event behind it.
+ */
 import CommitFiles from './CommitFiles.vue'
 import EventFields from './EventFields.vue'
 import type { SiteEvent } from '../../../src/server/siteFacts'
@@ -14,10 +18,6 @@ import { siteFacts } from '../stores/siteData'
 import { whenWords } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
-/**
- * What the selected line of Activity is, whole: its words, its fields by their own names, who recorded it, when, for
- * which piece, its id; and, for a line made of several events (a run, a question and its answer), each event behind it.
- */
 const COPY_KEY = keyLabelOf('list', 'copy')
 
 const looks = computed(() => {

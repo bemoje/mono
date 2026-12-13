@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** The head of a piece's page: its name, title, state and tasks done of all, and what the owner does with it. */
 import KeyCap from './KeyCap.vue'
 import { openCloseForm } from '../stores/piecePageState'
 import { computed } from 'vue'
@@ -13,7 +14,6 @@ import { progressWidth } from '../utils/pieceLook'
 import { showPaper } from '../stores/piecePageState'
 import { siteFacts } from '../stores/siteData'
 
-/** The head of a piece's page: its name, title, state and tasks done of all, and what the owner does with it. */
 const progress = computed(() => {
   return pieceInView.value ? taskProgress(pieceInView.value) : undefined
 })

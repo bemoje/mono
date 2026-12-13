@@ -45,9 +45,9 @@ export default {
     },
 
     'apps/work': {
-      // main.ts is `yarn work`; hook.ts the entry of every hook of Claude Code (.claude/settings.json). The site's
-      // code is loaded by its page, site/index.html.
-      entry: ['src/main.ts', 'src/hook.ts', 'site/src/main.ts'],
+      // hook.ts is the entry of every hook of Claude Code (.claude/settings.json); the site's code is loaded by its
+      // page, site/index.html. main.ts, `yarn work`, knip finds in the root's script.
+      entry: ['src/hook.ts', 'site/src/main.ts'],
     },
 
     // The examples of a lib are run by hand.

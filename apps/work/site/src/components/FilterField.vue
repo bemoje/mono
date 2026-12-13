@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
 import { hasFilterFieldFocus } from '../stores/filterFieldState'
@@ -77,6 +78,6 @@ useKeys('form', { close: clearAndCloseFilter }, () => {
       @blur="onBlur" />
   </form>
   <button v-else class="btn gh" type="button" @click="openFieldAndFocus">
-    <span class="kbd">/</span> {{ verb }}
+    <KeyCap scope="list" action="filter" /> {{ verb }}
   </button>
 </template>

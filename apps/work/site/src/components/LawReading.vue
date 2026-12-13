@@ -1,4 +1,9 @@
 <script setup lang="ts">
+/**
+ * The selected law read whole: its sentence, what is open about it, when it holds and the check, when it does not,
+ * what a breach breaks, how it is kept. A law standing can be changed (`c`) and repealed (`Shift R`): each puts a
+ * form in the pane and sends nothing. What settles a doubt or a breach is the Inbox's, shown here as there.
+ */
 import KeyCap from './KeyCap.vue'
 import MatterActions from './MatterActions.vue'
 import type { SiteLaw } from '../../../src/server/siteFacts'
@@ -17,11 +22,6 @@ import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/settlements'
 
-/**
- * The selected law read whole: its sentence, what is open about it, when it holds and the check, when it does not,
- * what a breach breaks, how it is kept. A law standing can be changed (`c`) and repealed (`Shift R`): each puts a
- * form in the pane and sends nothing. What settles a doubt or a breach is the Inbox's, shown here as there.
- */
 const selectedLaw = computed(() => {
   return selectedRow.value?.law
 })

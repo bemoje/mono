@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** What the status bar says of Laws: the keys of a form while one is in the pane, else of the selected law. */
 import CopyHint from './CopyHint.vue'
 import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'
@@ -9,7 +10,6 @@ import { isLawStanding } from '../utils/lawRows'
 import { selectedRow } from '../stores/lawState'
 import { paneForm } from '../stores/lawFormState'
 
-/** What the status bar says of Laws: the keys of a form while one is in the pane, else of the selected law. */
 const isSelectedLawStanding = computed(() => {
   return isLawStanding(selectedRow.value?.law)
 })

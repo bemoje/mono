@@ -1,4 +1,8 @@
 <script setup lang="ts">
+/**
+ * The tabs of a narrow window: Inbox, Activity, Laws, and Pieces, which lists the open pieces the wide top bar
+ * shows as tabs. Hidden by the stylesheet while the window is wide.
+ */
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hrefOf } from '../stores/placeState'
@@ -12,10 +16,6 @@ import { ref } from 'vue'
 import { siteFacts } from '../stores/siteData'
 import { watch } from 'vue'
 
-/**
- * The tabs of a narrow window: Inbox, Activity, Laws, and Pieces, which lists the open pieces the wide top bar
- * shows as tabs. Hidden by the stylesheet while the window is wide.
- */
 const isPieceListOpen = ref(false)
 
 const openPieces = computed(() => {

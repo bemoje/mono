@@ -1,4 +1,5 @@
 <script setup lang="ts">
+/** The chips of Activity (by kind; only Decisions is counted), the piece to narrow to, and `/` to find words in the log. */
 import type { ActivityChip } from '../stores/activityState'
 import { CHIPS } from '../stores/activityState'
 import ChipBar from './ChipBar.vue'
@@ -15,7 +16,6 @@ import { setWords } from '../stores/activityState'
 import { siteFacts } from '../stores/siteData'
 import { filterWords } from '../stores/activityState'
 
-/** The chips of Activity (by kind; only Decisions is counted), the piece to narrow to, and `/` to find words in the log. */
 const pieces = computed(() => {
   return (siteFacts.value?.pieces ?? []).map((one) => {
     return { handle: one.handle, label: `${pieceNameOf(one)} ${one.title}` }
