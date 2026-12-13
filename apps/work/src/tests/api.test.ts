@@ -18,8 +18,10 @@ import { watchForChanges } from '../server/changes'
 import { withWorkDb } from '../events/workDb'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
+import { writeLive } from '../status/statusLive'
 
 const repo = useTempRepo()
+const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
 const PIECE_FOLDER = '.work/2026-12-13-w-1-site'
 const PLAN = `${PIECE_FOLDER}/1-plan.md`
 const PAPER_MOST_BYTES = 256 * 1024
@@ -29,7 +31,7 @@ async function api(method: 'GET' | 'POST', path: string, fields: Record<string, 
   // The cast holds because the tests give a GET's fields as texts only
   const query = new URLSearchParams(method === 'GET' ? (fields as Record<string, string>) : {})
   const request = { method, path, query, body: method === 'POST' ? fields : undefined }
-  return await answerApi(request, repo.path, { run: gitSaying(), now: Date.parse('2026-12-13T12:00:00Z') })
+  return await answerApi(request, repo.path, { run: gitSaying(), now: NOW_MS })
 }
 const ask = eventOf('awaiting-owner', { question: 'Build it?', options: ['a'] })
 
@@ -133,6 +135,45 @@ describe('GET endpoints', () => {
       hits: [{ path: PLAN, work: 'w-1-site', line: { n: 3, text: 'needle here' } }],
     })
     expect((await api('GET', '/api/find', { q: '.*' })).body).toMatchObject({ hits: [] })
+  })
+
+  it('/api/find finds the paths the commits of a piece and its agents changed, each once with its piece', async () => {
+    const work = 'w-1-site'
+    const joined = eventOf('agent-joined', { work, by: 'hook', agent: 'a1', role: 'r' })
+    writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('work-opened', { work, title: 'site' }), joined)
+    const file = (filepath: string) => {
+      return {
+        path: filepath,
+        state: 'changed',
+        plus: 1,
+        minus: 0,
+        committed: false,
+        at: '2026-12-13T09:00:00Z',
+      } as const
+    }
+    const entry = {
+      at: '2026-12-13T09:00:00Z',
+      worktree: '',
+      start: 'abc',
+      commits: 0,
+      files: [file('src/b-find.ts'), file('src/a-find.ts')],
+    }
+    writeLive(repo.path, 'a1', entry, NOW_MS)
+    const commits = [{ subject: 's', body: `Work: ${work}`, files: ['src/b-find.ts', 'docs/x.md'] }]
+    const request = {
+      method: 'GET',
+      path: '/api/find',
+      query: new URLSearchParams({ q: 'find' }),
+      body: undefined,
+    }
+    const { body } = await answerApi(request, repo.path, { run: gitSaying(commits), now: NOW_MS })
+    expect(body).toEqual({
+      hits: [
+        { path: 'src/b-find.ts', work },
+        { path: 'src/a-find.ts', work },
+      ],
+      more: false,
+    })
   })
 
   it('answers 404 for a path that is no endpoint', async () => {

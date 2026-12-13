@@ -217,7 +217,11 @@ export function agentsWithNoWorkOf(events: readonly WorkEvent[], now: number): W
 }
 
 /** The commits that name a piece of work, newest first, by the piece; none when git does not say. */
-function commitsByPiece(main: string, pieces: readonly WorkPiece[], run: RunGit): Map<string, TaskCommit[]> {
+export function commitsByPiece(
+  main: string,
+  pieces: readonly WorkPiece[],
+  run: RunGit
+): Map<string, TaskCommit[]> {
   const byPiece = new Map<string, TaskCommit[]>()
   if (pieces.length === 0) {
     return byPiece
@@ -240,6 +244,14 @@ function commitsByPiece(main: string, pieces: readonly WorkPiece[], run: RunGit)
     }
   }
   return byPiece
+}
+
+/** The files the commits changed, each once, sorted; a merge changes none of its own. */
+export function filesOfCommits(commits: readonly TaskCommit[]): string[] {
+  const changed = commits.flatMap((commit) => {
+    return commit.merge ? [] : commit.files
+  })
+  return [...new Set(changed)].sort()
 }
 
 /** The tasks of a piece's plan with their state; none when it has no plan that can be read. */
@@ -288,9 +300,6 @@ function pieceStatus(
       return commit.at
     }),
   ]
-  const changed = commits.flatMap((commit) => {
-    return commit.merge ? [] : commit.files
-  })
   return {
     piece,
     agents,
@@ -302,7 +311,7 @@ function pieceStatus(
     newsAt: news.reduce((a, b) => {
       return b > a ? b : a
     }),
-    files: [...new Set(changed)].sort(),
+    files: filesOfCommits(commits),
   } satisfies PieceStatus
 }
 

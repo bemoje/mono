@@ -18,7 +18,9 @@ import type { SiteText } from './siteFacts'
 import type { WorkEvent } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
 import { blockHtml } from './paperText'
-import { gatherStatus } from '../status/statusGather'
+import { agentsOf } from '../status/statusGather'
+import { commitsByPiece } from '../status/statusGather'
+import { filesOfCommits } from '../status/statusGather'
 import { listedPapers } from './paperFiles'
 import { paperHtml } from './paperText'
 import path from 'node:path'
@@ -133,21 +135,21 @@ function hitsInPaper(paper: ListedPaper, text: string, words: string): SiteHit[]
   })
 }
 
-/** The files the commits of each piece and the agents at work changed, each once with its piece. */
-function changedFiles(main: string, how: How): SiteHit[] {
-  const facts = gatherStatus(main, { run: how.run, laws: [], now: how.now })
+/** The files the commits of each piece and the agents of the pieces changed, each once with its piece. */
+function changedFiles(main: string, week: ReturnType<typeof weekOf>, run: RunGit): SiteHit[] {
+  const commits = commitsByPiece(main, week.pieces, run)
+  const ofCommits = week.pieces.flatMap((piece) => {
+    return filesOfCommits(commits.get(piece.handle) ?? []).map((file) => {
+      return { path: file, work: piece.handle }
+    })
+  })
   const workOfAgent = new Map(
-    facts.pieces.flatMap((piece) => {
-      return piece.agents.map((agent) => {
-        return [agent.id, piece.piece.handle] as const
+    week.pieces.flatMap((piece) => {
+      return agentsOf(week.events, piece.handle).map((agent) => {
+        return [agent.id, piece.handle] as const
       })
     })
   )
-  const ofCommits = facts.pieces.flatMap((piece) => {
-    return piece.files.map((file) => {
-      return { path: file, work: piece.piece.handle }
-    })
-  })
   const ofAgents = Object.entries(readAllLive(main)).flatMap(([agent, entry]) => {
     const work = workOfAgent.get(agent)
     return entry.files.map((file) => {
@@ -164,8 +166,8 @@ function changedFiles(main: string, how: How): SiteHit[] {
 /** Where the words of `query` are: in the papers of the newest pieces first, then in the paths of changed files. */
 export function findText(main: string, query: string, how: How): SiteFound {
   const words = wordsOf(query)
-  const { pieces } = weekOf(main, how)
-  const listed = listedPapers(main, [...pieces].reverse(), how.run)
+  const week = weekOf(main, how)
+  const listed = listedPapers(main, [...week.pieces].reverse(), how.run)
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, PAPERS_MOST)) {
     const read = readPaperFile(main, paper.path, { folder: paper.folder, run: how.run })
@@ -174,7 +176,7 @@ export function findText(main: string, query: string, how: How): SiteFound {
       return { hits: hits.slice(0, HITS_MOST), more: true }
     }
   }
-  const files = changedFiles(main, how).filter((file) => {
+  const files = changedFiles(main, week, how.run).filter((file) => {
     return file.path.toLowerCase().includes(words)
   })
   hits.push(...files)
