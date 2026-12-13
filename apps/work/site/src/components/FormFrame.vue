@@ -3,6 +3,7 @@ import type { Refusal } from '../utils/refusals'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
+import { hasFilterFieldFocus } from '../stores/filterFieldState'
 import { writeUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
@@ -34,18 +35,28 @@ useKeys('form', {
     emit('send')
     return true
   },
-  close: () => {
-    if (writeUnderWay.value) {
-      return true
-    }
-    if (props.refusal) {
-      emit('dismiss')
-    } else {
-      emit('close')
-    }
-    return true
-  },
 })
+
+/** Esc in the list's filter field is the filter's, though the form was opened after it. */
+useKeys(
+  'form',
+  {
+    close: () => {
+      if (writeUnderWay.value) {
+        return true
+      }
+      if (props.refusal) {
+        emit('dismiss')
+      } else {
+        emit('close')
+      }
+      return true
+    },
+  },
+  () => {
+    return !hasFilterFieldFocus.value
+  }
+)
 </script>
 
 <template>

@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
+import { hasFilterFieldFocus } from '../stores/filterFieldState'
 import { nextTick } from 'vue'
+import { onBeforeUnmount } from 'vue'
 import { ref } from 'vue'
 import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
@@ -14,10 +16,9 @@ const props = defineProps<{ words: string; verb: string }>()
 const emit = defineEmits<{ change: [words: string] }>()
 
 const field = useTemplateRef<HTMLInputElement>('field')
-const isOpen = ref(false)
-const hasFocus = ref(false)
+const isFieldOpen = ref(false)
 const isFiltering = computed(() => {
-  return isOpen.value || props.words !== ''
+  return isFieldOpen.value || props.words !== ''
 })
 
 function backToList(): void {
@@ -25,21 +26,38 @@ function backToList(): void {
   focusList()
 }
 
-async function startFilter(): Promise<void> {
-  isOpen.value = true
+async function openFieldAndFocus(): Promise<void> {
+  isFieldOpen.value = true
   await nextTick()
   field.value?.focus()
 }
 
-function stopFilter(): void {
+function clearAndCloseFilter(): void {
   emit('change', '')
-  isOpen.value = false
+  isFieldOpen.value = false
   backToList()
 }
 
-useKeys('list', { filter: startFilter })
-useKeys('form', { close: stopFilter }, () => {
-  return hasFocus.value
+function onFocus(): void {
+  hasFilterFieldFocus.value = true
+}
+
+function onBlur(): void {
+  hasFilterFieldFocus.value = false
+  isFieldOpen.value = false
+}
+
+function onInput(event: Event): void {
+  // The cast holds because the listener is the input's own
+  emit('change', (event.target as HTMLInputElement).value)
+}
+
+// A field removed while it has the focus may say no blur
+onBeforeUnmount(onBlur)
+
+useKeys('list', { filter: openFieldAndFocus })
+useKeys('form', { close: clearAndCloseFilter }, () => {
+  return hasFilterFieldFocus.value
 })
 </script>
 
@@ -54,9 +72,11 @@ useKeys('form', { close: stopFilter }, () => {
       :aria-label="`${verb} the list`"
       :placeholder="verb"
       :value="words"
-      @input="emit('change', ($event.target as HTMLInputElement).value)"
-      @focus="hasFocus = true"
-      @blur="((hasFocus = false), (isOpen = false))" />
+      @input="onInput"
+      @focus="onFocus"
+      @blur="onBlur" />
   </form>
-  <button v-else class="btn gh" type="button" @click="startFilter"><span class="kbd">/</span> {{ verb }}</button>
+  <button v-else class="btn gh" type="button" @click="openFieldAndFocus">
+    <span class="kbd">/</span> {{ verb }}
+  </button>
 </template>
