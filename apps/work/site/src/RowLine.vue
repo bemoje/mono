@@ -1,18 +1,18 @@
 <script setup lang="ts">
+import RowBody from './RowBody.vue'
 import type { SiteRow } from '../../src/page/statusPage'
 import type { StatusColumn } from '../../src/page/statusPage'
 import ValueList from './ValueList.vue'
 import { age } from './ages'
 import { computed } from 'vue'
 import { data } from './siteState'
+import { followTextLink } from './links'
 import { hitOf } from './rowSearch'
 import { isNew } from './newness'
-import { jumpTo } from './viewState'
 import { labelOf } from './rowSearch'
 import { newsOf } from './liveValues'
 import { now } from './siteState'
 import { onRowKey } from './rowKeys'
-import { refOf } from './links'
 import { setOpen } from './viewState'
 import { stateOf } from './liveValues'
 import { view } from './viewState'
@@ -42,15 +42,6 @@ function toggle(event: MouseEvent): void {
     setOpen(props.row, !props.isOpen)
   }
 }
-
-function followRef(event: MouseEvent): void {
-  const ref = refOf(event)
-  if (ref) {
-    event.preventDefault()
-    event.stopPropagation()
-    jumpTo(ref)
-  }
-}
 </script>
 
 <template>
@@ -74,13 +65,14 @@ function followRef(event: MouseEvent): void {
         <template v-else-if="column.id === 'title'">
           <v-chip v-if="isNew(row)" class="mr-1" size="x-small" color="success" label>new</v-chip>
           <!-- eslint-disable-next-line vue/no-v-html -- made on the server from Markdown with raw HTML off -->
-          <span v-if="isOpen && row.full" class="full" @click="followRef" v-html="row.full.html" />
+          <span v-if="isOpen && row.full" class="full" @click="followTextLink" v-html="row.full.html" />
           <span v-else>{{ row.title }}</span>
         </template>
         <span v-else-if="column.id === 'news'" :key="news" class="age">{{ newsAge }}</span>
         <ValueList v-else :values="row.cells[column.id]" :row="row" />
       </span>
     </div>
+    <RowBody v-if="isOpen" :row="row" />
     <div v-if="hit" class="hit">
       {{ hit.where }}: {{ hit.before }}<mark>{{ hit.word }}</mark
       >{{ hit.after }}

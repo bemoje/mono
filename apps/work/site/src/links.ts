@@ -1,5 +1,10 @@
-/** Where a commit and a file are opened, and copying text. */
+import type { Ref } from 'vue'
+/** Where a commit and a file are opened, copying text, and what a click on a link in a text does. */
 import type { SiteData } from '../../src/server/siteData'
+import { jumpTo } from './viewState'
+import { ref } from 'vue'
+
+const COPIED_MS = 1500
 
 /** A commit on GitHub; none when the origin is not there. */
 export function commitUrl(site: SiteData, sha: string): string | undefined {
@@ -11,12 +16,36 @@ export function fileUrl(site: SiteData, path: string): string {
   return `vscode://file/${encodeURI(`${site.root}/${path}`)}`
 }
 
-export async function copyText(text: string): Promise<void> {
-  await navigator.clipboard.writeText(text)
+/** Copies text; `copied` holds it for a moment afterwards, so its button can say so. */
+export function useCopy(): { copied: Ref<string>; copy: (text: string) => Promise<void> } {
+  const copied = ref('')
+  return {
+    copied,
+    async copy(text) {
+      await navigator.clipboard.writeText(text)
+      copied.value = text
+      setTimeout(() => {
+        copied.value = ''
+      }, COPIED_MS)
+    },
+  }
 }
 
-/** The name a click on a link made by the server stands for (`a[data-ref]` in text made from Markdown), and no other. */
-export function refOf(event: Event): string | undefined {
-  const link = event.target instanceof Element ? event.target.closest('a[data-ref]') : null
-  return link?.getAttribute('data-ref') ?? undefined
+/**
+ * A click in a text the server made from Markdown: a name it made a link of (`a[data-ref]`) jumps to its row, any
+ * other link opens in a new tab and cannot reach back to this page.
+ */
+export function followTextLink(event: MouseEvent): void {
+  const link = event.target instanceof Element ? event.target.closest('a') : null
+  if (!link) {
+    return
+  }
+  event.preventDefault()
+  event.stopPropagation()
+  const name = link.getAttribute('data-ref')
+  if (name) {
+    jumpTo(name)
+  } else if (link.href) {
+    window.open(link.href, '_blank', 'noopener')
+  }
 }

@@ -5,18 +5,15 @@ import { age } from './ages'
 import { commitUrl } from './links'
 import { committedCount } from './liveValues'
 import { computed } from 'vue'
-import { copyText } from './links'
 import { data } from './siteState'
 import { fileUrl } from './links'
+import { followTextLink } from './links'
 import { jumpTo } from './viewState'
 import { now } from './siteState'
 import { openDialog } from './viewState'
-import { ref } from 'vue'
-import { refOf } from './links'
 import { sumOf } from './liveValues'
 import { timeText } from './ages'
-
-const COPIED_MS = 1500
+import { useCopy } from './links'
 
 const props = defineProps<{ values: readonly SiteValue[] | undefined; row: SiteRow }>()
 
@@ -27,25 +24,7 @@ const items = computed(() => {
   })
 })
 
-/** The folder whose path was just copied: its button says so for a moment. */
-const copied = ref('')
-
-async function copy(path: string): Promise<void> {
-  await copyText(path)
-  copied.value = path
-  setTimeout(() => {
-    copied.value = ''
-  }, COPIED_MS)
-}
-
-function followRef(event: MouseEvent): void {
-  const ref = refOf(event)
-  if (ref) {
-    event.preventDefault()
-    event.stopPropagation()
-    jumpTo(ref)
-  }
-}
+const { copied, copy } = useCopy()
 </script>
 
 <template>
@@ -53,7 +32,7 @@ function followRef(event: MouseEvent): void {
     <span v-if="'text' in item.value">{{ item.value.text }}</span>
     <span v-else-if="'dim' in item.value" class="dim">{{ item.value.dim }}</span>
     <!-- eslint-disable-next-line vue/no-v-html -- made on the server from Markdown with raw HTML off -->
-    <span v-else-if="'html' in item.value" @click="followRef" v-html="item.value.html" />
+    <span v-else-if="'html' in item.value" @click="followTextLink" v-html="item.value.html" />
     <span v-else-if="'time' in item.value"
       >{{ timeText(now, item.value.time, item.value.as)
       }}<span v-if="!item.value.as" class="dim">, {{ age(now, item.value.time) }} ago</span></span

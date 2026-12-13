@@ -279,3 +279,12 @@ export function jumpTo(ref: string): void {
     }, FLASH_MS)
   })
 }
+
+/** Whether a section of an opened row is open: as the owner left it, else as the section starts. */
+export function isSectionOpen(key: string, section: { readonly closed?: true }): boolean {
+  return view.secs[key] ?? !section.closed
+}
+
+export function flipSection(key: string, section: { readonly closed?: true }): void {
+  view.secs[key] = !isSectionOpen(key, section)
+}

@@ -1,3 +1,4 @@
+import type { FileFolder } from './liveValues'
 /** What a row says as words, and what the search, the filter and the address make of the rows. */
 import type { SiteLine } from '../../src/page/statusPage'
 import type { SiteRow } from '../../src/page/statusPage'
@@ -301,4 +302,33 @@ export function labelOf(
     })
     .filter(Boolean)
     .join(', ')
+}
+
+/** The lines of a dialog that hold every word of its filter. */
+export function filterLines(lines: readonly SiteLine[], words: readonly string[]): SiteLine[] {
+  return lines.filter((line) => {
+    const text = lineText(line).toLowerCase()
+    return words.every((word) => {
+      return text.includes(word)
+    })
+  })
+}
+
+/** The files of a Files dialog that hold every word of its filter, in the folders that still hold one. */
+export function filterFiles(folders: readonly FileFolder[], words: readonly string[]): FileFolder[] {
+  return folders
+    .map((folder) => {
+      return {
+        folder: folder.folder,
+        files: folder.files.filter((file) => {
+          const text = `${file.path} ${file.state} ${file.committed ? 'committed' : 'not committed'}`.toLowerCase()
+          return words.every((word) => {
+            return text.includes(word)
+          })
+        }),
+      }
+    })
+    .filter((folder) => {
+      return folder.files.length > 0
+    })
 }

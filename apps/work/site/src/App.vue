@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import RowDialog from './RowDialog.vue'
 import RowList from './RowList.vue'
 import TabBar from './TabBar.vue'
 import TopBar from './TopBar.vue'
@@ -53,6 +54,7 @@ onUnmounted(() => {
       <v-container v-if="data" fluid>
         <TabBar />
         <RowList />
+        <RowDialog />
       </v-container>
     </v-main>
   </v-app>
@@ -60,6 +62,15 @@ onUnmounted(() => {
 
 <style>
 /* What the rows and their values share */
+a {
+  color: rgb(var(--v-theme-primary));
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
 /* What the rows and their values share. */
 .st {
   display: inline-flex;
