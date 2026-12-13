@@ -1,7 +1,7 @@
 /**
  * The database of the work, `.work/work.db` in the main checkout: SQLite, through node's own
  * `node:sqlite`. The commands, the hooks and the server each open it, do one thing and close it, so several write at
- * once: the journal is a write-ahead log, a writer waits for another up to five seconds, and what belongs together is
+ * once: the journal is a write-ahead log, a writer waits for another up to `BUSY_TIMEOUT_MS`, and what belongs together is
  * one transaction. Only this folder opens it: one file a table.
  */
 import { DatabaseSync } from 'node:sqlite'

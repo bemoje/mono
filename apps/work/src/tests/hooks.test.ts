@@ -13,7 +13,7 @@ import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { isSamePath } from '../isSamePath'
 import { it } from 'vitest'
-import { agentTextsKept } from '../database/agentTextsTable'
+import { keptTextFlagsByAgent } from '../database/agentTextsTable'
 import { LAW_BOOK } from './helpers/workRepo'
 import { eventOf } from './helpers/workRepo'
 import { markSessionToldUntilNow } from '../database/toldTable'
@@ -157,7 +157,7 @@ describe(onAgentReported.name, () => {
     onAgentReported(stop, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'y'.repeat(900) })
-    expect(agentTextsKept(repo.path).get('a1')).toEqual({ brief: false, report: true })
+    expect(keptTextFlagsByAgent(repo.path).get('a1')).toEqual({ brief: false, report: true })
   })
 
   it('keeps the whole report when the status file cannot be made again', () => {

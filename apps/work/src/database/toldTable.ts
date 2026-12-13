@@ -6,10 +6,14 @@
 import type { DatabaseSync } from 'node:sqlite'
 import type { WorkEvent } from '../events/workEvent'
 import { databaseExists } from './database'
+import { daysToMs } from '@bemoje/date/daysToMs'
 import { inWriteTransaction } from './database'
+import { lastEventSeq } from './eventsTable'
+import { selectOwnerEventsAfter } from './eventsTable'
 import { withDatabase } from './database'
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+/** A mark not saved for this long is deleted. */
+const MARK_KEPT_MS = daysToMs(7)
 
 /**
  * A session starts: what the owner did until now is in the status it is given, so it is told of what comes after.
@@ -39,24 +43,11 @@ export function takeOwnerEventsUntold(mainCheckout: string, session: string, now
     return inWriteTransaction(db, () => {
       const last = lastEventSeq(db)
       const mark = db.prepare('SELECT seq FROM told WHERE session = ?').get(session)
-      const fresh =
-        typeof mark?.seq === 'number'
-          ? db
-              .prepare(
-                "SELECT body FROM events WHERE seq > ? AND json_extract(body, '$.by') = 'owner' ORDER BY seq"
-              )
-              .all(mark.seq)
-          : []
+      const untold = typeof mark?.seq === 'number' ? selectOwnerEventsAfter(db, mark.seq) : []
       saveToldMarkAndForgetOld(db, { session, seq: last }, now)
-      return fresh.map((row) => {
-        return JSON.parse(String(row.body)) as WorkEvent
-      })
+      return untold
     })
   })
-}
-
-function lastEventSeq(db: DatabaseSync): number {
-  return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS top FROM events').get()?.top ?? 0)
 }
 
 function saveToldMarkAndForgetOld(
@@ -67,5 +58,5 @@ function saveToldMarkAndForgetOld(
   db.prepare(
     'INSERT INTO told (session, seq, at) VALUES (?, ?, ?) ON CONFLICT (session) DO UPDATE SET seq = excluded.seq, at = excluded.at'
   ).run(mark.session, mark.seq, now)
-  db.prepare('DELETE FROM told WHERE at < ?').run(now - WEEK_MS)
+  db.prepare('DELETE FROM told WHERE at < ?').run(now - MARK_KEPT_MS)
 }

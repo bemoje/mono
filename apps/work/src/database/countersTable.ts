@@ -3,7 +3,7 @@ import type { DatabaseSync } from 'node:sqlite'
 
 /** The counter of the questions to the owner. */
 export const QUESTION_COUNTER = 'question'
-/** The counter of the pieces of work. */
+/** The counter of the pieces of work: stored as `work`, its name from before pieces were called so. */
 export const PIECE_COUNTER = 'work'
 
 /** The number the counter `name` gives next, or `atLeast` when that is higher; nothing is taken. */

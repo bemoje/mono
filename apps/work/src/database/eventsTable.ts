@@ -2,20 +2,17 @@
  * The table `events`: one row an event, in the order written. An event is never changed: what is over is said by a
  * later event. Only what is long over is deleted (`deleteEventsClosedLongAgo`).
  *
- * A question to the owner (`awaiting-owner`, `law-proposal`) and a piece of work get their numbers from a counter
- * (./countersTable.ts), above every number the events hold, and never one used before.
+ * A question to the owner (`awaiting-owner`, `law-proposal`) gets its number from a counter (./countersTable.ts),
+ * above every number the events hold, and never one used before.
  */
 import type { DatabaseSync } from 'node:sqlite'
 import type { NewWorkEvent } from '../events/workEvent'
-import { PIECE_COUNTER } from './countersTable'
 import { QUESTION_COUNTER } from './countersTable'
 import type { WorkEvent } from '../events/workEvent'
 import { checkedEvent } from '../events/eventFields'
 import { databaseExists } from './database'
 import { inWriteTransaction } from './database'
 import { isUnnumberedQuestion } from '../events/questions'
-import { peekCounter } from './countersTable'
-import { piecesOf } from '../pieces/pieces'
 import { questionNumber } from '../events/questions'
 import { randomBytes } from 'node:crypto'
 import { takeCounterNumbers } from './countersTable'
@@ -32,13 +29,26 @@ export function readEvents(mainCheckout: string): WorkEvent[] {
 }
 
 /** Every event the open database holds, oldest first. */
-function selectEvents(db: DatabaseSync): WorkEvent[] {
+export function selectEvents(db: DatabaseSync): WorkEvent[] {
+  return db.prepare('SELECT body FROM events ORDER BY seq').all().map(parseEventRow)
+}
+
+/** The events the owner wrote after the row `seq`, oldest first. */
+export function selectOwnerEventsAfter(db: DatabaseSync, seq: number): WorkEvent[] {
   return db
-    .prepare('SELECT body FROM events ORDER BY seq')
-    .all()
-    .map((row) => {
-      return JSON.parse(String(row.body)) as WorkEvent
-    })
+    .prepare("SELECT body FROM events WHERE seq > ? AND json_extract(body, '$.by') = 'owner' ORDER BY seq")
+    .all(seq)
+    .map(parseEventRow)
+}
+
+/** The `seq` of the last row written, 0 when there is none. */
+export function lastEventSeq(db: DatabaseSync): number {
+  return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS top FROM events').get()?.top ?? 0)
+}
+
+function parseEventRow(row: Record<string, unknown>): WorkEvent {
+  // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it
+  return JSON.parse(String(row.body)) as WorkEvent
 }
 
 /**
@@ -47,7 +57,7 @@ function selectEvents(db: DatabaseSync): WorkEvent[] {
  * thing at once cannot both pass it. `whenWritten` does what goes with them, still inside the lock: a throw takes them
  * back.
  *
- * @returns The events as written.
+ * @param how.now - Milliseconds since 1970.
  * @throws {Error} When one is of the wrong shape (`checkedEvent`), or `check` or `whenWritten` throws: none is
  *   written then.
  */
@@ -80,6 +90,7 @@ function checkAndStamp(events: readonly NewWorkEvent[], now: number): WorkEvent[
   const at = new Date(now).toISOString()
   return checked.map((event, i) => {
     const id = `${Math.floor(now)}-${(start + i).toString(16).padStart(ID_DIGITS, '0')}`
+    // The cast holds because the id and the time are what a new event lacks of a written one
     return { id, at, ...event } as WorkEvent
   })
 }
@@ -95,6 +106,7 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
   })
   let next = takeCounterNumbers(db, QUESTION_COUNTER, { count, atLeast: Math.max(0, ...used) + 1 })
   return events.map((event) => {
+    // The cast holds because only a question, whose type has `q`, is given one
     return isUnnumberedQuestion(event) ? ({ ...event, q: next++ } as WorkEvent) : event
   })
 }
@@ -104,7 +116,7 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
  *
  * @param now - Milliseconds since 1970.
  */
-export function deleteEventsClosedLongAgo(mainCheckout: string, now: number): number {
+export function deleteEventsClosedLongAgo(mainCheckout: string, now = Date.now()): number {
   if (!databaseExists(mainCheckout)) {
     return 0
   }
@@ -126,34 +138,4 @@ export function deleteEventsClosedLongAgo(mainCheckout: string, now: number): nu
       return gone.length
     })
   })
-}
-
-/**
- * Takes the next piece's number, in one transaction: one more than the highest the events hold, or the counter's
- * when that is higher (the events of a piece closed long ago are deleted, its number is not given again).
- */
-export function takePieceNumber(mainCheckout: string): number {
-  return withDatabase(mainCheckout, (db) => {
-    return inWriteTransaction(db, () => {
-      return takeCounterNumbers(db, PIECE_COUNTER, { count: 1, atLeast: aboveUsedPieceNumbers(db) })
-    })
-  })
-}
-
-/** The number the next piece opened gets, as `takePieceNumber` would take it now; nothing is taken. */
-export function peekPieceNumber(mainCheckout: string): number {
-  if (!databaseExists(mainCheckout)) {
-    return 1
-  }
-  return withDatabase(mainCheckout, (db) => {
-    return peekCounter(db, PIECE_COUNTER, aboveUsedPieceNumbers(db))
-  })
-}
-
-/** One more than the highest number of a piece the events hold. */
-function aboveUsedPieceNumbers(db: DatabaseSync): number {
-  const used = piecesOf(selectEvents(db)).map((piece) => {
-    return piece.number
-  })
-  return Math.max(0, ...used) + 1
 }

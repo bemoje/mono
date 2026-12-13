@@ -324,10 +324,21 @@ export function activityInMainCheckout(
 }
 
 /**
+ * The row of an agent to save, of the row saved before and the one given: the hooks before and after one short
+ * command run at the same time, and the one that began first may end last. The row kept (`activityToKeep`), with the
+ * files either says were `written`: those of the main checkout are known only so.
+ */
+export function activityAfterSave(previous: AgentActivity | undefined, saved: AgentActivity): AgentActivity {
+  const kept = activityToKeep(previous, saved)
+  const written = mergedWrittenFiles(previous, saved)
+  return written.length > 0 ? { ...kept, written } : kept
+}
+
+/**
  * Of two entries of an agent written at once, the one to keep: one in a worktree over one in the main checkout (a call
  * that shows no worktree is made from the entry before it), else the newer.
  */
-export function activityToKeep(before: AgentActivity | undefined, entry: AgentActivity): AgentActivity {
+function activityToKeep(before: AgentActivity | undefined, entry: AgentActivity): AgentActivity {
   if (before && Boolean(before.worktree) !== Boolean(entry.worktree)) {
     return before.worktree ? before : entry
   }
@@ -335,7 +346,7 @@ export function activityToKeep(before: AgentActivity | undefined, entry: AgentAc
 }
 
 /** The files written of two entries of an agent, each once. */
-export function mergedWrittenFiles(
+function mergedWrittenFiles(
   one: Pick<AgentActivity, 'written'> | undefined,
   other: Pick<AgentActivity, 'written'> | undefined
 ): string[] {

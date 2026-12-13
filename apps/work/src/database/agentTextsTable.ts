@@ -1,10 +1,9 @@
 /**
  * The table `agent_texts`: a sub agent's brief and its whole last message, by its ID, for the site: the events keep
- * only the first 500 characters of the report and nothing of the brief. A session wrote them: they are kept and given
- * back as text, and nothing in them is run. Each is capped at `TEXT_MAX_CHARACTERS`. They go with the agent's row of
- * `live`, a week after it was last written (./liveTable.ts); those of an agent with no row a week after they were.
+ * only the start of the report and nothing of the brief. A session wrote them: they are kept and given back as text,
+ * and nothing in them is run. Each is capped at `TEXT_MAX_CHARACTERS`. They go with the agent's row of `live`, a week
+ * after it was last written (./liveTable.ts); those of an agent with no row a week after they were.
  */
-import type { DatabaseSync } from 'node:sqlite'
 import { databaseExists } from './database'
 import { withDatabase } from './database'
 
@@ -20,6 +19,9 @@ export type AgentTexts = {
   readonly at: string
 }
 
+/** Which texts of an agent are kept. */
+export type TextFlags = { readonly brief: boolean; readonly report: boolean }
+
 type AgentTextKind = 'brief' | 'report'
 
 /**
@@ -32,12 +34,12 @@ export function saveAgentText(
   saved: { readonly agent: string; readonly kind: AgentTextKind; readonly text: string },
   now = Date.now()
 ): void {
-  const insert =
+  const insertSql =
     saved.kind === 'brief'
       ? 'INSERT INTO agent_texts (agent, brief, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET brief = excluded.brief, at = excluded.at'
       : 'INSERT INTO agent_texts (agent, report, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET report = excluded.report, at = excluded.at'
   withDatabase(mainCheckout, (db) => {
-    db.prepare(insert).run(saved.agent, capped(saved.text), new Date(now).toISOString())
+    db.prepare(insertSql).run(saved.agent, capped(saved.text), new Date(now).toISOString())
   })
 }
 
@@ -66,8 +68,8 @@ export function readAgentTexts(mainCheckout: string, agent: string): AgentTexts 
   }
 }
 
-/** Which texts are kept of each agent that has any, by agent: flags, what the site is told of them, not the texts. */
-export function agentTextsKept(mainCheckout: string): Map<string, { brief: boolean; report: boolean }> {
+/** Which texts are kept of each agent that has any, by agent: what the site is told of them, not the texts. */
+export function keptTextFlagsByAgent(mainCheckout: string): Map<string, TextFlags> {
   if (!databaseExists(mainCheckout)) {
     return new Map()
   }
@@ -81,9 +83,4 @@ export function agentTextsKept(mainCheckout: string): Map<string, { brief: boole
       return [String(row.agent), { brief: row.brief === 1, report: row.report === 1 }]
     })
   )
-}
-
-/** Deletes the texts kept before `oldest` (ISO) of every agent that has no row of `live`: it went, or never had one. */
-export function deleteTextsOfGoneAgents(db: DatabaseSync, oldest: string): void {
-  db.prepare('DELETE FROM agent_texts WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)
 }

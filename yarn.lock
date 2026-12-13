@@ -216,7 +216,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@bemoje/date@workspace:libs/date":
+"@bemoje/date@workspace:^, @bemoje/date@workspace:libs/date":
   version: 0.0.0-use.local
   resolution: "@bemoje/date@workspace:libs/date"
   dependencies:
@@ -591,6 +591,7 @@ __metadata:
   resolution: "@bemoje/work@workspace:apps/work"
   dependencies:
     "@bemoje/cli": "workspace:^"
+    "@bemoje/date": "workspace:^"
     "@bemoje/is": "workspace:^"
     "@bemoje/object": "workspace:^"
     "@bemoje/run": "workspace:^"

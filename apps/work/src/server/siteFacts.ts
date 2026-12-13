@@ -27,8 +27,9 @@ import { agentsWithNoPiece } from '../agents/agentStatus'
 import { attentionOf } from '../status/attention'
 import { designAndPlanOf } from '../pieces/papers'
 import { gatherStatus } from '../status/gatherStatus'
-import { agentTextsKept } from '../database/agentTextsTable'
-import { peekPieceNumber } from '../database/eventsTable'
+import type { TextFlags } from '../database/agentTextsTable'
+import { keptTextFlagsByAgent } from '../database/agentTextsTable'
+import { peekPieceNumber } from '../database/pieceNumbers'
 import { openMatters } from '../events/openMatters'
 import path from 'node:path'
 import { questionAsReworded } from '../events/questions'
@@ -204,7 +205,7 @@ export type SiteFacts = {
   readonly eventFields: Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
 }
 
-type KeptTexts = ReturnType<typeof agentTextsKept>
+type KeptTexts = ReadonlyMap<string, TextFlags>
 
 function withKeptTextFlags(agents: readonly AgentStatus[], texts: KeptTexts): SiteAgent[] {
   return agents.map((agent) => {
@@ -333,7 +334,7 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
   const book = readLawBook(mainCheckout)
   const facts = gatherStatus(mainCheckout, { run: how.run, laws: book.laws, now })
   const live = readAllAgentActivity(mainCheckout)
-  const texts = agentTextsKept(mainCheckout)
+  const texts = keptTextFlagsByAgent(mainCheckout)
   const open = openMattersByKind(facts)
   const context = { facts, questions: open.questions, forClaude: attentionOf(facts, now), texts }
   const noPieceAgents = agentsWithNoPiece(facts.events, (agent) => {
