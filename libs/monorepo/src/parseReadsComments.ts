@@ -6,8 +6,7 @@ const READS = /^\s*\/\/\s*@reads\b(.*)$/
  * The globs that a test declares it reads, from the `// @reads <glob> [<glob> ...]` lines at the top of its code: the
  * files of the repo it reads while it runs without importing them, as globs from the repo root (a leading `!`
  * excludes). There may be more than one such line, among the other line comments and blank lines before the first
- * line of code, as vitest takes `// @vitest-environment` for one file. A blank line after them keeps the import sorter
- * of the lint from taking them for the comment of the first import, which it moves.
+ * line of code, as vitest takes `// @vitest-environment` for one file.
  *
  * What one test reads is a dependency of that test, declared in the test as its imports are, and no structure of the
  * repo: it is not in repo.config.ts. The import graph cannot see such a read, so the task that runs the tests reruns a

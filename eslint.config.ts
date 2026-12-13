@@ -163,7 +163,7 @@ export default defineConfig([
     files: LIB_EXPORT_FILES,
     ignores: ['**/index.ts', ...NOT_EXPORT_FILES],
     rules: {
-      'bemoje/one-named-export': ['error', { matchFilename: true }],
+      'bemoje/one-named-export': 'error',
       'bemoje/unique-export-names': ['error', { files: LIB_EXPORT_FILES }],
       // Each value export has a TSDoc summary right above it. The fixer would write an empty comment.
       'jsdoc/require-jsdoc': [
@@ -180,7 +180,7 @@ export default defineConfig([
       'bemoje/no-blank-line-between-comment-and-declaration': 'error',
       'bemoje/no-index-imports': 'error',
       'bemoje/split-imports': 'error',
-      'split-and-sort-imports/sort-imports': 'error',
+      'split-and-sort-imports/sort-imports': ['off'],
       'unused-imports/no-unused-imports': 'off',
       'arrow-body-style': ['error', 'always'],
       'no-useless-assignment': 'off',

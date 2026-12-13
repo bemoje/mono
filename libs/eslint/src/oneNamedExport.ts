@@ -11,8 +11,8 @@ import path from 'node:path'
  * names, and `export { a as b }` is the name `b`. Each name after the one that stays is reported. `export * from` is
  * not counted, so an index file of re-exports is left alone. A default export is not a second name, and it is allowed
  * only as the file's named export under a second name (`export function foo` and `export default foo`), so the export
- * has one name everywhere. With the option `matchFilename`, the one name is also the name of the file, the part of its
- * base name before the first dot: `src/foo.ts` exports `foo`.
+ * has one name everywhere. The one name is also the name of the file, the part of its base name before the first dot:
+ * `src/foo.ts` exports `foo`; with the option `matchFilename: false`, only the names are counted.
  */
 export const oneNamedExport = createRule<
   [{ matchFilename?: boolean }],
@@ -38,7 +38,7 @@ export const oneNamedExport = createRule<
       },
     ],
   },
-  defaultOptions: [{ matchFilename: false }],
+  defaultOptions: [{ matchFilename: true }],
 
   create(context, [{ matchFilename }]) {
     return {
