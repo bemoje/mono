@@ -14,8 +14,6 @@ The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScrip
 - Refactoring changes no behaviour: the tests pass before and after, unchanged.
 - Not a helper for one plain line, and not a rule kept where it makes the code harder to read: say which, and why not.
 
-<!-- @import "[TOC]" {cmd="toc" depthFrom=1 depthTo=6 orderedList=false} -->
-
 ## Names (N1-N7)
 
 ### N1: Descriptive names
