@@ -16,7 +16,6 @@ import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
-import { readLawsOrNone } from '../laws/lawBookFile'
 import { reportedEventOf } from '../agents/agentHookEvents'
 import { runGit } from '../git/runGit'
 
@@ -62,7 +61,7 @@ export function onAgentReported(input: unknown, mainCheckout: string, run: RunGi
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'report', text: report })
   }
   try {
-    pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) })
+    pruneEventsAndWriteStatus(mainCheckout, run)
   } catch {
     // Made again by the next command or hook
   }

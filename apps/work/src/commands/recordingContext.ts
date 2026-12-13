@@ -6,7 +6,7 @@ import { findMainCheckout } from '../git/mainCheckout'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { isSamePath } from '../isSamePath'
 import { readEvents } from '../database/eventsTable'
-import { readLawBook } from '../laws/lawBookFile'
+import { toError } from '@bemoje/object/toError'
 import { runGit } from '../git/runGit'
 
 export type RecordingContext = {
@@ -38,12 +38,9 @@ export function refreshStatusAndPrintAttention(mainCheckout: string): void {
  */
 function refreshStatusForLead(mainCheckout: string): string[] {
   try {
-    const lines = attentionLines(
-      pruneEventsAndWriteStatus(mainCheckout, { run: runGit, laws: readLawBook(mainCheckout).laws }).attention,
-      'lead'
-    )
+    const lines = attentionLines(pruneEventsAndWriteStatus(mainCheckout, runGit), 'lead')
     return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
   } catch (error) {
-    return [`The views were not made again: ${error instanceof Error ? error.message : String(error)}`]
+    return [`The status file was not made again: ${toError(error).message}`]
   }
 }

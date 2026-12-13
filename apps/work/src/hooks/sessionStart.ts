@@ -7,7 +7,6 @@ import { isObject } from '@bemoje/is/isObject'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
-import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 
 /** The most the hook prints: Claude Code cuts a hook's print at 10,000 characters. */
@@ -39,10 +38,7 @@ export function onSessionStart(input: unknown, mainCheckout: string, run: RunGit
   }
   let attention: string[] = []
   try {
-    attention = attentionLines(
-      pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) }).attention,
-      'lead'
-    )
+    attention = attentionLines(pruneEventsAndWriteStatus(mainCheckout, run), 'lead')
   } catch {
     // The status file as it was last written
   }

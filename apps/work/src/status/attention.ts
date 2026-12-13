@@ -3,13 +3,14 @@
  * what, made from what ./gatherStatus.ts gathered.
  *
  * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the piece of work one
- * belongs to. At most ten lines are printed to one reader, the most urgent first.
+ * belongs to. At most `MAX_LINES_PER_READER` lines are printed to one reader, the most urgent first.
  */
 import type { PieceStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
 import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { dayOf } from '../events/dayOf'
+import { daysToMs } from '@bemoje/date/daysToMs'
 import { openMatters } from '../events/openMatters'
 import { questionName } from '../events/questions'
 
@@ -24,12 +25,21 @@ export type AttentionItem = {
   readonly rank: number
 }
 
-const DAY_MS = 24 * 60 * 60 * 1000
+/** How urgent each kind of item is: lower is more urgent. */
+const RANK_OF_KIND = {
+  readyToClose: 1,
+  unansweredReport: 1,
+  commitWithNoTask: 2,
+  staleCitation: 3,
+  longOpen: 4,
+} as const
+/** A thing the owner has to settle is said once it is open this long. */
+const LONG_OPEN_AFTER_MS = daysToMs(1)
 /** The most lines one reader is given at a time. */
-const MOST_LINES = 10
+const MAX_LINES_PER_READER = 10
 
 /** What the hooks record by themselves: no answer to an agent's report. */
-const NO_ANSWER_TO_A_REPORT: ReadonlySet<WorkEvent['type']> = new Set([
+const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WorkEvent['type']> = new Set([
   'agent-reported',
   // An agent-joined may land after the report it belongs to
   'agent-joined',
@@ -40,12 +50,13 @@ const NO_ANSWER_TO_A_REPORT: ReadonlySet<WorkEvent['type']> = new Set([
 function commitsWithNoTaskItems(status: PieceStatus): AttentionItem[] {
   const work = status.piece.handle
   return status.commitsWithNoTask.map((commit) => {
+    const shortSha = commit.sha.slice(0, SHORT_SHA_LENGTH)
     return {
       who: 'lead',
-      say: `commit ${commit.sha.slice(0, SHORT_SHA_LENGTH)} ("${commit.subject}") of ${work} has no Task: line: place it with yarn work event commit-placed --work ${work} --commit ${commit.sha.slice(0, SHORT_SHA_LENGTH)} [--task N]`,
+      say: `commit ${shortSha} ("${commit.subject}") of ${work} has no Task: line: place it with yarn work event commit-placed --work ${work} --commit ${shortSha} [--task N]`,
       key: `no-task:${commit.sha}`,
       work,
-      rank: 2,
+      rank: RANK_OF_KIND.commitWithNoTask,
     }
   })
 }
@@ -67,7 +78,7 @@ function readyToCloseItems(status: PieceStatus): AttentionItem[] {
       say: `every task of ${work} is done and it is still open: yarn work close --work ${work} when the owner has seen it`,
       key: `close:${work}`,
       work,
-      rank: 1,
+      rank: RANK_OF_KIND.readyToClose,
     },
   ]
 }
@@ -78,26 +89,29 @@ function readyToCloseItems(status: PieceStatus): AttentionItem[] {
  */
 function unansweredReportItems(facts: StatusFacts): AttentionItem[] {
   const { events } = facts
-  const lastReportOfAgent = new Map<string, number>()
-  events.forEach((event, i) => {
+  const lastReportOfAgent = new Map<
+    string,
+    { readonly report: WorkEvent; readonly work: string; readonly index: number }
+  >()
+  events.forEach((event, index) => {
     if (event.type === 'agent-reported' && event.work) {
-      lastReportOfAgent.set(`${event.work} ${event.agent ?? event.id}`, i)
+      const agentOfPiece = `${event.work} ${event.agent ?? event.id}`
+      lastReportOfAgent.set(agentOfPiece, { report: event, work: event.work, index })
     }
   })
-  return [...lastReportOfAgent].flatMap(([key, i]): AttentionItem[] => {
-    const report = events[i]
+  return [...lastReportOfAgent].flatMap(([agentOfPiece, { report, work, index }]): AttentionItem[] => {
     const status = facts.pieces.find((one) => {
-      return one.piece.handle === report?.work
+      return one.piece.handle === work
     })
-    if (!report?.work || !status || status.piece.closed) {
+    if (!status || status.piece.closed) {
       return []
     }
     const agent = status.agents.find((one) => {
       return one.id === report.agent
     })
     const isAtWorkAgain = agent !== undefined && !agent.reported
-    const isAnswered = events.slice(i + 1).some((later) => {
-      return later.work === report.work && !NO_ANSWER_TO_A_REPORT.has(later.type)
+    const isAnswered = events.slice(index + 1).some((later) => {
+      return later.work === work && !TYPES_THAT_DO_NOT_ANSWER_A_REPORT.has(later.type)
     })
     if (isAtWorkAgain || isAnswered) {
       return []
@@ -106,10 +120,10 @@ function unansweredReportItems(facts: StatusFacts): AttentionItem[] {
     return [
       {
         who: 'lead',
-        say: `the ${name} of ${report.work} has reported: read its report, and record what follows`,
-        key: `reported:${key}`,
-        work: report.work,
-        rank: 1,
+        say: `the ${name} of ${work} has reported: read its report, and record what follows`,
+        key: `reported:${agentOfPiece}`,
+        work,
+        rank: RANK_OF_KIND.unansweredReport,
       },
     ]
   })
@@ -122,7 +136,7 @@ function staleCitationItems(facts: StatusFacts): AttentionItem[] {
       who: 'lead',
       say: `${citation}: the paper cites a law that does not stand; take the citation out or bring it to the owner`,
       key: `cite:${citation}`,
-      rank: 3,
+      rank: RANK_OF_KIND.staleCitation,
     }
   })
 }
@@ -152,7 +166,7 @@ function ownersMatterText(matter: WorkEvent): string | undefined {
 function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   return openMatters(facts.events, facts.laws).flatMap((matter): AttentionItem[] => {
     const what = ownersMatterText(matter)
-    const isOpenForLong = now - Date.parse(matter.at) > DAY_MS
+    const isOpenForLong = now - Date.parse(matter.at) > LONG_OPEN_AFTER_MS
     if (what === undefined || !isOpenForLong) {
       return []
     }
@@ -163,7 +177,7 @@ function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
         say: `${name}, open since ${dayOf(matter.at)}: ${what}`,
         key: `settle:${matter.id}`,
         ...(matter.work ? { work: matter.work } : {}),
-        rank: 4,
+        rank: RANK_OF_KIND.longOpen,
       },
     ]
   })
@@ -183,30 +197,30 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
     ...longOpenItems(facts, now),
   ]
   const said = new Set<string>()
-  const once = items.filter((item) => {
+  const uniqueItems = items.filter((item) => {
     const isNew = !said.has(item.key)
     said.add(item.key)
     return isNew
   })
-  return once.sort((a, b) => {
+  return uniqueItems.sort((a, b) => {
     return a.rank - b.rank
   })
 }
 
-/** At most ten lines for one reader, the most urgent first, then how many more there are: they are said as these are fixed. */
+/**
+ * At most `MAX_LINES_PER_READER` lines for one reader, the most urgent first, then how many more there are.
+ *
+ * @param items - As `attentionOf` gives them: the most urgent first.
+ */
 export function attentionLines(items: readonly AttentionItem[], who: AttentionItem['who']): string[] {
-  const mine = items
-    .filter((item) => {
-      return item.who === who
-    })
-    .sort((a, b) => {
-      return a.rank - b.rank
-    })
-  const lines = mine.slice(0, MOST_LINES).map((item) => {
+  const readersItems = items.filter((item) => {
+    return item.who === who
+  })
+  const lines = readersItems.slice(0, MAX_LINES_PER_READER).map((item) => {
     return `- ${item.say}${item.work ? ` [${item.work}]` : ''}`
   })
-  if (mine.length > MOST_LINES) {
-    lines.push(`and ${mine.length - MOST_LINES} more, said when these are fixed`)
+  if (readersItems.length > MAX_LINES_PER_READER) {
+    lines.push(`and ${readersItems.length - MAX_LINES_PER_READER} more, said when these are fixed`)
   }
   return lines
 }

@@ -214,18 +214,6 @@ export function readLawBook(root: string): LawBook {
 }
 
 /**
- * The laws of the checkout `root` for a hook, which never fails its session: none when the file cannot be read. A
- * test of the gates reads the file too, and fails on it.
- */
-export function readLawsOrNone(root: string): readonly Law[] {
-  try {
-    return readLawBook(root).laws
-  } catch {
-    return []
-  }
-}
-
-/**
  * The law book as the text of its file.
  *
  * @throws {Error} When the book is no law book (`checkedLawBook`).

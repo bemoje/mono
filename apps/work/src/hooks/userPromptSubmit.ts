@@ -5,7 +5,6 @@ import { isObject } from '@bemoje/is/isObject'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { takeOwnerNews } from './ownerNews'
 import { readEvents } from '../database/eventsTable'
-import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
 import { answersToRecord } from '../events/ownerAnswers'
 import { hasAnswerLine } from '../events/ownerAnswers'
@@ -50,7 +49,7 @@ function recordAnswersAndRefreshStatus(prompt: string, mainCheckout: string, run
   const { say, isWritten } = recordAnswers(prompt, mainCheckout)
   if (isWritten) {
     try {
-      pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawsOrNone(mainCheckout) })
+      pruneEventsAndWriteStatus(mainCheckout, run)
     } catch {
       // Made again by the next command or hook
     }

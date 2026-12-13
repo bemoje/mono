@@ -13,6 +13,7 @@ import { eventOf } from './helpers/workRepo'
 import { valuesOf } from './helpers/workRepo'
 import { storedEvent } from './helpers/workRepo'
 import { readAllAgentActivity } from '../database/liveTable'
+import { shortenedText } from '../shortenedText'
 import { statusText } from '../status/statusText'
 import { useTempRepo } from './helpers/workRepo'
 import { writeEvents } from './helpers/workRepo'
@@ -150,6 +151,16 @@ describe(statusText.name, () => {
     const text = statusText({ ...gathered(), events: [doubt('1'), doubt('2'), blocked] })
     expect(text).toContain('- blocked: on a run')
     expect(text).not.toContain('and 0 more')
+  })
+})
+
+describe(shortenedText.name, () => {
+  it('cuts a text longer than the most to it, ending in ..., and leaves one as long as the most', () => {
+    expect([shortenedText('abcdef', 5), shortenedText('abcde', 5), shortenedText('', 5)]).toEqual([
+      'ab...',
+      'abcde',
+      '',
+    ])
   })
 })
 

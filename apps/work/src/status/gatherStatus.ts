@@ -98,12 +98,12 @@ function readPapers(mainCheckout: string, piece: Piece, run: RunGit): Paper[] {
 function pieceTasksOf(
   papers: readonly Paper[],
   piece: Piece,
-  work: {
+  taskEvidence: {
     readonly commits: readonly PieceCommit[]
     readonly events: readonly WorkEvent[]
     readonly rolesAtWork: readonly string[]
   }
-) {
+): PieceTask[] {
   const { plan: planPath } = designAndPlanOf(
     piece,
     papers.map((paper) => {
@@ -113,19 +113,21 @@ function pieceTasksOf(
   const plan = papers.find((paper) => {
     return paper.path === planPath
   })
-  return plan?.text === undefined ? [] : pieceTasks({ tasks: planTasks(plan.text), own: piece.tasks }, work)
+  return plan?.text === undefined
+    ? []
+    : pieceTasks({ tasks: planTasks(plan.text), own: piece.tasks }, taskEvidence)
 }
 
 function gatherPieceStatus(
   mainCheckout: string,
   piece: Piece,
-  known: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
-) {
-  const { events, run } = known
+  how: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
+): PieceStatus {
+  const { events, run } = how
   const ownEvents = events.filter((event) => {
     return event.work === piece.handle
   })
-  const commits = withPlacedTasks(known.commits, ownEvents)
+  const commits = withPlacedTasks(how.commits, ownEvents)
   const agents = agentsOfPiece(events, piece.handle, (agent) => {
     return readAgentActivity(mainCheckout, agent)?.at
   })
@@ -134,7 +136,7 @@ function gatherPieceStatus(
     return agent.reported ? [] : [agent.role]
   })
   const tasks = pieceTasksOf(papers, piece, { commits, events: ownEvents, rolesAtWork })
-  const news = [
+  const news: [string, ...string[]] = [
     piece.openedAt,
     ...ownEvents.map((event) => {
       return event.at
@@ -151,25 +153,34 @@ function gatherPieceStatus(
     // Only a piece with a plan has tasks for a commit to name
     commitsWithNoTask: tasks.length > 0 ? commitsWithNoTask(commits) : [],
     papers,
-    newsAt: news.reduce((a, b) => {
-      return b > a ? b : a
-    }),
+    newsAt: newestTimestampOf(news),
     files: filesOfCommits(commits),
-  } satisfies PieceStatus
+  }
 }
 
-/** Everything there is, gathered once: what the status file and the site are made of. */
+/** The newest of ISO times of one shape, which sort as texts. */
+function newestTimestampOf(times: readonly [string, ...string[]]): string {
+  return times.reduce((newest, time) => {
+    return time > newest ? time : newest
+  })
+}
+
+/**
+ * Everything there is, gathered once: what the status file and the site are made of.
+ *
+ * @param how.now - Milliseconds since 1970.
+ */
 export function gatherStatus(
   mainCheckout: string,
   how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): StatusFacts {
   const now = how.now ?? Date.now()
   const events = withoutLongClosed(readEvents(mainCheckout), now)
-  const found = piecesOf(events).map((piece) => {
+  const shownPieces = piecesOf(events).map((piece) => {
     return shownPiece(mainCheckout, piece, how.run)
   })
-  const commits = readCommitsByPiece(mainCheckout, found, how.run)
-  const pieces = found.map((piece) => {
+  const commits = readCommitsByPiece(mainCheckout, shownPieces, how.run)
+  const pieces = shownPieces.map((piece) => {
     return gatherPieceStatus(mainCheckout, piece, {
       events,
       commits: commits.get(piece.handle) ?? [],

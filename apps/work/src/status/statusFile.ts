@@ -2,14 +2,13 @@
  * Writes the status file in the main checkout: `.work/status.md`, short enough to print at a session's start.
  */
 import type { AttentionItem } from './attention'
-import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
-import type { StatusFacts } from './gatherStatus'
 import { WORK_FOLDER } from '../workFolder'
 import { attentionOf } from './attention'
 import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import fs from 'node:fs'
 import { gatherStatus } from './gatherStatus'
+import { readLawBook } from '../laws/lawBookFile'
 import path from 'node:path'
 import { statusText } from './statusText'
 
@@ -30,16 +29,16 @@ function writeFileAtomically(file: string, text: string): void {
 }
 
 /**
- * Drops the events that are long over, gathers what there is, and writes `.work/status.md`, whole or not at all.
- * What was gathered, and what needs attention, are given back.
+ * Drops the events that are long over, gathers what there is with the laws of the book, and writes
+ * `.work/status.md`, whole or not at all. What needs attention is given back.
+ *
+ * @throws {Error} When the law book cannot be read (`readLawBook`), or the file cannot be written.
  */
-export function pruneEventsAndWriteStatus(
-  mainCheckout: string,
-  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
-): { facts: StatusFacts; attention: AttentionItem[] } {
-  const now = how.now ?? Date.now()
+export function pruneEventsAndWriteStatus(mainCheckout: string, run: RunGit): AttentionItem[] {
+  const now = Date.now()
+  const { laws } = readLawBook(mainCheckout)
   deleteEventsClosedLongAgo(mainCheckout, now)
-  const facts = gatherStatus(mainCheckout, { run: how.run, laws: how.laws, now })
+  const facts = gatherStatus(mainCheckout, { run, laws, now })
   writeFileAtomically(path.join(mainCheckout, STATUS_FILE), statusText(facts))
-  return { facts, attention: attentionOf(facts, now) }
+  return attentionOf(facts, now)
 }

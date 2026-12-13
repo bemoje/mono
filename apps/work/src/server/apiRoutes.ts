@@ -377,7 +377,7 @@ export async function answerApiRequest(
 /** Writes the status file after a write, which is made whatever comes of this: the answer says the write. */
 function writeStatusAfterWrite(mainCheckout: string, run: RunGit): void {
   try {
-    pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawBook(mainCheckout).laws })
+    pruneEventsAndWriteStatus(mainCheckout, run)
   } catch {
     // Made again by the next write, command or hook
   }

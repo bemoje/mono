@@ -79,9 +79,9 @@ export const cli = new Command('work')
   .addCommand('event', addEventCommands)
 
   .addCommand('views', (cmd) => {
-    return cmd.setSummary('Make the text view again: .work/status.md.').setAction(() => {
+    return cmd.setSummary('Make the status file again: .work/status.md.').setAction(() => {
       const { mainCheckout } = recordingContextIn()
-      pruneEventsAndWriteStatus(mainCheckout, { run: runGit, laws: readLawBook(mainCheckout).laws })
+      pruneEventsAndWriteStatus(mainCheckout, runGit)
       console.log(STATUS_FILE)
     })
   })
