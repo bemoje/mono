@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { Answerable } from '../utils/answerWords'
 import { answerText } from '../utils/answerWords'
+import { notLiveWords } from '../utils/answerWords'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
@@ -88,12 +89,6 @@ const sendsWords = computed(() => {
   return text.value
     ? `Sends: "${props.thing.number} ${text.value}"`
     : `Nothing to send yet: choose an option${props.thing.options.length ? ' with 1' : ''} or write with w.`
-})
-
-const lostWords = computed(() => {
-  return lost.value?.why === 'restarted'
-    ? 'The server was started again: reload this page to go on.'
-    : 'Nothing can be sent until the server is back.'
 })
 
 function choose(index: number): void {
@@ -210,7 +205,7 @@ useKeys('list', {
       </span>
     </div>
     <div v-else-if="lost" class="banner p-quiet" role="status">
-      <span> <b>Not live.</b> {{ lostWords }} Your draft is kept. </span>
+      <span> <b>Not live.</b> {{ notLiveWords(lost) }} Your draft is kept. </span>
     </div>
     <div v-if="thing.how" class="code">{{ thing.how }}</div>
     <div class="col opts">

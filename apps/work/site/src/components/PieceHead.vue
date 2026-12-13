@@ -7,6 +7,7 @@ import { piece } from '../stores/piecePageState'
 import { pieceLook } from '../utils/pieceState'
 import { pieceState } from '../utils/pieceState'
 import { progressOf } from '../utils/inboxRows'
+import { progressWidth } from '../utils/pieceState'
 import { showPaper } from '../stores/piecePageState'
 import { site } from '../stores/workData'
 
@@ -20,10 +21,6 @@ const look = computed(() => {
     ? pieceLook(piece.value, pieceState(piece.value, site.value, now.value), progress.value)
     : undefined
 })
-
-function widthOf(): string {
-  return progress.value ? `${Math.round((progress.value.done / progress.value.all) * 100)}%` : '0%'
-}
 </script>
 
 <template>
@@ -32,7 +29,7 @@ function widthOf(): string {
     <h1 class="h1">{{ piece.title }}</h1>
     <span :class="['pill', `p-${look.tone}`]"><span :class="look.mark"></span>{{ look.pill }}</span>
     <span v-if="progress" class="row">
-      <span class="bar"><i :style="{ width: widthOf() }"></i></span>
+      <span class="bar"><i :style="{ width: progressWidth(progress) }"></i></span>
       <span class="meta mono">{{ progress.done }} of {{ progress.all }}</span>
     </span>
     <span v-else class="meta">no plan yet</span>

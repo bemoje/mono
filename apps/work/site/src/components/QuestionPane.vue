@@ -4,6 +4,7 @@ import type { SiteQuestion } from '../../../src/server/siteFacts'
 import { ago } from '../utils/ages'
 import { clock } from '../utils/ages'
 import { computed } from 'vue'
+import { isPickIndex } from '../utils/answerWords'
 import { now } from '../stores/workData'
 import { shortOf } from '../utils/inboxRows'
 import { site } from '../stores/workData'
@@ -41,17 +42,6 @@ const holdsUpTask = computed(() => {
   })
   return task ? `Task ${task.n}: ${task.title}` : asked.value.holdsUp
 })
-
-function isPick(index: number): boolean {
-  const { pick, says, options } = asked.value
-  const named = pick?.trim().toLowerCase()
-  return (
-    named !== undefined &&
-    [says?.[index], options[index]].some((one) => {
-      return one?.trim().toLowerCase() === named
-    })
-  )
-}
 </script>
 
 <template>
@@ -73,7 +63,7 @@ function isPick(index: number): boolean {
             ><span v-if="asked.says?.[index]" class="say">{{ asked.says[index] }}</span
             >{{ option }}</span
           >
-          <span v-if="isPick(index)" class="pill p-idle">Claude's pick</span>
+          <span v-if="isPickIndex(asked, index, asked.says)" class="pill p-idle">Claude's pick</span>
           <span v-else></span>
         </div>
       </div>

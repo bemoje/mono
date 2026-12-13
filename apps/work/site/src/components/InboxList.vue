@@ -15,6 +15,7 @@ import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNeed } from '../stores/inboxState'
 import { now } from '../stores/workData'
+import { progressWidth } from '../utils/pieceState'
 import { rowIdOf } from '../stores/placeState'
 import { shown } from '../stores/inboxState'
 import { site } from '../stores/workData'
@@ -83,10 +84,6 @@ function open(): boolean {
   }
   goTo(`w-${thing.piece.number}`)
   return true
-}
-
-function widthOf(row: InboxRow): string {
-  return row.progress ? `${Math.round((row.progress.done / row.progress.all) * 100)}%` : '0%'
 }
 
 useKeys('list', {
@@ -171,7 +168,7 @@ useScrollToRow(() => {
             <div v-if="row.progress || row.thing.kind === 'piece'" class="row">
               <span class="cut">{{ row.title }}</span>
               <template v-if="row.progress">
-                <span class="bar"><i :style="{ width: widthOf(row) }"></i></span>
+                <span class="bar"><i :style="{ width: progressWidth(row.progress) }"></i></span>
                 <span class="meta mono">{{ row.progress.done }}/{{ row.progress.all }}</span>
               </template>
               <span v-else class="meta">no plan yet</span>

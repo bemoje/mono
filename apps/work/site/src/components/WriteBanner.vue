@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Refusal } from '../utils/answerWords'
-import { computed } from 'vue'
 import { lost } from '../stores/workData'
+import { notLiveWords } from '../utils/answerWords'
 
 /**
  * What a form says of its write: the server's refusal, or else that the server is not live. `kept` says what stays
@@ -9,12 +9,6 @@ import { lost } from '../stores/workData'
  */
 defineProps<{ refusal?: Refusal | undefined; kept: string }>()
 const emit = defineEmits<{ dismiss: [] }>()
-
-const lostWords = computed(() => {
-  return lost.value?.why === 'restarted'
-    ? 'The server was started again: reload this page to go on.'
-    : 'Nothing can be sent until the server is back.'
-})
 </script>
 
 <template>
@@ -37,6 +31,6 @@ const lostWords = computed(() => {
     <button class="link" type="button" @click="emit('dismiss')">Dismiss</button>
   </div>
   <div v-else-if="lost" class="banner p-quiet" role="status">
-    <span> <b>Not live.</b> {{ lostWords }} {{ kept }} </span>
+    <span> <b>Not live.</b> {{ notLiveWords(lost) }} {{ kept }} </span>
   </div>
 </template>

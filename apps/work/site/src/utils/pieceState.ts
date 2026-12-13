@@ -27,6 +27,11 @@ export function pieceMark(state: PieceState): { readonly dot: string; readonly t
   return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
 }
 
+/** The share of a piece's tasks done, as the width of its bar. */
+export function progressWidth(progress: { readonly done: number; readonly all: number } | undefined): string {
+  return progress ? `${Math.round((progress.done / progress.all) * 100)}%` : '0%'
+}
+
 /** What a piece's pill says, and how it is drawn: running, quiet, all done, open; a closed piece says how it closed. */
 export function pieceLook(
   piece: SitePiece,

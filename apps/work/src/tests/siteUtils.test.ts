@@ -8,6 +8,7 @@ import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
 import { partsOf } from '../../site/src/utils/paletteRank'
 import { placeOfReference } from '../../site/src/utils/paperLinks'
+import { progressWidth } from '../../site/src/utils/pieceState'
 import { rankItems } from '../../site/src/utils/paletteRank'
 import { spanShort } from '../../site/src/utils/ages'
 import { vi } from 'vitest'
@@ -19,7 +20,7 @@ vi.stubGlobal('document', {
   },
 })
 const { ApiError } = await import('../../site/src/api/workApi')
-const { answerText, refusalOf } = await import('../../site/src/utils/answerWords')
+const { answerText, notLiveWords, refusalOf } = await import('../../site/src/utils/answerWords')
 
 const now = Date.parse('2026-12-13T12:00:00Z')
 const before = (seconds: number) => {
@@ -94,6 +95,21 @@ describe('what an answer says', () => {
     expect(reasonOf(new ApiError('x', 403))).toContain('started again')
     expect(reasonOf(new Error('x'), true)).toContain('no answer in 10 s')
     expect(reasonOf(new Error('x'))).toContain('cannot be reached')
+  })
+})
+
+describe(notLiveWords.name, () => {
+  it('says to reload after a restart, and else that nothing is sent until the server is back', () => {
+    const lost = { at: now, why: 'gone', said: '' } as const
+    expect(notLiveWords({ ...lost, why: 'restarted' })).toContain('reload this page')
+    expect(notLiveWords(lost)).toBe('Nothing can be sent until the server is back.')
+  })
+})
+
+describe(progressWidth.name, () => {
+  it('gives the share of tasks done as a whole percent, and 0% with no plan', () => {
+    expect([progressWidth({ done: 1, all: 3 }), progressWidth({ done: 2, all: 2 })]).toEqual(['33%', '100%'])
+    expect(progressWidth(undefined)).toBe('0%')
   })
 })
 

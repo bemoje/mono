@@ -4,6 +4,7 @@ import { ApiError } from '../api/workApi'
  */
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
+import type { Lost } from '../stores/workData'
 import type { SiteSettled } from '../../../src/server/siteFacts'
 import { clock } from './ages'
 import { whoWords } from './inboxRows'
@@ -34,6 +35,7 @@ export type Doing = 'answer' | 'settle' | 'close' | 'open' | 'record'
 /** How long a write waits for the server before it fails. */
 export const GIVE_UP_MS = 10_000
 const SECOND_MS = 1000
+const RESTARTED_WORDS = 'The server was started again: reload this page to go on.'
 const PROPOSAL_OPTIONS: readonly AnswerOption[] = [
   { say: 'yes', means: 'Make it so.', isPick: false },
   { say: 'no', means: 'Leave the laws as they are.', isPick: false },
@@ -48,7 +50,7 @@ const HEADS: Readonly<Record<Doing, string>> = {
 }
 
 /** The option that is Claude's pick: the one the pick names by its word or its meaning. */
-function isPickIndex(
+export function isPickIndex(
   asked: SiteEventOf<'awaiting-owner'>,
   index: number,
   says: readonly string[] | undefined
@@ -105,6 +107,11 @@ function settledWords(label: string, settled: SiteSettled): string {
   return `${label} was settled at ${clock(settled.at)} ${by}${how}${answer}.`
 }
 
+/** Why nothing can be sent while the server is not live. */
+export function notLiveWords(lost: Lost | undefined): string {
+  return lost?.why === 'restarted' ? RESTARTED_WORDS : 'Nothing can be sent until the server is back.'
+}
+
 function trimmed(error: string): string {
   return error.replace(/\.$/, '')
 }
@@ -116,7 +123,7 @@ export function refusalOf(thrown: unknown, label: string, doing: Doing, hasGiven
     return { head, reason: settledWords(label, thrown.settled) }
   }
   if (thrown instanceof ApiError && thrown.isRestarted) {
-    return { head, reason: 'The server was started again: reload this page to go on.' }
+    return { head, reason: RESTARTED_WORDS }
   }
   if (thrown instanceof ApiError) {
     return { head, reason: `The server said: ${trimmed(thrown.message)}.` }
