@@ -3,6 +3,7 @@ import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { getWorkspaceDirpaths } from '@bemoje/monorepo/getWorkspaceDirpaths'
 import { install } from './install'
+import { prettier } from './prettier'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
 
@@ -36,7 +37,7 @@ export const emptyFiles = defineTask({
     outputFiles: ({ root }) => {
       return workspaceFilesOf(root)
     },
-    after: [install],
+    after: [install, prettier],
   },
   granularity: 'file',
   run: async ({ files, root, log, isFix }) => {

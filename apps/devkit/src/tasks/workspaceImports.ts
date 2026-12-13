@@ -3,6 +3,7 @@ import { defineTask } from '@bemoje/tasks/defineTask'
 import { emptyFiles } from './emptyFiles'
 import { indexTs } from './indexTs'
 import { install } from './install'
+import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -30,7 +31,7 @@ export const workspaceImports = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).sourceFiles
     },
-    after: [install, emptyFiles, dashChars, indexTs],
+    after: [install, prettier, emptyFiles, dashChars, indexTs],
   },
   run: async ({ log, isFix }) => {
     const { fixWorkspaceImports } = await import('../commands/fix_workspace_imports')

@@ -6,6 +6,7 @@ import { emptyFiles } from './emptyFiles'
 import { indexTs } from './indexTs'
 import { install } from './install'
 import { missingDependencies } from './missingDependencies'
+import { prettier } from './prettier'
 import { readme } from './readme'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -37,7 +38,7 @@ export const eslint = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).eslint.files
     },
-    after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, readme],
+    after: [install, prettier, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, readme],
   },
   granularity: 'related',
   isSafeToKill: true,

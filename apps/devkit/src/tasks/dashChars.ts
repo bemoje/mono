@@ -2,6 +2,7 @@ import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { emptyFiles } from './emptyFiles'
 import { install } from './install'
+import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -33,7 +34,7 @@ export const dashChars = defineTask({
     outputFiles: ({ root }) => {
       return repoFilesOf(root)
     },
-    after: [install, emptyFiles],
+    after: [install, prettier, emptyFiles],
   },
   granularity: 'file',
   run: async ({ files, root, log, isFix }) => {

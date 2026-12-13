@@ -2,6 +2,7 @@ import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { emptyFiles } from './emptyFiles'
 import { install } from './install'
+import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -30,7 +31,7 @@ export const indexTs = defineTask({
     outputFiles: ({ root }) => {
       return [...repoGlobsOf(root).libIndexFiles, ...repoGlobsOf(root).libPackageJsons]
     },
-    after: [install, emptyFiles, dashChars],
+    after: [install, prettier, emptyFiles, dashChars],
   },
   run: async ({ log, isFix }) => {
     const { fixIndexTs } = await import('../commands/fix_index_ts')

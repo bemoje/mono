@@ -4,6 +4,7 @@ import { defineTask } from '@bemoje/tasks/defineTask'
 import { emptyFiles } from './emptyFiles'
 import { indexTs } from './indexTs'
 import { install } from './install'
+import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -41,7 +42,7 @@ export const missingDependencies = defineTask({
     outputFiles: ({ root }) => {
       return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile, RepoRootFile.installState]
     },
-    after: [install, emptyFiles, dashChars, indexTs, workspaceImports],
+    after: [install, prettier, emptyFiles, dashChars, indexTs, workspaceImports],
   },
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal, isFix }) => {

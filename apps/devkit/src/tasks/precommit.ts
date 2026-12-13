@@ -12,13 +12,13 @@ import { workspaceImports } from './workspaceImports'
 
 const tasksOfPrecommit = [
   install,
+  prettier,
   emptyFiles,
   dashChars,
   indexTs,
   workspaceImports,
   missingDependencies,
   eslint,
-  prettier,
   typecheck,
   test,
 ]

@@ -1,6 +1,7 @@
 import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { emptyFiles } from './emptyFiles'
+import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
@@ -31,7 +32,7 @@ export const readme = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).readmes
     },
-    after: [emptyFiles, dashChars],
+    after: [prettier, emptyFiles, dashChars],
   },
   isSafeToKill: true,
   run: async ({ log, isFix }) => {

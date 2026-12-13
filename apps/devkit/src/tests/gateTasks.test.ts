@@ -205,6 +205,20 @@ describe('GATE_TASKS', () => {
       60_000
     )
 
+    it('should run Prettier with fix right after the install, so that no other fixer is run again for what it writes', async () => {
+      const plan = await planRun({ root, tasks: [byName('prepush')], importGraph, isFix: true })
+      expect(
+        plan.tasks.slice(0, 2).map(({ task }) => {
+          return task.name
+        })
+      ).toEqual(['install', 'prettier'])
+      expect(
+        plan.notes.flatMap((note) => {
+          return note.kind === 'mayRunAgain' && note.writer === 'prettier' ? [note.task] : []
+        })
+      ).toEqual(['install'])
+    }, 60_000)
+
     // eslint.config.ts imports the plugin of the repo from its source, and a function of @bemoje/monorepo: a change in
     // either changes what ESLint does, and no glob of the task names them
     it('should run the ESLint task again when a file that eslint.config.ts imports changes, through others too', async () => {

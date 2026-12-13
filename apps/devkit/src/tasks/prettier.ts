@@ -1,22 +1,17 @@
 import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
-import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
-import { emptyFiles } from './emptyFiles'
-import { eslint } from './eslint'
-import { indexTs } from './indexTs'
 import { install } from './install'
-import { missingDependencies } from './missingDependencies'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
-import { workspaceImports } from './workspaceImports'
 
 /**
  * Prettier, started as the program itself (its `bin`: node runs its bin file, with no package manager, shell or script
  * of the root package.json between): checks that the changed files are formatted, each on its own. With fix it formats
- * them, the last of the fixers, so what the others wrote is formatted. Every argument Prettier gets is here, but those
+ * them, the first of the fixers after the install: it is the one that writes most often (code written unformatted), so
+ * the others read what it wrote. Where one of them writes, the run formats that again in a next round. Every argument Prettier gets is here, but those
  * given after `--` (`toolArgs`).
  */
 export const prettier = defineTask({
@@ -34,7 +29,7 @@ export const prettier = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).prettier.files
     },
-    after: [install, emptyFiles, dashChars, indexTs, workspaceImports, missingDependencies, eslint],
+    after: [install],
   },
   granularity: 'file',
   isSafeToKill: true,
