@@ -19,6 +19,9 @@ import { toError } from '@bemoje/object/toError'
 /** The most of a paper that is given; a larger one is opened from its path. */
 const PAPER_MOST = 256 * 1024
 
+/** Read only, and not waiting where the system can say so: a FIFO opened to be read waits for a writer. Windows has none. */
+const OPEN_TO_READ = fs.constants.O_RDONLY | (fs.constants.O_NONBLOCK ?? 0)
+
 /** The exit code of `git check-ignore` for a path that no rule ignores. */
 const NOT_IGNORED = 1
 
@@ -91,7 +94,7 @@ function judgedPath(main: string, file: string, rules: PaperRules): JudgedPath {
       hidden: `${file} is not where its path says (a link, or another name of a file): its text is not shown`,
     }
   }
-  const named = nameReason(main, found.relative.replaceAll('\\', '/'), rules)
+  const named = nameReason(main, found.relative.split(path.sep).join('/'), rules)
   return named ? { hidden: named } : { real: found.real }
 }
 
@@ -100,9 +103,9 @@ function spellingReason(file: string, given: string): string | undefined {
   if (given === '' || given.startsWith('..') || path.isAbsolute(given)) {
     return `${file} is not a file inside the repository`
   }
-  // `:` names a stream or a drive on Windows; a NUL ends a path
-  const isMadeByTheApp = !/[:\0]/.test(given)
-  return isMadeByTheApp ? undefined : `${file} is no name the app makes: its text is not shown`
+  // `:` names a stream or a drive on Windows; a NUL ends a path. The app makes no name with either.
+  const hasColonOrNul = /[:\0]/.test(given)
+  return hasColonOrNul ? `${file} has a \`:\` or a NUL: its text is not shown` : undefined
 }
 
 /**
@@ -154,14 +157,14 @@ function isIgnoredByGit(main: string, inside: string, run: RunGit): boolean {
 
 /**
  * The text of the file at `full`, read from what was opened, and only when what was opened is still the file judged:
- * the same real path and the same file (a link put in its place since is not followed). A regular file, at most
- * `PAPER_MOST` bytes, no NUL byte.
+ * the same real path and the same file, of one name (a link put in its place since is not followed). A regular file, at
+ * most `PAPER_MOST` bytes, no NUL byte.
  */
 function readText(full: string, judged: { readonly file: string; readonly real: string }): PaperRead {
   const { file } = judged
   let fd: number
   try {
-    fd = fs.openSync(full, 'r')
+    fd = fs.openSync(full, OPEN_TO_READ)
   } catch (error) {
     if (isFileSystemError(error)) {
       return {
@@ -173,8 +176,9 @@ function readText(full: string, judged: { readonly file: string; readonly real: 
   }
   try {
     const stat = fs.fstatSync(fd, { bigint: true })
-    if (!isStillJudged(stat, full, judged.real)) {
-      return { refused: 'hidden', reason: `${file} changed while it was read: its text is not shown` }
+    const doubt = openedDoubt(stat, full, judged.real)
+    if (doubt) {
+      return { refused: 'hidden', reason: `${file} ${doubt}: its text is not shown` }
     }
     const bytes = Number(stat.size)
     const unreadable = (reason: string): PaperRead => {
@@ -196,6 +200,19 @@ function readText(full: string, judged: { readonly file: string; readonly real: 
   }
 }
 
+/** Why the file opened is not trusted to be the one judged; nothing when it is. */
+function openedDoubt(opened: fs.BigIntStats, full: string, real: string): string | undefined {
+  // Some shares and file systems number every file 0: then no file can be told from another
+  if (opened.ino === 0n) {
+    return 'cannot be judged'
+  }
+  // A paper the app makes has one name: a hard link is another name of a file judged elsewhere, as `.env`
+  if (opened.isFile() && opened.nlink !== 1n) {
+    return 'has another name too (a hard link)'
+  }
+  return isStillJudged(opened, full, real) ? undefined : 'changed while it was read'
+}
+
 /** Whether the file opened is the one judged: `full` still resolves to `real`, which is the same file. */
 function isStillJudged(opened: fs.BigIntStats, full: string, real: string): boolean {
   try {
@@ -209,7 +226,7 @@ function isStillJudged(opened: fs.BigIntStats, full: string, real: string): bool
   }
 }
 
-/** An error of the file system about a path: it has a code, as ENOENT or ERR_INVALID_ARG_VALUE. */
+/** An error of a call of the file system about a path, as ENOENT or ENAMETOOLONG; not a bug of the caller. */
 function isFileSystemError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && typeof (error as NodeJS.ErrnoException).code === 'string'
+  return error instanceof Error && 'syscall' in error
 }

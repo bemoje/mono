@@ -11,7 +11,9 @@ import { numberOfHandle } from '../pieces/workNames'
 import { oneOpenPiece } from '../pieces/pieces'
 import os from 'node:os'
 import { isHidden } from '../pieces/paperPaths'
+import type { RunGit } from '../git/runGit'
 import { readPaperFile } from '../pieces/paperPaths'
+import { runProgramSync } from '@bemoje/run/runProgramSync'
 import path from 'node:path'
 import { valuesOf } from './helpers/workRepo'
 import { pieceNow } from '../pieces/pieceFiles'
@@ -108,7 +110,7 @@ describe(readPaperFile.name, () => {
   }
   const [notIgnored, broken] = [git(1), git(128)]
   const folder = '.work/2026-12-05-w-1-alpha'
-  const read = (file: string, run = notIgnored) => {
+  const read = (file: string, run: RunGit = notIgnored) => {
     return readPaperFile(repo.path, file, { folder, run })
   }
 
@@ -194,6 +196,62 @@ describe(readPaperFile.name, () => {
     } finally {
       swapIn.mockRestore()
     }
+  })
+
+  it('hides a file with another name too, a hard link, and one whose file number is 0: it cannot be judged', () => {
+    writeFile(repo.path, '.env', 'MADE_UP=1')
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    fs.linkSync(path.join(repo.path, '.env'), path.join(repo.path, folder, 'hard.md'))
+    expect(read(`${folder}/hard.md`)).toMatchObject({
+      refused: 'hidden',
+      reason: expect.stringContaining('hard link'),
+    })
+    const fstat = fs.fstatSync
+    // Some shares give every file the number 0
+    const noNumber = vi
+      .spyOn(fs, 'fstatSync')
+      .mockImplementationOnce((...args: Parameters<typeof fs.fstatSync>) => {
+        return Object.assign(fstat(...args), { ino: 0n })
+      })
+    try {
+      expect(read(`${folder}/a.md`)).toMatchObject({
+        refused: 'hidden',
+        reason: expect.stringContaining('cannot be judged'),
+      })
+    } finally {
+      noNumber.mockRestore()
+    }
+  })
+
+  it('throws an error that is no error of the file system, as a bug, rather than hide the path', () => {
+    const bug = vi.spyOn(fs, 'lstatSync').mockImplementationOnce(() => {
+      throw Object.assign(new TypeError('a bug'), { code: 'ERR_INVALID_ARG_TYPE' })
+    })
+    try {
+      expect(messageOf(read, `${folder}/a.md`)).toBe('a bug')
+    } finally {
+      bug.mockRestore()
+    }
+  })
+
+  describe.runIf(process.platform !== 'win32')('where a name may hold a backslash and a FIFO can be made', () => {
+    it('gives no text of a FIFO, and does not wait for a writer to open it', () => {
+      writeFile(repo.path, `${folder}/a.md`, 'paper')
+      runProgramSync('mkfifo', [path.join(repo.path, folder, 'pipe.md')])
+      expect(read(`${folder}/pipe.md`)).toMatchObject({
+        refused: 'unreadable',
+        reason: expect.stringContaining('not a regular file'),
+      })
+    })
+
+    it('asks git of a file of the root whose name holds backslashes, which are no folders', () => {
+      const file = `${folder.replaceAll('/', '\\')}\\a.md`
+      writeFile(repo.path, file, 'MADE_UP=1')
+      const ignored = () => {
+        return ''
+      }
+      expect(read(file, ignored)).toMatchObject({ refused: 'hidden', reason: expect.stringContaining('ignored') })
+    })
   })
 
   describe.runIf(process.platform === 'win32')('on Windows', () => {
