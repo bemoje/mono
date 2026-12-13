@@ -53,7 +53,7 @@ export const cli = new Command('work')
         const context = workContext()
         const outcome = opts.givenUp ? 'given-up' : 'done'
         const piece = shownPiece(context.main, closeWork(context, opts.work, outcome), runGit)
-        console.log([`${piece.handle} is closed: ${outcome}`, ...pieceLines(piece)].join('\n'))
+        console.log(pieceLines(piece).join('\n'))
         printAttention(context.main)
       })
   })
