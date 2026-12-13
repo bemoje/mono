@@ -5,6 +5,7 @@ import { attentionLines } from '../status/statusAttention'
 import fs from 'node:fs'
 import { isObject } from './hookAnswer'
 import { makeViews } from '../status/statusViews'
+import { markSessionStart } from '../events/toldMarks'
 import path from 'node:path'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -16,7 +17,8 @@ const CUT_NOTICE_ROOM = 100
 
 /**
  * The `SessionStart` hook, for every kind of start (`source`: `startup`, `resume`, `clear`, `compact`): records
- * `session-started`, makes the views, and gives `.work/status.md`, then what needs the lead's attention, then where
+ * `session-started`, marks the session as told of the owner's doings up to now, makes the views, and gives
+ * `.work/status.md`, then what needs the lead's attention, then where
  * the laws are. Its plain output is added to the session's context. Whatever goes wrong, it gives what it has.
  */
 export function sessionStart(input: unknown, main: string, run: RunGit = runGit): string {
@@ -27,6 +29,13 @@ export function sessionStart(input: unknown, main: string, run: RunGit = runGit)
     appendEvents(main, [{ type: 'session-started', by: 'hook', how: input.source }])
   } catch {
     // Unrecorded: the session starts
+  }
+  try {
+    if (typeof input.session_id === 'string' && input.session_id) {
+      markSessionStart(main, input.session_id)
+    }
+  } catch {
+    // Not marked: its first prompt marks it
   }
   let attention: string[] = []
   try {

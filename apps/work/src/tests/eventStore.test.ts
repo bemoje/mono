@@ -25,4 +25,11 @@ describe('eventStore', () => {
   )
   it.todo('the event store > the database > should let a second writer in while the first has the database open')
   it.todo('the event store > the database > should leave one file that can be removed when it is closed')
+  it.todo(
+    'the event store > toldMarks > should give the owner events after the mark of a session, and move the mark to the newest event'
+  )
+  it.todo('the event store > toldMarks > should give nothing to a session with no mark, and mark it')
+  it.todo(
+    'the event store > toldMarks > should remove the marks of sessions not heard from for a week when it sets one'
+  )
 })

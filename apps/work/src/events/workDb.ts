@@ -27,6 +27,11 @@ const TABLES = `
     agent TEXT PRIMARY KEY,
     entry TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS told (
+    session TEXT PRIMARY KEY,
+    seq INTEGER NOT NULL,
+    at INTEGER NOT NULL
+  );
 `
 
 /** Whether the main checkout has a database yet: a reader makes none. */

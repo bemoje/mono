@@ -19,6 +19,25 @@ describe('hooks', () => {
     'the hooks > userPromptSubmit > should print nothing for a message with no line that begins with a question number'
   )
   it.todo(
+    'the hooks > userPromptSubmit > should tell the session what the owner did on the site since it was last told, one line each, and once'
+  )
+  it.todo(
+    'the hooks > userPromptSubmit > should tell a session of nothing the owner did before the session started'
+  )
+  it.todo('the hooks > userPromptSubmit > should tell each session on its own')
+  it.todo(
+    'the hooks > userPromptSubmit > should not tell as a site action what the hook itself settled from a typed line'
+  )
+  it.todo(
+    'the hooks > userPromptSubmit > should print nothing when the owner did nothing new and no line is an answer'
+  )
+  it.todo('the hooks > userPromptSubmit > should end quietly when the prompt has no session id')
+  it.todo('the hooks > sessionStart > should mark the session as told up to the newest event')
+  it.todo(
+    'the hooks > ownerOnSite > should say an answer by its question, a piece by its handle, a recorded event by its type and text'
+  )
+  it.todo('the hooks > ownerOnSite > should say at most 20 lines and how many more there are')
+  it.todo(
     'the hooks > around a sub agent > should record the dispatch, the joining and the report of an agent of an open piece'
   )
   it.todo(
