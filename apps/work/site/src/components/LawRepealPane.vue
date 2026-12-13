@@ -3,14 +3,16 @@ import FormFrame from './FormFrame.vue'
 import type { LawPaneForm } from '../stores/lawFormState'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
-import { drafts } from '../stores/draftState'
-import { focusList } from '../utils/focusList'
+import { discardLawForm } from '../stores/lawFormState'
+import { dismissRefusal } from '../stores/writeState'
+import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isWriteUnderWay } from '../stores/writeState'
 import { onMounted } from 'vue'
 import { refusals } from '../stores/writeState'
 import { repealedLawBody } from '../utils/lawForm'
 import { sendLawWrite } from '../stores/lawFormState'
-import { writeUnderWay } from '../stores/writeState'
 import { closeFormAndShowLaw } from '../stores/lawFormState'
+import { useDraftText } from '../composables/useDraftText'
 import { useTemplateRef } from 'vue'
 
 /**
@@ -19,75 +21,47 @@ import { useTemplateRef } from 'vue'
  */
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'repeal' }> }>()
 
-const field = useTemplateRef<HTMLTextAreaElement>('field')
+const whyField = useTemplateRef<HTMLTextAreaElement>('whyField')
+const why = useDraftText(props.form.key, props.form.start)
 
-const label = computed(() => {
-  return `LAW-${props.form.number}`
-})
-
-const why = computed({
-  get: () => {
-    return drafts[props.form.key] ?? props.form.start
-  },
-  set: (typed: string) => {
-    if (typed === props.form.start) {
-      delete drafts[props.form.key]
-    } else {
-      drafts[props.form.key] = typed
-    }
-  },
+const subtitle = computed(() => {
+  const stays = 'it stays in the book, as history'
+  return props.form.from ? `from ${props.form.from}, ${stays}` : stays
 })
 
 const refusal = computed(() => {
   return refusals[props.form.key]
 })
 
-function discard(): void {
-  delete drafts[props.form.key]
-  delete refusals[props.form.key]
-  closeLawForm()
-  focusList()
-}
-
-function close(): void {
-  closeLawForm()
-  focusList()
-}
-
-async function submit(): Promise<void> {
-  const body = repealedLawBody(props.form.number, why.value)
-  if (
-    await sendLawWrite(
-      { key: props.form.key, label: label.value, said: `${label.value} repealed.` },
-      { path: '/api/laws/repeal', body }
-    )
-  ) {
-    closeFormAndShowLaw(label.value)
-    focusList()
+async function sendRepeal(): Promise<void> {
+  const { key, label, number } = props.form
+  const body = repealedLawBody(number, why.value)
+  if (await sendLawWrite({ key, label, said: `${label} repealed.` }, { path: '/api/laws/repeal', body })) {
+    closeFormAndShowLaw(label)
   }
 }
 
 onMounted(() => {
-  field.value?.focus()
+  whyField.value?.focus()
 })
 </script>
 
 <template>
   <FormFrame
-    :title="`Repeal ${label}?`"
-    :note="form.from ? `from ${form.from}, it stays in the book, as history` : 'it stays in the book, as history'"
-    :action="`Repeal ${label}`"
-    busy-word="Repealing"
+    :title="`Repeal ${form.label}?`"
+    :subtitle="subtitle"
+    :send-label="`Repeal ${form.label}`"
+    sending-label="Repealing"
     :can-send="Boolean(why.trim())"
-    :is-busy="writeUnderWay?.name === form.key"
+    :is-sending="isWriteUnderWay(form.key)"
     :refusal="refusal"
-    @send="submit"
-    @close="close"
-    @dismiss="delete refusals[form.key]"
-    @discard="discard">
+    @send="sendRepeal"
+    @close="closeLawForm"
+    @dismiss="dismissRefusal(form.key)"
+    @discard="discardLawForm(form.key)">
     <label class="col">
       <span class="lab">Why it is repealed</span>
-      <textarea ref="field" v-model="why" class="in ta" :readonly="Boolean(writeUnderWay)"></textarea>
+      <textarea ref="whyField" v-model="why" class="in ta" :readonly="isAnyWriteUnderWay"></textarea>
     </label>
   </FormFrame>
 </template>

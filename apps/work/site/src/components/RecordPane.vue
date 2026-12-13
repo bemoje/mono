@@ -7,15 +7,14 @@ import { closeRecordForm } from '../stores/recordState'
 import { computed } from 'vue'
 import { discardRecordForm } from '../stores/recordState'
 import { recordFields } from '../stores/recordState'
-import { recordFormName } from '../stores/recordState'
+import { dismissRecordRefusal } from '../stores/recordState'
 import { isRecordWriteUnderWay } from '../stores/recordState'
 import { chosenKind } from '../stores/recordState'
 import { recordKinds } from '../stores/recordState'
 import { onMounted } from 'vue'
 import { recordTarget } from '../stores/recordState'
 import { recordRefusal } from '../stores/recordState'
-import { refusals } from '../stores/writeState'
-import { writeUnderWay } from '../stores/writeState'
+import { isAnyWriteUnderWay } from '../stores/writeState'
 import { startsFilled } from '../stores/recordState'
 import { sendRecordForm } from '../stores/recordState'
 import { fieldText } from '../stores/recordState'
@@ -30,15 +29,20 @@ import { useTemplateRef } from 'vue'
  */
 const kindRow = useTemplateRef<HTMLElement>('kindRow')
 
-const action = computed(() => {
+const ROWS_OF_A_LIST = 6
+const ROWS_OF_A_TEXT = 3
+
+const sendLabel = computed(() => {
   return `Record ${chosenKind.value?.title.toLowerCase() ?? 'event'}`
 })
 
-const isLocked = computed(() => {
-  return Boolean(writeUnderWay.value)
-})
+/** A field of several values, one a line, is taller than one of a text. */
+function rowsOfField(field: RecordField): number {
+  return field.valueType === 'texts' || field.valueType === 'numbers' ? ROWS_OF_A_LIST : ROWS_OF_A_TEXT
+}
 
-function typed(field: RecordField, event: Event): void {
+function typeFromInput(field: RecordField, event: Event): void {
+  // The cast holds because the listener is the field's own: an input or a textarea
   typeInto(field, (event.target as HTMLInputElement | HTMLTextAreaElement).value)
 }
 
@@ -47,7 +51,7 @@ useKeys('form', {
     const chosen = recordKinds.value.find((one) => {
       return one.key === chord
     })
-    if (!chosen || isLocked.value) {
+    if (!chosen || isAnyWriteUnderWay.value) {
       return false
     }
     chooseKind(chosen.type)
@@ -63,15 +67,15 @@ onMounted(() => {
 <template>
   <FormFrame
     title="Record"
-    :note="recordTarget?.handle ? 'on' : 'on no piece'"
-    :action="action"
-    busy-word="Recording"
+    :subtitle="recordTarget?.handle ? 'on' : 'on no piece'"
+    :send-label="sendLabel"
+    sending-label="Recording"
     :can-send="canSendRecord"
-    :is-busy="isRecordWriteUnderWay"
+    :is-sending="isRecordWriteUnderWay"
     :refusal="recordRefusal"
     @send="sendRecordForm"
     @close="closeRecordForm"
-    @dismiss="delete refusals[recordFormName]"
+    @dismiss="dismissRecordRefusal"
     @discard="discardRecordForm">
     <template v-if="recordTarget?.handle" #ref
       ><span class="ref">{{ recordTarget.label }}</span></template
@@ -84,7 +88,7 @@ onMounted(() => {
         type="button"
         role="tab"
         :aria-selected="chosenKind?.type === one.type"
-        :disabled="isLocked"
+        :disabled="isAnyWriteUnderWay"
         @click="chooseKind(one.type)">
         <span class="kbd">{{ one.key }}</span> {{ one.title }}
       </button>
@@ -98,7 +102,7 @@ onMounted(() => {
           :class="['chip', { on: fieldText(field) === one.value }]"
           type="button"
           :aria-pressed="fieldText(field) === one.value"
-          :disabled="isLocked"
+          :disabled="isAnyWriteUnderWay"
           @click="typeInto(field, one.value)">
           {{ one.words }}
         </button>
@@ -111,15 +115,15 @@ onMounted(() => {
           inputmode="numeric"
           autocomplete="off"
           :value="fieldText(field)"
-          :readonly="isLocked"
-          @input="typed(field, $event)" />
+          :readonly="isAnyWriteUnderWay"
+          @input="typeFromInput(field, $event)" />
         <textarea
           v-else
           class="in ta"
-          :rows="field.valueType === 'texts' || field.valueType === 'numbers' ? 6 : 3"
+          :rows="rowsOfField(field)"
           :value="fieldText(field)"
-          :readonly="isLocked"
-          @input="typed(field, $event)"></textarea>
+          :readonly="isAnyWriteUnderWay"
+          @input="typeFromInput(field, $event)"></textarea>
       </label>
     </template>
     <template #note>

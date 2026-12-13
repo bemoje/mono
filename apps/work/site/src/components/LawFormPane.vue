@@ -1,26 +1,26 @@
 <script setup lang="ts">
 import FormFrame from './FormFrame.vue'
 import { ENFORCERS } from '../utils/lawForm'
-import type { LawFields } from '../utils/lawForm'
 import type { LawPaneForm } from '../stores/lawFormState'
 import { SEVERITIES } from '../utils/lawForm'
+import type { WriteRequest } from '../stores/writeState'
 import { changedLawBody } from '../utils/lawForm'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
+import { discardLawForm } from '../stores/lawFormState'
+import { dismissRefusal } from '../stores/writeState'
 import { openSituationForm } from '../stores/lawFormState'
-import { drafts } from '../stores/draftState'
-import { focusList } from '../utils/focusList'
+import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isWriteUnderWay } from '../stores/writeState'
 import { newLawBody } from '../utils/lawForm'
 import { onMounted } from 'vue'
-import { reactive } from 'vue'
 import { parseLawFieldsDraft } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
-import { writeUnderWay } from '../stores/writeState'
 import { closeFormAndShowLaw } from '../stores/lawFormState'
 import { siteFacts } from '../stores/siteData'
+import { useFieldsDraft } from '../composables/useFieldsDraft'
 import { useTemplateRef } from 'vue'
-import { watch } from 'vue'
 
 /**
  * Making a law, or changing one (also filled from a proposal): the law, the situations it holds in with why and the
@@ -29,31 +29,32 @@ import { watch } from 'vue'
  */
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'law' }> }>()
 
-const startText = JSON.stringify(props.form.start)
-const fields = reactive<LawFields>(parseLawFieldsDraft(drafts[props.form.key]) ?? JSON.parse(startText))
-const first = useTemplateRef<HTMLTextAreaElement>('first')
+const fields = useFieldsDraft(props.form.key, props.form.start, parseLawFieldsDraft)
+const lawTextarea = useTemplateRef<HTMLTextAreaElement>('lawTextarea')
 
 const isChange = computed(() => {
   return props.form.number !== undefined
+})
+
+/** `Make LAW-6`, `Change LAW-4`: the form's title and what its button does. */
+const doWords = computed(() => {
+  return `${isChange.value ? 'Change' : 'Make'} ${props.form.label}`
 })
 
 const refusal = computed(() => {
   return refusals[props.form.key]
 })
 
-const isBusy = computed(() => {
-  return writeUnderWay.value?.name === props.form.key
-})
-
-const isLocked = computed(() => {
-  return Boolean(writeUnderWay.value)
+const isThisWriteUnderWay = computed(() => {
+  return isWriteUnderWay(props.form.key)
 })
 
 const situations = computed(() => {
   return siteFacts.value?.situations ?? {}
 })
 
-const note = computed(() => {
+/** What becomes of the law's number. */
+const numberNote = computed(() => {
   const { from } = props.form
   if (from) {
     return `from ${from}, ${isChange.value ? 'the number and the date stay' : 'numbers are never reused'}`
@@ -65,72 +66,55 @@ function hasSituation(name: string): boolean {
   return Object.hasOwn(situations.value, name.trim())
 }
 
-function discard(): void {
-  delete drafts[props.form.key]
-  delete refusals[props.form.key]
-  closeLawForm()
-  focusList()
+function addWhen(): void {
+  fields.when.push({ when: '', reason: '', check: '' })
 }
 
-function dismiss(): void {
-  delete refusals[props.form.key]
+function addUnless(): void {
+  fields.unless.push({ when: '', reason: '' })
 }
 
-function close(): void {
-  closeLawForm()
-  focusList()
+/** The route and the body of the form's write, and what its receipt says. */
+function lawWriteOf(number: number | undefined): WriteRequest & { readonly said: string } {
+  const { label } = props.form
+  return number === undefined
+    ? { path: '/api/laws/new', body: newLawBody(fields), said: `${label} made.` }
+    : { path: '/api/laws/change', body: changedLawBody(number, fields), said: `${label} changed.` }
 }
 
-async function submit(): Promise<void> {
+async function sendLawForm(): Promise<void> {
   const { key, number, label } = props.form
-  const [path, body, said] =
-    number === undefined
-      ? ['/api/laws/new', newLawBody(fields), `${label} made.`]
-      : ['/api/laws/change', changedLawBody(number, fields), `${label} changed.`]
+  const { path, body, said } = lawWriteOf(number)
   if (await sendLawWrite({ key, label, said }, { path, body })) {
     closeFormAndShowLaw(label)
-    focusList()
   }
 }
 
-watch(
-  fields,
-  () => {
-    const text = JSON.stringify(fields)
-    if (text === startText) {
-      delete drafts[props.form.key]
-    } else {
-      drafts[props.form.key] = text
-    }
-  },
-  { deep: true }
-)
-
 onMounted(() => {
-  first.value?.focus()
+  lawTextarea.value?.focus()
 })
 </script>
 
 <template>
   <FormFrame
-    :title="`${isChange ? 'Change' : 'Make'} ${form.label}`"
-    :note="note"
-    :action="`${isChange ? 'Change' : 'Make'} ${form.label}`"
-    :busy-word="isChange ? 'Changing' : 'Making'"
+    :title="doWords"
+    :subtitle="numberNote"
+    :send-label="doWords"
+    :sending-label="isChange ? 'Changing' : 'Making'"
     :can-send="Boolean(fields.law.trim())"
-    :is-busy="isBusy"
+    :is-sending="isThisWriteUnderWay"
     :refusal="refusal"
-    @send="submit"
-    @close="close"
-    @dismiss="dismiss"
-    @discard="discard">
+    @send="sendLawForm"
+    @close="closeLawForm"
+    @dismiss="dismissRefusal(form.key)"
+    @discard="discardLawForm(form.key)">
     <label class="col">
       <span class="lab">The law, one sentence</span>
       <textarea
-        ref="first"
+        ref="lawTextarea"
         v-model="fields.law"
         class="in ta"
-        :readonly="isLocked"
+        :readonly="isAnyWriteUnderWay"
         placeholder="What is never done, or always done"></textarea>
     </label>
     <div class="col tight">
@@ -144,12 +128,16 @@ onMounted(() => {
           placeholder="SITUATION_IN_CAPITALS"
           autocomplete="off"
           spellcheck="false"
-          :readonly="isLocked" />
+          :readonly="isAnyWriteUnderWay" />
         <span v-if="one.when.trim()" class="meta">
           <template v-if="hasSituation(one.when)">{{ situations[one.when.trim()]?.what }}</template>
           <template v-else>
             Not in the book yet.
-            <button class="link" type="button" :disabled="isLocked" @click="openSituationForm(one.when.trim())">
+            <button
+              class="link"
+              type="button"
+              :disabled="isAnyWriteUnderWay"
+              @click="openSituationForm(one.when.trim())">
               Describe it
             </button>
           </template>
@@ -159,26 +147,22 @@ onMounted(() => {
           class="in"
           aria-label="Why it holds here"
           placeholder="Why it holds here"
-          :readonly="isLocked" />
+          :readonly="isAnyWriteUnderWay" />
         <input
           v-model="one.check"
           class="in"
           aria-label="Check: what shows it still holds"
           placeholder="Check: what shows it still holds"
-          :readonly="isLocked" />
-        <button class="btn gh" type="button" :disabled="isLocked" @click="fields.when.splice(index, 1)">
+          :readonly="isAnyWriteUnderWay" />
+        <button class="btn gh" type="button" :disabled="isAnyWriteUnderWay" @click="fields.when.splice(index, 1)">
           Remove this situation
         </button>
       </div>
       <div class="row wide">
-        <button
-          class="btn"
-          type="button"
-          :disabled="isLocked"
-          @click="fields.when.push({ when: '', reason: '', check: '' })">
+        <button class="btn" type="button" :disabled="isAnyWriteUnderWay" @click="addWhen">
           Add a situation it holds in
         </button>
-        <button class="btn gh" type="button" :disabled="isLocked" @click="openSituationForm('')">
+        <button class="btn gh" type="button" :disabled="isAnyWriteUnderWay" @click="openSituationForm('')">
           Describe a new situation
         </button>
       </div>
@@ -195,7 +179,7 @@ onMounted(() => {
           :class="['btn', { sel: fields.severity === one.id }]"
           type="button"
           :aria-pressed="fields.severity === one.id"
-          :disabled="isLocked"
+          :disabled="isAnyWriteUnderWay"
           @click="fields.severity = one.id">
           <b>{{ one.label }}</b><br /><span class="meta">{{ one.costs }}</span>
         </button>
@@ -207,7 +191,7 @@ onMounted(() => {
         v-model="fields.consequence"
         class="in"
         placeholder="What breaks, and where to mend it"
-        :readonly="isLocked" />
+        :readonly="isAnyWriteUnderWay" />
     </label>
     <div class="row wide">
       <span class="lab flat">Kept by</span>
@@ -217,7 +201,7 @@ onMounted(() => {
         :class="['chip', { on: fields.by === one.id }]"
         type="button"
         :aria-pressed="fields.by === one.id"
-        :disabled="isLocked"
+        :disabled="isAnyWriteUnderWay"
         @click="fields.by = one.id">
         {{ one.label }}
       </button>
@@ -228,7 +212,7 @@ onMounted(() => {
       class="in"
       aria-label="Through: the hook or the command"
       placeholder="Through: the hook or the command"
-      :readonly="isLocked" />
+      :readonly="isAnyWriteUnderWay" />
     <div class="col tight">
       <span class="lab flat">Unless <span class="meta">optional</span></span>
       <div v-for="(one, index) in fields.unless" :key="index" class="col tight item">
@@ -240,23 +224,23 @@ onMounted(() => {
           placeholder="SITUATION_IN_CAPITALS"
           autocomplete="off"
           spellcheck="false"
-          :readonly="isLocked" />
+          :readonly="isAnyWriteUnderWay" />
         <input
           v-model="one.reason"
           class="in"
           aria-label="Why, if you like"
           placeholder="Why, if you like"
-          :readonly="isLocked" />
-        <button class="btn gh" type="button" :disabled="isLocked" @click="fields.unless.splice(index, 1)">
+          :readonly="isAnyWriteUnderWay" />
+        <button
+          class="btn gh"
+          type="button"
+          :disabled="isAnyWriteUnderWay"
+          @click="fields.unless.splice(index, 1)">
           Remove this situation
         </button>
       </div>
       <div class="row">
-        <button
-          class="btn"
-          type="button"
-          :disabled="isLocked"
-          @click="fields.unless.push({ when: '', reason: '' })">
+        <button class="btn" type="button" :disabled="isAnyWriteUnderWay" @click="addUnless">
           Add a situation it does not hold in
         </button>
       </div>

@@ -1,10 +1,11 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
 import type { Refusal } from '../utils/refusals'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
 import { hasFilterFieldFocus } from '../stores/filterFieldState'
-import { writeUnderWay } from '../stores/writeState'
+import { isAnyWriteUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
 /**
@@ -14,17 +15,22 @@ import { useKeys } from '../composables/useKeys'
  */
 const props = defineProps<{
   title: string
-  note: string
-  action: string
-  busyWord: string
+  /** Says more of the form, after its title: `on`, `numbers are never reused`. */
+  subtitle: string
+  /** The send button's words: `Make LAW-6`. */
+  sendLabel: string
+  /** Its words while its write is under way: `Making`. */
+  sendingLabel: string
+  /** Whether what is filled in is enough to send. */
   canSend: boolean
-  isBusy: boolean
+  /** Whether this form's own write is under way. */
+  isSending: boolean
   refusal?: Refusal | undefined
 }>()
 const emit = defineEmits<{ send: []; close: []; dismiss: []; discard: [] }>()
 
 const isSendable = computed(() => {
-  return props.canSend && !writeUnderWay.value && !connectionLost.value
+  return props.canSend && !isAnyWriteUnderWay.value && !connectionLost.value
 })
 
 useKeys('form', {
@@ -42,7 +48,7 @@ useKeys(
   'form',
   {
     close: () => {
-      if (writeUnderWay.value) {
+      if (isAnyWriteUnderWay.value) {
         return true
       }
       if (props.refusal) {
@@ -61,8 +67,8 @@ useKeys(
 
 <template>
   <div class="ph">
-    <b>{{ title }}</b><span class="meta">{{ note }}</span
-    ><slot name="ref"></slot><span class="kbd push">Esc</span>
+    <b>{{ title }}</b><span class="meta">{{ subtitle }}</span
+    ><slot name="ref"></slot><KeyCap class="push" scope="form" action="close" />
   </div>
   <div class="pb form">
     <WriteBanner :refusal="refusal" kept="Everything you typed is kept." @dismiss="emit('dismiss')" />
@@ -70,12 +76,12 @@ useKeys(
   </div>
   <div class="pf">
     <button class="btn pri" type="button" :disabled="!isSendable" @click="emit('send')">
-      {{ isBusy ? busyWord : action }} <span class="kbd">Ctrl Enter</span>
+      {{ isSending ? sendingLabel : sendLabel }} <KeyCap scope="form" action="send" />
     </button>
     <button
       class="btn gh"
       type="button"
-      :disabled="Boolean(writeUnderWay)"
+      :disabled="isAnyWriteUnderWay"
       title="Close it and drop what is typed"
       @click="emit('discard')">
       Cancel

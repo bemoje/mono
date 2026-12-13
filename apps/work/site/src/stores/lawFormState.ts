@@ -217,10 +217,14 @@ export async function sendLawWrite(write: LawWrite, request: WriteRequest): Prom
   return written
 }
 
-/** Closes the form that was sent, and selects its law: the pane shows it once the data holds it. */
+/**
+ * Closes the form that was sent, selects its law and gives the focus back to the list: the pane shows the law once the
+ * data holds it.
+ */
 export function closeFormAndShowLaw(label: string): void {
   openFormName.value = ''
   selectName(label)
+  focusList()
 }
 
 function dropOpenLawForm(): void {
