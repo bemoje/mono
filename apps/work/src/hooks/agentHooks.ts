@@ -1,9 +1,12 @@
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../events/eventStore'
+import { briefOf } from '../pieces/agentWork'
 import { dispatchOf } from '../pieces/agentWork'
 import { isObject } from './hookAnswer'
 import { joinedOf } from '../pieces/agentWork'
+import { keepAgentText } from '../status/agentTexts'
+import { lastMessageOf } from '../pieces/agentWork'
 import { makeViews } from '../status/statusViews'
 /**
  * The hooks around a sub agent: its dispatch, its ID, its report, and the laws it is given. Each
@@ -30,21 +33,34 @@ export function agentDispatched(input: unknown, main: string): string {
   return say ? additionalContext('PreToolUse', say) : ''
 }
 
-/** The `PostToolUse` hook on `Agent`: records `agent-joined` when the brief names a piece and the response an ID. */
+/** The `PostToolUse` hook on `Agent`: records `agent-joined` when the response gives an ID, and keeps the brief. */
 export function agentJoined(input: unknown, main: string): string {
   const event = isObject(input) ? joinedOf(input.tool_input, input.tool_response) : undefined
-  if (event) {
-    appendEvents(main, [event])
+  if (!event?.agent) {
+    return ''
+  }
+  appendEvents(main, [event])
+  const brief = briefOf(isObject(input) ? input.tool_input : undefined)
+  if (brief) {
+    keepAgentText(main, event.agent, { kind: 'brief', said: brief })
   }
   return ''
 }
 
-/** The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, and makes the views. */
+/**
+ * The `SubagentStop` hook: records `agent-reported` with the first of the agent's last message, makes the views, and
+ * keeps the whole message.
+ */
 export function agentReported(input: unknown, main: string, run: RunGit = runGit): string {
   const event = reportedOf(input, readEvents(main))
-  if (event) {
-    appendEvents(main, [event])
-    makeViews(main, { run, laws: readLawsOrNone(main) })
+  if (!event?.agent) {
+    return ''
+  }
+  appendEvents(main, [event])
+  makeViews(main, { run, laws: readLawsOrNone(main) })
+  const report = lastMessageOf(input)
+  if (report) {
+    keepAgentText(main, event.agent, { kind: 'report', said: report })
   }
   return ''
 }

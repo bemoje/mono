@@ -23,7 +23,7 @@ function toolCallOf(input: Record<string, unknown>): ToolCall {
 
 /**
  * The hook around a sub agent's tool calls (`PreToolUse` and `PostToolUse`, async: it never holds a call up): notes
- * what the agent is doing, and in a worktree of its own which files it has changed, for the status page
+ * what the agent is doing and which files it has changed, for the status page
  * (../status/statusLive.ts). The lead's own calls have no `agent_id` and are passed over. It records no event and
  * prints nothing.
  */
@@ -37,7 +37,7 @@ export function agentToolCall(input: unknown, main: string, run: RunGit = runGit
   const before = readLive(main, agent)
   const call = toolCallOf(input)
   const entry = isInMainCheckout
-    ? liveEntryInMainCheckout(before, call)
+    ? liveEntryInMainCheckout(main, before, call, { run })
     : liveEntry({ main, worktree }, before, call, { run })
   writeLive(main, agent, entry)
   return ''

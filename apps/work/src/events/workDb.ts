@@ -32,6 +32,12 @@ const TABLES = `
     seq INTEGER NOT NULL,
     at INTEGER NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS agent_texts (
+    agent TEXT PRIMARY KEY,
+    brief TEXT,
+    report TEXT,
+    at TEXT NOT NULL
+  );
 `
 
 /** Whether the main checkout has a database yet: a reader makes none. */

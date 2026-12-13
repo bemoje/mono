@@ -6,12 +6,14 @@
  * - An agent's row is written only by the hook that runs for that agent's own tool calls (../hooks/agentToolCall.ts).
  *   Two of them can run at once (before and after a short command, or calls made side by side): the newer entry is kept.
  * - An agent's files are what differs between the commit its worktree stood at when it was first seen and its working
- *   tree now, as git says it; one is committed when `git status` no longer lists it. An agent that works in the main
- *   checkout has no files of its own to tell apart from the lead's: its entry says only what it is doing.
+ *   tree now, as git says it; one is committed when `git status` no longer lists it. In the main checkout, where the
+ *   lead and other agents change files too, only the files its own file tools wrote are its own (what others changed
+ *   in them counts too), and its commits are those that touch them.
  * - Of a shell command only its description is kept, never the command: a command may hold a secret, and this is read
  *   by a page.
  */
 import type { RunGit } from '../git/runGit'
+import { dropTextsOfGoneAgents } from './agentTexts'
 import fs from 'node:fs'
 import { hasWorkDb } from '../events/workDb'
 import { inWriteTransaction } from '../events/workDb'
@@ -39,7 +41,7 @@ export type LiveAgent = {
   readonly at: string
   /** Its worktree, from the main checkout, with `/`; empty for one that works in the main checkout. */
   readonly worktree: string
-  /** The commit its worktree stood at when it was first seen; empty for one that works in the main checkout. */
+  /** The commit its worktree stood at when it was first seen. */
   readonly start: string
   /** What it is doing: begun and not yet over (a shell command's description). */
   readonly doing?: { readonly what: string; readonly since: string }
@@ -93,29 +95,44 @@ function doingsOf(
   return { did: { what: when.touched ? `edited ${when.touched}` : fallback, at: when.at } }
 }
 
-/** The entry of an agent that works in the main checkout: what it is doing, and no files. */
-export function liveEntryInMainCheckout(
-  before: LiveAgent | undefined,
-  call: ToolCall,
-  now = new Date()
-): LiveAgent {
-  const at = now.toISOString()
-  return { at, worktree: '', start: '', ...doingsOf(before, call, { at }), commits: 0, files: [] }
+type Git = (args: readonly string[]) => string
+
+/** Git in `folder`, its paths unquoted and a path given to it taken as it is, never as a pattern. */
+function gitIn(folder: string, run: RunGit): Git {
+  return (args) => {
+    return run(['-c', 'core.quotepath=false', '--literal-pathspecs', ...args], folder)
+  }
 }
 
-type Git = (args: readonly string[]) => string
+/** The file a tool call wrote, from `root` with `/`; none when there is none or it is outside `root`. */
+function fileIn(root: string, file: string | undefined): string | undefined {
+  const relative = file ? path.relative(root, path.resolve(root, file)) : ''
+  return relative && !relative.startsWith('..') && !path.isAbsolute(relative)
+    ? relative.replaceAll('\\', '/')
+    : undefined
+}
+
+/** `--` and the paths git is to look at, or nothing for all of them. */
+function only(files: readonly string[] | undefined): string[] {
+  return files ? ['--', ...files] : []
+}
+
 type FileNumbers = { readonly plus: number; readonly minus: number }
 
 /**
  * The commit an agent's files are counted from, and git's numbers of what differs from it. When the commit it began
  * at is gone (a history made anew), it begins again at the head, or no entry would ever be written again.
  */
-function startAndNumstat(git: Git, startBefore: string | undefined): { start: string; numstat: string } {
+function startAndNumstat(
+  git: Git,
+  startBefore: string | undefined,
+  files?: readonly string[]
+): { start: string; numstat: string } {
   const head = () => {
     return git(['rev-parse', 'HEAD']).trim()
   }
   const numstatSince = (start: string) => {
-    return { start, numstat: git(['diff', '--numstat', '-z', '--no-renames', start]) }
+    return { start, numstat: git(['diff', '--numstat', '-z', '--no-renames', start, ...only(files)]) }
   }
   if (!startBefore) {
     return numstatSince(head())
@@ -128,10 +145,11 @@ function startAndNumstat(git: Git, startBefore: string | undefined): { start: st
 }
 
 /** The files `git status` lists: those not committed, and of them the ones git does not track yet. */
-function looseFiles(git: Git): { loose: Set<string>; untracked: string[] } {
+function looseFiles(git: Git, files?: readonly string[]): { loose: Set<string>; untracked: string[] } {
   const loose = new Set<string>()
   const untracked: string[] = []
-  for (const entry of lines(git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames']))) {
+  const status = git(['status', '--porcelain=v1', '-z', '--untracked-files=all', '--no-renames', ...only(files)])
+  for (const entry of lines(status)) {
     const file = entry.slice('?? '.length)
     loose.add(file)
     if (entry.startsWith('??')) {
@@ -167,18 +185,19 @@ function statesOf(nameStatus: string): Map<string, LiveFile['state']> {
 }
 
 /**
- * What differs in the worktree from the commit the agent began at: the tracked files by git's numbers, then the files
- * git does not track yet. A file keeps the time it was last seen to change, unless the tool call touched it.
+ * What differs in the worktree from the commit the agent began at, of `files` when given: the tracked files by git's
+ * numbers, then the files git does not track yet. A file keeps the time it was last seen to change, unless the tool
+ * call touched it.
  */
 function changedFiles(
   git: Git,
   worktree: string,
-  since: { readonly start: string; readonly numstat: string },
+  since: { readonly start: string; readonly numstat: string; readonly files?: readonly string[] },
   seen: { readonly before: readonly LiveFile[]; readonly touched: string | undefined; readonly at: string }
 ): LiveFile[] {
-  const { loose, untracked } = looseFiles(git)
+  const { loose, untracked } = looseFiles(git, since.files)
   const numbers = numbersOf(since.numstat)
-  const states = statesOf(git(['diff', '--name-status', '-z', '--no-renames', since.start]))
+  const states = statesOf(git(['diff', '--name-status', '-z', '--no-renames', since.start, ...only(since.files)]))
   for (const file of untracked) {
     states.set(file, 'added')
     numbers.set(file, { plus: linesOf(path.join(worktree, file)), minus: 0 })
@@ -200,10 +219,13 @@ function changedFiles(
     })
 }
 
-/** How many commits the worktree has since `start`; none when the start is gone from its history (a rebase). */
-function commitsSince(git: Git, start: string): number {
+/**
+ * How many commits the worktree has since `start`, of those that touch `files` when given; none when the start is gone
+ * from its history (a rebase).
+ */
+function commitsSince(git: Git, start: string, files?: readonly string[]): number {
   try {
-    return Number(git(['rev-list', '--count', `${start}..HEAD`]).trim()) || 0
+    return Number(git(['rev-list', '--count', `${start}..HEAD`, ...only(files)]).trim()) || 0
   } catch {
     return 0
   }
@@ -218,13 +240,9 @@ export function liveEntry(
 ): LiveAgent {
   const { main, worktree } = folders
   const at = (how.now ?? new Date()).toISOString()
-  const git: Git = (args) => {
-    return how.run(['-c', 'core.quotepath=false', ...args], worktree)
-  }
+  const git = gitIn(worktree, how.run)
   const since = startAndNumstat(git, before?.start)
-  const touched = call.file
-    ? path.relative(worktree, path.resolve(worktree, call.file)).replaceAll('\\', '/')
-    : undefined
+  const touched = fileIn(worktree, call.file)
   return {
     at,
     worktree: path.relative(main, worktree).replaceAll('\\', '/'),
@@ -232,6 +250,42 @@ export function liveEntry(
     ...doingsOf(before, call, { at, ...(touched ? { touched } : {}) }),
     commits: commitsSince(git, since.start),
     files: changedFiles(git, worktree, since, { before: before?.files ?? [], touched, at }),
+  }
+}
+
+/**
+ * The entry of an agent that works in the main checkout. Before a tool runs nothing is new of its files, and git is not
+ * asked; an entry of before its `start` was kept begins now.
+ */
+export function liveEntryInMainCheckout(
+  main: string,
+  before: LiveAgent | undefined,
+  call: ToolCall,
+  how: { readonly run: RunGit; readonly now?: Date }
+): LiveAgent {
+  const at = (how.now ?? new Date()).toISOString()
+  if (before?.start && call.before) {
+    return { ...before, at, ...doingsOf(before, call, { at }) }
+  }
+  const git = gitIn(main, how.run)
+  const touched = fileIn(main, call.file)
+  const doings = doingsOf(before, call, { at, ...(touched ? { touched } : {}) })
+  const written = (before?.files ?? []).map((file) => {
+    return file.path
+  })
+  const files = [...new Set([...written, ...(touched ? [touched] : [])])]
+  if (files.length === 0) {
+    const start = before?.start || git(['rev-parse', 'HEAD']).trim()
+    return { at, worktree: '', start, ...doings, commits: 0, files: [] }
+  }
+  const since = { ...startAndNumstat(git, before?.start || undefined, files), files }
+  return {
+    at,
+    worktree: '',
+    start: since.start,
+    ...doings,
+    commits: commitsSince(git, since.start, files),
+    files: changedFiles(git, main, since, { before: before?.files ?? [], touched, at }),
   }
 }
 
@@ -265,9 +319,9 @@ export function readAllLive(main: string): Record<string, LiveAgent> {
 }
 
 /**
- * Writes an agent's entry, and removes every entry not written for a week before `now`. An entry newer than the one
- * given stays: the hooks before and after one short command of an agent run at the same time, and the one that began
- * first (before the command) may end last.
+ * Writes an agent's entry, and removes every entry not written for a week before `now`, with the texts of the agents
+ * that have none (./agentTexts.ts). An entry newer than the one given stays: the hooks before and after one short
+ * command of an agent run at the same time, and the one that began first (before the command) may end last.
  */
 export function writeLive(main: string, agent: string, entry: LiveAgent, now = Date.now()): void {
   withWorkDb(main, (db) => {
@@ -280,6 +334,7 @@ export function writeLive(main: string, agent: string, entry: LiveAgent, now = D
       }
       const oldest = new Date(now - KEPT_MS).toISOString()
       db.prepare("DELETE FROM live WHERE json_extract(entry, '$.at') < ?").run(oldest)
+      dropTextsOfGoneAgents(db, oldest)
     })
   })
 }

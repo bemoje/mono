@@ -13,10 +13,18 @@ describe('statusLive', () => {
   )
   it.todo('liveEntry > should fail when git cannot say what differs for an agent seen for the first time')
   it.todo('liveEntry > should count no lines of a new file that is not text or is not there')
-  it.todo('liveEntryInMainCheckout > should say what the agent did, with no files and no worktree')
+  it.todo(
+    "liveEntryInMainCheckout > should begin at the head when first seen, and give only the files its own file tools wrote, by git's numbers"
+  )
+  it.todo('liveEntryInMainCheckout > should count the commits since its start that touch its files, and no others')
+  it.todo('liveEntryInMainCheckout > should leave out a file written outside the main checkout')
+  it.todo('liveEntryInMainCheckout > should ask git nothing before a tool runs, once its start is kept')
   it.todo("writeLive > should write the agent's entry, and give every entry there is by agent")
   it.todo(
     'writeLive > should keep an entry newer than the one given: the hook before a short command may end last'
   )
   it.todo('writeLive > should drop an entry not written for a week')
+  it.todo(
+    'writeLive > should drop the texts kept a week ago of an agent that has no entry, and keep those of one that has'
+  )
 })

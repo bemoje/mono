@@ -11,7 +11,7 @@ yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
 
 All of it is in the main checkout, which a worktree reaches too. Git ignores `.work/`.
 
-- `.work/work.db`, SQLite (`node:sqlite`): `events` (append-only, one JSON row each; `EVENT_FIELDS` in `src/events/workEvents.ts` says every type's fields), `counters` (the numbers of pieces and of `Q<n>`), `live` (what sub agents are doing), `told` (what each session has been told of the owner's doings). Nothing is kept in a file of its own.
+- `.work/work.db`, SQLite (`node:sqlite`): `events` (append-only, one JSON row each; `EVENT_FIELDS` in `src/events/workEvents.ts` says every type's fields), `counters` (the numbers of pieces and of `Q<n>`), `live` (what sub agents are doing), `told` (what each session has been told of the owner's doings), `agent_texts` (each sub agent's brief and whole report, as long as its `live` row). Nothing is kept in a file of its own.
 - `.work/status.md`: the text a session gets at its start, made from the events by every command, hook and write of the site; `yarn work views` makes it again.
 - `.work/<date>-<handle>/`: a piece's folder.
 
@@ -41,9 +41,9 @@ Set in [`.claude/settings.json`](/.claude/settings.json), each `node --import ts
 | `SessionStart` | `session-start` | Records the session, prints the status and what needs the lead's attention |
 | `UserPromptSubmit` | `user-prompt-submit` | Settles a typed `Q<n>` answer, and tells the session what the owner did on the site since it was last told |
 | `SubagentStart` | `agent-started` | Gives the sub agent the laws |
-| `PreToolUse`, `PostToolUse` on `Agent` | `agent-dispatched`, `agent-joined` | Record the agent, tied to the piece its brief names |
-| `SubagentStop` | `agent-reported` | Records its report |
-| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing (of a shell command only its description) |
+| `PreToolUse`, `PostToolUse` on `Agent` | `agent-dispatched`, `agent-joined` | Record the agent, tied to the piece its brief names if any, and keep its brief |
+| `SubagentStop` | `agent-reported` | Records its report, and keeps it whole |
+| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing (of a shell command only its description) and the files it wrote |
 
 ## The site
 

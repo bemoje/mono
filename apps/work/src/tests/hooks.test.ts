@@ -44,13 +44,16 @@ describe('hooks', () => {
     'the hooks > around a sub agent > should tell the lead when the brief names a piece that is not open, and record the agent all the same'
   )
   it.todo(
-    'the hooks > around a sub agent > should record nothing of a joining with no piece, or of the stop of an agent with no type'
+    'the hooks > around a sub agent > should record the joining of an agent with no piece, and nothing of the stop of an agent with no type'
+  )
+  it.todo(
+    'the hooks > around a sub agent > should keep the brief when the agent joins and its whole report when it stops, either first'
   )
   it.todo(
     'the hooks > around a sub agent > should give a sub agent that has a type the laws, and one of no type nothing'
   )
   it.todo(
-    'the hooks > agentToolCall > should note what an agent in the main checkout did: the description, never the command, and no files'
+    'the hooks > agentToolCall > should note what an agent in the main checkout did: the description, never the command, and the files it wrote'
   )
   it.todo(
     'the hooks > agentToolCall > should note what it is doing before the tool runs, and keep what it did last'
