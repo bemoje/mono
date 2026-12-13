@@ -13,10 +13,7 @@ const ENCODINGS_IN_BYTES = new Set(['buffer', 'hex', 'base64', 'base64url', 'lat
  *
  * @throws {Error} For an encoding in which execa gives a transform bytes, or when neither stream is piped.
  */
-export default function tellEachLineOfPipedOutputToOnLine(
-  options: Options,
-  onLine: RunProgramOptions['onLine']
-): Options {
+export function tellEachLineOfPipedOutputToOnLine(options: Options, onLine: RunProgramOptions['onLine']): Options {
   if (!onLine) {
     return options
   }

@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import readShebangOfFile from './readShebangOfFile'
+import { readShebangOfFile } from './readShebangOfFile'
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'read-shebang-'))
 let count = 0

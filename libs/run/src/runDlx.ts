@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunDlxOptions } from './types/RunDlxOptions'
-import callPackageManagerToRunPackageThatIsNotInstalled from './internal/callPackageManagerToRunPackageThatIsNotInstalled'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callPackageManagerToRunPackageThatIsNotInstalled } from './internal/callPackageManagerToRunPackageThatIsNotInstalled'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Fetches a package that is not installed and starts its bin (`bin`: by default the one named as the package, without

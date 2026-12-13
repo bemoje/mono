@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunNodeCommandOptions } from './types/RunNodeCommandOptions'
-import callNode from './internal/callNode'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callNode } from './internal/callNode'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts JavaScript code by the node of this process, with `args` as `process.argv.slice(1)`, as `runProgram` starts

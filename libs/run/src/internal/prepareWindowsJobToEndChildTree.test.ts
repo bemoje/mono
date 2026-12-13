@@ -2,11 +2,11 @@ import type { ChildProcess } from 'node:child_process'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
-import endChildTreeWhenThisProcessExits from './endChildTreeWhenThisProcessExits'
+import { endChildTreeWhenThisProcessExits } from './endChildTreeWhenThisProcessExits'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
-import startWindowsJobHelper from './startWindowsJobHelper'
+import { prepareWindowsJobToEndChildTree } from './prepareWindowsJobToEndChildTree'
+import { startWindowsJobHelper } from './startWindowsJobHelper'
 import { vi } from 'vitest'
 
 const { helper, stopFallback } = vi.hoisted(() => {
@@ -17,14 +17,14 @@ const { helper, stopFallback } = vi.hoisted(() => {
 })
 vi.mock('./startWindowsJobHelper', () => {
   return {
-    default: vi.fn(() => {
+    startWindowsJobHelper: vi.fn(() => {
       return helper
     }),
   }
 })
 vi.mock('./endChildTreeWhenThisProcessExits', () => {
   return {
-    default: vi.fn(() => {
+    endChildTreeWhenThisProcessExits: vi.fn(() => {
       return stopFallback
     }),
   }

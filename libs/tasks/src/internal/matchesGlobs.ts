@@ -1,4 +1,4 @@
-import globMatcher from './globMatcher'
+import { globMatcher } from './globMatcher'
 
 /**
  * Whether a file (from the root, or absolute) is matched by globs from the root: one that does not begin with `!`
@@ -7,7 +7,7 @@ import globMatcher from './globMatcher'
  * A glob from the root is matched against the file's path from the root; an absolute glob, or one that goes up from the
  * root (`../`), against its absolute path. Files that begin with a dot are matched as any other.
  */
-export default function matchesGlobs(
+export function matchesGlobs(
   file: string,
   globs: readonly string[],
   root: string,

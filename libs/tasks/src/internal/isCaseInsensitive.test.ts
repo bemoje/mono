@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
-import isCaseInsensitive from './isCaseInsensitive'
+import { isCaseInsensitive } from './isCaseInsensitive'
 import { it } from 'vitest'
 import os from 'node:os'
 import upath from 'upath'

@@ -1,7 +1,7 @@
 import type { RunNodeCommandSyncOptions } from './types/RunNodeCommandSyncOptions'
 import type { SyncResult } from 'execa'
-import callNode from './internal/callNode'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callNode } from './internal/callNode'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runNodeCommand` starts, with `execaSync`, as `runProgramSync` does.

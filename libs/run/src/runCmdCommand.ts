@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunCmdCommandOptions } from './types/RunCmdCommandOptions'
-import callCmd from './internal/callCmd'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callCmd } from './internal/callCmd'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts cmd.exe code, on Windows, as `runProgram` starts a program. It has no strict mode, and takes no args: put

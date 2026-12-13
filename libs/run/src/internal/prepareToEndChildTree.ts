@@ -1,8 +1,8 @@
 import type { Options } from 'execa'
 import type { ResultPromise } from 'execa'
-import platform from './platform'
-import prepareMarkInEnvironmentToEndChildTree from './prepareMarkInEnvironmentToEndChildTree'
-import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
+import { platform } from './platform'
+import { prepareMarkInEnvironmentToEndChildTree } from './prepareMarkInEnvironmentToEndChildTree'
+import { prepareWindowsJobToEndChildTree } from './prepareWindowsJobToEndChildTree'
 
 /**
  * Prepares, before the child is started, to end every process it starts, unless the caller set `killDescendants:
@@ -20,7 +20,7 @@ import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
  * @param options - As the caller gave them.
  * @param orphansWhatItStarts - Whether the processes the child starts lose their parent at once.
  */
-export default function prepareToEndChildTree(
+export function prepareToEndChildTree(
   options: Options,
   orphansWhatItStarts: boolean
 ): { options: Options; followChild: (subprocess: Pick<ResultPromise, 'nodeChildProcess' | 'kill'>) => void } {

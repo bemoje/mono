@@ -15,18 +15,18 @@ import type { TaskFilesNow } from '../types/TaskFilesNow'
 import type { TaskRecord } from '../types/TaskRecord'
 import type { TaskRecordEntry } from '../types/TaskRecordEntry'
 import type { TaskReport } from '@bemoje/queue/TaskReport'
-import createTaskLog from './createTaskLog'
+import { createTaskLog } from './createTaskLog'
 import { decideTask } from '../decideTask'
 import { entryAfterPass } from '../entryAfterPass'
-import formatDuration from './formatDuration'
-import globMatcher from './globMatcher'
-import hashOf from './hashOf'
+import { formatDuration } from './formatDuration'
+import { globMatcher } from './globMatcher'
+import { hashOf } from './hashOf'
 import { hashTaskFiles } from '../hashTaskFiles'
-import normalizeImportGraph from './normalizeImportGraph'
-import reachable from './reachable'
-import resolveGlobs from './resolveGlobs'
-import runHandler from './runHandler'
-import taskInMode from './taskInMode'
+import { normalizeImportGraph } from './normalizeImportGraph'
+import { reachable } from './reachable'
+import { resolveGlobs } from './resolveGlobs'
+import { runHandler } from './runHandler'
+import { taskInMode } from './taskInMode'
 import { writeTaskRecord } from '../writeTaskRecord'
 
 /** What a run is made with, its options resolved. */
@@ -78,7 +78,7 @@ const NOT_STALE = 'nothing it read was rewritten after its turn'
  * One round of a run of a plan, through the queue: each task decided at its turn, run, recorded, and its readers run
  * again.
  */
-export default class TaskRun {
+export class TaskRun {
   private readonly queue: AsyncDependencyQueue<string>
   private readonly plannedOf: Map<string, PlannedTask>
   /** For each task, the tasks that what is declared puts before it, directly or through others. */

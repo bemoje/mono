@@ -1,6 +1,6 @@
 import type { Options } from 'execa'
 import crypto from 'node:crypto'
-import endEveryProcessWhoseEnvironmentHoldsVariable from './endEveryProcessWhoseEnvironmentHoldsVariable'
+import { endEveryProcessWhoseEnvironmentHoldsVariable } from './endEveryProcessWhoseEnvironmentHoldsVariable'
 import fs from 'node:fs'
 import { onExit } from 'signal-exit'
 
@@ -19,7 +19,7 @@ const PREFIX_OF_MARK = 'BEMOJE_RUN_TREE_'
  * @param endsWithThisProcess - Whether the tree is ended when this process ends.
  * @param procFolder - Only for a test: the folder of `/proc`.
  */
-export default function prepareMarkInEnvironmentToEndChildTree(
+export function prepareMarkInEnvironmentToEndChildTree(
   options: Options,
   endsWithThisProcess: boolean,
   procFolder = '/proc'

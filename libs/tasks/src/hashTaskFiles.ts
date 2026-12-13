@@ -5,9 +5,9 @@ import type { Task } from './types/Task'
 import type { TaskFilesNow } from './types/TaskFilesNow'
 import { expandGlobs } from './expandGlobs'
 import { hashFile } from './hashFile'
-import reachable from './internal/reachable'
-import resolveGlobs from './internal/resolveGlobs'
-import taskInMode from './internal/taskInMode'
+import { reachable } from './internal/reachable'
+import { resolveGlobs } from './internal/resolveGlobs'
+import { taskInMode } from './internal/taskInMode'
 import upath from 'upath'
 
 /** How many files are read at once. */

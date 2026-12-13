@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import ignoreStdinUnlessInputIsGiven from './ignoreStdinUnlessInputIsGiven'
+import { ignoreStdinUnlessInputIsGiven } from './ignoreStdinUnlessInputIsGiven'
 import { it } from 'vitest'
 
 describe(ignoreStdinUnlessInputIsGiven.name, () => {

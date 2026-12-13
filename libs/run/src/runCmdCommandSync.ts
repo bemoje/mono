@@ -1,7 +1,7 @@
 import type { RunCmdCommandSyncOptions } from './types/RunCmdCommandSyncOptions'
 import type { SyncResult } from 'execa'
-import callCmd from './internal/callCmd'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callCmd } from './internal/callCmd'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runCmdCommand` starts, with `execaSync`, as `runProgramSync` does.

@@ -1,8 +1,8 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import cwdOfChild from './cwdOfChild'
-import findProgramOnPathOfChild from './findProgramOnPathOfChild'
-import isProgramGivenAsPath from './isProgramGivenAsPath'
+import { cwdOfChild } from './cwdOfChild'
+import { findProgramOnPathOfChild } from './findProgramOnPathOfChild'
+import { isProgramGivenAsPath } from './isProgramGivenAsPath'
 import path from 'node:path'
 
 /**
@@ -13,7 +13,7 @@ import path from 'node:path'
  *
  * @param program - The full path of the program, as findProgramOfCallOrThrow found it.
  */
-export default function fileThatMakesExecaStartProgram(
+export function fileThatMakesExecaStartProgram(
   call: { file: string; options: Options | SyncOptions },
   program: string
 ): string {

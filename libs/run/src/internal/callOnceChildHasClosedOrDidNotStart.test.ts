@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
 import { EventEmitter } from 'node:events'
-import callOnceChildHasClosedOrDidNotStart from './callOnceChildHasClosedOrDidNotStart'
+import { callOnceChildHasClosedOrDidNotStart } from './callOnceChildHasClosedOrDidNotStart'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'

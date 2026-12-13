@@ -1,8 +1,8 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import encodePowerShellCodeWithArgumentsAndStrictMode from './encodePowerShellCodeWithArgumentsAndStrictMode'
-import findProgramOnPathOfChild from './findProgramOnPathOfChild'
-import findWhichStreamsAreInherited from './findWhichStreamsAreInherited'
+import { encodePowerShellCodeWithArgumentsAndStrictMode } from './encodePowerShellCodeWithArgumentsAndStrictMode'
+import { findProgramOnPathOfChild } from './findProgramOnPathOfChild'
+import { findWhichStreamsAreInherited } from './findWhichStreamsAreInherited'
 
 /**
  * The execa call that runs PowerShell 7 code, or a .ps1 file as it is (`-File`: setting strict mode or UTF-8 output
@@ -11,7 +11,7 @@ import findWhichStreamsAreInherited from './findWhichStreamsAreInherited'
  *
  * @throws {Error} If pwsh is not on the PATH. Windows PowerShell 5 is not taken for it.
  */
-export default function callPowerShell<OptionsType extends Options | SyncOptions>(
+export function callPowerShell<OptionsType extends Options | SyncOptions>(
   script: { code: string } | { file: string },
   args: readonly string[],
   options: OptionsType

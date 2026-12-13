@@ -3,8 +3,8 @@ import type { Options } from 'execa'
 import type { ResultPromise } from 'execa'
 import cp from 'node:child_process'
 import { execa } from 'execa'
-import getFullPathOfWindowsTaskkill from './getFullPathOfWindowsTaskkill'
-import platform from './platform'
+import { getFullPathOfWindowsTaskkill } from './getFullPathOfWindowsTaskkill'
+import { platform } from './platform'
 
 /**
  * A subprocess for a `cancelSignal` that is aborted before the start: nothing is started, and it settles as execa
@@ -14,7 +14,7 @@ import platform from './platform'
  * `argv0` makes node refuse the spawn before anything starts. Should a node take it, the child is ended at once, with
  * its tree unless `killDescendants: false`.
  */
-export default function settleAsCanceledWithoutStartingTheChild(
+export function settleAsCanceledWithoutStartingTheChild(
   file: string,
   fileArguments: readonly string[],
   options: Options

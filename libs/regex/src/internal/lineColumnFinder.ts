@@ -9,9 +9,7 @@
  *   of a match lie inside it, so the line is most often the same one or one just after it, and is found in a step or
  *   two. An index anywhere else is still found, in steps of half.
  */
-export default function lineColumnFinder(
-  getString: () => string
-): (index: number) => { line: number; column: number } {
+export function lineColumnFinder(getString: () => string): (index: number) => { line: number; column: number } {
   // Where each line starts, as far as the content has been read
   const lineStarts = [0]
   let readToTheEnd = false

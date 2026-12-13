@@ -1,11 +1,11 @@
 import { ChildProcess } from 'node:child_process'
 import type { Options } from 'execa'
 import type { ResultPromise } from 'execa'
-import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
+import { doesChildShareConsoleOnWindows } from './doesChildShareConsoleOnWindows'
 import fs from 'node:fs'
-import getWindowsJobHelperOfThisProcess from './getWindowsJobHelperOfThisProcess'
+import { getWindowsJobHelperOfThisProcess } from './getWindowsJobHelperOfThisProcess'
 import path from 'node:path'
-import platform from './platform'
+import { platform } from './platform'
 
 /** The exit code of a process that Ctrl+C ended on Windows (STATUS_CONTROL_C_EXIT). */
 const EXIT_CODE_OF_CTRL_C = 3_221_225_786
@@ -27,7 +27,7 @@ const EXIT_CODE_OF_CTRL_C = 3_221_225_786
  * @param options - As execa is called with them.
  * @param isMsys - Whether the call runs msys code (`orphansWhatItStarts`): Git's bash or sh, by its launcher.
  */
-export default function startChildAskingItToEndByCtrlCOnWindows(
+export function startChildAskingItToEndByCtrlCOnWindows(
   program: string,
   options: Options,
   isMsys: boolean,

@@ -1,7 +1,7 @@
 import type { RunFileSyncOptions } from './types/RunFileSyncOptions'
 import type { SyncResult } from 'execa'
-import callFileByExtension from './internal/callFileByExtension'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callFileByExtension } from './internal/callFileByExtension'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runFile` starts, with `execaSync`, as `runProgramSync` does.

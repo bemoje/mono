@@ -1,10 +1,10 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
 import { fileURLToPath } from 'node:url'
-import isProgramGivenAsPath from './isProgramGivenAsPath'
+import { isProgramGivenAsPath } from './isProgramGivenAsPath'
 import path from 'node:path'
-import platform from './platform'
-import valueOfVariableInEnvironmentOfChild from './valueOfVariableInEnvironmentOfChild'
+import { platform } from './platform'
+import { valueOfVariableInEnvironmentOfChild } from './valueOfVariableInEnvironmentOfChild'
 import { whichCommandSync } from 'which-command'
 
 /**
@@ -12,10 +12,7 @@ import { whichCommandSync } from 'which-command'
  * folders of the PATH of the child's environment only, never in cwd unless the PATH names it; a path from cwd. On
  * Windows with an extension of PATHEXT, by which-command, which execa uses.
  */
-export default function findProgramOnPathOfChild(
-  program: string,
-  options: Options | SyncOptions
-): string | undefined {
+export function findProgramOnPathOfChild(program: string, options: Options | SyncOptions): string | undefined {
   const cwd = options.cwd instanceof URL ? fileURLToPath(options.cwd) : (options.cwd ?? process.cwd())
   const extension = path.extname(program)
   const pathExt = valueOfVariableInEnvironmentOfChild('PATHEXT', options)

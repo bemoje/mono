@@ -1,7 +1,7 @@
 import type { TagQuery } from './types/TagQuery'
 import type { Tags } from './types/Tags'
-import queryMatches from './internal/queryMatches'
-import tagTester from './internal/tagTester'
+import { queryMatches } from './internal/queryMatches'
+import { tagTester } from './internal/tagTester'
 
 /**
  * Whether one path is selected by a query, asked of the tags without an index: for a single path, where an index of

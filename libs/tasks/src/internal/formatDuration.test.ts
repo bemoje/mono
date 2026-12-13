@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import formatDuration from './formatDuration'
+import { formatDuration } from './formatDuration'
 import { it } from 'vitest'
 
 describe(formatDuration.name, () => {

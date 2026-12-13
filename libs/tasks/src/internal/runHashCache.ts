@@ -10,7 +10,7 @@ export type RunHashCache = HashCache & { readonly clear: () => void }
  *
  * @param mayBeWritten - Whether a task of the run may write the file, by absolute path.
  */
-export default function runHashCache(
+export function runHashCache(
   hashes: Map<string, Promise<string | undefined>>,
   mayBeWritten: (absolute: string) => boolean
 ): RunHashCache {

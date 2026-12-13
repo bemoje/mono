@@ -1,20 +1,20 @@
 import type { Options } from 'execa'
 import type { RunProgramOptions } from '../types/RunProgramOptions'
-import callOnceChildHasClosedOrDidNotStart from './callOnceChildHasClosedOrDidNotStart'
-import decideWhoGetsCtrlC from './decideWhoGetsCtrlC'
-import endWholeTreeByDefault from './endWholeTreeByDefault'
+import { callOnceChildHasClosedOrDidNotStart } from './callOnceChildHasClosedOrDidNotStart'
+import { decideWhoGetsCtrlC } from './decideWhoGetsCtrlC'
+import { endWholeTreeByDefault } from './endWholeTreeByDefault'
 import { execa } from 'execa'
-import fileThatMakesExecaStartProgram from './fileThatMakesExecaStartProgram'
-import findProgramOfCallOrThrow from './findProgramOfCallOrThrow'
-import ignoreStdinUnlessInputIsGiven from './ignoreStdinUnlessInputIsGiven'
-import keepThisProcessFromEndingOnCtrlC from './keepThisProcessFromEndingOnCtrlC'
-import prepareToEndChildTree from './prepareToEndChildTree'
-import prepareToStartInBackground from './prepareToStartInBackground'
-import putChildInConsoleOfThisProcessOnWindows from './putChildInConsoleOfThisProcessOnWindows'
-import settleAsCanceledWithoutStartingTheChild from './settleAsCanceledWithoutStartingTheChild'
-import startChildAskingItToEndByCtrlCOnWindows from './startChildAskingItToEndByCtrlCOnWindows'
-import tellEachLineOfPipedOutputToOnLine from './tellEachLineOfPipedOutputToOnLine'
-import throwWhenCommandLineIsTooLongForWindows from './throwWhenCommandLineIsTooLongForWindows'
+import { fileThatMakesExecaStartProgram } from './fileThatMakesExecaStartProgram'
+import { findProgramOfCallOrThrow } from './findProgramOfCallOrThrow'
+import { ignoreStdinUnlessInputIsGiven } from './ignoreStdinUnlessInputIsGiven'
+import { keepThisProcessFromEndingOnCtrlC } from './keepThisProcessFromEndingOnCtrlC'
+import { prepareToEndChildTree } from './prepareToEndChildTree'
+import { prepareToStartInBackground } from './prepareToStartInBackground'
+import { putChildInConsoleOfThisProcessOnWindows } from './putChildInConsoleOfThisProcessOnWindows'
+import { settleAsCanceledWithoutStartingTheChild } from './settleAsCanceledWithoutStartingTheChild'
+import { startChildAskingItToEndByCtrlCOnWindows } from './startChildAskingItToEndByCtrlCOnWindows'
+import { tellEachLineOfPipedOutputToOnLine } from './tellEachLineOfPipedOutputToOnLine'
+import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineIsTooLongForWindows'
 
 /**
  * Starts with execa the call that `callOf` builds from the options as execa takes them, as every function of run
@@ -23,7 +23,7 @@ import throwWhenCommandLineIsTooLongForWindows from './throwWhenCommandLineIsToo
  *
  * @throws {Error} Before the start, as `runProgram` documents.
  */
-export default function startChildAsRunDoes(
+export function startChildAsRunDoes(
   options: RunProgramOptions,
   callOf: (execaOptions: Options) => {
     file: string

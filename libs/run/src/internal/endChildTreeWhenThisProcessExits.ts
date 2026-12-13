@@ -1,6 +1,6 @@
 import type { ChildProcess } from 'node:child_process'
 import cp from 'node:child_process'
-import getFullPathOfWindowsTaskkill from './getFullPathOfWindowsTaskkill'
+import { getFullPathOfWindowsTaskkill } from './getFullPathOfWindowsTaskkill'
 import { onExit } from 'signal-exit'
 
 /** Each child, with whether its tree is ended otherwise by then */
@@ -37,7 +37,7 @@ const endEveryChildTreeThatStillRuns = () => {
  * its taskkill without waiting for it, and not hidden. One listener serves every child, so that many at once do not
  * warn.
  */
-export default function endChildTreeWhenThisProcessExits(
+export function endChildTreeWhenThisProcessExits(
   child: ChildProcess,
   isEndedOtherwise: () => boolean
 ): () => void {

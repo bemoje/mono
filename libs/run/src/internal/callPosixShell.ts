@@ -1,7 +1,7 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import findBashOfGitForWindows from './findBashOfGitForWindows'
-import platform from './platform'
+import { findBashOfGitForWindows } from './findBashOfGitForWindows'
+import { platform } from './platform'
 
 const STRICT_FLAGS = { bash: ['-e', '-o', 'pipefail'], sh: ['-e'] }
 
@@ -14,7 +14,7 @@ const STRICT_FLAGS = { bash: ['-e', '-o', 'pipefail'], sh: ['-e'] }
  * does not follow. The code itself is safe there: with the line that moves them, `set --` even for none, it holds a
  * space, so node quotes it whole. msys starts each program by a process that exits at once: `orphansWhatItStarts`.
  */
-export default function callPosixShell<OptionsType extends Options | SyncOptions>(
+export function callPosixShell<OptionsType extends Options | SyncOptions>(
   name: 'bash' | 'sh',
   script: { code: string } | { file: string; flags?: readonly string[] },
   args: readonly string[],

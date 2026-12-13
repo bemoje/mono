@@ -1,4 +1,4 @@
-import type PACKAGE_MANAGERS from './PACKAGE_MANAGERS'
+import type { PACKAGE_MANAGERS } from './PACKAGE_MANAGERS'
 import path from 'node:path'
 
 /**
@@ -7,7 +7,7 @@ import path from 'node:path'
  * package manager of that name, the one the repo's `packageManager` field pins; otherwise the program of its name on
  * the PATH (on Windows a .cmd file, which execa starts with each argument as it is). npm is not one corepack provides.
  */
-export default function getFileAndArgumentsThatStartPackageManager(
+export function getFileAndArgumentsThatStartPackageManager(
   name: keyof typeof PACKAGE_MANAGERS,
   managerArguments: readonly string[]
 ): { file: string; fileArguments: readonly string[] } {

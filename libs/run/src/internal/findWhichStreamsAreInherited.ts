@@ -8,7 +8,7 @@ const NAMES = ['stdin', 'stdout', 'stderr'] as const
  * `input` (stdin), its `output` (stdout or stderr), or an `other` entry of `stdio`, from fd 3 on. A list of more than
  * one value is piped by execa.
  */
-export default function findWhichStreamsAreInherited(options: Options | SyncOptions): {
+export function findWhichStreamsAreInherited(options: Options | SyncOptions): {
   input: boolean
   output: boolean
   other: boolean

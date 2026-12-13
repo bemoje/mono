@@ -9,7 +9,7 @@ export type FilesKey = 'inputFiles' | 'configFiles' | 'outputFiles' | 'fixable.o
  *
  * @throws {TypeError} If the function does not give a list of strings.
  */
-export default function resolveGlobs(task: Task, key: FilesKey, root: string): readonly string[] | undefined {
+export function resolveGlobs(task: Task, key: FilesKey, root: string): readonly string[] | undefined {
   const globs = key === 'fixable.outputFiles' ? task.fixable?.outputFiles : task[key]
   if (typeof globs !== 'function') {
     return globs

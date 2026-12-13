@@ -1,6 +1,6 @@
 import type { TagQuery } from './types/TagQuery'
 import type { Tags } from './types/Tags'
-import compileTags from './internal/compileTags'
+import { compileTags } from './internal/compileTags'
 
 /**
  * Every tag that a query depends on: those it names, and those their definitions are made of, however deep (`any`,

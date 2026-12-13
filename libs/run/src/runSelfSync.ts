@@ -1,7 +1,7 @@
 import type { RunSelfSyncOptions } from './types/RunSelfSyncOptions'
 import type { SyncResult } from 'execa'
-import callSelf from './internal/callSelf'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callSelf } from './internal/callSelf'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runSelf` starts, with `execaSync`, as `runProgramSync` does.

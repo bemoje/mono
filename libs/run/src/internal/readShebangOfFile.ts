@@ -5,7 +5,7 @@ import fs from 'node:fs'
  * for a file with no shebang. `#!/usr/bin/env node` and `#!/usr/bin/node` are both `node`, and
  * `#!/usr/bin/env -S deno run -A` is `deno` with `run -A`.
  */
-export default function readShebangOfFile(
+export function readShebangOfFile(
   file: string
 ): { interpreter: string; interpreterArguments: string[] } | undefined {
   // The start of the file only: a native executable can be large

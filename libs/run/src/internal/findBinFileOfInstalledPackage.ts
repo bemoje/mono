@@ -8,11 +8,7 @@ import path from 'node:path'
  *
  * @throws {Error} If the package is not installed there, or names no such bin.
  */
-export default function findBinFileOfInstalledPackage(
-  packageName: string,
-  binName: string,
-  fromFolder: string
-): string {
+export function findBinFileOfInstalledPackage(packageName: string, binName: string, fromFolder: string): string {
   // Node's own lookup of node_modules/<name>/package.json, by hand: `require.resolve('<name>/package.json')` throws for
   // a package whose `exports` does not name its package.json, as those of knip and dependency-cruiser do, and
   // `module.findPackageJSON` is not stable yet in Node 24.

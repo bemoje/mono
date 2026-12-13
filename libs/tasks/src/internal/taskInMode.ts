@@ -1,7 +1,7 @@
 import type { FilesKey } from './resolveGlobs'
 import type { Task } from '../types/Task'
-import globMatcher from './globMatcher'
-import resolveGlobs from './resolveGlobs'
+import { globMatcher } from './globMatcher'
+import { resolveGlobs } from './resolveGlobs'
 
 /** What holds for a task in a run with fix on or off. */
 export type TaskInMode = {
@@ -19,7 +19,7 @@ export type TaskInMode = {
  * What holds for a task in a run with fix on or off: a fixable task with fix on also writes `fixable.outputFiles`, also
  * starts after `fixable.after`, and is not safe to kill. Any other task is the same in both.
  */
-export default function taskInMode(task: Task, isFixRun: boolean): TaskInMode {
+export function taskInMode(task: Task, isFixRun: boolean): TaskInMode {
   const fixable = isFixRun ? task.fixable : undefined
   const keys: FilesKey[] = fixable ? ['outputFiles', 'fixable.outputFiles'] : ['outputFiles']
   const outputGlobs = (root: string) => {

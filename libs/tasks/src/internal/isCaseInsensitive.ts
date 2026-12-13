@@ -8,7 +8,7 @@ const found = new Map<string, boolean>()
  * per root, by looking the root up in the other case. A root that is not there, or has no letter, counts as
  * case-sensitive.
  */
-export default function isCaseInsensitive(root: string): boolean {
+export function isCaseInsensitive(root: string): boolean {
   if (!found.has(root)) {
     found.set(root, ask(root))
   }

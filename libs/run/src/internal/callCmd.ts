@@ -1,7 +1,7 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
-import platform from './platform'
+import { doesChildShareConsoleOnWindows } from './doesChildShareConsoleOnWindows'
+import { platform } from './platform'
 
 /** The longest command line that cmd.exe runs. */
 const LONGEST_LINE_OF_CMD = 8191
@@ -16,7 +16,7 @@ const LONGEST_LINE_OF_CMD = 8191
  *
  * @throws {Error} If this is not Windows, or the command line of the code is longer than cmd.exe runs.
  */
-export default function callCmd<OptionsType extends Options | SyncOptions>(
+export function callCmd<OptionsType extends Options | SyncOptions>(
   code: string,
   options: OptionsType
 ): { file: string; fileArguments: readonly string[]; options: OptionsType } {

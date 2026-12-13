@@ -16,7 +16,7 @@ const isApart = (value: unknown) => {
  *
  * @throws {TypeError} For what keeps this process waiting for the child: a piped stream, `onLine`, an IPC channel.
  */
-export default function prepareToStartInBackground(
+export function prepareToStartInBackground(
   options: Options,
   onLine: unknown
 ): { options: Options; afterStart: (subprocess?: Pick<ResultPromise, 'nodeChildProcess'>) => void } {

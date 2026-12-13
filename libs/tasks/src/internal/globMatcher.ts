@@ -1,7 +1,7 @@
 import { Minimatch } from 'minimatch'
-import isCaseInsensitive from './isCaseInsensitive'
-import normalizeGlob from './normalizeGlob'
-import pathFromRoot from './pathFromRoot'
+import { isCaseInsensitive } from './isCaseInsensitive'
+import { normalizeGlob } from './normalizeGlob'
+import { pathFromRoot } from './pathFromRoot'
 import upath from 'upath'
 
 /** A path with forward slashes that is absolute: from a slash, or from a drive. */
@@ -15,7 +15,7 @@ type PathForms = { readonly fromRoot: string | undefined; readonly absolute: str
  * them. A glob without wildcards names a file or a folder, and matches what is in the folder too. Where the file
  * system of the root finds a path whatever its case, so does the matcher.
  */
-export default function globMatcher(
+export function globMatcher(
   globs: readonly string[],
   root: string,
   orFolderAbove = false

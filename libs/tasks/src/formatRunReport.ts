@@ -1,6 +1,6 @@
 import type { RunReport } from './types/RunReport'
 import type { TaskEndState } from './types/TaskEndState'
-import describeWrites from './internal/describeWrites'
+import { describeWrites } from './internal/describeWrites'
 
 /** The order the states are shown in. */
 const STATES: readonly TaskEndState[] = ['passed', 'skipped', 'failed', 'stopped', 'not run']

@@ -14,7 +14,7 @@ const ABSOLUTE = /^(?:[a-zA-Z]:)?\/(?:.*[^/])?$/
  * root itself), and absolute when it is outside. A path that is in that form already is given as it is, with nothing
  * worked out: the lib asks for the paths it keeps again and again (each glob of a task against each of its files).
  */
-export default function pathFromRoot(filepath: string, root: string): string {
+export function pathFromRoot(filepath: string, root: string): string {
   if (FROM_ROOT.test(filepath)) {
     return filepath
   }

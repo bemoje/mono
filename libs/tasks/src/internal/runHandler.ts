@@ -1,6 +1,6 @@
 import type { RunControl } from '@bemoje/queue/RunControl'
 import type { TaskContext } from '../types/TaskContext'
-import formatDuration from './formatDuration'
+import { formatDuration } from './formatDuration'
 
 /**
  * Runs a task's `run` with a stop signal of its own, which is aborted when the queue asks it to stop or ends it, and
@@ -11,7 +11,7 @@ import formatDuration from './formatDuration'
  * A run that returns after its stop signal was aborted has not done all its work: that rejects too. When the queue
  * asked it to stop before it began, its `run` is not started.
  */
-export default async function runHandler(options: {
+export async function runHandler(options: {
   readonly run: (context: TaskContext) => void | Promise<void>
   readonly context: Omit<TaskContext, 'stopSignal'>
   readonly control: RunControl

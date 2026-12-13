@@ -1,7 +1,7 @@
 import { afterAll } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import findBinFileOfInstalledPackage from './findBinFileOfInstalledPackage'
+import { findBinFileOfInstalledPackage } from './findBinFileOfInstalledPackage'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'

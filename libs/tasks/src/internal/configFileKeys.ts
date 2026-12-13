@@ -1,6 +1,6 @@
 import type { FileHashes } from '../types/FileHashes'
 import type { ImportGraph } from '../types/ImportGraph'
-import closureFingerprints from './closureFingerprints'
+import { closureFingerprints } from './closureFingerprints'
 
 /**
  * What is compared of each config file of a task: its hash, or, when the import graph has it, the fingerprint of its
@@ -9,7 +9,7 @@ import closureFingerprints from './closureFingerprints'
  *
  * @param hashOf - The hash of a file, undefined when it is not there: of the config files and of what they import.
  */
-export default function configFileKeys(
+export function configFileKeys(
   configFiles: readonly string[],
   hashOf: (file: string) => string | undefined,
   graph: ImportGraph | undefined

@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import lineColumnFinder from './lineColumnFinder'
+import { lineColumnFinder } from './lineColumnFinder'
 import { vi } from 'vitest'
 
 // The plain way to find them, which reads the whole content for every index: what the finder has to agree with

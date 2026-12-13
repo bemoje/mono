@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunShCommandOptions } from './types/RunShCommandOptions'
-import callPosixShell from './internal/callPosixShell'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callPosixShell } from './internal/callPosixShell'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts sh code, strict (`-e`), with `args` as `"$@"`, as `runProgram` starts a program. On Windows the sh of Git.

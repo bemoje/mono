@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import keepThisProcessFromEndingOnCtrlC from './keepThisProcessFromEndingOnCtrlC'
+import { keepThisProcessFromEndingOnCtrlC } from './keepThisProcessFromEndingOnCtrlC'
 
 describe(keepThisProcessFromEndingOnCtrlC.name, () => {
   it('should listen to SIGINT, doing nothing, until stopped', () => {

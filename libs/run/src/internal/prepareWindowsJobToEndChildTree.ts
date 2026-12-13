@@ -1,7 +1,7 @@
 import type { ChildProcess } from 'node:child_process'
 import type { Options } from 'execa'
-import endChildTreeWhenThisProcessExits from './endChildTreeWhenThisProcessExits'
-import getWindowsJobHelperOfThisProcess from './getWindowsJobHelperOfThisProcess'
+import { endChildTreeWhenThisProcessExits } from './endChildTreeWhenThisProcessExits'
+import { getWindowsJobHelperOfThisProcess } from './getWindowsJobHelperOfThisProcess'
 
 // Ready in 0.4 s (0.7 s where Ctrl+C is off), 0.6 s with five at once: once out, what is sent still waits for it
 const WAIT_FOR_HELPER_AT_MOST_MS = 2000
@@ -21,7 +21,7 @@ const WAIT_FOR_HELPER_AT_MOST_MS = 2000
  * @param orphansWhatItStarts - Whether the processes the child starts lose their parent at once.
  * @param endsWithThisProcess - Whether the tree is ended when this process ends.
  */
-export default function prepareWindowsJobToEndChildTree(
+export function prepareWindowsJobToEndChildTree(
   options: Options,
   orphansWhatItStarts: boolean,
   endsWithThisProcess: boolean

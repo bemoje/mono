@@ -1,5 +1,5 @@
 /** The arguments of each package manager to run a script or a package that is not installed. */
-const PACKAGE_MANAGERS = {
+export const PACKAGE_MANAGERS = {
   yarn: {
     argumentsToRunScript: (name: string, args: readonly string[]) => {
       return ['run', name, ...args]
@@ -28,5 +28,3 @@ const PACKAGE_MANAGERS = {
     },
   },
 } as const
-
-export default PACKAGE_MANAGERS

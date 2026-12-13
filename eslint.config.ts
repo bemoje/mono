@@ -196,10 +196,7 @@ export default defineConfig([
     name: 'mono/import-graph',
     ignores: PLAYGROUND_FILES,
     rules: {
-      'no-restricted-syntax': [
-        'error',
-        COMPUTED_IMPORT,
-      ],
+      'no-restricted-syntax': ['error', COMPUTED_IMPORT],
     },
   },
 

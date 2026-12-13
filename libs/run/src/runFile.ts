@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunFileOptions } from './types/RunFileOptions'
-import callFileByExtension from './internal/callFileByExtension'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callFileByExtension } from './internal/callFileByExtension'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts a file by its extension, as `runProgram` starts a program: `.js .mjs .cjs` by node, `.ts .mts .cts` by node

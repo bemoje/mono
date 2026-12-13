@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import quoteAsPowerShellSingleQuotedLiteral from './quoteAsPowerShellSingleQuotedLiteral'
+import { quoteAsPowerShellSingleQuotedLiteral } from './quoteAsPowerShellSingleQuotedLiteral'
 
 describe(quoteAsPowerShellSingleQuotedLiteral.name, () => {
   it('should double every character that PowerShell takes for a single quote, and nothing else', () => {

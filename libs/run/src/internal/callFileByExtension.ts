@@ -1,16 +1,16 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import callInterpreterOfShebang from './callInterpreterOfShebang'
-import callNode from './callNode'
-import callPosixShell from './callPosixShell'
-import callPowerShell from './callPowerShell'
-import canSystemStartFileItself from './canSystemStartFileItself'
-import cwdOfChild from './cwdOfChild'
-import findTsxLoaderInstalledFromFolder from './findTsxLoaderInstalledFromFolder'
+import { callInterpreterOfShebang } from './callInterpreterOfShebang'
+import { callNode } from './callNode'
+import { callPosixShell } from './callPosixShell'
+import { callPowerShell } from './callPowerShell'
+import { canSystemStartFileItself } from './canSystemStartFileItself'
+import { cwdOfChild } from './cwdOfChild'
+import { findTsxLoaderInstalledFromFolder } from './findTsxLoaderInstalledFromFolder'
 import fs from 'node:fs'
 import path from 'node:path'
-import platform from './platform'
-import readShebangOfFile from './readShebangOfFile'
+import { platform } from './platform'
+import { readShebangOfFile } from './readShebangOfFile'
 
 /**
  * The execa call that runs a file by what its extension says. A file of no such extension is run by the interpreter its
@@ -20,7 +20,7 @@ import readShebangOfFile from './readShebangOfFile'
  * @throws {Error} If the file is not there, is no program the system starts, or what runs it is not there: the
  * interpreter of its shebang, or tsx for a TypeScript file.
  */
-export default function callFileByExtension<OptionsType extends Options | SyncOptions>(
+export function callFileByExtension<OptionsType extends Options | SyncOptions>(
   file: string,
   args: readonly string[],
   options: OptionsType

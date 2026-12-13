@@ -1,7 +1,7 @@
 import type { RunPkgScriptSyncOptions } from './types/RunPkgScriptSyncOptions'
 import type { SyncResult } from 'execa'
-import callPackageManagerToRunScript from './internal/callPackageManagerToRunScript'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callPackageManagerToRunScript } from './internal/callPackageManagerToRunScript'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runPkgScript` starts, with `execaSync`, as `runProgramSync` does.

@@ -1,7 +1,7 @@
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
-import diskCaseOf from './diskCaseOf'
+import { diskCaseOf } from './diskCaseOf'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { it } from 'vitest'

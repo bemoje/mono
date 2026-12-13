@@ -1,7 +1,7 @@
 import type { RunDlxSyncOptions } from './types/RunDlxSyncOptions'
 import type { SyncResult } from 'execa'
-import callPackageManagerToRunPackageThatIsNotInstalled from './internal/callPackageManagerToRunPackageThatIsNotInstalled'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callPackageManagerToRunPackageThatIsNotInstalled } from './internal/callPackageManagerToRunPackageThatIsNotInstalled'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runDlx` starts, with `execaSync`, as `runProgramSync` does.

@@ -3,9 +3,9 @@ import type { ImportGraph } from './types/ImportGraph'
 import type { TaskDecision } from './types/TaskDecision'
 import type { TaskFilesNow } from './types/TaskFilesNow'
 import type { TaskRecordEntry } from './types/TaskRecordEntry'
-import closureFingerprints from './internal/closureFingerprints'
-import configFileKeys from './internal/configFileKeys'
-import hashOf from './internal/hashOf'
+import { closureFingerprints } from './internal/closureFingerprints'
+import { configFileKeys } from './internal/configFileKeys'
+import { hashOf } from './internal/hashOf'
 import { isSelected } from './isSelected'
 
 /**

@@ -1,6 +1,6 @@
 import { afterAll } from 'vitest'
 import { describe } from 'vitest'
-import endEveryProcessWhoseEnvironmentHoldsVariable from './endEveryProcessWhoseEnvironmentHoldsVariable'
+import { endEveryProcessWhoseEnvironmentHoldsVariable } from './endEveryProcessWhoseEnvironmentHoldsVariable'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'

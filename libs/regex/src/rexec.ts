@@ -1,5 +1,5 @@
 import type { RexecResult } from './types/RexecResult'
-import lineColumnFinder from './internal/lineColumnFinder'
+import { lineColumnFinder } from './internal/lineColumnFinder'
 
 /**
  * Easily perform regex 'exec' on a string. An iterable is returned which steps through the exec process and yields all the details you might need.

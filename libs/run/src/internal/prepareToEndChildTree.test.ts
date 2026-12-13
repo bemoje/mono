@@ -6,10 +6,10 @@ import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import platform from './platform'
-import prepareMarkInEnvironmentToEndChildTree from './prepareMarkInEnvironmentToEndChildTree'
-import prepareToEndChildTree from './prepareToEndChildTree'
-import prepareWindowsJobToEndChildTree from './prepareWindowsJobToEndChildTree'
+import { platform } from './platform'
+import { prepareMarkInEnvironmentToEndChildTree } from './prepareMarkInEnvironmentToEndChildTree'
+import { prepareToEndChildTree } from './prepareToEndChildTree'
+import { prepareWindowsJobToEndChildTree } from './prepareWindowsJobToEndChildTree'
 import { vi } from 'vitest'
 
 const { tree, way } = vi.hoisted(() => {
@@ -26,14 +26,14 @@ const { tree, way } = vi.hoisted(() => {
 })
 vi.mock('./prepareWindowsJobToEndChildTree', () => {
   return {
-    default: vi.fn(() => {
+    prepareWindowsJobToEndChildTree: vi.fn(() => {
       return way
     }),
   }
 })
 vi.mock('./prepareMarkInEnvironmentToEndChildTree', () => {
   return {
-    default: vi.fn(() => {
+    prepareMarkInEnvironmentToEndChildTree: vi.fn(() => {
       return way
     }),
   }

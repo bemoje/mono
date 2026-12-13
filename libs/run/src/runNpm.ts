@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunPackageManagerOptions } from './types/RunPackageManagerOptions'
-import callPackageManager from './internal/callPackageManager'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callPackageManager } from './internal/callPackageManager'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts npm itself with its own `args`, as `runProgram` starts a program.

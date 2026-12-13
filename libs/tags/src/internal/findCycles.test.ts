@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import findCycles from './findCycles'
+import { findCycles } from './findCycles'
 import { it } from 'vitest'
 
 describe(findCycles.name, () => {

@@ -1,9 +1,9 @@
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
-import endWholeTreeByDefault from './endWholeTreeByDefault'
+import { endWholeTreeByDefault } from './endWholeTreeByDefault'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import platform from './platform'
+import { platform } from './platform'
 import { vi } from 'vitest'
 
 describe(endWholeTreeByDefault.name, () => {

@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunPkgScriptOptions } from './types/RunPkgScriptOptions'
-import callPackageManagerToRunScript from './internal/callPackageManagerToRunScript'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callPackageManagerToRunScript } from './internal/callPackageManagerToRunScript'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts a script of the package.json, with `args` as its own, by the package manager of the repo of cwd (yarn, pnpm

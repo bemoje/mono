@@ -1,4 +1,4 @@
-import PACKAGE_MANAGERS from './internal/PACKAGE_MANAGERS'
+import { PACKAGE_MANAGERS } from './internal/PACKAGE_MANAGERS'
 import type { PackageManager } from './types/PackageManager'
 import { findPackageManagerOfFolder } from '@bemoje/run/findPackageManagerOfFolder'
 

@@ -8,14 +8,14 @@ import { beforeEach } from 'vitest'
 import { createRequire } from 'node:module'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import findBashOfGitForWindows from '../internal/findBashOfGitForWindows'
-import findProgramOnPathOfChild from '../internal/findProgramOnPathOfChild'
+import { findBashOfGitForWindows } from '../internal/findBashOfGitForWindows'
+import { findProgramOnPathOfChild } from '../internal/findProgramOnPathOfChild'
 import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
-import platform from '../internal/platform'
+import { platform } from '../internal/platform'
 import { runBashCommand } from '../runBashCommand'
 import { runBashCommandSync } from '../runBashCommandSync'
 import { runCmdCommand } from '../runCmdCommand'
@@ -49,14 +49,14 @@ import { vi } from 'vitest'
 // Each function gives the call it builds, not a child: the start that every function shares is what run.test.ts tests
 vi.mock('../internal/startChildAsRunDoes', () => {
   return {
-    default: (options: object, callOf: (options: object) => unknown) => {
+    startChildAsRunDoes: (options: object, callOf: (options: object) => unknown) => {
       return callOf(options)
     },
   }
 })
 vi.mock('../internal/startChildAsRunSyncDoes', () => {
   return {
-    default: (options: object, callOf: (options: object) => unknown) => {
+    startChildAsRunSyncDoes: (options: object, callOf: (options: object) => unknown) => {
       return callOf(options)
     },
   }

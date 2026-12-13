@@ -5,7 +5,7 @@
  *
  * @param edges - For each node, the nodes it has an edge to. A node that is not a key has no edges.
  */
-export default function findCycles(edges: ReadonlyMap<string, readonly string[]>): string[][] {
+export function findCycles(edges: ReadonlyMap<string, readonly string[]>): string[][] {
   const order = [...edges.keys()]
   const index = new Map<string, number>()
   const low = new Map<string, number>()

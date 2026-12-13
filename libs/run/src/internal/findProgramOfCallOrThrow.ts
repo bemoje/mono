@@ -1,7 +1,7 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import findProgramOnPathOfChild from './findProgramOnPathOfChild'
-import isProgramGivenAsPath from './isProgramGivenAsPath'
+import { findProgramOnPathOfChild } from './findProgramOnPathOfChild'
+import { isProgramGivenAsPath } from './isProgramGivenAsPath'
 
 /**
  * The full path of the program that execa starts for a call; under a `shell`, which finds it itself, the file as it
@@ -10,7 +10,7 @@ import isProgramGivenAsPath from './isProgramGivenAsPath'
  *
  * @throws {Error} If the program is not found.
  */
-export default function findProgramOfCallOrThrow(call: { file: string; options: Options | SyncOptions }): string {
+export function findProgramOfCallOrThrow(call: { file: string; options: Options | SyncOptions }): string {
   const { file, options } = call
   if (options.shell) {
     return file

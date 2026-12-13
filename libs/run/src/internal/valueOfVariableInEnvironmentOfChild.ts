@@ -2,13 +2,13 @@ import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
 import { fileURLToPath } from 'node:url'
 import { npmRunPathEnv } from 'npm-run-path'
-import platform from './platform'
+import { platform } from './platform'
 
 /**
  * The value of a variable of the environment that execa builds for the child (`env`, `extendEnv`, `preferLocal`); on
  * Windows by its name in any case, as node takes the first in order.
  */
-export default function valueOfVariableInEnvironmentOfChild(
+export function valueOfVariableInEnvironmentOfChild(
   name: string,
   options: Options | SyncOptions
 ): string | undefined {

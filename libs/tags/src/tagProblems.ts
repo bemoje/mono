@@ -1,6 +1,6 @@
 import type { TagProblem } from './types/TagProblem'
 import type { Tags } from './types/Tags'
-import compileTags from './internal/compileTags'
+import { compileTags } from './internal/compileTags'
 
 /**
  * What is wrong with the definitions of a set of tags, each one line that names the tag (`TagProblem`): a definition

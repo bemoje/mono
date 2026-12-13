@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import prepareToStartInBackground from './prepareToStartInBackground'
+import { prepareToStartInBackground } from './prepareToStartInBackground'
 import { vi } from 'vitest'
 
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'background-'))

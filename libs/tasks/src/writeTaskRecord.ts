@@ -1,6 +1,6 @@
 import type { TaskRecord } from './types/TaskRecord'
 import fs from 'fs-extra'
-import recordVersion from './internal/recordVersion'
+import { recordVersion } from './internal/recordVersion'
 import upath from 'upath'
 
 /**

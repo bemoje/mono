@@ -1,6 +1,6 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import findWhichStreamsAreInherited from './findWhichStreamsAreInherited'
+import { findWhichStreamsAreInherited } from './findWhichStreamsAreInherited'
 import { it } from 'vitest'
 
 describe(findWhichStreamsAreInherited.name, () => {

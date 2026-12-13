@@ -1,7 +1,7 @@
 import type { TagGlobs } from './types/TagGlobs'
 import type { TagQuery } from './types/TagQuery'
 import type { Tags } from './types/Tags'
-import compileTags from './internal/compileTags'
+import { compileTags } from './internal/compileTags'
 
 type Globs = { include: string[]; exclude: string[] }
 

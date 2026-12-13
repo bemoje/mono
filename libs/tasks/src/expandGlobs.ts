@@ -1,9 +1,9 @@
 import { defaultIgnore } from './defaultIgnore'
-import diskCaseOf from './internal/diskCaseOf'
+import { diskCaseOf } from './internal/diskCaseOf'
 import { glob } from 'glob'
 import { hasMagic } from 'glob'
-import isCaseInsensitive from './internal/isCaseInsensitive'
-import normalizeGlob from './internal/normalizeGlob'
+import { isCaseInsensitive } from './internal/isCaseInsensitive'
+import { normalizeGlob } from './internal/normalizeGlob'
 import upath from 'upath'
 
 /**

@@ -1,7 +1,7 @@
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import getFileAndArgumentsThatStartPackageManager from './getFileAndArgumentsThatStartPackageManager'
+import { getFileAndArgumentsThatStartPackageManager } from './getFileAndArgumentsThatStartPackageManager'
 import { it } from 'vitest'
 import path from 'node:path'
 import { vi } from 'vitest'

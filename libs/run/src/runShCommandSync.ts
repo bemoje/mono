@@ -1,7 +1,7 @@
 import type { RunShCommandSyncOptions } from './types/RunShCommandSyncOptions'
 import type { SyncResult } from 'execa'
-import callPosixShell from './internal/callPosixShell'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callPosixShell } from './internal/callPosixShell'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runShCommand` starts, with `execaSync`, as `runProgramSync` does.

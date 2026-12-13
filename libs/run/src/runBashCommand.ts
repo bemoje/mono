@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunBashCommandOptions } from './types/RunBashCommandOptions'
-import callPosixShell from './internal/callPosixShell'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callPosixShell } from './internal/callPosixShell'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts bash code, strict (`-e`, `-o pipefail`), with `args` as `"$@"`, as `runProgram` starts a program. On Windows

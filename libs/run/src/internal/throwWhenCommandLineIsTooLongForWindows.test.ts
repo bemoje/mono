@@ -2,8 +2,8 @@ import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import platform from './platform'
-import throwWhenCommandLineIsTooLongForWindows from './throwWhenCommandLineIsTooLongForWindows'
+import { platform } from './platform'
+import { throwWhenCommandLineIsTooLongForWindows } from './throwWhenCommandLineIsTooLongForWindows'
 import { vi } from 'vitest'
 
 const check = (program: string, fileArguments: string[], options: object = {}, file = program) => {

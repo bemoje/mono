@@ -1,9 +1,9 @@
 import { afterEach } from 'vitest'
-import decideWhoGetsCtrlC from './decideWhoGetsCtrlC'
+import { decideWhoGetsCtrlC } from './decideWhoGetsCtrlC'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import platform from './platform'
+import { platform } from './platform'
 import { vi } from 'vitest'
 
 const READS = { stdin: 'inherit' } as const

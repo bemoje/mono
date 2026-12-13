@@ -1,6 +1,6 @@
 import type { RunProgramSyncOptions } from './types/RunProgramSyncOptions'
 import type { SyncResult } from 'execa'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts a program with `execaSync`, as `runProgram` does with execa, where execa's synchronous methods have the

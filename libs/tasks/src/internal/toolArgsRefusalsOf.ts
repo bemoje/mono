@@ -1,7 +1,7 @@
 import type { Task } from '../types/Task'
 
 /** Why the tool arguments of a run cannot be given: to one task named, which takes them. None when there are none. */
-export default function toolArgsRefusalsOf(named: readonly Task[], toolArgs: readonly string[]): string[] {
+export function toolArgsRefusalsOf(named: readonly Task[], toolArgs: readonly string[]): string[] {
   if (toolArgs.length === 0) {
     return []
   }

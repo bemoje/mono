@@ -1,6 +1,6 @@
 import type { ImportGraph } from '../types/ImportGraph'
 import { createHash } from 'node:crypto'
-import reachable from './reachable'
+import { reachable } from './reachable'
 
 /**
  * For each input file, the fingerprint of its closure: the file and every file it reaches through the graph, each with
@@ -9,7 +9,7 @@ import reachable from './reachable'
  *
  * @param hashOf - The hash of a file, undefined when it is not there.
  */
-export default function closureFingerprints(
+export function closureFingerprints(
   inputs: readonly string[],
   hashOf: (file: string) => string | undefined,
   graph: ImportGraph

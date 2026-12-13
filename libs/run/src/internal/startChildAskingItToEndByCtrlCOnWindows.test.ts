@@ -8,12 +8,12 @@ import { describe } from 'vitest'
 import { execa } from 'execa'
 import { expect } from 'vitest'
 import fs from 'node:fs'
-import getWindowsJobHelperOfThisProcess from './getWindowsJobHelperOfThisProcess'
+import { getWindowsJobHelperOfThisProcess } from './getWindowsJobHelperOfThisProcess'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import platform from './platform'
-import startChildAskingItToEndByCtrlCOnWindows from './startChildAskingItToEndByCtrlCOnWindows'
+import { platform } from './platform'
+import { startChildAskingItToEndByCtrlCOnWindows } from './startChildAskingItToEndByCtrlCOnWindows'
 import { vi } from 'vitest'
 
 const { helper } = vi.hoisted(() => {
@@ -27,7 +27,7 @@ const { helper } = vi.hoisted(() => {
 })
 vi.mock('./getWindowsJobHelperOfThisProcess', () => {
   return {
-    default: vi.fn(() => {
+    getWindowsJobHelperOfThisProcess: vi.fn(() => {
       return helper
     }),
   }

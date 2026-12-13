@@ -8,7 +8,7 @@ import path from 'node:path'
  *
  * @param procFolder - Only for a test: the folder of `/proc`.
  */
-export default function endEveryProcessWhoseEnvironmentHoldsVariable(name: string, procFolder = '/proc'): void {
+export function endEveryProcessWhoseEnvironmentHoldsVariable(name: string, procFolder = '/proc'): void {
   for (const entry of fs.readdirSync(procFolder)) {
     if (!/^\d+$/.test(entry) || Number(entry) === process.pid) {
       continue

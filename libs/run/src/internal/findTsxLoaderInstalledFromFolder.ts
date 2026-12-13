@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url'
  *
  * @throws {Error} If tsx is not installed there.
  */
-export default function findTsxLoaderInstalledFromFolder(folder: string): string {
+export function findTsxLoaderInstalledFromFolder(folder: string): string {
   const absoluteFolder = path.resolve(folder)
   try {
     return pathToFileURL(createRequire(path.join(absoluteFolder, 'package.json')).resolve('tsx')).href

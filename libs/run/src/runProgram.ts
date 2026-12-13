@@ -1,7 +1,7 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunProgramOptions } from './types/RunProgramOptions'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts a program, by its name on the PATH or a path, with execa: the options (and `ctrlC`), the subprocess, the

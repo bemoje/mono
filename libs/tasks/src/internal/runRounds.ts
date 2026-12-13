@@ -1,11 +1,11 @@
 import type { Plan } from '../types/Plan'
 import type { RoundReport } from './TaskRun'
 import type { RunReport } from '../types/RunReport'
-import TaskRun from './TaskRun'
+import { TaskRun } from './TaskRun'
 import type { TaskRunOptions } from './TaskRun'
 import type { TaskRunReport } from '../types/TaskRunReport'
-import describeWrites from './describeWrites'
-import reachable from './reachable'
+import { describeWrites } from './describeWrites'
+import { reachable } from './reachable'
 
 /**
  * How many rounds of running again a run may take. One is what a run needs where a fixer rewrote what the ones before
@@ -22,7 +22,7 @@ const MAX_RERUN_ROUNDS = 3
  * `MAX_RERUN_ROUNDS` such rounds, the run is ended. The report is of the whole run: each task as its last round left
  * it.
  */
-export default async function runRounds(options: TaskRunOptions): Promise<RunReport> {
+export async function runRounds(options: TaskRunOptions): Promise<RunReport> {
   const { plan } = options
   const later: Plan = { ...plan, isForced: false, toolArgs: [] }
   let run = new TaskRun(options)

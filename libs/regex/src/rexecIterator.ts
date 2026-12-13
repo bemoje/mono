@@ -1,4 +1,4 @@
-import lineColumnFinder from './internal/lineColumnFinder'
+import { lineColumnFinder } from './internal/lineColumnFinder'
 
 // The key under which node's inspect (console.log) looks for a method that says how to show an object. It is the same
 // symbol as `inspect.custom` of node's util module, which is not imported, so that this also loads outside node.

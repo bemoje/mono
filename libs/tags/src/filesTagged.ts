@@ -1,6 +1,6 @@
 import type { TagIndex } from './types/TagIndex'
 import type { TagQuery } from './types/TagQuery'
-import queryMatches from './internal/queryMatches'
+import { queryMatches } from './internal/queryMatches'
 
 /**
  * The paths of the index that a query selects (`TagQuery`), in the order of the index: those that have every

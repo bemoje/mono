@@ -7,7 +7,7 @@ export type PrintLine = (line: string, stream: 'stdout' | 'stderr') => void
  * The log of one task: each line of what it prints, with what `formatPrefix` gives for the task in front (by default
  * `[<task name>]:`), and a space.
  */
-export default function createTaskLog(
+export function createTaskLog(
   name: string,
   print: PrintLine,
   formatPrefix: (name: string) => string = (one) => {

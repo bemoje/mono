@@ -1,9 +1,9 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import callNode from './callNode'
-import callPosixShell from './callPosixShell'
-import findProgramOnPathOfChild from './findProgramOnPathOfChild'
-import platform from './platform'
+import { callNode } from './callNode'
+import { callPosixShell } from './callPosixShell'
+import { findProgramOnPathOfChild } from './findProgramOnPathOfChild'
+import { platform } from './platform'
 
 /**
  * The execa call that runs a file by the interpreter its shebang names, with the shebang's arguments, then the file,
@@ -11,7 +11,7 @@ import platform from './platform'
  *
  * @throws {Error} If the interpreter is not on the PATH.
  */
-export default function callInterpreterOfShebang<OptionsType extends Options | SyncOptions>(
+export function callInterpreterOfShebang<OptionsType extends Options | SyncOptions>(
   file: string,
   shebang: { interpreter: string; interpreterArguments: readonly string[] },
   args: readonly string[],

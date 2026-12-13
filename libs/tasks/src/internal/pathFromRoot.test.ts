@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import pathFromRoot from './pathFromRoot'
+import { pathFromRoot } from './pathFromRoot'
 import upath from 'upath'
 
 /** The path as it is worked out in full, with no shortcut: what `pathFromRoot` has to give for every path. */

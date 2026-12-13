@@ -111,6 +111,4 @@ const npm: PackageManager = {
 }
 
 /** Each package manager that devkit can start, by its name (`PackageManager`). */
-const PACKAGE_MANAGERS: Readonly<Record<PackageManagerName, PackageManager>> = { yarn, pnpm, npm }
-
-export default PACKAGE_MANAGERS
+export const PACKAGE_MANAGERS: Readonly<Record<PackageManagerName, PackageManager>> = { yarn, pnpm, npm }

@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunSelfOptions } from './types/RunSelfOptions'
-import callSelf from './internal/callSelf'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callSelf } from './internal/callSelf'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts the program of this process again, with `args`, as `runProgram` starts a program: the same node, with its

@@ -15,7 +15,7 @@ const KEYS = ['files', 'any', 'all', 'not', 'what']
  * A definition of a tag (`TagDefinition`) in one form, and what is wrong with it, each a text that follows the name of
  * the tag. What is of the wrong form is left out.
  */
-export default function normalizeDefinition(value: unknown): {
+export function normalizeDefinition(value: unknown): {
   definition: NormalizedDefinition
   problems: string[]
 } {

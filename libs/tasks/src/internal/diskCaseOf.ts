@@ -1,6 +1,6 @@
 import fs from 'fs-extra'
-import isCaseInsensitive from './isCaseInsensitive'
-import pathFromRoot from './pathFromRoot'
+import { isCaseInsensitive } from './isCaseInsensitive'
+import { pathFromRoot } from './pathFromRoot'
 import upath from 'upath'
 
 /**
@@ -9,7 +9,7 @@ import upath from 'upath'
  * is given as it is. A part of a path that is not on disk keeps the case it was given in. Each folder is listed once,
  * and its own case is found once, for all the files in it.
  */
-export default function diskCaseOf(root: string): (file: string) => string {
+export function diskCaseOf(root: string): (file: string) => string {
   if (!isCaseInsensitive(root)) {
     return (file) => {
       return pathFromRoot(file, root)

@@ -2,8 +2,8 @@ import { Minimatch } from 'minimatch'
 import type { NormalizedDefinition } from './normalizeDefinition'
 import type { TagProblem } from '../types/TagProblem'
 import type { Tags } from '../types/Tags'
-import findCycles from './findCycles'
-import normalizeDefinition from './normalizeDefinition'
+import { findCycles } from './findCycles'
+import { normalizeDefinition } from './normalizeDefinition'
 
 /** A tag of a set, ready to be asked: its definition, and whether its `files` take a path. Undefined has no path. */
 export type CompiledTag = { definition: NormalizedDefinition; files: (path: string) => boolean } | undefined
@@ -18,7 +18,7 @@ const compiled = new WeakMap<Tags<string>, CompiledTags>()
  * `files` one function, read in order as a .gitignore is, and the tags that cannot be asked (a name of no tag, a cycle,
  * a tag that says nothing) tags with no path, each with a problem.
  */
-export default function compileTags(tags: Tags<string>): CompiledTags {
+export function compileTags(tags: Tags<string>): CompiledTags {
   const done = compiled.get(tags)
   if (done) {
     return done

@@ -1,12 +1,12 @@
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
-import endEveryProcessWhoseEnvironmentHoldsVariable from './endEveryProcessWhoseEnvironmentHoldsVariable'
+import { endEveryProcessWhoseEnvironmentHoldsVariable } from './endEveryProcessWhoseEnvironmentHoldsVariable'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { onExit } from 'signal-exit'
 import os from 'node:os'
 import path from 'node:path'
-import prepareMarkInEnvironmentToEndChildTree from './prepareMarkInEnvironmentToEndChildTree'
+import { prepareMarkInEnvironmentToEndChildTree } from './prepareMarkInEnvironmentToEndChildTree'
 import { vi } from 'vitest'
 
 const { stopListening } = vi.hoisted(() => {
@@ -20,7 +20,7 @@ vi.mock('signal-exit', () => {
   }
 })
 vi.mock('./endEveryProcessWhoseEnvironmentHoldsVariable', () => {
-  return { default: vi.fn() }
+  return { endEveryProcessWhoseEnvironmentHoldsVariable: vi.fn() }
 })
 
 const procFolder = os.tmpdir()

@@ -1,7 +1,7 @@
 import type { RunPwshCommandSyncOptions } from './types/RunPwshCommandSyncOptions'
 import type { SyncResult } from 'execa'
-import callPowerShell from './internal/callPowerShell'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callPowerShell } from './internal/callPowerShell'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runPwshCommand` starts, with `execaSync`, as `runProgramSync` does.

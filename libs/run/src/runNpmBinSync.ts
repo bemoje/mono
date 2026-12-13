@@ -1,7 +1,7 @@
 import type { RunNpmBinSyncOptions } from './types/RunNpmBinSyncOptions'
 import type { SyncResult } from 'execa'
-import callBinOfInstalledPackage from './internal/callBinOfInstalledPackage'
-import startChildAsRunSyncDoes from './internal/startChildAsRunSyncDoes'
+import { callBinOfInstalledPackage } from './internal/callBinOfInstalledPackage'
+import { startChildAsRunSyncDoes } from './internal/startChildAsRunSyncDoes'
 
 /**
  * Starts what `runNpmBin` starts, with `execaSync`, as `runProgramSync` does.

@@ -1,4 +1,4 @@
-import WINDOWS_JOB_HELPER_SCRIPT from './WINDOWS_JOB_HELPER_SCRIPT'
+import { WINDOWS_JOB_HELPER_SCRIPT } from './WINDOWS_JOB_HELPER_SCRIPT'
 import cp from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -18,7 +18,7 @@ type Status = 'starting' | 'ready' | 'failed'
  *
  * @param script - Only for a test: what the helper runs.
  */
-export default function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
+export function startWindowsJobHelper(script = WINDOWS_JOB_HELPER_SCRIPT): {
   status: () => Status
   waitWhileStarting: (atMostMs: number) => Status
   add: (pid: number, startedAtMs: number, endsWithThisProcess: boolean) => void

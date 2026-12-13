@@ -1,5 +1,5 @@
 import { describe } from 'vitest'
-import describeWrites from './describeWrites'
+import { describeWrites } from './describeWrites'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 

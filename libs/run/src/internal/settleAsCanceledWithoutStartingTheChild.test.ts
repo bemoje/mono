@@ -8,8 +8,8 @@ import fs from 'node:fs'
 import { it } from 'vitest'
 import os from 'node:os'
 import path from 'node:path'
-import platform from './platform'
-import settleAsCanceledWithoutStartingTheChild from './settleAsCanceledWithoutStartingTheChild'
+import { platform } from './platform'
+import { settleAsCanceledWithoutStartingTheChild } from './settleAsCanceledWithoutStartingTheChild'
 import { vi } from 'vitest'
 
 // A node that takes the null byte of argv0: the child that should not start, starts

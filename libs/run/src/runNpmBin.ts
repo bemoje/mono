@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunNpmBinOptions } from './types/RunNpmBinOptions'
-import callBinOfInstalledPackage from './internal/callBinOfInstalledPackage'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callBinOfInstalledPackage } from './internal/callBinOfInstalledPackage'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts the bin of a package installed from cwd up (`of`: its package, by default the one named as the bin), as

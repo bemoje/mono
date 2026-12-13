@@ -5,8 +5,8 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { it } from 'vitest'
-import platform from './platform'
-import putChildInConsoleOfThisProcessOnWindows from './putChildInConsoleOfThisProcessOnWindows'
+import { platform } from './platform'
+import { putChildInConsoleOfThisProcessOnWindows } from './putChildInConsoleOfThisProcessOnWindows'
 import { vi } from 'vitest'
 
 const NUL = 42

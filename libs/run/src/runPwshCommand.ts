@@ -1,8 +1,8 @@
 import type { ExecaOptionsOfRun } from './internal/ExecaOptionsOfRun'
 import type { ResultPromise } from 'execa'
 import type { RunPwshCommandOptions } from './types/RunPwshCommandOptions'
-import callPowerShell from './internal/callPowerShell'
-import startChildAsRunDoes from './internal/startChildAsRunDoes'
+import { callPowerShell } from './internal/callPowerShell'
+import { startChildAsRunDoes } from './internal/startChildAsRunDoes'
 
 /**
  * Starts PowerShell 7 code, strict (errors and failing programs stop it), output in UTF-8, with `args` as `$args`, as

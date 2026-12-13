@@ -1,6 +1,6 @@
 import type { Options } from 'execa'
 import type { SyncOptions } from 'execa'
-import platform from './platform'
+import { platform } from './platform'
 
 /** The longest command line that Windows starts a process with, and that cmd.exe runs. */
 const LONGEST_LINE = { ofProcess: 32_767, ofCmd: 8191 }
@@ -13,7 +13,7 @@ const LONGEST_LINE = { ofProcess: 32_767, ofCmd: 8191 }
  * @param program - The full path of the program that execa starts for the call.
  * @throws {Error} If the command line is too long.
  */
-export default function throwWhenCommandLineIsTooLongForWindows(
+export function throwWhenCommandLineIsTooLongForWindows(
   program: string,
   call: { file: string; fileArguments: readonly string[]; options: Options | SyncOptions }
 ): void {

@@ -14,7 +14,7 @@
  * Whether Ctrl+C is taken it finds once, by a Ctrl+C to its own hidden console: where an ancestor turned it off (Git
  * Bash does), no child takes it either.
  */
-const WINDOWS_JOB_HELPER_SCRIPT = String.raw`
+export const WINDOWS_JOB_HELPER_SCRIPT = String.raw`
 $ErrorActionPreference = 'Stop'
 # Whole and closed once it is there
 function Write-Status([string] $value) {
@@ -192,5 +192,3 @@ while ($null -ne ($line = [Console]::In.ReadLine())) {
   Invoke-Line $line
 }
 `
-
-export default WINDOWS_JOB_HELPER_SCRIPT

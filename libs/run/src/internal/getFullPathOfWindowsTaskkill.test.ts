@@ -1,7 +1,7 @@
 import { afterEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import getFullPathOfWindowsTaskkill from './getFullPathOfWindowsTaskkill'
+import { getFullPathOfWindowsTaskkill } from './getFullPathOfWindowsTaskkill'
 import { it } from 'vitest'
 import { vi } from 'vitest'
 

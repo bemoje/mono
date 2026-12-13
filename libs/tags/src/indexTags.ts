@@ -1,6 +1,6 @@
 import type { TagIndex } from './types/TagIndex'
 import type { Tags } from './types/Tags'
-import tagTester from './internal/tagTester'
+import { tagTester } from './internal/tagTester'
 
 /**
  * Tags each path once, with every tag of the set: the index that `filesTagged`, `tagsOf`, `untaggedFiles`,

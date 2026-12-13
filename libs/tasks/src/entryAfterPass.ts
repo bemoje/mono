@@ -1,9 +1,9 @@
 import type { EntryAfterPassInput } from './types/EntryAfterPassInput'
 import type { FileHashes } from './types/FileHashes'
 import type { TaskRecordEntry } from './types/TaskRecordEntry'
-import closureFingerprints from './internal/closureFingerprints'
-import configFileKeys from './internal/configFileKeys'
-import hashOf from './internal/hashOf'
+import { closureFingerprints } from './internal/closureFingerprints'
+import { configFileKeys } from './internal/configFileKeys'
+import { hashOf } from './internal/hashOf'
 
 /**
  * The record entry of a task after it passed, or after a skip.

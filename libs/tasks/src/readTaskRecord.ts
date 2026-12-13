@@ -2,7 +2,7 @@ import type { FileHashes } from './types/FileHashes'
 import type { TaskRecord } from './types/TaskRecord'
 import type { TaskRecordEntry } from './types/TaskRecordEntry'
 import fs from 'fs-extra'
-import recordVersion from './internal/recordVersion'
+import { recordVersion } from './internal/recordVersion'
 
 /**
  * Reads the record of a root. A file that is missing, is not JSON or is of another version counts as empty; an entry

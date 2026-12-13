@@ -1,9 +1,9 @@
 import type { Options } from 'execa'
 import type { RunProgramOptions } from '../types/RunProgramOptions'
 import type { SyncOptions } from 'execa'
-import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
-import findWhichStreamsAreInherited from './findWhichStreamsAreInherited'
-import platform from './platform'
+import { doesChildShareConsoleOnWindows } from './doesChildShareConsoleOnWindows'
+import { findWhichStreamsAreInherited } from './findWhichStreamsAreInherited'
+import { platform } from './platform'
 
 type CtrlC = NonNullable<RunProgramOptions['ctrlC']>
 
@@ -19,7 +19,7 @@ type CtrlC = NonNullable<RunProgramOptions['ctrlC']>
  *
  * @throws {Error} If the value asked for cannot be kept with these options on this system.
  */
-export default function decideWhoGetsCtrlC(
+export function decideWhoGetsCtrlC(
   asked: CtrlC | undefined,
   options: Options | SyncOptions,
   isSync: boolean

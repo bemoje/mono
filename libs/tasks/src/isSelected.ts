@@ -1,4 +1,4 @@
-import matchesGlobs from './internal/matchesGlobs'
+import { matchesGlobs } from './internal/matchesGlobs'
 
 /**
  * Whether a file is in the selection of a run: a glob of the selection matches it or a folder above it, and none with a

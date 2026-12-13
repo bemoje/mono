@@ -1,9 +1,9 @@
 import type { Options } from 'execa'
 import type { RunProgramOptions } from '../types/RunProgramOptions'
 import type { SyncOptions } from 'execa'
-import doesChildShareConsoleOnWindows from './doesChildShareConsoleOnWindows'
+import { doesChildShareConsoleOnWindows } from './doesChildShareConsoleOnWindows'
 import fs from 'node:fs'
-import platform from './platform'
+import { platform } from './platform'
 
 const NAMES = ['stdin', 'stdout', 'stderr'] as const
 let handleOfNul: number | undefined
@@ -15,7 +15,7 @@ let handleOfNul: number | undefined
  * that inherits no handle. No window opens, also where this process has no console. execa takes no `stdio` with
  * `stdin`, `stdout` or `stderr`, so those go into it. A `detached` child, which has no console, is left as it is.
  */
-export default function putChildInConsoleOfThisProcessOnWindows<OptionsType extends Options | SyncOptions>(
+export function putChildInConsoleOfThisProcessOnWindows<OptionsType extends Options | SyncOptions>(
   options: OptionsType,
   asked: RunProgramOptions['ctrlC'],
   isPutWhateverCtrlCAsks: boolean
