@@ -111,6 +111,10 @@ type WorkEventBody =
   | { readonly type: 'decision'; readonly what: string; readonly who: 'owner' | 'lead'; readonly why: string }
   | { readonly type: 'order-set'; readonly list: readonly string[] }
   | { readonly type: 'note'; readonly text: string }
+  /** A task of the piece's plan finished with no commit that names it. */
+  | { readonly type: 'task-done'; readonly work: string; readonly task: number; readonly why: string }
+  /** A commit of the piece with no `Task:` line: it carries `task`, or no task when none is given. */
+  | { readonly type: 'commit-placed'; readonly work: string; readonly commit: string; readonly task?: number }
 
 export type WorkEvent = WorkEventBase & WorkEventBody
 /** An event before it is written: no id, no time, no question number. */
@@ -189,6 +193,8 @@ export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string
   'decision': { what: needed, who: { kind: 'text', required: true, values: ['owner', 'lead'] }, why: needed },
   'order-set': { list: { kind: 'texts', required: true } },
   'note': { text: needed },
+  'task-done': { work: needed, task: { kind: 'number', required: true }, why: needed },
+  'commit-placed': { work: needed, commit: needed, task: number },
 }
 
 /** The types that stay open until a `settled` event names them. */

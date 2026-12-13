@@ -6,6 +6,8 @@ import type { Command } from '@bemoje/cli/Command'
 import { EVENT_FIELDS } from '../events/workEvents'
 import type { EventField } from '../events/workEvents'
 import type { NewWorkEvent } from '../events/workEvents'
+import type { PieceStatus } from '../status/statusGather'
+import type { RunGit } from '../git/runGit'
 import { WHEN_OF_EVENT } from '../laws/lawReminders'
 import type { WorkContext } from './workContext'
 import type { WorkEvent } from '../events/workEvents'
@@ -13,11 +15,13 @@ import type { WorkEventType } from '../events/workEvents'
 import { appendEvents } from '../events/eventStore'
 import { checkedEvent } from '../events/workEvents'
 import { endWorkCommand } from './workContext'
+import { gatherStatus } from '../status/statusGather'
 import { lawsAt } from '../laws/lawReminders'
 import { oneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
 import { questionOf } from '../events/workEvents'
 import { readLawBook } from '../laws/lawBookFile'
+import { runGit } from '../git/runGit'
 import { workContext } from './workContext'
 
 /** What each type of event is for, as its command's summary. */
@@ -40,6 +44,9 @@ const SUMMARY_OF_TYPE: Readonly<Record<WorkEventType, string>> = {
   'decision': 'What was decided for one piece of work at one time: a thought, not a rule.',
   'order-set': 'The order of the work that remains. It replaces the one before.',
   'note': 'A fact from the conversation that no committed file holds.',
+  'task-done': 'A task of the plan of a piece (--work) finished with no commit that names it, and why.',
+  'commit-placed':
+    'A commit of a piece (--work) with no Task: line carries --task, or no task when none is given.',
 }
 
 /** What a field holds, as its option's description. A field not named here is described by its name alone. */
@@ -62,10 +69,12 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   done: 'What was done about it.',
   where: 'Where it is: a file, a command, a part of the repo.',
   on: 'What it waits on.',
+  task: 'The number of a task of the plan of the piece.',
+  commit: 'A commit of the piece: its sha, or the first 7 or more characters of it.',
 }
 
-/** The fields no option gives: a question's number is given when the event is written. */
-const NOT_OPTIONS: ReadonlySet<string> = new Set(['q'])
+/** The fields no option of their own gives: a question's number is given when the event is written, the piece by --work. */
+const NOT_OPTIONS: ReadonlySet<string> = new Set(['q', 'work'])
 
 const kebabCase = (field: string) => {
   return field.replaceAll(/[A-Z]/g, (letter) => {
@@ -143,18 +152,87 @@ function valueOfField(
   return value
 }
 
+/** Throws unless `task` is one of the piece's tasks. */
+function checkTask(status: PieceStatus, task: number): void {
+  const numbers = status.tasks.map((row) => {
+    return row.n
+  })
+  if (!numbers.includes(task)) {
+    throw new Error(
+      `task ${task} is no task of ${status.piece.handle} (${numbers.join(', ') || 'it has no plan'})`
+    )
+  }
+}
+
+/** The whole sha of the commit of the piece that `commit` begins, when its message has no `Task:` line. */
+function placedSha(status: PieceStatus, commit: string): string {
+  const { handle } = status.piece
+  if (!/^[\da-f]{7,40}$/i.test(commit)) {
+    throw new Error(`commit ${commit} is not a sha or its first 7 or more characters`)
+  }
+  const named = status.commits.filter((one) => {
+    return one.sha.startsWith(commit.toLowerCase())
+  })
+  const [found] = named
+  if (!found) {
+    throw new Error(`commit ${commit} is no commit of ${handle}: none whose message has the line Work: ${handle}`)
+  }
+  if (named.length > 1) {
+    throw new Error(`commit ${commit} begins more than one commit of ${handle}: give more of it`)
+  }
+  if (found.task !== undefined && !found.placed) {
+    throw new Error(`commit ${commit} has a Task: line of its own`)
+  }
+  return found.sha
+}
+
+/**
+ * A `task-done` or `commit-placed` checked against its piece as the status sees it: a task of its plan not done yet,
+ * a commit of it with no `Task:` line, given then by its whole sha. Any other event as it is.
+ */
+function checkedOnPiece(event: NewWorkEvent, main: string, run: RunGit): NewWorkEvent {
+  if (event.type !== 'task-done' && event.type !== 'commit-placed') {
+    return event
+  }
+  const status = gatherStatus(main, { run, laws: readLawBook(main).laws }).pieces.find((one) => {
+    return one.piece.handle === event.work
+  })
+  if (!status) {
+    throw new Error(`${event.type}: ${event.work} is no piece of work`)
+  }
+  try {
+    if (event.task !== undefined) {
+      checkTask(status, event.task)
+    }
+    if (event.type === 'commit-placed') {
+      return { ...event, commit: placedSha(status, event.commit) }
+    }
+    const isDone = status.tasks.some((row) => {
+      return row.n === event.task && row.state === 'done'
+    })
+    if (isDone) {
+      throw new Error(`task ${event.task} of ${event.work} is done already`)
+    }
+    return event
+  } catch (error) {
+    throw new Error(`${event.type}: ${error instanceof Error ? error.message : String(error)}`, { cause: error })
+  }
+}
+
 /**
  * The event the options of `yarn work event <type>` ask for: one option a field of the type, named as the field,
  * with `--work` (an open piece, by any of its names) and `--agent`.
  *
- * @throws {Error} When a value is of the wrong kind, a required field is missing, or `--work` names no open piece.
+ * @throws {Error} When a value is of the wrong kind, a required field is missing, `--work` names no open piece, or a
+ *   task or a commit is none of its piece (`checkedOnPiece`).
  *
  * @public For eventCommand.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
  */
 export function eventOfOptions(
   type: WorkEventType,
   opts: Readonly<Record<string, unknown>>,
-  context: WorkContext
+  context: WorkContext,
+  run: RunGit = runGit
 ): NewWorkEvent {
   const work = typeof opts.work === 'string' ? oneOpenPiece(piecesOf(context.events), opts.work).handle : undefined
   const event: Record<string, unknown> = {
@@ -172,7 +250,7 @@ export function eventOfOptions(
       event[field] = valueOfField({ type, field }, spec, { value, events: context.events })
     }
   }
-  return checkedEvent(event)
+  return checkedOnPiece(checkedEvent(event), context.main, run)
 }
 
 /**

@@ -29,6 +29,7 @@ import { planTaskRows } from '../pieces/taskState'
 import { planTasks } from '../pieces/planTasks'
 import { readEvents } from '../events/eventStore'
 import { readLive } from './statusLive'
+import { withPlacedTasks } from '../pieces/taskState'
 import { withoutLongClosed } from '../events/workEvents'
 
 /** A paper larger than this is shown by its path alone. */
@@ -57,7 +58,7 @@ export type PieceStatus = {
   readonly piece: WorkPiece
   readonly agents: readonly AgentStatus[]
   readonly tasks: readonly TaskRow[]
-  /** The commits that name it, newest first. */
+  /** The commits that name it, newest first, with the task a `commit-placed` gives one. */
   readonly commits: readonly TaskCommit[]
   /** Those of them that should name a task of its plan and do not. */
   readonly commitsWithNoTask: readonly TaskCommit[]
@@ -241,7 +242,7 @@ function commitsByPiece(main: string, pieces: readonly WorkPiece[], run: RunGit)
 function tasksOf(
   papers: readonly StatusPaper[],
   piece: WorkPiece,
-  commits: readonly TaskCommit[],
+  work: { readonly commits: readonly TaskCommit[]; readonly events: readonly WorkEvent[] },
   isAgentAtWork: boolean
 ) {
   const { plan: planPath } = designAndPlanOf(
@@ -253,7 +254,7 @@ function tasksOf(
   const plan = papers.find((paper) => {
     return paper.path === planPath
   })
-  return plan?.text === undefined ? [] : planTaskRows(planTasks(plan.text), piece.tasks, commits, isAgentAtWork)
+  return plan?.text === undefined ? [] : planTaskRows(planTasks(plan.text), piece.tasks, work, isAgentAtWork)
 }
 
 function pieceStatus(
@@ -261,7 +262,11 @@ function pieceStatus(
   piece: WorkPiece,
   known: { readonly events: readonly WorkEvent[]; readonly commits: readonly TaskCommit[]; readonly run: RunGit }
 ) {
-  const { events, commits, run } = known
+  const { events, run } = known
+  const ownEvents = events.filter((event) => {
+    return event.work === piece.handle
+  })
+  const commits = withPlacedTasks(known.commits, ownEvents)
   const agents = agentsOf(events, piece.handle, (agent) => {
     return readLive(main, agent)?.at
   })
@@ -269,11 +274,11 @@ function pieceStatus(
   const isAgentAtWork = agents.some((agent) => {
     return !agent.reported
   })
-  const tasks = tasksOf(papers, piece, commits, isAgentAtWork)
+  const tasks = tasksOf(papers, piece, { commits, events: ownEvents }, isAgentAtWork)
   const news = [
     piece.openedAt,
-    ...events.flatMap((event) => {
-      return event.work === piece.handle ? [event.at] : []
+    ...ownEvents.map((event) => {
+      return event.at
     }),
     ...commits.map((commit) => {
       return commit.at

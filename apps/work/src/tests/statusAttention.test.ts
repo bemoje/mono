@@ -5,6 +5,7 @@ import { it } from 'vitest'
 describe('statusAttention', () => {
   it.todo('attentionOf > should ask nothing of a checkout with nothing in it')
   it.todo('attentionOf > should name a commit of a piece with a plan that has no Task line, each once')
+  it.todo('attentionOf > should name no commit placed by a commit-placed, with a task or none')
   it.todo('attentionOf > should say a piece is ready to close when every task of its plan is done')
   it.todo(
     'attentionOf > should say an agent has reported while nothing of its piece followed, and no more once something did'

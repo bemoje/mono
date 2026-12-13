@@ -42,7 +42,7 @@ function commitsWithNoTaskItems(status: PieceStatus): AttentionItem[] {
   return status.commitsWithNoTask.map((commit) => {
     return {
       who: 'lead',
-      say: `commit ${commit.sha.slice(0, SHORT_SHA_LENGTH)} ("${commit.subject}") of ${work} has no Task: line: the next commit of a task of its plan ends with Task: N, one of no task with Task: none`,
+      say: `commit ${commit.sha.slice(0, SHORT_SHA_LENGTH)} ("${commit.subject}") of ${work} has no Task: line: place it with yarn work event commit-placed --work ${work} --commit ${commit.sha.slice(0, SHORT_SHA_LENGTH)} [--task N]`,
       key: `no-task:${commit.sha}`,
       work,
       rank: 2,

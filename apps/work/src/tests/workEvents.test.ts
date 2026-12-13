@@ -5,6 +5,7 @@ import { it } from 'vitest'
 describe('workEvents', () => {
   it.todo('checkedEvent > checkedEvent takes one event of every type')
   it.todo('checkedEvent > checkedEvent names what is wrong')
+  it.todo('checkedEvent > checkedEvent refuses a task-done or commit-placed that names no piece')
   it.todo('what the events say > openMatters leaves out what a settled event names')
   it.todo(
     'what the events say > openMatters leaves out a doubt or a breach of a repealed law, and keeps one of a standing law'

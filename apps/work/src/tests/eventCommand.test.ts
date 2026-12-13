@@ -19,6 +19,12 @@ describe('eventCommand', () => {
   it.todo(
     'eventOfOptions > should refuse a piece that is not open, a missing field, and a value that is not allowed'
   )
+  it.todo(
+    'eventOfOptions > should refuse a task-done or commit-placed of a task its plan has not, a task done, or a sha of no commit of its piece'
+  )
+  it.todo(
+    'eventOfOptions > should give a placed commit by its whole sha, and refuse one with a Task line of its own'
+  )
   it.todo('recordEvent > should write the event and give its id, with the number of a question')
   it.todo('recordEvent > should print the laws of the situation an event is: a doubt of a law is using one')
   it.todo(

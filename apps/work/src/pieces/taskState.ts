@@ -1,12 +1,13 @@
 /**
  * What a commit says of the work, and a plan task's state from it: a commit whose message has a whole line
- * `Work: <handle>` belongs to that piece, and one with a whole line `Task: N` carries task N of its plan. The caller
- * runs `git log`.
+ * `Work: <handle>` belongs to that piece, and one with a whole line `Task: N` carries task N of its plan, or the task a
+ * `commit-placed` event gives it. A `task-done` event marks a task done that no commit names. The caller runs `git log`.
  *
  * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
  * and a commit often ends with a `Co-Authored-By:` paragraph after them.
  */
 import type { PlanTask } from './planTasks'
+import type { WorkEvent } from '../events/workEvents'
 import { workOfText } from './workNames'
 
 const RECORD = '\u001e'
@@ -34,6 +35,8 @@ export type TaskCommit = {
   readonly work?: string
   /** The number its `Task:` line names; `'none'` when the line says none; nothing when it has no such line. */
   readonly task?: number | 'none'
+  /** Its task was given by a `commit-placed` event, not by its message. */
+  readonly placed?: true
   readonly files: readonly string[]
   /** A merge commit. */
   readonly merge: boolean
@@ -96,11 +99,26 @@ export type TaskRow = {
   readonly steps: readonly string[]
 }
 
-/** The piece's own tasks (`own`; all of them when none are said) with their state: done when a commit carries the number; now for the first not done while an agent of the piece is at work. */
+/** The commits with the task each one's newest `commit-placed` of `events` gives it, when its message has no `Task:` line. */
+export function withPlacedTasks(commits: readonly TaskCommit[], events: readonly WorkEvent[]): TaskCommit[] {
+  return commits.map((commit) => {
+    const placing = events.findLast((event) => {
+      return event.type === 'commit-placed' && commit.sha.startsWith(event.commit)
+    })
+    return commit.task === undefined && placing?.type === 'commit-placed'
+      ? { ...commit, task: placing.task ?? 'none', placed: true }
+      : commit
+  })
+}
+
+/**
+ * The piece's own tasks (`own`; all of them when none are said) with their state: done when a commit carries the
+ * number or a `task-done` of `events` names it; now for the first not done while an agent of the piece is at work.
+ */
 export function planTaskRows(
   tasks: readonly PlanTask[],
   own: readonly number[] | undefined,
-  commits: readonly TaskCommit[],
+  work: { readonly commits: readonly TaskCommit[]; readonly events: readonly WorkEvent[] },
   agentAtWork: boolean
 ): TaskRow[] {
   const mine =
@@ -109,12 +127,17 @@ export function planTaskRows(
           return own.includes(task.n)
         })
       : tasks
+  const markedDone = new Set(
+    work.events.flatMap((event) => {
+      return event.type === 'task-done' ? [event.task] : []
+    })
+  )
   let nowTaken = false
   return mine.map((task) => {
-    const carrying = commits.filter((commit) => {
+    const carrying = work.commits.filter((commit) => {
       return commit.task === task.n
     })
-    const done = carrying.length > 0
+    const done = carrying.length > 0 || markedDone.has(task.n)
     const state: TaskRow['state'] = done ? 'done' : agentAtWork && !nowTaken ? 'now' : 'todo'
     if (!done) {
       nowTaken = true

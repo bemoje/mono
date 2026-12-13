@@ -7,6 +7,8 @@ import type { WorkEventType } from '../../events/workEvents'
 import { cited } from './rowValues'
 import { line } from './rowValues'
 
+const SHORT_SHA_LENGTH = 10
+
 /** What an event of each type says: its own text, never a shorter wording of it. */
 const TEXT_OF_EVENT: { readonly [Type in WorkEventType]: (event: EventOf<Type>) => string } = {
   'session-started': (event) => {
@@ -63,6 +65,12 @@ const TEXT_OF_EVENT: { readonly [Type in WorkEventType]: (event: EventOf<Type>) 
   'note': (event) => {
     return event.text
   },
+  'task-done': (event) => {
+    return `task ${event.task}: ${event.why}`
+  },
+  'commit-placed': (event) => {
+    return `${event.commit.slice(0, SHORT_SHA_LENGTH)}: ${event.task === undefined ? 'no task' : `task ${event.task}`}`
+  },
 }
 
 export function eventText(event: WorkEvent): string {
@@ -90,6 +98,8 @@ export const SAID_BY_TEXT: Readonly<Record<WorkEventType, readonly string[]>> = 
   'decision': ['what'],
   'order-set': ['list'],
   'note': ['text'],
+  'task-done': ['task', 'why'],
+  'commit-placed': ['commit', 'task'],
 }
 
 /** The kinds of event whose word is not their type's. */
