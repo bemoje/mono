@@ -11,7 +11,7 @@ import type { WorkEvent } from '../events/workEvent'
 import { agentTextsAndHtml } from './siteTexts'
 import { appendEvents } from '../database/eventsTable'
 import { checkedLawDraft } from '../laws/lawBookFile'
-import { closeWork } from '../commands/pieceCommands'
+import { closePiece } from '../commands/pieceCommands'
 import { dayOf } from '../events/dayOf'
 import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
@@ -19,7 +19,7 @@ import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
-import { openWork } from '../commands/pieceCommands'
+import { openPiece } from '../commands/pieceCommands'
 import { paperTextAndHtml } from './siteTexts'
 import { piecesOf } from '../pieces/pieces'
 import { findQuestion } from '../events/questions'
@@ -151,7 +151,7 @@ function ownerRecordingContext(context: ApiContext) {
 
 /** Opens a piece by its title: its papers are made in its folder. */
 function openPieceForOwner(body: Fields, context: ApiContext): unknown {
-  return openWork(ownerRecordingContext(context), { title: requiredText(body, 'title') })
+  return openPiece(ownerRecordingContext(context), { title: requiredText(body, 'title') })
 }
 
 function closePieceForOwner(body: Fields, context: ApiContext): unknown {
@@ -161,7 +161,7 @@ function closePieceForOwner(body: Fields, context: ApiContext): unknown {
   }
   return shownPiece(
     context.main,
-    closeWork(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
+    closePiece(ownerRecordingContext(context), requiredText(body, 'work'), outcome),
     context.run
   )
 }

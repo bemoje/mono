@@ -10,7 +10,7 @@ import type { PieceStatus } from '../status/gatherStatus'
 import type { RunGit } from '../git/runGit'
 import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { SITUATION_OF_EVENT_TYPE } from '../laws/lawReminders'
-import type { WorkContext } from './workContext'
+import type { RecordingContext } from './recordingContext'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkEventType } from '../events/workEvent'
 import { appendEvents } from '../database/eventsTable'
@@ -19,11 +19,11 @@ import { gatherStatus } from '../status/gatherStatus'
 import { lawsHoldingIn } from '../laws/lawReminders'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
-import { printAttention } from './workContext'
+import { refreshStatusAndPrintAttention } from './recordingContext'
 import { findQuestion } from '../events/questions'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
-import { workContext } from './workContext'
+import { recordingContextIn } from './recordingContext'
 
 /** What each type of event is for, as its command's summary. */
 const SUMMARY_OF_TYPE: Readonly<Record<WorkEventType, string>> = {
@@ -75,7 +75,7 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
 }
 
 /** The fields no option of their own gives: a question's number is given when the event is written, the piece by --work. */
-const NOT_OPTIONS: ReadonlySet<string> = new Set(['q', 'work'])
+const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work'])
 
 const kebabCase = (field: string) => {
   return field.replaceAll(/[A-Z]/g, (letter) => {
@@ -84,7 +84,7 @@ const kebabCase = (field: string) => {
 }
 
 /** The value part of a field's option: `<text>` for a required one, `[texts...]` for an optional list. */
-function usageOfField(field: EventField): string {
+function optionValueUsage(field: EventField): string {
   const isList = field.kind === 'texts' || field.kind === 'numbers'
   const word = `${field.kind}${isList ? '...' : ''}`
   return field.required ? `<${word}>` : `[${word}]`
@@ -95,7 +95,7 @@ function usageOfField(field: EventField): string {
  *
  * @throws {Error} When it is none: the message names the option.
  */
-function wholeNumber(flag: string, value: unknown): number {
+function parseWholeNumber(flag: string, value: unknown): number {
   const number = Number(value)
   if (!Number.isInteger(number)) {
     throw new TypeError(`--${flag} is a whole number, not ${String(value)}`)
@@ -104,7 +104,7 @@ function wholeNumber(flag: string, value: unknown): number {
 }
 
 /** The id of the event `--event` names: a question's when it is given by its number, else the word itself. */
-function settledEventId(value: string, events: readonly WorkEvent[]): string {
+function eventIdNamedBy(value: string, events: readonly WorkEvent[]): string {
   if (!/^Q\d+$/i.test(value)) {
     return value
   }
@@ -116,7 +116,7 @@ function settledEventId(value: string, events: readonly WorkEvent[]): string {
 }
 
 /** `--of` as the number of a question there is: a question no rewording can reach would be said anew nowhere. */
-function rewordedQuestion(value: string, events: readonly WorkEvent[]): string {
+function checkedQuestionName(value: string, events: readonly WorkEvent[]): string {
   const number = /^Q\d+$/i.test(value) ? Number(value.slice(1)) : undefined
   if (number === undefined || findQuestion(events, number)?.event.type !== 'awaiting-owner') {
     throw new Error(`--of ${value}: no question (awaiting-owner) has that number`)
@@ -134,27 +134,27 @@ function valueOfField(
   const { value, events } = given
   const list = Array.isArray(value) ? (value as unknown[]) : [value]
   if (spec.kind === 'number') {
-    return wholeNumber(flag, value)
+    return parseWholeNumber(flag, value)
   }
   if (spec.kind === 'numbers') {
     return list.map((one) => {
-      return wholeNumber(flag, one)
+      return parseWholeNumber(flag, one)
     })
   }
   if (spec.kind === 'texts') {
     return list.map(String)
   }
   if (name.type === 'settled' && name.field === 'event') {
-    return settledEventId(String(value), events)
+    return eventIdNamedBy(String(value), events)
   }
   if (name.type === 'question-reworded' && name.field === 'of') {
-    return rewordedQuestion(String(value), events)
+    return checkedQuestionName(String(value), events)
   }
   return value
 }
 
 /** Throws unless `task` is one of the piece's tasks. */
-function checkTask(status: PieceStatus, task: number): void {
+function requireTaskOfPiece(status: PieceStatus, task: number): void {
   const numbers = status.tasks.map((row) => {
     return row.n
   })
@@ -168,7 +168,7 @@ function checkTask(status: PieceStatus, task: number): void {
 const SHA_START = new RegExp(`^[\\da-f]{${SHORT_SHA_LENGTH},40}$`, 'i')
 
 /** The whole sha of the commit of the piece that `commit` begins, when its message has no `Task:` line. */
-function placedSha(status: PieceStatus, commit: string): string {
+function fullShaOfPieceCommit(status: PieceStatus, commit: string): string {
   const { handle } = status.piece
   if (!SHA_START.test(commit)) {
     throw new Error(`commit ${commit} is not a sha or its first ${SHORT_SHA_LENGTH} or more characters`)
@@ -205,10 +205,10 @@ function checkedOnPiece(event: NewWorkEvent, main: string, run: RunGit): NewWork
   }
   try {
     if (event.task !== undefined) {
-      checkTask(status, event.task)
+      requireTaskOfPiece(status, event.task)
     }
     if (event.type === 'commit-placed') {
-      return { ...event, commit: placedSha(status, event.commit) }
+      return { ...event, commit: fullShaOfPieceCommit(status, event.commit) }
     }
     const isDone = status.tasks.some((row) => {
       return row.n === event.task && row.state === 'done'
@@ -230,24 +230,26 @@ function checkedOnPiece(event: NewWorkEvent, main: string, run: RunGit): NewWork
  *   task or a commit is none of its piece (`checkedOnPiece`).
  */
 export function eventOfOptions(
-  type: WorkEventType,
-  opts: Readonly<Record<string, unknown>>,
-  context: WorkContext,
+  asked: { readonly type: WorkEventType; readonly options: Readonly<Record<string, unknown>> },
+  context: RecordingContext,
   run: RunGit = runGit
 ): NewWorkEvent {
+  const { type, options } = asked
   const work =
-    typeof opts.work === 'string' ? requireOneOpenPiece(piecesOf(context.events), opts.work).handle : undefined
+    typeof options.work === 'string'
+      ? requireOneOpenPiece(piecesOf(context.events), options.work).handle
+      : undefined
   const event: Record<string, unknown> = {
     type,
     by: context.by,
     ...(work ? { work } : {}),
-    ...(typeof opts.agent === 'string' ? { agent: opts.agent } : {}),
+    ...(typeof options.agent === 'string' ? { agent: options.agent } : {}),
   }
   for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
-    const value = opts[field]
+    const value = options[field]
     // A list option that was not given is an empty list
     const isEmptyList = Array.isArray(value) && value.length === 0
-    const isGiven = value !== undefined && value !== false && !isEmptyList && !NOT_OPTIONS.has(field)
+    const isGiven = value !== undefined && value !== false && !isEmptyList && !FIELDS_WITHOUT_OPTION.has(field)
     if (isGiven) {
       event[field] = valueOfField({ type, field }, spec, { value, events: context.events })
     }
@@ -258,7 +260,7 @@ export function eventOfOptions(
 /**
  * Records the event, and gives the lines to print: its id, with `Q<n>` for a question, then the laws of its situation.
  */
-export function recordEvent(context: WorkContext, event: NewWorkEvent): string[] {
+export function recordEvent(context: RecordingContext, event: NewWorkEvent): string[] {
   // One event was given, so one is written
   const written = appendEvents(context.main, [event])[0]!
   const number = 'q' in written ? written.q : undefined
@@ -276,19 +278,19 @@ function commandOfEventType(type: WorkEventType) {
       .addOption('--work [piece]', { description: 'The open piece of work it belongs to, by any of its names.' })
       .addOption('--agent [id]', { description: 'The sub agent it is about, by its ID as Claude Code gives it.' })
     for (const [field, spec] of Object.entries(EVENT_FIELDS[type])) {
-      if (!NOT_OPTIONS.has(field)) {
-        cmd.addOption(`--${kebabCase(field)} ${usageOfField(spec)}`, {
+      if (!FIELDS_WITHOUT_OPTION.has(field)) {
+        cmd.addOption(`--${kebabCase(field)} ${optionValueUsage(spec)}`, {
           description: HELP_OF_FIELD[field] ?? field,
           ...(spec.values ? { choices: [...spec.values] } : {}),
         })
       }
     }
-    return cmd.setAction((opts: Record<string, unknown>) => {
-      const context = workContext()
-      for (const line of recordEvent(context, eventOfOptions(type, opts, context))) {
+    return cmd.setAction((options: Record<string, unknown>) => {
+      const context = recordingContextIn()
+      for (const line of recordEvent(context, eventOfOptions({ type, options }, context))) {
         console.log(line)
       }
-      printAttention(context.main)
+      refreshStatusAndPrintAttention(context.main)
     })
   }
 }

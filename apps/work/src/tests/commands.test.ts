@@ -1,43 +1,43 @@
 import { LAW_BOOK } from './helpers/workRepo'
 import type { RunGit } from '../git/runGit'
 import { AlreadySettledError } from '../events/settlement'
-import type { WorkContext } from '../commands/workContext'
+import type { RecordingContext } from '../commands/recordingContext'
 import type { WorkEventType } from '../events/workEvent'
-import { closeWork } from '../commands/pieceCommands'
+import { closePiece } from '../commands/pieceCommands'
 import { describe } from 'vitest'
-import { eventOfOptions } from '../commands/eventCommand'
+import { eventOfOptions } from '../commands/eventCommands'
 import { expect } from 'vitest'
 import { foundPieces } from '../commands/pieceCommands'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { it } from 'vitest'
 import { eventOf } from './helpers/workRepo'
-import { mainCheckout } from '../git/runGit'
+import { findMainCheckout } from '../git/runGit'
 import { messageOf } from './helpers/workRepo'
-import { newPaperPath } from '../commands/pieceCommands'
-import { openWork } from '../commands/pieceCommands'
+import { makePaperFolderAndPath } from '../commands/pieceCommands'
+import { openPiece } from '../commands/pieceCommands'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
-import { recordEvent } from '../commands/eventCommand'
+import { recordEvent } from '../commands/eventCommands'
 import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/workRepo'
-import { workContext } from '../commands/workContext'
+import { recordingContextIn } from '../commands/recordingContext'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
 
 const repo = useTempRepo()
-const context = (by: WorkContext['by'] = 'lead'): WorkContext => {
+const context = (by: RecordingContext['by'] = 'lead'): RecordingContext => {
   return { main: repo.path, events: readEvents(repo.path), by }
 }
 const optionsOf = (type: WorkEventType, opts: Record<string, unknown>, run: RunGit = gitSaying()) => {
-  return eventOfOptions(type, opts, context(), run)
+  return eventOfOptions({ type, options: opts }, context(), run)
 }
 
 describe(eventOfOptions.name, () => {
   it('makes the event of the options: a number and a list from text, one text a list of one', () => {
     expect(optionsOf('note', { text: 'hi' })).toEqual({ type: 'note', by: 'lead', text: 'hi' })
     const asked = { question: 'Q?', options: 'only', says: ['a'], q: 5 }
-    const event = eventOfOptions('awaiting-owner', asked, context('agent'), gitSaying())
+    const event = eventOfOptions({ type: 'awaiting-owner', options: asked }, context('agent'), gitSaying())
     expect(event).toEqual({ type: 'awaiting-owner', by: 'agent', question: 'Q?', options: ['only'], says: ['a'] })
     expect(optionsOf('law-doubted', { law: '4', missing: 'm' })).toMatchObject({ law: 4 })
   })
@@ -57,7 +57,7 @@ describe(eventOfOptions.name, () => {
   })
 
   it('refuses a task-done or commit-placed of a task or a commit its piece has not, and gives a commit by its whole sha', () => {
-    const { folder } = openWork(context(), { title: 'site' })
+    const { folder } = openPiece(context(), { title: 'site' })
     writeFile(repo.path, `${folder}/1-plan.md`, '### Task 1: A\n### Task 2: B\n')
     const run = gitSaying([
       { subject: 'a', body: 'Work: w-1-site' },
@@ -89,37 +89,37 @@ describe(recordEvent.name, () => {
   })
 })
 
-describe(openWork.name, () => {
+describe(openPiece.name, () => {
   it('gives each piece the next number, and takes no number for a title that names nothing', () => {
-    const opened = openWork(context(), { title: 'Laws page', tasks: ['1,2', '4'] })
+    const opened = openPiece(context(), { title: 'Laws page', tasks: ['1,2', '4'] })
     expect(opened).toMatchObject({ handle: 'w-1-laws-page', tasks: [1, 2, 4] })
-    expect(messageOf(openWork, context(), { title: '!!!' })).toContain('no letter or digit')
-    expect(messageOf(openWork, context(), { title: 'x', tasks: ['a'] })).toContain('not "a"')
-    expect(openWork(context(), { title: 'Next' }).number).toBe(2)
+    expect(messageOf(openPiece, context(), { title: '!!!' })).toContain('no letter or digit')
+    expect(messageOf(openPiece, context(), { title: 'x', tasks: ['a'] })).toContain('not "a"')
+    expect(openPiece(context(), { title: 'Next' }).number).toBe(2)
   })
 })
 
-describe(newPaperPath.name, () => {
+describe(makePaperFolderAndPath.name, () => {
   it('puts a paper in the folder of the open piece, named by the time and its name made into words', () => {
-    openWork(context(), { title: 'site' })
-    const paper = newPaperPath(context(), { name: 'my notes.md', now: 5 })
+    openPiece(context(), { title: 'site' })
+    const paper = makePaperFolderAndPath(context(), { name: 'my notes.md', now: 5 })
     expect(paper).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-site\/5-my-notes\.md$/)
   })
 })
 
-describe(closeWork.name, () => {
+describe(closePiece.name, () => {
   it('closes the one open piece, moves its folder and gives it where it is now, and throws AlreadySettledError for a piece closed before', () => {
-    const { folder } = openWork(context(), { title: 'site' })
+    const { folder } = openPiece(context(), { title: 'site' })
     writeFile(repo.path, `${folder}/5-my-notes.md`, 'n')
     const done = `.work/.done/${path.basename(folder)}`
-    expect(closeWork(context(), undefined, 'done')).toMatchObject({
+    expect(closePiece(context(), undefined, 'done')).toMatchObject({
       handle: 'w-1-site',
       folder: done,
       closed: { outcome: 'done' },
     })
     expect(fs.existsSync(path.join(repo.path, done, '5-my-notes.md'))).toBe(true)
     expect(() => {
-      return closeWork(context(), 'w-1', 'done')
+      return closePiece(context(), 'w-1', 'done')
     }).toThrow(AlreadySettledError)
     expect(foundPieces(context(), undefined)).toEqual([])
   })
@@ -133,8 +133,8 @@ describe('where a command runs', () => {
   }
 
   it('the main checkout holds the .git all worktrees share; the lead records from it, an agent from a worktree', () => {
-    expect(mainCheckout('/any', saying(repo.path))).toBe(repo.path)
-    expect(workContext('/any', saying(repo.path))).toMatchObject({ main: repo.path, by: 'lead' })
-    expect(workContext('/any', saying(`${repo.path}-wt`)).by).toBe('agent')
+    expect(findMainCheckout('/any', saying(repo.path))).toBe(repo.path)
+    expect(recordingContextIn('/any', saying(repo.path))).toMatchObject({ main: repo.path, by: 'lead' })
+    expect(recordingContextIn('/any', saying(`${repo.path}-wt`)).by).toBe('agent')
   })
 })

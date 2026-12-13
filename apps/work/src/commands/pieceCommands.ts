@@ -1,7 +1,7 @@
 /** The commands of a piece of work: open, close, find, and the path of a new paper. */
 import { AlreadySettledError } from '../events/settlement'
 import type { RunGit } from '../git/runGit'
-import type { WorkContext } from './workContext'
+import type { RecordingContext } from './recordingContext'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkOutcome } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
@@ -22,13 +22,13 @@ import { toError } from '@bemoje/object/toError'
 import { shownPiece } from '../pieces/papers'
 import { pieceHandle } from '../pieces/pieceNames'
 
-export type OpenWorkOptions = {
+export type OpenPieceOptions = {
   readonly title: string
   readonly tasks?: readonly string[]
 }
 
 /** The numbers of `--tasks 7 8` or `--tasks 7,8`. Throws on a word that is no whole number above zero. */
-function taskNumbers(words: readonly string[]): number[] {
+function parseTaskNumbers(words: readonly string[]): number[] {
   return words
     .flatMap((word) => {
       return word.split(',')
@@ -49,8 +49,8 @@ function taskNumbers(words: readonly string[]): number[] {
  *
  * @throws {Error} When its title names nothing.
  */
-export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPiece {
-  const tasks = taskNumbers(options.tasks ?? [])
+export function openPiece(context: RecordingContext, options: OpenPieceOptions): WorkPiece {
+  const tasks = parseTaskNumbers(options.tasks ?? [])
   if (!titleSlug(options.title)) {
     // Before a number is taken for it
     throw new Error(`the title "${options.title}" has no letter or digit to name the work by`)
@@ -77,15 +77,15 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
  * @throws {AlreadySettledError} When `word` names one piece and it is closed, also by another writer at the same moment.
  * @throws {Error} When its folder cannot be moved: the piece stays open.
  */
-export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
-  const piece = pieceToClose(context.events, word)
+export function closePiece(context: RecordingContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
+  const piece = requirePieceToClose(context.events, word)
   const closedAt = recordCloseAndMoveFolder(context, piece, { word, outcome })
   return locatedPiece(context.main, { ...piece, closed: { at: closedAt, outcome } })
 }
 
 /** Records `work-closed` of `piece` and moves its folder, both or neither. Gives when it was closed. */
 function recordCloseAndMoveFolder(
-  context: WorkContext,
+  context: RecordingContext,
   piece: WorkPiece,
   asked: { readonly word: string | undefined; readonly outcome: WorkOutcome }
 ): string {
@@ -94,7 +94,7 @@ function recordCloseAndMoveFolder(
     const event = { type: 'work-closed', by: context.by, work: piece.handle, outcome: asked.outcome } as const
     const [written] = appendEvents(context.main, [event], {
       check: (held) => {
-        pieceToClose(held, asked.word)
+        requirePieceToClose(held, asked.word)
       },
       whenWritten: () => {
         moves.push(movePieceFolderToDone(context.main, piece))
@@ -110,7 +110,7 @@ function recordCloseAndMoveFolder(
   }
 }
 
-function pieceToClose(events: readonly WorkEvent[], word: string | undefined): WorkPiece {
+function requirePieceToClose(events: readonly WorkEvent[], word: string | undefined): WorkPiece {
   const pieces = piecesOf(events)
   const named = word === undefined ? [] : piecesNamedBy(pieces, word)
   const closing = events.find((event) => {
@@ -122,8 +122,8 @@ function pieceToClose(events: readonly WorkEvent[], word: string | undefined): W
   return requireOneOpenPiece(pieces, word)
 }
 
-/** A piece with all its names, as the lines `open` and `find` print. */
-export function pieceLines(piece: WorkPiece): string[] {
+/** A piece with all its names, as the lines `open`, `close` and `find` print. */
+export function pieceNameLines(piece: WorkPiece): string[] {
   return [
     `${piece.handle}: ${piece.title}${piece.closed ? ` (closed: ${piece.closed.outcome})` : ''}`,
     `  folder: ${piece.folder}`,
@@ -135,7 +135,11 @@ export function pieceLines(piece: WorkPiece): string[] {
 }
 
 /** The pieces `word` names, closed ones too; with no word, the open ones. A design or plan that is hidden is left out. */
-export function foundPieces(context: WorkContext, word: string | undefined, run: RunGit = runGit): WorkPiece[] {
+export function foundPieces(
+  context: RecordingContext,
+  word: string | undefined,
+  run: RunGit = runGit
+): WorkPiece[] {
   const pieces = piecesOf(context.events).map((piece) => {
     return shownPiece(context.main, piece, run)
   })
@@ -151,8 +155,8 @@ export function foundPieces(context: WorkContext, word: string | undefined, run:
  * The path of a new paper of a piece, from the main checkout: its folders made, not the file, its name stamped with
  * the time so that the papers sort in the order made.
  */
-export function newPaperPath(
-  context: WorkContext,
+export function makePaperFolderAndPath(
+  context: RecordingContext,
   paper: { readonly name: string; readonly work?: string; readonly now?: number }
 ): string {
   const { folder } = locatedPiece(context.main, requireOneOpenPiece(piecesOf(context.events), paper.work))

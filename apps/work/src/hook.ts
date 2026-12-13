@@ -4,7 +4,7 @@
  * call: whatever goes wrong, it prints nothing and ends with exit code 0. Each name loads only what it runs.
  */
 import fs from 'node:fs'
-import { mainCheckout } from './git/runGit'
+import { findMainCheckout } from './git/runGit'
 
 type HookHandler = (input: unknown, main: string) => string
 
@@ -40,7 +40,7 @@ async function runHook(name: string | undefined): Promise<void> {
     }
     const handler = await load()
     const input: unknown = JSON.parse(fs.readFileSync(0, 'utf8'))
-    process.stdout.write(handler(input, mainCheckout(process.cwd())))
+    process.stdout.write(handler(input, findMainCheckout(process.cwd())))
   } catch {
     // Nothing printed: the session, the prompt or the tool call goes on without the hook
   }

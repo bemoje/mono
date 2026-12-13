@@ -1,6 +1,6 @@
 /**
  * One table, `EVENT_FIELDS`, says each type's fields and which are required: `checkedEvent` reads it, and so do the
- * options of `yarn work event` (../commands/eventCommand.ts).
+ * options of `yarn work event` (../commands/eventCommands.ts).
  */
 import { EVENT_WRITERS } from './workEvent'
 import type { NewWorkEvent } from './workEvent'
