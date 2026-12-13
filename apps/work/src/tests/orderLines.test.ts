@@ -13,6 +13,9 @@ describe('orderLines', () => {
   it.todo(
     'orderLines > should match no task for a number the plan does not have, and nothing for a line naming nothing'
   )
+  it.todo(
+    'orderLines > should leave out of Up next a line naming several tasks of the plan, all done, a range whole'
+  )
   it.todo('taskNamedIn > should take a task whose whole title the words hold, in any case, and none when two do')
   it.todo('taskNamedIn > should not take a title that is only a part of a longer word')
 })

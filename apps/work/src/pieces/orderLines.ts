@@ -8,7 +8,8 @@
  *   with: by exactly one number after `task` (`w-2 task 12: ...`); a line that names several (`tasks 1 and 2`, `task 7`
  *   beside `tasks 6 and 17`) is about the piece, not one task. With no number, by holding the whole title of exactly
  *   one task, in any case.
- * - A line matched to a task is in the plan, done or not; the others are Up next. The site and the text status both
+ * - A line matched to a task is in the plan, done or not, and so is one that names several tasks of the plan by number
+ *   when all of them are done (`tasks 3 to 5` counts 4 too); the others are Up next. The site and the text status both
  *   take the order from `recordedOrder`.
  */
 import type { WorkEvent } from '../events/workEvents'
@@ -16,11 +17,14 @@ import type { WorkEvent } from '../events/workEvents'
 /** A task of a plan, as far as a line can name it. */
 type NamedTask = { readonly n: number; readonly title: string }
 
+/** A task of a plan, with whether it is done. */
+type PlanTask = NamedTask & { readonly state: string }
+
 /** A piece, as far as a line can name it. */
 export type PieceToName = {
   readonly handle: string
   readonly number: number
-  readonly tasks: readonly NamedTask[]
+  readonly tasks: readonly PlanTask[]
 }
 
 /** A line of the order, with what it was matched to. */
@@ -30,6 +34,8 @@ export type OrderLine = {
   readonly work?: string
   /** The task of that piece's plan it names: the line is in the plan, and not Up next. */
   readonly task?: number
+  /** The several tasks of that plan it names, all done: the line is in the plan, and not Up next. */
+  readonly tasks?: readonly number[]
 }
 
 type OrderSet = Extract<WorkEvent, { readonly type: 'order-set' }>
@@ -45,6 +51,9 @@ export type RecordedOrder = {
 
 const PIECE_NAME = /(?<![\w./-])w-(\d+)((?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/gi
 const TASK_NUMBERS = /\btasks?:?\s+(\d+(?:\s*(?:,|and|or|to|-)\s*\d+)*)/gi
+const NUMBER_OR_RANGE = /(\d+)(?:\s*(?:to|-)\s*(\d+))?/g
+/** A range longer than this is no range of a plan's tasks: its two ends are taken alone. */
+const MOST_RANGE = 1000
 
 /** The first piece `words` name by `w-N` or by handle. */
 function namedPiece(words: string, pieces: readonly PieceToName[]): PieceToName | undefined {
@@ -60,11 +69,22 @@ function namedPiece(words: string, pieces: readonly PieceToName[]): PieceToName 
   return undefined
 }
 
-/** Every task number `words` say after `task` or `tasks`, each once. */
+/** The numbers of `3` or `3 to 5`: 3, 4, 5. */
+function numbersOf(from: number, to: number): number[] {
+  return to > from && to - from <= MOST_RANGE
+    ? Array.from({ length: to - from + 1 }, (_, index) => {
+        return from + index
+      })
+    : [from, to]
+}
+
+/** Every task number `words` say after `task` or `tasks`, each once, a range's whole. */
 function taskNumbersIn(words: string): Set<number> {
   return new Set(
     [...words.matchAll(TASK_NUMBERS)].flatMap((match) => {
-      return (match[1] ?? '').match(/\d+/g)?.map(Number) ?? []
+      return [...(match[1] ?? '').matchAll(NUMBER_OR_RANGE)].flatMap(([, from, to]) => {
+        return numbersOf(Number(from), Number(to ?? from))
+      })
     })
   )
 }
@@ -101,6 +121,17 @@ export function taskNamedIn(words: string, tasks: readonly NamedTask[]): number 
   return held.length === 1 ? held[0]?.n : undefined
 }
 
+/** The several tasks of `tasks` that `words` name by number, when all of them are done; none else. */
+function doneTasksNamedIn(words: string, tasks: readonly PlanTask[]): number[] | undefined {
+  const numbers = [...taskNumbersIn(words)]
+  const isAllDone = numbers.every((n) => {
+    return tasks.some((task) => {
+      return task.n === n && task.state === 'done'
+    })
+  })
+  return numbers.length > 1 && isAllDone ? numbers : undefined
+}
+
 /** The order's lines, each matched to its piece and task; `work` is the piece the order was recorded with. */
 function orderLines(
   list: readonly string[],
@@ -113,15 +144,21 @@ function orderLines(
     const named = namedPiece(text, context.pieces)
     const piece = named ?? ownPiece
     const task = piece ? taskNamedIn(text, piece.tasks) : undefined
-    const work = named ?? (task === undefined ? undefined : ownPiece)
-    return { text, ...(work ? { work: work.handle } : {}), ...(task === undefined ? {} : { task }) }
+    const tasks = piece && task === undefined ? doneTasksNamedIn(text, piece.tasks) : undefined
+    const work = named ?? (task === undefined && !tasks ? undefined : ownPiece)
+    return {
+      text,
+      ...(work ? { work: work.handle } : {}),
+      ...(task === undefined ? {} : { task }),
+      ...(tasks ? { tasks } : {}),
+    }
   })
 }
 
 /** The order last recorded in `events`, its lines matched to the pieces as the status gives them, and Up next. */
 export function recordedOrder(
   events: readonly WorkEvent[],
-  pieces: readonly { readonly piece: Omit<PieceToName, 'tasks'>; readonly tasks: readonly NamedTask[] }[]
+  pieces: readonly { readonly piece: Omit<PieceToName, 'tasks'>; readonly tasks: readonly PlanTask[] }[]
 ): RecordedOrder | undefined {
   const set = events.findLast((event): event is OrderSet => {
     return event.type === 'order-set'
@@ -138,7 +175,7 @@ export function recordedOrder(
     set: recorded,
     lines,
     upNext: lines.filter((line) => {
-      return line.task === undefined
+      return line.task === undefined && !line.tasks
     }),
   }
 }

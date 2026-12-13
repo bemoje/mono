@@ -259,7 +259,7 @@ function pieceRows(facts: SiteFacts, now: number): Draft[] {
 function nextRows(facts: SiteFacts): Draft[] {
   const order = facts.order
   return (order?.lines ?? []).flatMap((line, index) => {
-    return line.task === undefined && order
+    return line.task === undefined && !line.tasks && order
       ? [
           {
             name: `order-${index + 1}`,
