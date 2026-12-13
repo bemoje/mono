@@ -40,6 +40,7 @@ export const formName = computed(() => {
   return `${RECORD_FORM}/${recordOn.value?.label}`
 })
 
+/** The kinds of event the form records, each with its key. */
 export const kinds = computed(() => {
   return recordKindsOf(site.value?.eventFields ?? {})
 })
@@ -54,6 +55,7 @@ export const chosenKind = computed(() => {
   )
 })
 
+/** The fields of the chosen kind, in the table's order. */
 export const fields = computed((): RecordField[] => {
   return chosenKind.value ? recordFieldsOf(chosenKind.value.type, site.value?.eventFields ?? {}) : []
 })
@@ -76,6 +78,7 @@ export function typeInto(field: RecordField, typed: string): void {
   }
 }
 
+/** Chooses the kind of event to record: kept as a draft of the form. */
 export function chooseKind(type: string): void {
   drafts[`${formName.value}/kind`] = type
 }
@@ -95,14 +98,17 @@ const fieldTexts = computed(() => {
   )
 })
 
+/** Whether a kind is chosen and every field it requires holds something. */
 export const canSend = computed(() => {
   return Boolean(chosenKind.value) && isComplete(fields.value, fieldTexts.value)
 })
 
+/** Why the form's last write did not go through, until it is dismissed. */
 export const refusal = computed(() => {
   return refusals[formName.value]
 })
 
+/** Whether the form's own write is under way. */
 export const isBusy = computed(() => {
   return writeUnderWay.value?.name === formName.value
 })

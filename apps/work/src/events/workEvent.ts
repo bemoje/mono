@@ -21,6 +21,7 @@ interface WorkEventBase {
 }
 
 export type QuestionKind = 'decision' | 'action'
+/** How a piece of work may end. */
 export const WORK_OUTCOMES = ['done', 'given-up'] as const
 export type WorkOutcome = (typeof WORK_OUTCOMES)[number]
 

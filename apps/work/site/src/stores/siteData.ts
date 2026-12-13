@@ -28,6 +28,7 @@ export const needsYouCount = computed(() => {
   return open ? open.questions.length + open.proposals.length + open.doubts.length + open.breaches.length : 0
 })
 
+/** Whether a law is in doubt: the top bar marks Laws. */
 export const hasLawInDoubt = computed(() => {
   return (site.value?.open.doubts.length ?? 0) > 0
 })

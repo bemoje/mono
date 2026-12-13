@@ -3,6 +3,7 @@ import { nextTick } from 'vue'
 import { rowElementId } from '../stores/placeState'
 import { watch } from 'vue'
 
+/** Scrolls the row named by `name` into view each time it changes. */
 export function useScrollToRow(name: () => string | undefined): void {
   watch(name, async (selected) => {
     await nextTick()

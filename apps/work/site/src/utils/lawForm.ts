@@ -21,18 +21,21 @@ export type LawFields = {
 /** A situation as the form holds it. */
 export type SituationFields = { name: string; what: string; seenBy: string }
 
+/** The severities a law may have, in the form's order, with what each costs when the law is broken. */
 export const SEVERITIES: readonly { readonly id: Severity; readonly label: string; readonly says: string }[] = [
   { id: 'IRREVERSIBLE', label: 'Irreversible', says: 'cannot be undone' },
   { id: 'COSTLY', label: 'Costly', says: 'hours lost' },
   { id: 'UNTIDY', label: 'Untidy', says: 'a mess' },
 ]
 
+/** How a law is enforced: by the reader, a reminder or a refusal, in the form's words. */
 export const ENFORCERS: readonly { readonly id: Enforcer; readonly label: string }[] = [
   { id: 'reader', label: 'the reader' },
   { id: 'reminder', label: 'a reminder' },
   { id: 'refusal', label: 'a refusal' },
 ]
 
+/** The fields of a new law: one blank situation, kept by the reader. */
 export function emptyLawFields(): LawFields {
   return {
     law: '',
@@ -62,6 +65,7 @@ export function fieldsOfLaw(law: Law, words?: string): LawFields {
   }
 }
 
+/** The fields of a new situation, named `name` when the law form gave one. */
 export function emptySituation(name = ''): SituationFields {
   return { name, what: '', seenBy: '' }
 }

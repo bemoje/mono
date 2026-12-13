@@ -10,6 +10,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { toError } from '@bemoje/object/toError'
 
+/** The database file, relative to the main checkout. */
 export const WORK_DATABASE_FILE = `${WORK_FOLDER}/work.db`
 
 const BUSY_TIMEOUT_MS = 5000

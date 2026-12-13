@@ -67,7 +67,9 @@ export const NARROWING_WORDS: Readonly<Record<PaletteNarrowing, string>> = {
 
 type ItemGroup = { readonly title: 'Go to' | 'Do'; readonly items: readonly PaletteItem[] }
 
+/** What is typed in the box. */
 export const query = ref('')
+/** The kind Tab narrowed the results to; none for every kind. */
 export const narrowing = ref<PaletteNarrowing>('')
 
 const chosenId = ref('')
@@ -284,6 +286,7 @@ export function moveChoice(step: 1 | -1): boolean {
   return Boolean(next)
 }
 
+/** Makes an item the one Enter acts on. */
 export function chooseItem(one: PaletteItem): void {
   chosenId.value = one.id
 }

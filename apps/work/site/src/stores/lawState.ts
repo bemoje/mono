@@ -15,6 +15,7 @@ import { useCopy } from '../composables/useCopy'
 /** Which rows a chip shows: the book as it stands, with what is proposed, or the repealed laws. */
 type LawChip = '' | 'repealed'
 
+/** The chips of Laws, in their order: what each narrows to, and its words. */
 export const CHIPS: readonly { readonly id: LawChip; readonly label: string }[] = [
   { id: '', label: 'Standing and proposed' },
   { id: 'repealed', label: 'Repealed' },
@@ -30,6 +31,7 @@ const allRows = computed(() => {
   return site.value ? lawRows(site.value) : []
 })
 
+/** The chip Laws is narrowed by; none for all. */
 export const chip = computed(() => {
   return (filters.laws?.chip ?? '') as LawChip
 })

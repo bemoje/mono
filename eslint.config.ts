@@ -176,6 +176,21 @@ export default defineConfig([
   },
 
   {
+    // Each value export of apps/work has a TSDoc summary, as a lib's does: what it does or holds. A component's script
+    // exports nothing by name, and its default export, the component, needs none: the .vue files are not here.
+    name: 'mono/work-exports',
+    files: ['apps/work/src/**/*.ts', 'apps/work/site/src/**/*.ts'],
+    ignores: RELAXED_FILES,
+    rules: {
+      'jsdoc/require-jsdoc': [
+        'error',
+        { enableFixer: false, require: { FunctionDeclaration: false }, contexts: [VALUE_EXPORT] },
+      ],
+      'jsdoc/require-description': ['error', { contexts: [VALUE_EXPORT] }],
+    },
+  },
+
+  {
     // At most three parameters: more are one thing, an object with a type, or a function that does too much. For
     // apps/work only, for now. The tests are relaxed, as for the other strict rules: a mock takes the parameters of
     // what it stands in for.

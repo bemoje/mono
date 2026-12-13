@@ -24,6 +24,7 @@ import { watch } from 'vue'
 /** Which groups a chip shows: none of them narrows nothing. */
 export type InboxChip = '' | 'needs' | 'work' | 'pieces'
 
+/** The chips of the Inbox, in their order: what each narrows to, and its words. */
 export const CHIPS: readonly { readonly id: InboxChip; readonly label: string }[] = [
   { id: '', label: 'Everything' },
   { id: 'needs', label: 'Needs you' },
@@ -65,10 +66,12 @@ const allRows = computed(() => {
   return site.value ? inboxRows(site.value, now.value) : []
 })
 
+/** The chip the Inbox is narrowed by; none for all. */
 export const chip = computed(() => {
   return (filters.inbox?.chip ?? '') as InboxChip
 })
 
+/** The words typed after `/` that the Inbox is narrowed by. */
 export const words = computed(() => {
   return filters.inbox?.words ?? ''
 })

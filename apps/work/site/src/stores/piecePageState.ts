@@ -50,10 +50,12 @@ export const isPieceMissing = computed(() => {
   return Boolean(site.value) && place.value.startsWith('w-') && !pieceInView.value
 })
 
+/** The rows of the tasks of the piece in view. */
 export const taskRowsInView = computed(() => {
   return pieceInView.value ? taskRows(pieceInView.value) : []
 })
 
+/** The rows of the story of the piece in view, newest first. */
 export const storyRowsInView = computed(() => {
   return pieceInView.value && site.value ? storyRows(pieceInView.value, site.value, now.value) : []
 })

@@ -17,6 +17,7 @@ import { useCopy } from '../composables/useCopy'
 /** Which kind of line a chip shows; none shows all. */
 export type ActivityChip = '' | Exclude<ActivityKind, 'other'>
 
+/** The chips of Activity, in their order: what each narrows to, and its words. */
 export const CHIPS: readonly { readonly id: ActivityChip; readonly label: string }[] = [
   { id: '', label: 'All' },
   { id: 'question', label: 'Questions' },
@@ -40,10 +41,12 @@ export const allRows = computed(() => {
   return site.value ? activityRows(site.value) : []
 })
 
+/** The chip Activity is narrowed by; none for all. */
 export const chip = computed(() => {
   return (filters.activity?.chip ?? '') as ActivityChip
 })
 
+/** The words typed after `/` that Activity is narrowed by. */
 export const words = computed(() => {
   return filters.activity?.words ?? ''
 })

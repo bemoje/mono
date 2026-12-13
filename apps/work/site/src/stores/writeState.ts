@@ -47,6 +47,7 @@ export const settling = reactive<Record<string, Settling>>({})
 /** The label of what was answered or settled last (a write sent with a receipt), so the pane can say Claude hears of it. */
 export const lastSent = ref('')
 
+/** How many writes failed and are not dismissed: the status bar counts them. */
 export const refusedCount = computed(() => {
   return Object.keys(refusals).length
 })
