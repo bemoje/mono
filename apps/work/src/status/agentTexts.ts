@@ -44,11 +44,7 @@ export function keepAgentText(
   })
 }
 
-/**
- * An agent's brief and report, or none when neither is kept.
- *
- * @public For `GET /api/agent`, task 4 of w-3. Take the tag out when it reads this.
- */
+/** An agent's brief and report, or none when neither is kept. */
 export function readAgentTexts(main: string, agent: string): AgentTexts | undefined {
   if (!hasWorkDb(main)) {
     return undefined

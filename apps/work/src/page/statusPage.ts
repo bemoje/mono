@@ -5,7 +5,10 @@
  * A row is given typed values, never strings to guess from: a link, a time, a path each say what they are. Markdown is
  * made into HTML here, on the server, with raw HTML off, never in the browser.
  */
-import MarkdownIt from 'markdown-it'
+import type { Known } from '../server/paperText'
+import { blockHtml } from '../server/paperText'
+import { inlineHtml } from '../server/paperText'
+import { paperHtml } from '../server/paperText'
 
 export type StatusTab = 'now' | 'waiting' | 'decisions' | 'laws' | 'timeline'
 export type StatusTone = 'open' | 'run' | 'attn' | 'done' | 'idle'
@@ -279,47 +282,6 @@ export const STATUS_TABS: readonly StatusTabSpec[] = [
 /** An agent at work whose row has had no news for this long reads "quiet". */
 export const QUIET_MS = 30 * 60 * 1000
 
-function escapeHtml(text: string): string {
-  return text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
-}
-
-/** What a reference in a text may name: the rows there are, and the pieces of work by their number. */
-type Known = {
-  readonly ids: ReadonlySet<string>
-  /** A piece's row by its number. */
-  readonly pieces: ReadonlyMap<number, string>
-}
-
-/** `text` with what it names made into links that jump to that row (`data-ref`): `Q12`, `LAW-3`, a piece's handle and `w-7`. */
-function withReferencesInText(text: string, known: Known): string {
-  // Not inside a path or a longer name: `.work/2026-12-12-w-46-x/notes.md` names a file, not the piece
-  return text.replaceAll(/(?<![\w./-])(Q\d+|LAW-\d+|w-\d+(?:-[a-z0-9]+)*)(?![\w./-]*[\w/-])/g, (name: string) => {
-    const id = /^w-\d+$/.test(name) ? known.pieces.get(Number(name.slice('w-'.length))) : name
-    return id && known.ids.has(id) ? `<a href="#" data-ref="${escapeHtml(id)}">${name}</a>` : name
-  })
-}
-
-/**
- * `html` with what its text names made into links to their rows. Only in text: never inside a tag, a link or code.
- *
- * @public For statusPage.test.ts, now an `it.todo` (body in 5720df5b). Take the tag out when that test is back.
- */
-export function withReferences(html: string, known: Known): string {
-  let depthInLinkOrCode = 0
-  return html
-    .split(/(<[^>]*>)/)
-    .map((part) => {
-      if (/^<(a|code|pre)\b/i.test(part)) {
-        depthInLinkOrCode += 1
-      } else if (/^<\/(a|code|pre)>/i.test(part) && depthInLinkOrCode > 0) {
-        depthInLinkOrCode -= 1
-      }
-      const isText = !part.startsWith('<') && depthInLinkOrCode === 0
-      return isText ? withReferencesInText(part, known) : part
-    })
-    .join('')
-}
-
 /** A value as the site is given it: Markdown is HTML by now. */
 export type SiteValue = Exclude<StatusValue, { readonly md: string }> | { readonly html: string }
 export type SiteLine = { readonly key: readonly SiteValue[]; readonly value: readonly SiteValue[] }
@@ -350,7 +312,6 @@ export type SiteRow = Omit<StatusRow, 'full' | 'cells' | 'blocks' | 'record' | '
  * its HTML beside its text, and what a text names is a link to its row.
  */
 export function rowsForSite(rows: readonly StatusRow[]): SiteRow[] {
-  const markdown = new MarkdownIt({ html: false, linkify: true })
   const known: Known = {
     ids: new Set(
       rows.map((row) => {
@@ -365,10 +326,7 @@ export function rowsForSite(rows: readonly StatusRow[]): SiteRow[] {
     ),
   }
   const inline = (text: string) => {
-    return withReferences(markdown.renderInline(text), known)
-  }
-  const block = (text: string) => {
-    return withReferences(markdown.render(text), known)
+    return inlineHtml(text, known)
   }
   const value = (one: StatusValue): SiteValue => {
     return 'md' in one ? { html: inline(one.md) } : one
@@ -376,11 +334,10 @@ export function rowsForSite(rows: readonly StatusRow[]): SiteRow[] {
   const line = (one: StatusLine): SiteLine => {
     return { key: one.key.map(value), value: one.value.map(value) }
   }
-  const paperHtml = (one: StatusPaper): string => {
-    if (one.text === undefined) {
-      return '<p class="dim">This file is too large, is not text, or is not one whose text is shown; open it from its path.</p>'
-    }
-    return one.name.toLowerCase().endsWith('.md') ? block(one.text) : `<pre>${escapeHtml(one.text)}</pre>`
+  const htmlOfPaper = (one: StatusPaper): string => {
+    return one.text === undefined
+      ? '<p class="dim">This file is too large, is not text, or is not one whose text is shown; open it from its path.</p>'
+      : paperHtml(one.name, one.text, known)
   }
   const dialog = (one: StatusDialog): SiteDialog => {
     if (one.kind === 'lines') {
@@ -393,7 +350,7 @@ export function rowsForSite(rows: readonly StatusRow[]): SiteRow[] {
       const { paper } = one
       return {
         ...one,
-        paper: { name: paper.name, path: paper.path, text: paper.text ?? '', html: paperHtml(paper) },
+        paper: { name: paper.name, path: paper.path, text: paper.text ?? '', html: htmlOfPaper(paper) },
       }
     }
     return one
@@ -403,7 +360,7 @@ export function rowsForSite(rows: readonly StatusRow[]): SiteRow[] {
     const isOfSeveralLines = full !== undefined && /\n/.test(full.md.trim())
     return {
       ...rest,
-      ...(full ? { full: { html: isOfSeveralLines ? block(full.md) : inline(full.md) } } : {}),
+      ...(full ? { full: { html: isOfSeveralLines ? blockHtml(full.md, known) : inline(full.md) } } : {}),
       cells: Object.fromEntries(
         Object.entries(row.cells).map(([id, values]) => {
           return [id, values.map(value)]

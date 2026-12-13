@@ -1,18 +1,21 @@
 /**
- * What the site asks of the server: the status, and what the owner does on the site. Every write
+ * What the site asks of the server: the status, the texts it names, and what the owner does on the site. Every write
  * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
  */
 import type { LawBook } from '../laws/Law'
 import type { LawDraft } from '../laws/lawEdits'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteData'
+import { agentTexts } from './siteTexts'
 import { appendEvents } from '../events/eventStore'
 import { closeWork } from '../commands/pieceCommands'
+import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
 import { oneOpenPiece } from '../pieces/pieces'
 import { openMatters } from '../events/workEvents'
 import { openWork } from '../commands/pieceCommands'
+import { paperText } from './siteTexts'
 import { piecesOf } from '../pieces/pieces'
 import { questionOf } from '../events/workEvents'
 import { readEvents } from '../events/eventStore'
@@ -29,6 +32,8 @@ export type ApiRequest = {
   readonly method: string
   /** The path of the request, without its query: `/api/status`. */
   readonly path: string
+  /** The query: a GET's fields. */
+  readonly query: URLSearchParams
   /** The body of a POST, parsed from JSON. */
   readonly body: unknown
 }
@@ -37,6 +42,7 @@ export type ApiAnswer = { readonly status: number; readonly body: unknown }
 
 type ApiContext = { readonly main: string; readonly run: RunGit; readonly now: Date }
 type Body = Readonly<Record<string, unknown>>
+/** A route is given a POST's body, or a GET's query, as its fields. */
 type Route = (body: Body, context: ApiContext) => unknown
 
 const OK = 200
@@ -183,6 +189,15 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'GET /api/site': (_body, context) => {
     return siteFacts(context.main, context)
   },
+  'GET /api/paper': (query, context) => {
+    return paperText(context.main, textOf(query, 'path'), context)
+  },
+  'GET /api/agent': (query, context) => {
+    return agentTexts(context.main, textOf(query, 'id'), context.now)
+  },
+  'GET /api/find': (query, context) => {
+    return findText(context.main, textOf(query, 'q'), context)
+  },
   'POST /api/answer': answerQuestion,
   'POST /api/events': recordEvent,
   'POST /api/work/open': openPiece,
@@ -255,7 +270,8 @@ export async function answerApi(
     }
   }
   try {
-    const body = await route(isObject(request.body) ? request.body : {}, {
+    const fields = request.method === 'GET' ? Object.fromEntries(request.query) : request.body
+    const body = await route(isObject(fields) ? fields : {}, {
       main,
       run: how.run,
       now: how.now ?? new Date(),

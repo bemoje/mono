@@ -89,7 +89,11 @@ function workPlugin(main: string, served: { port: number; token: string; run: Ru
     }
     try {
       const body = await bodyOf(request)
-      const answered = await answerApi({ method: request.method ?? 'GET', path: url.pathname, body }, main, served)
+      const answered = await answerApi(
+        { method: request.method ?? 'GET', path: url.pathname, query: url.searchParams, body },
+        main,
+        served
+      )
       send(response, answered.status, answered.body)
     } catch (error) {
       send(response, 400, { error: error instanceof Error ? error.message : String(error) })

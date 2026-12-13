@@ -105,6 +105,33 @@ export type SitePaper = {
   readonly bytes?: number
 }
 
+/** A text as it is, and as HTML: Markdown made by markdown-it with raw HTML off, what it names made links. */
+export type SiteText = { readonly text: string; readonly html: string }
+
+/** `GET /api/paper?path=`: a paper `/api/site` lists, by its path. */
+export type SitePaperText = SiteText & { readonly path: string }
+
+/** `GET /api/agent?id=`: an agent's brief and its whole report, those that are kept. */
+export type SiteAgentTexts = {
+  readonly id: string
+  readonly brief?: SiteText
+  readonly report?: SiteText
+  /** When either was last kept. */
+  readonly at: string
+}
+
+/** Where `GET /api/find?q=` found the words: in a paper's line, or in the path of a file a commit or an agent wrote. */
+export type SiteHit = {
+  readonly path: string
+  /** The piece of the paper, the commit or the agent; none for an agent of no piece. */
+  readonly work?: string
+  /** In a paper: the line's number, from 1, and the line cut around the hit. */
+  readonly line?: { readonly n: number; readonly text: string }
+}
+
+/** `GET /api/find?q=`: the first hits, and whether there were more. */
+export type SiteFound = { readonly hits: readonly SiteHit[]; readonly more: boolean }
+
 /** A piece of work, open or closed this week. */
 export type SitePiece = {
   readonly handle: string

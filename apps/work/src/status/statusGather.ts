@@ -136,16 +136,20 @@ function filesOfFolder(main: string, folder: string): string[] {
     })
 }
 
+/** The paths of a piece's papers: its design and its plan, then the files of its folder. */
+export function paperPathsOf(main: string, piece: WorkPiece): string[] {
+  const named = [piece.design, piece.plan].filter((file) => {
+    return file !== undefined
+  })
+  return [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
+}
+
 /**
  * A piece's papers: its design and its plan where they are, then the files of its folder. One that cannot be a paper
  * (`paperProblem`) is named, and its text is not read.
  */
 function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
-  const named = [piece.design, piece.plan].filter((file) => {
-    return file !== undefined
-  })
-  const files = [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
-  return files.map((file) => {
+  return paperPathsOf(main, piece).map((file) => {
     const bytes = sizeOf(path.join(main, file))
     const text = paperProblem(main, file, run) === undefined ? textOf(path.join(main, file), bytes) : undefined
     return {

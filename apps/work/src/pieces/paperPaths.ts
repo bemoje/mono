@@ -28,6 +28,13 @@ export function paperProblem(main: string, file: string, run: RunGit): string | 
   if (inside === '' || inside.startsWith('..') || path.isAbsolute(inside)) {
     return `${file} is not a file inside the repository`
   }
+  // Git never ignores its own folder, which may hold a remote's credentials
+  const isInGitsFolder = inside.split('/').some((part) => {
+    return part.toLowerCase() === '.git'
+  })
+  if (isInGitsFolder) {
+    return `${file} is in git's own folder: its text is not shown`
+  }
   if (inside.startsWith(`${WORK_DIR}/`)) {
     return undefined
   }
