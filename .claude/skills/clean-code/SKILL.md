@@ -1,11 +1,11 @@
 ---
 name: clean-code
-description: Use when writing, changing, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with a reference for each group.
+description: Use when writing, changing, editing, testing, organizing files, naming, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with a reference for each group.
 ---
 
 # Clean code
 
-The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to TypeScript, by his ids. Each group has a reference beside this file, with what the rule means and an example: read it before working on what it is about. Where the README or CLAUDE.md says otherwise, they win, and the reference says where.
+The rules of `Robert C. Martin`'s `Clean Code` principles, adapted for TypeScript, by his ids. Each group has a reference beside this file, with what the rule means and an example: read it before working on what it is about. Where the README or CLAUDE.md says otherwise, they win, and the reference says where.
 
 ## Names: [names.md](./names.md)
 
