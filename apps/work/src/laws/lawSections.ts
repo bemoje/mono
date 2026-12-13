@@ -6,6 +6,7 @@
  */
 import type { Law } from './Law'
 import type { LawBook } from './Law'
+import { additionalContext } from '../hooks/hookAnswer'
 import { standingLaws } from './Law'
 
 /** The file of the laws as text, from the root of the checkout. Made, never written by hand. */
@@ -61,5 +62,5 @@ export function subAgentHookAnswer(input: unknown, book: LawBook): string {
     return ''
   }
   const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsBody(book)}`
-  return JSON.stringify({ hookSpecificOutput: { hookEventName: 'SubagentStart', additionalContext: laws } })
+  return additionalContext('SubagentStart', laws)
 }

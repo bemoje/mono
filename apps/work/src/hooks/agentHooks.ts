@@ -70,6 +70,5 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
  * CLAUDE.md already; the Explore and Plan agents are not, and they can run commands.
  */
 export function agentStarted(input: unknown, main: string): string {
-  const answer = subAgentHookAnswer(input, readLawBook(main))
-  return answer ? `${answer}\n` : ''
+  return subAgentHookAnswer(input, readLawBook(main))
 }
