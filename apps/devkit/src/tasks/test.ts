@@ -16,7 +16,7 @@ export const test = defineTask({
   summary: 'Run the tests that a change affects, with vitest.',
   description: [
     'The changed tests and those that import a changed file.',
-    'A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`, followed by a blank line: it runs again when one of them changes.',
+    'A test that reads files of the repo without importing them names them in a line at its top, `// @reads <glob> ...`: it runs again when one of them changes.',
   ],
   inputFiles: ({ root }) => {
     return repoGlobsOf(root).tests.files
