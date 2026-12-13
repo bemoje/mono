@@ -33,7 +33,8 @@
     "fix-all": "yarn dk run --fix install empty-files dash-chars index-ts workspace-imports missing-dependencies eslint prettier readme",
     "report": "yarn dk report",
     "gateLog": "pwsh -c 'Get-Content -wait .work/gate.log'",
-    "workServe": "yarn work serve"
+    "workServe": "yarn work serve",
+    "findExportDefault": "pwsh -c 'yarn bfind files --cwd . --relative --filepath libs/*/src/**/*.ts !*.test.ts --text ^export\\sdefault -I'"
   },
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",
