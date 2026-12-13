@@ -5,7 +5,9 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { jsonOrThrow } from '../../site/src/api/jsonOrThrow'
+import { readStoredStrings } from '../../site/src/utils/storage'
 import { useCopy } from '../../site/src/composables/useCopy'
+import { writeStored } from '../../site/src/utils/storage'
 import { vi } from 'vitest'
 
 describe(jsonOrThrow.name, () => {
@@ -52,5 +54,37 @@ describe(useCopy.name, () => {
     await copy('Q2')
     vi.advanceTimersByTime(1000)
     expect(copied.value).toBe('Q2')
+  })
+})
+
+describe(readStoredStrings.name, () => {
+  const storageSaying = (kept: string | null) => {
+    vi.stubGlobal('window', {
+      localStorage: {
+        getItem: () => {
+          return kept
+        },
+        setItem: () => {
+          throw new DOMException('full', 'QuotaExceededError')
+        },
+      },
+    })
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('reads the texts of the object kept, and none of what is no text, no object or no JSON', () => {
+    storageSaying('{"a":"x","b":1}')
+    expect(readStoredStrings('localStorage', 'k')).toEqual({ a: 'x' })
+    for (const kept of ['[1]', '"x"', '{', null]) {
+      storageSaying(kept)
+      expect(readStoredStrings('localStorage', 'k'), String(kept)).toEqual({})
+    }
+  })
+
+  it('keeps nothing, and throws nothing, where the storage is full', () => {
+    storageSaying(null)
+    expect(writeStored('localStorage', 'k', 'x')).toBeUndefined()
   })
 })
