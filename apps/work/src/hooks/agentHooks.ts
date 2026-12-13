@@ -34,12 +34,16 @@ export function onAgentDispatched(input: unknown, mainCheckout: string): string 
 
 /** The `PostToolUse` hook on `Agent`: records `agent-joined` when the response gives an ID, and keeps the brief. */
 export function onAgentJoined(input: unknown, mainCheckout: string): string {
-  const event = isObject(input) ? joinedEventOf(input.tool_input, input.tool_response) : undefined
+  if (!isObject(input)) {
+    return ''
+  }
+  const { tool_input: toolInput, tool_response: toolResponse } = input
+  const event = joinedEventOf(toolInput, toolResponse)
   if (!event?.agent) {
     return ''
   }
   appendEvents(mainCheckout, [event])
-  const brief = briefOf(isObject(input) ? input.tool_input : undefined)
+  const brief = briefOf(toolInput)
   if (brief) {
     saveAgentText(mainCheckout, { agent: event.agent, kind: 'brief', text: brief })
   }

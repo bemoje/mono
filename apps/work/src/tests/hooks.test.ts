@@ -12,6 +12,7 @@ import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
 import { isSamePath } from '../isSamePath'
+import { stringField } from '../hooks/hookInput'
 import { it } from 'vitest'
 import { keptTextFlagsByAgent } from '../database/agentTextsTable'
 import { LAW_BOOK } from './helpers/workRepo'
@@ -165,6 +166,17 @@ describe(onAgentReported.name, () => {
     const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'all of it' }
     expect(onAgentReported(stop, repo.path, git)).toBe('')
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'all of it' })
+  })
+})
+
+describe(stringField.name, () => {
+  it('gives a field of the input that is a text, empty too, and nothing for another value or an input of no fields', () => {
+    const input = { prompt: '', id: 7 }
+    expect([stringField(input, 'prompt'), stringField(input, 'id'), stringField('x', 'prompt')]).toEqual([
+      '',
+      undefined,
+      undefined,
+    ])
   })
 })
 

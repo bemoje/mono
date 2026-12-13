@@ -1,14 +1,18 @@
 import type { WorkEvent } from '../events/workEvent'
 import { questionTextOf } from '../events/questions'
-import { questionNumber } from '../events/questions'
+import { questionName } from '../events/questions'
+import { readEvents } from '../database/eventsTable'
+import { shortenedText } from '../shortenedText'
 import { takeOwnerEventsUntold } from '../database/toldTable'
 
-const SHORT_TEXT_LENGTH = 80
-const MOST_LINES = 20
+/** The longest a text of an event is in a line of news. */
+const SUMMARY_MAX_LENGTH = 80
+/** The most lines of news a session is told at once. */
+const MAX_NEWS_LINES = 20
 
+/** A text in one line, shortened to `SUMMARY_MAX_LENGTH`. */
 function shortened(text: string): string {
-  const line = text.replaceAll(/\s+/g, ' ').trim()
-  return line.length > SHORT_TEXT_LENGTH ? `${line.slice(0, SHORT_TEXT_LENGTH - 3)}...` : line
+  return shortenedText(text.replaceAll(/\s+/g, ' ').trim(), SUMMARY_MAX_LENGTH)
 }
 
 /** What a thing to settle is, in short. */
@@ -71,9 +75,9 @@ function ownerDoingLine(event: WorkEvent, events: readonly WorkEvent[]): string 
       const asked = events.find((one) => {
         return one.id === event.event
       })
-      const number = asked ? questionNumber(asked) : undefined
-      if (event.how === 'answered' && asked && number !== undefined) {
-        return `Q${number} (${matterSummary(asked, events)}): ${shortened(event.answer ?? '')}`
+      const name = asked ? questionName(asked) : undefined
+      if (event.how === 'answered' && asked && name !== undefined) {
+        return `${name} (${matterSummary(asked, events)}): ${shortened(event.answer ?? '')}`
       }
       return `${asked ? matterSummary(asked, events) : event.event}: settled as ${event.how}`
     }
@@ -91,21 +95,19 @@ function ownerDoingLine(event: WorkEvent, events: readonly WorkEvent[]): string 
 
 /**
  * What the owner did on the site that this session has not been told: one line each, with the words to put in front,
- * or nothing. Told once: the session is marked as told (`takeOwnerEventsUntold`).
- *
- * @param session - The session's ID.
- * @param readAll - Gives every event, to name what the owner's events refer to; called only when there is news.
+ * or nothing. Told once: the session is marked as told (`takeOwnerEventsUntold`). Every event is read only when there
+ * is news, to name what the owner's events refer to.
  */
-export function takeOwnerNews(mainCheckout: string, session: string, readAll: () => WorkEvent[]): string {
-  const done = takeOwnerEventsUntold(mainCheckout, session)
-  if (done.length === 0) {
+export function takeOwnerNews(mainCheckout: string, sessionId: string): string {
+  const untold = takeOwnerEventsUntold(mainCheckout, sessionId)
+  if (untold.length === 0) {
     return ''
   }
-  const events = readAll()
-  const lines = done.slice(0, MOST_LINES).map((event) => {
+  const events = readEvents(mainCheckout)
+  const lines = untold.slice(0, MAX_NEWS_LINES).map((event) => {
     return `- ${ownerDoingLine(event, events)}`
   })
-  const more = done.length - lines.length
+  const more = untold.length - lines.length
   return [
     'The owner did this on the site since you were last told (already recorded):',
     ...lines,
