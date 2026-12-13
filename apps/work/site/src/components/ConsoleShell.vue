@@ -2,8 +2,10 @@
 import ConsoleStatusBar from './ConsoleStatusBar.vue'
 import ConsoleTopBar from './ConsoleTopBar.vue'
 import NarrowPaneBar from './NarrowPaneBar.vue'
+import { LIST_ROWS_ID } from '../utils/focusList'
 import NarrowTabs from './NarrowTabs.vue'
 import { computed } from 'vue'
+import { focusList } from '../utils/focusList'
 import { openPane } from '../stores/narrowState'
 import { paneOpen } from '../stores/narrowState'
 import { reset } from '../stores/placeState'
@@ -22,7 +24,6 @@ import { useTemplateRef } from 'vue'
  */
 defineProps<{ place: string }>()
 
-const rows = useTemplateRef<HTMLElement>('rows')
 const body = useTemplateRef<HTMLElement>('body')
 const splitter = useTemplateRef<HTMLElement>('splitter')
 const {
@@ -56,14 +57,10 @@ function openPaneOf(event: Event): void {
   }
 }
 
-function focusList(): void {
-  rows.value?.focus({ preventScroll: true })
-}
-
 /** Esc with the focus anywhere but the list, the pane's or a field's, brings it back to the list. */
 function close(): boolean {
   const focused = document.activeElement
-  if (!focused || focused === document.body || focused === rows.value) {
+  if (!focused || focused === document.body || focused.id === LIST_ROWS_ID) {
     return false
   }
   focusList()
@@ -88,7 +85,7 @@ useKeys('everywhere', {
       <section class="list" aria-label="List">
         <slot name="tools"></slot>
         <div
-          ref="rows"
+          :id="LIST_ROWS_ID"
           class="rows"
           role="listbox"
           tabindex="0"

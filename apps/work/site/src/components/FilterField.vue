@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { focusList } from '../utils/focusList'
 import { nextTick } from 'vue'
 import { ref } from 'vue'
 import { useKeys } from '../composables/useKeys'
@@ -21,7 +22,7 @@ const isFiltering = computed(() => {
 
 function backToList(): void {
   field.value?.blur()
-  field.value?.closest('.list')?.querySelector<HTMLElement>('[role=listbox]')?.focus({ preventScroll: true })
+  focusList()
 }
 
 async function startFilter(): Promise<void> {
