@@ -23,6 +23,8 @@ import { timeText } from '../utils/ages'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 
+const NO_PLAN = 'No plan yet: its tasks come from the plan, a "### Task N:" line each.'
+
 /** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 const sections = computed(() => {
   const progress = piece.value ? progressOf(piece.value) : undefined
@@ -34,7 +36,7 @@ const sections = computed(() => {
       key: 't',
       rows: tasks.value,
       note: '',
-      none: 'No plan yet: its tasks come from the plan, a "### Task N:" line each.',
+      none: piece.value?.design ? `${NO_PLAN} Its design is under Design (d).` : NO_PLAN,
     },
     {
       id: 'story',
