@@ -2,12 +2,13 @@
  * The width of the console's pane, dragged at the border between the list and the pane. The width is kept in this
  * browser, read once at start and written when a drag or a key ends; a value that is no whole number between the
  * smallest and `STORED_MAX` is taken for none. It is shown clamped to what `area` has room for, the kept value is
- * not lost by a small window.
+ * not lost by a small window. Its keys are the table's (scope `splitter`), while the border has the focus.
  */
 import { computed } from 'vue'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
 import { ref } from 'vue'
+import { useKeys } from './useKeys'
 
 const STORAGE_KEY = 'work.paneWidth'
 const DEFAULT_WIDTH = 480
@@ -35,8 +36,8 @@ function store(width: number): void {
   }
 }
 
-/** `area` is the element that holds the list and the pane. */
-export function usePaneWidth(area: () => HTMLElement | null) {
+/** `area` is the element that holds the list and the pane, `border` the one dragged between them. */
+export function usePaneWidth(area: () => HTMLElement | null, border: () => HTMLElement | null) {
   const kept = ref(storedWidth())
   const areaWidth = ref(window.innerWidth)
   const dragging = ref(false)
@@ -86,29 +87,27 @@ export function usePaneWidth(area: () => HTMLElement | null) {
     store(width.value)
   }
 
-  /** The border moves left (wider) with Left and right with Right; Home and End go to the bounds. */
-  function widthOfKey(key: string): number | undefined {
-    switch (key) {
-      case 'ArrowLeft':
-        return width.value + STEP
-      case 'ArrowRight':
-        return width.value - STEP
-      case 'Home':
-        return MIN_WIDTH
-      case 'End':
-        return max.value
-      default:
-        return undefined
+  useKeys(
+    'splitter',
+    {
+      wider: () => {
+        set(width.value + STEP)
+      },
+      narrower: () => {
+        set(width.value - STEP)
+      },
+      narrowest: () => {
+        set(MIN_WIDTH)
+      },
+      widest: () => {
+        set(max.value)
+      },
+    },
+    () => {
+      const element = border()
+      return element !== null && document.activeElement === element
     }
-  }
-
-  function onKey(event: KeyboardEvent): void {
-    const next = widthOfKey(event.key)
-    if (next !== undefined && !event.ctrlKey && !event.altKey && !event.shiftKey && !event.metaKey) {
-      event.preventDefault()
-      set(next)
-    }
-  }
+  )
 
   onMounted(() => {
     const element = area()
@@ -135,6 +134,5 @@ export function usePaneWidth(area: () => HTMLElement | null) {
     reset: () => {
       set(DEFAULT_WIDTH)
     },
-    onKey,
   }
 }

@@ -5,7 +5,16 @@
  */
 
 /** Where a key acts; `useKeys` tries them in this order, the first in front. */
-export const KEY_SCOPES = ['overlay', 'form', 'answering', 'needsYou', 'piece', 'list', 'everywhere'] as const
+export const KEY_SCOPES = [
+  'overlay',
+  'form',
+  'answering',
+  'needsYou',
+  'piece',
+  'splitter',
+  'list',
+  'everywhere',
+] as const
 export type KeyScope = (typeof KEY_SCOPES)[number]
 
 /**
@@ -53,6 +62,7 @@ export const SHEET_COLUMNS = [
   [
     { scope: 'list', title: 'In a list' },
     { scope: 'piece', title: "On a piece's page" },
+    { scope: 'splitter', title: "On the pane's border, a stop of Tab" },
   ],
   [
     { scope: 'answering', title: 'Answering, with the question selected' },
@@ -63,7 +73,14 @@ export const SHEET_COLUMNS = [
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
 const SEQUENCE_STEPS = ' '
 const MODIFIERS = ['Ctrl', 'Alt', 'Shift', 'Meta'] as const
-const NAMES: Readonly<Record<string, string>> = { 'ArrowDown': '↓', 'ArrowUp': '↑', 'Escape': 'Esc', ' ': 'Space' }
+const NAMES: Readonly<Record<string, string>> = {
+  'ArrowDown': '↓',
+  'ArrowUp': '↑',
+  'ArrowLeft': '←',
+  'ArrowRight': '→',
+  'Escape': 'Esc',
+  ' ': 'Space',
+}
 
 type BindingOf<Rows extends readonly KeyRow[]> = Rows[number]['keys'][number]
 type SendingActionOf<Rows extends readonly KeyRow[]> = Extract<BindingOf<Rows>, { sends: true }>['action']
@@ -238,6 +255,23 @@ export const KEY_ROWS = checkedRows([
     scope: 'piece',
     words: 'Close the piece: asks done or given up',
     keys: [{ chord: 'Shift+C', action: 'closePiece' }],
+  },
+
+  {
+    scope: 'splitter',
+    words: 'Widen, narrow the pane; a double click puts it back',
+    keys: [
+      { chord: 'ArrowLeft', action: 'wider', repeats: true },
+      { chord: 'ArrowRight', action: 'narrower', repeats: true },
+    ],
+  },
+  {
+    scope: 'splitter',
+    words: 'The narrowest, the widest',
+    keys: [
+      { chord: 'Home', action: 'narrowest' },
+      { chord: 'End', action: 'widest' },
+    ],
   },
 
   {

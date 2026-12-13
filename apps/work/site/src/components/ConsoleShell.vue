@@ -24,6 +24,7 @@ defineProps<{ place: string }>()
 
 const rows = useTemplateRef<HTMLElement>('rows')
 const body = useTemplateRef<HTMLElement>('body')
+const splitter = useTemplateRef<HTMLElement>('splitter')
 const {
   style,
   dragging,
@@ -34,10 +35,14 @@ const {
   move,
   end,
   reset: resetWidth,
-  onKey,
-} = usePaneWidth(() => {
-  return body.value
-})
+} = usePaneWidth(
+  () => {
+    return body.value
+  },
+  () => {
+    return splitter.value
+  }
+)
 
 const activeRow = computed(() => {
   return selected.value ? rowIdOf(selected.value) : undefined
@@ -99,6 +104,7 @@ useKeys('everywhere', {
         <slot name="pane"></slot>
       </aside>
       <div
+        ref="splitter"
         class="splitter"
         role="separator"
         aria-orientation="vertical"
@@ -112,8 +118,7 @@ useKeys('everywhere', {
         @pointerup="end"
         @pointercancel="end"
         @lostpointercapture="end"
-        @dblclick="resetWidth"
-        @keydown="onKey"></div>
+        @dblclick="resetWidth"></div>
     </div>
     <ConsoleStatusBar>
       <template #keys><slot name="keys"></slot></template>

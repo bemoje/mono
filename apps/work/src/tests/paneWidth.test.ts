@@ -6,7 +6,7 @@ describe('usePaneWidth', () => {
   it.todo('width > should clamp the kept value to 320 and to what leaves the list 480, and keep the value')
   it.todo('begin, move, end > should follow the pointer, and store the width only when the drag ends')
   it.todo(
-    'onKey > should move by 24 on Left and Right, to the bounds on Home and End, and leave a chord with a modifier'
+    'the splitter keys > should move by 24 on Left and Right, to the bounds on Home and End, only while focused'
   )
   it.todo('reset > should put the width back to 480 and store it')
 })
