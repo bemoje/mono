@@ -46,6 +46,9 @@ export type TaskCommit = {
 
 const TASK_LINE = /^Task: (\d+|none)$/i
 
+/** An agent's role that names tasks of the plan: `task-2`, or `tasks-1-3`. */
+const ROLE_OF_TASKS = /^tasks?-(\d+)(?:-(\d+))?$/
+
 /** The last whole line of the body that reads `Task: <number>` or `Task: none`; a mention inside a sentence is not one. */
 function taskOf(body: string): number | 'none' | undefined {
   let task: number | 'none' | undefined
@@ -114,14 +117,15 @@ export function withPlacedTasks(commits: readonly TaskCommit[], events: readonly
 }
 
 /**
- * The piece's own tasks (`own`; all of them when none are said) with their state: done when a commit carries the
- * number or a `task-done` of `events` names it; now for the first not done while an agent of the piece is at work.
+ * The piece's own tasks (`own`; all of them when none are said) with their state, by the roles of its agents at work:
+ * now when a role names it (`task-N`, `tasks-N-M`); else done when a commit carries the number or a `task-done` of
+ * `events` names it; else now for the first not done and not named, while an agent whose role names no task is at work.
  */
 export function planTaskRows(
   tasks: readonly PlanTask[],
   own: readonly number[] | undefined,
   work: { readonly commits: readonly TaskCommit[]; readonly events: readonly WorkEvent[] },
-  agentAtWork: boolean
+  rolesAtWork: readonly string[]
 ): TaskRow[] {
   const mine =
     own && own.length > 0
@@ -134,14 +138,23 @@ export function planTaskRows(
       return event.type === 'task-done' ? [event.task] : []
     })
   )
+  const named = rolesAtWork.map(tasksOfRole)
+  const isAtWork = (n: number) => {
+    return named.some((range) => {
+      return range !== undefined && range.first <= n && n <= range.last
+    })
+  }
+  const isUnnamedAtWork = named.includes(undefined)
   let nowTaken = false
   return mine.map((task) => {
     const carrying = work.commits.filter((commit) => {
       return commit.task === task.n
     })
     const done = carrying.length > 0 || markedDone.has(task.n)
-    const state: TaskRow['state'] = done ? 'done' : agentAtWork && !nowTaken ? 'now' : 'todo'
-    if (!done) {
+    const guessed = !done && !isAtWork(task.n) && isUnnamedAtWork && !nowTaken
+    const isNow = isAtWork(task.n) || guessed
+    const state: TaskRow['state'] = isNow ? 'now' : done ? 'done' : 'todo'
+    if (guessed) {
       nowTaken = true
     }
     return {
@@ -158,6 +171,12 @@ export function planTaskRows(
       steps: task.steps,
     }
   })
+}
+
+/** The tasks an agent's role names: `task-2` names 2 to 2, `tasks-1-3` 1 to 3; nothing for another role. */
+function tasksOfRole(role: string): { readonly first: number; readonly last: number } | undefined {
+  const [, first, last = first] = ROLE_OF_TASKS.exec(role) ?? []
+  return first === undefined || last === undefined ? undefined : { first: Number(first), last: Number(last) }
 }
 
 /** The commits that should name a task and do not: no `Task:` line, and not a merge. */

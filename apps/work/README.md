@@ -20,7 +20,7 @@ In the main checkout, which a worktree reaches too; git ignores `.work/`.
 A piece is a label on the branch at hand. `yarn work open --title "..."` prints its names; `find`, `file` (a new paper's path), `close` and `event <type>` are the other commands.
 
 - A commit of it ends with `Work: w-7-laws`, and `Task: N` for a task of its plan (`### Task N: <title>`). A task is also done by a `task-done` event; a commit with no `Task:` line gets its task, or none, by `commit-placed`.
-- A sub agent's brief begins with `Work: w-7-laws.reviewer`; the role is optional.
+- A sub agent's brief begins with `Work: w-7-laws.reviewer`; the role is optional. While the agent is at work, a role `task-2` or `tasks-1-3` shows those tasks at work, not done.
 
 ## Laws
 

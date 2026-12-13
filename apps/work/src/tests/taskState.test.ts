@@ -46,10 +46,25 @@ describe(planTaskRows.name, () => {
   it('marks done by a commit or a task-done, now for the first not done while an agent works, else to do', () => {
     const commits = [commit('a', 1, ['x.ts']), commit('b', 1, ['x.ts', 'y.ts']), commit('c', 'none')]
     const work = { commits, events: [storedEvent('e', WRITTEN_AT, { type: 'task-done', task: 3 })] }
-    expect(valuesOf(planTaskRows(tasks, undefined, work, true), 'state')).toEqual(['done', 'now', 'done'])
-    expect(valuesOf(planTaskRows(tasks, undefined, work, false), 'state')).toEqual(['done', 'todo', 'done'])
-    expect(planTaskRows(tasks, undefined, work, true)[0]?.files).toEqual(['x.ts', 'y.ts'])
-    expect(valuesOf(planTaskRows(tasks, [2], { commits: [], events: [] }, false), 'n')).toEqual([2])
+    expect(valuesOf(planTaskRows(tasks, undefined, work, ['implementer']), 'state')).toEqual([
+      'done',
+      'now',
+      'done',
+    ])
+    expect(valuesOf(planTaskRows(tasks, undefined, work, []), 'state')).toEqual(['done', 'todo', 'done'])
+    expect(planTaskRows(tasks, undefined, work, ['implementer'])[0]?.files).toEqual(['x.ts', 'y.ts'])
+    expect(valuesOf(planTaskRows(tasks, [2], { commits: [], events: [] }, []), 'n')).toEqual([2])
+  })
+
+  it('marks now, not done, a task that the role of an agent at work names: task-N, or tasks-N-M', () => {
+    const work = { commits: [commit('a', 1), commit('b', 2)], events: [] }
+    const states = (roles: string[]) => {
+      return valuesOf(planTaskRows(tasks, undefined, work, roles), 'state')
+    }
+    expect(states(['task-1'])).toEqual(['now', 'done', 'todo'])
+    expect(states(['tasks-2-3'])).toEqual(['done', 'now', 'now'])
+    expect(states(['task-2', 'reviewer'])).toEqual(['done', 'now', 'now'])
+    expect(states(['task-9', 'tasks-3-1', 'task-x'])).toEqual(['done', 'done', 'now'])
   })
 })
 

@@ -259,7 +259,7 @@ function tasksOf(
   papers: readonly StatusPaper[],
   piece: WorkPiece,
   work: { readonly commits: readonly TaskCommit[]; readonly events: readonly WorkEvent[] },
-  isAgentAtWork: boolean
+  rolesAtWork: readonly string[]
 ) {
   const { plan: planPath } = designAndPlanOf(
     piece,
@@ -270,7 +270,7 @@ function tasksOf(
   const plan = papers.find((paper) => {
     return paper.path === planPath
   })
-  return plan?.text === undefined ? [] : planTaskRows(planTasks(plan.text), piece.tasks, work, isAgentAtWork)
+  return plan?.text === undefined ? [] : planTaskRows(planTasks(plan.text), piece.tasks, work, rolesAtWork)
 }
 
 function pieceStatus(
@@ -287,10 +287,10 @@ function pieceStatus(
     return readLive(main, agent)?.at
   })
   const papers = papersOf(main, piece, run)
-  const isAgentAtWork = agents.some((agent) => {
-    return !agent.reported
+  const rolesAtWork = agents.flatMap((agent) => {
+    return agent.reported ? [] : [agent.role]
   })
-  const tasks = tasksOf(papers, piece, { commits, events: ownEvents }, isAgentAtWork)
+  const tasks = tasksOf(papers, piece, { commits, events: ownEvents }, rolesAtWork)
   const news = [
     piece.openedAt,
     ...ownEvents.map((event) => {

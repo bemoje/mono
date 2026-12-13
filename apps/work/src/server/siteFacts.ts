@@ -83,7 +83,7 @@ export type OpenMatters = {
 export type SiteTask = {
   readonly n: number
   readonly title: string
-  /** Done by a commit that carries it or a `task-done`; now: the first not done while an agent of the piece works. */
+  /** As ../pieces/taskState.ts `planTaskRows` decides it. */
   readonly state: 'done' | 'now' | 'todo'
   readonly steps: readonly string[]
   /** The commits that carry it, by hash, newest first. */
