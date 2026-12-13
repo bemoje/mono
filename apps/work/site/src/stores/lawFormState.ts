@@ -4,16 +4,16 @@
  * filled from it. A form's `key` names its draft in `drafts`, kept for the session.
  */
 import type { LawFields } from '../utils/lawForm'
-import type { Proposal } from '../utils/lawRows'
+import type { LawProposal } from '../utils/lawRows'
 import type { SiteLaw } from '../../../src/server/siteFacts'
 import type { SituationFields } from '../utils/lawForm'
-import { clock } from '../utils/ages'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { drafts } from './placeState'
 import { emptyLawFields } from '../utils/lawForm'
 import { emptySituation } from '../utils/lawForm'
 import { fieldsOfLaw } from '../utils/lawForm'
-import { nextNumberOf } from '../utils/lawRows'
+import { nextLawNumber } from '../utils/lawRows'
 import { openForm } from './placeState'
 import { place } from './placeState'
 import { proposalNameOf } from '../utils/lawRows'
@@ -76,11 +76,11 @@ function lawOf(number: number | undefined): SiteLaw | undefined {
   })
 }
 
-function formOfProposal(event: Proposal): LawPaneForm | undefined {
+function formOfProposal(event: LawProposal): LawPaneForm | undefined {
   const from = proposalNameOf(event)
   const law = lawOf(event.law)
   if (event.change === 'new' || !law) {
-    const number = site.value ? nextNumberOf(site.value) : 0
+    const number = site.value ? nextLawNumber(site.value) : 0
     return {
       kind: 'law',
       key: `law/new/${from}`,
@@ -105,7 +105,7 @@ function formOfProposal(event: Proposal): LawPaneForm | undefined {
 function formOpenedAs(name: string): LawPaneForm | undefined {
   const law = lawOf(lawNumberOfForm.value)
   if (name === FORM_NAME_OF_KIND.make) {
-    const number = site.value ? nextNumberOf(site.value) : 0
+    const number = site.value ? nextLawNumber(site.value) : 0
     return { kind: 'law', key: 'law/new', label: `LAW-${number}`, start: emptyLawFields() }
   }
   if (name === FORM_NAME_OF_KIND.change && law) {
@@ -178,7 +178,7 @@ export async function sendLawWrite(
 ): Promise<boolean> {
   const target = { name: key, label, doing: 'settle' } as const
   const written = await sendWrite(target, path, body, (at) => {
-    return { at, pill: `saved ${clock(at)}`, said }
+    return { at, pill: `saved ${clockTime(at)}`, said }
   })
   if (written) {
     delete drafts[key]

@@ -8,7 +8,7 @@ import { drafts } from '../stores/placeState'
 import { focusList } from '../utils/focusList'
 import { onMounted } from 'vue'
 import { reactive } from 'vue'
-import { readSituation } from '../utils/lawForm'
+import { parseSituationDraft } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
@@ -23,7 +23,7 @@ import { watch } from 'vue'
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'situation' }> }>()
 
 const startText = JSON.stringify(props.form.start)
-const fields = reactive<SituationFields>(readSituation(drafts[props.form.key]) ?? JSON.parse(startText))
+const fields = reactive<SituationFields>(parseSituationDraft(drafts[props.form.key]) ?? JSON.parse(startText))
 const field = useTemplateRef<HTMLInputElement>('field')
 
 const refusal = computed(() => {

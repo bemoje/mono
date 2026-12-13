@@ -1,16 +1,16 @@
 import type { PaletteItem } from '../../site/src/utils/paletteItems'
-import { age } from '../../site/src/utils/ages'
-import { ageShort } from '../../site/src/utils/ages'
-import { ago } from '../../site/src/utils/ages'
+import { age } from '../../site/src/utils/times'
+import { shortAge } from '../../site/src/utils/times'
+import { ago } from '../../site/src/utils/times'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
-import { partsOf } from '../../site/src/utils/paletteRank'
-import { placeOfReference } from '../../site/src/utils/paperLinks'
-import { progressWidth } from '../../site/src/utils/pieceState'
+import { markedParts } from '../../site/src/utils/paletteRank'
+import { placeOfReference } from '../../site/src/utils/paperHtml'
+import { progressWidth } from '../../site/src/utils/pieceLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
-import { spanShort } from '../../site/src/utils/ages'
+import { shortSpan } from '../../site/src/utils/times'
 import { vi } from 'vitest'
 
 // The site's api module reads the page's token when it is loaded: a page with none gives it an empty one
@@ -20,7 +20,7 @@ vi.stubGlobal('document', {
   },
 })
 const { ApiError } = await import('../../site/src/api/workApi')
-const { answerText, notLiveWords, refusalOf } = await import('../../site/src/utils/answerWords')
+const { answerText, notLiveWords, refusalOf } = await import('../../site/src/utils/answers')
 
 const now = Date.parse('2026-12-13T12:00:00Z')
 const before = (seconds: number) => {
@@ -43,18 +43,18 @@ describe(ago.name, () => {
   })
 })
 
-describe(spanShort.name, () => {
+describe(shortSpan.name, () => {
   it('says how long a span is in a unit', () => {
     const units = [6, 47 * 60, 2 * 3600].map((seconds) => {
-      return spanShort(seconds * 1000)
+      return shortSpan(seconds * 1000)
     })
     expect(units.join()).toBe('6s,47m,2h')
   })
 })
 
-describe(ageShort.name, () => {
+describe(shortAge.name, () => {
   it('says how long ago in a unit', () => {
-    expect(ageShort(now, before(125))).toBe('2m')
+    expect(shortAge(now, before(125))).toBe('2m')
   })
 })
 
@@ -158,10 +158,10 @@ describe(rankItems.name, () => {
   })
 })
 
-describe(partsOf.name, () => {
+describe(markedParts.name, () => {
   it('cuts a text into the parts where a word stands, joins overlaps, and keeps markup as text', () => {
     const texts = (text: string, words: string[]) => {
-      return partsOf(text, words).map((part) => {
+      return markedParts(text, words).map((part) => {
         return `${part.isMatch}:${part.text}`
       })
     }

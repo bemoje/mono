@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import type { ActivityRow } from '../utils/activityRows'
-import { ageShort } from '../utils/ages'
+import { shortAge } from '../utils/times'
 import { chip } from '../stores/activityState'
-import { clock } from '../utils/ages'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/activityState'
 import { now } from '../stores/siteData'
 import { rowElementId } from '../stores/placeState'
 import { select } from '../stores/placeState'
-import { shownAs } from '../utils/activityRows'
+import { rowAsNow } from '../utils/activityRows'
 import { site } from '../stores/siteData'
 
 /**
@@ -22,7 +22,7 @@ const isSelected = computed(() => {
 })
 
 const looks = computed(() => {
-  return site.value ? shownAs(props.row, site.value, now.value) : { tone: props.row.tone, text: props.row.text }
+  return site.value ? rowAsNow(props.row, site.value, now.value) : { tone: props.row.tone, text: props.row.text }
 })
 
 /** A decision shows who decided and why on a second line, when the log is narrowed to decisions. */
@@ -38,7 +38,7 @@ const isTwoLines = computed(() => {
     :aria-selected="isSelected"
     :class="{ sel: isSelected, dim: row.isDim }"
     @click="select(row.name)">
-    <td class="id">{{ clock(row.at) }}</td>
+    <td class="id">{{ clockTime(row.at) }}</td>
     <td>
       <span :class="['pill', `p-${looks.tone}`]"
         ><span v-if="row.mark" :class="row.mark"></span>{{ row.pill }}</span
@@ -54,6 +54,6 @@ const isTwoLines = computed(() => {
       <div v-if="isTwoLines" class="cut meta">{{ row.note }}</div>
     </td>
     <td class="id">{{ row.piece }}</td>
-    <td class="t">{{ ageShort(now, row.at) }}</td>
+    <td class="t">{{ shortAge(now, row.at) }}</td>
   </tr>
 </template>

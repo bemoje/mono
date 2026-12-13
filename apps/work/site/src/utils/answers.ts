@@ -6,7 +6,7 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { ConnectionLoss } from '../stores/siteData'
 import type { SiteSettlement } from '../../../src/server/siteFacts'
-import { clock } from './ages'
+import { clockTime } from './times'
 import { whoWords } from './inboxRows'
 
 /** What the server takes of an answer to a number. */
@@ -30,10 +30,10 @@ export type Answerable = {
 export type Refusal = { readonly head: string; readonly reason: string }
 
 /** What the server is asked: a question is answered, a thing settled, a piece closed or opened, an event recorded. */
-export type Doing = 'answer' | 'settle' | 'close' | 'open' | 'record'
+export type WriteKind = 'answer' | 'settle' | 'close' | 'open' | 'record'
 
-/** How long a write waits for the server before it fails. */
-export const GIVE_UP_MS = 10_000
+/** How long a write or a search waits for the server before it fails. */
+export const REQUEST_TIMEOUT_MS = 10_000
 const SECOND_MS = 1000
 /** That the server was started again, as the status bar says it; a sentence elsewhere. */
 export const RESTARTED_WORDS = 'the server was started again: reload this page to go on'
@@ -42,8 +42,8 @@ const PROPOSAL_OPTIONS: readonly AnswerOption[] = [
   { say: 'yes', means: 'Make it so.', isPick: false },
   { say: 'no', means: 'Leave the laws as they are.', isPick: false },
 ]
-const BY_PLACE: Readonly<Record<string, string>> = { owner: 'by you', lead: 'in the chat' }
-const HEADS: Readonly<Record<Doing, string>> = {
+const SETTLED_WHERE: Readonly<Record<string, string>> = { owner: 'by you', lead: 'in the chat' }
+const REFUSAL_HEADS: Readonly<Record<WriteKind, string>> = {
   answer: 'Not answered.',
   settle: 'Not recorded.',
   close: 'Not closed.',
@@ -52,7 +52,7 @@ const HEADS: Readonly<Record<Doing, string>> = {
 }
 
 /** The option that is Claude's pick: the one the pick names by its word or its meaning. */
-export function isPickIndex(
+export function isPickedOption(
   asked: SiteEventOf<'awaiting-owner'>,
   index: number,
   says: readonly string[] | undefined
@@ -66,7 +66,11 @@ export function isPickIndex(
   )
 }
 
-/** A question as the pane answers it. The words an option has are used only when there is one per option. */
+/**
+ * A question as the pane answers it. The words an option has are used only when there is one per option.
+ *
+ * @param name - The row's name: it keys the drafts.
+ */
 export function answerableOfQuestion(question: SiteQuestion, name: string): Answerable {
   const { asked } = question
   const says = asked.says?.length === asked.options.length ? asked.says : undefined
@@ -75,7 +79,7 @@ export function answerableOfQuestion(question: SiteQuestion, name: string): Answ
     ...(asked.q === undefined ? {} : { number: `Q${asked.q}` }),
     options: asked.options.map((means, index) => {
       const say = says?.[index]
-      return { ...(say ? { say } : {}), means, isPick: isPickIndex(asked, index, says) }
+      return { ...(say ? { say } : {}), means, isPick: isPickedOption(asked, index, says) }
     }),
     ...(asked.how ? { how: asked.how } : {}),
     isAction: asked.kind === 'action',
@@ -103,24 +107,24 @@ export function answerText(chosen: AnswerOption | undefined, words: string): str
 
 /** What settled a thing, in a sentence: `Q21 was settled at 11:04 in the chat: "build".` */
 function settledWords(label: string, settled: SiteSettlement): string {
-  const by = BY_PLACE[settled.by] ?? `by ${whoWords(settled.by)}`
+  const by = SETTLED_WHERE[settled.by] ?? `by ${whoWords(settled.by)}`
   const how = settled.how === 'answered' ? '' : ` (${settled.how})`
   const answer = settled.answer ? `: "${settled.answer}"` : ''
-  return `${label} was settled at ${clock(settled.at)} ${by}${how}${answer}.`
+  return `${label} was settled at ${clockTime(settled.at)} ${by}${how}${answer}.`
 }
 
 /** Why nothing can be sent while the server is not live. */
-export function notLiveWords(lost: ConnectionLoss | undefined): string {
-  return lost?.why === 'restarted' ? RESTARTED_SENTENCE : 'Nothing can be sent until the server is back.'
+export function notLiveWords(loss: ConnectionLoss | undefined): string {
+  return loss?.why === 'restarted' ? RESTARTED_SENTENCE : 'Nothing can be sent until the server is back.'
 }
 
-function trimmed(error: string): string {
+function withoutFinalPeriod(error: string): string {
   return error.replace(/\.$/, '')
 }
 
 /** Why a write failed, for what the owner saw it for: the server's reason, or that it did not answer. */
-export function refusalOf(thrown: unknown, label: string, doing: Doing, hasGivenUp: boolean): Refusal {
-  const head = HEADS[doing]
+export function refusalOf(thrown: unknown, label: string, doing: WriteKind, hasGivenUp: boolean): Refusal {
+  const head = REFUSAL_HEADS[doing]
   if (thrown instanceof ApiError && thrown.settled) {
     return { head, reason: settledWords(label, thrown.settled) }
   }
@@ -128,10 +132,10 @@ export function refusalOf(thrown: unknown, label: string, doing: Doing, hasGiven
     return { head, reason: RESTARTED_SENTENCE }
   }
   if (thrown instanceof ApiError) {
-    return { head, reason: `The server said: ${trimmed(thrown.message)}.` }
+    return { head, reason: `The server said: ${withoutFinalPeriod(thrown.message)}.` }
   }
   const noWord = hasGivenUp
-    ? `The server gave no answer in ${GIVE_UP_MS / SECOND_MS} s.`
+    ? `The server gave no answer in ${REQUEST_TIMEOUT_MS / SECOND_MS} s.`
     : 'The server cannot be reached.'
   return { head, reason: `${noWord} It may have recorded it: the list shows it if it did.` }
 }

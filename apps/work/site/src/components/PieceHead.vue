@@ -4,21 +4,21 @@ import { computed } from 'vue'
 import { now } from '../stores/siteData'
 import { openRecordForm } from '../stores/recordState'
 import { pieceInView } from '../stores/piecePageState'
-import { pieceLook } from '../utils/pieceState'
-import { pieceState } from '../utils/pieceState'
-import { progressOf } from '../utils/inboxRows'
-import { progressWidth } from '../utils/pieceState'
+import { pieceLook } from '../utils/pieceLook'
+import { pieceAgentState } from '../utils/pieceLook'
+import { taskProgress } from '../utils/inboxRows'
+import { progressWidth } from '../utils/pieceLook'
 import { showPaper } from '../stores/piecePageState'
 import { site } from '../stores/siteData'
 
 /** The head of a piece's page: its handle, title, state and tasks done of all, and what the owner does with it. */
 const progress = computed(() => {
-  return pieceInView.value ? progressOf(pieceInView.value) : undefined
+  return pieceInView.value ? taskProgress(pieceInView.value) : undefined
 })
 
 const look = computed(() => {
   return pieceInView.value && site.value
-    ? pieceLook(pieceInView.value, pieceState(pieceInView.value, site.value, now.value), progress.value)
+    ? pieceLook(pieceInView.value, pieceAgentState(pieceInView.value, site.value, now.value), progress.value)
     : undefined
 })
 </script>

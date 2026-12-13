@@ -12,10 +12,10 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
-import type { Tone } from './pieceState'
+import type { Tone } from './pieceLook'
 import { SHORT_SHA_LENGTH } from '../../../src/pieces/commits'
 import { DESCRIPTION_MAX_LENGTH } from '../../../src/agents/agentHookEvents'
-import { spanShort } from './ages'
+import { shortSpan } from './times'
 
 export type PieceSection = 'tasks' | 'story'
 
@@ -56,7 +56,7 @@ export type PieceRow = {
   readonly thing: PieceThing
 }
 
-type Look = {
+type StoryLook = {
   readonly pill: string
   readonly tone?: Tone
   readonly mark?: 'dot' | 'ring'
@@ -67,12 +67,12 @@ type Look = {
   readonly isDim?: boolean
 }
 
-type Lookups = {
+type SettledLookups = {
   readonly open: ReadonlySet<string>
   readonly settledHow: ReadonlyMap<string, string>
 }
 
-type Sortable = {
+type SortableRow = {
   readonly row: PieceRow
   /** 0 an agent at work, 1 what is for Claude, 2 the rest, by time. */
   readonly pin: 0 | 1 | 2
@@ -98,7 +98,7 @@ const SETTLED_WORDS: Readonly<Record<string, string>> = {
 
 /** What an event of each type says in the story; none for one that another row says. */
 const LOOK_OF_EVENT: {
-  readonly [Type in SiteEvent['type']]: (event: SiteEventOf<Type>, at: Lookups) => Look | undefined
+  readonly [Type in SiteEvent['type']]: (event: SiteEventOf<Type>, at: SettledLookups) => StoryLook | undefined
 } = {
   'session-started': () => {
     return undefined
@@ -242,8 +242,11 @@ function storyRow(row: StoryDraft): PieceRow {
   return { section: 'story', label: '', meta: '', isNow: false, isDim: false, ...row }
 }
 
-function eventRow(event: SiteEvent, at: Lookups): PieceRow | undefined {
-  const look = (LOOK_OF_EVENT[event.type] as (event: SiteEvent, at: Lookups) => Look | undefined)(event, at)
+function eventRow(event: SiteEvent, at: SettledLookups): PieceRow | undefined {
+  const look = (LOOK_OF_EVENT[event.type] as (event: SiteEvent, at: SettledLookups) => StoryLook | undefined)(
+    event,
+    at
+  )
   return look
     ? storyRow({
         name: event.id,
@@ -278,14 +281,14 @@ function commitRow(commit: SiteCommit, piece: SitePiece): PieceRow {
   })
 }
 
-function runWords(agent: SiteAgent, facts: SiteFacts, isQuiet: boolean): string {
+function runTitle(agent: SiteAgent, facts: SiteFacts, isQuiet: boolean): string {
   const live = facts.live[agent.id]
   const doing = live?.doing?.what
   const last = live?.did ? `Last: ${live.did.what}` : undefined
   return (isQuiet ? (last ?? doing) : (doing ?? last)) ?? agent.what ?? 'no sign of life yet'
 }
 
-function runRow(agent: SiteAgent, facts: SiteFacts, now: number): Sortable {
+function runRow(agent: SiteAgent, facts: SiteFacts, now: number): SortableRow {
   const live = facts.live[agent.id]
   const sign = Date.parse(live?.at ?? agent.joinedAt)
   const isQuiet = !agent.reported && now - sign > facts.quietMs
@@ -294,9 +297,9 @@ function runRow(agent: SiteAgent, facts: SiteFacts, now: number): Sortable {
     name: agent.id,
     tone: agent.reported ? 'done' : isQuiet ? 'quiet' : 'run',
     mark: 'dot',
-    pill: agent.reported ? 'reported' : isQuiet ? `quiet ${spanShort(now - sign)}` : 'at work',
+    pill: agent.reported ? 'reported' : isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
     bold: agent.role,
-    title: oneLine(agent.reported ? (agent.did ?? 'reported') : runWords(agent, facts, isQuiet)),
+    title: oneLine(agent.reported ? (agent.did ?? 'reported') : runTitle(agent, facts, isQuiet)),
     meta: !agent.reported && files > 0 ? `${files} files` : '',
     at: agent.reportedAt ?? new Date(sign).toISOString(),
     ...(agent.reported ? {} : { since: agent.joinedAt }),
@@ -313,7 +316,7 @@ function isDispatchFor(dispatch: SiteEventOf<'agent-dispatched'>, agent: SiteAge
 }
 
 /** The runs of the piece's agents; a dispatch no agent has joined yet is a run of its own, `sent`. */
-function runRows(piece: SitePiece, facts: SiteFacts, now: number): Sortable[] {
+function runRows(piece: SitePiece, facts: SiteFacts, now: number): SortableRow[] {
   const dispatches = facts.events.filter((event): event is SiteEventOf<'agent-dispatched'> => {
     return event.type === 'agent-dispatched' && event.work === piece.handle
   })
@@ -331,7 +334,7 @@ function runRows(piece: SitePiece, facts: SiteFacts, now: number): Sortable[] {
     .filter((one) => {
       return !taken.has(one.id)
     })
-    .map((one): Sortable => {
+    .map((one): SortableRow => {
       const row = storyRow({
         name: one.id,
         tone: 'idle',
@@ -347,7 +350,7 @@ function runRows(piece: SitePiece, facts: SiteFacts, now: number): Sortable[] {
   return [...joined, ...sent]
 }
 
-function lookupsOf(facts: SiteFacts): Lookups {
+function settledLookupsOf(facts: SiteFacts): SettledLookups {
   const settledHow = new Map<string, string>()
   for (const event of facts.events) {
     if (event.type === 'settled') {
@@ -368,7 +371,7 @@ function lookupsOf(facts: SiteFacts): Lookups {
   return { open, settledHow }
 }
 
-function byPlace(a: Sortable, b: Sortable): number {
+function byStoryOrder(a: SortableRow, b: SortableRow): number {
   if (a.pin !== b.pin) {
     return a.pin - b.pin
   }
@@ -376,14 +379,18 @@ function byPlace(a: Sortable, b: Sortable): number {
   return order || a.row.name.localeCompare(b.row.name)
 }
 
-/** The story, newest first: agents at work, then what is for Claude, then everything else by its time. */
+/**
+ * The story, newest first: agents at work, then what is for Claude, then everything else by its time.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
 export function storyRows(piece: SitePiece, facts: SiteFacts, now: number): PieceRow[] {
-  const lookups = lookupsOf(facts)
-  const events = facts.events.flatMap((event, index): Sortable[] => {
+  const lookups = settledLookupsOf(facts)
+  const events = facts.events.flatMap((event, index): SortableRow[] => {
     const row = event.work === piece.handle ? eventRow(event, lookups) : undefined
     return row ? [{ row, pin: 2, ms: Date.parse(event.at), rank: 2, seq: index }] : []
   })
-  const commits = piece.commits.map((commit, index): Sortable => {
+  const commits = piece.commits.map((commit, index): SortableRow => {
     return {
       row: commitRow(commit, piece),
       pin: 2,
@@ -392,7 +399,7 @@ export function storyRows(piece: SitePiece, facts: SiteFacts, now: number): Piec
       seq: piece.commits.length - index,
     }
   })
-  const claude = piece.forClaude.map((text, index): Sortable => {
+  const claude = piece.forClaude.map((text, index): SortableRow => {
     const row = storyRow({
       name: `for-claude-${index + 1}`,
       tone: 'idle',
@@ -404,7 +411,7 @@ export function storyRows(piece: SitePiece, facts: SiteFacts, now: number): Piec
     })
     return { row, pin: 1, ms: 0, rank: 0, seq: index }
   })
-  return [...events, ...commits, ...claude, ...runRows(piece, facts, now)].sort(byPlace).map(({ row }) => {
+  return [...events, ...commits, ...claude, ...runRows(piece, facts, now)].sort(byStoryOrder).map(({ row }) => {
     return row
   })
 }

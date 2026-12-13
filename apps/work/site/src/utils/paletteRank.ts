@@ -9,13 +9,13 @@ import type { PaletteKind } from './paletteItems'
 export type PaletteView = { readonly piece: string }
 
 /** A part of a text, and whether it is where a word was found. */
-export type Part = { readonly text: string; readonly isMatch: boolean }
+export type MarkedPart = { readonly text: string; readonly isMatch: boolean }
 
 const WORDS_MOST = 8
-const EXACT = 0
-const STARTS = 1
-const INSIDE = 2
-const ANYTHING = 3
+const TIER_EXACT = 0
+const TIER_STARTS = 1
+const TIER_INSIDE = 2
+const TIER_ANY = 3
 const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
   piece: 0,
   question: 1,
@@ -26,14 +26,14 @@ const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
   do: 6,
 }
 /** With nothing typed only what is open of these kinds is offered. */
-const AT_REST = new Set<PaletteKind>(['piece', 'question'])
+const KINDS_OFFERED_WITH_NO_QUERY = new Set<PaletteKind>(['piece', 'question'])
 
 /** The words of a query: small, apart by white space, the first eight. */
 export function queryWords(query: string): string[] {
   return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, WORDS_MOST)
 }
 
-function isBoundary(text: string, at: number): boolean {
+function isWordStart(text: string, at: number): boolean {
   return at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))
 }
 
@@ -44,21 +44,21 @@ function tierOfWord(text: string, word: string): number | undefined {
     return undefined
   }
   while (at !== -1) {
-    if (isBoundary(text, at)) {
-      return STARTS
+    if (isWordStart(text, at)) {
+      return TIER_STARTS
     }
     at = text.indexOf(word, at + 1)
   }
-  return INSIDE
+  return TIER_INSIDE
 }
 
 /** How well an item answers the words: the worst of its words, and none when one is nowhere in it. */
-function tierOf(found: PaletteItem, words: readonly string[]): number | undefined {
+function tierOfItem(found: PaletteItem, words: readonly string[]): number | undefined {
   if (words.length === 1 && found.names.includes(words[0] ?? '')) {
-    return EXACT
+    return TIER_EXACT
   }
   const text = `${found.label} ${found.text} ${found.note} ${found.piece}`.toLowerCase()
-  let worst = words.length === 0 ? ANYTHING : EXACT
+  let worst = words.length === 0 ? TIER_ANY : TIER_EXACT
   for (const word of words) {
     const tier = tierOfWord(text, word)
     if (tier === undefined) {
@@ -75,6 +75,8 @@ function tierOf(found: PaletteItem, words: readonly string[]): number | undefine
  * then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only inside;
  * and within each of these what is open before what is closed, then what is of the piece in view, then the kind
  * (piece, question, law, event, paper, file, thing to do). With nothing typed: the open pieces and open questions.
+ *
+ * @param view - Where the owner is: an item of the piece in view ranks before an equal one of another.
  */
 export function rankItems(items: readonly PaletteItem[], query: string, view: PaletteView): PaletteItem[] {
   const words = queryWords(query)
@@ -82,8 +84,8 @@ export function rankItems(items: readonly PaletteItem[], query: string, view: Pa
     return Number(view.piece !== '' && one.piece === view.piece)
   }
   const ranked = items.flatMap((one) => {
-    const tier = tierOf(one, words)
-    const isOffered = words.length > 0 || (one.isOpen && AT_REST.has(one.kind))
+    const tier = tierOfItem(one, words)
+    const isOffered = words.length > 0 || (one.isOpen && KINDS_OFFERED_WITH_NO_QUERY.has(one.kind))
     return tier === undefined || !isOffered ? [] : [{ one, tier }]
   })
   return ranked
@@ -104,7 +106,7 @@ export function rankItems(items: readonly PaletteItem[], query: string, view: Pa
  * A text in parts, those where a word stands marked, to be drawn as text (never as markup). A text whose small form
  * is not as long as it is (some letters change length) is not marked.
  */
-export function partsOf(text: string, words: readonly string[]): Part[] {
+export function markedParts(text: string, words: readonly string[]): MarkedPart[] {
   const small = text.toLowerCase()
   const marked = small.length === text.length ? new Array<boolean>(text.length).fill(false) : undefined
   if (!marked) {

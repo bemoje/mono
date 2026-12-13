@@ -7,7 +7,7 @@ import type { SiteEventField } from '../../../src/server/siteFacts'
 import type { SiteOrder } from '../../../src/server/siteFacts'
 
 /** The fields of each type that the site records, as the site's data gives them. */
-type EventFields = Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
+type EventFieldTable = Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
 
 /** A kind of event, as the form names it, with the key that chooses it. */
 type RecordKind = { readonly type: string; readonly title: string; readonly key: string }
@@ -55,7 +55,7 @@ function capitalized(word: string): string {
 }
 
 /** The kinds the site records, in the table's order, each with the key that chooses it. */
-export function kindsOf(table: EventFields): RecordKind[] {
+export function recordKindsOf(table: EventFieldTable): RecordKind[] {
   return Object.keys(table)
     .slice(0, MOST_KINDS)
     .map((type, index) => {
@@ -64,7 +64,7 @@ export function kindsOf(table: EventFields): RecordKind[] {
 }
 
 /** The fields of a kind, in the table's order. */
-export function fieldsOf(type: string, table: EventFields): RecordField[] {
+export function recordFieldsOf(type: string, table: EventFieldTable): RecordField[] {
   return Object.entries(table[type] ?? {}).map(([name, field]) => {
     return {
       name,
@@ -81,8 +81,10 @@ export function fieldsOf(type: string, table: EventFields): RecordField[] {
 /**
  * What a field holds before the owner types in it: its first value when it is chosen from values, and for the order
  * the lines of Up next, which the new order is made from.
+ *
+ * @param order - The order of the site's data; none while no order is set.
  */
-export function startOf(type: string, field: RecordField, order: SiteOrder | undefined): string {
+export function startTextOf(type: string, field: RecordField, order: SiteOrder | undefined): string {
   if (field.values.length > 0) {
     return field.values[0]?.value ?? ''
   }
@@ -96,7 +98,7 @@ export function startOf(type: string, field: RecordField, order: SiteOrder | und
   return ''
 }
 
-function linesOf(text: string): string[] {
+function nonEmptyLines(text: string): string[] {
   return text
     .split('\n')
     .map((line) => {
@@ -106,7 +108,7 @@ function linesOf(text: string): string[] {
 }
 
 /** What a field's text sends, as its kind; none when it is empty. */
-function valueOf(field: RecordField, text: string): unknown {
+function sentValueOf(field: RecordField, text: string): unknown {
   const typed = text.trim()
   if (!typed) {
     return undefined
@@ -119,10 +121,10 @@ function valueOf(field: RecordField, text: string): unknown {
       return Number(typed)
     }
     case 'texts': {
-      return linesOf(typed)
+      return nonEmptyLines(typed)
     }
     case 'numbers': {
-      return linesOf(typed).map(Number)
+      return nonEmptyLines(typed).map(Number)
     }
   }
 }
@@ -130,7 +132,7 @@ function valueOf(field: RecordField, text: string): unknown {
 /** Whether every required field holds something. */
 export function isComplete(fields: readonly RecordField[], texts: Readonly<Record<string, string>>): boolean {
   return fields.every((field) => {
-    return !field.isRequired || valueOf(field, texts[field.name] ?? '') !== undefined
+    return !field.isRequired || sentValueOf(field, texts[field.name] ?? '') !== undefined
   })
 }
 
@@ -145,7 +147,7 @@ export function eventBody(
   work: string | undefined
 ): Record<string, unknown> {
   const sent = fields.flatMap((field): [string, unknown][] => {
-    const value = valueOf(field, texts[field.name] ?? '')
+    const value = sentValueOf(field, texts[field.name] ?? '')
     return value === undefined ? [] : [[field.name, value]]
   })
   return { type, ...Object.fromEntries(sent), ...(work ? { work } : {}) }

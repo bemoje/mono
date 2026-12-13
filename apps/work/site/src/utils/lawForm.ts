@@ -5,7 +5,7 @@
 import type { Law } from '../../../src/laws/lawBook'
 
 type Severity = Law['severity']
-type Keeper = Law['enforced']['by']
+type Enforcer = Law['enforced']['by']
 
 /** A law as the form holds it: every field a text, so each can be typed into. */
 export type LawFields = {
@@ -14,7 +14,7 @@ export type LawFields = {
   unless: { when: string; reason: string }[]
   severity: '' | Severity
   consequence: string
-  by: Keeper
+  by: Enforcer
   through: string
 }
 
@@ -27,7 +27,7 @@ export const SEVERITIES: readonly { readonly id: Severity; readonly label: strin
   { id: 'UNTIDY', label: 'Untidy', says: 'a mess' },
 ]
 
-export const KEEPERS: readonly { readonly id: Keeper; readonly label: string }[] = [
+export const ENFORCERS: readonly { readonly id: Enforcer; readonly label: string }[] = [
   { id: 'reader', label: 'the reader' },
   { id: 'reminder', label: 'a reminder' },
   { id: 'refusal', label: 'a refusal' },
@@ -73,7 +73,7 @@ function isBlank(...texts: string[]): boolean {
 }
 
 /** The law as the server takes it: what is blank is left out, and the server says what is missing. */
-function lawOf(fields: LawFields): Record<string, unknown> {
+function lawBodyOf(fields: LawFields): Record<string, unknown> {
   const through = fields.through.trim()
   return {
     law: fields.law.trim(),
@@ -99,13 +99,13 @@ function lawOf(fields: LawFields): Record<string, unknown> {
 }
 
 /** The body of `POST /api/laws/new`. */
-export function makeBody(fields: LawFields): Record<string, unknown> {
-  return { law: lawOf(fields) }
+export function newLawBody(fields: LawFields): Record<string, unknown> {
+  return { law: lawBodyOf(fields) }
 }
 
 /** The body of `POST /api/laws/change`. */
-export function changeBody(number: number, fields: LawFields): Record<string, unknown> {
-  return { number, law: lawOf(fields) }
+export function changedLawBody(number: number, fields: LawFields): Record<string, unknown> {
+  return { number, law: lawBodyOf(fields) }
 }
 
 /** The body of `POST /api/laws/repeal`. */
@@ -118,7 +118,7 @@ export function situationBody(fields: SituationFields): Record<string, unknown> 
   return { name: fields.name.trim(), what: fields.what.trim(), seenBy: fields.seenBy.trim() }
 }
 
-function isTexts(value: unknown, names: readonly string[]): boolean {
+function hasTextFields(value: unknown, names: readonly string[]): boolean {
   return (
     typeof value === 'object' &&
     value !== null &&
@@ -128,24 +128,24 @@ function isTexts(value: unknown, names: readonly string[]): boolean {
   )
 }
 
-function isList(value: unknown, names: readonly string[]): boolean {
+function isListOfTextFields(value: unknown, names: readonly string[]): boolean {
   return (
     Array.isArray(value) &&
     value.every((one) => {
-      return isTexts(one, names)
+      return hasTextFields(one, names)
     })
   )
 }
 
 /** A kept draft, read back: none when it is not a law form's fields. */
-export function readLawFields(text: string | undefined): LawFields | undefined {
+export function parseLawFieldsDraft(text: string | undefined): LawFields | undefined {
   try {
     const kept: unknown = JSON.parse(text ?? 'null')
     const isFields =
-      isTexts(kept, ['law', 'severity', 'consequence', 'through']) &&
-      isList((kept as LawFields).when, ['when', 'reason', 'check']) &&
-      isList((kept as LawFields).unless, ['when', 'reason']) &&
-      KEEPERS.some((one) => {
+      hasTextFields(kept, ['law', 'severity', 'consequence', 'through']) &&
+      isListOfTextFields((kept as LawFields).when, ['when', 'reason', 'check']) &&
+      isListOfTextFields((kept as LawFields).unless, ['when', 'reason']) &&
+      ENFORCERS.some((one) => {
         return one.id === (kept as LawFields).by
       })
     return isFields ? (kept as LawFields) : undefined
@@ -155,10 +155,10 @@ export function readLawFields(text: string | undefined): LawFields | undefined {
 }
 
 /** A kept draft of a situation, read back: none when it is not one. */
-export function readSituation(text: string | undefined): SituationFields | undefined {
+export function parseSituationDraft(text: string | undefined): SituationFields | undefined {
   try {
     const kept: unknown = JSON.parse(text ?? 'null')
-    return isTexts(kept, ['name', 'what', 'seenBy']) ? (kept as SituationFields) : undefined
+    return hasTextFields(kept, ['name', 'what', 'seenBy']) ? (kept as SituationFields) : undefined
   } catch {
     return undefined
   }

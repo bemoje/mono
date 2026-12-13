@@ -19,8 +19,8 @@ import { beginsSequence } from '../utils/keyMap'
 import { chordOf } from '../utils/keyMap'
 import { onBeforeUnmount } from 'vue'
 import { onMounted } from 'vue'
-import { sequenceOf } from '../utils/keyMap'
-import { sequencesFrom } from '../utils/keyMap'
+import { joinSequence } from '../utils/keyMap'
+import { sequenceEndsFrom } from '../utils/keyMap'
 
 /** A sequence (`g i`) not ended within this long is over. */
 const SEQUENCE_MS = 1000
@@ -120,7 +120,7 @@ function beginSequence(chord: string, event: KeyboardEvent, focus: Focus): boole
   const front = reachableRegistrations()
   const canEnd =
     beginsSequence(chord) &&
-    sequencesFrom(chord).some((key) => {
+    sequenceEndsFrom(chord).some((key) => {
       return isUsable(key, event, focus) && handlerOf(key, front)
     })
   if (canEnd) {
@@ -150,7 +150,7 @@ function onKeydown(event: KeyboardEvent): void {
     return
   }
   // The second key of a pair that is no sequence is a press of its own: it is never swallowed
-  if (first && actOnChord(sequenceOf(first, chord), event, focus)) {
+  if (first && actOnChord(joinSequence(first, chord), event, focus)) {
     return
   }
   if (

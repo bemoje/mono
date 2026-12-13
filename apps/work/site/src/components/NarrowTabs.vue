@@ -4,8 +4,8 @@ import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { needsYouCount } from '../stores/siteData'
 import { now } from '../stores/siteData'
-import { pieceMark } from '../utils/pieceState'
-import { pieceState } from '../utils/pieceState'
+import { pieceMark } from '../utils/pieceLook'
+import { pieceAgentState } from '../utils/pieceLook'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { site } from '../stores/siteData'
@@ -28,7 +28,7 @@ const openPieces = computed(() => {
 })
 
 function markOf(piece: SitePiece): { dot: string; tone: string } {
-  return pieceMark(site.value ? pieceState(piece, site.value, now.value) : 'idle')
+  return pieceMark(site.value ? pieceAgentState(piece, site.value, now.value) : 'idle')
 }
 
 function tabClass(on: boolean): string {

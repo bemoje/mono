@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { SitePiece } from '../../../src/server/siteFacts'
-import { ago } from '../utils/ages'
+import { ago } from '../utils/times'
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
 import { now } from '../stores/siteData'
 import { openForm } from '../stores/placeState'
-import { progressOf } from '../utils/inboxRows'
+import { taskProgress } from '../utils/inboxRows'
 import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 
@@ -13,7 +13,7 @@ import { useKeys } from '../composables/useKeys'
 const props = defineProps<{ piece: SitePiece }>()
 
 const progress = computed(() => {
-  return progressOf(props.piece)
+  return taskProgress(props.piece)
 })
 
 const isAllDone = computed(() => {

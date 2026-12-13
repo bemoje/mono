@@ -17,12 +17,12 @@ import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { Tone } from './pieceState'
-import { clock } from './ages'
-import { dayKey } from './ages'
-import { shortOf } from './inboxRows'
+import type { Tone } from './pieceLook'
+import { clockTime } from './times'
+import { localDay } from './times'
+import { shortPieceName } from './inboxRows'
 import { shortSha } from './pieceRows'
-import { spanShort } from './ages'
+import { shortSpan } from './times'
 
 const MONTHS = [
   'January',
@@ -43,7 +43,7 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' | 'note' | 'other'
 
 /** An agent's run: sent, joined, reported. */
-type Run = {
+type AgentRun = {
   readonly role: string
   /** The agent's ID; none for one that never joined. */
   readonly agent?: string
@@ -78,18 +78,18 @@ export type ActivityRow = {
   /** The events behind the line, oldest first; none for a commit. */
   readonly events: readonly SiteEvent[]
   readonly commit?: SiteCommit
-  readonly run?: Run
+  readonly run?: AgentRun
   /** Every word of it, small, for finding. */
   readonly search: string
 }
 
-type Look = Pick<ActivityRow, 'kind' | 'tone' | 'mark' | 'pill' | 'text' | 'headline'> & {
+type ActivityLook = Pick<ActivityRow, 'kind' | 'tone' | 'mark' | 'pill' | 'text' | 'headline'> & {
   readonly lead?: string
   readonly note?: string
   readonly isDim?: boolean
 }
 
-type Settled = SiteEventOf<'settled'>
+type SettledEvent = SiteEventOf<'settled'>
 
 const SETTLED_PILL: Readonly<Record<string, string>> = {
   'answered': 'answer',
@@ -105,7 +105,7 @@ const SETTLED_NOTE: Readonly<Record<string, string>> = {
   'made-a-law': 'made into a law',
   'refused': 'refused',
 }
-const NOT_GOOD = new Set(['dropped', 'refused'])
+const UNHAPPY_OUTCOMES = new Set(['dropped', 'refused'])
 const SEARCH_LENGTH = 6000
 
 /** A heading's words for a local day: `Today` with `Monday 14`, `Yesterday`, or the day in full. */
@@ -114,8 +114,8 @@ export function dayHeading(now: number, key: string): { readonly title: string; 
   const day = new Date(year, month - 1, date)
   const name = `${DAYS[day.getDay()]} ${date}`
   const today = new Date(now)
-  const isDay = (other: Date): boolean => {
-    return dayKey(other.toISOString()) === key
+  const isDay = (time: Date): boolean => {
+    return localDay(time.toISOString()) === key
   }
   const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1, 12)
   if (isDay(new Date(today.getFullYear(), today.getMonth(), today.getDate(), 12))) {
@@ -128,18 +128,18 @@ export function dayHeading(now: number, key: string): { readonly title: string; 
 
 /** A time as the pane words it: `10:40 today`, `17:12 yesterday`, `09:15, 12 December`. */
 export function whenWords(now: number, iso: string): string {
-  const { title } = dayHeading(now, dayKey(iso))
+  const { title } = dayHeading(now, localDay(iso))
   const day = new Date(iso)
   return title === 'Today' || title === 'Yesterday'
-    ? `${clock(iso)} ${title.toLowerCase()}`
-    : `${clock(iso)}, ${day.getDate()} ${MONTHS[day.getMonth()]}`
+    ? `${clockTime(iso)} ${title.toLowerCase()}`
+    : `${clockTime(iso)}, ${day.getDate()} ${MONTHS[day.getMonth()]}`
 }
 
-function textOf(value: unknown): string {
+function textOfValue(value: unknown): string {
   if (typeof value === 'string') {
     return value
   }
-  return Array.isArray(value) ? value.map(textOf).join(' ') : typeof value === 'number' ? String(value) : ''
+  return Array.isArray(value) ? value.map(textOfValue).join(' ') : typeof value === 'number' ? String(value) : ''
 }
 
 function firstLine(text: string | undefined): string {
@@ -155,11 +155,11 @@ function firstLine(text: string | undefined): string {
   )
 }
 
-function settleLook(base: Look, settled: Settled | undefined): Look {
+function withSettlement(base: ActivityLook, settled: SettledEvent | undefined): ActivityLook {
   if (!settled) {
     return base
   }
-  const isGood = !NOT_GOOD.has(settled.how)
+  const isGood = !UNHAPPY_OUTCOMES.has(settled.how)
   const said = `${SETTLED_NOTE[settled.how] ?? settled.how}${settled.answer ? `: ${settled.answer}` : ''}`
   return {
     ...base,
@@ -175,7 +175,7 @@ function settleLook(base: Look, settled: Settled | undefined): Look {
 function questionLook(
   asked: SiteEventOf<'awaiting-owner'>,
   reworded: readonly SiteEventOf<'question-reworded'>[]
-): Look {
+): ActivityLook {
   const question =
     reworded.findLast((one) => {
       return one.question !== undefined
@@ -191,7 +191,7 @@ function questionLook(
   }
 }
 
-function proposalLook(event: SiteEventOf<'law-proposal'>): Look {
+function proposalLook(event: SiteEventOf<'law-proposal'>): ActivityLook {
   const verb = {
     new: 'proposes a new law',
     change: `proposes to change LAW-${event.law}`,
@@ -208,7 +208,7 @@ function proposalLook(event: SiteEventOf<'law-proposal'>): Look {
   }
 }
 
-function lawLook(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>): Look {
+function lawLook(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>): ActivityLook {
   const isDoubt = event.type === 'law-doubted'
   const said = isDoubt ? event.missing : event.what
   return {
@@ -222,7 +222,7 @@ function lawLook(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>):
   }
 }
 
-function other(pill: string, text: string, tone: Tone = 'idle'): Look {
+function otherLook(pill: string, text: string, tone: Tone = 'idle'): ActivityLook {
   return { kind: 'other', tone, mark: '', pill, text, headline: text }
 }
 
@@ -241,12 +241,12 @@ function firstFieldOf(event: SiteEvent, facts: SiteFacts): string {
   const names = Object.keys(facts.eventFields[event.type] ?? {})
   const record = event as unknown as Record<string, unknown>
   const name = names.find((one) => {
-    return textOf(record[one])
+    return textOfValue(record[one])
   })
-  return name ? textOf(record[name]) : event.type
+  return name ? textOfValue(record[name]) : event.type
 }
 
-function describe(event: SiteEvent, facts: SiteFacts): Look {
+function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
   switch (event.type) {
     case 'decision': {
       const note = `by ${event.who === 'owner' ? 'you' : 'the lead'}: ${event.why}`
@@ -298,28 +298,28 @@ function describe(event: SiteEvent, facts: SiteFacts): Look {
       return lawLook(event)
     }
     case 'work-opened': {
-      return other('opened', event.title)
+      return otherLook('opened', event.title)
     }
     case 'work-closed': {
       const text = `${pieceTitle(event.work, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
-      return other('closed', text, 'done')
+      return otherLook('closed', text, 'done')
     }
     case 'order-set': {
-      return other('order', `Up next: ${event.list.join(', ')}`)
+      return otherLook('order', `Up next: ${event.list.join(', ')}`)
     }
     case 'task-done': {
-      return other('task', `Task ${event.task} done: ${event.why}`, 'done')
+      return otherLook('task', `Task ${event.task} done: ${event.why}`, 'done')
     }
     case 'commit-placed': {
       const task = event.task === undefined ? 'no task' : `task ${event.task}`
-      return other('placed', `${shortSha(event.commit)} placed on ${task}`)
+      return otherLook('placed', `${shortSha(event.commit)} placed on ${task}`)
     }
     case 'session-started': {
-      return { ...other('session', `A session began: ${event.how}`), kind: 'agent', isDim: true }
+      return { ...otherLook('session', `A session began: ${event.how}`), kind: 'agent', isDim: true }
     }
     case 'agent-dispatched': {
       return {
-        ...other('agent', `sent: ${event.what}`),
+        ...otherLook('agent', `sent: ${event.what}`),
         kind: 'agent',
         tone: 'run',
         mark: 'dot',
@@ -330,26 +330,33 @@ function describe(event: SiteEvent, facts: SiteFacts): Look {
     case 'agent-reported': {
       const text =
         event.type === 'agent-joined' ? `joined: ${event.what ?? event.role}` : `reported: ${firstLine(event.did)}`
-      return { ...other('agent', text), kind: 'agent', lead: event.type === 'agent-joined' ? event.role : 'agent' }
+      return {
+        ...otherLook('agent', text),
+        kind: 'agent',
+        lead: event.type === 'agent-joined' ? event.role : 'agent',
+      }
     }
     case 'question-reworded': {
-      return other('reworded', `${event.of}: ${event.question ?? 'said anew'}`)
+      return otherLook('reworded', `${event.of}: ${event.question ?? 'said anew'}`)
     }
     case 'settled': {
-      return other('settled', `${SETTLED_NOTE[event.how] ?? event.how}${event.answer ? `: ${event.answer}` : ''}`)
+      return otherLook(
+        'settled',
+        `${SETTLED_NOTE[event.how] ?? event.how}${event.answer ? `: ${event.answer}` : ''}`
+      )
     }
     case 'awaiting-owner': {
       return questionLook(event, [])
     }
     default: {
       const unknown = event as SiteEvent
-      return other(unknown.type, firstFieldOf(unknown, facts))
+      return otherLook(unknown.type, firstFieldOf(unknown, facts))
     }
   }
 }
 
-function searchOf(parts: readonly unknown[]): string {
-  return textOf(
+function searchTextOf(parts: readonly unknown[]): string {
+  return textOfValue(
     parts.flatMap((part) => {
       return part && typeof part === 'object' ? Object.values(part) : [part]
     })
@@ -358,12 +365,19 @@ function searchOf(parts: readonly unknown[]): string {
     .slice(0, SEARCH_LENGTH)
 }
 
-function rowOf(
-  look: Look,
-  base: { name: string; at: string; work: string; events: readonly SiteEvent[]; commit?: SiteCommit; run?: Run }
+function activityRow(
+  look: ActivityLook,
+  base: {
+    name: string
+    at: string
+    work: string
+    events: readonly SiteEvent[]
+    commit?: SiteCommit
+    run?: AgentRun
+  }
 ): ActivityRow {
   const { name, at, work, events, commit, run } = base
-  const piece = shortOf(work)
+  const piece = shortPieceName(work)
   return {
     name,
     kind: look.kind,
@@ -379,18 +393,18 @@ function rowOf(
     piece,
     at,
     ms: Date.parse(at),
-    day: dayKey(at),
+    day: localDay(at),
     isDim: look.isDim ?? false,
     events,
     ...(commit ? { commit } : {}),
     ...(run ? { run } : {}),
-    search: searchOf([look.lead, look.pill, piece, work, events, commit, look.text, look.note]),
+    search: searchTextOf([look.lead, look.pill, piece, work, events, commit, look.text, look.note]),
   }
 }
 
 function commitRow(commit: SiteCommit): ActivityRow {
   const task = typeof commit.task === 'number' ? `task ${commit.task}` : undefined
-  const look: Look = {
+  const look: ActivityLook = {
     kind: 'commit',
     tone: 'idle',
     mark: '',
@@ -401,7 +415,7 @@ function commitRow(commit: SiteCommit): ActivityRow {
     headline: commit.subject,
     isDim: commit.merge,
   }
-  return rowOf(look, { name: commit.sha, at: commit.at, work: commit.work ?? '', events: [], commit })
+  return activityRow(look, { name: commit.sha, at: commit.at, work: commit.work ?? '', events: [], commit })
 }
 
 /** The events of an agent's run, tied together (see the folding rule at the top). */
@@ -411,18 +425,18 @@ type RunEvents = {
   readonly reports: readonly SiteEventOf<'agent-reported'>[]
 }
 
-function sameWork(a: string | undefined, b: string | undefined): boolean {
+function isSamePiece(a: string | undefined, b: string | undefined): boolean {
   return (a ?? '') === (b ?? '')
 }
 
-function joinedOf(events: readonly SiteEvent[]): SiteEventOf<'agent-joined'>[] {
+function agentJoinedEvents(events: readonly SiteEvent[]): SiteEventOf<'agent-joined'>[] {
   return events.filter((event): event is SiteEventOf<'agent-joined'> => {
     return event.type === 'agent-joined' && Boolean(event.agent)
   })
 }
 
 /** The run of every agent, and of every dispatch that no agent was found for. Oldest dispatch first. */
-function runsOf(events: readonly SiteEvent[]): RunEvents[] {
+function agentRunsOf(events: readonly SiteEvent[]): RunEvents[] {
   const dispatches = events.filter((event): event is SiteEventOf<'agent-dispatched'> => {
     return event.type === 'agent-dispatched'
   })
@@ -436,12 +450,12 @@ function runsOf(events: readonly SiteEvent[]): RunEvents[] {
       return (
         !taken.has(dispatch.id) &&
         dispatch.at <= join.at &&
-        sameWork(dispatch.work, join.work) &&
+        isSamePiece(dispatch.work, join.work) &&
         (!said || dispatch.what === said)
       )
     }
   }
-  const joined = joinedOf(events).map((join) => {
+  const joined = agentJoinedEvents(events).map((join) => {
     const dispatched = dispatches.findLast(answers(join))
     if (dispatched) {
       taken.add(dispatched.id)
@@ -497,7 +511,7 @@ function runsOf(events: readonly SiteEvent[]): RunEvents[] {
   return [...ofJoined, ...ofReports, ...unanswered]
 }
 
-function eventsOf(run: RunEvents): SiteEvent[] {
+function eventsOfRun(run: RunEvents): SiteEvent[] {
   return [...(run.dispatched ? [run.dispatched] : []), ...(run.joined ? [run.joined] : []), ...run.reports].sort(
     (a, b) => {
       return a.id.localeCompare(b.id)
@@ -507,7 +521,7 @@ function eventsOf(run: RunEvents): SiteEvent[] {
 
 function runRow(run: RunEvents): ActivityRow {
   const { dispatched, joined, reports } = run
-  const events = eventsOf(run)
+  const events = eventsOfRun(run)
   const first = events[0]
   const ended =
     reports.find((report) => {
@@ -530,14 +544,14 @@ function runRow(run: RunEvents): ActivityRow {
     })?.work ??
     ''
   const did = firstLine(summary?.did) || what
-  const span = ended && began ? ` (${spanShort(Date.parse(ended.at) - Date.parse(began))})` : ''
+  const span = ended && began ? ` (${shortSpan(Date.parse(ended.at) - Date.parse(began))})` : ''
   const when = ended
     ? began
-      ? `ran ${clock(began)} to ${clock(ended.at)}${span}`
-      : `reported ${clock(ended.at)}`
-    : `sent ${clock(sentAt)}`
+      ? `ran ${clockTime(began)} to ${clockTime(ended.at)}${span}`
+      : `reported ${clockTime(ended.at)}`
+    : `sent ${clockTime(sentAt)}`
   const text = `${when}${ended && did ? `: ${did}` : ''}`
-  const look: Look = {
+  const look: ActivityLook = {
     kind: 'agent',
     tone: ended ? 'done' : 'run',
     mark: 'dot',
@@ -546,7 +560,7 @@ function runRow(run: RunEvents): ActivityRow {
     text,
     headline: `${role}${what && what !== role ? `: ${what}` : ''}`,
   }
-  return rowOf(look, {
+  return activityRow(look, {
     name: first?.id ?? '',
     at: ended?.at ?? sentAt,
     work,
@@ -561,7 +575,7 @@ function runRow(run: RunEvents): ActivityRow {
 }
 
 /** A row as it reads now: an open run is at work, or quiet since its last sign (the live entry's, else its join). */
-export function shownAs(
+export function rowAsNow(
   row: ActivityRow,
   facts: SiteFacts,
   now: number
@@ -573,29 +587,34 @@ export function shownAs(
   const sign = (run.agent ? facts.live[run.agent]?.at : undefined) ?? run.sentAt
   const isQuiet = now - Date.parse(sign) > facts.quietMs
   return isQuiet
-    ? { tone: 'quiet', text: `sent ${clock(run.sentAt)}, quiet since ${clock(sign)}` }
-    : { tone: row.tone, text: `sent ${clock(run.sentAt)}, at work` }
+    ? { tone: 'quiet', text: `sent ${clockTime(run.sentAt)}, quiet since ${clockTime(sign)}` }
+    : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, at work` }
 }
 
-function questionNumber(event: SiteEvent): string {
+function questionKey(event: SiteEvent): string {
   return event.type === 'awaiting-owner' || event.type === 'law-proposal' ? `q${event.q ?? ''}` : ''
 }
 
-function thingRow(
+function foldedEventRow(
   event: SiteEvent,
-  folded: { reworded: SiteEventOf<'question-reworded'>[]; settled?: Settled },
+  folded: { reworded: SiteEventOf<'question-reworded'>[]; settled?: SettledEvent },
   facts: SiteFacts
 ): ActivityRow {
-  const base = event.type === 'awaiting-owner' ? questionLook(event, folded.reworded) : describe(event, facts)
+  const base = event.type === 'awaiting-owner' ? questionLook(event, folded.reworded) : lookOfEvent(event, facts)
   const events = [event, ...folded.reworded, ...(folded.settled ? [folded.settled] : [])]
   const last = events.at(-1) ?? event
-  return rowOf(settleLook(base, folded.settled), { name: event.id, at: last.at, work: event.work ?? '', events })
+  return activityRow(withSettlement(base, folded.settled), {
+    name: event.id,
+    at: last.at,
+    work: event.work ?? '',
+    events,
+  })
 }
 
 /** Every thing that happened, newest first; a stable order when two share a time. */
 export function activityRows(facts: SiteFacts): ActivityRow[] {
   const { events } = facts
-  const settledOf = new Map<string, Settled>()
+  const settledOf = new Map<string, SettledEvent>()
   const byId = new Map<string, SiteEvent>()
   const askedAs = new Map<string, SiteEvent>()
   for (const event of events) {
@@ -603,8 +622,8 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
     if (event.type === 'settled') {
       settledOf.set(event.event, event)
     }
-    if (questionNumber(event).length > 1) {
-      askedAs.set(questionNumber(event), event)
+    if (questionKey(event).length > 1) {
+      askedAs.set(questionKey(event), event)
     }
   }
   const rewordedOf = new Map<string, SiteEventOf<'question-reworded'>[]>()
@@ -614,10 +633,10 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
       rewordedOf.set(target.id, [...(rewordedOf.get(target.id) ?? []), event])
     }
   }
-  const runs = runsOf(events)
+  const runs = agentRunsOf(events)
   const inRuns = new Set(
     runs.flatMap((run) => {
-      return eventsOf(run).map((event) => {
+      return eventsOfRun(run).map((event) => {
         return event.id
       })
     })
@@ -630,7 +649,9 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
     if (isFolded) {
       return []
     }
-    return [thingRow(event, { reworded: rewordedOf.get(event.id) ?? [], settled: settledOf.get(event.id) }, facts)]
+    return [
+      foldedEventRow(event, { reworded: rewordedOf.get(event.id) ?? [], settled: settledOf.get(event.id) }, facts),
+    ]
   })
   const commits = facts.pieces.flatMap((piece) => {
     return piece.commits.map(commitRow)
@@ -641,7 +662,7 @@ export function activityRows(facts: SiteFacts): ActivityRow[] {
 }
 
 /** What the pane shows of an event beyond who, when and where: its fields by their own names, in the table's order. */
-export function fieldsOf(
+export function eventFieldsShown(
   event: SiteEvent,
   facts: SiteFacts
 ): { readonly name: string; readonly value: string | readonly string[] }[] {

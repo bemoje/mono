@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { PieceRow } from '../utils/pieceRows'
-import { ageShort } from '../utils/ages'
+import { shortAge } from '../utils/times'
 import { openCloseForm } from '../stores/piecePageState'
 import { computed } from 'vue'
 import { copyName } from '../stores/piecePageState'
@@ -13,20 +13,20 @@ import { noTasksWords } from '../utils/pieceRows'
 import { now } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
 import { place } from '../stores/placeState'
-import { progressOf } from '../utils/inboxRows'
+import { taskProgress } from '../utils/inboxRows'
 import { rowElementId } from '../stores/placeState'
 import { select } from '../stores/placeState'
 import { showPaper } from '../stores/piecePageState'
 import { site } from '../stores/siteData'
 import { storyRowsInView } from '../stores/piecePageState'
 import { taskRowsInView } from '../stores/piecePageState'
-import { timeText } from '../utils/ages'
+import { timeText } from '../utils/times'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 
 /** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 const sections = computed(() => {
-  const progress = pieceInView.value ? progressOf(pieceInView.value) : undefined
+  const progress = pieceInView.value ? taskProgress(pieceInView.value) : undefined
   return [
     {
       id: 'tasks',
@@ -60,7 +60,7 @@ function lastOf(row: PieceRow): string {
   if (row.section === 'tasks') {
     return row.at ? timeText(now.value, row.at, 'short') : ''
   }
-  return row.since ? ageShort(now.value, row.since) : ''
+  return row.since ? shortAge(now.value, row.since) : ''
 }
 
 useKeys('list', {

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { RESTARTED_WORDS } from '../utils/answerWords'
-import { age } from '../utils/ages'
-import { clock } from '../utils/ages'
-import { clockSeconds } from '../utils/ages'
+import { RESTARTED_WORDS } from '../utils/answers'
+import { age } from '../utils/times'
+import { clockTime } from '../utils/times'
+import { clockTimeWithSeconds } from '../utils/times'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
 import { now } from '../stores/siteData'
@@ -11,7 +11,7 @@ import { writeUnderWay } from '../stores/writeState'
 import { site } from '../stores/siteData'
 
 const made = computed(() => {
-  return site.value ? `made ${clockSeconds(site.value.madeAt)}` : ''
+  return site.value ? `made ${clockTimeWithSeconds(site.value.madeAt)}` : ''
 })
 
 const lostWords = computed(() => {
@@ -27,7 +27,7 @@ const lostWords = computed(() => {
   const ago = age(now.value, new Date(connectionLost.value.at).toISOString())
   const stopped = `server stopped ${ago === 'now' ? 'just now' : `${ago} ago`}`
   return site.value
-    ? `${stopped}, shown as of ${clock(site.value.madeAt)}, nothing can be sent`
+    ? `${stopped}, shown as of ${clockTime(site.value.madeAt)}, nothing can be sent`
     : `${stopped}, nothing is shown`
 })
 

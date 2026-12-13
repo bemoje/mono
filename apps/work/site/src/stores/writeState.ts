@@ -4,9 +4,9 @@
  * about: an open row of the Inbox (`Q21`), or a form (`record/w-12`, as its draft is named).
  */
 import { ApiError } from '../api/workApi'
-import type { Doing } from '../utils/answerWords'
-import { GIVE_UP_MS } from '../utils/answerWords'
-import type { Refusal } from '../utils/answerWords'
+import type { WriteKind } from '../utils/answers'
+import { REQUEST_TIMEOUT_MS } from '../utils/answers'
+import type { Refusal } from '../utils/answers'
 import { computed } from 'vue'
 import { connectionLost } from './siteData'
 import { markServerRestarted } from './siteData'
@@ -15,13 +15,13 @@ import { postWrite } from '../api/workApi'
 import { reactive } from 'vue'
 import { ref } from 'vue'
 import { refreshSiteFacts } from './siteData'
-import { refusalOf } from '../utils/answerWords'
-import { rowsOf } from '../utils/inboxRows'
+import { refusalOf } from '../utils/answers'
+import { inboxRows } from '../utils/inboxRows'
 import { site } from './siteData'
 import { watch } from 'vue'
 
 /** What a write is for: the name of the row or form, what the owner calls it (`Q21`), and what the server is asked to do. */
-export type WriteTarget = { readonly name: string; readonly label: string; readonly doing: Doing }
+export type WriteTarget = { readonly name: string; readonly label: string; readonly doing: WriteKind }
 
 /** What a write that went through left: when, the pill of the pane's head, and what was said. */
 export type Receipt = { readonly at: string; readonly pill: string; readonly said: string }
@@ -55,7 +55,7 @@ function writtenAt(written: unknown): string {
 }
 
 /**
- * Sends one write, waiting at most `GIVE_UP_MS`. True when the server wrote it; else the refusal is kept for the
+ * Sends one write, waiting at most `REQUEST_TIMEOUT_MS`. True when the server wrote it; else the refusal is kept for the
  * row or form. Nothing is sent while another write is under way or the server is not live. A write with no
  * `receipt` leaves none: the form that sent it closes.
  */
@@ -73,7 +73,7 @@ export async function sendWrite(
   const stopper = new AbortController()
   const timer = setTimeout(() => {
     stopper.abort()
-  }, GIVE_UP_MS)
+  }, REQUEST_TIMEOUT_MS)
   try {
     const written = await postWrite(path, body, stopper.signal)
     if (receipt) {
@@ -105,7 +105,7 @@ watch(site, (facts) => {
     return
   }
   const open = new Set(
-    rowsOf(facts, now.value).map((row) => {
+    inboxRows(facts, now.value).map((row) => {
       return row.name
     })
   )

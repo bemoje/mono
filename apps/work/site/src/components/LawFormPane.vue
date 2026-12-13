@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import FormFrame from './FormFrame.vue'
-import { KEEPERS } from '../utils/lawForm'
+import { ENFORCERS } from '../utils/lawForm'
 import type { LawFields } from '../utils/lawForm'
 import type { LawPaneForm } from '../stores/lawFormState'
 import { SEVERITIES } from '../utils/lawForm'
-import { changeBody } from '../utils/lawForm'
+import { changedLawBody } from '../utils/lawForm'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
 import { openSituationForm } from '../stores/lawFormState'
 import { drafts } from '../stores/placeState'
 import { focusList } from '../utils/focusList'
-import { makeBody } from '../utils/lawForm'
+import { newLawBody } from '../utils/lawForm'
 import { onMounted } from 'vue'
 import { reactive } from 'vue'
-import { readLawFields } from '../utils/lawForm'
+import { parseLawFieldsDraft } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
@@ -30,7 +30,7 @@ import { watch } from 'vue'
 const props = defineProps<{ form: Extract<LawPaneForm, { kind: 'law' }> }>()
 
 const startText = JSON.stringify(props.form.start)
-const fields = reactive<LawFields>(readLawFields(drafts[props.form.key]) ?? JSON.parse(startText))
+const fields = reactive<LawFields>(parseLawFieldsDraft(drafts[props.form.key]) ?? JSON.parse(startText))
 const first = useTemplateRef<HTMLTextAreaElement>('first')
 
 const isChange = computed(() => {
@@ -85,8 +85,8 @@ async function submit(): Promise<void> {
   const { key, number, label } = props.form
   const [path, body, said] =
     number === undefined
-      ? ['/api/laws/new', makeBody(fields), `${label} made.`]
-      : ['/api/laws/change', changeBody(number, fields), `${label} changed.`]
+      ? ['/api/laws/new', newLawBody(fields), `${label} made.`]
+      : ['/api/laws/change', changedLawBody(number, fields), `${label} changed.`]
   if (await sendLawWrite(key, label, path, body, said)) {
     showLaw(label)
     focusList()
@@ -212,7 +212,7 @@ onMounted(() => {
     <div class="row wide">
       <span class="lab flat">Kept by</span>
       <button
-        v-for="one in KEEPERS"
+        v-for="one in ENFORCERS"
         :key="one.id"
         :class="['chip', { on: fields.by === one.id }]"
         type="button"

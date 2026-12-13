@@ -5,7 +5,7 @@
  */
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
-import { clock } from '../utils/ages'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { filters } from './placeState'
 import { goneWords } from '../utils/inboxRows'
@@ -14,7 +14,7 @@ import { now } from './siteData'
 import { place } from './placeState'
 import { ref } from 'vue'
 import { rowCursor } from '../utils/rowCursor'
-import { rowsOf } from '../utils/inboxRows'
+import { inboxRows } from '../utils/inboxRows'
 import { select } from './placeState'
 import { selected } from './placeState'
 import { site } from './siteData'
@@ -62,7 +62,7 @@ export { copied }
 
 /** Every row of the Inbox: the groups in order. */
 const allRows = computed(() => {
-  return site.value ? rowsOf(site.value, now.value) : []
+  return site.value ? inboxRows(site.value, now.value) : []
 })
 
 export const chip = computed(() => {
@@ -200,7 +200,7 @@ watch(allRows, (rows, before) => {
   if (!was || !isGone || !site.value) {
     return
   }
-  gone.value = { words: goneWords(was, site.value, clock), name: was.name }
+  gone.value = { words: goneWords(was, site.value, clockTime), name: was.name }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     select(next.name)

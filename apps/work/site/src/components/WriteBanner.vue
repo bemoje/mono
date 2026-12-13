@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Refusal } from '../utils/answerWords'
+import type { Refusal } from '../utils/answers'
 import { connectionLost } from '../stores/siteData'
-import { notLiveWords } from '../utils/answerWords'
+import { notLiveWords } from '../utils/answers'
 
 /**
  * What a form says of its write: the server's refusal, or else that the server is not live. `kept` says what stays

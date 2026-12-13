@@ -9,10 +9,10 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteOrderLine } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
-import type { Tone } from './pieceState'
-import { pieceLook } from './pieceState'
-import { pieceState } from './pieceState'
-import { spanShort } from './ages'
+import type { Tone } from './pieceLook'
+import { pieceLook } from './pieceLook'
+import { pieceAgentState } from './pieceLook'
+import { shortSpan } from './times'
 
 export type InboxGroup = 'needs' | 'work' | 'pieces' | 'next'
 
@@ -52,20 +52,20 @@ export type InboxRow = {
   readonly thing: InboxThing
 }
 
-type Draft = Omit<InboxRow, 'needsYou' | 'isDim'> & { readonly isDim?: boolean; readonly rank?: number }
+type RowDraft = Omit<InboxRow, 'needsYou' | 'isDim'> & { readonly isDim?: boolean; readonly rank?: number }
 
-const PIECE_NAME = /^w-\d+/
+const SHORT_NAME_PATTERN = /^w-\d+/
 
 /** `w-12` of a handle such as `w-12-search-index`; none for none. */
-export function shortOf(handle: string | undefined): string {
-  return handle?.match(PIECE_NAME)?.[0] ?? ''
+export function shortPieceName(handle: string | undefined): string {
+  return handle?.match(SHORT_NAME_PATTERN)?.[0] ?? ''
 }
 
-function byRankThenAge(a: Draft, b: Draft): number {
+function byRankThenAge(a: RowDraft, b: RowDraft): number {
   return (a.rank ?? 0) - (b.rank ?? 0) || a.at.localeCompare(b.at)
 }
 
-function questionRow(question: SiteQuestion): Draft {
+function questionRow(question: SiteQuestion): RowDraft {
   const { asked } = question
   const [pill, rank] = asked.holdsUp ? ['holds up', 0] : asked.kind === 'action' ? ['you do', 2] : ['decide', 1]
   return {
@@ -76,14 +76,14 @@ function questionRow(question: SiteQuestion): Draft {
     mark: 'dot',
     pill: String(pill),
     title: asked.question,
-    piece: shortOf(asked.work),
+    piece: shortPieceName(asked.work),
     at: asked.at,
     rank: Number(rank),
     thing: { kind: 'question', question },
   }
 }
 
-function proposalRow(event: SiteEventOf<'law-proposal'>): Draft {
+function proposalRow(event: SiteEventOf<'law-proposal'>): RowDraft {
   return {
     name: event.q === undefined ? event.id : `Q${event.q}`,
     label: event.q === undefined ? 'Q' : `Q${event.q}`,
@@ -92,14 +92,14 @@ function proposalRow(event: SiteEventOf<'law-proposal'>): Draft {
     mark: 'dot',
     pill: `${event.change} law?`,
     title: event.text,
-    piece: shortOf(event.work),
+    piece: shortPieceName(event.work),
     at: event.at,
     rank: 5,
     thing: { kind: 'proposal', event },
   }
 }
 
-function lawRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>, facts: SiteFacts): Draft {
+function lawMatterRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>, facts: SiteFacts): RowDraft {
   const law = facts.laws.find((one) => {
     return one.number === event.law
   })
@@ -112,7 +112,7 @@ function lawRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>, f
     mark: 'dot',
     pill: isDoubt ? 'in doubt' : 'broken',
     title: law?.law ?? (isDoubt ? event.missing : event.what),
-    piece: shortOf(event.work),
+    piece: shortPieceName(event.work),
     at: event.at,
     rank: isDoubt ? 3 : 4,
   } as const
@@ -121,7 +121,7 @@ function lawRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'>, f
     : { ...base, thing: { kind: 'breach', event } }
 }
 
-function putOffRow(event: SiteEventOf<'deferred'>): Draft {
+function putOffRow(event: SiteEventOf<'deferred'>): RowDraft {
   return {
     name: event.id,
     label: 'put off',
@@ -130,7 +130,7 @@ function putOffRow(event: SiteEventOf<'deferred'>): Draft {
     mark: 'ring',
     pill: 'until',
     title: `${event.what}, until ${event.until}`,
-    piece: shortOf(event.work),
+    piece: shortPieceName(event.work),
     at: event.at,
     isDim: true,
     rank: 6,
@@ -138,19 +138,19 @@ function putOffRow(event: SiteEventOf<'deferred'>): Draft {
   }
 }
 
-function needsRows(facts: SiteFacts): Draft[] {
+function needsRows(facts: SiteFacts): RowDraft[] {
   const { questions, proposals, doubts, breaches, putOff } = facts.open
   return [
     ...questions.map(questionRow),
     ...proposals.map(proposalRow),
     ...[...doubts, ...breaches].map((event) => {
-      return lawRow(event, facts)
+      return lawMatterRow(event, facts)
     }),
     ...putOff.map(putOffRow),
   ].sort(byRankThenAge)
 }
 
-function changesOf(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
+function agentChanges(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
   const files = facts.live[agent.id]?.files ?? []
   return files.length === 0
     ? undefined
@@ -165,23 +165,23 @@ function changesOf(facts: SiteFacts, agent: SiteAgent): InboxRow['changes'] {
       }
 }
 
-function agentRow(agent: SiteAgent, work: string | undefined, facts: SiteFacts, now: number): Draft {
+function agentRow(agent: SiteAgent, work: string | undefined, facts: SiteFacts, now: number): RowDraft {
   const live = facts.live[agent.id]
   const sign = Date.parse(live?.at ?? agent.joinedAt)
   const isQuiet = now - sign > facts.quietMs
   const last = live?.did ? `Last: ${live.did.what}` : undefined
   const doing = live?.doing?.what
   const title = (isQuiet ? (last ?? doing) : (doing ?? last)) ?? agent.what ?? 'no sign of life yet'
-  const changes = isQuiet ? undefined : changesOf(facts, agent)
+  const changes = isQuiet ? undefined : agentChanges(facts, agent)
   return {
     name: agent.id,
     label: agent.role,
     group: 'work',
     tone: isQuiet ? 'quiet' : 'run',
     mark: 'dot',
-    pill: isQuiet ? `quiet ${spanShort(now - sign)}` : 'at work',
+    pill: isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
     title,
-    piece: shortOf(work),
+    piece: shortPieceName(work),
     at: new Date(sign).toISOString(),
     ...(changes ? { changes } : {}),
     rank: isQuiet ? 1 : 0,
@@ -189,7 +189,7 @@ function agentRow(agent: SiteAgent, work: string | undefined, facts: SiteFacts, 
   }
 }
 
-function workRows(facts: SiteFacts, now: number): Draft[] {
+function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
   const ofPieces = facts.pieces
     .filter((piece) => {
       return !piece.closed
@@ -215,7 +215,7 @@ function workRows(facts: SiteFacts, now: number): Draft[] {
 }
 
 /** Tasks done of all; none when the piece has no plan. */
-export function progressOf(piece: SitePiece): InboxRow['progress'] {
+export function taskProgress(piece: SitePiece): InboxRow['progress'] {
   return piece.tasks.length === 0
     ? undefined
     : {
@@ -226,9 +226,9 @@ export function progressOf(piece: SitePiece): InboxRow['progress'] {
       }
 }
 
-function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): Draft {
-  const state = pieceState(piece, facts, now)
-  const progress = progressOf(piece)
+function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
+  const state = pieceAgentState(piece, facts, now)
+  const progress = taskProgress(piece)
   const { pill, tone, mark } = pieceLook(piece, state, progress)
   return {
     name: `w-${piece.number}`,
@@ -245,7 +245,7 @@ function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): Draft {
   }
 }
 
-function pieceRows(facts: SiteFacts, now: number): Draft[] {
+function openPieceRows(facts: SiteFacts, now: number): RowDraft[] {
   return facts.pieces
     .filter((piece) => {
       return !piece.closed
@@ -256,7 +256,7 @@ function pieceRows(facts: SiteFacts, now: number): Draft[] {
 }
 
 /** The lines of the order that no plan holds, each with its place in the whole order. */
-function nextRows(facts: SiteFacts): Draft[] {
+function upNextRows(facts: SiteFacts): RowDraft[] {
   const order = facts.order
   return (order?.lines ?? []).flatMap((line, index) => {
     return line.task === undefined && !line.tasks && order
@@ -269,7 +269,7 @@ function nextRows(facts: SiteFacts): Draft[] {
             mark: 'ring',
             pill: 'not begun',
             title: line.text,
-            piece: shortOf(line.work),
+            piece: shortPieceName(line.work),
             at: order.set.at,
             isDim: true,
             thing: { kind: 'line', line, n: index + 1, at: order.set.at },
@@ -279,9 +279,13 @@ function nextRows(facts: SiteFacts): Draft[] {
   })
 }
 
-/** Every row of the Inbox, in the order of its groups: Needs you, At work, Pieces, Up next. */
-export function rowsOf(facts: SiteFacts, now: number): InboxRow[] {
-  return [...needsRows(facts), ...workRows(facts, now), ...pieceRows(facts, now), ...nextRows(facts)].map(
+/**
+ * Every row of the Inbox, in the order of its groups: Needs you, At work, Pieces, Up next.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
+export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
+  return [...needsRows(facts), ...atWorkRows(facts, now), ...openPieceRows(facts, now), ...upNextRows(facts)].map(
     ({ rank: _rank, isDim, ...draft }) => {
       return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' && !isDim }
     }
@@ -296,21 +300,30 @@ function eventIdOf(thing: InboxThing): string | undefined {
   return 'event' in thing ? thing.event.id : undefined
 }
 
-const HOW: Readonly<Record<string, string>> = {
+const SETTLED_HOW_WORDS: Readonly<Record<string, string>> = {
   'answered': 'answered',
   'done': 'done',
   'dropped': 'dropped',
   'made-a-law': 'made into a law',
   'refused': 'refused',
 }
-const WHO: Readonly<Record<string, string>> = { owner: 'you', lead: 'the lead', agent: 'an agent', hook: 'a hook' }
+const WRITER_WORDS: Readonly<Record<string, string>> = {
+  owner: 'you',
+  lead: 'the lead',
+  agent: 'an agent',
+  hook: 'a hook',
+}
 
 /** Who recorded something, in words: `the lead`, `you`. */
 export function whoWords(by: string): string {
-  return WHO[by] ?? by
+  return WRITER_WORDS[by] ?? by
 }
 
-/** What became of a row that left the list: by what the data says of it, in a sentence the pane can lead with. */
+/**
+ * What became of a row that left the list: by what the data says of it, in a sentence the pane can lead with.
+ *
+ * @param clock - How the sentence writes a time of day: `clockTime`.
+ */
 export function goneWords(row: InboxRow, facts: SiteFacts, clock: (iso: string) => string): string {
   const id = eventIdOf(row.thing)
   const settled = facts.events.findLast((event) => {
@@ -318,7 +331,7 @@ export function goneWords(row: InboxRow, facts: SiteFacts, clock: (iso: string) 
   })
   if (settled?.type === 'settled') {
     const answer = settled.answer ? `: ${settled.answer}` : ''
-    return `${row.label} was ${HOW[settled.how] ?? settled.how} at ${clock(settled.at)} by ${whoWords(settled.by)}${answer}.`
+    return `${row.label} was ${SETTLED_HOW_WORDS[settled.how] ?? settled.how} at ${clock(settled.at)} by ${whoWords(settled.by)}${answer}.`
   }
   if (row.thing.kind === 'agent') {
     return `${row.label} reported.`
@@ -334,7 +347,8 @@ export function goneWords(row: InboxRow, facts: SiteFacts, clock: (iso: string) 
 /** The last question the owner answered: its number and when. */
 export function lastAnswered(facts: SiteFacts): { readonly q: number; readonly at: string } | undefined {
   for (const event of facts.events.toReversed()) {
-    const asked = event.type === 'settled' && event.how === 'answered' ? questionOf(event.event, facts) : undefined
+    const asked =
+      event.type === 'settled' && event.how === 'answered' ? askedEventOf(event.event, facts) : undefined
     if (event.type === 'settled' && asked?.q !== undefined) {
       return { q: asked.q, at: event.at }
     }
@@ -342,7 +356,7 @@ export function lastAnswered(facts: SiteFacts): { readonly q: number; readonly a
   return undefined
 }
 
-function questionOf(id: string, facts: SiteFacts): SiteEventOf<'awaiting-owner'> | undefined {
+function askedEventOf(id: string, facts: SiteFacts): SiteEventOf<'awaiting-owner'> | undefined {
   const event = facts.events.find((one) => {
     return one.id === id
   })
@@ -354,7 +368,7 @@ export function lastReported(facts: SiteFacts): { readonly agent: SiteAgent; rea
   const all = [
     ...facts.pieces.flatMap((piece) => {
       return piece.agents.map((agent) => {
-        return { agent, piece: shortOf(piece.handle) }
+        return { agent, piece: shortPieceName(piece.handle) }
       })
     }),
     ...facts.agentsWithNoPiece.map((agent) => {

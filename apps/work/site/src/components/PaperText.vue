@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
-import { placeOfReference } from '../utils/paperLinks'
-import { safeHtml } from '../utils/paperLinks'
+import { placeOfReference } from '../utils/paperHtml'
+import { safeHtml } from '../utils/paperHtml'
 
 /**
  * A paper, drawn: the one `v-html` of the console. The HTML is made by the server from the paper's Markdown by

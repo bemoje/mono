@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import EventFields from './EventFields.vue'
-import { clock } from '../utils/ages'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/activityState'
-import { fieldsOf } from '../utils/activityRows'
+import { eventFieldsShown } from '../utils/activityRows'
 import { now } from '../stores/siteData'
-import { shownAs } from '../utils/activityRows'
+import { rowAsNow } from '../utils/activityRows'
 import { site } from '../stores/siteData'
 import { whenWords } from '../utils/activityRows'
 import { whoWords } from '../utils/inboxRows'
@@ -21,7 +21,7 @@ const row = computed(() => {
 })
 
 const looks = computed(() => {
-  return row.value && site.value ? shownAs(row.value, site.value, now.value) : undefined
+  return row.value && site.value ? rowAsNow(row.value, site.value, now.value) : undefined
 })
 
 const piece = computed(() => {
@@ -46,8 +46,8 @@ const meta = computed(() => {
   return first.value ? `by ${whoWords(first.value.by)}, ${at}` : at
 })
 
-function fields(event: NonNullable<typeof first.value>): ReturnType<typeof fieldsOf> {
-  return site.value ? fieldsOf(event, site.value) : []
+function fields(event: NonNullable<typeof first.value>): ReturnType<typeof eventFieldsShown> {
+  return site.value ? eventFieldsShown(event, site.value) : []
 }
 
 /** The fields of the only event, less what the headline already says. */
@@ -101,13 +101,13 @@ const taskWords = computed(() => {
       <dl class="dl">
         <template v-if="row.commit">
           <dt>Committed</dt>
-          <dd>{{ clock(row.commit.at) }} <span v-if="row.commit.merge" class="meta">a merge</span></dd>
+          <dd>{{ clockTime(row.commit.at) }} <span v-if="row.commit.merge" class="meta">a merge</span></dd>
           <dt>Task</dt>
           <dd>{{ taskWords }}</dd>
         </template>
         <template v-else-if="first">
           <dt>Recorded</dt>
-          <dd>{{ clock(first.at) }} by {{ whoWords(first.by) }}</dd>
+          <dd>{{ clockTime(first.at) }} by {{ whoWords(first.by) }}</dd>
         </template>
         <template v-if="row.work">
           <dt>Piece</dt>

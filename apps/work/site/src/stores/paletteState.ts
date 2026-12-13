@@ -6,7 +6,7 @@
  * What was typed is no draft: the box starts empty each time it opens.
  */
 import { ApiError } from '../api/workApi'
-import { GIVE_UP_MS } from '../utils/answerWords'
+import { REQUEST_TIMEOUT_MS } from '../utils/answers'
 import { OPEN_PIECE_DRAFT } from './placeState'
 import type { PaletteItem } from '../utils/paletteItems'
 import type { PaletteKind } from '../utils/paletteItems'
@@ -17,9 +17,9 @@ import { doItems } from '../utils/paletteItems'
 import { drafts } from './placeState'
 import { searchPapersAndFiles } from '../api/workApi'
 import { focusList } from '../utils/focusList'
-import { foundItems } from '../utils/paletteItems'
+import { serverHitItems } from '../utils/paletteItems'
 import { goTo } from './placeState'
-import { localItems } from '../utils/paletteItems'
+import { siteDataItems } from '../utils/paletteItems'
 import { connectionLost } from './siteData'
 import { nextTick } from 'vue'
 import { now } from './siteData'
@@ -98,7 +98,7 @@ const paletteView = computed(() => {
 
 const localItemsRanked = computed(() => {
   return site.value
-    ? rankItems(localItems(site.value, allRows.value, now.value), query.value, paletteView.value)
+    ? rankItems(siteDataItems(site.value, allRows.value, now.value), query.value, paletteView.value)
     : []
 })
 
@@ -115,7 +115,7 @@ const isServerAsked = computed(() => {
 /** What the server found for what is typed now: never what it found for an older query. */
 const serverItemsNow = computed(() => {
   const answer = serverHits.value?.query === trimmedQuery.value ? serverHits.value.hits : undefined
-  return site.value && answer ? foundItems(answer, site.value) : []
+  return site.value && answer ? serverHitItems(answer, site.value) : []
 })
 
 const isWaiting = computed(() => {
@@ -199,7 +199,7 @@ function searchFailureWords(thrown: unknown): string {
     return thrown.message
   }
   return thrown instanceof DOMException && thrown.name === 'TimeoutError'
-    ? `the server gave no answer in ${GIVE_UP_MS / SECOND_MS} s`
+    ? `the server gave no answer in ${REQUEST_TIMEOUT_MS / SECOND_MS} s`
     : 'the server does not answer'
 }
 
@@ -208,7 +208,10 @@ async function searchServer(): Promise<void> {
   searchController = mine
   const asked = trimmedQuery.value
   try {
-    const hits = await searchPapersAndFiles(asked, AbortSignal.any([mine.signal, AbortSignal.timeout(GIVE_UP_MS)]))
+    const hits = await searchPapersAndFiles(
+      asked,
+      AbortSignal.any([mine.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
+    )
     if (searchController === mine) {
       serverHits.value = { query: asked, hits }
     }

@@ -11,7 +11,7 @@ import { proposalNameOf } from '../utils/lawRows'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
 import { ref } from 'vue'
-import { rowsOf } from '../utils/inboxRows'
+import { inboxRows } from '../utils/inboxRows'
 import { shallowRef } from 'vue'
 import { site } from './siteData'
 import { watch } from 'vue'
@@ -64,7 +64,7 @@ function pieceOf(place: Place, facts: SiteFacts): SiteFacts['pieces'][number] | 
 }
 
 function inboxRowNames(facts: SiteFacts): string[] {
-  return rowsOf(facts, Date.now()).map((row) => {
+  return inboxRows(facts, Date.now()).map((row) => {
     return row.name
   })
 }

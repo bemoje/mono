@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { InboxRow } from '../utils/inboxRows'
 import type { Settling } from '../stores/writeState'
-import { clock } from '../utils/ages'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
 import { connectionLost } from '../stores/siteData'
@@ -103,7 +103,7 @@ async function confirm(): Promise<void> {
     '/api/events',
     { type: 'settled', event: name, how, ...(answer ? { answer } : {}) },
     (at) => {
-      return { at, pill: `${words} ${clock(at)}`, said: answer ?? words }
+      return { at, pill: `${words} ${clockTime(at)}`, said: answer ?? words }
     }
   )
   if (written) {

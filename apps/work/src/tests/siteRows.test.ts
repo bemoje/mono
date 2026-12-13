@@ -6,8 +6,8 @@ import { it } from 'vitest'
 import { eventOf } from './helpers/workRepo'
 import { valuesOf } from './helpers/workRepo'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
-import { pieceState } from '../../site/src/utils/pieceState'
-import { rowsOf } from '../../site/src/utils/inboxRows'
+import { pieceAgentState } from '../../site/src/utils/pieceLook'
+import { inboxRows } from '../../site/src/utils/inboxRows'
 import { siteFacts } from '../server/siteFacts'
 import { useTempRepo } from './helpers/workRepo'
 import { writeEvents } from './helpers/workRepo'
@@ -24,10 +24,10 @@ const factsAt = (now = NOW_MS) => {
   return siteFacts(repo.path, { run: gitSaying(), now })
 }
 
-describe(rowsOf.name, () => {
+describe(inboxRows.name, () => {
   it('lists Needs you by what holds work up first, then At work, Pieces, Up next numbered by place in the order', () => {
     writeScenario(repo.path)
-    const rows = rowsOf(factsAt(), NOW_MS)
+    const rows = inboxRows(factsAt(), NOW_MS)
     const described = rows.map((row) => {
       return withoutId(`${row.group}:${row.name}:${row.pill}`)
     })
@@ -46,15 +46,15 @@ describe(rowsOf.name, () => {
     writeScenario(repo.path)
     const facts = factsAt(TWO_HOURS_LATER_MS)
     expect(
-      rowsOf(facts, TWO_HOURS_LATER_MS).find((row) => {
+      inboxRows(facts, TWO_HOURS_LATER_MS).find((row) => {
         return row.name === 'a1'
       })?.pill
     ).toBe('quiet 2h')
     // there is one: the scenario opens one piece
     const piece = facts.pieces[0]!
-    expect(pieceState(piece, facts, NOW_MS)).toBe('run')
-    expect(pieceState(piece, facts, TWO_HOURS_LATER_MS)).toBe('quiet')
-    expect(pieceState({ ...piece, agents: [] }, facts, NOW_MS)).toBe('idle')
+    expect(pieceAgentState(piece, facts, NOW_MS)).toBe('run')
+    expect(pieceAgentState(piece, facts, TWO_HOURS_LATER_MS)).toBe('quiet')
+    expect(pieceAgentState({ ...piece, agents: [] }, facts, NOW_MS)).toBe('idle')
   })
 })
 

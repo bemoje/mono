@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
-import { ageShort } from '../utils/ages'
-import { ago } from '../utils/ages'
+import { shortAge } from '../utils/times'
+import { ago } from '../utils/times'
 import { chip } from '../stores/inboxState'
 import { choose } from '../stores/inboxState'
 import { computed } from 'vue'
@@ -15,7 +15,7 @@ import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
 import { now } from '../stores/siteData'
-import { progressWidth } from '../utils/pieceState'
+import { progressWidth } from '../utils/pieceLook'
 import { rowElementId } from '../stores/placeState'
 import { shownRows } from '../stores/inboxState'
 import { site } from '../stores/siteData'
@@ -182,7 +182,7 @@ useScrollToRow(() => {
             </div>
           </td>
           <td class="id">{{ row.piece }}</td>
-          <td class="t">{{ ageShort(now, row.at) }}</td>
+          <td class="t">{{ shortAge(now, row.at) }}</td>
         </tr>
       </tbody>
     </table>

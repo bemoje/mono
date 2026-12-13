@@ -7,11 +7,15 @@ const DAY_S = 24 * HOUR_S
 const WEEK_S = 7 * DAY_S
 const NOW_S = 10
 
-function pad(n: number): string {
+function twoDigits(n: number): string {
   return String(n).padStart(2, '0')
 }
 
-/** How long ago, in a word: now, 20 s, 4 min, 5 h, 3 d, then the day. */
+/**
+ * How long ago, in a word: now, 20 s, 4 min, 5 h, 3 d, then the day.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
 export function age(now: number, iso: string): string {
   const then = Date.parse(iso)
   if (Number.isNaN(then)) {
@@ -37,14 +41,18 @@ export function age(now: number, iso: string): string {
   return `${day.getDate()} ${MONTHS[day.getMonth()]}`
 }
 
-/** How long ago, as a sentence ends: "just now", "4 min ago". */
+/**
+ * How long ago, as a sentence ends: "just now", "4 min ago".
+ *
+ * @param now - Milliseconds since the epoch.
+ */
 export function ago(now: number, iso: string): string {
   const span = age(now, iso)
   return span === 'now' ? 'just now' : `${span} ago`
 }
 
 /** A span as the list's columns write it, a unit and no space: 6s, 47m, 2h, 3d. */
-export function spanShort(ms: number): string {
+export function shortSpan(ms: number): string {
   const seconds = Math.max(0, Math.floor(ms / SECOND_MS))
   if (seconds < MINUTE_S) {
     return `${seconds}s`
@@ -55,52 +63,60 @@ export function spanShort(ms: number): string {
   return seconds < DAY_S ? `${Math.floor(seconds / HOUR_S)}h` : `${Math.floor(seconds / DAY_S)}d`
 }
 
-/** How long ago, as the list's columns write it: 6s, 47m, 2h, 3d. */
-export function ageShort(now: number, iso: string): string {
+/**
+ * How long ago, as the list's columns write it: 6s, 47m, 2h, 3d.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
+export function shortAge(now: number, iso: string): string {
   const then = Date.parse(iso)
-  return Number.isNaN(then) ? '' : spanShort(now - then)
+  return Number.isNaN(then) ? '' : shortSpan(now - then)
 }
 
 /** The time of day: 12:04. */
-export function clock(iso: string): string {
+export function clockTime(iso: string): string {
   const time = new Date(iso)
-  return Number.isNaN(time.getTime()) ? '' : `${pad(time.getHours())}:${pad(time.getMinutes())}`
+  return Number.isNaN(time.getTime()) ? '' : `${twoDigits(time.getHours())}:${twoDigits(time.getMinutes())}`
 }
 
 /** The time of day with seconds: 12:04:09. */
-export function clockSeconds(iso: string): string {
+export function clockTimeWithSeconds(iso: string): string {
   const time = new Date(iso)
-  return Number.isNaN(time.getTime()) ? '' : `${clock(iso)}:${pad(time.getSeconds())}`
+  return Number.isNaN(time.getTime()) ? '' : `${clockTime(iso)}:${twoDigits(time.getSeconds())}`
 }
 
 /** The day of a time as `2026-12-13`, in local time. */
-export function dayKey(iso: string): string {
+export function localDay(iso: string): string {
   const time = new Date(iso)
   return Number.isNaN(time.getTime())
     ? ''
-    : `${time.getFullYear()}-${pad(time.getMonth() + 1)}-${pad(time.getDate())}`
+    : `${time.getFullYear()}-${twoDigits(time.getMonth() + 1)}-${twoDigits(time.getDate())}`
 }
 
 /** A time in full: `2026-12-13 12:04`; what is not a time, as it is. */
-export function full(iso: string): string {
-  return dayKey(iso) ? `${dayKey(iso)} ${clock(iso)}` : iso
+export function fullTime(iso: string): string {
+  return localDay(iso) ? `${localDay(iso)} ${clockTime(iso)}` : iso
 }
 
 /** The clock today, else the day. */
-function short(now: number, iso: string): string {
+function shortTime(now: number, iso: string): string {
   const time = new Date(iso)
-  return dayKey(iso) === dayKey(new Date(now).toISOString())
-    ? clock(iso)
+  return localDay(iso) === localDay(new Date(now).toISOString())
+    ? clockTime(iso)
     : `${time.getDate()} ${MONTHS[time.getMonth()]}`
 }
 
-/** A time as its value says: in full with its age, or as its age, its clock or its short form alone. */
+/**
+ * A time as `as` says: its age, its clock or its short form; in full when it says none.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
 export function timeText(now: number, time: string, as?: 'age' | 'clock' | 'short'): string {
   if (as === 'age') {
     return age(now, time)
   }
   if (as === 'clock') {
-    return clock(time)
+    return clockTime(time)
   }
-  return as === 'short' ? short(now, time) : full(time)
+  return as === 'short' ? shortTime(now, time) : fullTime(time)
 }

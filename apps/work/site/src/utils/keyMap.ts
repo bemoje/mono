@@ -1,7 +1,6 @@
 /**
- * Every key of the console, row by row with its words, and the keys of an
- * overlay and a form that its rows already name. `composables/useKeys.ts` acts on this table only, and the keys sheet
- * draws it, so neither can go stale.
+ * Every key of the console, row by row with its words, and the keys of an overlay and a form that its rows already
+ * name. `composables/useKeys.ts` acts on this table only, and the keys sheet draws it, so neither can go stale.
  */
 
 /** Where a key acts; `useKeys` tries them in this order, the first in front. */
@@ -71,9 +70,9 @@ export const SHEET_COLUMNS = [
 ] as const satisfies readonly (readonly { readonly scope: KeyScope; readonly title: string }[])[]
 
 const DIGITS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const
-const SEQUENCE_STEPS = ' '
+const SEQUENCE_SEPARATOR = ' '
 const MODIFIERS = ['Ctrl', 'Alt', 'Shift', 'Meta'] as const
-const NAMES: Readonly<Record<string, string>> = {
+const KEY_GLYPHS: Readonly<Record<string, string>> = {
   'ArrowDown': '↓',
   'ArrowUp': '↑',
   'ArrowLeft': '←',
@@ -89,7 +88,7 @@ type PlainActionOf<Rows extends readonly KeyRow[]> = Exclude<BindingOf<Rows>, { 
 type SendingClash<Rows extends readonly KeyRow[]> = Extract<PlainActionOf<Rows>, SendingActionOf<Rows>>
 
 /** Each digit, for one action: `1` to `9` choose an option. */
-function digits<const Action extends string>(
+function digitKeys<const Action extends string>(
   action: Action
 ): { readonly chord: string; readonly action: Action }[] {
   return DIGITS.map((chord) => {
@@ -102,9 +101,9 @@ function isLetter(key: string): boolean {
 }
 
 /** A chord as the table compares it: its modifiers in one order, a letter small (Shift says the case). */
-function normalChord(chord: string): string {
+function normalizedChord(chord: string): string {
   return chord
-    .split(SEQUENCE_STEPS)
+    .split(SEQUENCE_SEPARATOR)
     .map((step) => {
       const parts = step.length > 1 ? step.split('+') : [step]
       const key = parts.at(-1) ?? ''
@@ -113,7 +112,7 @@ function normalChord(chord: string): string {
       })
       return [...mods, isLetter(key) ? key.toLowerCase() : key].join('+')
     })
-    .join(SEQUENCE_STEPS)
+    .join(SEQUENCE_SEPARATOR)
 }
 
 function drawnChords(rows: readonly KeyRow[]): Set<string> {
@@ -125,13 +124,13 @@ function drawnChords(rows: readonly KeyRow[]): Set<string> {
   return new Set(
     drawn.flatMap((row) => {
       return row.keys.map((key) => {
-        return normalChord(key.chord)
+        return normalizedChord(key.chord)
       })
     })
   )
 }
 
-function refuse(why: string): never {
+function refuseKeyTable(why: string): never {
   throw new Error(`The table of keys: ${why}`)
 }
 
@@ -140,7 +139,7 @@ function refuse(why: string): never {
  * action that Ctrl Enter sends is reached by another key, one scope binds a key twice, or a key of a scope the sheet
  * does not draw is drawn by no row.
  */
-function checkedRows<const Rows extends readonly KeyRow[]>(
+function checkedKeyRows<const Rows extends readonly KeyRow[]>(
   rows: Rows,
   ..._: [SendingClash<Rows>] extends [never]
     ? []
@@ -148,7 +147,7 @@ function checkedRows<const Rows extends readonly KeyRow[]>(
 ): Rows {
   const keys = rows.flatMap((row) => {
     return row.keys.map((key) => {
-      return { scope: row.scope, ...key, chord: normalChord(key.chord) }
+      return { scope: row.scope, ...key, chord: normalizedChord(key.chord) }
     })
   })
   const sending = new Set(
@@ -164,21 +163,21 @@ function checkedRows<const Rows extends readonly KeyRow[]>(
   const drawn = drawnChords(rows)
   for (const key of keys) {
     if (key.sends ? key.chord !== 'Ctrl+Enter' : sending.has(key.action)) {
-      refuse(`${key.action} is sent by a key that is not Ctrl Enter`)
+      refuseKeyTable(`${key.action} is sent by a key that is not Ctrl Enter`)
     }
     if (seen.has(`${key.scope} ${key.chord}`)) {
-      refuse(`${key.chord} is bound twice in ${key.scope}`)
+      refuseKeyTable(`${key.chord} is bound twice in ${key.scope}`)
     }
     seen.add(`${key.scope} ${key.chord}`)
     if (!drawn.has(key.chord)) {
-      refuse(`${key.chord} of ${key.scope} is in no row of the sheet`)
+      refuseKeyTable(`${key.chord} of ${key.scope} is in no row of the sheet`)
     }
   }
   return rows
 }
 
 /** Every key, in the frame's order of rows; its words are the frame's. */
-export const KEY_ROWS = checkedRows([
+export const KEY_ROWS = checkedKeyRows([
   {
     scope: 'everywhere',
     words: 'Search or do: go anywhere, find in papers, record, open a piece',
@@ -277,7 +276,7 @@ export const KEY_ROWS = checkedRows([
   {
     scope: 'answering',
     words: 'Choose that option; nothing is sent yet',
-    keys: digits('choose'),
+    keys: digitKeys('choose'),
     range: true,
   },
   {
@@ -355,7 +354,7 @@ export const KEY_ROWS = checkedRows([
     words: 'Close it; the draft stays',
     keys: [{ chord: 'Escape', action: 'close', inField: true }],
   },
-  { scope: 'form', words: 'Choose a kind', keys: digits('pick'), range: true },
+  { scope: 'form', words: 'Choose a kind', keys: digitKeys('pick'), range: true },
 ])
 
 export type KeyTableRow = (typeof KEY_ROWS)[number]
@@ -369,7 +368,7 @@ export type ScopedKey = Omit<PlainKey, 'sends'> & { readonly scope: KeyScope; re
 export const KEYS_BY_CHORD: ReadonlyMap<string, readonly ScopedKey[]> = Map.groupBy(
   KEY_ROWS.flatMap((row) => {
     return row.keys.map((key): ScopedKey => {
-      return { ...key, scope: row.scope, chord: normalChord(key.chord) }
+      return { ...key, scope: row.scope, chord: normalizedChord(key.chord) }
     })
   }),
   (key) => {
@@ -380,15 +379,15 @@ export const KEYS_BY_CHORD: ReadonlyMap<string, readonly ScopedKey[]> = Map.grou
 /** Whether a sequence of the table begins with this chord: `g`. */
 export function beginsSequence(chord: string): boolean {
   return [...KEYS_BY_CHORD.keys()].some((each) => {
-    return each.startsWith(`${chord}${SEQUENCE_STEPS}`)
+    return each.startsWith(`${chord}${SEQUENCE_SEPARATOR}`)
   })
 }
 
 /** The keys of the table that a sequence begun with `first` may end in. */
-export function sequencesFrom(first: string): ScopedKey[] {
+export function sequenceEndsFrom(first: string): ScopedKey[] {
   return [...KEYS_BY_CHORD.entries()]
     .filter(([chord]) => {
-      return chord.startsWith(`${first}${SEQUENCE_STEPS}`)
+      return chord.startsWith(`${first}${SEQUENCE_SEPARATOR}`)
     })
     .flatMap(([, keys]) => {
       return keys
@@ -396,8 +395,8 @@ export function sequencesFrom(first: string): ScopedKey[] {
 }
 
 /** Joins a sequence's steps: `g` and `i` make `g i`. */
-export function sequenceOf(first: string, second: string): string {
-  return `${first}${SEQUENCE_STEPS}${second}`
+export function joinSequence(first: string, second: string): string {
+  return `${first}${SEQUENCE_SEPARATOR}${second}`
 }
 
 /**
@@ -423,20 +422,20 @@ export function chordOf(event: KeyboardEvent): string {
   return [...mods, key === ' ' ? 'Space' : name].join('+')
 }
 
-function labelOf(chord: string): string {
+function chordLabel(chord: string): string {
   return chord
     .split('+')
     .map((part) => {
-      return NAMES[part] ?? part
+      return KEY_GLYPHS[part] ?? part
     })
     .join(' ')
 }
 
 /** What the sheet draws of a row's keys, as the frame draws them: `Ctrl K`, `g` `i`, `1` to `9`. */
-export function labelsOf(row: KeyTableRow): KeyLabel[] {
+export function keyLabelsOf(row: KeyTableRow): KeyLabel[] {
   const labels = row.keys.flatMap((key): KeyLabel[] => {
-    return key.chord.split(SEQUENCE_STEPS).map((step) => {
-      return { kbd: labelOf(step) }
+    return key.chord.split(SEQUENCE_SEPARATOR).map((step) => {
+      return { kbd: chordLabel(step) }
     })
   })
   const [first, last] = [labels.at(0), labels.at(-1)]

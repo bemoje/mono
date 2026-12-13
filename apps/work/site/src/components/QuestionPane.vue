@@ -1,12 +1,12 @@
 <script setup lang="ts">
 import type { Receipt } from '../stores/writeState'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
-import { ago } from '../utils/ages'
-import { clock } from '../utils/ages'
+import { ago } from '../utils/times'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
-import { isPickIndex } from '../utils/answerWords'
+import { isPickedOption } from '../utils/answers'
 import { now } from '../stores/siteData'
-import { shortOf } from '../utils/inboxRows'
+import { shortPieceName } from '../utils/inboxRows'
 import { site } from '../stores/siteData'
 import { whoWords } from '../utils/inboxRows'
 
@@ -32,7 +32,7 @@ const kind = computed(() => {
     return said === 'action' ? 'you do' : 'decide'
   }
   const task = props.question.holdsUpTask === undefined ? '' : `, task ${props.question.holdsUpTask}`
-  return `${['holds up', shortOf(work)].filter(Boolean).join(' ')}${task}`
+  return `${['holds up', shortPieceName(work)].filter(Boolean).join(' ')}${task}`
 })
 
 const holdsUpTask = computed(() => {
@@ -63,7 +63,7 @@ const holdsUpTask = computed(() => {
             ><span v-if="asked.says?.[index]" class="say">{{ asked.says[index] }}</span
             >{{ option }}</span
           >
-          <span v-if="isPickIndex(asked, index, asked.says)" class="pill p-idle">Claude's pick</span>
+          <span v-if="isPickedOption(asked, index, asked.says)" class="pill p-idle">Claude's pick</span>
           <span v-else></span>
         </div>
       </div>
@@ -73,7 +73,7 @@ const holdsUpTask = computed(() => {
       <template v-if="piece">
         <dt>Piece</dt>
         <dd>
-          <span class="ref">{{ shortOf(piece.handle) }}</span> {{ piece.title }}
+          <span class="ref">{{ shortPieceName(piece.handle) }}</span> {{ piece.title }}
         </dd>
       </template>
       <template v-if="asked.holdsUp">
@@ -81,7 +81,7 @@ const holdsUpTask = computed(() => {
         <dd>{{ holdsUpTask }}</dd>
       </template>
       <dt>Asked</dt>
-      <dd>{{ clock(asked.at) }} by {{ whoWords(asked.by) }}</dd>
+      <dd>{{ clockTime(asked.at) }} by {{ whoWords(asked.by) }}</dd>
       <dt>Id</dt>
       <dd class="mono">
         {{ asked.id }} <span class="meta">y copies Q{{ asked.q }}</span>

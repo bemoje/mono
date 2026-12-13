@@ -8,14 +8,14 @@ import type { Place } from '../stores/placeState'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
-import { pieceLook } from './pieceState'
-import { pieceState } from './pieceState'
-import { progressOf } from './inboxRows'
+import { pieceLook } from './pieceLook'
+import { pieceAgentState } from './pieceLook'
+import { taskProgress } from './inboxRows'
 
 export type PaletteKind = 'piece' | 'question' | 'law' | 'event' | 'paper' | 'file' | 'do'
 
 /** What `Enter` does: go to a thing of a place, copy a path, or do one of the three things. */
-export type PaletteGo =
+export type PaletteAction =
   | { readonly to: Place; readonly name: string }
   | { readonly copy: string }
   | { readonly does: 'record' | 'open' | 'law' }
@@ -37,12 +37,12 @@ export type PaletteItem = {
   readonly piece: string
   /** What a query may name it by exactly, small: `w-14`, `14`. */
   readonly names: readonly string[]
-  readonly go: PaletteGo
+  readonly go: PaletteAction
 }
 
 const QUESTION_LEAD = /^Q(\d+)$/
 
-function item(
+function paletteItem(
   made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind' | 'label' | 'text' | 'go'>
 ): PaletteItem {
   return { lead: '', note: '', isOpen: false, piece: '', names: [], ...made }
@@ -50,8 +50,8 @@ function item(
 
 function pieceItem(piece: SitePiece, facts: SiteFacts, now: number): PaletteItem {
   const short = `w-${piece.number}`
-  const look = pieceLook(piece, pieceState(piece, facts, now), progressOf(piece))
-  return item({
+  const look = pieceLook(piece, pieceAgentState(piece, facts, now), taskProgress(piece))
+  return paletteItem({
     id: `piece:${short}`,
     kind: 'piece',
     label: short,
@@ -65,7 +65,7 @@ function pieceItem(piece: SitePiece, facts: SiteFacts, now: number): PaletteItem
 }
 
 /** The names of the open questions and law proposals, as the Inbox names them. */
-function openQuestions(facts: SiteFacts): Set<string> {
+function openQuestionNames(facts: SiteFacts): Set<string> {
   return new Set([
     ...facts.open.questions.map(({ asked }) => {
       return asked.q === undefined ? asked.id : `Q${asked.q}`
@@ -84,7 +84,7 @@ function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem 
   }
   const inboxName = number ? `Q${number}` : row.name
   const isOpen = open.has(inboxName)
-  return item({
+  return paletteItem({
     id: `question:${row.name}`,
     kind: 'question',
     label: row.lead ?? 'Q',
@@ -98,7 +98,7 @@ function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem 
 }
 
 function eventItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem {
-  return item({
+  return paletteItem({
     id: `event:${row.name}`,
     kind: 'event',
     label: row.lead ?? row.pill,
@@ -113,7 +113,7 @@ function eventItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem {
 }
 
 /** The ids of what is open and not a question: a thing put off, a block, a find, a doubt, a breach. */
-function openEvents(facts: SiteFacts): Set<string> {
+function openEventIds(facts: SiteFacts): Set<string> {
   const { putOff, blocked, found, doubts, breaches } = facts.open
   return new Set(
     [...putOff, ...blocked, ...found, ...doubts, ...breaches].map((event) => {
@@ -127,7 +127,7 @@ function lawItems(facts: SiteFacts): PaletteItem[] {
     const doubt = law.open.some((event) => {
       return event.type === 'law-doubted'
     })
-    return item({
+    return paletteItem({
       id: `law:${law.number}`,
       kind: 'law',
       label: `LAW-${law.number}`,
@@ -145,9 +145,9 @@ function lawItems(facts: SiteFacts): PaletteItem[] {
  * law proposals open or answered, the laws, and each other line of Activity. A question open goes to the Inbox,
  * one answered to its line in Activity.
  */
-export function localItems(facts: SiteFacts, rows: readonly ActivityRow[], now: number): PaletteItem[] {
-  const open = openQuestions(facts)
-  const openOthers = openEvents(facts)
+export function siteDataItems(facts: SiteFacts, rows: readonly ActivityRow[], now: number): PaletteItem[] {
+  const open = openQuestionNames(facts)
+  const openOthers = openEventIds(facts)
   const questions: PaletteItem[] = []
   const events: PaletteItem[] = []
   for (const row of rows) {
@@ -168,7 +168,7 @@ export function localItems(facts: SiteFacts, rows: readonly ActivityRow[], now: 
   ]
 }
 
-function baseName(path: string): string {
+function fileNameOf(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1)
 }
 
@@ -176,7 +176,7 @@ function baseName(path: string): string {
  * What the server found, in its order: a line of a paper goes to the paper in its piece's page, a path to the page
  * of the piece that changed it, or, when no piece did, copies it. A hit of a piece the data lacks is left out.
  */
-export function foundItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
+export function serverHitItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
   return found.hits.flatMap((hit): PaletteItem[] => {
     const piece = facts.pieces.find((one) => {
       return one.handle === hit.work
@@ -185,11 +185,11 @@ export function foundItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
     if (hit.line) {
       return piece
         ? [
-            item({
+            paletteItem({
               id: `paper:${hit.path}:${hit.line.n}`,
               kind: 'paper',
               label: 'paper',
-              lead: `${short} / ${baseName(hit.path)}: `,
+              lead: `${short} / ${fileNameOf(hit.path)}: `,
               text: `"${hit.line.text.trim()}"`,
               note: `line ${hit.line.n}`,
               piece: short,
@@ -199,7 +199,7 @@ export function foundItems(found: SiteFound, facts: SiteFacts): PaletteItem[] {
         : []
     }
     return [
-      item({
+      paletteItem({
         id: `file:${hit.work ?? ''}:${hit.path}`,
         kind: 'file',
         label: 'file',
@@ -227,7 +227,7 @@ export function doItems(how: {
   const things: PaletteItem[] = [
     ...(how.recordOn
       ? [
-          item({
+          paletteItem({
             id: 'do:record',
             kind: 'do',
             label: 'r',
@@ -239,14 +239,14 @@ export function doItems(how: {
           }),
         ]
       : []),
-    item({
+    paletteItem({
       id: 'do:open',
       kind: 'do',
       label: 'n',
       text: how.typed ? `Open a piece called "${how.typed}"` : 'Open a piece',
       go: { does: 'open' },
     }),
-    item({ id: 'do:law', kind: 'do', label: 'm', text: 'Make a law', go: { does: 'law' } }),
+    paletteItem({ id: 'do:law', kind: 'do', label: 'm', text: 'Make a law', go: { does: 'law' } }),
   ]
   return things.map((one) => {
     return { ...one, note }

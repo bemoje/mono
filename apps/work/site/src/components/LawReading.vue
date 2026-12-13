@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import MatterActions from './MatterActions.vue'
-import { clock } from '../utils/ages'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/lawState'
 import { now } from '../stores/siteData'
 import { openLawForm } from '../stores/lawFormState'
 import { receipts } from '../stores/writeState'
-import { rowsOf } from '../utils/inboxRows'
+import { inboxRows } from '../utils/inboxRows'
 import { select } from '../stores/placeState'
-import { shortOf } from '../utils/inboxRows'
+import { shortPieceName } from '../utils/inboxRows'
 import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/inboxRows'
@@ -55,7 +55,7 @@ const proposals = computed(() => {
 const matters = computed(() => {
   const number = law.value?.number
   return site.value
-    ? rowsOf(site.value, now.value).filter((row) => {
+    ? inboxRows(site.value, now.value).filter((row) => {
         const { thing } = row
         return (thing.kind === 'doubt' || thing.kind === 'breach') && thing.event.law === number
       })
@@ -72,7 +72,7 @@ function whatOf(name: string): string {
 }
 
 function raisedBy(event: { readonly by: string; readonly work?: string | undefined }): string {
-  const piece = shortOf(event.work)
+  const piece = shortPieceName(event.work)
   return `Raised by ${whoWords(event.by)}${piece ? ` of ${piece}` : ''}.`
 }
 
@@ -105,10 +105,10 @@ useKeys('needsYou', { change, repeal })
       }}</span>
       <span v-if="law.repealed" class="pill p-idle">repealed {{ law.repealed.on }}</span>
       <span v-for="event in breaches" :key="event.id" class="pill p-err"
-        ><span class="dot"></span>broken since {{ clock(event.at) }}</span
+        ><span class="dot"></span>broken since {{ clockTime(event.at) }}</span
       >
       <span v-for="event in doubts" :key="event.id" class="pill p-doubt"
-        ><span class="dot"></span>in doubt since {{ clock(event.at) }}</span
+        ><span class="dot"></span>in doubt since {{ clockTime(event.at) }}</span
       >
     </div>
     <div class="pb">

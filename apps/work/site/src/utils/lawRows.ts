@@ -5,10 +5,10 @@
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
-import type { Tone } from './pieceState'
+import type { Tone } from './pieceLook'
 
 type LawGroup = 'needs' | 'standing' | 'proposed' | 'repealed'
-export type Proposal = SiteEventOf<'law-proposal'>
+export type LawProposal = SiteEventOf<'law-proposal'>
 
 /** A pill of a row: what it says and how it is drawn. */
 type LawPill = { readonly text: string; readonly tone: Tone; readonly isDot: boolean }
@@ -29,26 +29,26 @@ export type LawRow = {
   readonly made: string
   readonly isDim: boolean
   readonly law?: SiteLaw
-  readonly proposal?: Proposal
+  readonly proposal?: LawProposal
 }
 
 const MONTH_DAY_FROM = 5
 const YEAR_LENGTH = 4
 
 /** The name of a proposal: its question's number, or its id when it has none. */
-export function proposalNameOf(event: Proposal): string {
+export function proposalNameOf(event: LawProposal): string {
   return event.q === undefined ? event.id : `Q${event.q}`
 }
 
 /** The proposals of the data, open or answered, by their names. */
-export function proposalsOf(facts: SiteFacts): Proposal[] {
-  return facts.events.filter((event): event is Proposal => {
+export function proposalsOf(facts: SiteFacts): LawProposal[] {
+  return facts.events.filter((event): event is LawProposal => {
     return event.type === 'law-proposal'
   })
 }
 
 /** The number a law made now gets: one more than the highest there is, repealed ones too. */
-export function nextNumberOf(facts: SiteFacts): number {
+export function nextLawNumber(facts: SiteFacts): number {
   return (
     Math.max(
       0,
@@ -79,7 +79,7 @@ function openPills(law: SiteLaw): LawPill[] {
 }
 
 /** The day as the table writes it: without the year when it is this year's. */
-function dayOf(made: string, year: number): string {
+function madeDayText(made: string, year: number): string {
   return made.startsWith(`${year}-`) ? made.slice(MONTH_DAY_FROM) : made
 }
 
@@ -95,13 +95,13 @@ function lawRow(law: SiteLaw, year: number): LawRow {
     severity: severityPill(law),
     text: law.law,
     open,
-    made: dayOf(law.made, year),
+    made: madeDayText(law.made, year),
     isDim: Boolean(law.repealed),
     law,
   }
 }
 
-function proposalRow(event: Proposal, label: string): LawRow {
+function proposalRow(event: LawProposal, label: string): LawRow {
   const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
   return {
     name: proposalNameOf(event),
@@ -127,7 +127,7 @@ export function lawRows(facts: SiteFacts): LawRow[] {
     .sort((a, b) => {
       return (a.law?.number ?? 0) - (b.law?.number ?? 0)
     })
-  let next = nextNumberOf(facts)
+  let next = nextLawNumber(facts)
   const proposals = facts.open.proposals.map((event) => {
     const isNew = event.change === 'new' || event.law === undefined
     return proposalRow(event, isNew ? `LAW-${next++}` : `LAW-${event.law}`)

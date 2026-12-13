@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
-import { ago } from '../utils/ages'
-import { clock } from '../utils/ages'
+import { ago } from '../utils/times'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { fetchAgentTexts } from '../api/workApi'
 import { now } from '../stores/siteData'
 import { site } from '../stores/siteData'
-import { spanShort } from '../utils/ages'
+import { shortSpan } from '../utils/times'
 import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
 
@@ -140,7 +140,7 @@ useKeys('list', { open })
   </div>
   <div class="pb">
     <div v-if="isQuiet" class="banner p-quiet" role="status">
-      <span>No sign of life for {{ spanShort(now - sign) }}.</span>
+      <span>No sign of life for {{ shortSpan(now - sign) }}.</span>
     </div>
     <div v-if="piece" class="col field">
       <span class="lbl">Piece</span>
@@ -156,13 +156,13 @@ useKeys('list', { open })
       <div v-if="live?.doing" class="col field">
         <span class="lbl">Doing now</span>
         <p>
-          {{ live.doing.what }} <span class="meta">since {{ clock(live.doing.since) }}</span>
+          {{ live.doing.what }} <span class="meta">since {{ clockTime(live.doing.since) }}</span>
         </p>
       </div>
       <div v-if="live?.did" class="col field">
         <span class="lbl">Did last</span>
         <p class="ink2">
-          {{ live.did.what }} <span class="meta">{{ clock(live.did.at) }}</span>
+          {{ live.did.what }} <span class="meta">{{ clockTime(live.did.at) }}</span>
         </p>
       </div>
       <p v-if="!live" class="meta">No sign of life yet.</p>
@@ -228,7 +228,7 @@ useKeys('list', { open })
           </template>
         </template>
         <p class="meta">
-          Kept {{ clock(loaded.value.at) }}.
+          Kept {{ clockTime(loaded.value.at) }}.
           <template v-if="canOpen">
             Its report came since: <button class="link" type="button" @click="open">load it</button>.
           </template>
@@ -236,7 +236,7 @@ useKeys('list', { open })
       </template>
     </div>
     <p class="meta">
-      Started {{ clock(agent.joinedAt) }}, id <span class="mono">{{ agent.id }}</span>
+      Started {{ clockTime(agent.joinedAt) }}, id <span class="mono">{{ agent.id }}</span>
     </p>
   </div>
 </template>

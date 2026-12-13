@@ -7,8 +7,8 @@ import { needsYouCount } from '../stores/siteData'
 import { now } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
 import { overlay } from '../stores/placeState'
-import { pieceMark } from '../utils/pieceState'
-import { pieceState } from '../utils/pieceState'
+import { pieceMark } from '../utils/pieceLook'
+import { pieceAgentState } from '../utils/pieceLook'
 import { site } from '../stores/siteData'
 
 /** Where the owner is: `inbox`, `activity`, `laws` or a piece as `w-12`. */
@@ -22,7 +22,7 @@ const openPieces = computed(() => {
 })
 
 function markOf(piece: SitePiece): { dot: string; tone: string } {
-  return pieceMark(site.value ? pieceState(piece, site.value, now.value) : 'idle')
+  return pieceMark(site.value ? pieceAgentState(piece, site.value, now.value) : 'idle')
 }
 
 /** A piece is named by its number: `w-12`. */

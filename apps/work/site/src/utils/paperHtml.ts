@@ -52,7 +52,7 @@ function isWebAddress(href: string): boolean {
   }
 }
 
-function keepOnlyAllowed(element: Element): void {
+function removeDisallowedAttributes(element: Element): void {
   const allowed = ALLOWED_ATTRIBUTES[element.localName] ?? []
   for (const { name } of [...element.attributes]) {
     if (!allowed.includes(name)) {
@@ -85,24 +85,24 @@ function guardLink(link: Element): void {
   }
 }
 
-function altOf(image: Element): HTMLSpanElement {
+function altTextSpan(image: Element): HTMLSpanElement {
   const words = document.createElement('span')
   words.className = 'meta'
   words.textContent = `[image: ${image.getAttribute('alt')?.trim() || 'no description'}]`
   return words
 }
 
-function clean(parent: Element): void {
+function keepOnlyMarkdownElements(parent: Element): void {
   for (const child of [...parent.children]) {
     const tag = child.localName
     if (tag === 'img') {
-      child.replaceWith(altOf(child))
+      child.replaceWith(altTextSpan(child))
     } else if (DROPPED_TAGS.has(tag)) {
       child.remove()
     } else {
-      clean(child)
+      keepOnlyMarkdownElements(child)
       if (ALLOWED_TAGS.has(tag)) {
-        keepOnlyAllowed(child)
+        removeDisallowedAttributes(child)
         if (tag === 'a') {
           guardLink(child)
         }
@@ -116,7 +116,7 @@ function clean(parent: Element): void {
 /** The HTML with only what Markdown makes: images are their alt text, a link not to the web is no link. */
 export function safeHtml(html: string): string {
   const { body } = new DOMParser().parseFromString(html, 'text/html')
-  clean(body)
+  keepOnlyMarkdownElements(body)
   return body.innerHTML
 }
 

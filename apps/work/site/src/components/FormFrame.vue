@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Refusal } from '../utils/answerWords'
+import type { Refusal } from '../utils/answers'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'

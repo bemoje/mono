@@ -12,7 +12,7 @@ import { narrowing } from '../stores/paletteState'
 import { narrowToNextKind } from '../stores/paletteState'
 import { nextNarrowingWords } from '../stores/paletteState'
 import { nextTick } from 'vue'
-import { partsOf } from '../utils/paletteRank'
+import { markedParts } from '../utils/paletteRank'
 import { phrase } from '../stores/paletteState'
 import { query } from '../stores/paletteState'
 import { runItem } from '../stores/paletteState'
@@ -112,7 +112,7 @@ watch(
           <span class="cut">
             <template v-if="one.lead">{{ one.lead }}</template>
             <span :class="{ mono: one.kind === 'file' }">
-              <template v-for="(part, at) in partsOf(one.text, needlesOf(one))" :key="at">
+              <template v-for="(part, at) in markedParts(one.text, needlesOf(one))" :key="at">
                 <b v-if="part.isMatch">{{ part.text }}</b>
                 <template v-else>{{ part.text }}</template>
               </template>

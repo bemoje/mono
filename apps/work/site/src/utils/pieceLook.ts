@@ -5,10 +5,14 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 /** What a pill or a mark is coloured by: the tokens of the stylesheet. */
 export type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
 
-export type PieceState = 'run' | 'quiet' | 'idle'
+export type PieceAgentState = 'run' | 'quiet' | 'idle'
 
-/** At work while an agent that has not reported showed a sign of life within `quietMs`; quiet when it showed none. */
-export function pieceState(piece: SitePiece, site: SiteFacts, now: number): PieceState {
+/**
+ * At work while an agent that has not reported showed a sign of life within `quietMs`; quiet when it showed none.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
+export function pieceAgentState(piece: SitePiece, site: SiteFacts, now: number): PieceAgentState {
   const unreported = piece.agents.filter((agent) => {
     return !agent.reported
   })
@@ -23,7 +27,7 @@ export function pieceState(piece: SitePiece, site: SiteFacts, now: number): Piec
 }
 
 /** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or quiet, else a ring. */
-export function pieceMark(state: PieceState): { readonly dot: string; readonly tone: string } {
+export function pieceMark(state: PieceAgentState): { readonly dot: string; readonly tone: string } {
   return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
 }
 
@@ -32,10 +36,14 @@ export function progressWidth(progress: { readonly done: number; readonly all: n
   return progress ? `${Math.round((progress.done / progress.all) * 100)}%` : '0%'
 }
 
-/** What a piece's pill says, and how it is drawn: running, quiet, all done, open; a closed piece says how it closed. */
+/**
+ * What a piece's pill says, and how it is drawn: running, quiet, all done, open; a closed piece says how it closed.
+ *
+ * @param progress - Its tasks done of all (`taskProgress`); none when it has no plan.
+ */
 export function pieceLook(
   piece: SitePiece,
-  state: PieceState,
+  state: PieceAgentState,
   progress: { readonly done: number; readonly all: number } | undefined
 ): { readonly pill: string; readonly tone: Tone; readonly mark: 'dot' | 'ring' } {
   if (piece.closed) {

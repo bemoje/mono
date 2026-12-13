@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import type { InboxRow } from '../utils/inboxRows'
 import type { Receipt } from '../stores/writeState'
-import { ago } from '../utils/ages'
-import { clock } from '../utils/ages'
+import { ago } from '../utils/times'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { now } from '../stores/siteData'
-import { shortOf } from '../utils/inboxRows'
+import { shortPieceName } from '../utils/inboxRows'
 import { site } from '../stores/siteData'
 import { whoWords } from '../utils/inboxRows'
 
@@ -19,7 +19,7 @@ type Fact = readonly [name: string, value: string]
 type Detail = { readonly headline: string; readonly notes: readonly string[]; readonly facts: readonly Fact[] }
 
 function recorded(event: { readonly at: string; readonly by: string }): Fact {
-  return ['Recorded', `${clock(event.at)} by ${whoWords(event.by)}`]
+  return ['Recorded', `${clockTime(event.at)} by ${whoWords(event.by)}`]
 }
 
 const detail = computed((): Detail => {
@@ -51,7 +51,7 @@ const detail = computed((): Detail => {
     return {
       headline: thing.line.text,
       notes: [`Line ${thing.n} of your order. No plan holds it yet.`],
-      facts: [['Order set', clock(thing.at)]],
+      facts: [['Order set', clockTime(thing.at)]],
     }
   }
   return { headline: props.row.title, notes: [], facts: [] }
@@ -59,7 +59,7 @@ const detail = computed((): Detail => {
 
 const piece = computed(() => {
   return site.value?.pieces.find((one) => {
-    return shortOf(one.handle) === props.row.piece
+    return shortPieceName(one.handle) === props.row.piece
   })
 })
 </script>

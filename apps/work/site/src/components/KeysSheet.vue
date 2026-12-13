@@ -3,7 +3,7 @@ import ConsoleDialog from './ConsoleDialog.vue'
 import { KEY_ROWS } from '../utils/keyMap'
 import type { KeyScope } from '../utils/keyMap'
 import { SHEET_COLUMNS } from '../utils/keyMap'
-import { labelsOf } from '../utils/keyMap'
+import { keyLabelsOf } from '../utils/keyMap'
 
 /**
  * The keys (`?`), drawn from the table of keys as the frame "The keys" groups them, in the console's dialog.
@@ -44,7 +44,7 @@ function close(): void {
                   <tbody>
                     <tr v-for="row in rowsOf(group.scope)" :key="row.words">
                       <td>
-                        <template v-for="(label, at) in labelsOf(row)" :key="at">
+                        <template v-for="(label, at) in keyLabelsOf(row)" :key="at">
                           <span v-if="'kbd' in label" class="kbd">{{ label.kbd }}</span>
                           <template v-else>{{ label.text }}</template>
                           {{ ' ' }}

@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import type { Answerable } from '../utils/answerWords'
-import { answerText } from '../utils/answerWords'
-import { notLiveWords } from '../utils/answerWords'
-import { clock } from '../utils/ages'
+import type { Answerable } from '../utils/answers'
+import { answerText } from '../utils/answers'
+import { notLiveWords } from '../utils/answers'
+import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
 import { drafts } from '../stores/placeState'
@@ -112,7 +112,7 @@ async function submit(): Promise<void> {
   const said = text.value
   const target = { name, label: number ?? name, doing: 'answer' } as const
   const written = await sendWrite(target, '/api/answer', { question: number, answer: said }, (at) => {
-    return { at, pill: `answered ${clock(at)}`, said }
+    return { at, pill: `answered ${clockTime(at)}`, said }
   })
   if (written) {
     delete drafts[wordsKey.value]

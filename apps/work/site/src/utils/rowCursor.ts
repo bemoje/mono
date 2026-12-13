@@ -1,5 +1,5 @@
 /** Moving the selection through the rows of a list, by one or by a group: the Inbox's and Activity's. */
-type Cursored = { readonly name: string }
+type NamedRow = { readonly name: string }
 
 export type RowCursor = {
   /** The place of the selected row in the rows shown; -1 when none is. */
@@ -11,7 +11,7 @@ export type RowCursor = {
 }
 
 /** What a list gives: its rows shown, the group of a row (a group of the Inbox, a day), the selected row, and how the owner selects. */
-export function rowCursor<Row extends Cursored>(list: {
+export function rowCursor<Row extends NamedRow>(list: {
   readonly rows: () => readonly Row[]
   readonly groupOf: (row: Row) => string
   readonly current: () => Row | undefined
@@ -23,7 +23,7 @@ export function rowCursor<Row extends Cursored>(list: {
     })
   }
 
-  function chooseAt(index: number): boolean {
+  function selectRowAt(index: number): boolean {
     const row = list.rows()[index]
     if (!row || row.name === list.current()?.name) {
       return false
@@ -33,7 +33,7 @@ export function rowCursor<Row extends Cursored>(list: {
   }
 
   function moveBy(step: 1 | -1): boolean {
-    return chooseAt(Math.min(Math.max(indexOfCurrent() + step, 0), list.rows().length - 1))
+    return selectRowAt(Math.min(Math.max(indexOfCurrent() + step, 0), list.rows().length - 1))
   }
 
   function moveByGroup(step: 1 | -1): boolean {
@@ -48,7 +48,7 @@ export function rowCursor<Row extends Cursored>(list: {
     const toGroup = groups[(at ? groups.indexOf(list.groupOf(at)) : -1) + step]
     return toGroup === undefined
       ? false
-      : chooseAt(
+      : selectRowAt(
           list.rows().findIndex((row) => {
             return list.groupOf(row) === toGroup
           })

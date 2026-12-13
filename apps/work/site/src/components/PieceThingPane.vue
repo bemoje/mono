@@ -2,15 +2,15 @@
 import EventFields from './EventFields.vue'
 import type { PieceRow } from '../utils/pieceRows'
 import { computed } from 'vue'
-import { fieldsOf } from '../utils/activityRows'
-import { full } from '../utils/ages'
+import { eventFieldsShown } from '../utils/activityRows'
+import { fullTime } from '../utils/times'
 import { goTo } from '../stores/placeState'
 import { now } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
 import { select } from '../stores/placeState'
 import { shortSha } from '../utils/pieceRows'
 import { site } from '../stores/siteData'
-import { timeText } from '../utils/ages'
+import { timeText } from '../utils/times'
 import { whoWords } from '../utils/inboxRows'
 
 /**
@@ -73,7 +73,7 @@ const githubUrl = computed(() => {
 
 /** The event's fields, less the one its row already says as its title. */
 const fields = computed(() => {
-  const all = event.value && site.value ? fieldsOf(event.value, site.value) : []
+  const all = event.value && site.value ? eventFieldsShown(event.value, site.value) : []
   return all.filter((field) => {
     return field.value !== props.row.title
   })
@@ -105,7 +105,7 @@ function goToQuestion(n: number): void {
       <div v-if="task.markedDone" class="col field">
         <span class="lbl">Marked done</span>
         <p class="ink2 text">
-          {{ task.markedDone.why }} <span class="meta">{{ full(task.markedDone.at) }}</span>
+          {{ task.markedDone.why }} <span class="meta">{{ fullTime(task.markedDone.at) }}</span>
         </p>
       </div>
       <div v-if="taskCommits.length" class="col field">
@@ -152,7 +152,7 @@ function goToQuestion(n: number): void {
       </p>
     </template>
     <template v-else-if="event">
-      <p class="meta">by {{ whoWords(event.by) }}, {{ full(event.at) }}</p>
+      <p class="meta">by {{ whoWords(event.by) }}, {{ fullTime(event.at) }}</p>
       <EventFields :fields />
       <p class="meta mono">{{ event.id }}</p>
     </template>
