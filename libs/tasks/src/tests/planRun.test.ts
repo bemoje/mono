@@ -718,6 +718,16 @@ describe(planRun.name, () => {
       const reader = defineTask({ name: 'reader', run, inputFiles: ['gen/y.json'] })
       expect((await planRun({ root, tasks: [anywhere, reader] })).notes).toEqual([])
     })
+
+    it('should note a task that reads what one declared after it may write: it may run again', async () => {
+      const lint = defineTask({ name: 'lint', run, inputFiles: ['src/**'], fixable: { outputFiles: ['src/**'] } })
+      const check = defineTask({ name: 'check', run, inputFiles: ['config.json'] })
+      const fmt = defineTask({ name: 'fmt', run, fixable: { outputFiles: ['src/**'], after: [lint, check] } })
+      expect((await planRun({ root, tasks: [fmt, lint, check], isFix: true })).notes).toEqual([
+        { kind: 'mayRunAgain', task: 'lint', writer: 'fmt', file: 'src/a.ts' },
+      ])
+      expect((await planRun({ root, tasks: [fmt, lint, check] })).notes).toEqual([])
+    })
   })
 
   describe('a writer of files that are not there yet', () => {

@@ -161,12 +161,15 @@ describe(formatPlan.name, () => {
 
   it('should give the notes of the plan after its tasks', () => {
     const notes = [
+      { kind: 'mayRunAgain' as const, task: 'a', writer: 'c', file: 'src/a.ts' },
       { kind: 'matchesNoFile' as const, task: 'a', option: 'inputFiles' as const, glob: 'src/**/*.tx' },
+      { kind: 'mayRunAgain' as const, task: 'b', writer: 'c', file: 'src/a.ts' },
     ]
     expect(formatPlan(plan([planned('a', skip('x'))], { notes }))).toEqual([
       'plan: 0 to run, 1 skipped',
       '  a   skipped: x',
       '  note: the inputFiles glob src/**/*.tx of a matches no file',
+      '  may run again, when a task after them rewrites what they read: a, b',
     ])
   })
 

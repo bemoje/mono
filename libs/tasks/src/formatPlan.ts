@@ -3,7 +3,7 @@ import type { PlannedTask } from './types/PlannedTask'
 
 /**
  * The lines that show a plan: how many tasks run and are skipped, then one line for each task, in order, with what it
- * would do and why. A refused plan gives why instead.
+ * would do and why, then its notes, the tasks that may run again in one line. A refused plan gives why instead.
  *
  * @example
  * ```
@@ -44,10 +44,23 @@ export function formatPlan(plan: Plan): string[] {
     ...plan.tasks.map((planned) => {
       return `  ${planned.task.name.padEnd(width)}${whatItDoes(planned, plan)}`
     }),
-    ...plan.notes.map(({ task, option, glob }) => {
-      return `  note: the ${option} glob ${glob} of ${task} matches no file`
+    ...plan.notes.flatMap((note) => {
+      return note.kind === 'matchesNoFile'
+        ? [`  note: the ${note.option} glob ${note.glob} of ${note.task} matches no file`]
+        : []
     }),
+    ...mayRunAgainLine(plan),
   ]
+}
+
+/** The tasks that may run again, in one line; none when there are none. */
+function mayRunAgainLine(plan: Plan): string[] {
+  const tasks = plan.notes.flatMap((note) => {
+    return note.kind === 'mayRunAgain' ? [note.task] : []
+  })
+  return tasks.length === 0
+    ? []
+    : [`  may run again, when a task after them rewrites what they read: ${tasks.join(', ')}`]
 }
 
 /** What one task would do, and why. */

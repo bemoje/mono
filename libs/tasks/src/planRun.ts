@@ -54,7 +54,8 @@ type TasksOfRun = {
  * folder of `emptyBeforeRun` that is not inside the root; a glob of the selection that matches no file; and tool
  * arguments for other than one task named that takes them (`takesToolArgs`). That task is never skipped by the record.
  *
- * Noted (`notes`): a glob of a task's input or config files that matches no file.
+ * Noted (`notes`): a glob of a task's input or config files that matches no file; and a task that reads what one that
+ * what is declared puts after it writes, which may then run it again.
  *
  * The folders that the named tasks empty before the run are taken as emptied: their files are gone, and so is the
  * record when it is in one. Nothing is removed here. The record file is never among a task's files. The import graph
@@ -155,7 +156,9 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   // What the tasks declare decides which writers and readers are ordered; a teardown then comes after all that comes
   // after the task that names it, through any edge
   const declared = declaredEdgesOf(reached, run)
-  const written = writerEdgesOf(names, declared.edges, run)
+  const declaredBefore = declaredBeforeOf(names, declared.edges)
+  const written = writerEdgesOf(names, declaredBefore, run)
+  notes.push(...mayRunAgainOf(names, declaredBefore, run))
   const orderEdges = declared.edges.filter(({ kind }) => {
     return kind !== 'teardown'
   })
@@ -417,16 +420,9 @@ function teardownEdgesOf(
   })
 }
 
-/**
- * Writer before reader: an edge for each two tasks where one writes a file the other reads, and nothing declared
- * (`declared`, directly or through others) orders them; a refusal for two that each write what the other reads.
- */
-function writerEdgesOf(
-  names: readonly string[],
-  declared: readonly PlanEdge[],
-  run: TasksOfRun
-): { edges: PlanEdge[]; refusals: string[] } {
-  const declaredClosure = closureOf(names, (name) => {
+/** For each task, the tasks that what is declared (`declared`, directly or through others) puts before it. */
+function declaredBeforeOf(names: readonly string[], declared: readonly PlanEdge[]): Map<string, Set<string>> {
+  return closureOf(names, (name) => {
     return declared
       .filter(({ after }) => {
         return after === name
@@ -435,8 +431,36 @@ function writerEdgesOf(
         return before
       })
   })
+}
+
+/** A note for each task that reads a file which a task that what is declared puts after it may write: the first such. */
+function mayRunAgainOf(
+  names: readonly string[],
+  declaredBefore: ReadonlyMap<string, ReadonlySet<string>>,
+  run: TasksOfRun
+): PlanNote[] {
+  return names.flatMap((reader) => {
+    for (const writer of names) {
+      const file = declaredBefore.get(writer)!.has(reader) ? fileWrittenAndRead(writer, reader, run) : undefined
+      if (file !== undefined) {
+        return [{ kind: 'mayRunAgain' as const, task: reader, writer, file }]
+      }
+    }
+    return []
+  })
+}
+
+/**
+ * Writer before reader: an edge for each two tasks where one writes a file the other reads, and nothing declared
+ * (`declaredBefore`) orders them; a refusal for two that each write what the other reads.
+ */
+function writerEdgesOf(
+  names: readonly string[],
+  declaredBefore: ReadonlyMap<string, ReadonlySet<string>>,
+  run: TasksOfRun
+): { edges: PlanEdge[]; refusals: string[] } {
   const isDeclared = (a: string, b: string) => {
-    return declaredClosure.get(a)!.has(b) || declaredClosure.get(b)!.has(a)
+    return declaredBefore.get(a)!.has(b) || declaredBefore.get(b)!.has(a)
   }
   const written = new Map<string, string>()
   const keyOf = (writer: string, reader: string) => {
