@@ -1,10 +1,10 @@
 import type { RunGit } from '../git/runGit'
-import { STATUS_TEXT } from '../status/statusViews'
+import { STATUS_FILE } from '../status/statusFile'
 import { appendEvents } from '../database/eventsTable'
-import { attentionLines } from '../status/statusAttention'
+import { attentionLines } from '../status/attention'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
-import { makeViews } from '../status/statusViews'
+import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
 import { readLawsOrNone } from '../laws/lawBookFile'
@@ -39,11 +39,14 @@ export function sessionStart(input: unknown, main: string, run: RunGit = runGit)
   }
   let attention: string[] = []
   try {
-    attention = attentionLines(makeViews(main, { run, laws: readLawsOrNone(main) }).attention, 'lead')
+    attention = attentionLines(
+      pruneEventsAndWriteStatus(main, { run, laws: readLawsOrNone(main) }).attention,
+      'lead'
+    )
   } catch {
     // The status file as it was last written
   }
-  const file = path.join(main, STATUS_TEXT)
+  const file = path.join(main, STATUS_FILE)
   const status = fs.existsSync(file) ? fs.readFileSync(file, 'utf8').trim() : ''
   const tail = [
     ...(attention.length > 0 ? ['', 'Needs your attention (the lead):', ...attention] : []),
@@ -53,7 +56,7 @@ export function sessionStart(input: unknown, main: string, run: RunGit = runGit)
   const room = MOST_CHARACTERS - tail.length - CUT_NOTICE_ROOM
   const shown =
     status.length > room
-      ? `${status.slice(0, status.lastIndexOf('\n', room))}\n(cut here: the rest is in ${STATUS_TEXT} and on the site: yarn work serve)`
+      ? `${status.slice(0, status.lastIndexOf('\n', room))}\n(cut here: the rest is in ${STATUS_FILE} and on the site: yarn work serve)`
       : status
   return `${shown}\n${tail}\n`
 }

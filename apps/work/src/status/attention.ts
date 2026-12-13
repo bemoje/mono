@@ -1,12 +1,12 @@
 /**
  * What needs attention: a short list of what someone must do now, each saying who and
- * what, made from what ./statusGather.ts gathered.
+ * what, made from what ./gatherStatus.ts gathered.
  *
  * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the piece of work one
  * belongs to. At most ten lines are printed to one reader, the most urgent first.
  */
-import type { PieceStatus } from './statusGather'
-import type { StatusFacts } from './statusGather'
+import type { PieceStatus } from './gatherStatus'
+import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
 import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { dayOf } from '../events/dayOf'

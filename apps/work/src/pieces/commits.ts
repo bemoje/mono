@@ -1,12 +1,14 @@
 /**
  * What a commit says of the work: a commit whose message has a whole line `Work: <handle>` belongs to that piece, and
- * one with a whole line `Task: N` carries task N of its plan, or the task a `commit-placed` event gives it. The caller
- * runs `git log`.
+ * one with a whole line `Task: N` carries task N of its plan, or the task a `commit-placed` event gives it.
+ * `readCommitsByPiece` runs `git log`; the rest reads what it gives.
  *
  * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
  * and a commit often ends with a `Co-Authored-By:` paragraph after them.
  */
+import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvent'
+import type { WorkPiece } from './pieces'
 import { workLineOf } from './pieceNames'
 
 /** How many characters of a commit's sha name it where a person reads it. */
@@ -19,7 +21,7 @@ const LOG_FIELD_SEPARATOR = '\u001f'
  * The arguments of `git` (not of `git log`: `-c` comes before `log`) whose output `commitsOfLog` reads; the caller
  * adds the range at the end.
  */
-export const COMMIT_LOG_ARGS: readonly string[] = [
+const COMMIT_LOG_ARGS: readonly string[] = [
   '-c',
   'core.quotepath=false',
   'log',
@@ -44,6 +46,44 @@ export type PieceCommit = {
 }
 
 const TASK_LINE = /^Task: (\d+|none)$/i
+
+/** The commits that name a piece of work, newest first, by the piece; none when git does not say. */
+export function readCommitsByPiece(
+  main: string,
+  pieces: readonly WorkPiece[],
+  run: RunGit
+): Map<string, PieceCommit[]> {
+  const byPiece = new Map<string, PieceCommit[]>()
+  if (pieces.length === 0) {
+    return byPiece
+  }
+  // ISO texts of one shape sort as times
+  const oldest = pieces
+    .map((piece) => {
+      return piece.openedAt
+    })
+    .sort()[0]
+  let logged: string
+  try {
+    logged = run([...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`, '--grep=^Work: w-[0-9]'], main)
+  } catch {
+    return byPiece
+  }
+  for (const commit of commitsOfLog(logged)) {
+    if (commit.work) {
+      byPiece.set(commit.work, [...(byPiece.get(commit.work) ?? []), commit])
+    }
+  }
+  return byPiece
+}
+
+/** The files the commits changed, each once, sorted; a merge changes none of its own. */
+export function filesOfCommits(commits: readonly PieceCommit[]): string[] {
+  const changed = commits.flatMap((commit) => {
+    return commit.merge ? [] : commit.files
+  })
+  return [...new Set(changed)].sort()
+}
 
 /** The commits in the output of `git log` run with `COMMIT_LOG_ARGS`, newest first as git gave them. */
 export function commitsOfLog(logOutput: string): PieceCommit[] {

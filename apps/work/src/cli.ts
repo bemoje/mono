@@ -1,9 +1,9 @@
 import { Command } from '@bemoje/cli/Command'
-import { STATUS_TEXT } from './status/statusViews'
+import { STATUS_FILE } from './status/statusFile'
 import { addEventCommands } from './commands/eventCommand'
 import { closeWork } from './commands/pieceCommands'
 import { foundPieces } from './commands/pieceCommands'
-import { makeViews } from './status/statusViews'
+import { pruneEventsAndWriteStatus } from './status/statusFile'
 import { newPaperPath } from './commands/pieceCommands'
 import { openWork } from './commands/pieceCommands'
 import { pieceLines } from './commands/pieceCommands'
@@ -81,8 +81,8 @@ export const cli = new Command('work')
   .addCommand('views', (cmd) => {
     return cmd.setSummary('Make the text view again: .work/status.md.').setAction(() => {
       const { main } = workContext()
-      makeViews(main, { run: runGit, laws: readLawBook(main).laws })
-      console.log(STATUS_TEXT)
+      pruneEventsAndWriteStatus(main, { run: runGit, laws: readLawBook(main).laws })
+      console.log(STATUS_FILE)
     })
   })
 

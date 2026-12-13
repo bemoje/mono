@@ -12,7 +12,7 @@ import { isObject } from '@bemoje/is/isObject'
 import { joinedEventOf } from '../agents/agentHookEvents'
 import { saveAgentText } from '../database/agentTextsTable'
 import { lastMessageOf } from '../agents/agentHookEvents'
-import { makeViews } from '../status/statusViews'
+import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { piecesOf } from '../pieces/pieces'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
@@ -57,7 +57,7 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
     return ''
   }
   appendEvents(main, [event])
-  makeViews(main, { run, laws: readLawsOrNone(main) })
+  pruneEventsAndWriteStatus(main, { run, laws: readLawsOrNone(main) })
   const report = lastMessageOf(input)
   if (report) {
     saveAgentText(main, { agent: event.agent, kind: 'report', text: report })

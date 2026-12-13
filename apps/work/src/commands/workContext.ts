@@ -1,9 +1,9 @@
 /** Where a command runs, and what every command ends with. */
 import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvent'
-import { attentionLines } from '../status/statusAttention'
+import { attentionLines } from '../status/attention'
 import { mainCheckout } from '../git/runGit'
-import { makeViews } from '../status/statusViews'
+import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
@@ -38,7 +38,10 @@ export function printAttention(main: string): void {
  */
 function endWorkCommand(main: string): string[] {
   try {
-    const lines = attentionLines(makeViews(main, { run: runGit, laws: readLawBook(main).laws }).attention, 'lead')
+    const lines = attentionLines(
+      pruneEventsAndWriteStatus(main, { run: runGit, laws: readLawBook(main).laws }).attention,
+      'lead'
+    )
     return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
   } catch (error) {
     return [`The views were not made again: ${error instanceof Error ? error.message : String(error)}`]

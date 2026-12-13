@@ -15,7 +15,7 @@ import { closeWork } from '../commands/pieceCommands'
 import { dayOf } from '../events/dayOf'
 import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
-import { makeViews } from '../status/statusViews'
+import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
@@ -337,7 +337,7 @@ export async function answerApi(
       now: how.now ?? Date.now(),
     })
     if (request.method === 'POST') {
-      makeViews(main, { run: how.run, laws: readLawBook(main).laws })
+      pruneEventsAndWriteStatus(main, { run: how.run, laws: readLawBook(main).laws })
     }
     return { status: OK, body }
   } catch (error) {

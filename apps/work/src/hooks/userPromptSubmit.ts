@@ -2,7 +2,7 @@ import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
 import { appendEvents } from '../database/eventsTable'
 import { isObject } from '@bemoje/is/isObject'
-import { makeViews } from '../status/statusViews'
+import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { ownerOnSite } from './ownerOnSite'
 import { readEvents } from '../database/eventsTable'
 import { readLawsOrNone } from '../laws/lawBookFile'
@@ -49,7 +49,7 @@ function settledByTyping(prompt: string, main: string, run: RunGit): string {
   const { say, isWritten } = recordAnswers(prompt, main)
   if (isWritten) {
     try {
-      makeViews(main, { run, laws: readLawsOrNone(main) })
+      pruneEventsAndWriteStatus(main, { run, laws: readLawsOrNone(main) })
     } catch {
       // Made again by the next command or hook
     }

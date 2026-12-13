@@ -1,7 +1,7 @@
 /**
  * Everything there is about the work, gathered once: the events, each piece of work with
  * its papers, its commits and its plan's tasks, its agents, and the citations of laws that do not stand. ./statusText.ts
- * makes it into `.work/status.md` (./statusViews.ts runs it), ../server/siteFacts.ts into what the console shows.
+ * makes it into `.work/status.md` (./statusFile.ts runs it), ../server/siteFacts.ts into what the console shows.
  *
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
  * - Which of its agents are at work: ../agents/agentStatus.ts.
@@ -10,13 +10,13 @@
 import type { AgentStatus } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
-import { COMMIT_LOG_ARGS } from '../pieces/commits'
+import type { Paper } from '../pieces/papers'
 import type { PieceCommit } from '../pieces/commits'
 import type { PieceTask } from '../pieces/pieceTasks'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { agentsOfPiece } from '../agents/agentStatus'
-import { commitsOfLog } from '../pieces/commits'
+import { filesOfCommits } from '../pieces/commits'
 import { commitsWithNoTask } from '../pieces/commits'
 import { designAndPlanOf } from '../pieces/papers'
 import { paperPathsOf } from '../pieces/papers'
@@ -28,22 +28,12 @@ import { pieceTasks } from '../pieces/pieceTasks'
 import { planTasks } from '../pieces/planTasks'
 import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
+import { readCommitsByPiece } from '../pieces/commits'
 import { isHidden } from '../pieces/papers'
 import { readPaperFile } from '../pieces/papers'
 import { shownPiece } from '../pieces/papers'
 import { withPlacedTasks } from '../pieces/commits'
 import { withoutLongClosed } from '../events/eventRetention'
-
-/** A paper of a piece that is not hidden (../pieces/papers.ts). */
-export type StatusPaper = {
-  readonly name: string
-  /** From the main checkout. */
-  readonly path: string
-  /** None when it cannot be read: too large, not text, not there. */
-  readonly text?: string
-  /** None when it is not there. */
-  readonly bytes?: number
-}
 
 export type PieceStatus = {
   readonly piece: WorkPiece
@@ -54,7 +44,7 @@ export type PieceStatus = {
   /** Those of them that should name a task of its plan and do not. */
   readonly commitsWithNoTask: readonly PieceCommit[]
   /** Its design, its plan and every file of its folder, newest first. */
-  readonly papers: readonly StatusPaper[]
+  readonly papers: readonly Paper[]
   /** When the newest thing known about it came in: an event of it, a commit that names it. */
   readonly newsAt: string
   /** The files its commits changed, each once (a merge's are left out). */
@@ -71,13 +61,13 @@ export type StatusFacts = {
   readonly events: readonly WorkEvent[]
   readonly pieces: readonly PieceStatus[]
   /** The dispatches of agents with no piece of work that may still be at work. */
-  readonly agentsWithNoWork: readonly WorkEvent[]
+  readonly openDispatchesWithNoPiece: readonly WorkEvent[]
   /** Citations, in the papers of the open pieces, of a law that does not stand. */
   readonly staleCitations: readonly string[]
 }
 
 /** The repository on GitHub as the origin's address names it, `owner/name`. */
-function repoOf(main: string, run: RunGit): string | undefined {
+function githubRepoOf(main: string, run: RunGit): string | undefined {
   try {
     const url = run(['remote', 'get-url', 'origin'], main).trim()
     return /github\.com[:/]([^/\s]+\/[^/\s]+?)(?:\.git)?$/.exec(url)?.[1]
@@ -87,7 +77,7 @@ function repoOf(main: string, run: RunGit): string | undefined {
 }
 
 /** A piece's papers: its design and its plan, then the files of its folder; none that is hidden. */
-function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
+function readPapers(main: string, piece: WorkPiece, run: RunGit): Paper[] {
   return paperPathsOf(main, piece).flatMap((file) => {
     const paper = readPaperFile(main, file, { folder: piece.folder, run })
     if (isHidden(paper)) {
@@ -104,50 +94,15 @@ function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
   })
 }
 
-/** The commits that name a piece of work, newest first, by the piece; none when git does not say. */
-export function commitsByPiece(
-  main: string,
-  pieces: readonly WorkPiece[],
-  run: RunGit
-): Map<string, PieceCommit[]> {
-  const byPiece = new Map<string, PieceCommit[]>()
-  if (pieces.length === 0) {
-    return byPiece
-  }
-  // ISO texts of one shape sort as times
-  const oldest = pieces
-    .map((piece) => {
-      return piece.openedAt
-    })
-    .sort()[0]
-  let logged: string
-  try {
-    logged = run([...COMMIT_LOG_ARGS, '--all', `--since=${oldest}`, '--grep=^Work: w-[0-9]'], main)
-  } catch {
-    return byPiece
-  }
-  for (const commit of commitsOfLog(logged)) {
-    if (commit.work) {
-      byPiece.set(commit.work, [...(byPiece.get(commit.work) ?? []), commit])
-    }
-  }
-  return byPiece
-}
-
-/** The files the commits changed, each once, sorted; a merge changes none of its own. */
-export function filesOfCommits(commits: readonly PieceCommit[]): string[] {
-  const changed = commits.flatMap((commit) => {
-    return commit.merge ? [] : commit.files
-  })
-  return [...new Set(changed)].sort()
-}
-
 /** The tasks of a piece's plan with their state; none when it has no plan that can be read. */
-function tasksOf(
-  papers: readonly StatusPaper[],
+function pieceTasksOf(
+  papers: readonly Paper[],
   piece: WorkPiece,
-  work: { readonly commits: readonly PieceCommit[]; readonly events: readonly WorkEvent[] },
-  rolesAtWork: readonly string[]
+  work: {
+    readonly commits: readonly PieceCommit[]
+    readonly events: readonly WorkEvent[]
+    readonly rolesAtWork: readonly string[]
+  }
 ) {
   const { plan: planPath } = designAndPlanOf(
     piece,
@@ -158,12 +113,10 @@ function tasksOf(
   const plan = papers.find((paper) => {
     return paper.path === planPath
   })
-  return plan?.text === undefined
-    ? []
-    : pieceTasks({ tasks: planTasks(plan.text), own: piece.tasks }, { ...work, rolesAtWork })
+  return plan?.text === undefined ? [] : pieceTasks({ tasks: planTasks(plan.text), own: piece.tasks }, work)
 }
 
-function pieceStatus(
+function gatherPieceStatus(
   main: string,
   piece: WorkPiece,
   known: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
@@ -176,11 +129,11 @@ function pieceStatus(
   const agents = agentsOfPiece(events, piece.handle, (agent) => {
     return readAgentActivity(main, agent)?.at
   })
-  const papers = papersOf(main, piece, run)
+  const papers = readPapers(main, piece, run)
   const rolesAtWork = agents.flatMap((agent) => {
     return agent.reported ? [] : [agent.role]
   })
-  const tasks = tasksOf(papers, piece, { commits, events: ownEvents }, rolesAtWork)
+  const tasks = pieceTasksOf(papers, piece, { commits, events: ownEvents, rolesAtWork })
   const news = [
     piece.openedAt,
     ...ownEvents.map((event) => {
@@ -215,11 +168,11 @@ export function gatherStatus(
   const found = piecesOf(events).map((piece) => {
     return shownPiece(main, piece, how.run)
   })
-  const commits = commitsByPiece(main, found, how.run)
+  const commits = readCommitsByPiece(main, found, how.run)
   const pieces = found.map((piece) => {
-    return pieceStatus(main, piece, { events, commits: commits.get(piece.handle) ?? [], run: how.run })
+    return gatherPieceStatus(main, piece, { events, commits: commits.get(piece.handle) ?? [], run: how.run })
   })
-  const repo = repoOf(main, how.run)
+  const repo = githubRepoOf(main, how.run)
   // Not a closed piece's papers: they are history, cited what stood when they were written, and nobody edits them
   const openPapers = pieces.flatMap((one) => {
     return one.piece.closed ? [] : one.papers
@@ -237,7 +190,7 @@ export function gatherStatus(
     laws: how.laws,
     events,
     pieces,
-    agentsWithNoWork: openDispatchesWithNoPiece(events, now),
+    openDispatchesWithNoPiece: openDispatchesWithNoPiece(events, now),
     staleCitations,
   }
 }

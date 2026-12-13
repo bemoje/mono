@@ -19,8 +19,8 @@ import type { WorkEvent } from '../events/workEvent'
 import type { WorkPiece } from '../pieces/pieces'
 import { blockHtml } from './paperText'
 import { agentsOfPiece } from '../agents/agentStatus'
-import { commitsByPiece } from '../status/statusGather'
-import { filesOfCommits } from '../status/statusGather'
+import { readCommitsByPiece } from '../pieces/commits'
+import { filesOfCommits } from '../pieces/commits'
 import { listedPapers } from './paperFiles'
 import { paperHtml } from './paperText'
 import path from 'node:path'
@@ -137,7 +137,7 @@ function hitsInPaper(paper: ListedPaper, text: string, words: string): SiteHit[]
 
 /** The files the commits of each piece and the agents of the pieces changed, each once with its piece. */
 function changedFiles(main: string, week: ReturnType<typeof weekOf>, run: RunGit): SiteHit[] {
-  const commits = commitsByPiece(main, week.pieces, run)
+  const commits = readCommitsByPiece(main, week.pieces, run)
   const ofCommits = week.pieces.flatMap((piece) => {
     return filesOfCommits(commits.get(piece.handle) ?? []).map((file) => {
       return { path: file, work: piece.handle }

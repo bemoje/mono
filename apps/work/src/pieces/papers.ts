@@ -36,6 +36,17 @@ export type PaperRead =
   | { readonly text: string; readonly bytes: number }
   | { readonly refused: 'hidden' | 'unreadable'; readonly reason: string; readonly bytes?: number }
 
+/** A paper of a piece that is not hidden. */
+export type Paper = {
+  readonly name: string
+  /** From the main checkout. */
+  readonly path: string
+  /** None when it cannot be read: too large, not text, not there. */
+  readonly text?: string
+  /** None when it is not there. */
+  readonly bytes?: number
+}
+
 /** A path as judged: why it is hidden, or the real path of the file when it is there. */
 type JudgedPath = { readonly hidden: string } | { readonly real: string | undefined }
 

@@ -5,9 +5,9 @@
  * and what was found. Each section has its share of MOST_CHARACTERS, so the text is cut inside sections and never
  * loses one, and a cut list says how many the site has.
  */
-import type { PieceStatus } from './statusGather'
+import type { PieceStatus } from './gatherStatus'
 import type { RecordedOrder } from '../pieces/orderLines'
-import type { StatusFacts } from './statusGather'
+import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
 import { openMatters } from '../events/openMatters'
 import { questionAsReworded } from '../events/questions'
@@ -27,7 +27,7 @@ const LAWS_ROOM = 2000
 const MOST_DEFERRED = 6
 const SITE = 'the site: yarn work serve'
 
-const cut = (line: string, most = MOST_LINE) => {
+const shortenLine = (line: string, most = MOST_LINE) => {
   return line.length > most ? `${line.slice(0, most - 3)}...` : line
 }
 const moreLine = (n: number) => {
@@ -41,21 +41,28 @@ type Section = {
   readonly items: readonly string[]
   readonly after: readonly string[]
   readonly none: string
+  /** Its items are given room before the others, uncut, up to `LAWS_ROOM`: the laws. */
+  readonly isTakenFirst?: true
 }
 
 /** The characters of lines as they are written, each line with its newline. */
-const size = (lines: readonly string[]) => {
+const charactersOf = (lines: readonly string[]) => {
   return lines.reduce((sum, line) => {
     return sum + line.length + 1
   }, 0)
 }
 
 /** The items that fit in `room`, each cut to a line, at least the first two, then a line saying what was left out. */
-function fitted(items: readonly string[], room: number, lineCut = true): string[] {
+function linesThatFit(
+  items: readonly string[],
+  room: number,
+  how: { readonly cutLines?: boolean } = {}
+): string[] {
+  const { cutLines = true } = how
   const all = items.slice(0, MOST_ITEMS).map((item) => {
-    return lineCut ? cut(item) : item
+    return cutLines ? shortenLine(item) : item
   })
-  if (items.length <= MOST_ITEMS && size(all) <= room) {
+  if (items.length <= MOST_ITEMS && charactersOf(all) <= room) {
     return all
   }
   const shown: string[] = []
@@ -71,7 +78,7 @@ function fitted(items: readonly string[], room: number, lineCut = true): string[
   return [...shown, moreLine(items.length - shown.length)]
 }
 
-const q = (event: WorkEvent) => {
+const questionName = (event: WorkEvent) => {
   return 'q' in event && event.q !== undefined ? `Q${event.q}` : event.id
 }
 
@@ -111,12 +118,12 @@ function questionLine(event: WorkEvent & { type: 'awaiting-owner' }): string {
     ? ` [${(event.says?.length === event.options.length ? event.says : event.options).join(' / ')}]`
     : ''
   if (holdsSomethingUp(event)) {
-    return `- ${q(event)}: ${event.question} (holds up: ${event.holdsUp})${event.pick ? ` (pick: ${event.pick})` : ''}${options}`
+    return `- ${questionName(event)}: ${event.question} (holds up: ${event.holdsUp})${event.pick ? ` (pick: ${event.pick})` : ''}${options}`
   }
   if (event.pick) {
-    return cut(`- ${q(event)}: ${event.question} (pick: ${event.pick})`, SHORT_LINE)
+    return shortenLine(`- ${questionName(event)}: ${event.question} (pick: ${event.pick})`, SHORT_LINE)
   }
-  return `- ${q(event)}: ${event.question}${options}`
+  return `- ${questionName(event)}: ${event.question}${options}`
 }
 
 /** The deferred items nearest first: those that begin with a date, soonest first; then those that wait on the owner; then the rest. */
@@ -148,7 +155,7 @@ function deferredLines(events: readonly WorkEvent[]): string[] {
     '',
     'Deferred:',
     ...sorted.slice(0, MOST_DEFERRED).map((line) => {
-      return cut(line)
+      return shortenLine(line)
     }),
     ...(sorted.length > MOST_DEFERRED
       ? [`- and ${sorted.length - MOST_DEFERRED} more deferred, listed on ${SITE}`]
@@ -162,6 +169,11 @@ function deferredLines(events: readonly WorkEvent[]): string[] {
  * MOST_CHARACTERS is shared: a section that needs less than an equal share gives the rest to the others.
  */
 export function statusText(facts: StatusFacts): string {
+  return fitSectionsToRoom(`# Work status (made ${facts.madeAt}; ${SITE})`, statusSections(facts))
+}
+
+/** The five sections, in the order they are written, each with all its items. */
+function statusSections(facts: StatusFacts): Section[] {
   const open = openMatters(facts.events, facts.laws)
   const order = recordedOrder(facts.events, facts.pieces)
   const asked = open.flatMap((event) => {
@@ -186,27 +198,20 @@ export function statusText(facts: StatusFacts): string {
   const pieceLines = [
     ...openPieces.map(pieceLine),
     ...(closedCount ? [`- ${closedCount} closed in the last week, listed on ${SITE}`] : []),
-    ...(facts.agentsWithNoWork.length
-      ? [`- ${facts.agentsWithNoWork.length} agent(s) with no piece of work may still be at work`]
+    ...(facts.openDispatchesWithNoPiece.length
+      ? [`- ${facts.openDispatchesWithNoPiece.length} agent(s) with no piece of work may still be at work`]
       : []),
   ]
   const lawLines = laws.map((event) => {
     return event.type === 'law-proposal'
-      ? `- ${q(event)}: ${event.change}${event.law ? ` of LAW-${event.law}` : ''}: ${event.text}`
+      ? `- ${questionName(event)}: ${event.change}${event.law ? ` of LAW-${event.law}` : ''}: ${event.text}`
       : event.type === 'law-doubted'
         ? `- LAW-${event.law} in doubt: ${event.missing}`
         : event.type === 'law-broken'
           ? `- LAW-${event.law} broken: ${event.what}; done: ${event.done}`
           : ''
   })
-  const lawsSection: Section = {
-    heading: '## Laws proposed, doubted or broken',
-    head: [],
-    items: lawLines,
-    after: [],
-    none: '(none)',
-  }
-  const others: Section[] = [
+  return [
     {
       heading: '## What comes next',
       head: [],
@@ -215,6 +220,14 @@ export function statusText(facts: StatusFacts): string {
       }),
       after: inPlansLine(order),
       none: order ? '(only tasks of a plan)' : '(no order set)',
+    },
+    {
+      heading: '## Laws proposed, doubted or broken',
+      head: [],
+      items: lawLines,
+      after: [],
+      none: '(none)',
+      isTakenFirst: true,
     },
     {
       heading: '## Waiting on the owner',
@@ -238,43 +251,34 @@ export function statusText(facts: StatusFacts): string {
       none: '(none)',
     },
   ]
-  const sections = [others[0]!, lawsSection, ...others.slice(1)]
-  const title = `# Work status (made ${facts.madeAt}; ${SITE})`
+}
+
+/** The text of `title` and `sections`, each section's items cut to its share of MOST_CHARACTERS. */
+function fitSectionsToRoom(title: string, sections: readonly Section[]): string {
   // What no cut touches: the title, each heading with its fixed lines and blank lines, and room for the cut notice
   const fixed =
-    size([title, '']) +
+    charactersOf([title, '']) +
     150 +
     sections.reduce((sum, one) => {
-      return sum + size([one.heading, '', ...one.head, ...one.after, ''])
+      return sum + charactersOf([one.heading, '', ...one.head, ...one.after, ''])
     }, 0)
   let room = MOST_CHARACTERS - fixed
-  const lawsShown = fitted(lawLines, Math.min(LAWS_ROOM, Math.max(room, 0)), false)
-  room -= size(lawsShown.length ? lawsShown : [lawsSection.none])
-  // The smallest wants are met first, the larger share what is left equally
-  const wants = new Map(
-    others.map((one) => {
-      return [
-        one,
-        size(
-          one.items.slice(0, MOST_ITEMS).map((item) => {
-            return cut(item)
-          })
-        ),
-      ]
-    })
+  const shownFirst = new Map<Section, string[]>()
+  for (const one of sections) {
+    if (one.isTakenFirst) {
+      const shown = linesThatFit(one.items, Math.min(LAWS_ROOM, Math.max(room, 0)), { cutLines: false })
+      shownFirst.set(one, shown)
+      room -= charactersOf(shown.length ? shown : [one.none])
+    }
+  }
+  const share = sharesOfRoom(
+    sections.filter((one) => {
+      return !one.isTakenFirst
+    }),
+    room
   )
-  const share = new Map<Section, number>()
-  let left = Math.max(room, 0)
-  const byWant = [...others].sort((a, b) => {
-    return wants.get(a)! - wants.get(b)!
-  })
-  byWant.forEach((one, i) => {
-    const give = Math.min(wants.get(one)!, left / (byWant.length - i))
-    share.set(one, give)
-    left -= give
-  })
   const written = sections.flatMap((one) => {
-    const items = one === lawsSection ? lawsShown : fitted(one.items, share.get(one) ?? 0)
+    const items = shownFirst.get(one) ?? linesThatFit(one.items, share.get(one) ?? 0)
     const body = items.length ? items : one.none ? [one.none] : []
     return [one.heading, '', ...one.head, ...body, ...one.after, '']
   })
@@ -284,4 +288,31 @@ export function statusText(facts: StatusFacts): string {
   }
   const cutAt = text.lastIndexOf('\n', MOST_CHARACTERS - 120)
   return `${text.slice(0, cutAt)}\n\n(cut here to stay short: the rest is on ${SITE})\n`
+}
+
+/** The room of each section: the smallest wants are met first, the larger share what is left equally. */
+function sharesOfRoom(sections: readonly Section[], room: number): Map<Section, number> {
+  const wants = new Map(
+    sections.map((one) => {
+      return [
+        one,
+        charactersOf(
+          one.items.slice(0, MOST_ITEMS).map((item) => {
+            return shortenLine(item)
+          })
+        ),
+      ]
+    })
+  )
+  const share = new Map<Section, number>()
+  let left = Math.max(room, 0)
+  const byWant = [...sections].sort((a, b) => {
+    return wants.get(a)! - wants.get(b)!
+  })
+  byWant.forEach((one, i) => {
+    const give = Math.min(wants.get(one)!, left / (byWant.length - i))
+    share.set(one, give)
+    left -= give
+  })
+  return share
 }
