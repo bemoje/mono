@@ -1,4 +1,5 @@
 import { Command } from '@bemoje/cli/Command'
+import { GATE_TASKS } from './lib/gateTasks'
 import colors from 'ansi-colors'
 import { commandOfTask } from './lib/commandOfTask'
 import { coverage } from './tasks/coverage'
@@ -20,12 +21,25 @@ import { test } from './tasks/test'
 import { typecheck } from './tasks/typecheck'
 import { workspaceImports } from './tasks/workspaceImports'
 
+/** The tasks that repair what they check with --fix, by name. */
+const FIXERS = GATE_TASKS.filter(({ fixable }) => {
+  return fixable !== undefined
+})
+  .map(({ name }) => {
+    return name
+  })
+  .join(', ')
+
 /**
  * The command line of devkit. Each command loads what it needs when it runs. The tasks are loaded with it: `tasks` has a command made from each.
  */
 export const cli = new Command('devkit')
   .setVersion(pkg.version)
   .setSummary(pkg.description)
+  .setDescription(
+    'It works from the repo root, wherever in the repo it is started.',
+    '`yarn DK` runs the published @bemoje/devkit of an older version instead, as a backup for when this one is broken. So that it can serve, devkit leaves out config it does not understand, with a warning, and goes on; `dk tasks platform-check` fails on it.'
+  )
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
 
@@ -89,11 +103,16 @@ export const cli = new Command('devkit')
         .addAliases('r')
         .setGroup('Task Commands')
         .setSummary('Run tasks, eg. precommit, prepush, ... or single tasks.')
+        .setDescription(
+          'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. Where its tool can, a task works on the changed files only: Prettier, empty-files and dash-chars on them, ESLint and the tests also on the files that import one. The others work on the whole repo, as --plan says.',
+          'Tasks with no order between them run at the same time. A task that fails stops the run. The summary names what passed, was skipped, failed, was stopped and was not run; the next run does what failed or was stopped, and what changed since.',
+          `The fixers (${FIXERS}) only check, at the same time, without --fix. With it they rewrite files, in an order that lets each see what the ones before it wrote.`
+        )
         // The first option that is none of these begins the arguments for the tool of the one task named
         .setUnknownOptionsAsArguments()
         .addArgument('[names...]', {
           description:
-            "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'.",
+            "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'. Such a run always runs, and leaves the record as it was.",
         })
         .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
         .addOption('-f, --force', {
@@ -119,6 +138,9 @@ export const cli = new Command('devkit')
       .addAliases('t')
       .setGroup('Task Commands')
       .setSummary('Dev tasks')
+      .setDescription(
+        'A command for each task: dk tasks <task> [globs...] is dk run <task> [globs...], with the options of dk run (see its help for how a run is decided).'
+      )
       .addCommand(precommit.name, commandOfTask(precommit))
       .addCommand(prepush.name, commandOfTask(prepush))
       .addCommand(install.name, commandOfTask(install))
@@ -173,7 +195,7 @@ export const cli = new Command('devkit')
         return cmd
           .addAliases('f')
           .setSummary('Print the files of the repo that a query of tags selects.')
-          .setDescription('ts !test lib, and source+config for either.')
+          .setDescription('ts !test lib, and source+config for either. No word needs quotes.')
           .addArgument('<query...>', {
             description: 'Each word a tag or !tag; tags joined by + for any of them.',
           })
@@ -254,10 +276,14 @@ export const cli = new Command('devkit')
       .addAliases('bl')
       .setGroup('Action Commands')
       .setSummary('Build each selected lib in its dist folder.')
-      .setDescription('A build that passes its checks is moved to .dist/libs.')
+      .setDescription(
+        'ESM only, in one file with its declaration file and source map. Checked with publint and attw, and that the file loads by import and by require().',
+        "Made and checked in the lib's dist folder. A build that passed is moved to .dist/libs/<dirname>; one that failed stays in dist, to be looked at.",
+        "The published package.json exports the lib and the subpaths that the exports of the lib's package.json name (dk tasks index-ts --fix writes them), and no other. Each is the whole lib: what makes a program small is its bundler, which leaves out what the program does not use. The build fails on what would stop that."
+      )
       .addArgument('<workspaces...>', {
         description:
-          "Directory names, paths, package names or globs over them, also comma-separated: string, libs/string, @bemoje/string, 'libs/*'.",
+          "Directory names, paths, package names or globs over them, also comma-separated (in quotes: PowerShell takes a comma for a list): string, libs/string, @bemoje/string, 'libs/*'.",
       })
       .addOption('-f, --force', {
         description:
@@ -275,11 +301,12 @@ export const cli = new Command('devkit')
       .setGroup('Action Commands')
       .setSummary('Build each selected app into one bundle in its dist folder.')
       .setDescription(
-        'As the "devkit": { "build": ... } field of its package.json says. A build that passes its checks is moved to .dist/apps.'
+        'As the "devkit": { "build": ... } field of its package.json says.',
+        "Made and checked in the app's dist folder. A build that passed is moved to .dist/apps/<dirname>; one that failed stays in dist, to be looked at."
       )
       .addArgument('<workspaces...>', {
         description:
-          "Directory names, paths, package names or globs over them, also comma-separated: devkit, apps/devkit, @bemoje/devkit, 'apps/*'.",
+          "Directory names, paths, package names or globs over them, also comma-separated (in quotes: PowerShell takes a comma for a list): devkit, apps/devkit, @bemoje/devkit, 'apps/*'.",
       })
       .addOption('-f, --force', {
         description:
@@ -296,7 +323,9 @@ export const cli = new Command('devkit')
       .addAliases('pub')
       .setGroup('Action Commands')
       .setSummary('Publish each selected workspace to npm, each after those it depends on.')
-      .setDescription('A version that npm has is left alone.')
+      .setDescription(
+        'The builds in .dist, which build-lib and build-app make. A version that npm has is left alone.'
+      )
       .addArgument('<workspaces...>', {
         description: "Directory names, paths, package names or globs over them, also comma-separated: 'libs/*'.",
       })

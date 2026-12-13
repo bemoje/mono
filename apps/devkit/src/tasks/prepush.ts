@@ -28,10 +28,15 @@ export const prepush = defineTask({
   name: 'prepush',
   alias: 'prep',
   summary: 'The gate before a push.',
-  description: `Runs ${tasksOfPrepush
-    .map(({ name }) => {
-      return name
-    })
-    .join(', ')}.`,
+  description: [
+    `Runs ${tasksOfPrepush
+      .map(({ name }) => {
+        return name
+      })
+      .join(', ')}.`,
+    'It is precommit with more checks, all the tests with coverage, and the READMEs: run it before a push, instead of precommit.',
+    'yarn prepush is this with --fix. It rewrites files, so commit after it.',
+    'yarn prepublish is prepush --fix --force, run before a release once prepush passes: no task is skipped. It rewrites files too.',
+  ],
   dependsOn: tasksOfPrepush,
 })

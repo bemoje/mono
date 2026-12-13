@@ -21,7 +21,7 @@ export function commandOfTask(task: Task) {
           'Globs from the root that narrow the run to their files (a folder too).',
           ...(task.takesToolArgs
             ? [
-                `The first option that is none of these, and every word after it, go to the tool of ${task.name}: dk tasks ${task.name} src <tool options>.`,
+                `The first option that is none of these, and every word after it, go to the tool of ${task.name}: dk tasks ${task.name} src <tool options>. Such a run always runs, and leaves the record as it was.`,
               ]
             : []),
         ].join(' '),
