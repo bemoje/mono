@@ -4,7 +4,7 @@
  * call: whatever goes wrong, it prints nothing and ends with exit code 0. Each name loads only what it runs.
  */
 import fs from 'node:fs'
-import { findMainCheckout } from './git/runGit'
+import { findMainCheckout } from './git/mainCheckout'
 
 type HookHandler = (input: unknown, mainCheckout: string) => string
 

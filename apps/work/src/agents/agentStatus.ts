@@ -4,14 +4,16 @@
  * was sent on, and no event says so.
  */
 import type { WorkEvent } from '../events/workEvent'
+import { daysToMs } from '@bemoje/date/daysToMs'
+import { minutesToMs } from '@bemoje/date/minutesToMs'
 
 /**
  * A sign of life this long after an agent's last report is its own work again: it was sent on (or woken by its own
  * background work) after it stopped. Less is the last tool call's hook landing after the report: they run async.
  */
-const RESUMED_AFTER_MS = 2 * 60_000
-/** An agent dispatched with no piece is counted this long after its dispatch. */
-const NO_PIECE_COUNTED_MS = 24 * 60 * 60_000
+const RESUMED_AFTER_MS = minutesToMs(2)
+/** A dispatch of an agent with no piece is open this long, unless a report answers it. */
+const NO_PIECE_DISPATCH_OPEN_MS = daysToMs(1)
 
 export type AgentStatus = {
   readonly id: string
@@ -25,6 +27,8 @@ export type AgentStatus = {
   readonly did?: string
 }
 
+type Dispatch = Extract<WorkEvent, { readonly type: 'agent-dispatched' }>
+
 /** When the hook around an agent's tool calls last saved its row (ISO), or none. */
 type LastSignOfLife = (agent: string) => string | undefined
 
@@ -36,22 +40,25 @@ type LastSignOfLife = (agent: string) => string | undefined
 export function agentsOfPiece(
   events: readonly WorkEvent[],
   handle: string,
-  liveAt: LastSignOfLife = () => {
-    return
-  }
+  lastSignOfLife: LastSignOfLife = noSignOfLife
 ): AgentStatus[] {
-  return agentsJoinedTo(events, handle, liveAt)
+  return agentsJoinedTo(events, handle, lastSignOfLife)
+}
+
+/** No agent shows a sign of life: only the events say which are at work. */
+function noSignOfLife(): undefined {
+  return
 }
 
 /** The agents whose brief named no piece, as `agentsOfPiece` gives those of a piece. */
-export function agentsWithNoPiece(events: readonly WorkEvent[], liveAt: LastSignOfLife): AgentStatus[] {
-  return agentsJoinedTo(events, undefined, liveAt)
+export function agentsWithNoPiece(events: readonly WorkEvent[], lastSignOfLife: LastSignOfLife): AgentStatus[] {
+  return agentsJoinedTo(events, undefined, lastSignOfLife)
 }
 
 function agentsJoinedTo(
   events: readonly WorkEvent[],
   handle: string | undefined,
-  liveAt: LastSignOfLife
+  lastSignOfLife: LastSignOfLife
 ): AgentStatus[] {
   return events.flatMap((event) => {
     if (event.type !== 'agent-joined' || event.work !== handle || !event.agent) {
@@ -61,9 +68,9 @@ function agentsJoinedTo(
     const report = events.findLast((other) => {
       return other.type === 'agent-reported' && other.agent === event.agent
     })
-    const live = liveAt(event.agent)
+    const signAt = lastSignOfLife(event.agent)
     const isSentOn =
-      report !== undefined && live !== undefined && Date.parse(live) - Date.parse(report.at) > RESUMED_AFTER_MS
+      report !== undefined && signAt !== undefined && Date.parse(signAt) - Date.parse(report.at) > RESUMED_AFTER_MS
     return [
       {
         id: event.agent,
@@ -85,10 +92,10 @@ function agentsJoinedTo(
  * @param now - Milliseconds since 1970.
  */
 export function openDispatchesWithNoPiece(events: readonly WorkEvent[], now: number): WorkEvent[] {
-  const dispatched = events.filter((event) => {
+  const dispatched = events.filter((event): event is Dispatch => {
     return event.type === 'agent-dispatched' && !event.work
   })
-  const answered = new Set<WorkEvent>()
+  const answered = new Set<Dispatch>()
   const reportedAgents = new Set<string>()
   for (const report of events) {
     if (report.type !== 'agent-reported' || report.work || !report.agent || reportedAgents.has(report.agent)) {
@@ -96,8 +103,7 @@ export function openDispatchesWithNoPiece(events: readonly WorkEvent[], now: num
     }
     reportedAgents.add(report.agent)
     const dispatch = dispatched.find((one) => {
-      const isOfItsKind =
-        one.type === 'agent-dispatched' && (!one.kind || !report.kind || one.kind === report.kind)
+      const isOfItsKind = !one.kind || !report.kind || one.kind === report.kind
       return !answered.has(one) && one.at <= report.at && isOfItsKind
     })
     if (dispatch) {
@@ -105,6 +111,6 @@ export function openDispatchesWithNoPiece(events: readonly WorkEvent[], now: num
     }
   }
   return dispatched.filter((event) => {
-    return !answered.has(event) && now - Date.parse(event.at) < NO_PIECE_COUNTED_MS
+    return !answered.has(event) && now - Date.parse(event.at) < NO_PIECE_DISPATCH_OPEN_MS
   })
 }

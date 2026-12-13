@@ -2,7 +2,7 @@
 import type { RunGit } from '../git/runGit'
 import type { WorkEvent } from '../events/workEvent'
 import { attentionLines } from '../status/attention'
-import { findMainCheckout } from '../git/runGit'
+import { findMainCheckout } from '../git/mainCheckout'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
 import { isSamePath } from '../isSamePath'
 import { readEvents } from '../database/eventsTable'

@@ -7,7 +7,7 @@ import { additionalContextOutput } from './hookOutput'
 import { agentStartedOutput } from './hookOutput'
 import { appendEvents } from '../database/eventsTable'
 import { briefOf } from '../agents/agentHookEvents'
-import { dispatchEventOf } from '../agents/agentHookEvents'
+import { dispatchOf } from '../agents/agentHookEvents'
 import { isObject } from '@bemoje/is/isObject'
 import { joinedEventOf } from '../agents/agentHookEvents'
 import { saveAgentText } from '../database/agentTextsTable'
@@ -28,7 +28,7 @@ export function onAgentDispatched(input: unknown, mainCheckout: string): string 
   const openHandles = piecesOf(readEvents(mainCheckout)).flatMap((piece) => {
     return piece.closed ? [] : [piece.handle]
   })
-  const { event, say } = dispatchEventOf(isObject(input) ? input.tool_input : undefined, openHandles)
+  const { event, say } = dispatchOf(isObject(input) ? input.tool_input : undefined, openHandles)
   appendEvents(mainCheckout, [event])
   return say ? additionalContextOutput('PreToolUse', say) : ''
 }

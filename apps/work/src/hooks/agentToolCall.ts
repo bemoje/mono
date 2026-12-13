@@ -20,7 +20,7 @@ function toolCallOf(toolInput: Record<string, unknown>, input: Record<string, un
     : undefined
   const { description } = toolInput
   return {
-    before: input.hook_event_name === 'PreToolUse',
+    isPreToolUse: input.hook_event_name === 'PreToolUse',
     tool: typeof input.tool_name === 'string' ? input.tool_name : 'tool',
     ...(typeof file === 'string' && file ? { file } : {}),
     ...(typeof description === 'string' && description.trim() ? { description: description.trim() } : {}),
@@ -110,8 +110,8 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
   // An entry of another checkout is no start for this one
   const before = stored && isSamePath(path.join(mainCheckout, stored.worktree), worktree) ? stored : undefined
   const entry = isSamePath(worktree, mainCheckout)
-    ? activityInMainCheckout(mainCheckout, { before, call }, { run })
-    : activityInWorktree({ mainCheckout, worktree }, { before, call }, { run })
+    ? activityInMainCheckout(mainCheckout, { previous: before, call }, { run })
+    : activityInWorktree({ mainCheckout, worktree }, { previous: before, call }, { run })
   saveAgentActivityAndPrune(mainCheckout, { agent, activity: entry })
   return ''
 }

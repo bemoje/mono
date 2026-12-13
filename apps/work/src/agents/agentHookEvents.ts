@@ -1,12 +1,13 @@
 /**
  * Which piece of work a sub agent is for, as the hooks learn it: its brief's line
- * `Work: <handle>.<role>` names it. The `PreToolUse` hook on `Agent` records the dispatch (`dispatchEventOf`), the
+ * `Work: <handle>.<role>` names it. The `PreToolUse` hook on `Agent` records the dispatch (`dispatchOf`), the
  * `PostToolUse` hook the new agent's ID, with its piece when it has one (`joinedEventOf`), and the `SubagentStop` hook
  * the report (`reportedEventOf`).
  */
 import type { NewWorkEvent } from '../events/workEvent'
 import type { WorkEvent } from '../events/workEvent'
 import { isObject } from '@bemoje/is/isObject'
+import { shortenedText } from '../shortenedText'
 import { workLineOf } from '../pieces/pieceNames'
 
 /** The most of an agent's last message an `agent-reported` keeps. */
@@ -15,6 +16,8 @@ const REPORT_MAX_LENGTH = 500
 export const DESCRIPTION_MAX_LENGTH = 120
 /** The role of an agent whose brief names a piece and no role. */
 const DEFAULT_ROLE = 'agent'
+/** An `agentId` a tool's response says in its text, maybe as escaped JSON. */
+const AGENT_ID_IN_TEXT = /agentId\\?"?\s*[:=]\s*\\?"?([\w-]+)/
 
 function nonEmptyText(value: unknown): string | undefined {
   return typeof value === 'string' && value.trim() ? value : undefined
@@ -25,7 +28,7 @@ function nonEmptyText(value: unknown): string | undefined {
  * `model`): the `agent-dispatched` event, and what to say to the lead when the brief names a piece that is not open.
  * A brief with no `Work:` line is fine: most agents belong to no piece.
  */
-export function dispatchEventOf(
+export function dispatchOf(
   toolInput: unknown,
   openHandles: readonly string[]
 ): { event: NewWorkEvent; say?: string } {
@@ -64,7 +67,7 @@ function agentIdOf(toolResponse: unknown): string | undefined {
     return toolResponse.agentId
   }
   const text = typeof toolResponse === 'string' ? toolResponse : JSON.stringify(toolResponse ?? '')
-  return /agentId\\?"?\s*[:=]\s*\\?"?([\w-]+)/.exec(text)?.[1]
+  return AGENT_ID_IN_TEXT.exec(text)?.[1]
 }
 
 /**
@@ -99,8 +102,8 @@ export function briefOf(toolInput: unknown): string | undefined {
 
 /**
  * The `agent-reported` event of a `SubagentStop` input (`agent_id`, `agent_type`, `last_assistant_message`): the first
- * 500 characters of its last message, with its piece when an `agent-joined` named one. Nothing for one of Claude
- * Code's own small agents, which have an empty `agent_type`.
+ * `REPORT_MAX_LENGTH` characters of its last message, with its piece when an `agent-joined` named one. Nothing for one
+ * of Claude Code's own small agents, which have an empty `agent_type`.
  */
 export function reportedEventOf(hookInput: unknown, events: readonly WorkEvent[]): NewWorkEvent | undefined {
   if (!isObject(hookInput)) {
@@ -131,8 +134,5 @@ export function lastMessageOf(hookInput: unknown): string | undefined {
 }
 
 function shortenedReport(last: string | undefined): string {
-  if (!last) {
-    return '(it said nothing at its end)'
-  }
-  return last.length > REPORT_MAX_LENGTH ? `${last.slice(0, REPORT_MAX_LENGTH - 3)}...` : last
+  return last ? shortenedText(last, REPORT_MAX_LENGTH) : '(it said nothing at its end)'
 }

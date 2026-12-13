@@ -7,7 +7,7 @@ import { onAgentStarted } from '../hooks/agentHooks'
 import { onAgentToolCall } from '../hooks/agentToolCall'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
-import { dispatchEventOf } from '../agents/agentHookEvents'
+import { dispatchOf } from '../agents/agentHookEvents'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
@@ -122,16 +122,16 @@ describe(onUserPromptSubmit.name, () => {
 
 const brief = { prompt: 'Work: w-3-x.builder\nDo it', description: 'build' }
 
-describe(dispatchEventOf.name, () => {
+describe(dispatchOf.name, () => {
   it('records the piece, role, kind and model of an open piece, and says when it is not open', () => {
     const input = { ...brief, subagent_type: 'general-purpose', model: 'opus' }
-    expect(dispatchEventOf(input, ['w-3-x']).event).toMatchObject({
+    expect(dispatchOf(input, ['w-3-x']).event).toMatchObject({
       work: 'w-3-x',
       role: 'builder',
       kind: 'general-purpose',
     })
-    expect(dispatchEventOf(input, []).say).toContain('no open piece')
-    expect(dispatchEventOf({ prompt: 'First line\nsecond' }, []).event).toMatchObject({ what: 'First line' })
+    expect(dispatchOf(input, []).say).toContain('no open piece')
+    expect(dispatchOf({ prompt: 'First line\nsecond' }, []).event).toMatchObject({ what: 'First line' })
   })
 })
 
