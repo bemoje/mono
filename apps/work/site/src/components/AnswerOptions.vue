@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import type { SiteRow } from '../../../src/page/statusPage'
 import type { StatusOption } from '../../../src/page/statusPage'
+import { formOfProposal } from '../stores/formState'
 import { ref } from 'vue'
+import { showForm } from '../stores/formState'
 import { useWrite } from '../composables/useWrite'
 
 const props = defineProps<{ row: SiteRow }>()
@@ -12,6 +14,11 @@ const words = ref('')
 async function answer(text: string): Promise<void> {
   if (await write('/api/answer', { question: props.row.answerAs, answer: text })) {
     words.value = ''
+    // A yes makes no law by itself: it opens the form that makes it so
+    const { proposal } = props.row.acts ?? {}
+    if (proposal && text === 'yes') {
+      showForm(formOfProposal(proposal))
+    }
   }
 }
 

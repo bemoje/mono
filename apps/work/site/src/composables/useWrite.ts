@@ -9,27 +9,27 @@ import { refresh } from '../stores/siteState'
 export function useWrite(): {
   busy: Ref<boolean>
   error: Ref<string>
-  write: (path: string, body: unknown) => Promise<boolean>
+  write: (path: string, body: unknown) => Promise<{ answer: unknown } | undefined>
 } {
   const busy = ref(false)
   const error = ref('')
   return {
     busy,
     error,
-    /** Sends the write; on success asks for the rows at once, else keeps the server's reason. Whether it was done. */
+    /** Sends the write; on success asks for the rows at once and gives the server's answer, else keeps its reason. */
     async write(path, body) {
       busy.value = true
       error.value = ''
       try {
-        await post(path, body)
+        const answer = await post(path, body)
         refresh()
-        return true
+        return { answer }
       } catch (thrown) {
         error.value = thrown instanceof ApiError ? thrown.message : 'the server does not answer'
         if (thrown instanceof ApiError && thrown.isRestarted) {
           markRestarted()
         }
-        return false
+        return undefined
       } finally {
         busy.value = false
       }

@@ -86,6 +86,11 @@ function proposalRow(event: EventOf<'law-proposal'>, base: MatterBase): StatusRo
     cells: { name: text(base.number ?? ''), work: workOf(event.work) },
     newsAt: newest(event.at, base.answer?.at),
     ...(base.number ? { answerAs: base.number } : {}),
+    ...(base.isOpen
+      ? {
+          acts: { proposal: { change: event.change, ...(event.law ? { law: event.law } : {}), text: event.text } },
+        }
+      : {}),
     options: [
       { say: 'yes', means: 'Make it so.' },
       { say: 'no', means: 'Leave the laws as they are.' },

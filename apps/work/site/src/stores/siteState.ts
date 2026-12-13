@@ -16,6 +16,8 @@ export const now = ref(Date.now())
 export const width = ref(window.innerWidth)
 /** Why the rows shown are not the newest: the server did not answer, or it was started again. */
 export const error = ref('')
+/** What the owner is told of a write that was done in part: a law saved whose note was not recorded. */
+export const notice = ref('')
 
 let loading: Promise<void> | undefined
 let isQueued = false

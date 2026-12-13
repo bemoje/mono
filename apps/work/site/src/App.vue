@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import EventForm from './components/EventForm.vue'
+import LawForm from './components/LawForm.vue'
+import LawSmallForms from './components/LawSmallForms.vue'
 import PieceForms from './components/PieceForms.vue'
 import RowDialog from './components/RowDialog.vue'
 import RowList from './components/RowList.vue'
@@ -10,6 +12,7 @@ import { followChanges } from './api/changeStream'
 import { followLooking } from './utils/newness'
 import { followWidth } from './stores/siteState'
 import { markRestarted } from './stores/siteState'
+import { notice } from './stores/siteState'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { refresh } from './stores/siteState'
@@ -59,8 +62,16 @@ onUnmounted(() => {
         <RowDialog />
         <EventForm />
         <PieceForms />
+        <LawForm />
+        <LawSmallForms />
       </v-container>
     </v-main>
+    <v-snackbar :model-value="Boolean(notice)" color="warning" timeout="-1" @update:model-value="notice = ''">
+      {{ notice }}
+      <template #actions>
+        <v-btn @click="notice = ''">Close</v-btn>
+      </template>
+    </v-snackbar>
   </v-app>
 </template>
 

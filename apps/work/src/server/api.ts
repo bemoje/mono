@@ -131,19 +131,51 @@ function closePiece(body: Body, context: ApiContext): unknown {
   return closeWork(ownersContext(context), textOf(body, 'work'), outcome)
 }
 
-/** Saves the law book as the owner changed it, with the laws as text, and gives it back. */
-async function savedBook(context: ApiContext, change: (book: LawBook) => LawBook): Promise<LawBook> {
+/** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */
+type SavedBook = { readonly book: LawBook; readonly eventFailed?: string }
+
+/**
+ * Saves the law book as the owner changed it, with the laws as text, then records a note of the owner's that says
+ * what changed (`said`), so the timeline and a running session learn of it. The book stays saved when the note fails.
+ */
+async function savedBook(
+  context: ApiContext,
+  change: (book: LawBook) => LawBook,
+  said: (book: LawBook) => string
+): Promise<SavedBook> {
   const book = change(readLawBook(context.main))
   await saveLawBook(context.main, book)
-  return book
+  try {
+    appendEvents(context.main, [{ type: 'note', by: 'owner', text: said(book) }])
+    return { book }
+  } catch (error) {
+    return { book, eventFailed: error instanceof Error ? error.message : String(error) }
+  }
 }
+
+/** The fields of a law the owner writes: its number, the day it was made and a repeal are never the site's to say. */
+const DRAFT_FIELDS = ['law', 'when', 'unless', 'severity', 'consequence', 'enforced'] as const
 
 function draftOf(body: Body): LawDraft {
   if (!isObject(body.law)) {
     throw new Error('law is missing')
   }
+  const { law } = body
   // Checked as a law of the book when the book is: `checkedLawBook` names what is not as it has to be
-  return body.law as LawDraft
+  return Object.fromEntries(
+    DRAFT_FIELDS.flatMap((field) => {
+      return field in law ? [[field, law[field]]] : []
+    })
+  ) as LawDraft
+}
+
+/** The highest number of the book: a new law's. */
+function newestNumber(book: LawBook): number {
+  return Math.max(
+    ...book.laws.map((law) => {
+      return law.number
+    })
+  )
 }
 
 const ROUTES: Readonly<Record<string, Route>> = {
@@ -155,28 +187,52 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/work/open': openPiece,
   'POST /api/work/close': closePiece,
   'POST /api/laws/new': (body, context) => {
-    return savedBook(context, (book) => {
-      return withNewLaw(book, draftOf(body), context.now.toISOString().slice(0, DATE_LENGTH))
-    })
+    const draft = draftOf(body)
+    return savedBook(
+      context,
+      (book) => {
+        return withNewLaw(book, draft, context.now.toISOString().slice(0, DATE_LENGTH))
+      },
+      (book) => {
+        return `LAW-${newestNumber(book)} made: ${draft.law}`
+      }
+    )
   },
   'POST /api/laws/change': (body, context) => {
-    return savedBook(context, (book) => {
-      return withChangedLaw(book, lawNumberOf(body), draftOf(body))
-    })
+    const [number, draft] = [lawNumberOf(body), draftOf(body)]
+    return savedBook(
+      context,
+      (book) => {
+        return withChangedLaw(book, number, draft)
+      },
+      () => {
+        return `LAW-${number} changed: ${draft.law}`
+      }
+    )
   },
   'POST /api/laws/repeal': (body, context) => {
-    return savedBook(context, (book) => {
-      const repealed = { on: context.now.toISOString().slice(0, DATE_LENGTH), why: textOf(body, 'why') }
-      return withRepealedLaw(book, lawNumberOf(body), repealed)
-    })
+    const [number, why] = [lawNumberOf(body), textOf(body, 'why')]
+    return savedBook(
+      context,
+      (book) => {
+        return withRepealedLaw(book, number, { on: context.now.toISOString().slice(0, DATE_LENGTH), why })
+      },
+      () => {
+        return `LAW-${number} repealed: ${why}`
+      }
+    )
   },
   'POST /api/laws/situation': (body, context) => {
-    return savedBook(context, (book) => {
-      return withSituation(book, textOf(body, 'name'), {
-        what: textOf(body, 'what'),
-        seenBy: textOf(body, 'seenBy'),
-      })
-    })
+    const [name, what, seenBy] = [textOf(body, 'name'), textOf(body, 'what'), textOf(body, 'seenBy')]
+    return savedBook(
+      context,
+      (book) => {
+        return withSituation(book, name, { what, seenBy })
+      },
+      () => {
+        return `Situation ${name} described: ${what}`
+      }
+    )
   },
 }
 

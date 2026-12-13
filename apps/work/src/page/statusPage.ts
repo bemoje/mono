@@ -99,6 +99,14 @@ export type RowActs = {
   readonly settle?: string
   /** The handle of the open piece that "Close" closes. */
   readonly close?: string
+  /** The number of the standing law that "Change" and "Repeal" are of. */
+  readonly law?: number
+  /** What an open proposal of a law says: a "yes" opens the form that makes it so. */
+  readonly proposal?: {
+    readonly change: 'new' | 'change' | 'repeal'
+    readonly law?: number
+    readonly text: string
+  }
 }
 
 export type StatusRow = {

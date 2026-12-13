@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { data } from '../stores/siteState'
 import { goTo } from '../stores/viewState'
 import { matchesAll } from '../utils/rowSearch'
+import { showForm } from '../stores/formState'
 import { specOf } from '../utils/rowSearch'
 import { tabCount } from '../utils/rowSearch'
 import { view } from '../stores/viewState'
@@ -64,5 +65,13 @@ function inGroup(groupId: string): number {
       hide-details
       color="primary"
       label="agents dispatched and joined, sessions started" />
+    <div v-if="spec?.id === 'laws'" class="mt-2 d-flex ga-2">
+      <v-btn size="small" variant="outlined" class="text-none" @click="showForm({ name: 'law', draft: {} })"
+        >Make a law</v-btn
+      >
+      <v-btn size="small" variant="outlined" class="text-none" @click="showForm({ name: 'situation' })"
+        >Describe a situation</v-btn
+      >
+    </div>
   </div>
 </template>

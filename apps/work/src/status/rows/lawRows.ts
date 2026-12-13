@@ -88,6 +88,7 @@ function lawRow(law: Law, about: readonly LawMatter[]): StatusRow {
     group: law.repealed ? 'repealed' : 'standing',
     filter: law.repealed ? 'done' : 'open',
     count: about.length,
+    ...(law.repealed ? {} : { acts: { law: law.number } }),
     ...titled(law.law),
     cells: {
       name: text(name),

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SiteRow } from '../../../src/page/statusPage'
+import { lawFormOf } from '../stores/formState'
 import { showForm } from '../stores/formState'
 import { useWrite } from '../composables/useWrite'
 
@@ -30,6 +31,18 @@ async function settle(how: 'done' | 'dropped'): Promise<void> {
       @click="showForm({ name: 'close-piece', work: row.acts.close, title: row.title })"
       >Close the piece</v-btn
     >
+    <template v-if="row.acts?.law">
+      <v-btn size="small" variant="outlined" class="text-none" @click="showForm(lawFormOf(row.acts.law))"
+        >Change</v-btn
+      >
+      <v-btn
+        size="small"
+        variant="outlined"
+        class="text-none"
+        @click="showForm({ name: 'repeal', number: row.acts.law })"
+        >Repeal</v-btn
+      >
+    </template>
     <v-alert v-if="error" type="error" variant="tonal" density="compact">{{ error }}</v-alert>
   </div>
 </template>
