@@ -183,7 +183,8 @@ useKeys('list', {
       Claude hears of it with your next chat message. The row leaves Needs you; it stays in the piece's story and
       in Activity.
       <template v-if="thing.isProposal && receipt.said.startsWith('yes')">
-        A yes records the answer only: the law is made on the <a class="link" href="#/laws">Laws view</a>.
+        A yes records the answer only: the law is made on the
+        <a class="link" :href="`#/laws/${thing.name}`">Laws view</a>.
       </template>
     </p>
     <div class="row">
@@ -255,7 +256,8 @@ useKeys('list', {
       </div>
       <p class="meta">{{ sendsWords }}</p>
       <p v-if="thing.isProposal" class="meta">
-        A yes records the answer only: the law is made on the <a class="link" href="#/laws">Laws view</a>.
+        A yes records the answer only: the law is made on the
+        <a class="link" :href="`#/laws/${thing.name}`">Laws view</a>.
       </p>
     </template>
   </template>

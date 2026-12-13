@@ -1,0 +1,214 @@
+/**
+ * The form of the law book open in the pane: make a law, change one, repeal one, describe a situation. What the pane
+ * shows is the form opened by a key, or else the law proposal the address names (a yes to a proposal leads there),
+ * filled from it. A form's `key` names its draft in `drafts`, kept for the session.
+ */
+import type { LawFields } from '../utils/lawForm'
+import type { Proposal } from '../utils/lawRows'
+import type { SiteLaw } from '../../../src/server/siteFacts'
+import type { SituationFields } from '../utils/lawForm'
+import { clock } from '../utils/ages'
+import { computed } from 'vue'
+import { drafts } from './placeState'
+import { emptyLawFields } from '../utils/lawForm'
+import { emptySituation } from '../utils/lawForm'
+import { fieldsOfLaw } from '../utils/lawForm'
+import { nextNumberOf } from '../utils/lawRows'
+import { openForm } from './placeState'
+import { place } from './placeState'
+import { proposalNameOf } from '../utils/lawRows'
+import { proposalsOf } from '../utils/lawRows'
+import { receipts } from './writeState'
+import { ref } from 'vue'
+import { select } from './placeState'
+import { selected } from './placeState'
+import { send } from './writeState'
+import { shown } from './lawState'
+import { site } from './workData'
+import { watch } from 'vue'
+
+/** What the pane shows of the book instead of a law: a form, with the draft it keeps and what it starts with. */
+export type LawPaneForm =
+  | {
+      readonly kind: 'law'
+      readonly key: string
+      readonly number?: number
+      readonly label: string
+      readonly start: LawFields
+      readonly from?: string
+    }
+  | {
+      readonly kind: 'repeal'
+      readonly key: string
+      readonly number: number
+      readonly start: string
+      readonly from?: string
+    }
+  | { readonly kind: 'situation'; readonly key: string; readonly start: SituationFields }
+
+type OpenKind = 'make' | 'change' | 'repeal' | 'situation'
+
+const FORMS: Readonly<Record<OpenKind, string>> = {
+  make: 'law-make',
+  change: 'law-change',
+  repeal: 'law-repeal',
+  situation: 'situation',
+}
+const FORM_NAMES = new Set(Object.values(FORMS))
+
+/** The law a change or a repeal opened is of: not the selection, which the owner may move meanwhile. */
+const target = ref<number>()
+/** The name a situation form starts with, and the form it came from: the law form it is the situation of. */
+const situationName = ref('')
+let cameFrom: string | undefined
+
+const proposalSelected = computed(() => {
+  return site.value
+    ? proposalsOf(site.value).find((event) => {
+        return proposalNameOf(event) === selected.value
+      })
+    : undefined
+})
+
+function lawOf(number: number | undefined): SiteLaw | undefined {
+  return site.value?.laws.find((law) => {
+    return law.number === number
+  })
+}
+
+function formOfProposal(event: Proposal): LawPaneForm | undefined {
+  const from = proposalNameOf(event)
+  const law = lawOf(event.law)
+  if (event.change === 'new' || !law) {
+    const number = site.value ? nextNumberOf(site.value) : 0
+    return {
+      kind: 'law',
+      key: `law/new/${from}`,
+      label: `LAW-${number}`,
+      start: { ...emptyLawFields(), law: event.text },
+      from,
+    }
+  }
+  const key = `law/${event.change}/${law.number}/${from}`
+  return event.change === 'change'
+    ? {
+        kind: 'law',
+        key,
+        number: law.number,
+        label: `LAW-${law.number}`,
+        start: fieldsOfLaw(law, event.text),
+        from,
+      }
+    : { kind: 'repeal', key, number: law.number, start: event.text, from }
+}
+
+function formOfOpen(name: string): LawPaneForm | undefined {
+  const law = lawOf(target.value)
+  if (name === FORMS.make) {
+    const number = site.value ? nextNumberOf(site.value) : 0
+    return { kind: 'law', key: 'law/new', label: `LAW-${number}`, start: emptyLawFields() }
+  }
+  if (name === FORMS.change && law) {
+    return {
+      kind: 'law',
+      key: `law/change/${law.number}`,
+      number: law.number,
+      label: `LAW-${law.number}`,
+      start: fieldsOfLaw(law),
+    }
+  }
+  if (name === FORMS.repeal && law) {
+    return { kind: 'repeal', key: `law/repeal/${law.number}`, number: law.number, start: '' }
+  }
+  return name === FORMS.situation
+    ? { kind: 'situation', key: 'law/situation', start: emptySituation(situationName.value) }
+    : undefined
+}
+
+/** The form the pane shows: the one opened, else the proposal the address names; none shows the law. */
+export const paneForm = computed((): LawPaneForm | undefined => {
+  if (place.value !== 'laws') {
+    return undefined
+  }
+  const opened = formOfOpen(openForm.value)
+  return opened ?? (proposalSelected.value ? formOfProposal(proposalSelected.value) : undefined)
+})
+
+/** Opens a form in the pane: the law's own, or none for a new law or a situation. */
+export function openLawForm(kind: OpenKind, number?: number): void {
+  target.value = number
+  cameFrom = undefined
+  openForm.value = FORMS[kind]
+}
+
+/** Opens the situation form from the law form: closing it, or sending it, comes back. */
+export function describeSituation(name: string): void {
+  cameFrom = openForm.value
+  situationName.value = name
+  openForm.value = FORMS.situation
+}
+
+/** Closes the form; a situation form gives the pane back to the law form it came from. A proposal's form closes by selecting another row. */
+export function closeLawForm(): void {
+  if (openForm.value === FORMS.situation && cameFrom !== undefined) {
+    openForm.value = cameFrom
+    cameFrom = undefined
+    return
+  }
+  openForm.value = ''
+  const row = shown.value.find((one) => {
+    return one.name !== selected.value
+  })
+  if (proposalSelected.value && row) {
+    select(row.name)
+  }
+}
+
+const hasOpened = computed(() => {
+  return FORM_NAMES.has(openForm.value)
+})
+
+/** Sends one write of the book. True once the server wrote it: the draft is dropped, and the pane's receipt is the law's. */
+export async function sendLawWrite(
+  key: string,
+  label: string,
+  path: string,
+  body: unknown,
+  said: string
+): Promise<boolean> {
+  const target = { name: key, label, doing: 'settle' } as const
+  const written = await send(target, path, body, (at) => {
+    return { at, pill: `saved ${clock(at)}`, said }
+  })
+  if (written) {
+    delete drafts[key]
+    if (label.startsWith('LAW-') && receipts[key]) {
+      receipts[label] = receipts[key]
+    }
+    delete receipts[key]
+  }
+  return written
+}
+
+/** Shows a law in the pane, whose form was sent: the form closes, and the law is selected once the data holds it. */
+export function showLaw(label: string): void {
+  openForm.value = ''
+  select(label)
+}
+
+function closeOpened(): void {
+  if (hasOpened.value) {
+    openForm.value = ''
+  }
+}
+
+/** A form is of the place: it ends when the owner leaves Laws. */
+watch(place, closeOpened)
+
+/** A form of a law is of the selection: it ends when the owner selects another row. The situation's goes on. */
+watch(selected, (_, before) => {
+  delete receipts[before]
+  if (openForm.value !== FORMS.situation) {
+    closeOpened()
+  }
+})

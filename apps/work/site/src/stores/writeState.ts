@@ -91,7 +91,10 @@ export async function send(
   }
 }
 
-/** A refusal goes with the thing it is about: when the thing is no longer open, the pane that showed it is gone. */
+/**
+ * A refusal goes with the thing it is about: when the thing is no longer open, the pane that showed it is gone. A
+ * form's (its name has a `/`, as its draft's) goes with the form, which dismisses it.
+ */
 watch(site, (facts) => {
   if (!facts) {
     return
@@ -102,7 +105,7 @@ watch(site, (facts) => {
     })
   )
   for (const name of Object.keys(refusals)) {
-    if (!open.has(name)) {
+    if (!open.has(name) && !name.includes('/')) {
       delete refusals[name]
     }
   }

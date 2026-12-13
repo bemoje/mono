@@ -6,6 +6,8 @@
  */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
+import { proposalNameOf } from '../utils/lawRows'
+import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
 import { ref } from 'vue'
 import { rowsOf } from '../utils/inboxRows'
@@ -95,7 +97,7 @@ function pieceNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): strin
 
 /**
  * The names a place's rows go by: `Q21`, an event's id, an agent's id, `w-12`, `order-3` (the order's third line),
- * `LAW-4`, a commit's sha, `task-3`, a paper's path.
+ * `LAW-4` (and a law proposal's `Q19`, answered or not), a commit's sha, `task-3`, a paper's path.
  */
 function namesIn(place: Place, facts: SiteFacts): Set<string> {
   if (place === 'inbox') {
@@ -115,11 +117,12 @@ function namesIn(place: Place, facts: SiteFacts): Set<string> {
     ])
   }
   if (place === 'laws') {
-    return new Set(
-      facts.laws.map((law) => {
+    return new Set([
+      ...facts.laws.map((law) => {
         return `LAW-${law.number}`
-      })
-    )
+      }),
+      ...proposalsOf(facts).map(proposalNameOf),
+    ])
   }
   const piece = pieceOf(place, facts)
   return new Set(piece ? pieceNames(piece, facts) : [])

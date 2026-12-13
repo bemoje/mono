@@ -9,6 +9,10 @@ import InboxKeys from './components/InboxKeys.vue'
 import InboxList from './components/InboxList.vue'
 import InboxPane from './components/InboxPane.vue'
 import KeysSheet from './components/KeysSheet.vue'
+import LawChips from './components/LawChips.vue'
+import LawKeys from './components/LawKeys.vue'
+import LawList from './components/LawList.vue'
+import LawPane from './components/LawPane.vue'
 import PieceHead from './components/PieceHead.vue'
 import PieceKeys from './components/PieceKeys.vue'
 import PieceList from './components/PieceList.vue'
@@ -81,14 +85,18 @@ onUnmounted(() => {
     <template v-if="isPiece" #head><PieceHead /></template>
     <template v-if="place === 'inbox'" #tools><InboxChips /></template>
     <template v-else-if="place === 'activity'" #tools><ActivityChips /></template>
+    <template v-else-if="place === 'laws'" #tools><LawChips /></template>
     <template v-if="place === 'inbox'" #list><InboxList /></template>
     <template v-else-if="place === 'activity'" #list><ActivityList /></template>
+    <template v-else-if="place === 'laws'" #list><LawList /></template>
     <template v-else-if="isPiece" #list><PieceList /></template>
     <template v-if="place === 'inbox'" #pane><InboxPane /></template>
     <template v-else-if="place === 'activity'" #pane><EventPane /></template>
+    <template v-else-if="place === 'laws'" #pane><LawPane /></template>
     <template v-else-if="isPiece" #pane><PiecePane /></template>
     <template v-if="place === 'inbox'" #keys><InboxKeys /></template>
     <template v-else-if="place === 'activity'" #keys><ActivityKeys /></template>
+    <template v-else-if="place === 'laws'" #keys><LawKeys /></template>
     <template v-else-if="isPiece" #keys><PieceKeys /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />

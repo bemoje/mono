@@ -1,0 +1,115 @@
+/**
+ * The law book as the owner sees it: its rows, narrowed by a chip, and the one selected. The data comes from
+ * `workData`, the selection lives in the address (`placeState`). The chips' counts are of everything.
+ */
+import type { LawRow } from '../utils/lawRows'
+import { computed } from 'vue'
+import { filters } from './placeState'
+import { lawRows } from '../utils/lawRows'
+import { rowCursor } from '../utils/rowCursor'
+import { select } from './placeState'
+import { selected } from './placeState'
+import { site } from './workData'
+import { useCopy } from '../composables/useCopy'
+
+/** Which rows a chip shows: the book as it stands, with what is proposed, or the repealed laws. */
+type LawChip = '' | 'repealed'
+
+export const CHIPS: readonly { readonly id: LawChip; readonly label: string }[] = [
+  { id: '', label: 'Standing and proposed' },
+  { id: 'repealed', label: 'Repealed' },
+]
+
+const { copied, copy } = useCopy()
+
+/** What `y` copied, for a moment. */
+export { copied }
+
+/** Every row of the book: made only when the data changes. */
+const allRows = computed(() => {
+  return site.value ? lawRows(site.value) : []
+})
+
+export const chip = computed(() => {
+  return (filters.laws?.chip ?? '') as LawChip
+})
+
+function isShownBy(on: LawChip, row: LawRow): boolean {
+  return (on === 'repealed') === (row.group === 'repealed')
+}
+
+/** The rows the chip leaves. */
+export const shown = computed(() => {
+  return allRows.value.filter((row) => {
+    return isShownBy(chip.value, row)
+  })
+})
+
+/** How many rows each chip shows: of the whole book. */
+export const counts = computed(() => {
+  const count = (on: LawChip): number => {
+    return allRows.value.filter((row) => {
+      return isShownBy(on, row)
+    }).length
+  }
+  return new Map(
+    CHIPS.map((each) => {
+      return [each.id, count(each.id)] as const
+    })
+  )
+})
+
+/** The selected row; the top one while the address names none the list shows. */
+export const current = computed(() => {
+  return (
+    shown.value.find((row) => {
+      return row.name === selected.value
+    }) ?? shown.value[0]
+  )
+})
+
+const cursor = rowCursor({
+  rows: () => {
+    return shown.value
+  },
+  groupOf: (row) => {
+    return row.group
+  },
+  current: () => {
+    return current.value
+  },
+  choose: select,
+})
+
+/** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next group, or of the one before. */
+export const { moveBy, moveByGroup } = cursor
+
+/** Narrows the table to the rows of a chip. */
+export function setChip(id: LawChip): void {
+  const filter = (filters.laws ??= {})
+  filter.chip = id
+}
+
+/** The chip after this one, round to the first. */
+export function nextChip(): void {
+  const at = CHIPS.findIndex((each) => {
+    return each.id === chip.value
+  })
+  setChip(CHIPS[(at + 1) % CHIPS.length]?.id ?? '')
+}
+
+/** Copies the selected row's name: `LAW-5`, or a proposal's `Q19`. */
+export function copyName(): boolean {
+  const row = current.value
+  if (row) {
+    void copy(row.proposal ? row.name : row.label)
+  }
+  return Boolean(row)
+}
+
+/** While the address names nothing, the top row is selected into it, and stays as rows come in. */
+export function pinSelection(): void {
+  if (!selected.value && current.value) {
+    select(current.value.name)
+  }
+}
