@@ -5,7 +5,6 @@
 import type { LawRow } from '../utils/lawRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
-import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { lawRows } from '../utils/lawRows'
 import { rowCursor } from '../utils/rowCursor'
@@ -94,11 +93,6 @@ export const { moveBy, moveByGroup } = cursor
 export function setChip(id: LawChip): void {
   const filter = (filters.laws ??= {})
   filter.chip = id
-}
-
-/** Narrows the list to the chip after this one, round to the first. */
-export function selectNextChip(): void {
-  setChip(nextChipId(CHIPS, activeChip.value) ?? '')
 }
 
 /** Copies the selected row's name: `LAW-5`, or a proposal's `Q19`. */

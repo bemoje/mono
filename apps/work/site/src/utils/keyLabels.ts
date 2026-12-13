@@ -28,8 +28,13 @@ export function keyLabelsOf(row: KeyRow): KeyLabel[] {
   return row.range && first && last ? [first, { text: 'to' }, last] : labels
 }
 
-/** How a hint or a button writes the key of an action of a scope: `y`, `Shift Alt Home`, `g i`; none for no key. */
+/** How a text writes the key of an action of a scope: `y`, `Shift Alt Home`, `g i`; none for no key. */
 export function keyLabelOf<Scope extends KeyScope>(scope: Scope, action: ActionOf<Scope>): string {
+  return keyCapsOf(scope, action).join(' ')
+}
+
+/** The key caps a hint or a button draws for an action of a scope: `Shift Alt Home`, or `g` and `i`; none for no key. */
+export function keyCapsOf<Scope extends KeyScope>(scope: Scope, action: ActionOf<Scope>): string[] {
   const rows: readonly KeyRow[] = KEY_ROWS
   const key = rows
     .flatMap((row) => {
@@ -38,7 +43,7 @@ export function keyLabelOf<Scope extends KeyScope>(scope: Scope, action: ActionO
     .find((one) => {
       return one.action === action
     })
-  return (key?.chord.split(SEQUENCE_SEPARATOR) ?? []).map(chordLabel).join(' ')
+  return (key?.chord.split(SEQUENCE_SEPARATOR) ?? []).map(chordLabel)
 }
 
 function chordLabel(chord: string): string {

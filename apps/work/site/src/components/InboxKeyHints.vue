@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import CopyHint from './CopyHint.vue'
 import { DIGITS } from '../utils/keyTable'
+import KeyCap from './KeyCap.vue'
 import { answerableOf } from '../utils/answerable'
 import { computed } from 'vue'
 import { copied } from '../stores/inboxState'
@@ -30,30 +32,31 @@ const isConfirming = computed(() => {
 </script>
 
 <template>
-  <span v-if="copyFailed" class="c-err">Not copied: the browser refused</span>
-  <span v-else-if="copied">Copied {{ copied }}</span>
-  <span><span class="kbd">j</span> <span class="kbd">k</span> move</span>
-  <span v-if="kind === 'piece'"><span class="kbd">Enter</span> its story</span>
+  <CopyHint :copied="copied" :failed="copyFailed" />
+  <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
+  <span v-if="kind === 'piece'"><KeyCap scope="list" action="open" /> its story</span>
   <template v-if="answerable">
-    <span v-if="optionCount === 1"><span class="kbd">1</span> choose</span>
-    <span v-else-if="optionCount > 1"
-      ><span class="kbd">1</span> <span class="kbd">{{ DIGITS[optionCount - 1] }}</span> choose</span
+    <span v-if="optionCount === 1"
+      ><span class="kbd">{{ DIGITS[0] }}</span> choose</span
     >
-    <span><span class="kbd">Ctrl Enter</span> answer</span>
-    <span><span class="kbd">l</span> later</span>
+    <span v-else-if="optionCount > 1"
+      ><span class="kbd">{{ DIGITS[0] }}</span> <span class="kbd">{{ DIGITS[optionCount - 1] }}</span> choose</span
+    >
+    <span><KeyCap scope="answering" action="answer" /> answer</span>
+    <span><KeyCap scope="answering" action="later" /> later</span>
   </template>
   <template v-else-if="isConfirming">
-    <span><span class="kbd">Ctrl Enter</span> confirm</span>
-    <span><span class="kbd">Esc</span> take it back</span>
+    <span><KeyCap scope="selectedThing" action="done" /> confirm</span>
+    <span><KeyCap scope="answering" action="unchoose" /> take it back</span>
   </template>
   <template v-else-if="kind === 'putOff'">
-    <span><span class="kbd">Shift D</span> done</span>
-    <span><span class="kbd">Shift X</span> drop</span>
+    <span><KeyCap scope="selectedThing" action="putOffDone" /> done</span>
+    <span><KeyCap scope="selectedThing" action="putOffDropped" /> drop</span>
   </template>
-  <span v-else-if="kind === 'doubt'"><span class="kbd">h</span> still holds</span>
-  <span v-else-if="kind === 'breach'"><span class="kbd">Ctrl Enter</span> done</span>
-  <span v-if="chipCounts.get('needs')"><span class="kbd">u</span> next that needs you</span>
-  <span v-else><span class="kbd">g</span> <span class="kbd">a</span> today's activity</span>
-  <span><span class="kbd">/</span> filter</span>
-  <span><span class="kbd">?</span> all keys</span>
+  <span v-else-if="kind === 'doubt'"><KeyCap scope="selectedThing" action="stillHolds" /> still holds</span>
+  <span v-else-if="kind === 'breach'"><KeyCap scope="selectedThing" action="done" /> done</span>
+  <span v-if="chipCounts.get('needs')"><KeyCap scope="list" action="nextNeed" /> next that needs you</span>
+  <span v-else><KeyCap scope="everywhere" action="goActivity" /> today's activity</span>
+  <span><KeyCap scope="list" action="filter" /> filter</span>
+  <span><KeyCap scope="everywhere" action="keys" /> all keys</span>
 </template>

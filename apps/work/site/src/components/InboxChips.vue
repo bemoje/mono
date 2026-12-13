@@ -1,48 +1,32 @@
 <script setup lang="ts">
 import { CHIPS } from '../stores/inboxState'
+import ChipBar from './ChipBar.vue'
 import FilterField from './FilterField.vue'
+import type { InboxChip } from '../stores/inboxState'
 import { activeChip } from '../stores/inboxState'
 import { chipCounts } from '../stores/inboxState'
-import { selectNextChip } from '../stores/inboxState'
 import { setChip } from '../stores/inboxState'
 import { setWords } from '../stores/inboxState'
-import { useKeys } from '../composables/useKeys'
 import { filterWords } from '../stores/inboxState'
 
-/** The chips of the Inbox and its filter. */
-function countOf(id: string): number {
-  return (
-    {
-      '': chipCounts.value.get('') ?? 0,
-      'needs': chipCounts.value.get('needs') ?? 0,
-      'work': chipCounts.value.get('work') ?? 0,
-      'pieces': chipCounts.value.get('pieces') ?? 0,
-    }[id] ?? 0
-  )
+/** The chips of the Inbox and its filter: Needs you is marked while anything waits on the owner. */
+function countClassOf(id: InboxChip): string {
+  if (id === '') {
+    return 'mono c-idle'
+  }
+  const isWaiting = id === 'needs' && (chipCounts.value.get('needs') ?? 0) > 0
+  return isWaiting ? 'mono c-attn' : 'mono'
 }
-
-function toneOf(id: string): string {
-  return id === ''
-    ? 'mono c-idle'
-    : id === 'needs' && (chipCounts.value.get('needs') ?? 0) > 0
-      ? 'mono c-attn'
-      : 'mono'
-}
-
-useKeys('list', { nextChip: selectNextChip })
 </script>
 
 <template>
   <div class="tools">
-    <button
-      v-for="each in CHIPS"
-      :key="each.id"
-      type="button"
-      :class="['chip', { on: activeChip === each.id }]"
-      :aria-pressed="activeChip === each.id"
-      @click="setChip(each.id)">
-      {{ each.label }} <span :class="toneOf(each.id)">{{ countOf(each.id) }}</span>
-    </button>
+    <ChipBar
+      :chips="CHIPS"
+      :active="activeChip"
+      :counts="chipCounts"
+      :count-class-of="countClassOf"
+      @choose="setChip" />
     <span class="grow"></span>
     <FilterField verb="filter" :words="filterWords" @change="setWords" />
   </div>

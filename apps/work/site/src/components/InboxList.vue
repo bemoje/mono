@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
+import ListRow from './ListRow.vue'
 import { shortAge } from '../utils/times'
 import { ago } from '../utils/times'
 import { activeChip } from '../stores/inboxState'
@@ -15,12 +16,11 @@ import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
 import { nowMs } from '../stores/siteData'
+import { pieceNameOf } from '../utils/pieceNames'
 import { progressWidth } from '../utils/pieceLook'
-import { rowElementId } from '../utils/focusList'
 import { shownRows } from '../stores/inboxState'
 import { siteFacts } from '../stores/siteData'
-import { useKeys } from '../composables/useKeys'
-import { useScrollToRow } from '../composables/useScrollToRow'
+import { useListKeys } from '../composables/useListKeys'
 import { filterWords } from '../stores/inboxState'
 
 /** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
@@ -31,94 +31,78 @@ const GROUPS: readonly { id: InboxGroup; title: string; note?: string }[] = [
   { id: 'next', title: 'Up next', note: 'your order, lines no plan holds' },
 ]
 
-const sections = computed(() => {
-  const isUnfiltered = !filterWords.value.trim()
+/** A row the group's count counts: a thing put off waits on nobody. */
+function isCounted(row: InboxRow): boolean {
+  return row.group !== 'needs' || row.needsYou
+}
+
+/** A group with no row is listed while nothing is typed: the chip's own, else every group but Up next. */
+function isGroupListed(group: InboxGroup, rows: readonly InboxRow[]): boolean {
+  if (rows.length > 0) {
+    return true
+  }
+  if (filterWords.value.trim()) {
+    return false
+  }
+  return activeChip.value ? activeChip.value === group : group !== 'next'
+}
+
+const groups = computed(() => {
   return GROUPS.flatMap((group) => {
     const rows = shownRows.value.filter((row) => {
       return row.group === group.id
     })
-    const isListed =
-      rows.length > 0 || (isUnfiltered && (activeChip.value ? activeChip.value === group.id : group.id !== 'next'))
-    return isListed
-      ? [
-          {
-            ...group,
-            rows,
-            count: rows.filter((row) => {
-              return row.group !== 'needs' || row.needsYou
-            }).length,
-            hasNone: !rows.some((row) => {
-              return row.group !== 'needs' || row.needsYou
-            }),
-          },
-        ]
-      : []
+    const countedRows = rows.filter(isCounted)
+    return isGroupListed(group.id, rows) ? [{ ...group, rows, count: countedRows.length }] : []
   })
 })
 
-const answered = computed(() => {
+const lastAnsweredQuestion = computed(() => {
   return siteFacts.value ? lastAnswered(siteFacts.value) : undefined
 })
 
-const reported = computed(() => {
+const lastReportedAgent = computed(() => {
   return siteFacts.value ? lastReported(siteFacts.value) : undefined
 })
 
-function reportedWords(): string {
-  const last = reported.value
+const noAgentAtWorkWords = computed(() => {
+  const last = lastReportedAgent.value
   if (!last?.agent.reportedAt) {
     return 'No agent is at work.'
   }
-  const place = last.piece ? ` of ${last.piece}` : ''
-  return `No agent is at work. The ${last.agent.role}${place} reported ${ago(nowMs.value, last.agent.reportedAt)}.`
+  const ofPiece = last.piece ? ` of ${last.piece}` : ''
+  return `No agent is at work. The ${last.agent.role}${ofPiece} reported ${ago(nowMs.value, last.agent.reportedAt)}.`
+})
+
+function selectedRowName(): string | undefined {
+  return selectedRow.value?.name
 }
 
-function pick(row: InboxRow): void {
-  selectRowAndClearGone(row.name)
-}
-
-function open(): boolean {
+function goToSelectedPiece(): boolean {
   const thing = selectedRow.value?.thing
   if (thing?.kind !== 'piece') {
     return false
   }
-  goTo(`w-${thing.piece.number}`)
+  goTo(pieceNameOf(thing.piece))
   return true
 }
 
-useKeys('list', {
-  next: () => {
-    return moveBy(1)
-  },
-  previous: () => {
-    return moveBy(-1)
-  },
-  nextGroup: () => {
-    return moveByGroup(1)
-  },
-  previousGroup: () => {
-    return moveByGroup(-1)
-  },
-  nextNeed: moveToNextNeed,
-  copy: copyName,
-  open,
-})
-
-useScrollToRow(() => {
-  return selectedRow.value?.name
-})
+useListKeys(
+  { moveBy, moveByGroup, copyName, selectedRowName },
+  { nextNeed: moveToNextNeed, open: goToSelectedPiece }
+)
 </script>
 
 <template>
-  <div v-if="sections.length === 0" class="row empty">
+  <div v-if="groups.length === 0" class="row empty">
     <span class="meta">Nothing matches "{{ filterWords.trim() }}".</span>
   </div>
-  <template v-for="section in sections" :key="section.id">
+  <template v-for="group in groups" :key="group.id">
     <div class="gh">
-      {{ section.title }}<span class="mono">{{ section.count }}</span
-      ><span class="grow"></span><span v-if="section.note" class="note">{{ section.note }}</span>
+      {{ group.title }}<span class="mono">{{ group.count }}</span
+      ><span class="grow"></span><span v-if="group.note" class="note">{{ group.note }}</span>
     </div>
-    <div v-if="section.id === 'needs' && section.hasNone" class="row empty tall">
+    <div v-if="group.id === 'needs' && group.count === 0" class="row empty tall">
       <span class="c-done">
         <svg
           viewBox="0 0 24 24"
@@ -135,15 +119,16 @@ useScrollToRow(() => {
       </span>
       <span>Nothing waits on you.</span>
       <span class="meta">
-        <template v-if="answered"
-          >You answered the last one, Q{{ answered.q }}, {{ ago(nowMs, answered.at) }}. </template
+        <template v-if="lastAnsweredQuestion"
+          >You answered the last one, Q{{ lastAnsweredQuestion.q }},
+          {{ ago(nowMs, lastAnsweredQuestion.at) }}. </template
         >A new one shows here at once, and the tab's title says "(1) Work".
       </span>
     </div>
-    <div v-else-if="section.id === 'work' && section.hasNone" class="row empty">
-      <span class="meta">{{ reportedWords() }}</span>
+    <div v-else-if="group.id === 'work' && group.count === 0" class="row empty">
+      <span class="meta">{{ noAgentAtWorkWords }}</span>
     </div>
-    <table v-if="section.rows.length" class="g" role="presentation">
+    <table v-if="group.rows.length" class="g" role="presentation">
       <colgroup>
         <col class="k-label" />
         <col class="k-pill" />
@@ -152,14 +137,13 @@ useScrollToRow(() => {
         <col class="k-age" />
       </colgroup>
       <tbody>
-        <tr
-          v-for="row in section.rows"
-          :id="rowElementId(row.name)"
+        <ListRow
+          v-for="row in group.rows"
           :key="row.name"
-          role="option"
-          :aria-selected="row.name === selectedRow?.name"
-          :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
-          @click="pick(row)">
+          :name="row.name"
+          :is-dim="row.isDim"
+          :selected-row-name="selectedRowName"
+          @select="selectRowAndClearGone">
           <td class="id">{{ row.label }}</td>
           <td>
             <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
@@ -183,7 +167,7 @@ useScrollToRow(() => {
           </td>
           <td class="id">{{ row.pieceName }}</td>
           <td class="t">{{ shortAge(nowMs, row.at) }}</td>
-        </tr>
+        </ListRow>
       </tbody>
     </table>
   </template>

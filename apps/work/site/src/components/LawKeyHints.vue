@@ -1,39 +1,38 @@
 <script setup lang="ts">
+import CopyHint from './CopyHint.vue'
+import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'
 import { copied } from '../stores/lawState'
 import { copyFailed } from '../stores/lawState'
+import { doubtsOf } from '../utils/lawRows'
+import { isLawStanding } from '../utils/lawRows'
 import { selectedRow } from '../stores/lawState'
 import { paneForm } from '../stores/lawFormState'
 
 /** What the status bar says of Laws: the keys of a form while one is in the pane, else of the selected law. */
-const isStanding = computed(() => {
-  return Boolean(selectedRow.value?.law && !selectedRow.value.law.repealed)
+const isSelectedLawStanding = computed(() => {
+  return isLawStanding(selectedRow.value?.law)
 })
 
-const hasDoubt = computed(() => {
-  return Boolean(
-    selectedRow.value?.law?.open.some((event) => {
-      return event.type === 'law-doubted'
-    })
-  )
+const isSelectedLawInDoubt = computed(() => {
+  return doubtsOf(selectedRow.value?.law).length > 0
 })
 </script>
 
 <template>
-  <span v-if="copyFailed" class="c-err">Not copied: the browser refused</span>
-  <span v-else-if="copied">Copied {{ copied }}</span>
+  <CopyHint :copied="copied" :failed="copyFailed" />
   <template v-if="paneForm">
-    <span><span class="kbd">Ctrl Enter</span> send</span>
-    <span><span class="kbd">Esc</span> close, the draft stays</span>
+    <span><KeyCap scope="form" action="send" /> send</span>
+    <span><KeyCap scope="form" action="close" /> close, the draft stays</span>
   </template>
   <template v-else>
-    <span><span class="kbd">j</span> <span class="kbd">k</span> move</span>
-    <span><span class="kbd">m</span> make</span>
-    <template v-if="isStanding">
-      <span v-if="hasDoubt"><span class="kbd">h</span> still holds</span>
-      <span><span class="kbd">c</span> change</span>
-      <span><span class="kbd">Shift R</span> repeal</span>
+    <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
+    <span><KeyCap scope="selectedThing" action="makeLaw" /> make</span>
+    <template v-if="isSelectedLawStanding">
+      <span v-if="isSelectedLawInDoubt"><KeyCap scope="selectedThing" action="stillHolds" /> still holds</span>
+      <span><KeyCap scope="selectedThing" action="change" /> change</span>
+      <span><KeyCap scope="selectedThing" action="repeal" /> repeal</span>
     </template>
   </template>
-  <span><span class="kbd">?</span> all keys</span>
+  <span><KeyCap scope="everywhere" action="keys" /> all keys</span>
 </template>

@@ -1,45 +1,45 @@
 <script setup lang="ts">
+import type { ActivityChip } from '../stores/activityState'
 import { CHIPS } from '../stores/activityState'
+import ChipBar from './ChipBar.vue'
 import FilterField from './FilterField.vue'
 import { NO_PIECE_FILTER } from '../stores/activityState'
 import { activeChip } from '../stores/activityState'
 import { computed } from 'vue'
 import { chipCounts } from '../stores/activityState'
-import { selectNextChip } from '../stores/activityState'
 import { pieceFilter } from '../stores/activityState'
+import { pieceNameOf } from '../utils/pieceNames'
 import { setChip } from '../stores/activityState'
 import { setPieceFilter } from '../stores/activityState'
 import { setWords } from '../stores/activityState'
 import { siteFacts } from '../stores/siteData'
-import { useKeys } from '../composables/useKeys'
 import { filterWords } from '../stores/activityState'
 
-/** The chips of Activity (by kind), the piece to narrow to, and `/` to find words in the log. */
+/** The chips of Activity (by kind; only Decisions is counted), the piece to narrow to, and `/` to find words in the log. */
 const pieces = computed(() => {
   return (siteFacts.value?.pieces ?? []).map((one) => {
-    return { handle: one.handle, label: `w-${one.number} ${one.title}` }
+    return { handle: one.handle, label: `${pieceNameOf(one)} ${one.title}` }
   })
 })
 
-function pickPiece(event: Event): void {
-  setPieceFilter((event.target as HTMLSelectElement).value)
+function countClassOf(id: ActivityChip): string | undefined {
+  return id === 'decision' ? 'mono c-idle' : undefined
 }
 
-useKeys('list', { nextChip: selectNextChip })
+function pickPiece(event: Event): void {
+  // The cast holds because the listener is the select's own
+  setPieceFilter((event.target as HTMLSelectElement).value)
+}
 </script>
 
 <template>
   <div class="tools">
-    <button
-      v-for="each in CHIPS"
-      :key="each.id"
-      type="button"
-      :class="['chip', { on: activeChip === each.id }]"
-      :aria-pressed="activeChip === each.id"
-      @click="setChip(each.id)">
-      {{ each.label }}
-      <span v-if="each.id === 'decision'" class="mono c-idle">{{ chipCounts.get('decision') ?? 0 }}</span>
-    </button>
+    <ChipBar
+      :chips="CHIPS"
+      :active="activeChip"
+      :counts="chipCounts"
+      :count-class-of="countClassOf"
+      @choose="setChip" />
     <span class="grow"></span>
     <span :class="['chip pick', { on: pieceFilter }]">
       <select aria-label="Show one piece" :value="pieceFilter" @change="pickPiece">

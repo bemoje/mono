@@ -6,7 +6,6 @@
 import type { InboxRow } from '../utils/inboxRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
-import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { goneWords } from '../utils/settlements'
 import { markLooked } from './lookedState'
@@ -184,11 +183,6 @@ export function moveToNextNeed(): boolean {
 export function setChip(id: InboxChip): void {
   const filter = (filters.inbox ??= {})
   filter.chip = id
-}
-
-/** Narrows the list to the chip after this one, round to the first. */
-export function selectNextChip(): void {
-  setChip(nextChipId(CHIPS, activeChip.value) ?? '')
 }
 
 /** Narrows the list to the rows with these words. */

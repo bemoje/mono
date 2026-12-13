@@ -11,6 +11,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
+import { keyCapsOf } from '../../site/src/utils/keyLabels'
 import { keyLabelOf } from '../../site/src/utils/keyLabels'
 import { emptyLawFields } from '../../site/src/utils/lawForm'
 import { markedParts } from '../../site/src/utils/paletteRank'
@@ -338,6 +339,13 @@ describe(keyLabelOf.name, () => {
       keyLabelOf('form', 'close'),
     ]
     expect(labels).toEqual(['y', 'Shift Alt Home', 'g i', 'Esc'])
+  })
+})
+
+describe(keyCapsOf.name, () => {
+  it('gives a cap for each step of a sequence, and one for a chord, a glyph or a word', () => {
+    const caps = [keyCapsOf('everywhere', 'goInbox'), keyCapsOf('list', 'next'), keyCapsOf('list', 'tab')]
+    expect(caps).toEqual([['g', 'i'], ['j'], ['Tab']])
   })
 })
 

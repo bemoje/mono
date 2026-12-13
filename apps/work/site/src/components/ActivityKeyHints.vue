@@ -1,15 +1,16 @@
 <script setup lang="ts">
+import CopyHint from './CopyHint.vue'
+import KeyCap from './KeyCap.vue'
 import { copied } from '../stores/activityState'
 import { copyFailed } from '../stores/activityState'
 import { selectedRow } from '../stores/activityState'
 </script>
 
 <template>
-  <span v-if="copyFailed" class="c-err">Not copied: the browser refused</span>
-  <span v-else-if="copied">Copied {{ copied }}</span>
-  <span><span class="kbd">j</span> <span class="kbd">k</span> move</span>
-  <span v-if="selectedRow?.pieceName"><span class="kbd">Enter</span> its piece</span>
-  <span><span class="kbd">f</span> next filter</span>
-  <span><span class="kbd">/</span> find</span>
-  <span><span class="kbd">?</span> all keys</span>
+  <CopyHint :copied="copied" :failed="copyFailed" />
+  <span><KeyCap scope="list" action="next" /> <KeyCap scope="list" action="previous" /> move</span>
+  <span v-if="selectedRow?.pieceName"><KeyCap scope="list" action="open" /> its piece</span>
+  <span><KeyCap scope="list" action="nextChip" /> next filter</span>
+  <span><KeyCap scope="list" action="filter" /> find</span>
+  <span><KeyCap scope="everywhere" action="keys" /> all keys</span>
 </template>

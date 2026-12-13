@@ -1,43 +1,31 @@
 <script setup lang="ts">
+import ListRow from './ListRow.vue'
 import { activeChip } from '../stores/lawState'
 import { computed } from 'vue'
 import { copyName } from '../stores/lawState'
 import { selectedRow } from '../stores/lawState'
+import { keyLabelOf } from '../utils/keyLabels'
 import { moveBy } from '../stores/lawState'
 import { moveByGroup } from '../stores/lawState'
 import { pinSelection } from '../stores/lawState'
-import { rowElementId } from '../utils/focusList'
 import { selectName } from '../stores/placeState'
 import { selectedName } from '../stores/placeState'
 import { shownRows } from '../stores/lawState'
-import { useKeys } from '../composables/useKeys'
-import { useScrollToRow } from '../composables/useScrollToRow'
+import { useListKeys } from '../composables/useListKeys'
 import { watch } from 'vue'
 
 /** The law book as a table, the law in doubt first; a row is an option of the shell's listbox. */
 const emptyWords = computed(() => {
-  return activeChip.value === 'repealed' ? 'No law is repealed.' : 'The book holds no law yet: make one with m.'
+  return activeChip.value === 'repealed'
+    ? 'No law is repealed.'
+    : `The book holds no law yet: make one with ${keyLabelOf('selectedThing', 'makeLaw')}.`
 })
 
-useKeys('list', {
-  next: () => {
-    return moveBy(1)
-  },
-  previous: () => {
-    return moveBy(-1)
-  },
-  nextGroup: () => {
-    return moveByGroup(1)
-  },
-  previousGroup: () => {
-    return moveByGroup(-1)
-  },
-  copy: copyName,
-})
-
-useScrollToRow(() => {
+function selectedRowName(): string | undefined {
   return selectedRow.value?.name
-})
+}
+
+useListKeys({ moveBy, moveByGroup, copyName, selectedRowName })
 
 watch([selectedName, selectedRow], pinSelection, { immediate: true })
 </script>
@@ -61,14 +49,13 @@ watch([selectedName, selectedRow], pinSelection, { immediate: true })
       </tr>
     </thead>
     <tbody>
-      <tr
+      <ListRow
         v-for="row in shownRows"
-        :id="rowElementId(row.name)"
         :key="row.name"
-        role="option"
-        :aria-selected="row.name === selectedRow?.name"
-        :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
-        @click="selectName(row.name)">
+        :name="row.name"
+        :is-dim="row.isDim"
+        :selected-row-name="selectedRowName"
+        @select="selectName">
         <td class="id">{{ row.label }}</td>
         <td>
           <span :class="['pill', `p-${row.severity.tone}`]"
@@ -86,7 +73,7 @@ watch([selectedName, selectedRow], pinSelection, { immediate: true })
           >
         </td>
         <td class="t">{{ row.made }}</td>
-      </tr>
+      </ListRow>
     </tbody>
   </table>
   <div v-if="shownRows.length === 0" class="row empty">

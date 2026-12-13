@@ -8,7 +8,6 @@ import type { ActivityRow } from '../utils/activityRows'
 import { activityRows } from '../utils/activityRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
-import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
@@ -128,11 +127,6 @@ export const { moveBy, moveByGroup } = cursor
 export function setChip(id: ActivityChip): void {
   const filter = (filters.activity ??= {})
   filter.chip = id
-}
-
-/** Narrows the list to the chip after this one, round to the first. */
-export function selectNextChip(): void {
-  setChip(nextChipId(CHIPS, activeChip.value) ?? '')
 }
 
 /** Narrows the log to the lines of a piece: its handle, `NO_PIECE_FILTER`, or none for every piece. */

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
+import ListRow from './ListRow.vue'
 import type { PieceRow } from '../utils/pieceRows'
 import { shortAge } from '../utils/times'
 import { openCloseForm } from '../stores/piecePageState'
@@ -14,7 +16,7 @@ import { nowMs } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
 import { place } from '../stores/placeState'
 import { taskProgress } from '../utils/pieceLook'
-import { rowElementId } from '../utils/focusList'
+import { hrefOf } from '../stores/placeState'
 import { selectName } from '../stores/placeState'
 import { showPaper } from '../stores/piecePageState'
 import { siteFacts } from '../stores/siteData'
@@ -22,7 +24,7 @@ import { storyRowsInView } from '../stores/piecePageState'
 import { taskRowsInView } from '../stores/piecePageState'
 import { timeText } from '../utils/times'
 import { useKeys } from '../composables/useKeys'
-import { useScrollToRow } from '../composables/useScrollToRow'
+import { useListKeys } from '../composables/useListKeys'
 
 /** A piece's list: its tasks, then its story, rows of the shell's listbox. */
 const sections = computed(() => {
@@ -32,7 +34,7 @@ const sections = computed(() => {
       id: 'tasks',
       title: 'Tasks',
       count: progress ? `${progress.done} of ${progress.all}` : '0',
-      key: 't',
+      keyAction: 'tasks' as const,
       rows: taskRowsInView.value,
       note: '',
       none: pieceInView.value ? noTasksWords(pieceInView.value) : '',
@@ -41,7 +43,7 @@ const sections = computed(() => {
       id: 'story',
       title: 'Story',
       count: String(storyRowsInView.value.length),
-      key: 's',
+      keyAction: 'story' as const,
       rows: storyRowsInView.value,
       note: 'events, commits and agents, newest first',
       none: 'Nothing has happened on this piece yet.',
@@ -49,35 +51,28 @@ const sections = computed(() => {
   ]
 })
 
-function firstOf(row: PieceRow): string {
+function firstCellText(row: PieceRow): string {
   if (row.section === 'tasks') {
     return row.label
   }
-  return row.isNow ? 'now' : row.at ? timeText(nowMs.value, row.at, 'short') : ''
+  if (row.isNow) {
+    return 'now'
+  }
+  return row.at ? timeText(nowMs.value, row.at, 'short') : ''
 }
 
-function lastOf(row: PieceRow): string {
+function lastCellText(row: PieceRow): string {
   if (row.section === 'tasks') {
     return row.at ? timeText(nowMs.value, row.at, 'short') : ''
   }
   return row.since ? shortAge(nowMs.value, row.since) : ''
 }
 
-useKeys('list', {
-  next: () => {
-    return moveBy(1)
-  },
-  previous: () => {
-    return moveBy(-1)
-  },
-  nextGroup: () => {
-    return moveBySection(1)
-  },
-  previousGroup: () => {
-    return moveBySection(-1)
-  },
-  copy: copyName,
-})
+function selectedRowName(): string | undefined {
+  return selectedRow.value?.name
+}
+
+useListKeys({ moveBy, moveByGroup: moveBySection, copyName, selectedRowName })
 
 useKeys('piece', {
   tasks: () => {
@@ -94,10 +89,6 @@ useKeys('piece', {
   },
   closePiece: openCloseForm,
 })
-
-useScrollToRow(() => {
-  return selectedRow.value?.name
-})
 </script>
 
 <template>
@@ -108,7 +99,7 @@ useScrollToRow(() => {
       The data holds no piece by that number: it was closed more than a week ago, or it was never opened.
     </p>
     <div>
-      <a class="btn" href="#/inbox">Back to the Inbox <span class="kbd">g</span> <span class="kbd">i</span></a>
+      <a class="btn" :href="hrefOf('inbox')">Back to the Inbox <KeyCap scope="everywhere" action="goInbox" /></a>
     </div>
   </div>
   <template v-else-if="pieceInView">
@@ -116,7 +107,7 @@ useScrollToRow(() => {
       <div class="gh">
         {{ section.title }}<span class="mono">{{ section.count }}</span
         ><span class="grow"></span><span v-if="section.note" class="note">{{ section.note }}</span
-        ><span class="kbd">{{ section.key }}</span>
+        ><KeyCap scope="piece" :action="section.keyAction" />
       </div>
       <div v-if="section.rows.length === 0" class="row empty">
         <span class="meta">{{ section.none }}</span>
@@ -130,15 +121,14 @@ useScrollToRow(() => {
           <col class="k-age" />
         </colgroup>
         <tbody>
-          <tr
+          <ListRow
             v-for="row in section.rows"
-            :id="rowElementId(row.name)"
             :key="row.name"
-            role="option"
-            :aria-selected="row.name === selectedRow?.name"
-            :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
-            @click="selectName(row.name)">
-            <td class="id">{{ firstOf(row) }}</td>
+            :name="row.name"
+            :is-dim="row.isDim"
+            :selected-row-name="selectedRowName"
+            @select="selectName">
+            <td class="id">{{ firstCellText(row) }}</td>
             <td>
               <span :class="['pill', `p-${row.tone}`]"
                 ><span :class="row.mark"></span><span class="cut">{{ row.pill }}</span></span
@@ -153,8 +143,8 @@ useScrollToRow(() => {
               </div>
             </td>
             <td class="id">{{ row.meta }}</td>
-            <td class="t">{{ lastOf(row) }}</td>
-          </tr>
+            <td class="t">{{ lastCellText(row) }}</td>
+          </ListRow>
         </tbody>
       </table>
     </template>
