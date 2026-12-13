@@ -7,6 +7,7 @@ import { it } from 'vitest'
 import os from 'os'
 import path from 'path'
 import { updateJsonFileSync } from '../updateJsonFileSync'
+import { vi } from 'vitest'
 
 describe(updateJsonFileSync.name, () => {
   let dir: string
@@ -78,20 +79,46 @@ describe(updateJsonFileSync.name, () => {
     expect(fs.readJsonSync(testFile)).toEqual({ created: true })
   })
 
-  it('should use the default value, and write the file again, when the file is not JSON', () => {
+  it('should throw, and leave the file as it is, when the file is not JSON', () => {
     const testFile = file('malformed.json')
-    fs.outputFileSync(testFile, '{ not json')
+    const asWritten = '{ not json'
+    fs.outputFileSync(testFile, asWritten)
+    const update = vi.fn((data: object) => {
+      return data
+    })
 
-    const result = updateJsonFileSync(
-      testFile,
-      (data) => {
-        return { ...data, fixed: true }
-      },
-      { recovered: true }
-    )
+    expect(() => {
+      return updateJsonFileSync(testFile, update, { recovered: true })
+    }).toThrow(SyntaxError)
 
-    expect(result).toEqual({ recovered: true, fixed: true })
-    expect(fs.readJsonSync(testFile)).toEqual({ recovered: true, fixed: true })
+    expect(update).not.toHaveBeenCalled()
+    expect(fs.readFileSync(testFile, 'utf8')).toBe(asWritten)
+  })
+
+  it('should throw, and leave the file as it is, when the file is empty', () => {
+    const testFile = file('empty.json')
+    fs.outputFileSync(testFile, '')
+
+    expect(() => {
+      return updateJsonFileSync(testFile, (data: object) => {
+        return data
+      })
+    }).toThrow(SyntaxError)
+
+    expect(fs.readFileSync(testFile, 'utf8')).toBe('')
+  })
+
+  it('should throw, and leave the path as it is, when the file cannot be read', () => {
+    const testDir = file('a-directory.json')
+    fs.ensureDirSync(testDir)
+
+    expect(() => {
+      return updateJsonFileSync(testDir, (data: object) => {
+        return data
+      })
+    }).toThrow(/EISDIR/)
+
+    expect(fs.statSync(testDir).isDirectory()).toBe(true)
   })
 
   it('should write the file indented by two spaces, with a newline at the end', () => {

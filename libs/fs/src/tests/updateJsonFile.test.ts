@@ -7,6 +7,7 @@ import { it } from 'vitest'
 import os from 'os'
 import path from 'path'
 import { updateJsonFile } from '../updateJsonFile'
+import { vi } from 'vitest'
 
 describe(updateJsonFile.name, () => {
   let dir: string
@@ -81,20 +82,44 @@ describe(updateJsonFile.name, () => {
     expect(fs.readJsonSync(testFile)).toEqual({ created: true })
   })
 
-  it('should use the default value, and write the file again, when the file is not JSON', async () => {
+  it('should throw, and leave the file as it is, when the file is not JSON', async () => {
     const testFile = file('malformed.json')
-    fs.outputFileSync(testFile, '{ not json')
+    const asWritten = '{ not json'
+    fs.outputFileSync(testFile, asWritten)
+    const update = vi.fn((data: object) => {
+      return data
+    })
 
-    const result = await updateJsonFile(
-      testFile,
-      (data) => {
-        return { ...data, fixed: true }
-      },
-      { recovered: true }
-    )
+    await expect(updateJsonFile(testFile, update, { recovered: true })).rejects.toThrow(SyntaxError)
 
-    expect(result).toEqual({ recovered: true, fixed: true })
-    expect(fs.readJsonSync(testFile)).toEqual({ recovered: true, fixed: true })
+    expect(update).not.toHaveBeenCalled()
+    expect(fs.readFileSync(testFile, 'utf8')).toBe(asWritten)
+  })
+
+  it('should throw, and leave the file as it is, when the file is empty', async () => {
+    const testFile = file('empty.json')
+    fs.outputFileSync(testFile, '')
+
+    await expect(
+      updateJsonFile(testFile, (data: object) => {
+        return data
+      })
+    ).rejects.toThrow(SyntaxError)
+
+    expect(fs.readFileSync(testFile, 'utf8')).toBe('')
+  })
+
+  it('should throw, and leave the path as it is, when the file cannot be read', async () => {
+    const testDir = file('a-directory.json')
+    fs.ensureDirSync(testDir)
+
+    await expect(
+      updateJsonFile(testDir, (data: object) => {
+        return data
+      })
+    ).rejects.toThrow(/EISDIR/)
+
+    expect(fs.statSync(testDir).isDirectory()).toBe(true)
   })
 
   it('should await an async update', async () => {

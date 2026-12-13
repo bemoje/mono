@@ -2,7 +2,7 @@ import fs from 'fs-extra'
 
 /**
  * Updates a JSON file by applying a transformation function to the parsed content.
- * If the file doesn't exist or can't be parsed, uses the default value.
+ * If the file doesn't exist, uses the default value. Any other failure to read it, such as content that is not JSON, is thrown and the file is left as it is.
  * Creates the file and directories if they don't exist.
  *
  * The file is written, indented by two spaces, only when the result differs from what the file holds.
@@ -13,14 +13,16 @@ export async function updateJsonFile<T extends object, R extends object>(
   defaultValue: T = {} as T
 ): Promise<R> {
   // What the file holds, taken before the update runs: an update may change the object it is given in place.
-  // Nothing when there is no file that can be read, and then the file is written whatever the update returns.
+  // Nothing when there is no file, and then the file is written whatever the update returns.
   let content = defaultValue
   let before: string | undefined
   try {
     content = await fs.readJson(filepath)
     before = JSON.stringify(content, null, 2)
-  } catch (_) {
-    //
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error
+    }
   }
   const updated = await update(content)
   const after = JSON.stringify(updated, null, 2)

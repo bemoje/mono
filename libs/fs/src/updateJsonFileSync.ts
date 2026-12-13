@@ -9,14 +9,16 @@ export function updateJsonFileSync<T extends object, R extends object>(
   defaultValue: T = {} as T
 ): R {
   // What the file holds, taken before the update runs: an update may change the object it is given in place.
-  // Nothing when there is no file that can be read, and then the file is written whatever the update returns.
+  // Nothing when there is no file, and then the file is written whatever the update returns.
   let content = defaultValue
   let before: string | undefined
   try {
     content = fs.readJsonSync(filepath)
     before = JSON.stringify(content, null, 2)
-  } catch (_) {
-    //
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error
+    }
   }
   const updated = update(content)
   const after = JSON.stringify(updated, null, 2)
