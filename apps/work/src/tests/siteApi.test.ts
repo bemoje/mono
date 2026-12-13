@@ -1,8 +1,12 @@
 import { ApiError } from '../../site/src/api/ApiError'
+import { afterEach } from 'vitest'
+import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { jsonOrThrow } from '../../site/src/api/jsonOrThrow'
+import { useCopy } from '../../site/src/composables/useCopy'
+import { vi } from 'vitest'
 
 describe(jsonOrThrow.name, () => {
   it('gives the body of an answer, and throws the reason of a refusal with what settled it', async () => {
@@ -17,5 +21,36 @@ describe(jsonOrThrow.name, () => {
     await expect(jsonOrThrow(new Response('<html>', { status: 502 }))).rejects.toMatchObject({
       message: 'the server answered 502',
     })
+  })
+})
+
+describe(useCopy.name, () => {
+  const writeText = vi.fn<(text: string) => Promise<void>>()
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.stubGlobal('navigator', { clipboard: { writeText } })
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+    writeText.mockReset()
+  })
+
+  it('says for a few seconds that the browser refused a copy, and does not throw', async () => {
+    writeText.mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'))
+    const { copied, failed, copy } = useCopy()
+    expect([await copy('Q1'), copied.value, failed.value]).toEqual([false, '', true])
+    vi.advanceTimersByTime(4000)
+    expect(failed.value).toBe(false)
+  })
+
+  it('says what a second copy copied for as long as a first one does', async () => {
+    writeText.mockResolvedValue()
+    const { copied, copy } = useCopy()
+    await copy('Q1')
+    vi.advanceTimersByTime(1000)
+    await copy('Q2')
+    vi.advanceTimersByTime(1000)
+    expect(copied.value).toBe('Q2')
   })
 })

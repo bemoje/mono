@@ -21,10 +21,10 @@ export const CHIPS: readonly { readonly id: LawChip; readonly label: string }[] 
   { id: 'repealed', label: 'Repealed' },
 ]
 
-const { copied, copy } = useCopy()
+const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment. */
-export { copied }
+/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+export { copied, failed as copyFailed }
 
 /** Every row of the book: made only when the data changes. */
 const allRows = computed(() => {

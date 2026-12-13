@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copied } from '../stores/lawState'
+import { copyFailed } from '../stores/lawState'
 import { selectedRow } from '../stores/lawState'
 import { paneForm } from '../stores/lawFormState'
 
@@ -19,7 +20,8 @@ const hasDoubt = computed(() => {
 </script>
 
 <template>
-  <span v-if="copied">Copied {{ copied }}</span>
+  <span v-if="copyFailed" class="c-err">Not copied: the browser refused</span>
+  <span v-else-if="copied">Copied {{ copied }}</span>
   <template v-if="paneForm">
     <span><span class="kbd">Ctrl Enter</span> send</span>
     <span><span class="kbd">Esc</span> close, the draft stays</span>

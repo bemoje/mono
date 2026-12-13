@@ -9,7 +9,6 @@ import { computed } from 'vue'
 import { now } from './siteData'
 import { openForm } from './placeState'
 import { place } from './placeState'
-import { ref } from 'vue'
 import { rowCursor } from '../utils/rowCursor'
 import { select } from './placeState'
 import { selected } from './placeState'
@@ -19,24 +18,10 @@ import { storyRows } from '../utils/pieceRows'
 import { taskRows } from '../utils/pieceRows'
 import { useCopy } from '../composables/useCopy'
 
-const { copied, copy } = useCopy()
+const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment. */
-export { copied }
-
-const COPY_FAILED_MS = 4000
-
-/** The browser refused a copy: the status bar says so for a moment. */
-export const copyFailed = ref(false)
-
-function copyOrSayFailed(text: string): void {
-  copy(text).catch(() => {
-    copyFailed.value = true
-    setTimeout(() => {
-      copyFailed.value = false
-    }, COPY_FAILED_MS)
-  })
-}
+/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+export { copied, failed as copyFailed }
 
 /** The piece in view; none while the address names one the data lacks. */
 export const pieceInView = computed(() => {
@@ -132,7 +117,7 @@ function copyTextOf(row: PieceRow): string {
 export function copyName(): boolean {
   const text = selectedRow.value ? copyTextOf(selectedRow.value) : paperInView.value?.path
   if (text) {
-    copyOrSayFailed(text)
+    void copy(text)
   }
   return Boolean(text)
 }
@@ -140,7 +125,7 @@ export function copyName(): boolean {
 /** Copies the shown paper's path, as the data gives it: from the repository's root. */
 export function copyPath(): void {
   if (paperInView.value) {
-    copyOrSayFailed(paperInView.value.path)
+    void copy(paperInView.value.path)
   }
 }
 

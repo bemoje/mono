@@ -31,10 +31,10 @@ export const CHIPS: readonly { readonly id: ActivityChip; readonly label: string
 /** The piece filter's value for the lines of no piece. */
 export const NO_PIECE = '-'
 
-const { copied, copy } = useCopy()
+const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment. */
-export { copied }
+/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+export { copied, failed as copyFailed }
 
 /** Every line of the log, newest first: made only when the data changes, never by a filter or the clock. */
 export const allRows = computed(() => {

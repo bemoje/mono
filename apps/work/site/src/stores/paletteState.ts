@@ -72,9 +72,8 @@ export const narrowing = ref<PaletteNarrowing>('')
 
 const chosenId = ref('')
 const searchProblem = ref('')
-const notice = ref('')
 const serverHits = shallowRef<{ readonly query: string; readonly hits: SiteFound }>()
-const { copy } = useCopy()
+const { failed: copyFailed, copy } = useCopy()
 let searchController: AbortController | undefined
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -180,8 +179,8 @@ export const chosenItem = computed(() => {
 
 /** The line under the list: what the server is doing, what it refused, what there is more of. */
 export const footerStatus = computed(() => {
-  if (notice.value) {
-    return notice.value
+  if (copyFailed.value) {
+    return 'The browser refused the copy'
   }
   if (searchProblem.value) {
     return `Papers and files were not searched: ${searchProblem.value}.`
@@ -220,7 +219,6 @@ function scheduleServerSearch(): void {
   searchController?.abort()
   searchController = undefined
   searchProblem.value = ''
-  notice.value = ''
   if (overlay.value !== 'search') {
     serverHits.value = undefined
   } else if (isServerAsked.value && serverHits.value?.query !== trimmedQuery.value) {
@@ -284,15 +282,11 @@ function closePaletteAnd(act: () => void): void {
   void nextTick(focusList)
 }
 
-function copyPathAndClose(path: string): void {
-  copy(path).then(
-    () => {
-      overlay.value = ''
-    },
-    () => {
-      notice.value = 'The browser refused the copy'
-    }
-  )
+/** The palette stays open when the browser refuses the copy: its footer says so. */
+async function copyPathAndClose(path: string): Promise<void> {
+  if (await copy(path)) {
+    overlay.value = ''
+  }
 }
 
 /** The title is handed to the Open a piece form as its draft. */
@@ -319,7 +313,7 @@ export function runItem(one: PaletteItem): void {
       goTo(go.to, go.name)
     })
   } else if ('copy' in go) {
-    copyPathAndClose(go.copy)
+    void copyPathAndClose(go.copy)
   } else if (go.does === 'record') {
     overlay.value = ''
     openRecordForm()

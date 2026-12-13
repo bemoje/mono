@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { copied } from '../stores/inboxState'
+import { copyFailed } from '../stores/inboxState'
 import { chipCounts } from '../stores/inboxState'
 import { selectedRow } from '../stores/inboxState'
 import { settling } from '../stores/writeState'
@@ -33,7 +34,8 @@ const isConfirming = computed(() => {
 </script>
 
 <template>
-  <span v-if="copied">Copied {{ copied }}</span>
+  <span v-if="copyFailed" class="c-err">Not copied: the browser refused</span>
+  <span v-else-if="copied">Copied {{ copied }}</span>
   <span><span class="kbd">j</span> <span class="kbd">k</span> move</span>
   <span v-if="kind === 'piece'"><span class="kbd">Enter</span> its story</span>
   <template v-if="isAnswering">

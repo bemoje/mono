@@ -56,10 +56,10 @@ function neighbourOf(name: string, before: readonly InboxRow[], after: readonly 
   })
 }
 
-const { copied, copy } = useCopy()
+const { copied, failed, copy } = useCopy()
 
-/** What `y` copied, for a moment. */
-export { copied }
+/** What `y` copied, for a moment; and that the browser refused it, for a few seconds. */
+export { copied, failed as copyFailed }
 
 /** Every row of the Inbox: the groups in order. */
 const allRows = computed(() => {
