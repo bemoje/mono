@@ -15,6 +15,7 @@ import { saveLawBook } from '../laws/saveLawBook'
 import { useTempRepo } from './helpers/workRepo'
 import { vi } from 'vitest'
 import { watchForChanges } from '../server/changes'
+import { withWorkDb } from '../events/workDb'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
 
@@ -69,6 +70,38 @@ describe('GET endpoints', () => {
     }
     expect(await errorOf('.work/2026-12-13-w-1-site/big.txt')).toContain('larger than 256 KB')
     expect(await errorOf('.work/2026-12-13-w-1-site/bin.dat')).toContain('is not text')
+  })
+
+  it('/api/site lists no paper refused for safety but one too large or not text; /api/paper and /api/find give nothing of it', async () => {
+    await setup()
+    const folder = '.work/2026-12-13-w-1-site'
+    const hidden = ['.git/config', `${folder}/.env.made-up`, '.work/made-up.md']
+    for (const file of hidden) {
+      writeFile(repo.path, file, 'MADE_UP=secret')
+    }
+    const [old] = writeEvents(
+      repo.path,
+      '2026-12-13T09:00:00',
+      lead('work-opened', { work: 'w-2-old', title: 'old' })
+    )
+    // Only an old event names a design and a plan: today's checks refuse them
+    withWorkDb(repo.path, (db) => {
+      const body = JSON.stringify({ ...old, design: hidden[0], plan: hidden[2] })
+      return db.prepare('UPDATE events SET body = ? WHERE id = ?').run(body, old!.id)
+    })
+    const site = JSON.stringify((await api('GET', '/api/site')).body)
+    expect(
+      hidden.filter((file) => {
+        return site.includes(`"path":"${file}"`)
+      })
+    ).toEqual([])
+    expect(
+      ['big.txt', 'bin.dat'].filter((name) => {
+        return site.includes(`"name":"${name}"`)
+      })
+    ).toHaveLength(2)
+    expect((await api('GET', '/api/paper', { path: `${folder}/.env.made-up` })).status).toBe(400)
+    expect((await api('GET', '/api/find', { q: 'made_up' })).body).toMatchObject({ hits: [] })
   })
 
   it('/api/agent gives the brief of an agent by its ID and nothing for another; /api/find finds plain text, never a pattern', async () => {

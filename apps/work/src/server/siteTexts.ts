@@ -4,7 +4,7 @@
  * gets HTML of its own through.
  *
  * Finding is bounded: the words are plain text (no pattern is built of them), `QUERY_LEAST` to `QUERY_MOST`
- * characters; at most `PAPERS_MOST` papers are read, each as `readPaper` gives it (so at most `PAPER_MOST` bytes);
+ * characters; at most `PAPERS_MOST` papers are read, each by the rule `/api/paper` serves it by;
  * at most `HITS_MOST` hits, each line cut to `LINE_MOST` characters.
  */
 import type { Known } from './paperText'
@@ -29,6 +29,7 @@ import { readAllLive } from '../status/statusLive'
 import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
 import { readPaper } from './paperFiles'
+import { readPaperFile } from '../pieces/paperPaths'
 import { withoutLongClosed } from '../events/workEvents'
 
 const QUERY_LEAST = 2
@@ -77,7 +78,7 @@ function knownOf(main: string, week: ReturnType<typeof weekOf>): Known {
 export function paperText(main: string, asked: string, how: How): SitePaperText {
   const week = weekOf(main, how.now)
   const { pieces } = week
-  const text = readPaper(main, asked, { listed: listedPapers(main, pieces), pieces, run: how.run })
+  const text = readPaper(main, asked, { listed: listedPapers(main, pieces), run: how.run })
   return { path: asked, text, html: paperHtml(path.basename(asked), text, knownOf(main, week)) }
 }
 
@@ -167,13 +168,8 @@ export function findText(main: string, query: string, how: How): SiteFound {
   const listed = listedPapers(main, [...pieces].reverse())
   const hits: SiteHit[] = []
   for (const paper of listed.slice(0, PAPERS_MOST)) {
-    let text: string
-    try {
-      text = readPaper(main, paper.path, { listed, pieces, run: how.run })
-    } catch {
-      continue
-    }
-    hits.push(...hitsInPaper(paper, text, words))
+    const read = readPaperFile(main, paper.path, { folder: paper.folder, run: how.run })
+    hits.push(...('text' in read ? hitsInPaper(paper, read.text, words) : []))
     if (hits.length > HITS_MOST) {
       return { hits: hits.slice(0, HITS_MOST), more: true }
     }

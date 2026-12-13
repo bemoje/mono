@@ -29,6 +29,7 @@ import { siteFacts } from './siteFacts'
 import { withChangedLaw } from '../laws/lawEdits'
 import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
+import { withoutHiddenPapers } from '../pieces/paperPaths'
 import { withSituation } from '../laws/lawEdits'
 
 export type ApiRequest = {
@@ -151,7 +152,11 @@ function closePiece(body: Body, context: ApiContext): unknown {
   if (outcome !== 'done' && outcome !== 'given-up') {
     throw new Error(`outcome is "${outcome}", not done or given-up`)
   }
-  return closeWork(ownersContext(context), textOf(body, 'work'), outcome)
+  return withoutHiddenPapers(
+    context.main,
+    closeWork(ownersContext(context), textOf(body, 'work'), outcome),
+    context.run
+  )
 }
 
 /** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */

@@ -102,7 +102,10 @@ export type SiteAgent = AgentStatus & {
   readonly hasReport: boolean
 }
 
-/** A file of a piece's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). */
+/**
+ * A file of a piece's folder, or its design or plan: named, never with its text (`GET /api/paper` gives that). A
+ * hidden one is not listed: one rule decides this and what `GET /api/paper` serves (../pieces/paperPaths.ts).
+ */
 export type SitePaper = {
   readonly name: string
   /** From the main checkout, with `/`. */

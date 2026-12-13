@@ -10,7 +10,8 @@ import { nextPieceNumber } from '../pieces/pieces'
 import { numberOfHandle } from '../pieces/workNames'
 import { oneOpenPiece } from '../pieces/pieces'
 import os from 'node:os'
-import { paperProblem } from '../pieces/paperPaths'
+import { isHidden } from '../pieces/paperPaths'
+import { readPaperFile } from '../pieces/paperPaths'
 import path from 'node:path'
 import { pick } from './helpers/workRepo'
 import { pieceNow } from '../pieces/pieceFiles'
@@ -99,22 +100,60 @@ describe(pieceNow.name, () => {
   })
 })
 
-describe(paperProblem.name, () => {
+describe(readPaperFile.name, () => {
   const git = (exitCode: number) => {
     return () => {
       throw Object.assign(new Error('x'), { exitCode })
     }
   }
   const [notIgnored, broken] = [git(1), git(128)]
+  const folder = '.work/2026-12-05-w-1-alpha'
+  const read = (file: string, run = notIgnored) => {
+    return readPaperFile(repo.path, file, { folder, run })
+  }
 
-  it('refuses a path outside the repository, in the git folder, ignored by git, or when git cannot say, allows the rest', () => {
-    const outside = path.resolve(os.tmpdir(), 'elsewhere.md')
-    for (const file of ['../x.md', outside, '', '.git/config', 'a/.GIT/config']) {
-      expect(paperProblem(repo.path, file, notIgnored), file).toBeTypeOf('string')
+  it("hides a path outside, in .git, of secrets, in .work outside its piece's folder, ignored by git, or behind a link", () => {
+    writeFile(repo.path, 'docs/a.md', 'doc')
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    fs.symlinkSync(path.join(repo.path, 'docs'), path.join(repo.path, folder, 'linked'), 'junction')
+    const secrets = ['.env', `${folder}/.env`, `${folder}/.ENV.made-up`, 'a/.env.local/x.md']
+    for (const file of secrets) {
+      writeFile(repo.path, file, 'MADE_UP=1')
     }
-    expect(paperProblem(repo.path, 'docs/a.md', broken)).toContain('ignored by git')
-    expect(paperProblem(repo.path, '.work/w/a.md', broken)).toBeUndefined()
-    expect(paperProblem(repo.path, 'docs/a.md', notIgnored)).toBeUndefined()
+    const outside = path.resolve(os.tmpdir(), 'elsewhere.md')
+    const elsewhere = ['.work/work.db', `${folder}/../work.db`, '.work/2026-12-05-w-2-beta/a.md']
+    for (const file of ['../x.md', outside, '', '.git/config', 'a/.GIT/config', ...secrets, ...elsewhere]) {
+      expect(read(file), file).toMatchObject({ refused: 'hidden' })
+    }
+    expect(read(`${folder}/linked/a.md`)).toMatchObject({
+      refused: 'hidden',
+      reason: expect.stringContaining('link'),
+    })
+    expect(read('docs/a.md', broken)).toMatchObject({
+      refused: 'hidden',
+      reason: expect.stringContaining('ignored'),
+    })
+    expect([read(`${folder}/a.md`, broken), read('docs/a.md')]).toEqual([
+      { text: 'paper', bytes: 5 },
+      { text: 'doc', bytes: 3 },
+    ])
+  })
+
+  it('gives no text of a file that is not there, too large or not text, and does not hide it', () => {
+    writeFile(repo.path, `${folder}/big.md`, 'x'.repeat(256 * 1024 + 1))
+    writeFile(repo.path, `${folder}/bin.md`, 'a\0b')
+    const cases = [
+      ['none.md', 'is not there'],
+      ['big.md', 'larger than 256 KB'],
+      ['bin.md', 'is not text'],
+    ]
+    for (const [name, reason] of cases) {
+      const paper = read(`${folder}/${name}`)
+      expect([paper, isHidden(paper)], name).toMatchObject([
+        { refused: 'unreadable', reason: expect.stringContaining(reason) },
+        false,
+      ])
+    }
   })
 })
 

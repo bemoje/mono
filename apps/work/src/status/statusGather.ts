@@ -21,7 +21,6 @@ import { designAndPlanOf } from '../pieces/pieceFiles'
  */
 import fs from 'node:fs'
 import { paperCitationProblems } from '../laws/lawCitations'
-import { paperProblem } from '../pieces/paperPaths'
 import path from 'node:path'
 import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
@@ -29,11 +28,12 @@ import { planTaskRows } from '../pieces/taskState'
 import { planTasks } from '../pieces/planTasks'
 import { readEvents } from '../events/eventStore'
 import { readLive } from './statusLive'
+import { isHidden } from '../pieces/paperPaths'
+import { readPaperFile } from '../pieces/paperPaths'
 import { withPlacedTasks } from '../pieces/taskState'
+import { withoutHiddenPapers } from '../pieces/paperPaths'
 import { withoutLongClosed } from '../events/workEvents'
 
-/** A paper larger than this is shown by its path alone. */
-const PAPER_MAX_BYTES = 256 * 1024
 /**
  * A sign of life this long after an agent's last report is its own work again: it was sent on (or woken by its own
  * background work) after it stopped. Less is the last tool call's hook landing after the report: they run async.
@@ -42,12 +42,12 @@ const RESUMED_AFTER_MS = 2 * 60_000
 /** An agent dispatched with no piece is counted this long after its dispatch. */
 const NO_PIECE_COUNTED_MS = 24 * 60 * 60_000
 
-/** A paper of a piece. */
+/** A paper of a piece that is not hidden (../pieces/paperPaths.ts). */
 export type StatusPaper = {
   readonly name: string
   /** From the main checkout. */
   readonly path: string
-  /** None for a file too large or not text, or one that cannot be a paper. */
+  /** None when it cannot be read: too large, not text, not there. */
   readonly text?: string
   /** None when it is not there. */
   readonly bytes?: number
@@ -106,28 +106,6 @@ function repoOf(main: string, run: RunGit): string | undefined {
   }
 }
 
-/** A file's size, none when it is not there. */
-function sizeOf(file: string): number | undefined {
-  try {
-    return fs.statSync(file).size
-  } catch {
-    return undefined
-  }
-}
-
-/** A file's text, or none when it is not there, too large or not text. */
-function textOf(file: string, bytes: number | undefined): string | undefined {
-  try {
-    if (bytes === undefined || bytes > PAPER_MAX_BYTES) {
-      return undefined
-    }
-    const read = fs.readFileSync(file)
-    return read.includes(0) ? undefined : read.toString('utf8')
-  } catch {
-    return undefined
-  }
-}
-
 /** The files under a piece's folder, from the main checkout with `/`, the newest name first; none when it is not there. */
 function filesOfFolder(main: string, folder: string): string[] {
   const dir = path.join(main, folder)
@@ -147,7 +125,7 @@ function filesOfFolder(main: string, folder: string): string[] {
     })
 }
 
-/** The paths of a piece's papers: its design and its plan, then the files of its folder. */
+/** The paths a piece's papers may be at: its design and its plan, then the files of its folder. */
 export function paperPathsOf(main: string, piece: WorkPiece): string[] {
   const named = [piece.design, piece.plan].filter((file) => {
     return file !== undefined
@@ -155,20 +133,21 @@ export function paperPathsOf(main: string, piece: WorkPiece): string[] {
   return [...new Set([...named, ...filesOfFolder(main, piece.folder)])]
 }
 
-/**
- * A piece's papers: its design and its plan where they are, then the files of its folder. One that cannot be a paper
- * (`paperProblem`) is named, and its text is not read.
- */
+/** A piece's papers: its design and its plan, then the files of its folder; none that is hidden. */
 function papersOf(main: string, piece: WorkPiece, run: RunGit): StatusPaper[] {
-  return paperPathsOf(main, piece).map((file) => {
-    const bytes = sizeOf(path.join(main, file))
-    const text = paperProblem(main, file, run) === undefined ? textOf(path.join(main, file), bytes) : undefined
-    return {
-      name: path.basename(file),
-      path: file,
-      ...(text === undefined ? {} : { text }),
-      ...(bytes === undefined ? {} : { bytes }),
+  return paperPathsOf(main, piece).flatMap((file) => {
+    const paper = readPaperFile(main, file, { folder: piece.folder, run })
+    if (isHidden(paper)) {
+      return []
     }
+    return [
+      {
+        name: path.basename(file),
+        path: file,
+        ...('text' in paper ? { text: paper.text } : {}),
+        ...(paper.bytes === undefined ? {} : { bytes: paper.bytes }),
+      },
+    ]
   })
 }
 
@@ -336,7 +315,7 @@ export function gatherStatus(
   const now = how.now ?? new Date()
   const events = withoutLongClosed(readEvents(main), now.getTime())
   const found = piecesOf(events).map((piece) => {
-    return pieceNow(main, piece)
+    return withoutHiddenPapers(main, pieceNow(main, piece), how.run)
   })
   const commits = commitsByPiece(main, found, how.run)
   const pieces = found.map((piece) => {

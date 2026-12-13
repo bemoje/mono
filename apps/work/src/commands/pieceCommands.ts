@@ -1,4 +1,5 @@
 import { SettledAlready } from '../events/settledAlready'
+import type { RunGit } from '../git/runGit'
 import type { WorkContext } from './workContext'
 import type { WorkEvent } from '../events/workEvents'
 import type { WorkOutcome } from '../events/workEvents'
@@ -12,10 +13,12 @@ import { oneOpenPiece } from '../pieces/pieces'
 import path from 'node:path'
 import { pieceNow } from '../pieces/pieceFiles'
 import { piecesOf } from '../pieces/pieces'
+import { runGit } from '../git/runGit'
 import { settledOf } from '../events/settledAlready'
 import { stampedName } from '../pieces/workNames'
 import { takeNextPieceNumber } from '../pieces/pieces'
 import { titleSlug } from '../pieces/workNames'
+import { withoutHiddenPapers } from '../pieces/paperPaths'
 import { workHandle } from '../pieces/workNames'
 
 export type OpenWorkOptions = {
@@ -130,10 +133,10 @@ export function pieceLines(piece: WorkPiece): string[] {
   ]
 }
 
-/** The pieces `word` names, closed ones too; with no word, the open ones. */
-export function foundPieces(context: WorkContext, word: string | undefined): WorkPiece[] {
+/** The pieces `word` names, closed ones too; with no word, the open ones. A design or plan that is hidden is left out. */
+export function foundPieces(context: WorkContext, word: string | undefined, run: RunGit = runGit): WorkPiece[] {
   const pieces = piecesOf(context.events).map((piece) => {
-    return pieceNow(context.main, piece)
+    return withoutHiddenPapers(context.main, pieceNow(context.main, piece), run)
   })
   if (word !== undefined) {
     return findPieces(pieces, word)
