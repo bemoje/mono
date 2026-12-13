@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
 import { nowMs } from '../stores/siteData'
-import { openFormName } from '../stores/placeState'
+import { openCloseForm } from '../stores/piecePageState'
+import { pieceNameOf } from '../utils/pieceNames'
 import { taskProgress } from '../utils/pieceLook'
 import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
@@ -31,16 +33,19 @@ const lastDecision = computed(() => {
   return last?.type === 'decision' ? last.what : ''
 })
 
-const agents = computed(() => {
+const agentsWords = computed(() => {
   const working = props.piece.agents.filter((agent) => {
     return !agent.reported
   }).length
   const all = props.piece.agents.length
-  return all === 0 ? 'none' : working === 0 ? `${all}, all reported` : `${all}, ${working} not reported`
+  if (all === 0) {
+    return 'none'
+  }
+  return working === 0 ? `${all}, all reported` : `${all}, ${working} not reported`
 })
 
 function openPage(): void {
-  goTo(`w-${props.piece.number}`)
+  goTo(pieceNameOf(props.piece))
 }
 
 /** Its page opens with the question of how it ends in the pane: nothing is sent from here. */
@@ -48,9 +53,8 @@ function openPageWithCloseForm(): boolean {
   if (props.piece.closed) {
     return false
   }
-  goTo(`w-${props.piece.number}`)
-  openFormName.value = 'close'
-  return true
+  goTo(pieceNameOf(props.piece))
+  return openCloseForm()
 }
 
 useKeys('piece', { closePiece: openPageWithCloseForm })
@@ -58,7 +62,7 @@ useKeys('piece', { closePiece: openPageWithCloseForm })
 
 <template>
   <div class="ph">
-    <span class="ref">w-{{ piece.number }}</span>
+    <span class="ref">{{ pieceNameOf(piece) }}</span>
     <span class="h2">{{ piece.title }}</span>
     <span v-if="progress" :class="['pill push', isAllDone ? 'p-done' : 'p-idle']"
       ><span class="dot"></span>{{ progress.done }} of {{ progress.all }}</span
@@ -75,16 +79,16 @@ useKeys('piece', { closePiece: openPageWithCloseForm })
         <dd>{{ piece.commits.length }}, the last {{ ago(nowMs, piece.commits[0]?.at ?? '') }}</dd>
       </template>
       <dt>Agents</dt>
-      <dd>{{ agents }}</dd>
+      <dd>{{ agentsWords }}</dd>
       <template v-if="decisions.length">
         <dt>Decisions</dt>
         <dd>{{ decisions.length }}, the last: {{ lastDecision }}</dd>
       </template>
     </dl>
     <div class="row">
-      <button class="btn" type="button" @click="openPage">Its story <span class="kbd">Enter</span></button>
+      <button class="btn" type="button" @click="openPage">Its story <KeyCap scope="list" action="open" /></button>
       <button v-if="!piece.closed" class="btn gh" type="button" @click="openPageWithCloseForm">
-        Close it now <span class="kbd">Shift C</span>
+        Close it now <KeyCap scope="piece" action="closePiece" />
       </button>
     </div>
   </div>

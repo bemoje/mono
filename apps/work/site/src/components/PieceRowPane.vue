@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CommitFiles from './CommitFiles.vue'
 import EventFields from './EventFields.vue'
 import type { PieceRow } from '../utils/pieceRows'
 import { computed } from 'vue'
@@ -19,8 +20,6 @@ import { whoWords } from '../utils/settlements'
  * says them), what is for Claude, and an agent's dispatch that nobody has joined yet.
  */
 const props = defineProps<{ row: PieceRow }>()
-
-const SHOWN_FILES = 12
 
 const thing = computed(() => {
   return props.row.thing
@@ -59,11 +58,15 @@ const commitTask = computed(() => {
   const title = pieceInView.value?.tasks.find((one) => {
     return one.n === named
   })?.title
-  return { n: typeof named === 'number' ? named : undefined, title, none: named === 'none' }
+  return { n: typeof named === 'number' ? named : undefined, title, isNoneBySaying: named === 'none' }
 })
 
-const files = computed(() => {
-  return commit.value?.files.slice(0, SHOWN_FILES) ?? []
+/** Why a commit is of no task: a merge, its own word, or it names none. */
+const noTaskWords = computed(() => {
+  if (commit.value?.merge) {
+    return 'A merge: no task.'
+  }
+  return commitTask.value.isNoneBySaying ? 'None: it says so.' : 'It names none.'
 })
 
 const githubUrl = computed(() => {
@@ -133,15 +136,12 @@ function goToQuestion(n: number): void {
           <span v-if="commit.placed" class="meta">placed by an event</span>
         </p>
         <p v-else class="ink2">
-          {{ commit.merge ? 'A merge: no task.' : commitTask.none ? 'None: it says so.' : 'It names none.' }}
+          {{ noTaskWords }}
         </p>
       </div>
-      <div v-if="files.length" class="col field">
+      <div v-if="commit.files.length" class="col field">
         <span class="lbl">Files, {{ commit.files.length }}</span>
-        <span v-for="file in files" :key="file" class="mono cut">{{ file }}</span>
-        <span v-if="commit.files.length > files.length" class="meta"
-          >and {{ commit.files.length - files.length }} more</span
-        >
+        <CommitFiles :files="commit.files" />
       </div>
       <p class="meta">
         <span class="mono">{{ commit.sha }}</span>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
 import PaperText from './PaperText.vue'
 import type { SitePaper } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
@@ -43,7 +44,7 @@ watch(
     <span class="mono cut" :title="paper.path">{{ paper.path }}</span>
     <span v-if="paper.bytes !== undefined" class="meta push">{{ sizeOf(paper.bytes) }}</span>
     <button class="btn gh" type="button" @click="copyPath">
-      {{ copied === paper.path ? 'Copied' : 'Copy path' }} <span class="kbd">y</span>
+      {{ copied === paper.path ? 'Copied' : 'Copy path' }} <KeyCap scope="list" action="copy" />
     </button>
   </div>
   <div class="pb">

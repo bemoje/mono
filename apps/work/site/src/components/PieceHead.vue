@@ -1,22 +1,24 @@
 <script setup lang="ts">
+import KeyCap from './KeyCap.vue'
 import { openCloseForm } from '../stores/piecePageState'
 import { computed } from 'vue'
 import { nowMs } from '../stores/siteData'
 import { openRecordForm } from '../stores/recordState'
 import { pieceInView } from '../stores/piecePageState'
 import { pieceLook } from '../utils/pieceLook'
+import { pieceNameOf } from '../utils/pieceNames'
 import { pieceAgentState } from '../utils/pieceLook'
 import { taskProgress } from '../utils/pieceLook'
 import { progressWidth } from '../utils/pieceLook'
 import { showPaper } from '../stores/piecePageState'
 import { siteFacts } from '../stores/siteData'
 
-/** The head of a piece's page: its handle, title, state and tasks done of all, and what the owner does with it. */
+/** The head of a piece's page: its name, title, state and tasks done of all, and what the owner does with it. */
 const progress = computed(() => {
   return pieceInView.value ? taskProgress(pieceInView.value) : undefined
 })
 
-const look = computed(() => {
+const pieceLookNow = computed(() => {
   return pieceInView.value && siteFacts.value
     ? pieceLook(
         pieceInView.value,
@@ -28,10 +30,12 @@ const look = computed(() => {
 </script>
 
 <template>
-  <div v-if="pieceInView && look" class="phead">
-    <span class="ref">w-{{ pieceInView.number }}</span>
+  <div v-if="pieceInView && pieceLookNow" class="phead">
+    <span class="ref">{{ pieceNameOf(pieceInView) }}</span>
     <h1 class="h1">{{ pieceInView.title }}</h1>
-    <span :class="['pill', `p-${look.tone}`]"><span :class="look.mark"></span>{{ look.pill }}</span>
+    <span :class="['pill', `p-${pieceLookNow.tone}`]"
+      ><span :class="pieceLookNow.mark"></span>{{ pieceLookNow.pill }}</span
+    >
     <span v-if="progress" class="row">
       <span class="bar"><i :style="{ width: progressWidth(progress) }"></i></span>
       <span class="meta mono">{{ progress.done }} of {{ progress.all }}</span>
@@ -39,14 +43,18 @@ const look = computed(() => {
     <span v-else class="meta">no plan yet</span>
     <span class="grow"></span>
     <button class="btn gh" type="button" :disabled="!pieceInView.design" @click="showPaper(pieceInView.design)">
-      Design <span class="kbd">d</span>
+      Design <KeyCap scope="piece" action="design" />
     </button>
     <button class="btn gh" type="button" :disabled="!pieceInView.plan" @click="showPaper(pieceInView.plan)">
-      Plan <span class="kbd">p</span>
+      Plan <KeyCap scope="piece" action="plan" />
     </button>
     <template v-if="!pieceInView.closed">
-      <button class="btn" type="button" @click="openRecordForm">Record <span class="kbd">r</span></button>
-      <button class="btn gh" type="button" @click="openCloseForm">Close <span class="kbd">Shift C</span></button>
+      <button class="btn" type="button" @click="openRecordForm">
+        Record <KeyCap scope="everywhere" action="record" />
+      </button>
+      <button class="btn gh" type="button" @click="openCloseForm">
+        Close <KeyCap scope="piece" action="closePiece" />
+      </button>
     </template>
   </div>
 </template>

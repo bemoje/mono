@@ -1,15 +1,21 @@
 <script setup lang="ts">
+import { DIGITS } from '../utils/keyTable'
+import KeyCap from './KeyCap.vue'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
+import { dismissRefusal } from '../stores/writeState'
+import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isWriteUnderWay } from '../stores/writeState'
+import { keyLabelOf } from '../utils/keyLabels'
 import { onBeforeUnmount } from 'vue'
 import { openFormName } from '../stores/placeState'
+import { pieceNameOf } from '../utils/pieceNames'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
-import { writeUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 import { watch } from 'vue'
 
@@ -27,50 +33,57 @@ const OUTCOMES: readonly {
   readonly title: string
   readonly says: string
 }[] = [
-  { id: 'done', key: '1', title: 'Done', says: 'The work is finished.' },
-  { id: 'given-up', key: '2', title: 'Given up', says: 'It stops here, and nothing more is done on it.' },
+  { id: 'done', key: DIGITS[0], title: 'Done', says: 'The work is finished.' },
+  { id: 'given-up', key: DIGITS[1], title: 'Given up', says: 'It stops here, and nothing more is done on it.' },
 ]
+
+const SEND_KEY = keyLabelOf('form', 'send')
 
 const outcome = ref<Outcome>()
 
-const label = computed(() => {
-  return `w-${props.piece.number}`
+const pieceName = computed(() => {
+  return pieceNameOf(props.piece)
 })
 
-const name = computed(() => {
-  return `close/${label.value}`
+/** What the write, and its refusal, are named by. */
+const writeName = computed(() => {
+  return `close/${pieceName.value}`
 })
 
 const refusal = computed(() => {
-  return refusals[name.value]
+  return refusals[writeName.value]
 })
 
-const isBusy = computed(() => {
-  return writeUnderWay.value?.name === name.value
+const isThisWriteUnderWay = computed(() => {
+  return isWriteUnderWay(writeName.value)
 })
 
-const notDone = computed(() => {
+const canSend = computed(() => {
+  return Boolean(outcome.value) && !isAnyWriteUnderWay.value && !connectionLost.value
+})
+
+const notDoneCount = computed(() => {
   return props.piece.tasks.filter((task) => {
     return task.state !== 'done'
   }).length
 })
 
-function choose(chord: string): boolean {
+function chooseOutcome(chord: string): boolean {
   const chosen = OUTCOMES.find((one) => {
     return one.key === chord
   })
-  if (!chosen || isBusy.value) {
+  if (!chosen || isThisWriteUnderWay.value) {
     return false
   }
   outcome.value = chosen.id
   return true
 }
 
-async function send(): Promise<boolean> {
-  if (!outcome.value || writeUnderWay.value || connectionLost.value) {
+async function sendClose(): Promise<boolean> {
+  if (!outcome.value || !canSend.value) {
     return false
   }
-  const target = { name: name.value, label: label.value, kind: 'close' } as const
+  const target = { name: writeName.value, label: pieceName.value, kind: 'close' } as const
   const body = { work: props.piece.handle, outcome: outcome.value }
   if (await sendWrite(target, { path: '/api/work/close', body })) {
     openFormName.value = ''
@@ -78,11 +91,11 @@ async function send(): Promise<boolean> {
   return true
 }
 
-function close(): boolean {
-  if (isBusy.value) {
+function closeForm(): boolean {
+  if (isThisWriteUnderWay.value) {
     return false
   }
-  delete refusals[name.value]
+  dismissRefusal(writeName.value)
   openFormName.value = ''
   return true
 }
@@ -90,9 +103,9 @@ function close(): boolean {
 useKeys(
   'form',
   {
-    pick: choose,
-    send,
-    close,
+    pick: chooseOutcome,
+    send: sendClose,
+    close: closeForm,
   },
   () => {
     return openFormName.value === 'close'
@@ -100,9 +113,9 @@ useKeys(
 )
 
 /** The form is of this piece: it ends with the place, and when the page is left. */
-watch(place, close)
+watch(place, closeForm)
 onBeforeUnmount(() => {
-  delete refusals[name.value]
+  dismissRefusal(writeName.value)
   if (openFormName.value === 'close') {
     openFormName.value = ''
   }
@@ -111,8 +124,8 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="ph">
-    <b>Close</b><span class="ref">{{ label }}</span
-    ><span class="kbd push">Esc</span>
+    <b>Close</b><span class="ref">{{ pieceName }}</span
+    ><KeyCap class="push" scope="form" action="close" />
   </div>
   <div class="pb">
     <p class="q">How does {{ piece.title }} end?</p>
@@ -124,7 +137,7 @@ onBeforeUnmount(() => {
         type="button"
         role="radio"
         :aria-checked="outcome === one.id"
-        :disabled="isBusy"
+        :disabled="isThisWriteUnderWay"
         @click="outcome = one.id">
         <span class="kbd">{{ one.key }}</span>
         <span
@@ -132,22 +145,18 @@ onBeforeUnmount(() => {
         >
       </button>
     </div>
-    <p v-if="outcome === 'done' && notDone" class="meta">
-      {{ notDone }} of {{ piece.tasks.length }} tasks are not done.
+    <p v-if="outcome === 'done' && notDoneCount" class="meta">
+      {{ notDoneCount }} of {{ piece.tasks.length }} tasks are not done.
     </p>
-    <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press Ctrl Enter.</p>
-    <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="delete refusals[name]" />
+    <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press {{ SEND_KEY }}.</p>
+    <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="dismissRefusal(writeName)" />
   </div>
   <div class="pf">
-    <button
-      class="btn pri"
-      type="button"
-      :disabled="!outcome || Boolean(writeUnderWay) || Boolean(connectionLost)"
-      @click="send">
-      {{ isBusy ? 'Closing' : `Close ${label}` }} <span class="kbd">Ctrl Enter</span>
+    <button class="btn pri" type="button" :disabled="!canSend" @click="sendClose">
+      {{ isThisWriteUnderWay ? 'Closing' : `Close ${pieceName}` }} <KeyCap scope="form" action="send" />
     </button>
-    <button class="btn gh" type="button" :disabled="isBusy" @click="close">
-      Cancel <span class="kbd">Esc</span>
+    <button class="btn gh" type="button" :disabled="isThisWriteUnderWay" @click="closeForm">
+      Cancel <KeyCap scope="form" action="close" />
     </button>
   </div>
 </template>
