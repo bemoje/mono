@@ -13,6 +13,6 @@ export type TaskRunReport = {
   readonly durationMs?: number
   /** What its `run` threw, when it failed or was stopped. */
   readonly thrownError?: unknown
-  /** How many times it was invalidated and run again in this run. */
+  /** How many times it ran again in this run: invalidated by a writer of its round, or in a later round. */
   readonly rerunCount: number
 }

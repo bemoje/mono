@@ -1,4 +1,5 @@
 import type { RunReport } from '../types/RunReport'
+import type { Task } from '../types/Task'
 import type { TaskContext } from '../types/TaskContext'
 import type { TaskRunReport } from '../types/TaskRunReport'
 import { afterEach } from 'vitest'
@@ -1028,7 +1029,7 @@ describe(runTasks.name, () => {
       expect(runs).toEqual([])
     })
 
-    it('should let a declared order stand: a reader declared before the writer is not run again', async () => {
+    it('should let a declared order stand: a reader declared before the writer runs again in a next round', async () => {
       let readerRuns = 0
       const reader = defineTask({
         name: 'reader',
@@ -1046,10 +1047,14 @@ describe(runTasks.name, () => {
         },
       })
       const report = await run({ tasks: [writer] })
-      expect(readerRuns).toBe(1)
-      expect(report.notes).toEqual([
-        { kind: 'readBeforeWritten', reader: 'reader', writer: 'writer', file: 'gen/x.txt' },
+      expect(readerRuns).toBe(2)
+      expect(report.reruns).toEqual([
+        {
+          tasks: ['reader', 'writer'],
+          because: [{ kind: 'readBeforeWritten', reader: 'reader', writer: 'writer', file: 'gen/x.txt' }],
+        },
       ])
+      expect(stateOf(report, 'reader')).toMatchObject({ state: 'passed', rerunCount: 1 })
     })
 
     it('should let an order of after stand the same way, and run it after the task it names', async () => {
@@ -1073,11 +1078,13 @@ describe(runTasks.name, () => {
         },
       })
       const report = await run({ tasks: [writer, reader] })
-      expect(order).toEqual(['reader', 'writer'])
+      expect(order).toEqual(['reader', 'writer', 'reader', 'writer'])
       expect(statesOf(report)).toEqual({ reader: 'passed', writer: 'passed' })
-      expect(report.notes).toEqual([
-        { kind: 'readBeforeWritten', reader: 'reader', writer: 'writer', file: 'gen/x.txt' },
-      ])
+      expect(
+        report.reruns.map(({ tasks }) => {
+          return tasks
+        })
+      ).toEqual([['reader', 'writer']])
     })
 
     it('should take what a fixable task writes as written by it only with fix on', async () => {
@@ -1094,17 +1101,21 @@ describe(runTasks.name, () => {
         name: 'fixer',
         fixable: { outputFiles: ['gen/**'], after: [reader] },
         run: () => {
-          return write('gen/x.txt', String(reads.length))
+          return write('gen/x.txt', `fixed ${reads.length > 0}`)
         },
       })
       const fixing = await run({ tasks: [fixer, reader], isFix: true })
-      expect(fixing.notes).toEqual([
-        { kind: 'readBeforeWritten', reader: 'reader', writer: 'fixer', file: 'gen/x.txt' },
+      expect(fixing.reruns).toEqual([
+        {
+          tasks: ['reader', 'fixer'],
+          because: [{ kind: 'readBeforeWritten', reader: 'reader', writer: 'fixer', file: 'gen/x.txt' }],
+        },
       ])
+      fs.removeSync(upath.join(root, 'gen'))
       const checking = await run({ tasks: [reader, fixer], concurrency: 1 })
       expect(statesOf(checking)).toEqual({ reader: 'passed', fixer: 'passed' })
       expect(stateOf(checking, 'reader').rerunCount).toBe(0)
-      expect(checking.notes).toEqual([])
+      expect(checking.reruns).toEqual([])
     })
 
     it('should end the run when it would run again a task after a teardown of what it needs started', async () => {
@@ -1414,6 +1425,169 @@ describe(runTasks.name, () => {
       const after = defineTask({ name: 'after', dependsOn: [writer], run() {} })
       const report = await run({ tasks: [after], getImportGraph })
       expect(stateOf(report, 'after')).toMatchObject({ state: 'failed', reason: 'no graph' })
+    })
+  })
+
+  describe('rounds', () => {
+    /** A fixer of the files under src: with fix on, it writes each file as `fix` makes it, when that differs. */
+    const fixerOf = (name: string, fix: (content: string) => string, after: Task[] = []) => {
+      const runs: string[][] = []
+      const task = defineTask({
+        name,
+        inputFiles: ['src/**'],
+        granularity: 'file',
+        fixable: { outputFiles: ['src/**'], after },
+        run: ({ files, isFix }) => {
+          runs.push([...files])
+          for (const file of isFix ? files : []) {
+            if (fix(read(file)) !== read(file)) {
+              write(file, fix(read(file)))
+            }
+          }
+        },
+      })
+      return { task, runs }
+    }
+    const wrote = (writer: string, file: string, reader: string) => {
+      return { kind: 'readBeforeWritten', reader, writer, file }
+    }
+
+    it('should run again, on the rewritten file, a task that read it before a task declared after it rewrote it', async () => {
+      const lint = fixerOf('lint', (content) => {
+        return content
+      })
+      const fmt = fixerOf(
+        'fmt',
+        (content) => {
+          return content === 'bad' ? 'good' : content
+        },
+        [lint.task]
+      )
+      const gate = defineTask({ name: 'gate', dependsOn: [lint.task, fmt.task] })
+      write('src/a.ts', 'bad')
+      const report = await run({ tasks: [gate], isFix: true })
+      expect(report.isPassed).toBe(true)
+      expect(lint.runs).toEqual([['src/a.ts', 'src/b.ts'], ['src/a.ts']])
+      expect(fmt.runs).toHaveLength(1)
+      expect(report.reruns).toEqual([{ tasks: ['lint'], because: [wrote('fmt', 'src/a.ts', 'lint')] }])
+      expect(stateOf(report, 'lint')).toMatchObject({ state: 'passed', rerunCount: 1 })
+      expect(stateOf(report, 'gate')).toMatchObject({ state: 'passed', rerunCount: 0 })
+
+      // The record is of the files as the run left them: the next run skips everything
+      const next = await run({ tasks: [gate], isFix: true })
+      expect(statesOf(next)).toEqual({ lint: 'skipped', fmt: 'skipped', gate: 'passed' })
+    })
+
+    it('should run again what a rerun makes stale, a round for each', async () => {
+      const lint = fixerOf('lint', (content) => {
+        return content.replace('BAD', 'good')
+      })
+      const fmt = fixerOf(
+        'fmt',
+        (content) => {
+          return content.toUpperCase()
+        },
+        [lint.task]
+      )
+      write('src/a.ts', 'bad')
+      const report = await run({ tasks: [lint.task, fmt.task], isFix: true, selection: ['src/a.ts'] })
+      expect(report.isPassed).toBe(true)
+      expect(read('src/a.ts')).toBe('GOOD')
+      expect(report.reruns).toEqual([
+        { tasks: ['lint', 'fmt'], because: [wrote('fmt', 'src/a.ts', 'lint')] },
+        { tasks: ['lint'], because: [wrote('fmt', 'src/a.ts', 'lint')] },
+      ])
+      expect(stateOf(report, 'lint').rerunCount).toBe(2)
+    })
+
+    it('should end the run, naming them, when tasks still undo each other after three rounds', async () => {
+      const lint = fixerOf('lint', () => {
+        return 'lint'
+      })
+      const fmt = fixerOf(
+        'fmt',
+        () => {
+          return 'fmt'
+        },
+        [lint.task]
+      )
+      const report = await run({ tasks: [lint.task, fmt.task], isFix: true })
+      expect(report.isPassed).toBe(false)
+      expect(report.fatalReason).toBe(
+        'still stale after 3 rounds of running again, the tasks undo each other: fmt wrote src/a.ts after lint read it'
+      )
+      expect(lint.runs).toHaveLength(4)
+      expect(report.reruns).toHaveLength(3)
+      expect(statesOf(report)).toEqual({ lint: 'passed', fmt: 'passed' })
+    })
+
+    it('should run nothing again without fix: the fixers write nothing', async () => {
+      const lint = fixerOf('lint', () => {
+        return 'lint'
+      })
+      const fmt = fixerOf(
+        'fmt',
+        () => {
+          return 'fmt'
+        },
+        [lint.task]
+      )
+      const report = await run({ tasks: [lint.task, fmt.task] })
+      expect(report.isPassed).toBe(true)
+      expect(report.reruns).toEqual([])
+      expect([lint.runs.length, fmt.runs.length]).toEqual([1, 1])
+    })
+
+    it('should fail the run when a task fails when run again, and leave what was not to run as it was', async () => {
+      let lintRuns = 0
+      const lint = defineTask({
+        name: 'lint',
+        inputFiles: ['src/**'],
+        run: () => {
+          if (++lintRuns > 1) {
+            throw new Error('lint error')
+          }
+        },
+      })
+      const fmt = fixerOf(
+        'fmt',
+        () => {
+          return 'fmt'
+        },
+        [lint]
+      )
+      const other = defineTask({ name: 'other', inputFiles: ['other/**'], run() {} })
+      write('other/x.txt')
+      const report = await run({ tasks: [lint, fmt.task, other], isFix: true, concurrency: 1 })
+      expect(report.isPassed).toBe(false)
+      expect(statesOf(report)).toEqual({ lint: 'failed', fmt: 'not run', other: 'passed' })
+      expect(stateOf(report, 'lint')).toMatchObject({ reason: 'lint error', rerunCount: 1 })
+      expect(report.reruns).toEqual([
+        {
+          tasks: ['lint'],
+          because: [wrote('fmt', 'src/a.ts', 'lint')],
+        },
+      ])
+    })
+
+    it('should not force a later round, nor run again the task given tool arguments', async () => {
+      const reader = defineTask({ name: 'reader', inputFiles: ['gen/**'], run() {} })
+      const check = defineTask({ name: 'check', inputFiles: ['src/**'], after: [reader], run() {} })
+      let toolRuns = 0
+      const tool = defineTask({
+        name: 'tool',
+        dependsOn: [reader, check],
+        takesToolArgs: true,
+        inputFiles: ['src/**'],
+        outputFiles: ['gen/**'],
+        run: () => {
+          write('gen/x.txt', String(++toolRuns))
+        },
+      })
+      const report = await run({ tasks: [tool], toolArgs: ['-x'], isForced: true })
+      expect(toolRuns).toBe(1)
+      expect(report.reruns).toEqual([{ tasks: ['reader'], because: [wrote('tool', 'gen/x.txt', 'reader')] }])
+      expect(stateOf(report, 'check').rerunCount).toBe(0)
     })
   })
 })

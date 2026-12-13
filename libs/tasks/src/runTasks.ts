@@ -1,6 +1,5 @@
 import type { RunReport } from './types/RunReport'
 import type { RunTasksOptions } from './types/RunTasksOptions'
-import TaskRun from './internal/TaskRun'
 import { defaultRecordFile } from './defaultRecordFile'
 import foldersToEmptyOf from './internal/foldersToEmptyOf'
 import fs from 'fs-extra'
@@ -9,6 +8,7 @@ import normalizeImportGraph from './internal/normalizeImportGraph'
 import { planRun } from './planRun'
 import { readTaskRecord } from './readTaskRecord'
 import runHashCache from './internal/runHashCache'
+import runRounds from './internal/runRounds'
 import taskInMode from './internal/taskInMode'
 import toolArgsRefusalsOf from './internal/toolArgsRefusalsOf'
 import upath from 'upath'
@@ -33,6 +33,9 @@ import upath from 'upath'
  *   run stops; only when one of the tasks that name it started, and it is never skipped by the record.
  * - After a task passed, the tasks that read what it wrote and have passed, were skipped or run are run again on what
  *   changed, unless what is declared puts them before it. One that would run again a second time ends the run.
+ * - Those that what is declared puts before it run again in a next round, at once, and what comes after them, each
+ *   decided by the record; at most 3 such rounds, then the run is ended. So a run that passed leaves no task that has
+ *   not seen the files as they are at its end.
  *
  * It resolves with the report, also when a task failed: it does not print by itself but through a task's log.
  */
@@ -63,14 +66,14 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
   })
   await options.onPlan?.(plan)
   if (plan.refusals.length > 0 || plan.tasks.length === 0) {
-    return { plan, isPassed: plan.refusals.length === 0, tasks: [], leftRunning: [], notes: [] }
+    return { plan, isPassed: plan.refusals.length === 0, tasks: [], leftRunning: [], reruns: [] }
   }
 
   // A file that a task of the run may write is never taken from the cache
   const writes = plan.tasks.map(({ task }) => {
     return taskInMode(task, plan.isFix).writesOf(root)
   })
-  return new TaskRun({
+  return runRounds({
     plan,
     record: readTaskRecord(recordFile),
     recordFile,
@@ -91,5 +94,8 @@ export async function runTasks(options: RunTasksOptions): Promise<RunReport> {
         return stream === 'stdout' ? console.log(line) : console.error(line)
       }),
     formatPrefix: options.formatPrefix,
-  }).run()
+    mayRun: undefined,
+    lastSeen: undefined,
+    isGraphStale: false,
+  })
 }

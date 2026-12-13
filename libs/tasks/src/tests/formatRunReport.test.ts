@@ -33,7 +33,7 @@ const report = (tasks: TaskRunReport[], more: Partial<RunReport> = {}): RunRepor
     isPassed: false,
     tasks,
     leftRunning: [],
-    notes: [],
+    reruns: [],
     ...more,
   }
 }
@@ -85,11 +85,22 @@ describe(formatRunReport.name, () => {
     ])
   })
 
-  it('should give the notes of the run', () => {
-    const notes = [{ kind: 'readBeforeWritten' as const, reader: 'lint', writer: 'fix', file: 'src/a.ts' }]
-    expect(formatRunReport(report([task('lint', 'passed'), task('fix', 'passed')], { notes }))).toEqual([
+  it('should give a line for each round that ran tasks again, with what the round before wrote', () => {
+    const wrote = (writer: string, file: string, reader = 'lint') => {
+      return { kind: 'readBeforeWritten' as const, reader, writer, file }
+    }
+    const reruns = [
+      {
+        tasks: ['lint', 'fix'],
+        because: [wrote('fix', 'src/a.ts'), wrote('fix', 'src/b.ts', 'other'), wrote('fmt', 'src/c.ts')],
+      },
+      { tasks: [], because: [wrote('fix', 'src/a.ts')] },
+      { tasks: ['lint'], because: [wrote('fix', 'src/a.ts')] },
+    ]
+    expect(formatRunReport(report([task('lint', 'passed'), task('fix', 'passed')], { reruns }))).toEqual([
       'passed (2): lint, fix',
-      'note: fix wrote src/a.ts after lint had read it, as declared: lint sees the change at its next run',
+      'ran again (2): lint, fix, after fix wrote src/a.ts and 1 more; fmt wrote src/c.ts',
+      'ran again (1): lint, after fix wrote src/a.ts',
     ])
   })
 

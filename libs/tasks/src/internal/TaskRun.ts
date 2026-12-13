@@ -44,7 +44,22 @@ export type TaskRunOptions = {
   readonly stopSignal: AbortSignal | undefined
   readonly print: PrintLine
   readonly formatPrefix: ((name: string) => string) | undefined
+  /** The tasks this round may run; the others are skipped at their turn, undecided. Undefined: all of them. */
+  readonly mayRun: ReadonlySet<string> | undefined
+  /** What each task read at its last turn in the round before; undefined in the first. */
+  readonly lastSeen: ReadonlyMap<string, TaskFilesNow> | undefined
+  /** A task wrote files since the import graph was last asked for. */
+  readonly isGraphStale: boolean
 }
+
+/** What one round of a run reports: the report of a run without its later rounds, with what it noted. */
+export type RoundReport = Omit<RunReport, 'reruns'> & {
+  /** Each file written in the round after a task that what is declared puts before its writer had read it. */
+  readonly notes: readonly RunNote[]
+}
+
+/** What a round leaves for the next. */
+export type RoundCarry = Pick<TaskRunOptions, 'record' | 'importGraph' | 'isGraphStale' | 'lastSeen'>
 
 /** What a task was decided to do at its turn, with the files it was decided from. */
 type Decided = {
@@ -57,8 +72,12 @@ type Decided = {
 
 const NO_FILES: TaskFilesNow = { inputFileHashes: {}, configFileHashes: {}, outputFileHashes: {} }
 const STOP_FROM_OUTSIDE = 'it was asked to stop'
+const NOT_STALE = 'nothing it read was rewritten after its turn'
 
-/** One run of a plan, through the queue: each task decided at its turn, run, recorded, and its readers run again. */
+/**
+ * One round of a run of a plan, through the queue: each task decided at its turn, run, recorded, and its readers run
+ * again.
+ */
 export default class TaskRun {
   private readonly queue: AsyncDependencyQueue<string>
   private readonly plannedOf: Map<string, PlannedTask>
@@ -68,7 +87,7 @@ export default class TaskRun {
   private readonly dependencies: Set<string>
   private record: TaskRecord
   private importGraph: ImportGraph | undefined
-  private isGraphStale = false
+  private isGraphStale: boolean
   private graphFetch: Promise<void> | undefined
   /** The tasks whose run has started (a group's too), not those skipped. */
   private readonly started = new Set<string>()
@@ -86,6 +105,7 @@ export default class TaskRun {
     const { plan } = options
     this.record = options.record
     this.importGraph = options.importGraph
+    this.isGraphStale = options.isGraphStale
     this.plannedOf = new Map(
       plan.tasks.map((planned) => {
         return [planned.task.name, planned]
@@ -93,7 +113,7 @@ export default class TaskRun {
     )
     this.lastSeen = new Map(
       plan.tasks.map(({ task: { name } }) => {
-        return [name, NO_FILES]
+        return [name, options.lastSeen?.get(name) ?? NO_FILES]
       })
     )
     const declaredEdgesOf = (name: string) => {
@@ -139,7 +159,7 @@ export default class TaskRun {
   }
 
   /** Runs the plan, and resolves with the report: never rejects because a task failed. */
-  async run(): Promise<RunReport> {
+  async run(): Promise<RoundReport> {
     const { stopSignal } = this.options
     const stopFromOutside = () => {
       this.stopReason = STOP_FROM_OUTSIDE
@@ -177,6 +197,16 @@ export default class TaskRun {
       }
     } finally {
       stopSignal?.removeEventListener('abort', stopFromOutside)
+    }
+  }
+
+  /** What the round leaves for the next, once it has run. */
+  carry(): RoundCarry {
+    return {
+      record: this.record,
+      importGraph: this.importGraph,
+      isGraphStale: this.isGraphStale,
+      lastSeen: this.lastSeen,
     }
   }
 
@@ -283,6 +313,9 @@ export default class TaskRun {
   }
 
   private async decideAtTurn(name: string): Promise<Decision> {
+    if (this.options.mayRun?.has(name) === false) {
+      return { skipReason: NOT_STALE }
+    }
     const decided = await this.decide(name)
     if (decided.decision.kind === 'skip') {
       this.afterSkip(name, decided)
@@ -396,7 +429,7 @@ export default class TaskRun {
 
   /**
    * Runs again each task that reads a file the writer wrote and has passed, was skipped or runs. One that what is
-   * declared puts before the writer is not: it sees the change at its next run, and a note says so. When running a
+   * declared puts before the writer is not: a note says so, and the next round runs it (`runRounds`). When running a
    * task again would run again a teardown that has started, the run is ended instead: what the teardown took away is
    * gone.
    */

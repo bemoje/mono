@@ -63,6 +63,7 @@
     "./PlanNote": "./src/types/PlanNote.ts",
     "./PlanRunOptions": "./src/types/PlanRunOptions.ts",
     "./PlannedTask": "./src/types/PlannedTask.ts",
+    "./RerunRound": "./src/types/RerunRound.ts",
     "./RunNote": "./src/types/RunNote.ts",
     "./RunReport": "./src/types/RunReport.ts",
     "./RunTasksOptions": "./src/types/RunTasksOptions.ts",

@@ -54,7 +54,7 @@ describe(runAction.name, () => {
       isPassed: true,
       tasks: [],
       leftRunning: [],
-      notes: [],
+      reruns: [],
     } as never)
     await runAction(args, opts, { logger, argv })
     return vi.mocked(runTasks).mock.calls[0]?.[0]
