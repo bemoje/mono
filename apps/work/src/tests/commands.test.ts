@@ -102,14 +102,18 @@ describe('the commands of a piece of work', () => {
     expect(openWork(context(), { title: 'Next' }).number).toBe(2)
   })
 
-  it('closeWork closes the one open piece, moves its folder, and throws SettledAlready for a piece closed before', () => {
+  it('closeWork closes the one open piece, moves its folder and gives it where it is now, and throws SettledAlready for a piece closed before', () => {
     openWork(context(), { title: 'site' })
     const paper = newPaperPath(context(), { name: 'my notes.md', now: 5 })
     expect(paper).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-site\/5-my-notes\.md$/)
     writeFile(repo.path, paper, 'n')
-    expect(closeWork(context(), undefined, 'done').handle).toBe('w-1-site')
-    const moved = path.join(repo.path, '.work/.done', path.basename(path.dirname(paper)), '5-my-notes.md')
-    expect(fs.existsSync(moved)).toBe(true)
+    const done = `.work/.done/${path.basename(path.dirname(paper))}`
+    expect(closeWork(context(), undefined, 'done')).toMatchObject({
+      handle: 'w-1-site',
+      folder: done,
+      closed: { outcome: 'done' },
+    })
+    expect(fs.existsSync(path.join(repo.path, done, '5-my-notes.md'))).toBe(true)
     expect(() => {
       return closeWork(context(), 'w-1', 'done')
     }).toThrow(SettledAlready)

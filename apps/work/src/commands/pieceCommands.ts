@@ -68,30 +68,42 @@ export function openWork(context: WorkContext, options: OpenWorkOptions): WorkPi
 /**
  * Closes the one open piece `word` names (the only open one when no word is given): records `work-closed` and,
  * inside the same write lock, moves its folder to `.work/.done/`. A move that fails takes the close back; a close
- * that fails to be written once the folder moved moves it back.
+ * that fails to be written once the folder moved moves it back. Gives the piece closed, where its folder is now.
  *
  * @throws {SettledAlready} When `word` names one piece and it is closed, also by another writer at the same moment.
  * @throws {Error} When its folder cannot be moved: the piece stays open.
  */
 export function closeWork(context: WorkContext, word: string | undefined, outcome: WorkOutcome): WorkPiece {
   const piece = pieceToClose(context.events, word)
+  const closedAt = writeClose(context, piece, { word, outcome })
+  return pieceNow(context.main, { ...piece, closed: { at: closedAt, outcome } })
+}
+
+/** Records `work-closed` of `piece` and moves its folder, both or neither. Gives when it was closed. */
+function writeClose(
+  context: WorkContext,
+  piece: WorkPiece,
+  asked: { readonly word: string | undefined; readonly outcome: WorkOutcome }
+): string {
   const moves: (() => void)[] = []
   try {
-    appendEvents(context.main, [{ type: 'work-closed', by: context.by, work: piece.handle, outcome }], {
+    const event = { type: 'work-closed', by: context.by, work: piece.handle, outcome: asked.outcome } as const
+    const [written] = appendEvents(context.main, [event], {
       check: (held) => {
-        pieceToClose(held, word)
+        pieceToClose(held, asked.word)
       },
       whenWritten: () => {
         moves.push(moveToDone(context.main, piece))
       },
     })
+    // One event was given, so one is written
+    return written!.at
   } catch (error) {
     for (const moveBack of moves) {
       moveBack()
     }
     throw error
   }
-  return piece
 }
 
 function pieceToClose(events: readonly WorkEvent[], word: string | undefined): WorkPiece {
