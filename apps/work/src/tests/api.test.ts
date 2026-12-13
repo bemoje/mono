@@ -15,9 +15,9 @@ import { valuesOf } from './helpers/workRepo'
 import { readEvents } from '../events/eventStore'
 import { readLawBook } from '../laws/lawBookFile'
 import { saveLawBook } from '../laws/saveLawBook'
+import { sharedChangeWatch } from '../server/changes'
 import { useTempRepo } from './helpers/workRepo'
 import { vi } from 'vitest'
-import { watchForChanges } from '../server/changes'
 import { withWorkDb } from '../events/workDb'
 import { writeEvents } from './helpers/workRepo'
 import { writeFile } from './helpers/workRepo'
@@ -183,12 +183,12 @@ describe('GET endpoints', () => {
   })
 })
 
-describe(watchForChanges.name, () => {
+describe(sharedChangeWatch.name, () => {
   it('tells when a watched file is written, and stops when told', () => {
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
-      const stop = watchForChanges(repo.path, changed)
+      const stop = sharedChangeWatch(repo.path)(changed)
       vi.advanceTimersByTime(1000)
       writeFile(repo.path, '.claude/laws.json', '{}')
       vi.advanceTimersByTime(500)
@@ -201,12 +201,43 @@ describe(watchForChanges.name, () => {
     }
   })
 
+  it('looks once a tick for all its listeners, tells each of them, and stops looking after the last stops', () => {
+    vi.useFakeTimers()
+    const stats = vi.spyOn(fs, 'statSync')
+    try {
+      const listen = sharedChangeWatch(repo.path)
+      const statsOfTick = (): number => {
+        stats.mockClear()
+        vi.advanceTimersByTime(500)
+        return stats.mock.calls.length
+      }
+      const [one, two] = [vi.fn(), vi.fn()]
+      const stopOne = listen(one)
+      const alone = statsOfTick()
+      const stopTwo = listen(two)
+      const together = statsOfTick()
+      writeFile(repo.path, '.claude/laws.json', '{}')
+      vi.advanceTimersByTime(500)
+      stopOne()
+      stopTwo()
+      expect([together, one.mock.calls.length, two.mock.calls.length, vi.getTimerCount()]).toEqual([
+        alone,
+        1,
+        1,
+        0,
+      ])
+    } finally {
+      stats.mockRestore()
+      vi.useRealTimers()
+    }
+  })
+
   it('tells once when a gate log appears, and not while it grows', () => {
     writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('work-opened', { work: 'w-1-site', title: 'site' }))
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
-      const stop = watchForChanges(repo.path, changed)
+      const stop = sharedChangeWatch(repo.path)(changed)
       const log = `${PIECE_FOLDER}/gate-small-fixes.log`
       const counts = ['started', 'started\npassed (1)'].map((text) => {
         writeFile(repo.path, log, text)
@@ -225,7 +256,7 @@ describe(watchForChanges.name, () => {
     vi.useFakeTimers()
     try {
       const changed = vi.fn()
-      const stop = watchForChanges(repo.path, changed)
+      const stop = sharedChangeWatch(repo.path)(changed)
       const looks = [
         () => {
           writeFile(repo.path, PLAN, '### Task 1: A')

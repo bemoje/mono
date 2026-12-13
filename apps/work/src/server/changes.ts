@@ -26,8 +26,33 @@ const GATE_LOG = /^gate-.*\.log$/
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
 const WATCHED = [WORK_DB, `${WORK_DB}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
 
+/**
+ * One watcher for every open stream of a server: it starts with the first listener and stops with the last, and tells
+ * each listener of every change. Gives `listen`, which returns how to stop listening.
+ */
+export function sharedChangeWatch(main: string): (onChange: () => void) => () => void {
+  const listeners = new Set<() => void>()
+  let stopWatching: (() => void) | undefined
+  const tellAll = () => {
+    for (const listener of listeners) {
+      listener()
+    }
+  }
+  return (onChange) => {
+    listeners.add(onChange)
+    stopWatching ??= watchForChanges(main, tellAll)
+    return () => {
+      listeners.delete(onChange)
+      if (listeners.size === 0) {
+        stopWatching?.()
+        stopWatching = undefined
+      }
+    }
+  }
+}
+
 /** Calls `onChange` each time the watched files or the papers of the shown pieces have changed, until the returned function is called. */
-export function watchForChanges(main: string, onChange: () => void): () => void {
+function watchForChanges(main: string, onChange: () => void): () => void {
   let pieces = piecesShown(main)
   let before = { base: fingerprint(main, WATCHED), papers: fingerprint(main, papersOf(main, pieces)) }
   const timer = setInterval(() => {

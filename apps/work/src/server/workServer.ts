@@ -15,8 +15,8 @@ import { localHosts } from './guard'
 import { pageRefusal } from './guard'
 import path from 'node:path'
 import { randomBytes } from 'node:crypto'
+import { sharedChangeWatch } from './changes'
 import vue from '@vitejs/plugin-vue'
-import { watchForChanges } from './changes'
 
 /** The site's own code: `apps/work/site`. */
 const SITE_DIR = path.join(import.meta.dirname, '../../site')
@@ -70,10 +70,14 @@ async function bodyOf(request: IncomingMessage): Promise<unknown> {
 }
 
 /** Keeps the response open, and writes a line to it each time what the site shows has changed. */
-function streamChanges(main: string, request: IncomingMessage, response: ServerResponse): void {
+function streamChanges(
+  listen: ReturnType<typeof sharedChangeWatch>,
+  request: IncomingMessage,
+  response: ServerResponse
+): void {
   response.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-store' })
   response.write('data: listening\n\n')
-  const stop = watchForChanges(main, () => {
+  const stop = listen(() => {
     response.write('data: changed\n\n')
   })
   request.on('close', stop)
@@ -82,9 +86,10 @@ function streamChanges(main: string, request: IncomingMessage, response: ServerR
 /** The part of the server that is the work's own: the guard in front of everything, the API, and the token in the page. */
 function workPlugin(main: string, served: { port: number; token: string; run: RunGit }): Plugin {
   const hosts = localHosts(served.port)
+  const listen = sharedChangeWatch(main)
   const answer = async (request: IncomingMessage, response: ServerResponse, url: URL): Promise<void> => {
     if (url.pathname === CHANGES) {
-      streamChanges(main, request, response)
+      streamChanges(listen, request, response)
       return
     }
     try {
