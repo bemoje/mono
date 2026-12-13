@@ -1,6 +1,6 @@
 ---
 name: clean-code
-description: Use when writing, changing, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with the ids to name a violation by and a reference for each group.
+description: Use when writing, changing, reviewing or refactoring TypeScript in this repo. The Clean Code rules as this repo keeps them, with a reference for each group.
 ---
 
 # Clean code
@@ -69,7 +69,6 @@ The rules of Robert C. Martin's Clean Code catalog (chapter 17) that apply to Ty
 ## How to use it
 
 - Writing or changing code: keep the rules, and say nothing of it.
-- Reviewing or refactoring: name each violation by its id and where it is, then what replaces it: `G30 parseArgv: reads, validates and builds the result. A function for each.`
 - Leave what you touch cleaner than it was, within what you change. A cleanup beyond it is a suggestion to the owner, not an edit.
 - Refactoring changes no behaviour: the tests pass before and after, unchanged.
 - Not a helper for one plain line, and not a rule kept where it makes the code harder to read: say which, and why not.

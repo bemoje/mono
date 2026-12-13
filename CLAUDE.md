@@ -63,11 +63,11 @@ Two things keep this workable:
 
 **Code**
 
-- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules by id, each group with a reference file in `.claude/skills/clean-code/` to read before working on what it is about:
+- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules, each group with a reference file in `.claude/skills/clean-code/` to read before working on what it is about:
 
 @.claude/skills/clean-code/SKILL.md
 
-- The commits of a task are reviewed against those rules by a second sub agent that did not write them, given the diff and not your opinion of it. It names each violation by its id and place; the author fixes them before the task counts as done.
+- The commits of a task are reviewed against those rules by a second sub agent that did not write them, given the diff and not your opinion of it. It says what breaks a rule and where; the author fixes it before the task counts as done.
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository.
 - For the changes you make, write/update changesets in `.changeset`.
