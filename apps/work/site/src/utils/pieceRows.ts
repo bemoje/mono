@@ -13,6 +13,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
+import { questionName } from './questionNames'
 import { shortSha } from './pieceNames'
 import { agentRunsOf } from './agentRuns'
 import { shortSpan } from './times'
@@ -119,7 +120,7 @@ const LOOK_OF_EVENT: {
       pill: 'question',
       tone: isOpen ? 'attn' : 'idle',
       mark: isOpen ? 'dot' : 'ring',
-      ...(event.q === undefined ? {} : { mono: `Q${event.q}` }),
+      ...monoOfQuestion(event),
       title: event.question,
       meta: isOpen ? 'open' : (settledHow.get(event.id) ?? 'closed'),
     }
@@ -172,6 +173,11 @@ const LOOK_OF_EVENT: {
   'commit-placed': () => {
     return undefined
   },
+}
+
+function monoOfQuestion(event: SiteEvent): Pick<StoryLook, 'mono'> {
+  const mono = questionName(event)
+  return mono === undefined ? {} : { mono }
 }
 
 function oneLine(text: string): string {

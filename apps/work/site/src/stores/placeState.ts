@@ -10,7 +10,7 @@ import { computed } from 'vue'
 import { fromOldAddress } from '../utils/oldAddress'
 import { isPiecePlace } from '../utils/pieceNames'
 import { pieceOfPlace } from '../utils/pieceNames'
-import { proposalNameOf } from '../utils/lawRows'
+import { questionRowName } from '../utils/questionNames'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
 import { ref } from 'vue'
@@ -118,7 +118,7 @@ function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
       ...facts.laws.map((law) => {
         return `LAW-${law.number}`
       }),
-      ...proposalsOf(facts).map(proposalNameOf),
+      ...proposalsOf(facts).map(questionRowName),
     ])
   }
   const piece = pieceOfPlace(place, facts)

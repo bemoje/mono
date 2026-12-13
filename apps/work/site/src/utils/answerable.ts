@@ -1,6 +1,8 @@
 /** A question or a law proposal as the pane answers it, and the text an answer sends. Pure. */
+import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
+import { questionName } from './questionNames'
 
 /** What the server takes of an answer to a number. */
 export type AnswerOption = { readonly say?: string; readonly means: string; readonly isPick: boolean }
@@ -49,7 +51,7 @@ export function answerableOfQuestion(question: SiteQuestion, name: string): Answ
   const says = asked.says?.length === asked.options.length ? asked.says : undefined
   return {
     name,
-    ...(asked.q === undefined ? {} : { number: `Q${asked.q}` }),
+    ...numberOf(asked),
     options: asked.options.map((means, index) => {
       const say = says?.[index]
       return { ...(say ? { say } : {}), means, isPick: isPickedOption(asked, index, says) }
@@ -64,11 +66,16 @@ export function answerableOfQuestion(question: SiteQuestion, name: string): Answ
 export function answerableOfProposal(event: SiteEventOf<'law-proposal'>, name: string): Answerable {
   return {
     name,
-    ...(event.q === undefined ? {} : { number: `Q${event.q}` }),
+    ...numberOf(event),
     options: PROPOSAL_OPTIONS,
     isAction: false,
     isProposal: true,
   }
+}
+
+function numberOf(event: SiteEvent): Pick<Answerable, 'number'> {
+  const number = questionName(event)
+  return number === undefined ? {} : { number }
 }
 
 /** What an answer says: the chosen option's word, then what the owner wrote after a comma. */

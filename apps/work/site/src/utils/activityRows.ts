@@ -22,6 +22,7 @@ import { agentRunsOf } from './agentRuns'
 import { clockTime } from './times'
 import { localDay } from './times'
 import { pieceOfHandle } from './pieceNames'
+import { questionLabel } from './questionNames'
 import { shortPieceName } from './pieceNames'
 import { shortSha } from './pieceNames'
 import { shortSpan } from './times'
@@ -187,7 +188,7 @@ function questionLook(
     tone: 'attn',
     mark: 'dot',
     pill: 'question',
-    lead: asked.q === undefined ? 'Q' : `Q${asked.q}`,
+    lead: questionLabel(asked),
     text: question,
     headline: question,
   }
@@ -204,7 +205,7 @@ function proposalLook(event: SiteEventOf<'law-proposal'>): ActivityLook {
     tone: 'attn',
     mark: 'dot',
     pill: 'law',
-    lead: event.q === undefined ? 'Q' : `Q${event.q}`,
+    lead: questionLabel(event),
     text: `${verb[event.change]}: ${event.text}`,
     headline: event.text,
   }

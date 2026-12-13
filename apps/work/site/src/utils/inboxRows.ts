@@ -13,6 +13,8 @@ import type { Tone } from './pieceLook'
 import { pieceLook } from './pieceLook'
 import { pieceAgentState } from './pieceLook'
 import { pieceNameOf } from './pieceNames'
+import { questionLabel } from './questionNames'
+import { questionRowName } from './questionNames'
 import { shortPieceName } from './pieceNames'
 import { shortSpan } from './times'
 
@@ -64,8 +66,8 @@ function questionRow(question: SiteQuestion): RowDraft {
   const { asked } = question
   const [pill, rank] = asked.holdsUp ? ['holds up', 0] : asked.kind === 'action' ? ['you do', 2] : ['decide', 1]
   return {
-    name: asked.q === undefined ? asked.id : `Q${asked.q}`,
-    label: asked.q === undefined ? 'Q' : `Q${asked.q}`,
+    name: questionRowName(asked),
+    label: questionLabel(asked),
     group: 'needs',
     tone: 'attn',
     mark: 'dot',
@@ -80,8 +82,8 @@ function questionRow(question: SiteQuestion): RowDraft {
 
 function proposalRow(event: SiteEventOf<'law-proposal'>): RowDraft {
   return {
-    name: event.q === undefined ? event.id : `Q${event.q}`,
-    label: event.q === undefined ? 'Q' : `Q${event.q}`,
+    name: questionRowName(event),
+    label: questionLabel(event),
     group: 'needs',
     tone: 'attn',
     mark: 'dot',

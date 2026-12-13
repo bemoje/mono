@@ -18,7 +18,7 @@ import { nextLawNumber } from '../utils/lawRows'
 import { openForm } from './placeState'
 import { place } from './placeState'
 import { proposalLawLabel } from '../utils/lawRows'
-import { proposalNameOf } from '../utils/lawRows'
+import { questionRowName } from '../utils/questionNames'
 import { proposalsOf } from '../utils/lawRows'
 import { receipts } from './writeState'
 import { ref } from 'vue'
@@ -68,7 +68,7 @@ let situationCameFromForm: string | undefined
 const selectedProposal = computed(() => {
   return site.value
     ? proposalsOf(site.value).find((event) => {
-        return proposalNameOf(event) === selected.value
+        return questionRowName(event) === selected.value
       })
     : undefined
 })
@@ -80,7 +80,7 @@ function lawOf(number: number | undefined): SiteLaw | undefined {
 }
 
 function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
-  const from = proposalNameOf(event)
+  const from = questionRowName(event)
   const law = lawOf(event.law)
   if (event.change === 'new' || !law) {
     return {

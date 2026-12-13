@@ -12,6 +12,8 @@ import { it } from 'vitest'
 import { markedParts } from '../../site/src/utils/paletteRank'
 import { isPiecePlace } from '../../site/src/utils/pieceNames'
 import { placeOfReference } from '../../site/src/utils/references'
+import { questionLabel } from '../../site/src/utils/questionNames'
+import { questionRowName } from '../../site/src/utils/questionNames'
 import { shortPieceName } from '../../site/src/utils/pieceNames'
 import { progressWidth } from '../../site/src/utils/pieceLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
@@ -97,6 +99,16 @@ describe(isPiecePlace.name, () => {
       false,
       false,
     ])
+  })
+})
+
+describe(questionRowName.name, () => {
+  it('names a question by its number, and one of the old shape by its id, said Q', () => {
+    const asked = { type: 'awaiting-owner', question: 'Which?', options: ['a'] }
+    const numbered = storedEvent('e1', '2026-12-13T10:00:00Z', { ...asked, q: 21 })
+    const old = storedEvent('e2', '2026-12-13T10:00:00Z', asked)
+    expect([questionRowName(numbered), questionLabel(numbered)]).toEqual(['Q21', 'Q21'])
+    expect([questionRowName(old), questionLabel(old)]).toEqual(['e2', 'Q'])
   })
 })
 

@@ -6,6 +6,8 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
+import { questionName } from './questionNames'
+import { questionRowName } from './questionNames'
 
 type LawGroup = 'needs' | 'standing' | 'proposed' | 'repealed'
 export type LawProposal = SiteEventOf<'law-proposal'>
@@ -34,11 +36,6 @@ export type LawRow = {
 
 const MONTH_DAY_FROM = 5
 const YEAR_LENGTH = 4
-
-/** The name of a proposal: its question's number, or its id when it has none. */
-export function proposalNameOf(event: LawProposal): string {
-  return event.q === undefined ? event.id : `Q${event.q}`
-}
 
 /** The proposals of the data, open or answered, by their names. */
 export function proposalsOf(facts: SiteFacts): LawProposal[] {
@@ -131,17 +128,22 @@ function lawRow(law: SiteLaw, year: number): LawRow {
 function proposalRow(event: LawProposal, facts: SiteFacts): LawRow {
   const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
   return {
-    name: proposalNameOf(event),
+    name: questionRowName(event),
     label: proposalLawLabel(event, facts),
     group: 'proposed',
     severity: { text: words, tone: 'attn', isDot: true },
     text: event.text,
-    from: event.q === undefined ? '' : `from Q${event.q}`,
+    from: fromWords(event),
     open: [{ text: 'yours', tone: 'attn', isDot: false }],
     made: '',
     isDim: false,
     proposal: event,
   }
+}
+
+function fromWords(event: LawProposal): string {
+  const name = questionName(event)
+  return name === undefined ? '' : `from ${name}`
 }
 
 /** The rows of the book: laws needing the owner, standing laws, open proposals, then repealed laws. */

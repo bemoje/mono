@@ -12,6 +12,9 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import { pieceLook } from './pieceLook'
 import { pieceNameOf } from './pieceNames'
 import { pieceOfHandle } from './pieceNames'
+import { questionName } from './questionNames'
+import { questionNumber } from './questionNames'
+import { questionRowName } from './questionNames'
 import { pieceAgentState } from './pieceLook'
 import { taskProgress } from './inboxRows'
 
@@ -43,8 +46,6 @@ export type PaletteItem = {
   readonly go: PaletteAction
 }
 
-const QUESTION_LEAD = /^Q(\d+)$/
-
 function paletteItem(
   made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind' | 'label' | 'text' | 'go'>
 ): PaletteItem {
@@ -71,21 +72,21 @@ function pieceItem(piece: SitePiece, facts: SiteFacts, now: number): PaletteItem
 function openQuestionNames(facts: SiteFacts): Set<string> {
   return new Set([
     ...facts.open.questions.map(({ asked }) => {
-      return asked.q === undefined ? asked.id : `Q${asked.q}`
+      return questionRowName(asked)
     }),
-    ...facts.open.proposals.map((event) => {
-      return event.q === undefined ? event.id : `Q${event.q}`
-    }),
+    ...facts.open.proposals.map(questionRowName),
   ])
 }
 
 /** The question of a line of Activity, and a law proposal too: it is asked as one. */
 function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem | undefined {
-  const number = QUESTION_LEAD.exec(row.lead ?? '')?.[1]
-  if (row.kind !== 'question' && !(row.kind === 'law' && number)) {
+  const asked = row.events[0]
+  const name = asked ? questionName(asked) : undefined
+  const isAsked = row.kind === 'question' || (row.kind === 'law' && name !== undefined)
+  if (!asked || !isAsked) {
     return undefined
   }
-  const inboxName = number ? `Q${number}` : row.name
+  const inboxName = questionRowName(asked)
   const isOpen = open.has(inboxName)
   return paletteItem({
     id: `question:${row.name}`,
@@ -95,7 +96,7 @@ function questionItem(row: ActivityRow, open: ReadonlySet<string>): PaletteItem 
     note: isOpen ? row.pill : row.kind === 'question' ? row.text : 'answered',
     isOpen,
     piece: row.piece,
-    names: number ? [`q${number}`, number] : [],
+    names: name ? [name.toLowerCase(), String(questionNumber(asked))] : [],
     go: isOpen ? { to: 'inbox', name: inboxName } : { to: 'activity', name: row.name },
   })
 }
