@@ -32,6 +32,20 @@ describe('streamToString', () => {
     expect(result.length).toBe(100000)
   })
 
+  it('should keep a character whose bytes are split across two chunks', async () => {
+    const euro = Buffer.from('€')
+    const stream = new Readable({ objectMode: true, read() {} })
+    stream.push(euro.subarray(0, 1))
+    stream.push(euro.subarray(1))
+    stream.push(null)
+    expect(await streamToString(stream)).toBe('€')
+  })
+
+  it('should join the chunks of a stream that gives strings', async () => {
+    const stream = Readable.from(['a€', 'b'])
+    expect(await streamToString(stream)).toBe('a€b')
+  })
+
   it('should reject with the error of the stream when it fails after it gave a chunk', async () => {
     const stream = new Readable({ read() {} })
     stream.push('hello ')
