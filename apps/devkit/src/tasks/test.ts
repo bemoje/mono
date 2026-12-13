@@ -34,7 +34,7 @@ export const test = defineTask({
     if (!chosen) {
       return
     }
-    // A dot for each test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
+    // vitest.config.ts says the rest (the cache, and that only a failing test prints)
     const args = ['--reporter=agent', '--run', ...toolArgs]
     log.log(`vitest ${args.join(' ')}${chosen.said}`)
 

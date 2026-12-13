@@ -42,13 +42,17 @@ describe(coverage.name, () => {
   it('should start vitest itself on every test, with coverage, in the root, with the stop signal, its lines to the log', async () => {
     const ctx = context()
     await coverage.run!(ctx)
-    expect(runNpmBin).toHaveBeenCalledExactlyOnceWith('vitest', ['--reporter=agent', '--coverage', '--run'], {
-      cwd: '/repo',
-      cancelSignal: ctx.stopSignal,
-      reject: false,
-      onLine: ctx.log.line,
-    })
-    expect(lines).toEqual(['vitest --reporter=agent --coverage --run'])
+    expect(runNpmBin).toHaveBeenCalledExactlyOnceWith(
+      'vitest',
+      ['--reporter=agent', '--coverage', '--run', '--bail', '1'],
+      {
+        cwd: '/repo',
+        cancelSignal: ctx.stopSignal,
+        reject: false,
+        onLine: ctx.log.line,
+      }
+    )
+    expect(lines).toEqual(['vitest --reporter=agent --coverage --run --bail 1'])
   })
 
   it('should check the coverage after the run', async () => {
@@ -63,16 +67,18 @@ describe(coverage.name, () => {
 
   it('should take arguments for vitest, after its own, and show them, and then not check', async () => {
     expect(coverage.takesToolArgs).toBe(true)
-    await coverage.run!(context(['--bail', '1']))
+    await coverage.run!(context(['-t', 'swap']))
     expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([
       '--reporter=agent',
       '--coverage',
       '--run',
       '--bail',
       '1',
+      '-t',
+      'swap',
     ])
     expect(lines).toEqual([
-      'vitest --reporter=agent --coverage --run --bail 1',
+      'vitest --reporter=agent --coverage --run --bail 1 -t swap',
       'Not checked: arguments for vitest were given.',
     ])
     expect(checkCoverage).not.toHaveBeenCalled()

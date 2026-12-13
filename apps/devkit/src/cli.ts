@@ -13,9 +13,6 @@ import { missingDependencies } from './tasks/missingDependencies'
 import { missingTsdocFiles } from './tasks/missingTsdocFiles'
 import pkg from '../package.json' with { type: 'json' }
 import { platformCheck } from './tasks/platformCheck'
-import { precommit } from './tasks/precommit'
-import { prepublish } from './tasks/prepublish'
-import { prepush } from './tasks/prepush'
 import { prettier } from './tasks/prettier'
 import { readme } from './tasks/readme'
 import { test } from './tasks/test'
@@ -142,9 +139,6 @@ export const cli = new Command('devkit')
       .setDescription(
         'A command for each task: dk tasks <task> [globs...] is dk run <task> [globs...], with the options of dk run (see its help for how a run is decided).'
       )
-      .addCommand(precommit.name, commandOfTask(precommit))
-      .addCommand(prepush.name, commandOfTask(prepush))
-      .addCommand(prepublish.name, commandOfTask(prepublish))
       .addCommand(install.name, commandOfTask(install))
       .addCommand(prettier.name, commandOfTask(prettier))
       .addCommand(emptyFiles.name, commandOfTask(emptyFiles))

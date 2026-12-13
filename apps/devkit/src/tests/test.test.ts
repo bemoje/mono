@@ -45,22 +45,22 @@ describe(test.name, () => {
     await test.run!(ctx)
     expect(runNpmBin).toHaveBeenCalledExactlyOnceWith(
       'vitest',
-      ['--reporter=dot', '--run', 'a.test.ts'],
+      ['--reporter=agent', '--run', 'a.test.ts'],
       options(ctx)
     )
-    expect(lines).toEqual(['vitest --reporter=dot --run <1 file>'])
+    expect(lines).toEqual(['vitest --reporter=agent --run <1 file>'])
   })
 
   it('should take arguments for vitest, after its own and before the paths, and show them', async () => {
     expect(test.takesToolArgs).toBe(true)
     await test.run!(context({ toolArgs: ['-t', 'swap'] }))
-    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--reporter=dot', '--run', '-t', 'swap', 'a.test.ts'])
-    expect(lines).toEqual(['vitest --reporter=dot --run -t swap <1 file>'])
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--reporter=agent', '--run', '-t', 'swap', 'a.test.ts'])
+    expect(lines).toEqual(['vitest --reporter=agent --run -t swap <1 file>'])
   })
 
   it('should run every test with no path when everything is to be run, and nothing for no file', async () => {
     await test.run!(context({ isEverything: true }))
-    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--reporter=dot', '--run'])
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(['--reporter=agent', '--run'])
     await test.run!(context({ files: [] }))
     expect(runNpmBin).not.toHaveBeenCalled()
   })

@@ -43,21 +43,6 @@ describe('GATE_TASKS', () => {
     const value = task[key]
     return typeof value === 'function' ? value({ root }) : (value ?? [])
   }
-  const reachOf = (task: Task): string[] => {
-    const reached = new Set<Task>()
-    const visit = (one: Task) => {
-      if (!reached.has(one)) {
-        reached.add(one)
-        ;[...one.dependsOn, ...one.teardown].forEach(visit)
-      }
-    }
-    visit(task)
-    return [...reached]
-      .map(({ name }) => {
-        return name
-      })
-      .sort()
-  }
 
   it('should hold the task of each file of src/tasks, exported under the name of its file, and no other', async () => {
     const files = globSync('apps/devkit/src/tasks/*.ts', { cwd: root, posix: true, ignore: '**/*.test.ts' }).sort()
@@ -111,41 +96,22 @@ describe('GATE_TASKS', () => {
     }
   }, 60_000)
 
-  it('should have each gate reach exactly its tasks', () => {
-    expect(reachOf(byName('precommit'))).toEqual(
-      [
-        'precommit',
-        'install',
-        'empty-files',
-        'dash-chars',
-        'index-ts',
-        'workspace-imports',
-        'missing-dependencies',
-        'eslint',
-        'prettier',
-        'typecheck',
-        'test',
-      ].sort()
-    )
-    expect(reachOf(byName('prepush'))).toEqual(
-      [
-        'prepush',
-        'install',
-        'empty-files',
-        'dash-chars',
-        'index-ts',
-        'workspace-imports',
-        'missing-dependencies',
-        'eslint',
-        'prettier',
-        'missing-tsdoc-files',
-        'typecheck',
-        'knip',
-        'platform-check',
-        'coverage',
-        'readme',
-      ].sort()
-    )
+  it('should have each gate script of package.json run tasks that exist, each once', () => {
+    const { scripts } = fs.readJsonSync(upath.join(root, 'package.json')) as { scripts: Record<string, string> }
+    const names = GATE_TASKS.map(({ name }) => {
+      return name
+    })
+    for (const gate of ['precommit', 'prepush', 'prepublish']) {
+      const words = scripts[gate].split(' ')
+      expect(words.slice(0, 3), gate).toEqual(['yarn', 'dk', 'run'])
+      const tasks = words.slice(3).filter((word) => {
+        return !word.startsWith('--')
+      })
+      expect(new Set(tasks).size, gate).toBe(tasks.length)
+      for (const task of tasks) {
+        expect(names, `${gate} runs ${task}`).toContain(task)
+      }
+    }
   })
 
   it('should leave what single tests read to their @reads lines: the test task runs only those again, the coverage run all', () => {
@@ -184,15 +150,10 @@ describe('GATE_TASKS', () => {
       importGraph = await createImportGraph(root)
     }, 60_000)
 
-    it.each([
-      ['precommit', true],
-      ['precommit', false],
-      ['prepush', true],
-      ['prepush', false],
-    ] as const)(
-      'should plan %s with no refusal, fix %s',
-      async (gate, isFix) => {
-        const plan = await planRun({ root, tasks: [byName(gate)], importGraph, isForced: true, isFix })
+    it.each([true, false])(
+      'should plan every task with no refusal, fix %s',
+      async (isFix) => {
+        const plan = await planRun({ root, tasks: [...GATE_TASKS], importGraph, isForced: true, isFix })
         expect(plan.refusals).toEqual([])
         expect(
           plan.tasks
@@ -200,13 +161,17 @@ describe('GATE_TASKS', () => {
               return task.name
             })
             .sort()
-        ).toEqual(reachOf(byName(gate)))
+        ).toEqual(
+          GATE_TASKS.map(({ name }) => {
+            return name
+          }).sort()
+        )
       },
       60_000
     )
 
     it('should run Prettier with fix right after the install, so that no other fixer is run again for what it writes', async () => {
-      const plan = await planRun({ root, tasks: [byName('prepush')], importGraph, isFix: true })
+      const plan = await planRun({ root, tasks: [...GATE_TASKS], importGraph, isFix: true })
       expect(
         plan.tasks.slice(0, 2).map(({ task }) => {
           return task.name
