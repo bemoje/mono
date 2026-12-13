@@ -71,7 +71,7 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**sortKeys**](./src/sortKeys.ts): Sort an object's keys.
 - [**sortKeysLike**](./src/sortKeysLike.ts): Sorts the keys of an object in the given order.
 - [**staticClassKeysOf**](./src/staticClassKeysOf.ts): Returns the static string-property keys of a class but without the natively built-in keys 'length', 'name', and 'prototype'.
-- [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, any other value wrapped, as the `cause` of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined` and `''`).
+- [**toError**](./src/toError.ts): The thrown value as an Error: an Error as it is, also of another realm, any other value wrapped, as the `cause` of an Error with its text as the message ('Unknown error occurred.' for `null`, `undefined`, `''` and a value that cannot be made text). Never throws.
 - [**valuesOf**](./src/valuesOf.ts): Get the values of an object with type-safe return value.
 
 <!-- EXPORTS_END -->
