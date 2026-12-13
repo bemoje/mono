@@ -1,7 +1,5 @@
+import type { PrintLine } from './PrintLine'
 import type { TaskLog } from '../types/TaskLog'
-
-/** Where a run's lines go: a line, and the stream it is for. */
-export type PrintLine = (line: string, stream: 'stdout' | 'stderr') => void
 
 /**
  * The log of one task: each line of what it prints, with what `formatPrefix` gives for the task in front (by default

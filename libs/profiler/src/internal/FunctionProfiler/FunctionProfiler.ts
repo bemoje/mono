@@ -1,4 +1,5 @@
 import { AbstractFunctionIdentifier } from '../FunctionIdentifier/AbstractFunctionIdentifier'
+import type { FunctionProfilerResult } from './FunctionProfilerResult'
 import type { IFunctionSpyStrategy } from '@bemoje/fn/IFunctionSpyStrategy'
 import { inspect } from 'util'
 
@@ -76,31 +77,4 @@ export class FunctionProfiler<T extends object> implements IFunctionSpyStrategy<
   toJSON() {
     return this.getResult()
   }
-}
-
-export type FunctionProfilerResult = {
-  /**
-   * Number of method calls
-   */
-  calls: number
-
-  /**
-   * Total execution time in microseconds
-   */
-  totalTimeUs?: number
-
-  /**
-   * Total execution time in microseconds
-   */
-  avgTimeUs?: number
-
-  /**
-   * Fastest execution time in microseconds
-   */
-  minTimeUs?: number
-
-  /**
-   * Slowest execution time in microseconds
-   */
-  maxTimeUs?: number
 }

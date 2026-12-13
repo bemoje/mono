@@ -1,7 +1,7 @@
 import { AbstractFunctionIdentifier } from './AbstractFunctionIdentifier'
 import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
-import type { MethodTargetType } from './types'
-import type { MethodType } from './types'
+import type { MethodTargetType } from './MethodTargetType'
+import type { MethodType } from './MethodType'
 import { isSymbol } from 'es-toolkit/predicate'
 import { setNonEnumerable } from '@bemoje/object/setNonEnumerable'
 

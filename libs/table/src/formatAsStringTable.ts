@@ -1,6 +1,6 @@
 import type { FormatAsStringTableOptions } from './types/FormatAsStringTableOptions'
-import type { ToStringFormatter } from './internal/StringFormatterTypes'
-import type { UnformattedIndexSignature } from './internal/StringFormatterTypes'
+import type { ToStringFormatter } from './internal/ToStringFormatter'
+import type { UnformattedIndexSignature } from './internal/UnformattedIndexSignature'
 
 /**
  * Formats an array of objects into a string table with customizable column formatters.

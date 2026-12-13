@@ -1,4 +1,4 @@
-import type { CommandLine } from './readCommandLine'
+import type { CommandLine } from './CommandLine'
 import type { OptionActionHandler } from '../../types/OptionActionHandler'
 
 /**

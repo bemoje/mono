@@ -1,6 +1,6 @@
 import { AbstractMethodIdentifier } from './AbstractMethodIdentifier'
-import type { MethodTargetType } from './types'
-import type { MethodType } from './types'
+import type { MethodTargetType } from './MethodTargetType'
+import type { MethodType } from './MethodType'
 import { setNonEnumerable } from '@bemoje/object/setNonEnumerable'
 
 /**

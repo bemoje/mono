@@ -1,10 +1,10 @@
-import type { FilesKey } from './resolveGlobs'
+import type { FilesKey } from './FilesKey'
 import type { Task } from '../types/Task'
 import { globMatcher } from './globMatcher'
 import { resolveGlobs } from './resolveGlobs'
 
 /** What holds for a task in a run with fix on or off. */
-export type TaskInMode = {
+type TaskInMode = {
   /** The run has fix on and the task is fixable. */
   readonly isFix: boolean
   readonly after: readonly Task[]

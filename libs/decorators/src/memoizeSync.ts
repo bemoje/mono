@@ -1,5 +1,5 @@
-import type { MemoizeSyncOptions } from './internal/types.internal'
-import type { SomeSyncFunction } from './internal/types.internal'
+import type { MemoizeSyncOptions } from './internal/MemoizeSyncOptions'
+import type { SomeSyncFunction } from './internal/SomeSyncFunction'
 import { assertDescriptorValueIsFunction } from './internal/assertDescriptorValueIsFunction'
 import { mapGetOrDefault } from '@bemoje/map/mapGetOrDefault'
 import memoizee from 'memoizee'

@@ -1,6 +1,6 @@
-import type { DefaultToStringFormatter } from '../internal/StringFormatterTypes'
-import type { ToStringFormatter } from '../internal/StringFormatterTypes'
-import type { UnformattedIndexSignature } from '../internal/StringFormatterTypes'
+import type { DefaultToStringFormatter } from '../internal/DefaultToStringFormatter'
+import type { ToStringFormatter } from '../internal/ToStringFormatter'
+import type { UnformattedIndexSignature } from '../internal/UnformattedIndexSignature'
 
 /**
  * Options of formatAsStringTable: the rows, the formatters of named columns and a default formatter.

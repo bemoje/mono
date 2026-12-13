@@ -1,5 +1,5 @@
 import type { Argument } from '../../types/Argument'
-import type { CommandLine } from './readCommandLine'
+import type { CommandLine } from './CommandLine'
 import type { ICommand } from '../../types/ICommand'
 
 /**

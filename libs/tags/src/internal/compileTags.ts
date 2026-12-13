@@ -1,15 +1,15 @@
 import { Minimatch } from 'minimatch'
-import type { NormalizedDefinition } from './normalizeDefinition'
+import type { NormalizedDefinition } from './NormalizedDefinition'
 import type { TagProblem } from '../types/TagProblem'
 import type { Tags } from '../types/Tags'
 import { findCycles } from './findCycles'
 import { normalizeDefinition } from './normalizeDefinition'
 
 /** A tag of a set, ready to be asked: its definition, and whether its `files` take a path. Undefined has no path. */
-export type CompiledTag = { definition: NormalizedDefinition; files: (path: string) => boolean } | undefined
+type CompiledTag = { definition: NormalizedDefinition; files: (path: string) => boolean } | undefined
 
 /** A set of tags, each one ready to be asked, with what is wrong with their definitions. */
-export type CompiledTags = { byName: ReadonlyMap<string, CompiledTag>; problems: TagProblem[] }
+type CompiledTags = { byName: ReadonlyMap<string, CompiledTag>; problems: TagProblem[] }
 
 const compiled = new WeakMap<Tags<string>, CompiledTags>()
 

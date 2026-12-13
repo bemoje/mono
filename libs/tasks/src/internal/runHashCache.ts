@@ -1,7 +1,7 @@
 import type { HashCache } from '../types/HashCache'
 
 /** The hash cache of a run, which the run clears after every task whose run ran. */
-export type RunHashCache = HashCache & { readonly clear: () => void }
+type RunHashCache = HashCache & { readonly clear: () => void }
 
 /**
  * The hash cache of a run. It never keeps the hash of a file that a task of the run may write: such a file is hashed

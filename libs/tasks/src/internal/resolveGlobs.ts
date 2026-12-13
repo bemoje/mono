@@ -1,7 +1,5 @@
+import type { FilesKey } from './FilesKey'
 import type { Task } from '../types/Task'
-
-/** The kinds of files a task declares. */
-export type FilesKey = 'inputFiles' | 'configFiles' | 'outputFiles' | 'fixable.outputFiles'
 
 /**
  * The globs of one kind of files of a task, a function of them called with the root; undefined when the task declares

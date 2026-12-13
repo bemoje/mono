@@ -1,13 +1,10 @@
 import { AsyncDependencyQueue } from '@bemoje/queue/AsyncDependencyQueue'
 import type { Decision } from '@bemoje/queue/Decision'
 import type { ImportGraph } from '../types/ImportGraph'
-import type { Plan } from '../types/Plan'
 import type { PlannedTask } from '../types/PlannedTask'
-import type { PrintLine } from './createTaskLog'
+import type { RoundReport } from './RoundReport'
 import type { RunControl } from '@bemoje/queue/RunControl'
-import type { RunHashCache } from './runHashCache'
 import type { RunNote } from '../types/RunNote'
-import type { RunReport } from '../types/RunReport'
 import type { StoredTaskDefinition } from '@bemoje/queue/StoredTaskDefinition'
 import type { TaskDecision } from '../types/TaskDecision'
 import type { TaskEndState } from '../types/TaskEndState'
@@ -15,6 +12,7 @@ import type { TaskFilesNow } from '../types/TaskFilesNow'
 import type { TaskRecord } from '../types/TaskRecord'
 import type { TaskRecordEntry } from '../types/TaskRecordEntry'
 import type { TaskReport } from '@bemoje/queue/TaskReport'
+import type { TaskRunOptions } from './TaskRunOptions'
 import { createTaskLog } from './createTaskLog'
 import { decideTask } from '../decideTask'
 import { entryAfterPass } from '../entryAfterPass'
@@ -29,37 +27,8 @@ import { runHandler } from './runHandler'
 import { taskInMode } from './taskInMode'
 import { writeTaskRecord } from '../writeTaskRecord'
 
-/** What a run is made with, its options resolved. */
-export type TaskRunOptions = {
-  readonly plan: Plan
-  readonly record: TaskRecord
-  /** Absolute. */
-  readonly recordFile: string
-  readonly ignore: readonly string[]
-  readonly concurrency: number
-  readonly stopGracePeriodMs: number
-  readonly hashCache: RunHashCache
-  readonly importGraph: ImportGraph | undefined
-  readonly getImportGraph: (() => ImportGraph | Promise<ImportGraph>) | undefined
-  readonly stopSignal: AbortSignal | undefined
-  readonly print: PrintLine
-  readonly formatPrefix: ((name: string) => string) | undefined
-  /** The tasks this round may run; the others are skipped at their turn, undecided. Undefined: all of them. */
-  readonly mayRun: ReadonlySet<string> | undefined
-  /** What each task read at its last turn in the round before; undefined in the first. */
-  readonly lastSeen: ReadonlyMap<string, TaskFilesNow> | undefined
-  /** A task wrote files since the import graph was last asked for. */
-  readonly isGraphStale: boolean
-}
-
-/** What one round of a run reports: the report of a run without its later rounds, with what it noted. */
-export type RoundReport = Omit<RunReport, 'reruns'> & {
-  /** Each file written in the round after a task that what is declared puts before its writer had read it. */
-  readonly notes: readonly RunNote[]
-}
-
 /** What a round leaves for the next. */
-export type RoundCarry = Pick<TaskRunOptions, 'record' | 'importGraph' | 'isGraphStale' | 'lastSeen'>
+type RoundCarry = Pick<TaskRunOptions, 'record' | 'importGraph' | 'isGraphStale' | 'lastSeen'>
 
 /** What a task was decided to do at its turn, with the files it was decided from. */
 type Decided = {

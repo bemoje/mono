@@ -1,6 +1,6 @@
 import { FunctionProfiler } from '../FunctionProfiler/FunctionProfiler'
 import type { IProfilerFactory } from './IProfilerFactory'
-import type { MethodType } from '../FunctionIdentifier/types'
+import type { MethodType } from '../FunctionIdentifier/MethodType'
 import { ModuleMethodIdentifier } from '../FunctionIdentifier/ModuleMethodIdentifier'
 
 /**

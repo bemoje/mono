@@ -1,7 +1,7 @@
 import { AbstractMethodIdentifier } from './AbstractMethodIdentifier'
 import type { AnyConstructor } from '@bemoje/types/AnyConstructor'
 import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
-import type { MethodTargetType } from './types'
+import type { MethodTargetType } from './MethodTargetType'
 
 /**
  * Identifies methods on class prototypes for profiling purposes.

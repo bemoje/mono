@@ -1,7 +1,7 @@
 import { AbstractFunctionIdentifier } from './AbstractFunctionIdentifier'
 import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
-import type { FunctionType } from './types'
-import type { TargetType } from './types'
+import type { FunctionType } from './FunctionType'
+import type { TargetType } from './TargetType'
 
 /**
  * Identifies standalone functions for profiling purposes.

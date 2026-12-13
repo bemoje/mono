@@ -5,7 +5,6 @@ import type { PlanNote } from './types/PlanNote'
 import type { PlanRunOptions } from './types/PlanRunOptions'
 import type { Task } from './types/Task'
 import type { TaskFilesNow } from './types/TaskFilesNow'
-import type { TaskInMode } from './internal/taskInMode'
 import { decideTask } from './decideTask'
 import { defaultRecordFile } from './defaultRecordFile'
 import { expandGlobs } from './expandGlobs'
@@ -32,7 +31,7 @@ type TasksOfRun = {
   readonly root: string
   readonly taskOf: (name: string) => Task
   /** What holds for a task with fix on or off, as the run has it. */
-  readonly inModeOf: (name: string) => TaskInMode
+  readonly inModeOf: (name: string) => ReturnType<typeof taskInMode>
   readonly filesOf: ReadonlyMap<string, Required<TaskFilesNow>>
 }
 

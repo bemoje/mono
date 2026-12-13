@@ -1,4 +1,4 @@
-import type { IgnoreKey } from './internal/ignoreKeys'
+import type { IgnoreKey } from './internal/IgnoreKey'
 import type { StaticClassKeyof } from './types/StaticClassKeyof'
 import { ignoreKeys } from './internal/ignoreKeys'
 

@@ -1,5 +1,5 @@
 import { FunctionProfiler } from './internal/FunctionProfiler/FunctionProfiler'
-import type { FunctionProfilerResult } from './internal/FunctionProfiler/FunctionProfiler'
+import type { FunctionProfilerResult } from './internal/FunctionProfiler/FunctionProfilerResult'
 import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import type { InspectOptions } from 'util'
 import { ModuleMethodProfilerFactory } from './internal/ProfilerFactory/ModuleMethodProfilerFactory'

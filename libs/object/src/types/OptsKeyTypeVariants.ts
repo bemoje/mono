@@ -1,6 +1,6 @@
-import type { IOptsStringAndSymbolKeys } from '../internal/IOptsKeyType'
-import type { IOptsStringKeys } from '../internal/IOptsKeyType'
-import type { IOptsSymbolKeys } from '../internal/IOptsKeyType'
+import type { IOptsStringAndSymbolKeys } from '../internal/IOptsStringAndSymbolKeys'
+import type { IOptsStringKeys } from '../internal/IOptsStringKeys'
+import type { IOptsSymbolKeys } from '../internal/IOptsSymbolKeys'
 
 /**
  * The variants of the options that choose keys by type: strings, symbols, or both.

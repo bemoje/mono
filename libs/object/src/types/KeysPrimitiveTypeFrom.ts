@@ -1,5 +1,5 @@
-import type { IOptsStringKeys } from '../internal/IOptsKeyType'
-import type { IOptsSymbolKeys } from '../internal/IOptsKeyType'
+import type { IOptsStringKeys } from '../internal/IOptsStringKeys'
+import type { IOptsSymbolKeys } from '../internal/IOptsSymbolKeys'
 import type { OptsKeyTypeVariants } from './OptsKeyTypeVariants'
 
 /**

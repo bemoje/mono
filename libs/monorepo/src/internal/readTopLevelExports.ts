@@ -1,7 +1,7 @@
 import ts from 'typescript'
 
 /** What the top-level statements of a module export, by name (`readTopLevelExports`). */
-export interface TopLevelExports {
+interface TopLevelExports {
   /**
    * Each name it exports, with whether it is a value or a type only. A name that is both (a const and a type of one
    * name, a class and an interface merged into it) is one name, a value.

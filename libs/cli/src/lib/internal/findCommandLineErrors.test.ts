@@ -1,5 +1,5 @@
 import { Command } from '../../Command'
-import type { CommandLine } from './readCommandLine'
+import type { CommandLine } from './CommandLine'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { findCommandLineErrors } from './findCommandLineErrors'

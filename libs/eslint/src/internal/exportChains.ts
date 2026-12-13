@@ -7,7 +7,7 @@ import path from 'node:path'
 import ts from 'typescript'
 
 /** A file on the way of an exported name, and the name it exports it by. */
-export interface ExportLink {
+interface ExportLink {
   file: string
   name: string
 }
