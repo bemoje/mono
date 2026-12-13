@@ -4,7 +4,7 @@ import type { WorkEvent } from './workEvent'
 import type { WorkEventType } from './workEvent'
 
 /** A question to the owner. */
-export type Question = Extract<WorkEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
+type Question = Extract<WorkEvent, { readonly type: 'awaiting-owner' | 'law-proposal' }>
 type Settled = Extract<WorkEvent, { readonly type: 'settled' }>
 type Asked = Extract<WorkEvent, { readonly type: 'awaiting-owner' }>
 type Rewording = Extract<WorkEvent, { readonly type: 'question-reworded' }>
