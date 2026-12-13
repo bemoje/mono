@@ -63,7 +63,7 @@ Two things keep this workable:
 
 **Code**
 
-- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules, each group with a reference file in `.claude/skills/clean-code/` to read before working on what it is about:
+- Everything follows the principles from `Robert C. Martin`'s `Clean Code`. Above all: function names shorter the wider the scope, variable names longer the wider the scope, one level of abstraction per function, names that say intent, few layers between a caller and the work. The rules follow in full:
 
 @.claude/skills/clean-code/SKILL.md
 
