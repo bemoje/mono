@@ -5,6 +5,7 @@
  */
 import type { LawFields } from '../utils/lawForm'
 import type { LawProposal } from '../utils/lawRows'
+import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
 import type { SituationFields } from '../utils/lawForm'
 import { clockTime } from '../utils/times'
@@ -16,6 +17,7 @@ import { fieldsOfLaw } from '../utils/lawForm'
 import { nextLawNumber } from '../utils/lawRows'
 import { openForm } from './placeState'
 import { place } from './placeState'
+import { proposalLawLabel } from '../utils/lawRows'
 import { proposalNameOf } from '../utils/lawRows'
 import { proposalsOf } from '../utils/lawRows'
 import { receipts } from './writeState'
@@ -77,15 +79,14 @@ function lawOf(number: number | undefined): SiteLaw | undefined {
   })
 }
 
-function formOfProposal(event: LawProposal): LawPaneForm | undefined {
+function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
   const from = proposalNameOf(event)
   const law = lawOf(event.law)
   if (event.change === 'new' || !law) {
-    const number = site.value ? nextLawNumber(site.value) : 0
     return {
       kind: 'law',
       key: `law/new/${from}`,
-      label: `LAW-${number}`,
+      label: proposalLawLabel(event, facts),
       start: { ...emptyLawFields(), law: event.text },
       from,
     }
@@ -132,7 +133,10 @@ export const paneForm = computed((): LawPaneForm | undefined => {
     return undefined
   }
   const opened = formOpenedAs(openForm.value)
-  return opened ?? (selectedProposal.value ? formOfProposal(selectedProposal.value) : undefined)
+  return (
+    opened ??
+    (selectedProposal.value && site.value ? formOfProposal(selectedProposal.value, site.value) : undefined)
+  )
 })
 
 /** Opens a form in the pane: the law's own, or none for a new law or a situation. */

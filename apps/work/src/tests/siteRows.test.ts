@@ -8,6 +8,8 @@ import { valuesOf } from './helpers/workRepo'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
 import { inboxRows } from '../../site/src/utils/inboxRows'
+import { lawRows } from '../../site/src/utils/lawRows'
+import { proposalLawLabel } from '../../site/src/utils/lawRows'
 import { siteFacts } from '../server/siteFacts'
 import { useTempRepo } from './helpers/workRepo'
 import { writeEvents } from './helpers/workRepo'
@@ -92,5 +94,20 @@ describe(noTasksWords.name, () => {
     expect(noTasksWords({ plan: 'p.md' })).toMatch(/^The plan has no .*lines\.$/)
     expect(noTasksWords({ plan: 'p.md', design: 'd.md' })).toMatch(/lines\. Its design is under Design \(d\)\.$/)
     expect(noTasksWords({ design: 'd.md' })).toMatch(/^No plan yet: .*Design \(d\)\.$/)
+  })
+})
+
+describe(proposalLawLabel.name, () => {
+  it('numbers the open proposals of a new law on from the next law, as their rows say', () => {
+    const proposal = (text: string) => {
+      return eventOf('law-proposal', { change: 'new', text, reason: 'r' })
+    }
+    writeEvents(repo.path, '2026-12-13T08:00:00', proposal('a'), proposal('b'))
+    const facts = factsAt()
+    const labels = facts.open.proposals.map((event) => {
+      return proposalLawLabel(event, facts)
+    })
+    expect(labels).toEqual(['LAW-1', 'LAW-2'])
+    expect(valuesOf(lawRows(facts), 'label')).toEqual(labels)
   })
 })

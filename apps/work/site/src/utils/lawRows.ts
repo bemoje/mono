@@ -59,6 +59,33 @@ export function nextLawNumber(facts: SiteFacts): number {
   )
 }
 
+/**
+ * What a proposal is shown as: the law it changes or repeals, or, when it makes a law or names none of the book, the
+ * number that law would get: the next, counted on over the open proposals of a new law before it.
+ */
+export function proposalLawLabel(event: LawProposal, facts: SiteFacts): string {
+  if (!isOfNewLaw(event, facts)) {
+    return `LAW-${event.law}`
+  }
+  const before = facts.open.proposals
+    .filter((open) => {
+      return isOfNewLaw(open, facts)
+    })
+    .findIndex((open) => {
+      return open.id === event.id
+    })
+  return `LAW-${nextLawNumber(facts) + Math.max(0, before)}`
+}
+
+function isOfNewLaw(event: LawProposal, facts: SiteFacts): boolean {
+  return (
+    event.change === 'new' ||
+    !facts.laws.some((law) => {
+      return law.number === event.law
+    })
+  )
+}
+
 function severityPill(law: SiteLaw): LawPill {
   return { text: law.severity.toLowerCase(), tone: law.severity === 'IRREVERSIBLE' ? 'err' : 'idle', isDot: false }
 }
@@ -101,11 +128,11 @@ function lawRow(law: SiteLaw, year: number): LawRow {
   }
 }
 
-function proposalRow(event: LawProposal, label: string): LawRow {
+function proposalRow(event: LawProposal, facts: SiteFacts): LawRow {
   const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
   return {
     name: proposalNameOf(event),
-    label,
+    label: proposalLawLabel(event, facts),
     group: 'proposed',
     severity: { text: words, tone: 'attn', isDot: true },
     text: event.text,
@@ -127,10 +154,8 @@ export function lawRows(facts: SiteFacts): LawRow[] {
     .sort((a, b) => {
       return (a.law?.number ?? 0) - (b.law?.number ?? 0)
     })
-  let next = nextLawNumber(facts)
   const proposals = facts.open.proposals.map((event) => {
-    const isNew = event.change === 'new' || event.law === undefined
-    return proposalRow(event, isNew ? `LAW-${next++}` : `LAW-${event.law}`)
+    return proposalRow(event, facts)
   })
   const inGroup = (group: LawGroup): LawRow[] => {
     return [...laws, ...proposals].filter((row) => {
