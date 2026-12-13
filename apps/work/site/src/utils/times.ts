@@ -98,9 +98,12 @@ export function fullTime(iso: string): string {
   return localDay(iso) ? `${localDay(iso)} ${clockTime(iso)}` : iso
 }
 
-/** The clock today, else the day. */
+/** The clock today, else the day; nothing for a time that is none. */
 function shortTime(now: number, iso: string): string {
   const time = new Date(iso)
+  if (Number.isNaN(time.getTime())) {
+    return ''
+  }
   return localDay(iso) === localDay(new Date(now).toISOString())
     ? clockTime(iso)
     : `${time.getDate()} ${MONTHS[time.getMonth()]}`

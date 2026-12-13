@@ -11,6 +11,7 @@ import { placeOfReference } from '../../site/src/utils/paperHtml'
 import { progressWidth } from '../../site/src/utils/pieceLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
 import { shortSpan } from '../../site/src/utils/times'
+import { timeText } from '../../site/src/utils/times'
 import { vi } from 'vitest'
 
 // The site's api module reads the page's token when it is loaded: a page with none gives it an empty one
@@ -55,6 +56,17 @@ describe(shortSpan.name, () => {
 describe(shortAge.name, () => {
   it('says how long ago in a unit', () => {
     expect(shortAge(now, before(125))).toBe('2m')
+  })
+})
+
+describe(timeText.name, () => {
+  it('says nothing in any style for a time that is none', () => {
+    const styles = ['age', 'clock', 'short'] as const
+    expect(
+      styles.map((style) => {
+        return timeText(now, 'nonsense', style)
+      })
+    ).toEqual(['', '', ''])
   })
 })
 
