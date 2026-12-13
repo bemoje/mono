@@ -313,6 +313,12 @@ describe('POST endpoints', () => {
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
   })
 
+  it('answers 200 for a write that was made when the status file cannot be made again after it', async () => {
+    fs.mkdirSync(path.join(repo.path, '.work/status.md'), { recursive: true })
+    expect(await post('/api/events', { type: 'note', text: 'kept' })).toBe(200)
+    expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'note', text: 'kept' })
+  })
+
   it('/api/work/open and /api/work/close open and close a piece, answered with its folder where it is now; a second close is 409', async () => {
     // The cast holds because /api/work/open answers the piece, which has its folder
     const opened = (await api('POST', '/api/work/open', { title: 'Laws page' })).body as { folder: string }

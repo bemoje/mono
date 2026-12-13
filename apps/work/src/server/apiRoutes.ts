@@ -349,7 +349,7 @@ export async function answerApiRequest(
       now: how.now ?? Date.now(),
     })
     if (request.method === 'POST') {
-      pruneEventsAndWriteStatus(mainCheckout, { run: how.run, laws: readLawBook(mainCheckout).laws })
+      writeStatusAfterWrite(mainCheckout, how.run)
     }
     return { status: OK, body }
   } catch (error) {
@@ -358,5 +358,14 @@ export async function answerApiRequest(
       return { status: CONFLICT, body }
     }
     return { status: BAD_REQUEST, body: { error: error instanceof Error ? error.message : String(error) } }
+  }
+}
+
+/** Writes the status file after a write, which is made whatever comes of this: the answer says the write. */
+function writeStatusAfterWrite(mainCheckout: string, run: RunGit): void {
+  try {
+    pruneEventsAndWriteStatus(mainCheckout, { run, laws: readLawBook(mainCheckout).laws })
+  } catch {
+    // Made again by the next write, command or hook
   }
 }
