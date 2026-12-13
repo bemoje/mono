@@ -12,16 +12,11 @@ import { progressWidth } from '../../site/src/utils/pieceLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
 import { shortSpan } from '../../site/src/utils/times'
 import { timeText } from '../../site/src/utils/times'
-import { vi } from 'vitest'
-
-// The site's api module reads the page's token when it is loaded: a page with none gives it an empty one
-vi.stubGlobal('document', {
-  querySelector: () => {
-    return null
-  },
-})
-const { ApiError } = await import('../../site/src/api/workApi')
-const { answerText, notLiveWords, refusalOf } = await import('../../site/src/utils/answers')
+import { ApiError } from '../../site/src/api/ApiError'
+import { REQUEST_TIMEOUT_MS } from '../../site/src/api/workApi'
+import { answerText } from '../../site/src/utils/answerable'
+import { notLiveWords } from '../../site/src/utils/refusals'
+import { refusalOf } from '../../site/src/utils/refusals'
 
 const now = Date.parse('2026-12-13T12:00:00Z')
 const before = (seconds: number) => {
@@ -89,24 +84,27 @@ describe(placeOfReference.name, () => {
   })
 })
 
-describe('what an answer says', () => {
-  it('answerText joins the option word and the owner words with a comma, or gives either alone', () => {
+describe(answerText.name, () => {
+  it('joins the option word and the owner words with a comma, or gives either alone', () => {
     const option = { say: 'build', means: 'Build it', isPick: false }
     expect(answerText(option, ' now ')).toBe('build, now')
     expect(answerText({ ...option, say: undefined }, '')).toBe('Build it')
     expect(answerText(undefined, 'only words')).toBe('only words')
   })
+})
 
-  it('refusalOf says who settled it for a 409, the reason of the server for a 400, and that a silence may have written', () => {
+describe(refusalOf.name, () => {
+  it('says who settled it for a 409, the reason of the server for a 400, and that a silence may have written', () => {
     const settled = { at: '2026-12-13T12:00:00Z', by: 'owner', how: 'answered', answer: 'yes' } as const
-    const reasonOf = (thrown: unknown, timedOut = false) => {
-      return refusalOf(thrown, { label: 'Q1', doing: 'answer', timedOut }).reason
+    const reasonOf = (thrown: unknown) => {
+      return refusalOf(thrown, { label: 'Q1', kind: 'answer' }).reason
     }
     expect(reasonOf(new ApiError('x', 409, settled))).toMatch(/^Q1 was settled at \d\d:\d\d by you: "yes"\.$/)
     expect(reasonOf(new ApiError('law is missing.', 400))).toBe('The server said: law is missing.')
     expect(reasonOf(new ApiError('x', 403))).toContain('started again')
-    expect(reasonOf(new Error('x'), true)).toContain('no answer in 10 s')
-    expect(reasonOf(new Error('x'))).toContain('cannot be reached')
+    const timedOut = new DOMException('no answer', 'TimeoutError')
+    expect(reasonOf(timedOut)).toContain(`no answer in ${REQUEST_TIMEOUT_MS / 1000} s`)
+    expect(reasonOf(new TypeError('Failed to fetch'))).toContain('cannot be reached')
   })
 })
 

@@ -97,7 +97,7 @@ async function confirm(): Promise<void> {
   const { name, label } = props.row
   const { how, answer } = chosen.value ?? { how: 'done' as const }
   const words = how === 'done' ? 'done' : 'dropped'
-  const target = { name, label, doing: 'settle' } as const
+  const target = { name, label, kind: 'settle' } as const
   const written = await sendWrite(
     target,
     { path: '/api/events', body: { type: 'settled', event: name, how, ...(answer ? { answer } : {}) } },

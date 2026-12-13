@@ -1,19 +1,16 @@
 /** What the console shows, and its clock: the one store of the console. */
-import { ApiError } from '../api/workApi'
+import { ApiError } from '../api/ApiError'
+import type { ConnectionLoss } from '../api/connectionLoss'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
+import { failureWords } from '../api/requestFailure'
 import { fetchSiteFacts } from '../api/workApi'
+import { isRequestFailure } from '../api/requestFailure'
 import { ref } from 'vue'
 import { shallowRef } from 'vue'
+import { toError } from '@bemoje/object/toError'
 
 const TICK_MS = 10_000
-
-/** Why the console is not live: the server is gone, or it was started again and refuses this page's token. */
-export type ConnectionLoss = {
-  readonly at: number
-  readonly why: 'gone' | 'restarted' | 'said'
-  readonly said: string
-}
 
 /** The last answer of the server; kept when a later one fails. */
 export const site = shallowRef<SiteFacts>()
@@ -33,7 +30,7 @@ export const hasLawInDoubt = computed(() => {
   return (site.value?.open.doubts.length ?? 0) > 0
 })
 
-let loading: Promise<void> | undefined
+let loadUnderWay: Promise<void> | undefined
 let isQueued = false
 
 function markConnectionLost(thrown: unknown): void {
@@ -41,11 +38,8 @@ function markConnectionLost(thrown: unknown): void {
     return
   }
   const at = connectionLost.value?.at ?? Date.now()
-  if (!(thrown instanceof ApiError)) {
-    connectionLost.value = { at, why: 'gone', said: 'the server does not answer' }
-  } else {
-    connectionLost.value = { at, why: thrown.isRestarted ? 'restarted' : 'said', said: thrown.message }
-  }
+  const why = thrown instanceof ApiError ? (thrown.isRestarted ? 'restarted' : 'said') : 'gone'
+  connectionLost.value = { at, why, said: failureWords(thrown) }
 }
 
 async function loadSiteFacts(): Promise<void> {
@@ -54,6 +48,9 @@ async function loadSiteFacts(): Promise<void> {
     now.value = Date.now()
     connectionLost.value = undefined
   } catch (thrown) {
+    if (!isRequestFailure(thrown)) {
+      throw toError(thrown)
+    }
     markConnectionLost(thrown)
   }
 }
@@ -72,12 +69,12 @@ export function refreshSiteFacts(): void {
   if (connectionLost.value?.why === 'restarted') {
     return
   }
-  if (loading) {
+  if (loadUnderWay) {
     isQueued = true
     return
   }
-  loading = loadSiteFacts().finally(() => {
-    loading = undefined
+  loadUnderWay = loadSiteFacts().finally(() => {
+    loadUnderWay = undefined
     if (isQueued) {
       isQueued = false
       refreshSiteFacts()

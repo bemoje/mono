@@ -70,7 +70,7 @@ async function send(): Promise<boolean> {
   if (!outcome.value || writeUnderWay.value || connectionLost.value) {
     return false
   }
-  const target = { name: name.value, label: label.value, doing: 'close' } as const
+  const target = { name: name.value, label: label.value, kind: 'close' } as const
   const body = { work: props.piece.handle, outcome: outcome.value }
   if (await sendWrite(target, { path: '/api/work/close', body })) {
     openForm.value = ''

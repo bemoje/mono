@@ -3,10 +3,9 @@
  * not yet confirmed. One write at a time: while one is under way no other starts. A write is named by what it is
  * about: an open row of the Inbox (`Q21`), or a form (`record/w-12`, as its draft is named).
  */
-import { ApiError } from '../api/workApi'
-import type { WriteKind } from '../utils/answers'
-import { REQUEST_TIMEOUT_MS } from '../utils/answers'
-import type { Refusal } from '../utils/answers'
+import { ApiError } from '../api/ApiError'
+import type { WriteKind } from '../utils/refusals'
+import type { Refusal } from '../utils/refusals'
 import { computed } from 'vue'
 import { connectionLost } from './siteData'
 import { markServerRestarted } from './siteData'
@@ -15,13 +14,13 @@ import { postWrite } from '../api/workApi'
 import { reactive } from 'vue'
 import { ref } from 'vue'
 import { refreshSiteFacts } from './siteData'
-import { refusalOf } from '../utils/answers'
+import { refusalOf } from '../utils/refusals'
 import { inboxRows } from '../utils/inboxRows'
 import { site } from './siteData'
 import { watch } from 'vue'
 
 /** What a write is for: the name of the row or form, what the owner calls it (`Q21`), and what the server is asked to do. */
-export type WriteTarget = { readonly name: string; readonly label: string; readonly doing: WriteKind }
+export type WriteTarget = { readonly name: string; readonly label: string; readonly kind: WriteKind }
 
 /** What a write sends: the route it posts to, and the JSON body. */
 export type WriteRequest = { readonly path: string; readonly body: unknown }
@@ -45,7 +44,7 @@ export const receipts = reactive<Record<string, Receipt>>({})
 export const settling = reactive<Record<string, Settling>>({})
 
 /** The label of what was answered or settled last (a write sent with a receipt), so the pane can say Claude hears of it. */
-export const lastSent = ref('')
+export const lastReceiptLabel = ref('')
 
 /** How many writes failed and are not dismissed: the status bar counts them. */
 export const refusedCount = computed(() => {
@@ -59,9 +58,9 @@ function writtenAt(written: unknown): string {
 }
 
 /**
- * Sends one write, waiting at most `REQUEST_TIMEOUT_MS`. True when the server wrote it; else the refusal is kept for
- * the row or form. Nothing is sent while another write is under way or the server is not live. A write with no
- * `receipt` leaves none: the form that sent it closes.
+ * Sends one write. True when the server wrote it; else the refusal is kept for the row or form. Nothing is sent while
+ * another write is under way or the server is not live. A write with no `receipt` leaves none: the form that sent it
+ * closes.
  */
 export async function sendWrite(
   target: WriteTarget,
@@ -73,29 +72,33 @@ export async function sendWrite(
   }
   delete refusals[target.name]
   writeUnderWay.value = target
-  const stopper = new AbortController()
-  const timer = setTimeout(() => {
-    stopper.abort()
-  }, REQUEST_TIMEOUT_MS)
   try {
-    const written = await postWrite(request.path, request.body, stopper.signal)
+    const written = await postWrite(request.path, request.body)
     if (receipt) {
-      receipts[target.name] = receipt(writtenAt(written))
-      lastSent.value = target.label
+      recordReceipt(target, receipt(writtenAt(written)))
     }
     refreshSiteFacts()
     return true
   } catch (thrown) {
-    refusals[target.name] = refusalOf(thrown, { ...target, timedOut: stopper.signal.aborted })
-    if (thrown instanceof ApiError && thrown.isRestarted) {
-      markServerRestarted()
-    } else {
-      refreshSiteFacts()
-    }
+    recordRefusal(target, thrown)
     return false
   } finally {
-    clearTimeout(timer)
     writeUnderWay.value = undefined
+  }
+}
+
+function recordReceipt(target: WriteTarget, receipt: Receipt): void {
+  receipts[target.name] = receipt
+  lastReceiptLabel.value = target.label
+}
+
+/** Keeps why a write failed; the server is asked again, unless it refused the token. */
+function recordRefusal(target: WriteTarget, thrown: unknown): void {
+  refusals[target.name] = refusalOf(thrown, target)
+  if (thrown instanceof ApiError && thrown.isRestarted) {
+    markServerRestarted()
+  } else {
+    refreshSiteFacts()
   }
 }
 

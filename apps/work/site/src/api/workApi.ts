@@ -6,84 +6,55 @@ import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
-import type { SiteSettlement } from '../../../src/server/siteFacts'
+import { TOKEN_HEADER } from '../../../src/server/tokenHeader'
+import { jsonOrThrow } from './jsonOrThrow'
 
-/** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
-const TOKEN_HEADER = 'x-work-token'
-const FORBIDDEN = 403
+/** How long a request waits for the server before it is given up; the change stream is not given up. */
+export const REQUEST_TIMEOUT_MS = 10_000
 
 /** The token the server put into the page. */
-const token = document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.content ?? ''
-
-/** The server refused a request: its reason, and its status. */
-export class ApiError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    /** What settled the thing a write would settle, when the server refused it with a 409. */
-    readonly settled?: SiteSettlement
-  ) {
-    super(message)
-    this.name = 'ApiError'
-  }
-
-  /** The server refused the token: it was started again, with a new one. */
-  get isRestarted(): boolean {
-    return this.status === FORBIDDEN
-  }
+function pageToken(): string {
+  return document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.content ?? ''
 }
 
-/** A request to the API, with the token. The answer as it comes: the change stream reads its body itself. */
+/** A request to the API, with the token, given up only when `init.signal` aborts: the change stream reads it. */
 export function requestWithToken(path: string, init: RequestInit = {}): Promise<Response> {
   const headers = new Headers(init.headers)
-  headers.set(TOKEN_HEADER, token)
+  headers.set(TOKEN_HEADER, pageToken())
   return fetch(path, { ...init, headers, cache: 'no-store' })
 }
 
-/** The answer's JSON. Throws an `ApiError` with the server's reason when it refused. */
-async function jsonOrThrow(response: Response): Promise<unknown> {
-  const body = (await response.json().catch(() => {
-    return {}
-  })) as { error?: string; settled?: SiteSettlement }
-  if (!response.ok) {
-    throw new ApiError(body.error ?? `the server answered ${response.status}`, response.status, body.settled)
-  }
-  return body
+/** A request to the API, given up when `init.signal` aborts or after `REQUEST_TIMEOUT_MS`. */
+function timedRequest(path: string, init: RequestInit = {}): Promise<Response> {
+  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS)
+  return requestWithToken(path, {
+    ...init,
+    signal: init.signal ? AbortSignal.any([init.signal, timeout]) : timeout,
+  })
 }
 
 /** What the console shows: `GET /api/site`. */
 export async function fetchSiteFacts(): Promise<SiteFacts> {
-  return (await jsonOrThrow(await requestWithToken('/api/site'))) as SiteFacts
+  return jsonOrThrow<SiteFacts>(await timedRequest('/api/site'))
 }
 
 /** A paper's text, by its path as `/api/site` lists it: `GET /api/paper`. */
 export async function fetchPaper(path: string, signal: AbortSignal): Promise<SitePaperText> {
-  return (await jsonOrThrow(
-    await requestWithToken(`/api/paper?path=${encodeURIComponent(path)}`, { signal })
-  )) as SitePaperText
+  return jsonOrThrow<SitePaperText>(await timedRequest(`/api/paper?path=${encodeURIComponent(path)}`, { signal }))
 }
 
 /** An agent's brief and whole report, those that are kept: `GET /api/agent`. */
 export async function fetchAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
-  return (await jsonOrThrow(
-    await requestWithToken(`/api/agent?id=${encodeURIComponent(id)}`, { signal })
-  )) as SiteAgentTexts
+  return jsonOrThrow<SiteAgentTexts>(await timedRequest(`/api/agent?id=${encodeURIComponent(id)}`, { signal }))
 }
 
 /** Where words stand in the papers and in the paths of changed files: `GET /api/find`, given up when `signal` aborts. */
 export async function searchPapersAndFiles(words: string, signal: AbortSignal): Promise<SiteFound> {
-  return (await jsonOrThrow(
-    await requestWithToken(`/api/find?q=${encodeURIComponent(words)}`, { signal })
-  )) as SiteFound
+  return jsonOrThrow<SiteFound>(await timedRequest(`/api/find?q=${encodeURIComponent(words)}`, { signal }))
 }
 
-/** A write of the owner's, given up when `signal` aborts. Throws an `ApiError` with the server's reason when it refused. */
-export async function postWrite(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
-  const init = {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify(body),
-    ...(signal ? { signal } : {}),
-  }
-  return jsonOrThrow(await requestWithToken(path, init))
+/** A write of the owner's. Throws an `ApiError` with the server's reason when it refused. */
+export async function postWrite(path: string, body: unknown): Promise<unknown> {
+  const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+  return jsonOrThrow<unknown>(await timedRequest(path, init))
 }

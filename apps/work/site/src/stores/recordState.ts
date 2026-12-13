@@ -158,7 +158,7 @@ export async function sendRecordForm(): Promise<void> {
   const body = eventBody(chosen.type, { fields: fields.value, texts: fieldTexts.value }, on.handle)
   const keys = fields.value.map(draftKeyOf)
   const words = `${chosen.title.toLowerCase()}${on.handle ? ` on ${on.label}` : ''}`
-  if (await sendWrite({ name: formName.value, label: words, doing: 'record' }, { path: '/api/events', body })) {
+  if (await sendWrite({ name: formName.value, label: words, kind: 'record' }, { path: '/api/events', body })) {
     for (const key of keys) {
       delete drafts[key]
     }

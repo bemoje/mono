@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RESTARTED_WORDS } from '../utils/answers'
+import { RESTARTED_WORDS } from '../utils/refusals'
 import { age } from '../utils/times'
 import { clockTime } from '../utils/times'
 import { clockTimeWithSeconds } from '../utils/times'

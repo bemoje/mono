@@ -61,7 +61,7 @@ function discard(): void {
 }
 
 async function submit(): Promise<void> {
-  const target = { name: NAME, label: handle.value, doing: 'open' } as const
+  const target = { name: NAME, label: handle.value, kind: 'open' } as const
   if (await sendWrite(target, { path: '/api/work/open', body: { title: title.value.trim() } })) {
     delete drafts[NAME]
     close()

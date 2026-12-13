@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import type { Answerable } from '../utils/answers'
-import { answerText } from '../utils/answers'
-import { notLiveWords } from '../utils/answers'
+import type { Answerable } from '../utils/answerable'
+import { answerText } from '../utils/answerable'
+import { notLiveWords } from '../utils/refusals'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
@@ -110,7 +110,7 @@ function copyDraft(): void {
 async function submit(): Promise<void> {
   const { name, number } = props.thing
   const said = text.value
-  const target = { name, label: number ?? name, doing: 'answer' } as const
+  const target = { name, label: number ?? name, kind: 'answer' } as const
   const written = await sendWrite(
     target,
     { path: '/api/answer', body: { question: number, answer: said } },

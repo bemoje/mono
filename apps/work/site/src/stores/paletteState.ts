@@ -5,8 +5,6 @@
  * older). The palette sends nothing else: what it does opens a form, and the owner sends from there.
  * What was typed is no draft: the box starts empty each time it opens.
  */
-import { ApiError } from '../api/workApi'
-import { REQUEST_TIMEOUT_MS } from '../utils/answers'
 import { OPEN_PIECE_DRAFT } from './placeState'
 import type { PaletteItem } from '../utils/paletteItems'
 import type { PaletteKind } from '../utils/paletteItems'
@@ -15,6 +13,7 @@ import { allRows } from './activityState'
 import { computed } from 'vue'
 import { doItems } from '../utils/paletteItems'
 import { drafts } from './placeState'
+import { failureWords } from '../api/requestFailure'
 import { searchPapersAndFiles } from '../api/workApi'
 import { focusList } from '../utils/focusList'
 import { serverHitItems } from '../utils/paletteItems'
@@ -49,7 +48,6 @@ const LOCAL_ITEMS_MOST = 8
 const PAPERS_MOST = 5
 const FILES_MOST = 4
 const NARROWED_MOST = 30
-const SECOND_MS = 1000
 
 /** The kinds Tab goes through, round to everything. */
 const NARROWINGS: readonly PaletteNarrowing[] = ['', 'piece', 'question', 'law', 'event', 'paper', 'file']
@@ -196,30 +194,18 @@ export const footerStatus = computed(() => {
     : ''
 })
 
-function searchFailureWords(thrown: unknown): string {
-  if (thrown instanceof ApiError) {
-    return thrown.message
-  }
-  return thrown instanceof DOMException && thrown.name === 'TimeoutError'
-    ? `the server gave no answer in ${REQUEST_TIMEOUT_MS / SECOND_MS} s`
-    : 'the server does not answer'
-}
-
 async function searchServer(): Promise<void> {
   const mine = new AbortController()
   searchController = mine
   const asked = trimmedQuery.value
   try {
-    const hits = await searchPapersAndFiles(
-      asked,
-      AbortSignal.any([mine.signal, AbortSignal.timeout(REQUEST_TIMEOUT_MS)])
-    )
+    const hits = await searchPapersAndFiles(asked, mine.signal)
     if (searchController === mine) {
       serverHits.value = { query: asked, hits }
     }
   } catch (thrown) {
     if (searchController === mine) {
-      searchProblem.value = searchFailureWords(thrown)
+      searchProblem.value = failureWords(thrown)
     }
   } finally {
     if (searchController === mine) {

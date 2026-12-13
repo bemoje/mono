@@ -6,13 +6,13 @@ import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
 import PieceSummary from './PieceSummary.vue'
 import QuestionPane from './QuestionPane.vue'
-import { answerableOfProposal } from '../utils/answers'
-import { answerableOfQuestion } from '../utils/answers'
+import { answerableOfProposal } from '../utils/answerable'
+import { answerableOfQuestion } from '../utils/answerable'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/inboxState'
 import { drafts } from '../stores/placeState'
 import { gone } from '../stores/inboxState'
-import { lastSent } from '../stores/writeState'
+import { lastReceiptLabel } from '../stores/writeState'
 import { receipts } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
 
@@ -38,7 +38,7 @@ const receipt = computed(() => {
 
 /** Claude hears of what the owner answered or settled here with their next chat message. */
 const isOwnWrite = computed(() => {
-  return Boolean(gone.value && lastSent.value && gone.value.words.startsWith(`${lastSent.value} `))
+  return Boolean(gone.value && lastReceiptLabel.value && gone.value.words.startsWith(`${lastReceiptLabel.value} `))
 })
 
 /** What the owner had typed of an answer to the thing that went away. */

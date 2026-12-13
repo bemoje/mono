@@ -179,7 +179,7 @@ type LawWrite = { readonly key: string; readonly label: string; readonly said: s
 /** Sends one write of the book. True once the server wrote it: the draft is dropped, and the pane's receipt is the law's. */
 export async function sendLawWrite(write: LawWrite, request: WriteRequest): Promise<boolean> {
   const { key, label, said } = write
-  const target = { name: key, label, doing: 'settle' } as const
+  const target = { name: key, label, kind: 'settle' } as const
   const written = await sendWrite(target, request, (at) => {
     return { at, pill: `saved ${clockTime(at)}`, said }
   })

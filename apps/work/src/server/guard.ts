@@ -14,9 +14,6 @@ export type RequestHeaders = {
   readonly token: string | undefined
 }
 
-/** The header the site sends the token of the run in. */
-export const TOKEN_HEADER = 'x-work-token'
-
 /** The addresses the server is reached at: the loopback address and its name, with the port. */
 export function localHosts(port: number): string[] {
   return [`127.0.0.1:${port}`, `localhost:${port}`]
