@@ -6,8 +6,8 @@ import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 
 /**
- * The words that narrow a list: `/` types in the field, Enter keeps what it narrowed, Esc gives the list back.
- * Shared by the lists of the Inbox (`filter`) and of Activity (`find`).
+ * The words that narrow a list: `/` or its button types in the field, Enter keeps what it narrowed, Esc gives the
+ * list back. Shared by the lists of the Inbox (`filter`) and of Activity (`find`).
  */
 const props = defineProps<{ words: string; verb: string }>()
 const emit = defineEmits<{ change: [words: string] }>()
@@ -57,5 +57,5 @@ useKeys('form', { close: stopFilter }, () => {
       @focus="hasFocus = true"
       @blur="((hasFocus = false), (isOpen = false))" />
   </form>
-  <span v-else class="meta"><span class="kbd">/</span> {{ verb }}</span>
+  <button v-else class="btn gh" type="button" @click="startFilter"><span class="kbd">/</span> {{ verb }}</button>
 </template>
