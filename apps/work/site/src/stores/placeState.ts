@@ -184,16 +184,20 @@ watch(drafts, () => {
   }
 })
 
+/** The draft that is the title of the piece the Open a piece form opens: Search or do fills it. */
+export const OPEN_PIECE_DRAFT = 'open/piece'
+
 /** The one overlay open over the page: the keys, Open a piece, and Search or do (Task 15). */
-export const overlay = ref<'' | 'keys' | 'open'>('')
+export const overlay = ref<'' | 'keys' | 'open' | 'search'>('')
 
 /** The id of a row's element for a name, for `aria-activedescendant` of the list. */
 export function rowIdOf(name: string): string {
   return `row-${encodeURIComponent(name)}`
 }
 
-/** Goes to a place, as a new entry of the history: back comes here again. */
+/** Goes to a place, as a new entry of the history: back comes here again. The place is this one at once. */
 export function goTo(where: Place, name = ''): void {
+  address.value = { place: where, name }
   location.hash = hashOf({ place: where, name })
 }
 

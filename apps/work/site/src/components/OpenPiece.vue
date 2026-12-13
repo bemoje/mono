@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ConsoleDialog from './ConsoleDialog.vue'
+import { OPEN_PIECE_DRAFT } from '../stores/placeState'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { drafts } from '../stores/placeState'
@@ -18,7 +19,7 @@ import { useKeys } from '../composables/useKeys'
  */
 const emit = defineEmits<{ close: [] }>()
 
-const NAME = 'open/piece'
+const NAME = OPEN_PIECE_DRAFT
 
 const title = computed({
   get: () => {

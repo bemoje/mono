@@ -5,6 +5,7 @@
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import type { SiteData } from '../../../src/server/siteData'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SiteFound } from '../../../src/server/siteFacts'
 import type { SitePaperText } from '../../../src/server/siteFacts'
 import type { SiteSettled } from '../../../src/server/siteFacts'
 
@@ -70,6 +71,11 @@ export async function getPaper(path: string, signal: AbortSignal): Promise<SiteP
 /** An agent's brief and whole report, those that are kept: `GET /api/agent`. */
 export async function getAgentTexts(id: string, signal: AbortSignal): Promise<SiteAgentTexts> {
   return (await answerOf(await request(`/api/agent?id=${encodeURIComponent(id)}`, { signal }))) as SiteAgentTexts
+}
+
+/** Where words stand in the papers and in the paths of changed files: `GET /api/find`, given up when `signal` aborts. */
+export async function findText(words: string, signal: AbortSignal): Promise<SiteFound> {
+  return (await answerOf(await request(`/api/find?q=${encodeURIComponent(words)}`, { signal }))) as SiteFound
 }
 
 /** A write of the owner's, given up when `signal` aborts. Throws an `ApiError` with the server's reason when it refused. */

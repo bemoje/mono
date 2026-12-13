@@ -1,0 +1,129 @@
+/**
+ * Which items Search or do shows for what was typed, and in what order, and where in a text the words stand. Pure,
+ * and plain: the query is never made into a pattern, it is cut into words and each is looked for as text, small.
+ */
+import type { PaletteItem } from './paletteItems'
+import type { PaletteKind } from './paletteItems'
+
+/** The piece in view: its short name `w-14`, or none. */
+export type PaletteView = { readonly piece: string }
+
+/** A part of a text, and whether it is where a word was found. */
+export type Part = { readonly text: string; readonly isMatch: boolean }
+
+const WORDS_MOST = 8
+const EXACT = 0
+const STARTS = 1
+const INSIDE = 2
+const ANYTHING = 3
+const KIND_ORDER: Readonly<Record<PaletteKind, number>> = {
+  piece: 0,
+  question: 1,
+  law: 2,
+  event: 3,
+  paper: 4,
+  file: 5,
+  do: 6,
+}
+/** With nothing typed only what is open of these kinds is offered. */
+const AT_REST = new Set<PaletteKind>(['piece', 'question'])
+
+/** The words of a query: small, apart by white space, the first eight. */
+export function queryWords(query: string): string[] {
+  return [...new Set(query.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, WORDS_MOST)
+}
+
+function isBoundary(text: string, at: number): boolean {
+  return at === 0 || !/[\p{L}\p{N}]/u.test(text.charAt(at - 1))
+}
+
+/** How a word stands in a small text: at the start of a word, inside one, or not in it. */
+function tierOfWord(text: string, word: string): number | undefined {
+  let at = text.indexOf(word)
+  if (at === -1) {
+    return undefined
+  }
+  while (at !== -1) {
+    if (isBoundary(text, at)) {
+      return STARTS
+    }
+    at = text.indexOf(word, at + 1)
+  }
+  return INSIDE
+}
+
+/** How well an item answers the words: the worst of its words, and none when one is nowhere in it. */
+function tierOf(found: PaletteItem, words: readonly string[]): number | undefined {
+  if (words.length === 1 && found.names.includes(words[0] ?? '')) {
+    return EXACT
+  }
+  const text = `${found.label} ${found.text} ${found.note} ${found.piece}`.toLowerCase()
+  let worst = words.length === 0 ? ANYTHING : EXACT
+  for (const word of words) {
+    const tier = tierOfWord(text, word)
+    if (tier === undefined) {
+      return undefined
+    }
+    worst = Math.max(worst, tier)
+  }
+  return worst
+}
+
+/**
+ * The items that hold every word of the query, in this order, and for a tie in the order they came in (the sort is
+ * stable): first an item the query names exactly (`Q21`, `q21`, `21`, `w-12`, `LAW-4`: a number or a handle, alone);
+ * then one with each word at the start of a word of it (`w-1` starts `w-14`); then one with a word only inside;
+ * and within each of these what is open before what is closed, then what is of the piece in view, then the kind
+ * (piece, question, law, event, paper, file, thing to do). With nothing typed: the open pieces and open questions.
+ */
+export function rankItems(items: readonly PaletteItem[], query: string, view: PaletteView): PaletteItem[] {
+  const words = queryWords(query)
+  const isInView = (one: PaletteItem): number => {
+    return Number(view.piece !== '' && one.piece === view.piece)
+  }
+  const ranked = items.flatMap((one) => {
+    const tier = tierOf(one, words)
+    const isOffered = words.length > 0 || (one.isOpen && AT_REST.has(one.kind))
+    return tier === undefined || !isOffered ? [] : [{ one, tier }]
+  })
+  return ranked
+    .sort((a, b) => {
+      return (
+        a.tier - b.tier ||
+        Number(b.one.isOpen) - Number(a.one.isOpen) ||
+        isInView(b.one) - isInView(a.one) ||
+        KIND_ORDER[a.one.kind] - KIND_ORDER[b.one.kind]
+      )
+    })
+    .map(({ one }) => {
+      return one
+    })
+}
+
+/**
+ * A text in parts, those where a word stands marked, to be drawn as text (never as markup). A text whose small form
+ * is not as long as it is (some letters change length) is not marked.
+ */
+export function partsOf(text: string, words: readonly string[]): Part[] {
+  const small = text.toLowerCase()
+  const marked = small.length === text.length ? new Array<boolean>(text.length).fill(false) : undefined
+  if (!marked) {
+    return [{ text, isMatch: false }]
+  }
+  for (const word of words) {
+    for (let at = word ? small.indexOf(word) : -1; at !== -1; at = small.indexOf(word, at + word.length)) {
+      marked.fill(true, at, at + word.length)
+    }
+  }
+  const parts: { text: string; isMatch: boolean }[] = []
+  for (let at = 0; at < text.length; at++) {
+    const isMatch = marked[at] ?? false
+    const last = parts.at(-1)
+    if (last?.isMatch === isMatch) {
+      last.text += text.charAt(at)
+    } else {
+      parts.push({ text: text.charAt(at), isMatch })
+    }
+  }
+  return parts
+}

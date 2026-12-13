@@ -2,6 +2,7 @@
 import ActivityChips from './components/ActivityChips.vue'
 import ActivityKeys from './components/ActivityKeys.vue'
 import ActivityList from './components/ActivityList.vue'
+import CommandPalette from './components/CommandPalette.vue'
 import ConsoleShell from './components/ConsoleShell.vue'
 import EventPane from './components/EventPane.vue'
 import InboxChips from './components/InboxChips.vue'
@@ -27,6 +28,7 @@ import { needsYou } from './stores/workData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { openForm } from './stores/placeState'
+import { openPalette } from './stores/paletteState'
 import { openRecord } from './stores/recordState'
 import { overlay } from './stores/placeState'
 import { place } from './stores/placeState'
@@ -60,6 +62,12 @@ useKeys('everywhere', {
   },
   keys: () => {
     overlay.value = 'keys'
+  },
+  search: () => {
+    openPalette()
+  },
+  goPiece: () => {
+    openPalette('piece')
   },
   record: openRecord,
   openPiece: () => {
@@ -110,6 +118,7 @@ onUnmounted(() => {
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
       <OpenPiece v-else-if="overlay === 'open'" @close="closeOverlay" />
+      <CommandPalette v-else-if="overlay === 'search'" @close="closeOverlay" />
     </template>
   </ConsoleShell>
 </template>

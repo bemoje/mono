@@ -5,6 +5,7 @@ import { hasDoubt } from '../stores/workData'
 import { hasNews } from '../stores/lookedState'
 import { needsYou } from '../stores/workData'
 import { now } from '../stores/workData'
+import { openPalette } from '../stores/paletteState'
 import { overlay } from '../stores/placeState'
 import { pieceState } from '../utils/pieceState'
 import { site } from '../stores/workData'
@@ -65,7 +66,7 @@ function tabClass(place: string): string {
       </div>
     </template>
     <span class="grow"></span>
-    <button class="btn search" type="button" aria-keyshortcuts="Control+K">
+    <button class="btn search" type="button" aria-keyshortcuts="Control+K" @click="openPalette()">
       <svg
         viewBox="0 0 24 24"
         width="14"
