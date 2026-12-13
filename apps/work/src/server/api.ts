@@ -16,6 +16,7 @@ import { findText } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
 import { makeViews } from '../status/statusViews'
 import { oneOpenPiece } from '../pieces/pieces'
+import { checkedEvent } from '../events/workEvents'
 import { openMatters } from '../events/workEvents'
 import { openWork } from '../commands/pieceCommands'
 import { paperText } from './siteTexts'
@@ -138,9 +139,8 @@ function recordEvent(body: Body, context: ApiContext): unknown {
   const check = fields.type === 'settled' ? settlingCheck(fields, context) : undefined
   const handle =
     typeof work === 'string' && work ? oneOpenPiece(piecesOf(readEvents(context.main)), work).handle : undefined
-  return appendEvents(context.main, [{ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) } as never], {
-    ...(check ? { check } : {}),
-  })
+  const event = checkedEvent({ ...fields, by: 'owner', ...(handle ? { work: handle } : {}) })
+  return appendEvents(context.main, [event], { ...(check ? { check } : {}) })
 }
 
 function ownersContext(context: ApiContext) {

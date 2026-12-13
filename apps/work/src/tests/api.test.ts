@@ -177,6 +177,11 @@ describe('POST endpoints', () => {
     await post('/api/events', { type: 'note', text: 'hi', by: 'lead', q: 4 })
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'note', by: 'owner' })
     expect(await post('/api/events', { type: 'session-started', how: 'x' })).toBe(400)
+    const wrongField = await api('POST', '/api/events', { type: 'note', text: 'hi', colour: 'red' })
+    expect(wrongField).toMatchObject({
+      status: 400,
+      body: { error: expect.stringContaining('note: colour is not a field') },
+    })
     const [put] = writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('deferred', { what: 'w', until: 'u' }))
     // there is one: writeEvents gives each event it writes
     const settle = { type: 'settled', event: put!.id, how: 'done' }
