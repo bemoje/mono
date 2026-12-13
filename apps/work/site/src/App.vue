@@ -1,22 +1,22 @@
 <script setup lang="ts">
 import ActivityChips from './components/ActivityChips.vue'
-import ActivityKeys from './components/ActivityKeys.vue'
+import ActivityKeyHints from './components/ActivityKeyHints.vue'
 import ActivityList from './components/ActivityList.vue'
 import CommandPalette from './components/CommandPalette.vue'
 import ConsoleShell from './components/ConsoleShell.vue'
 import EventPane from './components/EventPane.vue'
 import InboxChips from './components/InboxChips.vue'
-import InboxKeys from './components/InboxKeys.vue'
+import InboxKeyHints from './components/InboxKeyHints.vue'
 import InboxList from './components/InboxList.vue'
 import InboxPane from './components/InboxPane.vue'
 import KeysSheet from './components/KeysSheet.vue'
 import LawChips from './components/LawChips.vue'
-import LawKeys from './components/LawKeys.vue'
+import LawKeyHints from './components/LawKeyHints.vue'
 import LawList from './components/LawList.vue'
 import LawPane from './components/LawPane.vue'
-import OpenPiece from './components/OpenPiece.vue'
+import OpenPieceDialog from './components/OpenPieceDialog.vue'
 import PieceHead from './components/PieceHead.vue'
-import PieceKeys from './components/PieceKeys.vue'
+import PieceKeyHints from './components/PieceKeyHints.vue'
 import PieceList from './components/PieceList.vue'
 import PiecePane from './components/PiecePane.vue'
 import RecordPane from './components/RecordPane.vue'
@@ -113,13 +113,13 @@ onUnmounted(() => {
     <template v-else-if="place === 'activity'" #pane><EventPane /></template>
     <template v-else-if="place === 'laws'" #pane><LawPane /></template>
     <template v-else-if="isPiece" #pane><PiecePane /></template>
-    <template v-if="place === 'inbox'" #keys><InboxKeys /></template>
-    <template v-else-if="place === 'activity'" #keys><ActivityKeys /></template>
-    <template v-else-if="place === 'laws'" #keys><LawKeys /></template>
-    <template v-else-if="isPiece" #keys><PieceKeys /></template>
+    <template v-if="place === 'inbox'" #keys><InboxKeyHints /></template>
+    <template v-else-if="place === 'activity'" #keys><ActivityKeyHints /></template>
+    <template v-else-if="place === 'laws'" #keys><LawKeyHints /></template>
+    <template v-else-if="isPiece" #keys><PieceKeyHints /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
-      <OpenPiece v-else-if="overlay === 'open'" @close="closeOverlay" />
+      <OpenPieceDialog v-else-if="overlay === 'open'" @close="closeOverlay" />
       <CommandPalette v-else-if="overlay === 'search'" @close="closeOverlay" />
     </template>
   </ConsoleShell>

@@ -10,7 +10,7 @@ import { keyLabelsOf } from '../utils/keyMap'
  */
 const emit = defineEmits<{ close: [] }>()
 
-function rowsOf(scope: KeyScope): (typeof KEY_ROWS)[number][] {
+function keyRowsOf(scope: KeyScope): (typeof KEY_ROWS)[number][] {
   return KEY_ROWS.filter((row) => {
     return row.scope === scope
   })
@@ -42,7 +42,7 @@ function close(): void {
               <div class="card sheet-card">
                 <table class="g kt">
                   <tbody>
-                    <tr v-for="row in rowsOf(group.scope)" :key="row.words">
+                    <tr v-for="row in keyRowsOf(group.scope)" :key="row.words">
                       <td>
                         <template v-for="(label, at) in keyLabelsOf(row)" :key="at">
                           <span v-if="'kbd' in label" class="kbd">{{ label.kbd }}</span>
