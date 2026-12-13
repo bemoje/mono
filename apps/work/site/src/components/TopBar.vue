@@ -49,7 +49,8 @@ onUnmounted(() => {
 
 <template>
   <v-app-bar density="compact" flat border>
-    <span class="text-subtitle-1 font-weight-bold ml-4 mr-4">Work</span>
+    <span class="text-subtitle-1 font-weight-bold ml-4 mr-2">Work</span>
+    <span class="text-subtitle-1 mr-4">{{ data?.repoName }}</span>
     <span class="text-medium-emphasis text-body-2 mr-4">{{ made }}</span>
     <span v-if="error" class="text-error text-body-2 mr-4">{{ error }}</span>
     <v-spacer />

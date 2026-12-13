@@ -10,6 +10,7 @@ import type { SiteRow } from '../page/statusPage'
 import type { StatusTabSpec } from '../page/statusPage'
 import { attentionOf } from '../status/statusAttention'
 import { gatherStatus } from '../status/statusGather'
+import path from 'node:path'
 import { readAllLive } from '../status/statusLive'
 import { readLawBook } from '../laws/lawBookFile'
 import { rowsForSite } from '../page/statusPage'
@@ -23,6 +24,8 @@ export type SiteData = {
   readonly tabs: readonly StatusTabSpec[]
   /** When the rows were made, ISO. */
   readonly madeAt: string
+  /** The name of the main checkout's folder: which repository the site shows. */
+  readonly repoName: string
   /** The main checkout, absolute, with `/`: what a file's link is built on. */
   readonly root: string
   /** `owner/name` on GitHub, when the origin says it. */
@@ -45,6 +48,7 @@ export function siteData(main: string, how: { readonly run: RunGit; readonly now
     rows: rowsForSite(statusRows(facts, attentionOf(facts, now))),
     tabs: STATUS_TABS,
     madeAt: facts.madeAt,
+    repoName: path.basename(main),
     root: facts.root,
     ...(facts.repo ? { repo: facts.repo } : {}),
     quietMs: QUIET_MS,
