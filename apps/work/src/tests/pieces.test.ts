@@ -247,7 +247,7 @@ describe(readPaperFile.name, () => {
   it('reads on until the whole file is read, where a read gives a part of it', () => {
     writeFile(repo.path, `${folder}/a.md`, 'paper')
     const readSync = fs.readSync
-    // The cast holds because readText gives readSync the offset, length and position
+    // The cast holds because readUpTo gives readSync the offset, length and position
     const inParts = ((fd: number, buffer: Buffer, offset: number, length: number, position: number) => {
       return readSync(fd, buffer, offset, Math.min(length, 2), position)
     }) as typeof fs.readSync
@@ -256,6 +256,54 @@ describe(readPaperFile.name, () => {
       expect(read(`${folder}/a.md`)).toEqual({ text: 'paper', bytes: 5 })
     } finally {
       partly.mockRestore()
+    }
+  })
+
+  it('reads an empty file, and a file that shrank while it was read, as far as there is text', () => {
+    writeFile(repo.path, `${folder}/empty.md`, '')
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    expect(read(`${folder}/empty.md`)).toEqual({ text: '', bytes: 0 })
+    const readSync = fs.readSync
+    // The cast holds because readUpTo gives readSync the offset, length and position
+    const twoThenEnd = ((fd: number, buffer: Buffer, offset: number, _length: number, position: number) => {
+      return readSync(fd, buffer, offset, 2, position)
+    }) as typeof fs.readSync
+    const shrunk = vi
+      .spyOn(fs, 'readSync')
+      .mockImplementationOnce(twoThenEnd)
+      .mockImplementationOnce(() => {
+        return 0
+      })
+    try {
+      expect(read(`${folder}/a.md`)).toEqual({ text: 'pa', bytes: 2 })
+    } finally {
+      shrunk.mockRestore()
+    }
+  })
+
+  it('gives the text when the file cannot be closed after it was read', () => {
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    const close = fs.closeSync
+    const failing = vi.spyOn(fs, 'closeSync').mockImplementationOnce((fd: number) => {
+      close(fd)
+      throw Object.assign(new Error('EIO: i/o error'), { code: 'EIO', syscall: 'close' })
+    })
+    try {
+      expect(read(`${folder}/a.md`)).toEqual({ text: 'paper', bytes: 5 })
+    } finally {
+      failing.mockRestore()
+    }
+  })
+
+  it('throws an error of a wrong descriptor as a bug, not as a file that cannot be read', () => {
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    const wrong = vi.spyOn(fs, 'readSync').mockImplementationOnce(() => {
+      throw Object.assign(new Error('EBADF: bad file descriptor'), { code: 'EBADF', syscall: 'read' })
+    })
+    try {
+      expect(messageOf(read, `${folder}/a.md`)).toBe('EBADF: bad file descriptor')
+    } finally {
+      wrong.mockRestore()
     }
   })
 

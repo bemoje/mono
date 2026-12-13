@@ -1,6 +1,3 @@
-import type { RunGit } from '../git/runGit'
-import { WORK_DIR } from './workNames'
-import type { WorkPiece } from './pieces'
 /**
  * Which file is a paper of a piece, and reading it: one rule for what the site lists and serves, what the status
  * reads and what `yarn work find` names. A path is no free text (an old event names a design or a plan), so it is
@@ -11,6 +8,9 @@ import type { WorkPiece } from './pieces'
  * its text is given when it is there, a regular file, at most `PAPER_MOST` bytes and text, and still the file judged
  * when it is read.
  */
+import type { RunGit } from '../git/runGit'
+import { WORK_DIR } from './workNames'
+import type { WorkPiece } from './pieces'
 import fs from 'node:fs'
 import path from 'node:path'
 import { pieceNow } from './pieceFiles'
@@ -38,6 +38,12 @@ export type PaperRead =
 
 /** A path as judged: why it is hidden, or the real path of the file when it is there. */
 type JudgedPath = { readonly hidden: string } | { readonly real: string | undefined }
+
+/** A paper as judged and there: its path as given, and the real path of the file. */
+type JudgedFile = { readonly file: string; readonly real: string }
+
+/** Codes of a file system call that come from a bug, a closed or wrong descriptor or argument, not from the file. */
+const CODES_OF_A_BUG: ReadonlySet<unknown> = new Set(['EBADF', 'EINVAL', 'EFAULT'])
 
 /** The piece where its folder is now, with no design or plan that is hidden. */
 export function shownPiece(main: string, piece: WorkPiece, run: RunGit): WorkPiece {
@@ -160,24 +166,24 @@ function isIgnoredByGit(main: string, inside: string, run: RunGit): boolean {
  * the same real path and the same file, of one name (a link put in its place since is not followed). A regular file, at
  * most `PAPER_MOST` bytes, no NUL byte.
  */
-function readText(full: string, judged: { readonly file: string; readonly real: string }): PaperRead {
+function readText(full: string, judged: JudgedFile): PaperRead {
   let fd: number
   try {
     fd = fs.openSync(full, OPEN_TO_READ)
   } catch (error) {
-    return unreadableOf(judged.file, error)
+    return unreadableOrThrow(judged.file, error)
   }
   try {
     return readOpened(fd, full, judged)
   } catch (error) {
-    return unreadableOf(judged.file, error)
+    return unreadableOrThrow(judged.file, error)
   } finally {
-    fs.closeSync(fd)
+    closeRead(fd)
   }
 }
 
 /** The paper as unreadable for an error of the file system; any other error is thrown on. */
-function unreadableOf(file: string, error: unknown): PaperRead {
+function unreadableOrThrow(file: string, error: unknown): PaperRead {
   if (!isFileSystemError(error)) {
     throw toError(error)
   }
@@ -187,12 +193,19 @@ function unreadableOf(file: string, error: unknown): PaperRead {
   }
 }
 
+/** Closes a file that was read: an error of the file system then takes nothing from what was read; any other is thrown on. */
+function closeRead(fd: number): void {
+  try {
+    fs.closeSync(fd)
+  } catch (error) {
+    if (!isFileSystemError(error)) {
+      throw toError(error)
+    }
+  }
+}
+
 /** The text of the opened file `fd`, as readText gives it. */
-function readOpened(
-  fd: number,
-  full: string,
-  judged: { readonly file: string; readonly real: string }
-): PaperRead {
+function readOpened(fd: number, full: string, judged: JudgedFile): PaperRead {
   const { file } = judged
   const stat = fs.fstatSync(fd, { bigint: true })
   const doubt = openedDoubt(stat, full, judged.real)
@@ -209,20 +222,22 @@ function readOpened(
   if (bytes > PAPER_MOST) {
     return unreadable(`is larger than ${PAPER_MOST / 1024} KB: open it from its path`)
   }
-  const read = readAll(fd, bytes)
-  return read.includes(0) ? unreadable('is not text') : { text: read.toString('utf8'), bytes: read.length }
+  const content = readUpTo(fd, bytes)
+  return content.includes(0)
+    ? unreadable('is not text')
+    : { text: content.toString('utf8'), bytes: content.length }
 }
 
 /** The first `bytes` of the opened file, fewer where it ends sooner: a read, as on a share, may give a part. */
-function readAll(fd: number, bytes: number): Buffer {
+function readUpTo(fd: number, bytes: number): Buffer {
   const buffer = Buffer.alloc(bytes)
   let done = 0
   while (done < bytes) {
-    const read = fs.readSync(fd, buffer, done, bytes - done, done)
-    if (read === 0) {
+    const bytesRead = fs.readSync(fd, buffer, done, bytes - done, done)
+    if (bytesRead === 0) {
       break
     }
-    done += read
+    done += bytesRead
   }
   return buffer.subarray(0, done)
 }
@@ -253,7 +268,9 @@ function isStillJudged(opened: fs.BigIntStats, full: string, real: string): bool
   }
 }
 
-/** An error of a call of the file system about a path, as ENOENT or ENAMETOOLONG; not a bug of the caller. */
+/** An error of a call of the file system about the file, as ENOENT or EBUSY; not a bug of the caller, as EBADF. */
 function isFileSystemError(error: unknown): error is NodeJS.ErrnoException {
-  return error instanceof Error && 'syscall' in error
+  return (
+    error instanceof Error && 'syscall' in error && !CODES_OF_A_BUG.has('code' in error ? error.code : undefined)
+  )
 }
