@@ -42,11 +42,11 @@ const LINE_BEFORE = 60
 /** The longest an agent's ID is taken to be. */
 const ID_MOST = 100
 
-type How = { readonly run: RunGit; readonly now: Date }
+type How = { readonly run: RunGit; readonly now: number }
 
 /** The events and the pieces of this week, as `/api/site` gives them. */
 function weekOf(main: string, how: How): { events: WorkEvent[]; pieces: WorkPiece[] } {
-  const events = withoutLongClosed(readEvents(main), how.now.getTime())
+  const events = withoutLongClosed(readEvents(main), how.now)
   const pieces = piecesOf(events).map((piece) => {
     return shownPiece(main, piece, how.run)
   })

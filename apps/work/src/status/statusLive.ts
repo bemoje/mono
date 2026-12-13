@@ -246,10 +246,10 @@ export function liveEntry(
   folders: { readonly main: string; readonly worktree: string },
   before: LiveAgent | undefined,
   call: ToolCall,
-  how: { readonly run: RunGit; readonly now?: Date }
+  how: { readonly run: RunGit; readonly now?: number }
 ): LiveAgent {
   const { main, worktree } = folders
-  const at = (how.now ?? new Date()).toISOString()
+  const at = new Date(how.now ?? Date.now()).toISOString()
   const git = gitIn(worktree, how.run)
   const since = startAndNumstat(git, before?.start)
   const touched = fileIn(worktree, call.file)
@@ -271,9 +271,9 @@ export function liveEntryInMainCheckout(
   main: string,
   before: LiveAgent | undefined,
   call: ToolCall,
-  how: { readonly run: RunGit; readonly now?: Date }
+  how: { readonly run: RunGit; readonly now?: number }
 ): LiveAgent {
-  const at = (how.now ?? new Date()).toISOString()
+  const at = new Date(how.now ?? Date.now()).toISOString()
   if (before?.start && call.before) {
     return { ...before, at, ...doingsOf(before, call, { at }) }
   }

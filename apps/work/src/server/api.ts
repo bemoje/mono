@@ -44,7 +44,7 @@ export type ApiRequest = {
 
 export type ApiAnswer = { readonly status: number; readonly body: unknown }
 
-type ApiContext = { readonly main: string; readonly run: RunGit; readonly now: Date }
+type ApiContext = { readonly main: string; readonly run: RunGit; readonly now: number }
 type Body = Readonly<Record<string, unknown>>
 /** A route is given a POST's body, or a GET's query, as its fields. */
 type Route = (body: Body, context: ApiContext) => unknown
@@ -54,6 +54,11 @@ const BAD_REQUEST = 400
 const NOT_FOUND = 404
 const CONFLICT = 409
 const DATE_LENGTH = '2026-12-12'.length
+
+/** The day of a time in milliseconds, as an ISO date (UTC). */
+function dayOfTime(now: number): string {
+  return new Date(now).toISOString().slice(0, DATE_LENGTH)
+}
 
 /** A field of a body that has to be a text. Throws when it is none. */
 function textOf(body: Body, field: string): string {
@@ -257,7 +262,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
       context,
       (book) => {
         const draft = checkedLawDraft(body.law, book.whens)
-        return withNewLaw(book, draft, context.now.toISOString().slice(0, DATE_LENGTH))
+        return withNewLaw(book, draft, dayOfTime(context.now))
       },
       (book) => {
         const number = newestNumber(book)
@@ -284,7 +289,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
       context,
       (book) => {
         refuseRepealed(book, number, context)
-        return withRepealedLaw(book, number, { on: context.now.toISOString().slice(0, DATE_LENGTH), why })
+        return withRepealedLaw(book, number, { on: dayOfTime(context.now), why })
       },
       () => {
         return repealNote(number, why)
@@ -313,7 +318,7 @@ const ROUTES: Readonly<Record<string, Route>> = {
 export async function answerApi(
   request: ApiRequest,
   main: string,
-  how: { readonly run: RunGit; readonly now?: Date }
+  how: { readonly run: RunGit; readonly now?: number }
 ): Promise<ApiAnswer> {
   const route = ROUTES[`${request.method} ${request.path}`]
   if (!route) {
@@ -327,7 +332,7 @@ export async function answerApi(
     const body = await route(isObject(fields) ? fields : {}, {
       main,
       run: how.run,
-      now: how.now ?? new Date(),
+      now: how.now ?? Date.now(),
     })
     if (request.method === 'POST') {
       makeViews(main, { run: how.run, laws: readLawBook(main).laws })

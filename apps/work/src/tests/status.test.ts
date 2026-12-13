@@ -20,11 +20,11 @@ import { writeFile } from './helpers/workRepo'
 import { writeLive } from '../status/statusLive'
 
 const repo = useTempRepo()
-const NOW_DATE = new Date('2026-12-13T12:00:00Z')
+const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
 const PIECE_FOLDER = '.work/2026-12-12-w-3-site'
 const COMMIT = { subject: 'one', body: 'Work: w-3-site\nTask: 1', files: ['a.ts'] }
 const gathered = (commits: LoggedCommit[] = []) => {
-  return gatherStatus(repo.path, { run: gitSaying(commits), laws: LAW_BOOK.laws, now: NOW_DATE })
+  return gatherStatus(repo.path, { run: gitSaying(commits), laws: LAW_BOOK.laws, now: NOW_MS })
 }
 /** An open piece with a plan of two tasks, the second leaning on a law that does not exist. */
 function openPieceWithPlan() {
@@ -81,7 +81,7 @@ describe(gatherStatus.name, () => {
     const noGit = () => {
       throw new Error('no git')
     }
-    const failing = gatherStatus(repo.path, { run: noGit, laws: [], now: NOW_DATE })
+    const failing = gatherStatus(repo.path, { run: noGit, laws: [], now: NOW_MS })
     expect([failing.pieces.length, failing.repo]).toEqual([1, undefined])
   })
 })
@@ -95,7 +95,7 @@ describe(attentionOf.name, () => {
     )
     openPieceWithPlan()
     const done = { subject: 'two', body: 'Work: w-3-site\nTask: 2' }
-    const items = attentionOf(gathered([COMMIT, done, { subject: 'loose', body: 'Work: w-3-site' }]), NOW_DATE)
+    const items = attentionOf(gathered([COMMIT, done, { subject: 'loose', body: 'Work: w-3-site' }]), NOW_MS)
     expect(valuesOf(items, 'who')).toEqual(['lead', 'lead', 'lead', 'owner'])
     expect(
       valuesOf(items, 'key').map((key) => {
@@ -147,14 +147,13 @@ describe(writeLive.name, () => {
   const entry = (at: string, more: Partial<LiveAgent> = {}): LiveAgent => {
     return { at, worktree: '', start: 'abc', commits: 0, files: [], ...more }
   }
-  const now = NOW_DATE.getTime()
 
   it('keeps the newer entry with the files either says were written, and a worktree over a newer main checkout', () => {
-    writeLive(repo.path, 'a1', entry('2026-12-13T10:00:05.000Z', { written: ['b.ts'] }), now)
-    writeLive(repo.path, 'a1', entry('2026-12-13T10:00:01.000Z', { written: ['a.ts'] }), now)
+    writeLive(repo.path, 'a1', entry('2026-12-13T10:00:05.000Z', { written: ['b.ts'] }), NOW_MS)
+    writeLive(repo.path, 'a1', entry('2026-12-13T10:00:01.000Z', { written: ['a.ts'] }), NOW_MS)
     expect(readAllLive(repo.path).a1).toMatchObject({ at: '2026-12-13T10:00:05.000Z', written: ['a.ts', 'b.ts'] })
-    writeLive(repo.path, 'a2', entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }), now)
-    writeLive(repo.path, 'a2', entry('2026-12-13T10:00:09.000Z'), now)
+    writeLive(repo.path, 'a2', entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }), NOW_MS)
+    writeLive(repo.path, 'a2', entry('2026-12-13T10:00:09.000Z'), NOW_MS)
     expect(readAllLive(repo.path).a2?.worktree).toBe('.claude/w')
   })
 })

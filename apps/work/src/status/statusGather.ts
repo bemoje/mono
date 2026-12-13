@@ -309,10 +309,10 @@ function pieceStatus(
 /** Everything there is, gathered once: what the two views are made of. */
 export function gatherStatus(
   main: string,
-  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: Date }
+  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): StatusFacts {
-  const now = how.now ?? new Date()
-  const events = withoutLongClosed(readEvents(main), now.getTime())
+  const now = how.now ?? Date.now()
+  const events = withoutLongClosed(readEvents(main), now)
   const found = piecesOf(events).map((piece) => {
     return shownPiece(main, piece, how.run)
   })
@@ -332,13 +332,13 @@ export function gatherStatus(
     how.laws
   )
   return {
-    madeAt: now.toISOString(),
+    madeAt: new Date(now).toISOString(),
     root: path.resolve(main).replaceAll('\\', '/'),
     ...(repo ? { repo } : {}),
     laws: how.laws,
     events,
     pieces,
-    agentsWithNoWork: agentsWithNoWorkOf(events, now.getTime()),
+    agentsWithNoWork: agentsWithNoWorkOf(events, now),
     staleCitations,
   }
 }

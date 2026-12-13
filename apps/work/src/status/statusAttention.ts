@@ -149,10 +149,10 @@ function ownersMatterText(matter: WorkEvent): string | undefined {
 }
 
 /** Something to settle that is the owner's, open for more than a day. */
-function longOpenItems(facts: StatusFacts, now: Date): AttentionItem[] {
+function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   return openMatters(facts.events, facts.laws).flatMap((matter): AttentionItem[] => {
     const what = ownersMatterText(matter)
-    const isOpenForLong = now.getTime() - Date.parse(matter.at) > DAY_MS
+    const isOpenForLong = now - Date.parse(matter.at) > DAY_MS
     if (what === undefined || !isOpenForLong) {
       return []
     }
@@ -170,7 +170,7 @@ function longOpenItems(facts: StatusFacts, now: Date): AttentionItem[] {
 }
 
 /** Everything that needs doing now, by whom, the most urgent first, each thing once. */
-export function attentionOf(facts: StatusFacts, now: Date): AttentionItem[] {
+export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
   const openPieces = facts.pieces.filter((status) => {
     return !status.piece.closed
   })

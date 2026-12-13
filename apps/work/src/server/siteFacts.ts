@@ -329,8 +329,8 @@ function siteEvent(event: WorkEvent): SiteEvent {
 }
 
 /** Everything the console shows of the main checkout, gathered now. */
-export function siteFacts(main: string, how: { readonly run: RunGit; readonly now?: Date }): SiteFacts {
-  const now = how.now ?? new Date()
+export function siteFacts(main: string, how: { readonly run: RunGit; readonly now?: number }): SiteFacts {
+  const now = how.now ?? Date.now()
   const book = readLawBook(main)
   const facts = gatherStatus(main, { run: how.run, laws: book.laws, now })
   const live = readAllLive(main)

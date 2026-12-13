@@ -36,10 +36,10 @@ function writeWhole(file: string, text: string): void {
  */
 export function makeViews(
   main: string,
-  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: Date }
+  how: { readonly run: RunGit; readonly laws: readonly Law[]; readonly now?: number }
 ): { facts: StatusFacts; attention: AttentionItem[] } {
-  const now = how.now ?? new Date()
-  dropClosedLongAgo(main, now.getTime())
+  const now = how.now ?? Date.now()
+  dropClosedLongAgo(main, now)
   const facts = gatherStatus(main, { run: how.run, laws: how.laws, now })
   writeWhole(path.join(main, STATUS_TEXT), statusText(facts))
   return { facts, attention: attentionOf(facts, now) }

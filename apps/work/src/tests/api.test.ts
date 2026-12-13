@@ -29,7 +29,7 @@ async function api(method: 'GET' | 'POST', path: string, fields: Record<string, 
   // The cast holds because the tests give a GET's fields as texts only
   const query = new URLSearchParams(method === 'GET' ? (fields as Record<string, string>) : {})
   const request = { method, path, query, body: method === 'POST' ? fields : undefined }
-  return await answerApi(request, repo.path, { run: gitSaying(), now: new Date('2026-12-13T12:00:00Z') })
+  return await answerApi(request, repo.path, { run: gitSaying(), now: Date.parse('2026-12-13T12:00:00Z') })
 }
 const ask = eventOf('awaiting-owner', { question: 'Build it?', options: ['a'] })
 

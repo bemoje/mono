@@ -33,14 +33,14 @@ export function keepAgentText(
   main: string,
   agent: string,
   text: { kind: AgentText; said: string },
-  now = new Date()
+  now = Date.now()
 ) {
   const insert =
     text.kind === 'brief'
       ? 'INSERT INTO agent_texts (agent, brief, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET brief = excluded.brief, at = excluded.at'
       : 'INSERT INTO agent_texts (agent, report, at) VALUES (?, ?, ?) ON CONFLICT (agent) DO UPDATE SET report = excluded.report, at = excluded.at'
   withWorkDb(main, (db) => {
-    db.prepare(insert).run(agent, cut(text.said), now.toISOString())
+    db.prepare(insert).run(agent, cut(text.said), new Date(now).toISOString())
   })
 }
 

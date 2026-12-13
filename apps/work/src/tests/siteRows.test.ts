@@ -20,7 +20,7 @@ const withoutId = (line: string) => {
   return line.replace(/:[^:]*-[0-9a-f]{8}:/, ':id:')
 }
 const factsAt = (now = NOW_MS) => {
-  return siteFacts(repo.path, { run: gitSaying(), now: new Date(now) })
+  return siteFacts(repo.path, { run: gitSaying(), now })
 }
 
 describe(rowsOf.name, () => {
@@ -66,7 +66,7 @@ describe(activityRows.name, () => {
       eventOf('question-reworded', { of: 'Q1', question: 'Build it now?' })
     )
     const commit = { subject: 'first', body: 'Work: w-1-site\nTask: 1' }
-    const facts = siteFacts(repo.path, { run: gitSaying([commit]), now: new Date(NOW_MS) })
+    const facts = siteFacts(repo.path, { run: gitSaying([commit]), now: NOW_MS })
     const rows = activityRows(facts)
     const behind = rows.flatMap((row) => {
       return valuesOf(row.events, 'id') as string[]
