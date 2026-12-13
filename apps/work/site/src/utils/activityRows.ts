@@ -17,6 +17,7 @@ import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { Tone } from './pieceState'
 import { clock } from './ages'
 import { dayKey } from './ages'
 import { shortOf } from './inboxRows'
@@ -40,7 +41,6 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const SHORT_SHA = 7
 
 export type ActivityKind = 'question' | 'decision' | 'agent' | 'commit' | 'law' | 'note' | 'other'
-type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
 
 /** An agent's run: sent, joined, reported. */
 type Run = {
