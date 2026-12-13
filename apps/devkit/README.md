@@ -15,7 +15,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   ```
 
 - `for ws`, `for wsp` and `for wss` run a yarn command in one or in the selected workspaces. Every word after the workspace goes to yarn as it is.
-- Each task (`apps/devkit/src/tasks`) is a command of `tasks`: `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, and `dk run` runs several at once. A task that starts a tool (tsc, knip, prettier, eslint, vitest) gives it the first option that is none of devkit's, and every word after it: `dk tasks test libs/array -t 'a name'`. Such a run always runs, and leaves the record of what passed as it was.
+- Each task (`apps/devkit/src/tasks`) is a command of `tasks`: `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, and `dk run` runs several at once: the gates are the scripts `precommit`, `prepush`, `prepublish` and `ci` of the root package.json, each a `dk run` with its list of tasks. A task that starts a tool (tsc, knip, prettier, eslint, vitest) gives it the first option that is none of devkit's, and every word after it: `dk tasks test libs/array -t 'a name'`. Such a run always runs, and leaves the record of what passed as it was.
 
 ## Help
 
@@ -61,7 +61,7 @@ Report Commands
   rp t    |   tags [opts] <files...>                                  Print the tags of each file, a path from the repo root.
 
 Task Commands
-  r       | run [opts] [names...]                                     Run tasks, eg. precommit, prepush, ... or single tasks.
+  r       | run [opts] [names...]                                     Run tasks, eg. install, eslint, test, ... or one.
   t       | tasks [opts]                                              Dev tasks
   t cov   |   coverage [opts] [globs...]                              Run all the tests with coverage, and check that every file is covered in full.
   t dc    |   dash-chars [opts] [globs...]                            Fail on an em dash in the files of the repo.
@@ -73,8 +73,6 @@ Task Commands
   t md    |   missing-dependencies [opts] [globs...]                  Fail on an imported package that package.json does not list.
   t mtf   |   missing-tsdoc-files [opts] [globs...]                   Check that every export of the libs has TSDoc and a file of its own.
   t pfc   |   platform-check [opts] [globs...]                        Check that the platform-neutral libs reach nothing of node.
-  t prec  |   precommit [opts] [globs...]                             The gate before a commit: install, the fixers, typecheck and tests.
-  t prep  |   prepush [opts] [globs...]                               The gate before a push.
   t prt   |   prettier [opts] [globs...]                              Check that the changed files are formatted with Prettier.
   t r     |   readme [opts] [globs...]                                Fail on a README that is out of date.
   t t     |   test [opts] [globs...]                                  Run the tests that a change affects, with vitest.

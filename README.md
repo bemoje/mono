@@ -54,6 +54,15 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
 
 The [devkit](/apps/devkit) CLI is the one tool for repo management: builds, publishing, checks and fixes, reports and the READMEs. `yarn dk` lists every command with a one-line summary, and `yarn dk <command> --help` says the rest.
 
+The gates are scripts of the root `package.json`, each a `yarn dk run` with its list of tasks (`yarn dk run <tasks> --plan` says what each would do):
+
+- `yarn precommit`, before a commit, with `--fix`: the install, the fixers, the READMEs, ESLint and the typecheck. It rewrites files, so commit after it, and runs no test.
+- `yarn prepush`, before a push, with `--fix`: `precommit` and the TSDoc check, knip, the platform check and the tests that a change affects.
+- `yarn prepublish`, before a release, once `prepush` passes, with `--fix --force`: `prepush` with all the tests with coverage in place of those that a change affects, every task in full. It rewrites files too.
+- `yarn ci`, for an automated run, with `--force` and no `--fix`: the install, the checks and all the tests with coverage. It rewrites nothing.
+
+`package.json` has the exact lists.
+
 ## Tags
 
 A file is rarely one thing: `libs/cli/src/lib/Command.example.test.ts` is an example and a test, and `libs/array/tsconfig.json` is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.

@@ -1,4 +1,4 @@
-// The tasks of the gates against the repo as it is: their globs, a plan of each gate, and what git ignores
+// The tasks of the gates against the repo as it is: their globs, a plan of all, the gate scripts, and what git ignores
 // @reads **/*
 
 import { GATE_TASKS } from '../lib/gateTasks'
@@ -101,7 +101,7 @@ describe('GATE_TASKS', () => {
     const names = GATE_TASKS.map(({ name }) => {
       return name
     })
-    for (const gate of ['precommit', 'prepush', 'prepublish']) {
+    for (const gate of ['precommit', 'prepush', 'prepublish', 'ci']) {
       const words = scripts[gate].split(' ')
       expect(words.slice(0, 3), gate).toEqual(['yarn', 'dk', 'run'])
       const tasks = words.slice(3).filter((word) => {

@@ -100,7 +100,7 @@ export const cli = new Command('devkit')
       cmd
         .addAliases('r')
         .setGroup('Task Commands')
-        .setSummary('Run tasks, eg. precommit, prepush, ... or single tasks.')
+        .setSummary('Run tasks, eg. install, eslint, test, ... or one.')
         .setDescription(
           'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. Where its tool can, a task works on the changed files only: Prettier, empty-files and dash-chars on them, ESLint and the tests also on the files that import one. The others work on the whole repo, as --plan says.',
           'Tasks with no order between them run at the same time. A task that fails stops the run. The summary names what passed, was skipped, failed, was stopped and was not run, and what ran again; the next run does what failed or was stopped, and what changed since.',
@@ -110,7 +110,7 @@ export const cli = new Command('devkit')
         .setUnknownOptionsAsArguments()
         .addArgument('[names...]', {
           description:
-            "The tasks to run, and globs from the root that narrow the run to their files (a folder too): prepush 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'. Such a run always runs, and leaves the record as it was.",
+            "The tasks to run, and globs from the root that narrow the run to their files (a folder too): eslint 'libs/string/**'. --list names the tasks. The first option that is none of these, and every word after it, go to the tool of the one task named: test libs/array -t 'a name'. Such a run always runs, and leaves the record as it was.",
         })
         .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
         .addOption('-f, --force', {
