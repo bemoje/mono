@@ -193,20 +193,22 @@ export function checkedLawDraft(value: unknown, whens: LawBook['whens']): LawDra
 /**
  * The law book of the checkout `root`. A checkout with no file has no laws.
  *
- * @throws {Error} When the file is not JSON, or not a law book (`checkedLawBook`).
+ * @throws {Error} When the file cannot be read, is not JSON, or is not a law book (`checkedLawBook`).
  */
 export function readLawBook(root: string): LawBook {
   const file = path.join(root, LAW_BOOK_FILE)
   if (!fs.existsSync(file)) {
     return { whens: {}, laws: [] }
   }
+  const text = fs.readFileSync(file, 'utf8')
   let read: unknown
   try {
-    read = JSON.parse(fs.readFileSync(file, 'utf8'))
+    read = JSON.parse(text)
   } catch (error) {
-    throw new Error(`${LAW_BOOK_FILE} is not JSON: ${error instanceof Error ? error.message : String(error)}`, {
-      cause: error,
-    })
+    if (error instanceof SyntaxError) {
+      throw new Error(`${LAW_BOOK_FILE} is not JSON: ${error.message}`, { cause: error })
+    }
+    throw toError(error)
   }
   return checkedLawBook(read)
 }
@@ -223,7 +225,11 @@ export function readLawsOrNone(root: string): readonly Law[] {
   }
 }
 
-/** The law book as the text of its file. */
+/**
+ * The law book as the text of its file.
+ *
+ * @throws {Error} When the book is no law book (`checkedLawBook`).
+ */
 export function lawBookJson(book: LawBook): string {
   return `${JSON.stringify(checkedLawBook(book), undefined, 2)}\n`
 }

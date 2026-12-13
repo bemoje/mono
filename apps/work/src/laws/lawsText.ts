@@ -14,13 +14,13 @@ export const LAWS_TEXT_FILE = '.claude/laws.md'
 const MADE_NOTICE =
   '<!-- Made from .claude/laws.json by the site (yarn work serve) or by yarn work laws: edit that, not this. -->'
 
-const WHEN_IN_DOUBT = [
+const DOUBT_PARAGRAPHS = [
   'A law is in doubt when its check cannot be shown today. In doubt, an `IRREVERSIBLE` law is kept, and the owner is asked.',
   'A `COSTLY` or `UNTIDY` law in doubt: go by judgment, say so, and record it (`yarn work event law-doubted`).',
 ]
 
 /** One law as Markdown: its sentence and severity, each situation with why and what to check, then what a breach breaks. */
-export function lawMarkdown(law: Law, whens: LawBook['whens']): string {
+export function markdownOfLaw(law: Law, whens: LawBook['whens']): string {
   const covers = (when: string) => {
     return whens[when]?.what ?? ''
   }
@@ -38,14 +38,14 @@ export function lawMarkdown(law: Law, whens: LawBook['whens']): string {
 }
 
 /** What to do when a law is in doubt, then the standing laws by number. */
-export function lawsMarkdown(book: LawBook): string {
+export function standingLawsMarkdown(book: LawBook): string {
   const laws = standingLaws(book.laws).map((law) => {
-    return lawMarkdown(law, book.whens)
+    return markdownOfLaw(law, book.whens)
   })
-  return [...WHEN_IN_DOUBT, ...laws].join('\n\n')
+  return [...DOUBT_PARAGRAPHS, ...laws].join('\n\n')
 }
 
 /** The text of `.claude/laws.md`: that it is made, then the laws. It has no heading: it stands under one of CLAUDE.md. */
 export function lawsFileText(book: LawBook): string {
-  return `${MADE_NOTICE}\n\n${lawsMarkdown(book)}\n`
+  return `${MADE_NOTICE}\n\n${standingLawsMarkdown(book)}\n`
 }

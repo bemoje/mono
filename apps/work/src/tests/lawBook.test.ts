@@ -4,8 +4,9 @@ import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { checkedLawBook } from '../laws/lawBookFile'
 import { checkedLawDraft } from '../laws/lawBookFile'
 import { citationProblems } from '../laws/lawCitations'
-import { citedLaws } from '../laws/lawCitations'
+import { citedLawNumbers } from '../laws/lawCitations'
 import { describe } from 'vitest'
+import { highestLawNumber } from '../laws/lawBook'
 import { expect } from 'vitest'
 import { format } from 'prettier'
 import fs from 'node:fs'
@@ -98,11 +99,15 @@ describe('edits of the book', () => {
     )
     expect(messageOf(withRepealedLaw, LAW_BOOK, 1, { on: '2026-12-14', why: ' ' })).toContain('why')
   })
+
+  it('highestLawNumber counts a repealed law too, and is 0 of no law', () => {
+    expect([highestLawNumber(bookRepealing(2).laws), highestLawNumber([])]).toEqual([2, 0])
+  })
 })
 
 describe('citations of laws', () => {
-  it('citedLaws reads whole numbers after the word, once each', () => {
-    expect(citedLaws('LAW-2, LAW-10 and LAW-2; LAW-x, XLAW-3, LAW-4a, law-5')).toEqual([2, 10])
+  it('citedLawNumbers reads whole numbers after the word, once each', () => {
+    expect(citedLawNumbers('LAW-2, LAW-10 and LAW-2; LAW-x, XLAW-3, LAW-4a, law-5')).toEqual([2, 10])
   })
 
   it('citationProblems names a law that does not exist and one repealed, paperCitationProblems skips "no such law"', () => {

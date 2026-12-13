@@ -8,7 +8,7 @@ import type { Law } from './lawBook'
 /**
  * The numbers of the laws `text` cites, each once, in the order met: /\bLAW-(\d+)\b/.
  */
-export function citedLaws(text: string): number[] {
+export function citedLawNumbers(text: string): number[] {
   const numbers = [...text.matchAll(/\bLAW-(\d+)\b/g)].map((match) => {
     return Number(match[1])
   })
@@ -50,6 +50,8 @@ export function paperCitationProblems(
 
 /**
  * One line per citation of a law that does not exist or was repealed.
+ *
+ * @param files - `file` names where the text is, and may end in `:line` (`paperCitationProblems`).
  */
 export function citationProblems(
   files: readonly { file: string; text: string }[],
@@ -61,7 +63,7 @@ export function citationProblems(
     })
   )
   return files.flatMap(({ file, text }) => {
-    return citedLaws(text).flatMap((n) => {
+    return citedLawNumbers(text).flatMap((n) => {
       const law = byNumber.get(n)
       if (!law) {
         return [`${file}: LAW-${n} does not exist`]

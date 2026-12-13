@@ -43,6 +43,16 @@ export type LawBook = {
   readonly whens: Readonly<Record<string, Situation>>
 }
 
+/** The highest number of a law, repealed ones too; 0 when there is none. */
+export function highestLawNumber(laws: readonly Law[]): number {
+  return Math.max(
+    0,
+    ...laws.map((law) => {
+      return law.number
+    })
+  )
+}
+
 /** The laws not repealed, by number. */
 export function standingLaws(laws: readonly Law[]): Law[] {
   return laws

@@ -4,7 +4,7 @@
  */
 import type { LawBook } from './lawBook'
 import type { WorkEventType } from '../events/workEvent'
-import { lawMarkdown } from './lawsText'
+import { markdownOfLaw } from './lawsText'
 import { standingLaws } from './lawBook'
 
 /** The situation an event of a type is: recording a doubt or a breach of a law is using one. */
@@ -23,7 +23,7 @@ export function lawsHoldingIn(situation: string, book: LawBook): string {
       return law.when.some(isNamed) && !law.unless.some(isNamed)
     })
     .map((law) => {
-      return lawMarkdown(law, book.whens)
+      return markdownOfLaw(law, book.whens)
     })
   return holding.length === 0
     ? ''

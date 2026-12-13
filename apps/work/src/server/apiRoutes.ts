@@ -34,6 +34,11 @@ import { withNewLaw } from '../laws/lawEdits'
 import { withRepealedLaw } from '../laws/lawEdits'
 import { shownPiece } from '../pieces/papers'
 import { withSituation } from '../laws/lawEdits'
+import { RepealedLawError } from '../laws/lawEdits'
+import type { Settlement } from '../events/settlement'
+import { highestLawNumber } from '../laws/lawBook'
+import { requireStandingLaw } from '../laws/lawEdits'
+import { toError } from '@bemoje/object/toError'
 
 export type ApiRequest = {
   readonly method: string
@@ -201,38 +206,42 @@ async function saveLawBookAndNote(
   change: (book: LawBook) => LawBook,
   said: (book: LawBook) => string
 ): Promise<SavedBook> {
-  const book = change(readLawBook(context.mainCheckout))
+  const book = changedBookOrRefused(context, change)
   await saveLawBook(context.mainCheckout, book)
   try {
     appendEvents(context.mainCheckout, [{ type: 'note', by: 'owner', text: said(book) }])
     return { book }
   } catch (error) {
-    return { book, eventFailed: error instanceof Error ? error.message : String(error) }
+    return { book, eventFailed: toError(error).message }
   }
 }
 
-const repealNoteText = (number: number, why: string) => {
-  return `LAW-${number} repealed: ${why}`
+/** The book as `change` makes it of the one saved; a change of a repealed law is refused as settled already. */
+function changedBookOrRefused(context: ApiContext, change: (book: LawBook) => LawBook): LawBook {
+  try {
+    return change(readLawBook(context.mainCheckout))
+  } catch (error) {
+    if (error instanceof RepealedLawError) {
+      throw new AlreadySettledError(
+        `LAW-${error.number} was repealed on ${error.repealed.on}`,
+        repealOf(context, error)
+      )
+    }
+    throw toError(error)
+  }
 }
 
-/** Throws when the law `number` of `book` is repealed: by the note the site recorded of it, or by the book's date. */
-function refuseRepealed(book: LawBook, number: number, context: ApiContext): void {
-  const repealed = book.laws.find((law) => {
-    return law.number === number
-  })?.repealed
-  if (!repealed) {
-    return
-  }
+/** What settled a repealed law: the note the site recorded of its repeal, or the book's date. */
+function repealOf(context: ApiContext, { number, repealed }: RepealedLawError): Settlement {
   const note = readEvents(context.mainCheckout).findLast((event) => {
     return event.type === 'note' && event.text === repealNoteText(number, repealed.why)
   })
   const { at, by } = note ?? { at: repealed.on, by: 'owner' as const }
-  throw new AlreadySettledError(`LAW-${number} was repealed on ${repealed.on}`, {
-    at,
-    by,
-    how: 'repealed',
-    answer: repealed.why,
-  })
+  return { at, by, how: 'repealed', answer: repealed.why }
+}
+
+const repealNoteText = (number: number, why: string) => {
+  return `LAW-${number} repealed: ${why}`
 }
 
 /** The sentence of the law `number` of a book that has it. */
@@ -243,12 +252,65 @@ function sentenceOf(book: LawBook, number: number): string {
   })!.law
 }
 
-/** The highest number of the book: a new law's. */
-function highestLawNumber(book: LawBook): number {
-  return Math.max(
-    ...book.laws.map((law) => {
-      return law.number
-    })
+/** The owner makes a law of a draft: its number is one more than the highest. */
+function newLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
+  return queueLawBookChange(
+    context,
+    (book) => {
+      return withNewLaw(book, checkedLawDraft(body.law, book.whens), dayOfTime(context.now))
+    },
+    (book) => {
+      const number = highestLawNumber(book.laws)
+      return `LAW-${number} made: ${sentenceOf(book, number)}`
+    }
+  )
+}
+
+/** The owner says a standing law anew. */
+function changeLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
+  const number = requiredLawNumber(body)
+  return queueLawBookChange(
+    context,
+    (book) => {
+      // A repealed law is refused before its draft is read
+      requireStandingLaw(book, number)
+      return withChangedLaw(book, number, checkedLawDraft(body.law, book.whens))
+    },
+    (book) => {
+      return `LAW-${number} changed: ${sentenceOf(book, number)}`
+    }
+  )
+}
+
+/** The owner repeals a standing law, and says why. */
+function repealLaw(body: Fields, context: ApiContext): Promise<SavedBook> {
+  const [number, why] = [requiredLawNumber(body), requiredText(body, 'why')]
+  return queueLawBookChange(
+    context,
+    (book) => {
+      return withRepealedLaw(book, number, { on: dayOfTime(context.now), why })
+    },
+    () => {
+      return repealNoteText(number, why)
+    }
+  )
+}
+
+/** The owner describes a situation a law may hold in, or describes it anew. */
+function describeSituation(body: Fields, context: ApiContext): Promise<SavedBook> {
+  const [name, what, seenBy] = [
+    requiredText(body, 'name'),
+    requiredText(body, 'what'),
+    requiredText(body, 'seenBy'),
+  ]
+  return queueLawBookChange(
+    context,
+    (book) => {
+      return withSituation(book, name, { what, seenBy })
+    },
+    () => {
+      return `Situation ${name} described: ${what}`
+    }
   )
 }
 
@@ -269,61 +331,10 @@ const ROUTES: Readonly<Record<string, Route>> = {
   'POST /api/events': recordOwnerEvent,
   'POST /api/work/open': openPieceForOwner,
   'POST /api/work/close': closePieceForOwner,
-  'POST /api/laws/new': (body, context) => {
-    return queueLawBookChange(
-      context,
-      (book) => {
-        const draft = checkedLawDraft(body.law, book.whens)
-        return withNewLaw(book, draft, dayOfTime(context.now))
-      },
-      (book) => {
-        const number = highestLawNumber(book)
-        return `LAW-${number} made: ${sentenceOf(book, number)}`
-      }
-    )
-  },
-  'POST /api/laws/change': (body, context) => {
-    const number = requiredLawNumber(body)
-    return queueLawBookChange(
-      context,
-      (book) => {
-        refuseRepealed(book, number, context)
-        return withChangedLaw(book, number, checkedLawDraft(body.law, book.whens))
-      },
-      (book) => {
-        return `LAW-${number} changed: ${sentenceOf(book, number)}`
-      }
-    )
-  },
-  'POST /api/laws/repeal': (body, context) => {
-    const [number, why] = [requiredLawNumber(body), requiredText(body, 'why')]
-    return queueLawBookChange(
-      context,
-      (book) => {
-        refuseRepealed(book, number, context)
-        return withRepealedLaw(book, number, { on: dayOfTime(context.now), why })
-      },
-      () => {
-        return repealNoteText(number, why)
-      }
-    )
-  },
-  'POST /api/laws/situation': (body, context) => {
-    const [name, what, seenBy] = [
-      requiredText(body, 'name'),
-      requiredText(body, 'what'),
-      requiredText(body, 'seenBy'),
-    ]
-    return queueLawBookChange(
-      context,
-      (book) => {
-        return withSituation(book, name, { what, seenBy })
-      },
-      () => {
-        return `Situation ${name} described: ${what}`
-      }
-    )
-  },
+  'POST /api/laws/new': newLaw,
+  'POST /api/laws/change': changeLaw,
+  'POST /api/laws/repeal': repealLaw,
+  'POST /api/laws/situation': describeSituation,
 }
 
 /**

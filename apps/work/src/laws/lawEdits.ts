@@ -8,13 +8,28 @@ import type { LawBook } from './lawBook'
 import type { LawDraft } from './lawBook'
 import type { Situation } from './lawBook'
 import { checkedLawBook } from './lawBookFile'
+import { highestLawNumber } from './lawBook'
+
+/** A situation's name: capitals, digits and underscores, a capital first (`USING_A_LAW`). */
+const SITUATION_NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/
+
+/** A change refused because the law is repealed: a repealed law is history, and stays as it is. */
+export class RepealedLawError extends Error {
+  constructor(
+    readonly number: number,
+    readonly repealed: NonNullable<Law['repealed']>
+  ) {
+    super(`the law ${number} was repealed on ${repealed.on}: it stays as it is`)
+  }
+}
 
 /**
  * The law of a number, standing.
  *
- * @throws {Error} When no law has the number, or the law is repealed: a repealed law is history, and stays as it is.
+ * @throws {Error} When no law has the number.
+ * @throws {RepealedLawError} When the law is repealed.
  */
-function requireStandingLaw(book: LawBook, number: number): Law {
+export function requireStandingLaw(book: LawBook, number: number): Law {
   const law = book.laws.find((one) => {
     return one.number === number
   })
@@ -22,7 +37,7 @@ function requireStandingLaw(book: LawBook, number: number): Law {
     throw new Error(`no law has the number ${number}`)
   }
   if (law.repealed) {
-    throw new Error(`the law ${number} was repealed on ${law.repealed.on}: it stays as it is`)
+    throw new RepealedLawError(number, law.repealed)
   }
   return law
 }
@@ -39,13 +54,7 @@ function withLawReplaced(book: LawBook, law: Law): LawBook {
 
 /** The book with a new law: its number one more than the highest there is, repealed ones too, made on `today`. */
 export function withNewLaw(book: LawBook, draft: LawDraft, today: string): LawBook {
-  const highest = Math.max(
-    0,
-    ...book.laws.map((law) => {
-      return law.number
-    })
-  )
-  return withLawReplaced(book, { ...draft, number: highest + 1, made: today })
+  return withLawReplaced(book, { ...draft, number: highestLawNumber(book.laws) + 1, made: today })
 }
 
 /** The book with a standing law said anew: its number and the date it was made stay. */
@@ -60,9 +69,9 @@ export function withRepealedLaw(book: LawBook, number: number, repealed: { on: s
 }
 
 /** The book with a situation described, or described anew. */
-export function withSituation(book: LawBook, name: string, spec: Situation): LawBook {
-  if (!/^[A-Z][A-Z0-9_]*$/.test(name)) {
+export function withSituation(book: LawBook, name: string, situation: Situation): LawBook {
+  if (!SITUATION_NAME_PATTERN.test(name)) {
     throw new Error(`a situation is named in capitals with underscores (USING_A_LAW), not "${name}"`)
   }
-  return checkedLawBook({ whens: { ...book.whens, [name]: spec }, laws: book.laws })
+  return checkedLawBook({ whens: { ...book.whens, [name]: situation }, laws: book.laws })
 }

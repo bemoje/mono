@@ -1,6 +1,6 @@
 import type { LawBook } from '../laws/lawBook'
 import { isObject } from '@bemoje/is/isObject'
-import { lawsMarkdown } from '../laws/lawsText'
+import { standingLawsMarkdown } from '../laws/lawsText'
 
 /** What a hook of Claude Code prints to add `text` to the model's context beside the event `hookEventName`. */
 export function additionalContextOutput(hookEventName: string, text: string): string {
@@ -16,6 +16,6 @@ export function agentStartedOutput(input: unknown, book: LawBook): string {
   if (typeof type !== 'string' || !type) {
     return ''
   }
-  const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsMarkdown(book)}`
+  const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${standingLawsMarkdown(book)}`
   return additionalContextOutput('SubagentStart', laws)
 }
