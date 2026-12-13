@@ -3,6 +3,7 @@
  * would be kept in the history and in logs.
  */
 import type { SiteData } from '../../../src/server/siteData'
+import type { SiteFacts } from '../../../src/server/siteFacts'
 
 /** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
 const TOKEN_HEADER = 'x-work-token'
@@ -47,6 +48,11 @@ async function answerOf(response: Response): Promise<unknown> {
 
 export async function getStatus(): Promise<SiteData> {
   return (await answerOf(await request('/api/status'))) as SiteData
+}
+
+/** What the console shows: `GET /api/site`. */
+export async function getSite(): Promise<SiteFacts> {
+  return (await answerOf(await request('/api/site'))) as SiteFacts
 }
 
 /** A write of the owner's. Throws an `ApiError` with the server's reason when it refused. */

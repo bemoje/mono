@@ -44,8 +44,8 @@ export default {
 
     'apps/work': {
       // hook.ts, the entry of every hook of Claude Code (.claude/settings.json), is one of them. The site's code is
-      // loaded by its page, site/index.html.
-      entry: ['src/*.ts', 'site/src/main.ts'],
+      // loaded by its pages, site/index.html and site/next.html.
+      entry: ['src/*.ts', 'site/src/main.ts', 'site/src/next.ts'],
     },
 
     // The examples of a lib are run by hand.

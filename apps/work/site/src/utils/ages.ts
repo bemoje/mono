@@ -58,6 +58,12 @@ export function clock(iso: string): string {
   return Number.isNaN(time.getTime()) ? '' : `${pad(time.getHours())}:${pad(time.getMinutes())}`
 }
 
+/** The time of day with seconds: 12:04:09. */
+export function clockSeconds(iso: string): string {
+  const time = new Date(iso)
+  return Number.isNaN(time.getTime()) ? '' : `${clock(iso)}:${pad(time.getSeconds())}`
+}
+
 /** The day of a time as `2026-12-13`, in local time. */
 export function dayKey(iso: string): string {
   const time = new Date(iso)

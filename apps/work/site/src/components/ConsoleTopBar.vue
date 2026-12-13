@@ -1,0 +1,79 @@
+<script setup lang="ts">
+import type { SitePiece } from '../../../src/server/siteFacts'
+import { computed } from 'vue'
+import { hasDoubt } from '../stores/workData'
+import { needsYou } from '../stores/workData'
+import { now } from '../stores/workData'
+import { pieceState } from '../utils/pieceState'
+import { site } from '../stores/workData'
+
+/** Where the owner is: `inbox`, `activity`, `laws` or a piece as `w-12`. */
+const props = defineProps<{ place: string }>()
+
+const openPieces = computed(() => {
+  return (site.value?.pieces ?? []).filter((piece) => {
+    return !piece.closed
+  })
+})
+
+function markOf(piece: SitePiece): { dot: string; tone: string } {
+  const state = site.value ? pieceState(piece, site.value, now.value) : 'idle'
+  return { dot: state === 'idle' ? 'ring' : 'dot', tone: `c-${state}` }
+}
+
+/** A piece is named by its number: `w-12`. */
+function nameOf(piece: SitePiece): string {
+  return `w-${piece.number}`
+}
+
+function tabClass(place: string): string {
+  return props.place === place ? 'tab on' : 'tab'
+}
+</script>
+
+<template>
+  <nav class="top" aria-label="Site">
+    <span class="mark" aria-hidden="true">w</span>
+    <span class="h2">Work</span>
+    <span class="mono repo">{{ site?.repoName }}</span>
+    <a :class="tabClass('inbox')" href="#/inbox">
+      Inbox<span v-if="needsYou" class="n c-attn">{{ needsYou }}</span>
+    </a>
+    <a :class="tabClass('activity')" href="#/activity">Activity</a>
+    <a :class="tabClass('laws')" href="#/laws">
+      Laws<span v-if="hasDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
+    </a>
+    <template v-if="openPieces.length">
+      <span class="vsep" aria-hidden="true"></span>
+      <div class="pieces">
+        <a
+          v-for="piece in openPieces"
+          :key="piece.handle"
+          :class="tabClass(nameOf(piece))"
+          :href="`#/${nameOf(piece)}`"
+          :title="piece.title">
+          <span :class="[markOf(piece).dot, markOf(piece).tone]"></span>
+          <span class="mono">{{ nameOf(piece) }}</span>
+        </a>
+      </div>
+    </template>
+    <span class="grow"></span>
+    <button class="btn search" type="button">
+      <svg
+        viewBox="0 0 24 24"
+        width="14"
+        height="14"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        aria-hidden="true">
+        <circle cx="11" cy="11" r="7"></circle>
+        <path d="m20 20-3.5-3.5"></path>
+      </svg>
+      <span class="grow">Search or do</span>
+      <span class="kbd">Ctrl K</span>
+    </button>
+    <button class="btn gh keys" type="button" aria-label="Keys"><span class="kbd">?</span></button>
+  </nav>
+</template>
