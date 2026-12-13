@@ -31,7 +31,9 @@
     "changeset": "yarn dk changeset",
     "publish": "yarn dk publish",
     "fix-all": "yarn dk run --fix install empty-files dash-chars index-ts workspace-imports missing-dependencies eslint prettier readme",
-    "report": "yarn dk report"
+    "report": "yarn dk report",
+    "gateLog": "pwsh -c 'Get-Content -wait .work/gate.log'",
+    "workServe": "yarn work serve"
   },
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",
