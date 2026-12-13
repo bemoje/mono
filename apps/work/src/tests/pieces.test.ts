@@ -198,16 +198,19 @@ describe(readPaperFile.name, () => {
     }
   })
 
-  it('hides a file with another name too, a hard link, and one whose file number is 0: it cannot be judged', () => {
+  it('hides a file with another name too: a hard link', () => {
     writeFile(repo.path, '.env', 'MADE_UP=1')
-    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    fs.mkdirSync(path.join(repo.path, folder), { recursive: true })
     fs.linkSync(path.join(repo.path, '.env'), path.join(repo.path, folder, 'hard.md'))
     expect(read(`${folder}/hard.md`)).toMatchObject({
       refused: 'hidden',
       reason: expect.stringContaining('hard link'),
     })
+  })
+
+  it('hides a file whose file number is 0, as some shares give every file: it cannot be judged', () => {
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
     const fstat = fs.fstatSync
-    // Some shares give every file the number 0
     const noNumber = vi
       .spyOn(fs, 'fstatSync')
       .mockImplementationOnce((...args: Parameters<typeof fs.fstatSync>) => {
@@ -220,6 +223,38 @@ describe(readPaperFile.name, () => {
       })
     } finally {
       noNumber.mockRestore()
+    }
+  })
+
+  it('gives no text of a file that cannot be read, and does not hide it or throw', () => {
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    for (const call of ['fstatSync', 'readSync'] as const) {
+      const busy = vi.spyOn(fs, call).mockImplementationOnce(() => {
+        throw Object.assign(new Error('EBUSY: resource busy or locked'), { code: 'EBUSY', syscall: 'read' })
+      })
+      try {
+        expect(read(`${folder}/a.md`), call).toEqual({
+          refused: 'unreadable',
+          reason: `${folder}/a.md cannot be read`,
+        })
+      } finally {
+        busy.mockRestore()
+      }
+    }
+  })
+
+  it('reads on until the whole file is read, where a read gives a part of it', () => {
+    writeFile(repo.path, `${folder}/a.md`, 'paper')
+    const readSync = fs.readSync
+    // The cast holds because readText gives readSync the offset, length and position
+    const inParts = ((fd: number, buffer: Buffer, offset: number, length: number, position: number) => {
+      return readSync(fd, buffer, offset, Math.min(length, 2), position)
+    }) as typeof fs.readSync
+    const partly = vi.spyOn(fs, 'readSync').mockImplementation(inParts)
+    try {
+      expect(read(`${folder}/a.md`)).toEqual({ text: 'paper', bytes: 5 })
+    } finally {
+      partly.mockRestore()
     }
   })
 

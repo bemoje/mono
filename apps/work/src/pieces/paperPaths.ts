@@ -161,43 +161,70 @@ function isIgnoredByGit(main: string, inside: string, run: RunGit): boolean {
  * most `PAPER_MOST` bytes, no NUL byte.
  */
 function readText(full: string, judged: { readonly file: string; readonly real: string }): PaperRead {
-  const { file } = judged
   let fd: number
   try {
     fd = fs.openSync(full, OPEN_TO_READ)
   } catch (error) {
-    if (isFileSystemError(error)) {
-      return {
-        refused: 'unreadable',
-        reason: `${file} ${error.code === 'ENOENT' ? 'is not there' : 'cannot be read'}`,
-      }
-    }
-    throw toError(error)
+    return unreadableOf(judged.file, error)
   }
   try {
-    const stat = fs.fstatSync(fd, { bigint: true })
-    const doubt = openedDoubt(stat, full, judged.real)
-    if (doubt) {
-      return { refused: 'hidden', reason: `${file} ${doubt}: its text is not shown` }
-    }
-    const bytes = Number(stat.size)
-    const unreadable = (reason: string): PaperRead => {
-      return { refused: 'unreadable', reason: `${file} ${reason}`, bytes }
-    }
-    if (!stat.isFile()) {
-      return unreadable('is not a regular file')
-    }
-    if (bytes > PAPER_MOST) {
-      return unreadable(`is larger than ${PAPER_MOST / 1024} KB: open it from its path`)
-    }
-    const buffer = Buffer.alloc(bytes)
-    const read = fs.readSync(fd, buffer, 0, bytes, 0)
-    return buffer.subarray(0, read).includes(0)
-      ? unreadable('is not text')
-      : { text: buffer.subarray(0, read).toString('utf8'), bytes: read }
+    return readOpened(fd, full, judged)
+  } catch (error) {
+    return unreadableOf(judged.file, error)
   } finally {
     fs.closeSync(fd)
   }
+}
+
+/** The paper as unreadable for an error of the file system; any other error is thrown on. */
+function unreadableOf(file: string, error: unknown): PaperRead {
+  if (!isFileSystemError(error)) {
+    throw toError(error)
+  }
+  return {
+    refused: 'unreadable',
+    reason: `${file} ${error.code === 'ENOENT' ? 'is not there' : 'cannot be read'}`,
+  }
+}
+
+/** The text of the opened file `fd`, as readText gives it. */
+function readOpened(
+  fd: number,
+  full: string,
+  judged: { readonly file: string; readonly real: string }
+): PaperRead {
+  const { file } = judged
+  const stat = fs.fstatSync(fd, { bigint: true })
+  const doubt = openedDoubt(stat, full, judged.real)
+  if (doubt) {
+    return { refused: 'hidden', reason: `${file} ${doubt}: its text is not shown` }
+  }
+  const bytes = Number(stat.size)
+  const unreadable = (reason: string): PaperRead => {
+    return { refused: 'unreadable', reason: `${file} ${reason}`, bytes }
+  }
+  if (!stat.isFile()) {
+    return unreadable('is not a regular file')
+  }
+  if (bytes > PAPER_MOST) {
+    return unreadable(`is larger than ${PAPER_MOST / 1024} KB: open it from its path`)
+  }
+  const read = readAll(fd, bytes)
+  return read.includes(0) ? unreadable('is not text') : { text: read.toString('utf8'), bytes: read.length }
+}
+
+/** The first `bytes` of the opened file, fewer where it ends sooner: a read, as on a share, may give a part. */
+function readAll(fd: number, bytes: number): Buffer {
+  const buffer = Buffer.alloc(bytes)
+  let done = 0
+  while (done < bytes) {
+    const read = fs.readSync(fd, buffer, done, bytes - done, done)
+    if (read === 0) {
+      break
+    }
+    done += read
+  }
+  return buffer.subarray(0, done)
 }
 
 /** Why the file opened is not trusted to be the one judged; nothing when it is. */
