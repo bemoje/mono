@@ -917,3 +917,22 @@ div.gh .note {
   cursor: default;
   opacity: 0.5;
 }
+
+/* Answering and settling in the pane (Task 9) */
+.q.done {
+  color: var(--ink2);
+}
+
+.banner > svg {
+  flex: none;
+  margin-top: 2px;
+}
+
+.btn.sel {
+  background: var(--sel);
+  border-color: var(--run);
+}
+
+.opt:disabled {
+  cursor: default;
+}

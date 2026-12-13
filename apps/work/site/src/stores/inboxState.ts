@@ -31,7 +31,7 @@ export const CHIPS: readonly { readonly id: InboxChip; readonly label: string }[
 ]
 
 /** A thing that left the list while it was selected, and what became of it. */
-type Gone = { readonly words: string }
+type Gone = { readonly words: string; readonly name: string }
 
 /** The row that takes the place of a thing that went: the next one that is still there, else the one before. */
 function neighbourOf(name: string, before: readonly InboxRow[], after: readonly InboxRow[]): InboxRow | undefined {
@@ -220,7 +220,7 @@ watch(allRows, (rows, before) => {
   if (!was || !isGone || !site.value) {
     return
   }
-  gone.value = { words: goneWords(was, site.value, clock) }
+  gone.value = { words: goneWords(was, site.value, clock), name: was.name }
   const next = neighbourOf(was.name, before.filter(isShown), shown.value)
   if (next) {
     select(next.name)

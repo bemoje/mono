@@ -170,8 +170,6 @@ function keptDrafts(): Record<string, string> {
 /**
  * What the owner typed in a form and did not send, by what it is for (`answer/Q21`): kept for the session in
  * `sessionStorage`, through a reload and `reset`, which never touches it. A form deletes its own once it is sent.
- *
- * @public For Task 9 of w-3 (answering), and 13 and 14. Take the tag out when one uses it.
  */
 export const drafts = reactive<Record<string, string>>(keptDrafts())
 

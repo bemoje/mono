@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Receipt } from '../stores/writeState'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import { ago } from '../utils/ages'
 import { clock } from '../utils/ages'
@@ -12,7 +13,7 @@ import { whoWords } from '../utils/inboxRows'
  * A question to the owner, read: its words, its options, what it holds up. The slot `answer` is where the options
  * are answered; by default they are only shown.
  */
-const props = defineProps<{ question: SiteQuestion }>()
+const props = defineProps<{ question: SiteQuestion; receipt?: Receipt }>()
 
 const asked = computed(() => {
   return props.question.asked
@@ -56,11 +57,12 @@ function isPick(index: number): boolean {
 <template>
   <div class="ph">
     <span class="ref">Q{{ asked.q }}</span>
-    <span class="pill p-attn"><span class="dot"></span>{{ kind }}</span>
+    <span v-if="receipt" class="pill p-done"><span class="dot"></span>{{ receipt.pill }}</span>
+    <span v-else class="pill p-attn"><span class="dot"></span>{{ kind }}</span>
     <span class="meta push">asked {{ ago(now, asked.at) }}</span>
   </div>
   <div class="pb">
-    <p class="q">{{ asked.question }}</p>
+    <p :class="['q', { done: receipt }]">{{ asked.question }}</p>
     <p v-if="asked.why" class="ink2">{{ asked.why }}</p>
     <slot name="answer">
       <div v-if="asked.how" class="code">{{ asked.how }}</div>

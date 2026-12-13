@@ -4,6 +4,7 @@
  */
 import type { SiteData } from '../../../src/server/siteData'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SiteSettled } from '../../../src/server/siteFacts'
 
 /** As `TOKEN_HEADER` of `src/server/guard.ts`, which cannot run in the browser. */
 const TOKEN_HEADER = 'x-work-token'
@@ -16,7 +17,9 @@ const token = document.querySelector<HTMLMetaElement>('meta[name=work-token]')?.
 export class ApiError extends Error {
   constructor(
     message: string,
-    readonly status: number
+    readonly status: number,
+    /** What settled the thing a write would settle, when the server refused it with a 409. */
+    readonly settled?: SiteSettled
   ) {
     super(message)
     this.name = 'ApiError'
@@ -39,9 +42,9 @@ export function request(path: string, init: RequestInit = {}): Promise<Response>
 async function answerOf(response: Response): Promise<unknown> {
   const body = (await response.json().catch(() => {
     return {}
-  })) as { error?: string }
+  })) as { error?: string; settled?: SiteSettled }
   if (!response.ok) {
-    throw new ApiError(body.error ?? `the server answered ${response.status}`, response.status)
+    throw new ApiError(body.error ?? `the server answered ${response.status}`, response.status, body.settled)
   }
   return body
 }
@@ -55,8 +58,13 @@ export async function getSite(): Promise<SiteFacts> {
   return (await answerOf(await request('/api/site'))) as SiteFacts
 }
 
-/** A write of the owner's. Throws an `ApiError` with the server's reason when it refused. */
-export async function post(path: string, body: unknown): Promise<unknown> {
-  const init = { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }
+/** A write of the owner's, given up when `signal` aborts. Throws an `ApiError` with the server's reason when it refused. */
+export async function post(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
+  const init = {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+    ...(signal ? { signal } : {}),
+  }
   return answerOf(await request(path, init))
 }

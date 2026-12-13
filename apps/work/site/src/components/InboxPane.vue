@@ -1,17 +1,29 @@
 <script setup lang="ts">
 import AgentSummary from './AgentSummary.vue'
+import AnswerPane from './AnswerPane.vue'
 import type { InboxRow } from '../utils/inboxRows'
+import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
 import PieceSummary from './PieceSummary.vue'
 import QuestionPane from './QuestionPane.vue'
+import { answerableOfProposal } from '../utils/answerWords'
+import { answerableOfQuestion } from '../utils/answerWords'
+import { computed } from 'vue'
 import { current } from '../stores/inboxState'
+import { drafts } from '../stores/placeState'
 import { gone } from '../stores/inboxState'
+import { lastSent } from '../stores/writeState'
+import { receipts } from '../stores/writeState'
+import { useCopy } from '../composables/useCopy'
 
 /**
- * What the selected row of the Inbox shows, by its kind. A question's `answer` slot is where Task 9 mounts
- * `AnswerPane`, and a matter's `actions` slot where the keys of a thing that needs the owner go; an agent has its
- * own pane in Task 11. When the selected thing went away, the pane says what became of it first.
+ * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
+ * (`AnswerPane`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane in
+ * Task 11. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
+ * draft of it in sight.
  */
+const { copied, copy } = useCopy()
+
 function nameOf(row: InboxRow): string {
   return row.thing.kind === 'line' ? `line ${row.label}` : row.label
 }
@@ -19,6 +31,34 @@ function nameOf(row: InboxRow): string {
 function dismiss(): void {
   gone.value = undefined
 }
+
+const receipt = computed(() => {
+  return current.value ? receipts[current.value.name] : undefined
+})
+
+/** Claude hears of what the owner answered or settled here with their next chat message. */
+const isOwnWrite = computed(() => {
+  return Boolean(gone.value && lastSent.value && gone.value.words.startsWith(`${lastSent.value} `))
+})
+
+/** What the owner had typed of an answer to the thing that went away. */
+const goneDraft = computed(() => {
+  const name = gone.value?.name
+  const [words, option] = [drafts[`answer/${name}`], drafts[`choice/${name}`]]
+  return [option === undefined ? '' : `option ${Number(option) + 1}`, words ?? ''].filter(Boolean).join(': ')
+})
+
+function copyDraft(): void {
+  void copy(goneDraft.value)
+}
+
+const answerable = computed(() => {
+  const row = current.value
+  if (row?.thing.kind === 'question') {
+    return answerableOfQuestion(row.thing.question, row.name)
+  }
+  return row?.thing.kind === 'proposal' ? answerableOfProposal(row.thing.event, row.name) : undefined
+})
 </script>
 
 <template>
@@ -26,12 +66,27 @@ function dismiss(): void {
     <span class="grow">
       <b>{{ gone.words }}</b>
       {{ current ? `The pane shows ${nameOf(current)} instead.` : 'Nothing is left to show.' }}
+      <template v-if="isOwnWrite">Claude hears of it with your next chat message.</template>
+      <template v-if="goneDraft">Your draft is kept: "{{ goneDraft }}"</template>
     </span>
+    <button v-if="goneDraft" class="link" type="button" @click="copyDraft">
+      {{ copied ? 'Copied' : 'Copy' }}
+    </button>
     <button class="link" type="button" @click="dismiss">Dismiss</button>
   </div>
-  <QuestionPane v-if="current?.thing.kind === 'question'" :question="current.thing.question" />
+  <QuestionPane
+    v-if="current?.thing.kind === 'question' && answerable"
+    :question="current.thing.question"
+    :receipt>
+    <template #answer><AnswerPane :key="answerable.name" :thing="answerable" /></template>
+  </QuestionPane>
   <AgentSummary v-else-if="current?.thing.kind === 'agent'" :row="current" />
   <PieceSummary v-else-if="current?.thing.kind === 'piece'" :piece="current.thing.piece" />
-  <MatterPane v-else-if="current" :row="current" />
+  <MatterPane v-else-if="current" :row="current" :receipt>
+    <template #actions>
+      <AnswerPane v-if="answerable" :key="answerable.name" :thing="answerable" />
+      <MatterActions v-else :key="current.name" :row="current" />
+    </template>
+  </MatterPane>
   <div v-else class="pb"><p class="meta">Nothing is selected: nothing in the list matches.</p></div>
 </template>

@@ -1,0 +1,109 @@
+/**
+ * The owner's writes from the Inbox: the one under way, what each refusal said, what was settled, and the choice
+ * not yet confirmed. One write at a time: while one is under way no other starts.
+ */
+import { ApiError } from '../api/workApi'
+import type { Doing } from '../utils/answerWords'
+import { GIVE_UP_MS } from '../utils/answerWords'
+import type { Refusal } from '../utils/answerWords'
+import { computed } from 'vue'
+import { lost } from './workData'
+import { markRestarted } from './workData'
+import { now } from './workData'
+import { post } from '../api/workApi'
+import { reactive } from 'vue'
+import { ref } from 'vue'
+import { refresh } from './workData'
+import { refusalOf } from '../utils/answerWords'
+import { rowsOf } from '../utils/inboxRows'
+import { site } from './workData'
+import { watch } from 'vue'
+
+/** What a write is for: the row's name, what the owner calls it (`Q21`), and what the server is asked to do. */
+export type Target = { readonly name: string; readonly label: string; readonly doing: Doing }
+
+/** What a write that went through left: when, the pill of the pane's head, and what was said. */
+export type Receipt = { readonly at: string; readonly pill: string; readonly said: string }
+
+/** What a thing put off or in doubt would be settled as, once confirmed. */
+export type Settling = 'done' | 'dropped' | 'holds'
+
+/** The write under way. */
+export const sending = ref<Target>()
+
+/** What the server said of a write that did not go through, by the row's name, until it is dismissed. */
+export const refusals = reactive<Record<string, Refusal>>({})
+
+/** What a write that went through left, by the row's name. */
+export const receipts = reactive<Record<string, Receipt>>({})
+
+/** The choice made and not yet confirmed, by the row's name: kept in memory only. */
+export const settling = reactive<Record<string, Settling>>({})
+
+/** The label of what was answered or settled last, so the pane can say Claude hears of it. */
+export const lastSent = ref('')
+
+export const refusedCount = computed(() => {
+  return Object.keys(refusals).length
+})
+
+/** When the server wrote what a write sent: the first event it answers with. */
+function writtenAt(written: unknown): string {
+  const first = Array.isArray(written) ? (written[0] as { at?: unknown } | undefined) : undefined
+  return typeof first?.at === 'string' ? first.at : new Date().toISOString()
+}
+
+/**
+ * Sends one write, waiting at most `GIVE_UP_MS`. True when the server wrote it; else the refusal is kept for the
+ * row. Nothing is sent while another write is under way or the server is not live.
+ */
+export async function send(
+  target: Target,
+  path: string,
+  body: unknown,
+  receipt: (at: string) => Receipt
+): Promise<boolean> {
+  if (sending.value || lost.value) {
+    return false
+  }
+  delete refusals[target.name]
+  sending.value = target
+  const stopper = new AbortController()
+  const timer = setTimeout(() => {
+    stopper.abort()
+  }, GIVE_UP_MS)
+  try {
+    receipts[target.name] = receipt(writtenAt(await post(path, body, stopper.signal)))
+    lastSent.value = target.label
+    refresh()
+    return true
+  } catch (thrown) {
+    refusals[target.name] = refusalOf(thrown, target.label, target.doing, stopper.signal.aborted)
+    if (thrown instanceof ApiError && thrown.isRestarted) {
+      markRestarted()
+    } else {
+      refresh()
+    }
+    return false
+  } finally {
+    clearTimeout(timer)
+    sending.value = undefined
+  }
+}
+
+/** A refusal goes with the thing it is about: when the thing is no longer open, the pane that showed it is gone. */
+watch(site, (facts) => {
+  if (!facts) {
+    return
+  }
+  const open = new Set(
+    rowsOf(facts, now.value).map((row) => {
+      return row.name
+    })
+  )
+  for (const name of Object.keys(refusals)) {
+    if (!open.has(name)) {
+      delete refusals[name]
+    }
+  }
+})
