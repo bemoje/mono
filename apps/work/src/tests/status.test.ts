@@ -50,8 +50,8 @@ describe('agents', () => {
         return time
       }
     }
-    expect(agentsOf([joined, reported], 'w', signAt('2026-12-12T10:06:00Z'))[0]!.reported).toBe(true)
-    expect(agentsOf([joined, reported], 'w', signAt('2026-12-12T10:09:00Z'))[0]!.reported).toBe(false)
+    expect(agentsOf([joined, reported], 'w', signAt('2026-12-12T10:06:00Z'))[0]?.reported).toBe(true)
+    expect(agentsOf([joined, reported], 'w', signAt('2026-12-12T10:09:00Z'))[0]?.reported).toBe(false)
   })
 
   it('agentsWithNoWorkOf lists a dispatch no report answered, not one older than a day or one a report answered', () => {
@@ -71,11 +71,12 @@ describe('agents', () => {
 describe(gatherStatus.name, () => {
   it('gathers a piece with its plan, tasks, commits, papers and the stale citation of a law; git failing gives none', () => {
     openPieceWithPlan()
-    const [piece] = gathered([COMMIT, { subject: 'two', body: 'Work: w-3-site' }]).pieces
-    expect(valuesOf(piece!.tasks, 'state')).toEqual(['done', 'todo'])
-    expect(valuesOf(piece!.commits, 'subject')).toEqual(['one', 'two'])
-    expect(valuesOf(piece!.commitsWithNoTask, 'subject')).toEqual(['two'])
-    expect([piece!.files, valuesOf(piece!.papers, 'name')]).toEqual([['a.ts'], ['1-plan.md']])
+    // there is one: openPieceWithPlan opens it
+    const piece = gathered([COMMIT, { subject: 'two', body: 'Work: w-3-site' }]).pieces[0]!
+    expect(valuesOf(piece.tasks, 'state')).toEqual(['done', 'todo'])
+    expect(valuesOf(piece.commits, 'subject')).toEqual(['one', 'two'])
+    expect(valuesOf(piece.commitsWithNoTask, 'subject')).toEqual(['two'])
+    expect([piece.files, valuesOf(piece.papers, 'name')]).toEqual([['a.ts'], ['1-plan.md']])
     expect(gathered([COMMIT]).staleCitations[0]).toMatch(/1-plan\.md:3: LAW-9 does not exist$/)
     const noGit = () => {
       throw new Error('no git')
@@ -101,7 +102,7 @@ describe(attentionOf.name, () => {
         return String(key).split(':')[0]
       })
     ).toEqual(['close', 'no-task', 'cite', 'settle'])
-    expect(items.at(-1)!.say).toContain('Q1, open since 2026-12-10: Ship?')
+    expect(items.at(-1)?.say).toContain('Q1, open since 2026-12-10: Ship?')
   })
 })
 
@@ -153,6 +154,6 @@ describe(writeLive.name, () => {
     expect(readAllLive(repo.path).a1).toMatchObject({ at: '2026-12-13T10:00:05.000Z', written: ['a.ts', 'b.ts'] })
     writeLive(repo.path, 'a2', entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }), now)
     writeLive(repo.path, 'a2', entry('2026-12-13T10:00:09.000Z'), now)
-    expect(readAllLive(repo.path).a2!.worktree).toBe('.claude/w')
+    expect(readAllLive(repo.path).a2?.worktree).toBe('.claude/w')
   })
 })

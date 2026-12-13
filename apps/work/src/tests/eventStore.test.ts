@@ -80,15 +80,17 @@ describe(settledBy.name, () => {
   const writeQuestionAndProposal = () => {
     const asked = { type: 'awaiting-owner', by: 'lead', question: 'Build it?', options: ['yes'] } as const
     const law = { type: 'law-proposal', by: 'lead', change: 'new', text: 'No sleeping', reason: 'r' } as const
-    return writeEvents(repo.path, '2026-12-01T10:00:00Z', asked, law)
+    const [question, proposal] = writeEvents(repo.path, '2026-12-01T10:00:00Z', asked, law)
+    // there are both: writeEvents gives each event it writes
+    return [question!, proposal!] as const
   }
 
   it('settles an open question and a proposal with the answer, as the owner writes it', () => {
     const [asked, law] = writeQuestionAndProposal()
-    const { events, say } = settledBy('Q1: build\n  q2 yes', [asked!, law!])
+    const { events, say } = settledBy('Q1: build\n  q2 yes', [asked, law])
     expect(events).toEqual([
-      { type: 'settled', by: 'hook', event: asked!.id, how: 'answered', answer: 'build' },
-      { type: 'settled', by: 'hook', event: law!.id, how: 'answered', answer: 'yes' },
+      { type: 'settled', by: 'hook', event: asked.id, how: 'answered', answer: 'build' },
+      { type: 'settled', by: 'hook', event: law.id, how: 'answered', answer: 'yes' },
     ])
     expect(say).toContain('(the question: Build it?)')
   })
@@ -96,13 +98,13 @@ describe(settledBy.name, () => {
   it('records nothing for a number nobody asked, a settled one, a second answer, or a question back', () => {
     const [asked, law] = writeQuestionAndProposal()
     const done = { id: 's', at: '2026-12-02T10:00:00Z', by: 'owner', type: 'settled' } as const
-    const settled = { ...done, event: law!.id, how: 'answered', answer: 'ok' } as const
-    const { events, say } = settledBy('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked!, law!, settled])
+    const settled = { ...done, event: law.id, how: 'answered', answer: 'ok' } as const
+    const { events, say } = settledBy('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked, law, settled])
     expect(events).toEqual([])
     for (const said of ['Q9: no question has that number', 'Q2 was settled before (2026-12-02: ok)']) {
       expect(say).toContain(said)
     }
     expect(say).toContain('Q1: the owner asks back')
-    expect(settledBy('Q1: a\nQ1: b', [asked!]).say).toContain('answered twice')
+    expect(settledBy('Q1: a\nQ1: b', [asked]).say).toContain('answered twice')
   })
 })

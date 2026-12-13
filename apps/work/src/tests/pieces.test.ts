@@ -49,7 +49,8 @@ describe(piecesOf.name, () => {
       folder: '.work/2026-12-05-w-1-alpha',
       closed: { outcome: 'done' },
     })
-    expect([pieces[1]!.closed, piecesOf([])]).toEqual([undefined, []])
+    expect([pieces[1]?.number, pieces[1]?.closed]).toEqual([12, undefined])
+    expect(piecesOf([])).toEqual([])
   })
 
   it('findPieces finds a piece by number however written, by handle, or by a part of handle or title', () => {

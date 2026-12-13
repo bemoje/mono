@@ -37,7 +37,7 @@ describe(rowsOf.name, () => {
     expect(
       rows.find((row) => {
         return row.group === 'pieces'
-      })!.progress
+      })?.progress
     ).toEqual({ done: 0, all: 2 })
   })
 
@@ -47,11 +47,13 @@ describe(rowsOf.name, () => {
     expect(
       rowsOf(facts, TWO_HOURS_LATER_MS).find((row) => {
         return row.name === 'a1'
-      })!.pill
+      })?.pill
     ).toBe('quiet 2h')
-    expect(pieceState(facts.pieces[0]!, facts, NOW_MS)).toBe('run')
-    expect(pieceState(facts.pieces[0]!, facts, TWO_HOURS_LATER_MS)).toBe('quiet')
-    expect(pieceState({ ...facts.pieces[0]!, agents: [] }, facts, NOW_MS)).toBe('idle')
+    // there is one: the scenario opens one piece
+    const piece = facts.pieces[0]!
+    expect(pieceState(piece, facts, NOW_MS)).toBe('run')
+    expect(pieceState(piece, facts, TWO_HOURS_LATER_MS)).toBe('quiet')
+    expect(pieceState({ ...piece, agents: [] }, facts, NOW_MS)).toBe('idle')
   })
 })
 
@@ -78,7 +80,7 @@ describe(activityRows.name, () => {
     expect(
       rows.find((row) => {
         return row.lead === 'Q1'
-      })!.text
+      })?.text
     ).toBe('Build it now?')
   })
 })

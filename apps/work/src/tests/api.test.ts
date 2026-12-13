@@ -52,7 +52,7 @@ describe('GET endpoints', () => {
       laws: unknown[]
     }
     expect([status, site.open.questions.length, site.laws.length]).toEqual([200, 1, 2])
-    expect(valuesOf(site.pieces[0]!.papers, 'name')).toContain('1-plan.md')
+    expect(valuesOf(site.pieces[0]?.papers ?? [], 'name')).toContain('1-plan.md')
     const said = JSON.stringify(body)
     expect([said.includes('needle'), said.includes(repo.path.replaceAll('\\', '\\\\'))]).toEqual([false, false])
   })
@@ -178,6 +178,7 @@ describe('POST endpoints', () => {
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'note', by: 'owner' })
     expect(await post('/api/events', { type: 'session-started', how: 'x' })).toBe(400)
     const [put] = writeEvents(repo.path, '2026-12-13T08:00:00', eventOf('deferred', { what: 'w', until: 'u' }))
+    // there is one: writeEvents gives each event it writes
     const settle = { type: 'settled', event: put!.id, how: 'done' }
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
   })
@@ -199,7 +200,7 @@ describe('POST endpoints', () => {
 
   it('/api/laws/new, change, situation and repeal save the book; a repealed law is refused 409, a draft missing a field 400 naming the field', async () => {
     await saveLawBook(repo.path, LAW_BOOK)
-    const law = { ...LAW_BOOK.laws[0]!, number: undefined, made: undefined, law: 'Be kind.' }
+    const law = { ...LAW_BOOK.laws[0], number: undefined, made: undefined, law: 'Be kind.' }
     const statuses = [
       await post('/api/laws/new', { law }),
       await post('/api/laws/change', { number: 3, law: { ...law, law: 'Be kinder.' } }),

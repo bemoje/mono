@@ -17,6 +17,7 @@ export function useTempRepo(): { readonly path: string } {
     current = fs.mkdtempSync(path.join(os.tmpdir(), 'work-'))
   })
   afterEach(() => {
+    // there is one: beforeEach made it
     fs.rmSync(current!, { recursive: true, force: true })
     current = undefined
   })

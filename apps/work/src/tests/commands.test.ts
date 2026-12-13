@@ -50,19 +50,15 @@ describe(eventOfOptions.name, () => {
       eventOf('awaiting-owner', { question: 'Q?', options }),
       eventOf('law-proposal', { change: 'new', text: 't', reason: 'r' })
     )
-    expect(optionsOf('settled', { event: 'Q1', how: 'done' })).toMatchObject({ event: asked!.id })
+    expect(optionsOf('settled', { event: 'Q1', how: 'done' })).toMatchObject({ event: asked?.id })
     expect(messageOf(optionsOf, 'settled', { event: 'Q7', how: 'done' })).toContain('no question has that number')
     expect(optionsOf('question-reworded', { of: 'q1', question: 'New?' })).toMatchObject({ of: 'Q1' })
     expect(messageOf(optionsOf, 'question-reworded', { of: 'Q2', question: 'x' })).toContain('no question')
   })
 
   it('refuses a task-done or commit-placed of a task or a commit its piece has not, and gives a commit by its whole sha', () => {
-    openWork(context(), { title: 'site' })
-    writeFile(
-      repo.path,
-      `${foundPieces(context(), 'site')[0]!.folder}/1-plan.md`,
-      '### Task 1: A\n### Task 2: B\n'
-    )
+    const { folder } = openWork(context(), { title: 'site' })
+    writeFile(repo.path, `${folder}/1-plan.md`, '### Task 1: A\n### Task 2: B\n')
     const run = gitSaying([
       { subject: 'a', body: 'Work: w-1-site' },
       { subject: 'b', body: 'Work: w-1-site\nTask: 1' },

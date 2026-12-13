@@ -33,7 +33,8 @@ describe(commitsOf.name, () => {
     const [one, two, three] = commitsOf(log)
     expect(one).toMatchObject({ work: 'w-1-x', task: 3, files: ['a.ts', 'b.ts'], merge: false })
     expect(two).toMatchObject({ work: 'w-2-y', task: 'none', merge: true })
-    expect([three!.work, three!.task, commitsOf('')]).toEqual([undefined, undefined, []])
+    expect([three?.subject, three?.work, three?.task]).toEqual(['c', undefined, undefined])
+    expect(commitsOf('')).toEqual([])
   })
 })
 
@@ -47,7 +48,7 @@ describe(planTaskRows.name, () => {
     const work = { commits, events: [storedEvent('e', WRITTEN_AT, { type: 'task-done', task: 3 })] }
     expect(valuesOf(planTaskRows(tasks, undefined, work, true), 'state')).toEqual(['done', 'now', 'done'])
     expect(valuesOf(planTaskRows(tasks, undefined, work, false), 'state')).toEqual(['done', 'todo', 'done'])
-    expect(planTaskRows(tasks, undefined, work, true)[0]!.files).toEqual(['x.ts', 'y.ts'])
+    expect(planTaskRows(tasks, undefined, work, true)[0]?.files).toEqual(['x.ts', 'y.ts'])
     expect(valuesOf(planTaskRows(tasks, [2], { commits: [], events: [] }, false), 'n')).toEqual([2])
   })
 })
@@ -58,8 +59,9 @@ describe(withPlacedTasks.name, () => {
       return storedEvent('e', WRITTEN_AT, { type: 'commit-placed', commit, task })
     }
     const events = [placed('abc', 1), placed('abc'), placed('def', 2)]
-    const [one, two, three] = withPlacedTasks([commit('abc123'), commit('def456', 5), commit('zzz')], events)
-    expect([one!.task, one!.placed, two!.task, three!.task]).toEqual(['none', true, 5, undefined])
+    const placedTasks = withPlacedTasks([commit('abc123'), commit('def456', 5), commit('zzz')], events)
+    expect(valuesOf(placedTasks, 'task')).toEqual(['none', 5, undefined])
+    expect(placedTasks[0]?.placed).toBe(true)
   })
 })
 
@@ -99,6 +101,7 @@ describe(recordedOrder.name, () => {
       'tasks 3 and 4',
       'tasks 1 and 2',
     ]
+    // there is one: the order names the pieces
     const { lines: matched, upNext } = recordedOrder(order(lines, 'w-2-site'), [site, api])!
     expect(valuesOf(matched, 'work')).toEqual([
       'w-2-site',
@@ -109,10 +112,10 @@ describe(recordedOrder.name, () => {
       undefined,
     ])
     expect(valuesOf(matched, 'task')).toEqual([1, 1, 2, undefined, undefined, undefined])
-    expect(matched[4]!.tasks).toEqual([3, 4])
+    expect(matched[4]?.tasks).toEqual([3, 4])
     expect(valuesOf(upNext, 'text')).toEqual(['free line', 'tasks 1 and 2'])
     const named = ['.work/2026-12-12-w-2-site/x.md', 'w-2-site-longer name', 'do w-2-site now']
-    expect(valuesOf(recordedOrder(order(named), [site])!.lines, 'work')).toEqual([
+    expect(valuesOf(recordedOrder(order(named), [site])?.lines ?? [], 'work')).toEqual([
       undefined,
       undefined,
       'w-2-site',

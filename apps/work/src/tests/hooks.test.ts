@@ -94,6 +94,7 @@ describe(userPromptSubmit.name, () => {
       markSessionStart(repo.path, 's1')
       markSessionStart(repo.path, 's2')
       const [asked] = writeEvents(repo.path, WRITTEN_AT, question('Ship?'))
+      // there is one: writeEvents gives each event it writes
       const answer = eventOf('settled', { by: 'owner', event: asked!.id, how: 'answered', answer: 'yes' })
       writeEvents(repo.path, WRITTEN_AT, answer, ...ownerNotes(MOST_LINES + 1))
       const told = contextOf(promptOf('s1'))
@@ -163,8 +164,8 @@ describe(agentToolCall.name, () => {
     agentToolCall({ ...call, hook_event_name: 'PreToolUse' }, repo.path, git)
     expect(readLive(repo.path, 'a1')).toMatchObject({ doing: { what: 'run the tests' }, byShell: true })
     agentToolCall({ ...call, hook_event_name: 'PostToolUse' }, repo.path, git)
-    const entry = readLive(repo.path, 'a1')!
-    expect([entry.did?.what, entry.doing]).toEqual(['run the tests', undefined])
+    const entry = readLive(repo.path, 'a1')
+    expect([entry?.did?.what, entry?.doing]).toEqual(['run the tests', undefined])
     expect(JSON.stringify(entry)).not.toContain('SECRET')
   })
 })

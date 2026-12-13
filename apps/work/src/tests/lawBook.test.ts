@@ -30,7 +30,7 @@ const bookRepealing = (number: number) => {
 
 describe(checkedLawBook.name, () => {
   it('takes a law book as it is, and refuses what is not one, naming it by its place', () => {
-    expect(checkedLawBook(bookRepealing(1)).laws[0]!.repealed?.why).toBe('old')
+    expect(checkedLawBook(bookRepealing(1)).laws[0]?.repealed?.why).toBe('old')
     const lawWith = (change: object) => {
       return { ...LAW_BOOK, laws: [{ ...first, ...change }] }
     }
