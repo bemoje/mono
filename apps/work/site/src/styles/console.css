@@ -113,10 +113,32 @@ body {
 }
 
 .body {
+  position: relative;
   display: grid;
   flex: 1 1 auto;
-  grid-template-columns: minmax(0, 1fr) 480px;
+  grid-template-columns: minmax(0, 1fr) var(--pane-width, 480px);
   min-height: 0;
+}
+
+.body.dragging {
+  user-select: none;
+}
+
+/* The border's handle: over the pane's first pixels, so it shifts nothing; a media query may hide it */
+.splitter {
+  position: absolute;
+  inset: 0 calc(var(--pane-width, 480px) - 7px) 0 auto;
+  z-index: 2;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: 0;
+}
+
+.splitter:hover,
+.splitter:focus-visible,
+.dragging > .splitter {
+  background: linear-gradient(to right, var(--run) 0 2px, transparent 2px);
 }
 
 .list {
