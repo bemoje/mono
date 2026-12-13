@@ -24,6 +24,7 @@ describe('statusLive', () => {
     'writeLive > should keep an entry newer than the one given: the hook before a short command may end last'
   )
   it.todo('writeLive > should drop an entry not written for a week')
+  it.todo('writeLive > should keep the files either entry says were written, when the older one loses')
   it.todo(
     'writeLive > should drop the texts kept a week ago of an agent that has no entry, and keep those of one that has'
   )

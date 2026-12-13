@@ -49,6 +49,11 @@ export type LiveAgent = {
   readonly did?: { readonly what: string; readonly at: string }
   readonly commits: number
   readonly files: readonly LiveFile[]
+  /**
+   * In the main checkout, every file its own file tools wrote, from the main checkout with `/`: `files` are those of
+   * them that differ. Never lost to an entry written at the same time (`writeLive`).
+   */
+  readonly written?: readonly string[]
 }
 
 /** What a tool call says of the agent's doings: begun (`before` the tool ran) or over. */
@@ -270,23 +275,26 @@ export function liveEntryInMainCheckout(
   const git = gitIn(main, how.run)
   const touched = fileIn(main, call.file)
   const doings = doingsOf(before, call, { at, ...(touched ? { touched } : {}) })
-  const written = (before?.files ?? []).map((file) => {
-    return file.path
-  })
-  const files = [...new Set([...written, ...(touched ? [touched] : [])])]
-  if (files.length === 0) {
+  const written = writtenOf(before, touched ? { written: [touched] } : undefined)
+  if (written.length === 0) {
     const start = before?.start || git(['rev-parse', 'HEAD']).trim()
     return { at, worktree: '', start, ...doings, commits: 0, files: [] }
   }
-  const since = { ...startAndNumstat(git, before?.start || undefined, files), files }
+  const since = { ...startAndNumstat(git, before?.start || undefined, written), files: written }
   return {
     at,
     worktree: '',
     start: since.start,
     ...doings,
-    commits: commitsSince(git, since.start, files),
+    commits: commitsSince(git, since.start, written),
     files: changedFiles(git, main, since, { before: before?.files ?? [], touched, at }),
+    written,
   }
+}
+
+/** The files written of two entries of an agent, each once. */
+function writtenOf(one: Pick<LiveAgent, 'written'> | undefined, other: Pick<LiveAgent, 'written'> | undefined) {
+  return [...new Set([...(one?.written ?? []), ...(other?.written ?? [])])].sort()
 }
 
 function entryOf(row: Record<string, unknown> | undefined): LiveAgent | undefined {
@@ -321,17 +329,18 @@ export function readAllLive(main: string): Record<string, LiveAgent> {
 /**
  * Writes an agent's entry, and removes every entry not written for a week before `now`, with the texts of the agents
  * that have none (./agentTexts.ts). An entry newer than the one given stays: the hooks before and after one short
- * command of an agent run at the same time, and the one that began first (before the command) may end last.
+ * command of an agent run at the same time, and the one that began first (before the command) may end last. The files
+ * either says were `written` are kept: those of the main checkout are known only so.
  */
 export function writeLive(main: string, agent: string, entry: LiveAgent, now = Date.now()): void {
   withWorkDb(main, (db) => {
     inWriteTransaction(db, () => {
       const before = entryOf(db.prepare('SELECT entry FROM live WHERE agent = ?').get(agent))
-      if (!before || before.at <= entry.at) {
-        db.prepare(
-          'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'
-        ).run(agent, JSON.stringify(entry))
-      }
+      const newer = !before || before.at <= entry.at ? entry : before
+      const written = writtenOf(before, entry)
+      db.prepare(
+        'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'
+      ).run(agent, JSON.stringify(written.length > 0 ? { ...newer, written } : newer))
       const oldest = new Date(now - KEPT_MS).toISOString()
       db.prepare("DELETE FROM live WHERE json_extract(entry, '$.at') < ?").run(oldest)
       dropTextsOfGoneAgents(db, oldest)
