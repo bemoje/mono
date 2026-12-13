@@ -23,7 +23,7 @@ function printAttention(main: string): void {
 /** The port the site is served at when none is given. */
 const SITE_PORT = 5917
 
-/** The command line of work: pieces of work, events, and the two views (README). */
+/** The command line of work: pieces of work, events, and the two views. */
 export const cli = new Command('work')
   .setVersion(pkg.version)
   .setSummary(pkg.description)

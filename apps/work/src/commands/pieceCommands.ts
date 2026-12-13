@@ -3,7 +3,7 @@ import type { WorkOutcome } from '../events/workEvents'
 import type { WorkPiece } from '../pieces/pieces'
 import { appendEvents } from '../events/eventStore'
 import { findPieces } from '../pieces/pieces'
-/** The commands of a piece of work: open, close, find, and the path of a new paper (README, "The commands"). */
+/** The commands of a piece of work: open, close, find, and the path of a new paper. */
 import fs from 'node:fs'
 import { oneOpenPiece } from '../pieces/pieces'
 import path from 'node:path'

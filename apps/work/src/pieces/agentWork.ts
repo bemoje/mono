@@ -1,5 +1,5 @@
 /**
- * Which piece of work a sub agent is for, as the hooks learn it (README, "Agents"): its brief's line
+ * Which piece of work a sub agent is for, as the hooks learn it: its brief's line
  * `Work: <handle>.<role>` names it. The `PreToolUse` hook on `Agent` records the dispatch (`dispatchOf`), the
  * `PostToolUse` hook ties the new agent's ID to the piece (`joinedOf`), and the `SubagentStop` hook records the
  * report (`reportedOf`).

@@ -3,7 +3,7 @@ import { LAW_BOOK_FILE } from './lawBookFile'
 import type { LawBook } from './Law'
 import { format } from 'prettier'
 /**
- * The two files of the laws (README, "Laws"): the law book, `.claude/laws.json`, and the laws as text for Claude,
+ * The two files of the laws: the law book, `.claude/laws.json`, and the laws as text for Claude,
  * `.claude/laws.md`, made from it. This is the one place either is written: `yarn work laws` and the site both save
  * here.
  */

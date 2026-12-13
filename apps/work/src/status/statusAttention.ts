@@ -1,5 +1,5 @@
 /**
- * What needs attention (README, "What needs attention"): a short list of what someone must do now, each saying who and
+ * What needs attention: a short list of what someone must do now, each saying who and
  * what, made from what ./statusGather.ts gathered.
  *
  * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the piece of work one

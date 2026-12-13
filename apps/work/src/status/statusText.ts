@@ -1,5 +1,5 @@
 /**
- * The text view, `.work/status.md` (README, "The two views"): short enough to print at every session's start. Its five
+ * The text view, `.work/status.md`: short enough to print at every session's start. Its five
  * sections: what comes next; the laws proposed, doubted or broken (second, taken whole); what waits on the owner, then
  * what is deferred; the pieces of work (the open ones, and a count of those closed in the last week); what is blocked
  * and what was found. Each section has its share of MOST_CHARACTERS, so the text is cut inside sections and never

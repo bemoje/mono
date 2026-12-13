@@ -2,7 +2,7 @@ import { LAWS_FILE } from '../laws/lawSections'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { WORK_DB } from '../events/workDb'
 /**
- * When what the site shows has changed (README, "The site"): the database of the work, the law book, or a commit.
+ * When what the site shows has changed: the database of the work, the law book, or a commit.
  * Nothing tells a process that another wrote the database, so the server looks at the files a few times a second:
  * when one was written since, or has another size, the site asks for its rows again.
  */

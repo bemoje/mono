@@ -2,7 +2,7 @@ import type { WorkEvent } from '../events/workEvents'
 import type { WorkOutcome } from '../events/workEvents'
 import { inWriteTransaction } from '../events/workDb'
 /**
- * The pieces of work, as the events say them (README, "Pieces of work"): a piece is a label on the branch at hand, opened by a `work-opened`
+ * The pieces of work, as the events say them: a piece is a label on the branch at hand, opened by a `work-opened`
  * and ended by a `work-closed`. It has no branch and no pull request: an event names it by its handle, a commit by a
  * line `Work: <handle>`, a sub agent's brief by the same line.
  */

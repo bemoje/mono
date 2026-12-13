@@ -1,4 +1,4 @@
-/** What the site shows (README, "The site"): the rows of every tab, what the agents at work are doing, and the law book. */
+/** What the site shows: the rows of every tab, what the agents at work are doing, and the law book. */
 import { EVENT_FIELDS } from '../events/workEvents'
 import type { EventField } from '../events/workEvents'
 import type { LawBook } from '../laws/Law'

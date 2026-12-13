@@ -1,5 +1,5 @@
 /**
- * Every name of a piece of work, built from its number by one syntax (README, "Pieces of work"):
+ * Every name of a piece of work, built from its number by one syntax:
  *
  *     handle          w-7-laws                       the number, then what titleSlug makes of the title
  *     its folder      .work/2026-12-12-w-7-laws/     the local date it was opened, then the handle

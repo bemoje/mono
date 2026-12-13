@@ -1,5 +1,5 @@
 /**
- * The rows of the site (README, "The two views"): what a row is, the tabs they stand on, and the rows as the site is
+ * The rows of the site: what a row is, the tabs they stand on, and the rows as the site is
  * given them.
  *
  * A row is given typed values, never strings to guess from: a link, a time, a path each say what they are. Markdown is

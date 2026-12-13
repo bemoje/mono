@@ -1,5 +1,5 @@
 /**
- * What the agents at work are doing, for the site (README, "Agents"): which files each has changed and what it did
+ * What the agents at work are doing, for the site: which files each has changed and what it did
  * last. It changes every few seconds, far more often than an event is recorded, so it has a table of its own, `live`,
  * one row an agent.
  *

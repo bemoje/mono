@@ -1,7 +1,7 @@
 import type { NewWorkEvent } from './workEvents'
 import type { WorkEvent } from './workEvents'
 /**
- * The owner's answers (README, "Asking the owner"): a line of the owner's message that begins `Q<number>`, then a
+ * The owner's answers: a line of the owner's message that begins `Q<number>`, then a
  * colon or a space, answers that question. The `UserPromptSubmit` hook (../hooks/userPromptSubmit.ts) records what
  * `settledBy` gives and tells the lead.
  */

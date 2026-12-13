@@ -10,7 +10,7 @@ import { commitsOf } from '../pieces/taskState'
 import { commitsWithNoTask } from '../pieces/taskState'
 import { designAndPlanOf } from '../pieces/pieceFiles'
 /**
- * Everything there is about the work, gathered once (README, "The two views"): the events, each piece of work with
+ * Everything there is about the work, gathered once: the events, each piece of work with
  * its papers, its commits and its plan's tasks, its agents, and the citations of laws that do not stand. Two writers
  * make it into the views: ./statusText.ts and ./statusRows.ts (the page); ./statusViews.ts runs it.
  *

@@ -1,5 +1,5 @@
 /**
- * What happens in the work, as typed events (README, "Events"): what an event of each type holds, and what a list of
+ * What happens in the work, as typed events: what an event of each type holds, and what a list of
  * them says. ./eventStore.ts keeps them.
  *
  * One table, `EVENT_FIELDS`, says each type's fields and which are required: `checkedEvent` reads it, and so do the

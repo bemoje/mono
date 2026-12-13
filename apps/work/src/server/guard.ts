@@ -1,5 +1,5 @@
 /**
- * Who the server answers (README, "The site"). What the site records is later printed into Claude's context, so no
+ * Who the server answers. What the site records is later printed into Claude's context, so no
  * other page in the browser may reach the server: it answers only requests made to its own local address (a name
  * that resolves here is not enough: DNS rebinding), from its own page, and for the API with the token of this run,
  * which only its own page is given.

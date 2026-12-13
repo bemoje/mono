@@ -1,5 +1,5 @@
 /**
- * What a law is (README, "Laws"). The laws of a repository are a `LawBook`, given to the code that shows, checks and
+ * What a law is. The laws of a repository are a `LawBook`, given to the code that shows, checks and
  * reminds of them: no law is written in that code.
  */
 

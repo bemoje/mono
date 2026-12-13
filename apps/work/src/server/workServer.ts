@@ -1,5 +1,5 @@
 /**
- * The server of the site (README, "The site"): `yarn work serve`. It serves the site's own code, which Vite makes
+ * The server of the site: `yarn work serve`. It serves the site's own code, which Vite makes
  * ready for the browser as it is asked for, and answers the API. It listens on the loopback address only, and lets in
  * only its own page (./guard.ts).
  */

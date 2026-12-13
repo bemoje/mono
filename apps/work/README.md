@@ -1,96 +1,61 @@
 # @bemoje/work
 
-How work is done in this repo with Claude Code. A session starts knowing nothing of the ones before, so what it must know is kept here: guidance of three kinds, pieces of work, and typed events, from which a text and a page are made. Private: it is not published.
+How work is done in this repo with Claude Code. A session starts knowing nothing of the ones before, so what it must know is kept here: pieces of work, typed events, the laws, and a site where the owner reads and answers. Private: it is not published.
 
 ```sh
-yarn work --help
-yarn work watch   # keeps .work/status.html current; open that file in a browser
+yarn work --help          # each command: yarn work <command> --help
+yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
 ```
 
-Everything it writes is in `.work/` of the main checkout, which git ignores. From a worktree, a command or a hook writes there too.
+## State
 
-## The three kinds of guidance
+All of it is in the main checkout, which a worktree reaches too. Git ignores `.work/`.
 
-What binds is decided by where a sentence stands, never by how it is worded ([CLAUDE.md](/CLAUDE.md)).
-
-| Kind | Where it stands | How it binds |
-| --- | --- | --- |
-| Law | `src/repo/lawBook.ts`, shown in `CLAUDE.md` between two marker lines | Few, and meant to last. Only the owner makes one. Used only as LAW-1 says |
-| Current practice | The hand-written list in `CLAUDE.md`, and nowhere else | How we work now. Followed; the owner changes one with a word |
-| Thought | Everything else: a doc, a plan, a comment, a note, an event | Weighed as context. Never by itself a reason to block or reshape work |
-
-## Laws
-
-A law is an entry of `LAW_BOOK`: its `number` (never reused), `law` (one sentence), `when` (the situations it holds in, each with its `reason` and a `check` that can be looked at today), `unless`, `severity`, `consequence`, `enforced` and `made`. A repealed law stays, with `repealed: { on, why }`.
-
-| Severity       | A breach means      | When the law is in doubt                     |
-| -------------- | ------------------- | -------------------------------------------- |
-| `IRREVERSIBLE` | It cannot be undone | Keep to the law and ask the owner            |
-| `COSTLY`       | Hours or money lost | Go by judgment, say so, record `law-doubted` |
-| `UNTIDY`       | A mess to clean up  | The same                                     |
-
-After a change to the book: `yarn work law-sections` rewrites the section of `CLAUDE.md`. A test (`src/tests/lawBook.test.ts`) fails on a stale section, and on a `LAW-<n>` in a tracked file that names a law that does not stand. A sub agent is given the laws when it starts.
+- `.work/work.db`, SQLite (`node:sqlite`): `events` (append-only, one JSON row each; `EVENT_FIELDS` in `src/events/workEvents.ts` says every type's fields), `counters` (the numbers of pieces and of `Q<n>`), `live` (what sub agents are doing), `told` (what each session has been told of the owner's doings). Nothing is kept in a file of its own.
+- `.work/status.md`: the text a session gets at its start, made from the events by every command, hook and write of the site; `yarn work views` makes it again.
+- `.work/<date>-<handle>/`: a piece's folder.
 
 ## Pieces of work
 
-A piece is a label on the branch at hand: no branch of its own, no pull request.
+A piece is a label on the branch at hand: no branch of its own, no pull request. `yarn work open --title "..."` prints its names; `find`, `file`, `close` and `event` are the other commands.
 
 ```
-handle          w-7-laws                       the number, then the title's words
-its folder      .work/2026-12-12-w-7-laws/     its papers; local only
-a commit's line Work: w-7-laws                 and Task: N for a task of its plan
-a brief's line  Work: w-7-laws.reviewer        the role is optional
+handle          w-7-laws                     the number, then the title's words
+its folder      .work/2026-12-12-w-7-laws/   local only
+a commit's line Work: w-7-laws               and Task: N for a task of its plan
+a brief's line  Work: w-7-laws.reviewer      first line of a sub agent's brief; the role is optional
 ```
 
-A plan's tasks are its `### Task N: <title>` lines. A task is done when a commit of the piece ends with `Task: N`.
+Every design, spec, plan and handoff is a paper in the piece's folder, a path made by `yarn work file`. A piece takes no design or plan path. A plan's tasks are its `### Task N: <title>` lines; a task is done when a commit of the piece ends with `Task: N`.
 
-## Events
+## Laws
 
-`.work/status.jsonl` holds one JSON object a line, appended under a lock. One table, `EVENT_FIELDS` (`src/events/workEvents.ts`), says each type's fields; `yarn work event <type> --help` shows them.
-
-| Type | Means |
-| --- | --- |
-| `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported` | Recorded by hooks |
-| `work-opened`, `work-closed` | Recorded by `yarn work open` and `close` |
-| `awaiting-owner` | A question that is the owner's. It gets a number, `Q<n>` |
-| `question-reworded` | A question said anew, keeping its number |
-| `deferred` | Something put off, and until what |
-| `blocked` | The work waits on something that is not the owner |
-| `found` | Something outside the work at hand to look at |
-| `law-proposal`, `law-doubted`, `law-broken` | About a law |
-| `settled` | One of the above is over |
-| `decision`, `order-set`, `note` | What was decided, the order of what remains, a fact no file holds |
-
-An event of a piece closed over a week ago is dropped, and so is a settled thing with no piece after a week.
-
-## Asking the owner
-
-A question is recorded, which gives it its number, and written in the chat as `Q<n>` with the pick first. The owner answers whenever they like with a line that begins `Q<n>`: a hook settles the question with the answer and tells Claude. An answer that ends in a question mark asks back, and settles nothing.
-
-## Agents
-
-A hook records each sub agent when it is dispatched and when it reports (the first 500 characters of its last message). A brief whose first line is `Work: <handle>.<role>` ties the agent to that piece. While an agent works, a hook around its tool calls notes what it is doing, and in a worktree of its own which files it changed: of a shell command only its description, never the command.
-
-## The two views
-
-Both are made from one gathering (`src/status/statusGather.ts`) by every command and hook.
-
-- `.work/status.md`: what comes next, laws in doubt, what waits on the owner, the pieces of work, what is blocked and found. Under 7,500 characters; printed when a session starts.
-- `.work/status.html`: the page, opened from disk. Tabs: Now, Waiting on you, Decisions, Laws, Timeline. An option of a question is a button that copies the answer for the chat. The page takes new rows when they change, without loading again. Vue and Vuetify are loaded from `node_modules`, nothing from the net.
-
-## What needs attention
-
-A short list for Claude, printed on stderr by each command and when a session starts: a commit of a piece with a plan and no `Task:` line, a piece whose tasks are all done, an agent that reported with nothing after it, a paper that cites a law that does not stand. The owner's page shows none of it.
+`.claude/laws.json` is the book. `.claude/laws.md` is made from it by `yarn work laws` and imported by `CLAUDE.md`; nothing rewrites `CLAUDE.md`. The book is checked when read. Only the owner makes, changes or repeals a law.
 
 ## Hooks
 
-Set in [`.claude/settings.json`](/.claude/settings.json), each `node --import tsx apps/work/src/hook.ts <name>`. A hook never fails: whatever goes wrong, it prints nothing and ends with exit code 0, also where `node_modules` is not installed.
+Set in [`.claude/settings.json`](/.claude/settings.json), each `node --import tsx apps/work/src/hook.ts <name>`. A hook never fails the session: whatever goes wrong, it prints nothing and exits 0.
 
 | Hook | Name | Does |
 | --- | --- | --- |
-| `SessionStart` | `session-start` | Prints the status |
-| `UserPromptSubmit` | `user-prompt-submit` | Settles the questions the owner answers |
+| `SessionStart` | `session-start` | Records the session, prints the status and what needs the lead's attention |
+| `UserPromptSubmit` | `user-prompt-submit` | Settles a typed `Q<n>` answer, and tells the session what the owner did on the site since it was last told |
 | `SubagentStart` | `agent-started` | Gives the sub agent the laws |
-| `PreToolUse`, `PostToolUse` on `Agent` | `agent-dispatched`, `agent-joined` | Record the agent |
+| `PreToolUse`, `PostToolUse` on `Agent` | `agent-dispatched`, `agent-joined` | Record the agent, tied to the piece its brief names |
 | `SubagentStop` | `agent-reported` | Records its report |
-| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing |
+| around a sub agent's tool calls | `agent-tool-call` | Notes what it is doing (of a shell command only its description) |
+
+## The site
+
+`yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 and Vuetify application in `site/`, no build step. It names the repository it serves, shows the status, and lets the owner answer a question, record an event, open and close a piece, settle a thing put off, and make, change and repeal a law and describe a situation. What it writes is read back by the prompt hook.
+
+What it records is later put into Claude's context, so it is guarded (`src/server/guard.ts`):
+
+- It answers only a `Host` of `127.0.0.1:<port>` or `localhost:<port>`, and only an `Origin` that is its own page.
+- The API also needs the token of the run, in the header `x-work-token`. Only the served page is given it (a meta tag); it is never in a URL.
+- A `Content-Security-Policy` allows only the page's own files, and a style element only with the run's nonce. Nothing is loaded from the net.
+- The server takes no other port when its own is busy.
+
+## Tests
+
+Every test of `src/tests` is an `it.todo`, by the owner's word, until the implementation is done.

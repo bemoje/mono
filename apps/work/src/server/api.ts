@@ -1,5 +1,5 @@
 /**
- * What the site asks of the server (README, "The site"): the status, and what the owner does on the site. Every write
+ * What the site asks of the server: the status, and what the owner does on the site. Every write
  * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
  */
 import type { LawBook } from '../laws/Law'

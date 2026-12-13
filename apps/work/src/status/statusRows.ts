@@ -1,5 +1,5 @@
 /**
- * The rows of the page (../page/statusPage.ts), from what ./statusGather.ts gathered (README, "The two views").
+ * The rows of the page (../page/statusPage.ts), from what ./statusGather.ts gathered.
  *
  * - Now answers what the owner looks for nearly every time, in this order: what waits on him and holds something up;
  *   what is running; what waits on Claude (the pieces of work; what needs attention is told to Claude, never a row

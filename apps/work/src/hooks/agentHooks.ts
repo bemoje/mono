@@ -6,7 +6,7 @@ import { isObject } from './hookAnswer'
 import { joinedOf } from '../pieces/agentWork'
 import { makeViews } from '../status/statusViews'
 /**
- * The hooks around a sub agent (README, "Agents"): its dispatch, its ID, its report, and the laws it is given. Each
+ * The hooks around a sub agent: its dispatch, its ID, its report, and the laws it is given. Each
  * takes the hook's input as Claude Code gives it and the main checkout, and gives what the hook prints.
  */
 import { piecesOf } from '../pieces/pieces'

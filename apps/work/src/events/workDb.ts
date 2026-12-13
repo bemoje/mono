@@ -1,5 +1,5 @@
 /**
- * The database of the work, `.work/work.db` in the main checkout (README, "Events"): SQLite, through node's own
+ * The database of the work, `.work/work.db` in the main checkout: SQLite, through node's own
  * `node:sqlite`. The commands, the hooks and the server each open it, do one thing and close it, so several write at
  * once: the journal is a write-ahead log, a writer waits for another up to five seconds, and what belongs together is
  * one transaction.

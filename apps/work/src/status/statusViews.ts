@@ -6,7 +6,7 @@ import { WORK_DIR } from '../pieces/workNames'
 import { attentionOf } from './statusAttention'
 import { dropClosedLongAgo } from '../events/eventStore'
 /**
- * Makes the text view in the main checkout (README, "The two views"): `.work/status.md`, short enough to print at a
+ * Makes the text view in the main checkout: `.work/status.md`, short enough to print at a
  * session's start. The other view, the site, asks for its rows when it shows them (../server).
  */
 import fs from 'node:fs'

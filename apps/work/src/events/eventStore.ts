@@ -1,5 +1,5 @@
 /**
- * Where the events are kept (README, "Events"): the table `events` of the database of the work, one row an event,
+ * Where the events are kept: the table `events` of the database of the work, one row an event,
  * in the order written. An event is never changed: what is over is said by a later event. Only what is long over is
  * removed (`dropClosedLongAgo`).
  *
