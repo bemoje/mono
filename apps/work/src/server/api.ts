@@ -2,7 +2,7 @@
  * What the site asks of the server: the work, the texts it names, and what the owner does on the site. Every write
  * is the owner's: an event the site records is written by `owner`, and goes through the same check as any other.
  */
-import type { LawBook } from '../laws/Law'
+import type { LawBook } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import { SITE_EVENT_TYPES } from './siteFacts'
 import { AlreadySettledError } from '../events/settlement'

@@ -2,7 +2,7 @@
  * The law form's fields as the owner types them, and the bodies the law routes take from them. Pure: the form sends
  * exactly what a route takes; the number and the date made are the server's, and so is every check.
  */
-import type { Law } from '../../../src/laws/Law'
+import type { Law } from '../../../src/laws/lawBook'
 
 type Severity = Law['severity']
 type Keeper = Law['enforced']['by']

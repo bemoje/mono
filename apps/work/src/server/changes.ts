@@ -5,7 +5,7 @@
  * again. The pieces shown are read again only when the database changed: a look is a stat of each file, and a listing
  * of each shown piece's folder.
  */
-import { LAWS_FILE } from '../laws/lawSections'
+import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { WORK_DATABASE_FILE } from '../database/database'
 import type { WorkPiece } from '../pieces/pieces'
@@ -24,7 +24,7 @@ const LOOK_EVERY_MS = 500
 const GATE_LOG = /^gate-.*\.log$/
 
 /** The files whose change changes what the site shows: the database with its write-ahead log, the laws, git's log of commits. */
-const WATCHED = [WORK_DATABASE_FILE, `${WORK_DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_FILE, '.git/logs/HEAD']
+const WATCHED = [WORK_DATABASE_FILE, `${WORK_DATABASE_FILE}-wal`, LAW_BOOK_FILE, LAWS_TEXT_FILE, '.git/logs/HEAD']
 
 /**
  * One watcher for every open stream of a server: it starts with the first listener and stops with the last, and tells

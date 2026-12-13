@@ -1,17 +1,15 @@
 /**
- * The laws as text for Claude: the file `.claude/laws.md`, which CLAUDE.md takes in, and the same
- * text for a sub agent's context. Only the standing laws, and of each what a reader needs to keep it: what it says,
- * where it holds and why, what to look at today, what a breach breaks. When it was made and how it is kept stay in
- * the law book.
+ * The laws as text for Claude: the file `.claude/laws.md`, which CLAUDE.md takes in, and the same text for a sub
+ * agent's context (../hooks/hookAnswer.ts). Only the standing laws, and of each what a reader needs to keep it: what it
+ * says, where it holds and why, what to look at today, what a breach breaks. When it was made and how it is kept stay
+ * in the law book.
  */
-import type { Law } from './Law'
-import type { LawBook } from './Law'
-import { additionalContext } from '../hooks/hookAnswer'
-import { isObject } from '@bemoje/is/isObject'
-import { standingLaws } from './Law'
+import type { Law } from './lawBook'
+import type { LawBook } from './lawBook'
+import { standingLaws } from './lawBook'
 
 /** The file of the laws as text, from the root of the checkout. Made, never written by hand. */
-export const LAWS_FILE = '.claude/laws.md'
+export const LAWS_TEXT_FILE = '.claude/laws.md'
 
 const MADE_NOTICE =
   '<!-- Made from .claude/laws.json by the site (yarn work serve) or by yarn work laws: edit that, not this. -->'
@@ -40,7 +38,7 @@ export function lawMarkdown(law: Law, whens: LawBook['whens']): string {
 }
 
 /** What to do when a law is in doubt, then the standing laws by number. */
-function lawsBody(book: LawBook): string {
+export function lawsMarkdown(book: LawBook): string {
   const laws = standingLaws(book.laws).map((law) => {
     return lawMarkdown(law, book.whens)
   })
@@ -48,19 +46,6 @@ function lawsBody(book: LawBook): string {
 }
 
 /** The text of `.claude/laws.md`: that it is made, then the laws. It has no heading: it stands under one of CLAUDE.md. */
-export function lawsText(book: LawBook): string {
-  return `${MADE_NOTICE}\n\n${lawsBody(book)}\n`
-}
-
-/**
- * What the SubagentStart hook prints for the hook's input (parsed JSON): the JSON that adds the laws to the sub
- * agent's context, or nothing for one of Claude Code's own small agents (an empty or missing `agent_type`).
- */
-export function subAgentHookAnswer(input: unknown, book: LawBook): string {
-  const type = isObject(input) ? input.agent_type : undefined
-  if (typeof type !== 'string' || !type) {
-    return ''
-  }
-  const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsBody(book)}`
-  return additionalContext('SubagentStart', laws)
+export function lawsFileText(book: LawBook): string {
+  return `${MADE_NOTICE}\n\n${lawsMarkdown(book)}\n`
 }

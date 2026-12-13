@@ -12,7 +12,7 @@
 import type { AgentStatus } from '../agents/agentStatus'
 import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
-import type { Law } from '../laws/Law'
+import type { Law } from '../laws/lawBook'
 import type { AgentActivity } from '../agents/agentActivity'
 import type { OrderLine } from '../pieces/orderLines'
 import type { PieceStatus } from '../status/statusGather'
@@ -21,7 +21,7 @@ import type { RunGit } from '../git/runGit'
 import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/statusGather'
 import type { PieceCommit } from '../pieces/commits'
-import type { WhenSpec } from '../laws/Law'
+import type { Situation } from '../laws/lawBook'
 import type { WorkEvent } from '../events/workEvent'
 import { agentsWithNoPiece } from '../agents/agentStatus'
 import { attentionOf } from '../status/statusAttention'
@@ -47,7 +47,7 @@ export type SiteLiveEntry = AgentActivity
 /** A field of a type of event the owner records: the form for it is drawn from it. */
 export type SiteEventField = EventField
 /** A situation a law may hold in. */
-export type SiteSituation = WhenSpec
+export type SiteSituation = Situation
 /**
  * A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts).
  */

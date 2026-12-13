@@ -9,14 +9,14 @@ import type { NewWorkEvent } from '../events/workEvent'
 import type { PieceStatus } from '../status/statusGather'
 import type { RunGit } from '../git/runGit'
 import { SHORT_SHA_LENGTH } from '../pieces/commits'
-import { WHEN_OF_EVENT } from '../laws/lawReminders'
+import { SITUATION_OF_EVENT_TYPE } from '../laws/lawReminders'
 import type { WorkContext } from './workContext'
 import type { WorkEvent } from '../events/workEvent'
 import type { WorkEventType } from '../events/workEvent'
 import { appendEvents } from '../database/eventsTable'
 import { checkedEvent } from '../events/eventFields'
 import { gatherStatus } from '../status/statusGather'
-import { lawsAt } from '../laws/lawReminders'
+import { lawsHoldingIn } from '../laws/lawReminders'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { piecesOf } from '../pieces/pieces'
 import { printAttention } from './workContext'
@@ -262,8 +262,8 @@ export function recordEvent(context: WorkContext, event: NewWorkEvent): string[]
   // One event was given, so one is written
   const written = appendEvents(context.main, [event])[0]!
   const number = 'q' in written ? written.q : undefined
-  const when = WHEN_OF_EVENT[written.type]
-  const laws = when ? lawsAt(when, readLawBook(context.main)) : ''
+  const when = SITUATION_OF_EVENT_TYPE[written.type]
+  const laws = when ? lawsHoldingIn(when, readLawBook(context.main)) : ''
   return [`${written.id}${number === undefined ? '' : ` Q${number}`}`, ...(laws ? [laws] : [])]
 }
 

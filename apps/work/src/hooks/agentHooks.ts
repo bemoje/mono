@@ -4,6 +4,7 @@
  */
 import type { RunGit } from '../git/runGit'
 import { additionalContext } from './hookAnswer'
+import { agentStartedOutput } from './hookAnswer'
 import { appendEvents } from '../database/eventsTable'
 import { briefOf } from '../agents/agentHookEvents'
 import { dispatchEventOf } from '../agents/agentHookEvents'
@@ -18,7 +19,6 @@ import { readLawBook } from '../laws/lawBookFile'
 import { readLawsOrNone } from '../laws/lawBookFile'
 import { reportedEventOf } from '../agents/agentHookEvents'
 import { runGit } from '../git/runGit'
-import { subAgentHookAnswer } from '../laws/lawSections'
 
 /**
  * The `PreToolUse` hook on `Agent`: records `agent-dispatched`, and says to the lead when the brief names a piece of
@@ -70,5 +70,5 @@ export function agentReported(input: unknown, main: string, run: RunGit = runGit
  * CLAUDE.md already; the Explore and Plan agents are not, and they can run commands.
  */
 export function agentStarted(input: unknown, main: string): string {
-  return subAgentHookAnswer(input, readLawBook(main))
+  return agentStartedOutput(input, readLawBook(main))
 }

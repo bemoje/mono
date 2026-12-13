@@ -1,4 +1,4 @@
-import { LAWS_FILE } from '../laws/lawSections'
+import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { LAW_BOOK } from './helpers/workRepo'
 import { LAW_BOOK_FILE } from '../laws/lawBookFile'
 import { checkedLawBook } from '../laws/lawBookFile'
@@ -10,8 +10,8 @@ import { expect } from 'vitest'
 import { format } from 'prettier'
 import fs from 'node:fs'
 import { it } from 'vitest'
-import { lawsAt } from '../laws/lawReminders'
-import { lawsText } from '../laws/lawSections'
+import { lawsHoldingIn } from '../laws/lawReminders'
+import { lawsFileText } from '../laws/lawsText'
 import { messageOf } from './helpers/workRepo'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
@@ -72,15 +72,15 @@ describe('the file of the book', () => {
     expect(readLawBook(repo.path)).toEqual({ whens: {}, laws: [] })
     await saveLawBook(repo.path, LAW_BOOK)
     expect(readLawBook(repo.path)).toEqual(LAW_BOOK)
-    const made = fs.readFileSync(path.join(repo.path, LAWS_FILE), 'utf8')
-    expect(made).toBe(await format(lawsText(LAW_BOOK), { filepath: path.join(repo.path, LAWS_FILE) }))
+    const made = fs.readFileSync(path.join(repo.path, LAWS_TEXT_FILE), 'utf8')
+    expect(made).toBe(await format(lawsFileText(LAW_BOOK), { filepath: path.join(repo.path, LAWS_TEXT_FILE) }))
     expect(made).toContain('**LAW-2. Never force a push.** `IRREVERSIBLE`')
     fs.rmSync(path.join(repo.path, '.claude'), { recursive: true })
     // A severity that is none is wrong on purpose: the cast gets it past the compiler
     const bad = { ...first, severity: 'x' as never }
     await expect(saveLawBook(repo.path, { ...LAW_BOOK, laws: [bad] })).rejects.toThrow('severity')
     expect(fs.existsSync(path.join(repo.path, LAW_BOOK_FILE))).toBe(false)
-    expect(fs.existsSync(path.join(repo.path, LAWS_FILE))).toBe(false)
+    expect(fs.existsSync(path.join(repo.path, LAWS_TEXT_FILE))).toBe(false)
   })
 })
 
@@ -117,10 +117,10 @@ describe('citations of laws', () => {
 })
 
 describe('the laws printed for Claude', () => {
-  it('lawsAt prints the standing laws that hold in a situation, not a repealed law or one whose unless names it', () => {
-    expect(lawsAt('PUSHING', LAW_BOOK)).toContain('LAW-2')
-    expect(lawsAt('NOWHERE', LAW_BOOK)).toBe('')
-    expect(lawsAt('USING_A_LAW', bookRepealing(1))).toBe('')
-    expect(lawsAt('USING_A_LAW', { ...LAW_BOOK, laws: [second] })).toBe('')
+  it('lawsHoldingIn prints the standing laws that hold in a situation, not a repealed law or one whose unless names it', () => {
+    expect(lawsHoldingIn('PUSHING', LAW_BOOK)).toContain('LAW-2')
+    expect(lawsHoldingIn('NOWHERE', LAW_BOOK)).toBe('')
+    expect(lawsHoldingIn('USING_A_LAW', bookRepealing(1))).toBe('')
+    expect(lawsHoldingIn('USING_A_LAW', { ...LAW_BOOK, laws: [second] })).toBe('')
   })
 })

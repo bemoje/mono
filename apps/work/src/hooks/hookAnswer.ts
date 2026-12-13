@@ -1,4 +1,21 @@
+import type { LawBook } from '../laws/lawBook'
+import { isObject } from '@bemoje/is/isObject'
+import { lawsMarkdown } from '../laws/lawsText'
+
 /** What a hook of Claude Code prints to add `text` to the model's context beside the event `hookEventName`. */
 export function additionalContext(hookEventName: string, text: string): string {
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: text } })}\n`
+}
+
+/**
+ * What the SubagentStart hook prints for the hook's input (parsed JSON): the JSON that adds the laws to the sub
+ * agent's context, or nothing for one of Claude Code's own small agents (an empty or missing `agent_type`).
+ */
+export function agentStartedOutput(input: unknown, book: LawBook): string {
+  const type = isObject(input) ? input.agent_type : undefined
+  if (typeof type !== 'string' || !type) {
+    return ''
+  }
+  const laws = `The laws of this repository (CLAUDE.md has the same; use one only as LAW-1 says):\n\n${lawsMarkdown(book)}`
+  return additionalContext('SubagentStart', laws)
 }

@@ -1,7 +1,7 @@
 // The repository's own law files and the files that cite its laws, read and never written
 // @reads .claude/laws.json .claude/laws.md CLAUDE.md .claude/commands/** **/README.md prettier.config.ts
 
-import { LAWS_FILE } from '../laws/lawSections'
+import { LAWS_TEXT_FILE } from '../laws/lawsText'
 import { citationProblems } from '../laws/lawCitations'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -21,7 +21,7 @@ const CITING = ['CLAUDE.md', '.claude/commands', ':(glob)**/README.md']
 describe('the law files of the repository', () => {
   it('.claude/laws.md is what the app makes of .claude/laws.json', async () => {
     const made = await lawFileTexts(ROOT, readLawBook(ROOT))
-    expect(fs.readFileSync(path.join(ROOT, LAWS_FILE), 'utf8')).toBe(made[LAWS_FILE])
+    expect(fs.readFileSync(path.join(ROOT, LAWS_TEXT_FILE), 'utf8')).toBe(made[LAWS_TEXT_FILE])
   })
 
   it('every law that CLAUDE.md, a command or a README cites is a law of the book that stands', () => {

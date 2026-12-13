@@ -3,7 +3,7 @@
  * test runs it over CLAUDE.md, the commands and the READMEs (../tests/repoLaws.test.ts), the gathering over the papers
  * of the open pieces.
  */
-import type { Law } from './Law'
+import type { Law } from './lawBook'
 
 /**
  * The numbers of the laws `text` cites, each once, in the order met: /\bLAW-(\d+)\b/.

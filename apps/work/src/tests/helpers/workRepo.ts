@@ -1,5 +1,5 @@
-import type { Law } from '../../laws/Law'
-import type { LawBook } from '../../laws/Law'
+import type { Law } from '../../laws/lawBook'
+import type { LawBook } from '../../laws/lawBook'
 import type { NewWorkEvent } from '../../events/workEvent'
 import type { RunGit } from '../../git/runGit'
 import type { WorkEvent } from '../../events/workEvent'

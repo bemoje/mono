@@ -8,7 +8,7 @@
  * - A piece's last news is the newest of its events and of its commits.
  */
 import type { AgentStatus } from '../agents/agentStatus'
-import type { Law } from '../laws/Law'
+import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import { COMMIT_LOG_ARGS } from '../pieces/commits'
 import type { PieceCommit } from '../pieces/commits'

@@ -1,10 +1,10 @@
 /**
- * What a law is. The laws of a repository are a `LawBook`, given to the code that shows, checks and
- * reminds of them: no law is written in that code.
+ * The law book: what a law is, and which laws stand. The laws of a repository are a `LawBook`, given to the code that
+ * shows, checks and reminds of them: no law is written in that code.
  */
 
 /** A situation a law holds in. */
-export type WhenSpec = {
+export type Situation = {
   /** What the situation covers. */
   readonly what: string
   /** What can see the moment: a hook, a command, or 'the reader'. */
@@ -40,7 +40,7 @@ export type LawDraft = Omit<Law, 'number' | 'made' | 'repealed'>
 /** The laws of a repository, and the situations they name. */
 export type LawBook = {
   readonly laws: readonly Law[]
-  readonly whens: Readonly<Record<string, WhenSpec>>
+  readonly whens: Readonly<Record<string, Situation>>
 }
 
 /** The laws not repealed, by number. */

@@ -1,4 +1,4 @@
-import type { Law } from '../laws/Law'
+import type { Law } from '../laws/lawBook'
 import type { WorkEvent } from './workEvent'
 import type { WorkEventType } from './workEvent'
 

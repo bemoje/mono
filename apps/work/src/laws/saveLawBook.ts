@@ -3,18 +3,18 @@
  * `.claude/laws.md`, made from it. This is the one place either is written: `yarn work laws` and the site both save
  * here.
  */
-import { LAWS_FILE } from './lawSections'
+import { LAWS_TEXT_FILE } from './lawsText'
 import { LAW_BOOK_FILE } from './lawBookFile'
-import type { LawBook } from './Law'
+import type { LawBook } from './lawBook'
 import { format } from 'prettier'
 import fs from 'node:fs'
-import { lawBookText } from './lawBookFile'
-import { lawsText } from './lawSections'
+import { lawBookJson } from './lawBookFile'
+import { lawsFileText } from './lawsText'
 import path from 'node:path'
 import { resolveConfig } from 'prettier'
 
 /** `text` as Prettier writes the file, so that the gates do not write it again after it is made. */
-async function formattedAs(file: string, text: string): Promise<string> {
+async function formatLikePrettier(file: string, text: string): Promise<string> {
   return await format(text, { ...(await resolveConfig(file)), filepath: file })
 }
 
@@ -25,12 +25,12 @@ async function formattedAs(file: string, text: string): Promise<string> {
  */
 export async function lawFileTexts(root: string, book: LawBook): Promise<Readonly<Record<string, string>>> {
   const texts = [
-    [LAW_BOOK_FILE, lawBookText(book)],
-    [LAWS_FILE, lawsText(book)],
+    [LAW_BOOK_FILE, lawBookJson(book)],
+    [LAWS_TEXT_FILE, lawsFileText(book)],
   ] as const
   const formatted = await Promise.all(
     texts.map(async ([file, text]) => {
-      return [file, await formattedAs(path.join(root, file), text)] as const
+      return [file, await formatLikePrettier(path.join(root, file), text)] as const
     })
   )
   return Object.fromEntries(formatted)

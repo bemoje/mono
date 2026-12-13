@@ -3,10 +3,10 @@
  * Each gives the book as it is after, checked, and changes nothing it was given. Only the owner makes, changes or
  * repeals a law.
  */
-import type { Law } from './Law'
-import type { LawBook } from './Law'
-import type { LawDraft } from './Law'
-import type { WhenSpec } from './Law'
+import type { Law } from './lawBook'
+import type { LawBook } from './lawBook'
+import type { LawDraft } from './lawBook'
+import type { Situation } from './lawBook'
 import { checkedLawBook } from './lawBookFile'
 
 /**
@@ -14,7 +14,7 @@ import { checkedLawBook } from './lawBookFile'
  *
  * @throws {Error} When no law has the number, or the law is repealed: a repealed law is history, and stays as it is.
  */
-function standingLaw(book: LawBook, number: number): Law {
+function requireStandingLaw(book: LawBook, number: number): Law {
   const law = book.laws.find((one) => {
     return one.number === number
   })
@@ -27,7 +27,7 @@ function standingLaw(book: LawBook, number: number): Law {
   return law
 }
 
-function withLaw(book: LawBook, law: Law): LawBook {
+function withLawReplaced(book: LawBook, law: Law): LawBook {
   const others = book.laws.filter((one) => {
     return one.number !== law.number
   })
@@ -45,22 +45,22 @@ export function withNewLaw(book: LawBook, draft: LawDraft, today: string): LawBo
       return law.number
     })
   )
-  return withLaw(book, { ...draft, number: highest + 1, made: today })
+  return withLawReplaced(book, { ...draft, number: highest + 1, made: today })
 }
 
 /** The book with a standing law said anew: its number and the date it was made stay. */
 export function withChangedLaw(book: LawBook, number: number, draft: LawDraft): LawBook {
-  const { made } = standingLaw(book, number)
-  return withLaw(book, { ...draft, number, made })
+  const { made } = requireStandingLaw(book, number)
+  return withLawReplaced(book, { ...draft, number, made })
 }
 
 /** The book with a standing law repealed: it stays in the book, so its number is never given to another. */
 export function withRepealedLaw(book: LawBook, number: number, repealed: { on: string; why: string }): LawBook {
-  return withLaw(book, { ...standingLaw(book, number), repealed })
+  return withLawReplaced(book, { ...requireStandingLaw(book, number), repealed })
 }
 
 /** The book with a situation described, or described anew. */
-export function withSituation(book: LawBook, name: string, spec: WhenSpec): LawBook {
+export function withSituation(book: LawBook, name: string, spec: Situation): LawBook {
   if (!/^[A-Z][A-Z0-9_]*$/.test(name)) {
     throw new Error(`a situation is named in capitals with underscores (USING_A_LAW), not "${name}"`)
   }

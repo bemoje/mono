@@ -2,7 +2,7 @@
  * Writes the status file in the main checkout: `.work/status.md`, short enough to print at a session's start.
  */
 import type { AttentionItem } from './statusAttention'
-import type { Law } from '../laws/Law'
+import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import type { StatusFacts } from './statusGather'
 import { WORK_FOLDER } from '../workFolder'
