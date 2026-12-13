@@ -1,4 +1,6 @@
 /** What the site shows (README, "The site"): the rows of every tab, what the agents at work are doing, and the law book. */
+import { EVENT_FIELDS } from '../events/workEvents'
+import type { EventField } from '../events/workEvents'
 import type { LawBook } from '../laws/Law'
 import type { LiveAgent } from '../status/statusLive'
 import { QUIET_MS } from '../page/statusPage'
@@ -12,6 +14,9 @@ import { readAllLive } from '../status/statusLive'
 import { readLawBook } from '../laws/lawBookFile'
 import { rowsForSite } from '../page/statusPage'
 import { statusRows } from '../status/statusRows'
+
+/** The types of event the owner records by hand on the site. */
+export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found', 'order-set'] as const
 
 export type SiteData = {
   readonly rows: readonly SiteRow[]
@@ -27,6 +32,8 @@ export type SiteData = {
   /** What each agent at work is doing, by agent. */
   readonly live: Readonly<Record<string, LiveAgent>>
   readonly book: LawBook
+  /** The fields of each type of `SITE_EVENT_TYPES`, as `checkedEvent` checks them: the event form is drawn from it. */
+  readonly eventFields: Readonly<Record<string, Readonly<Record<string, EventField>>>>
 }
 
 /** Everything the site shows of the main checkout, gathered now. */
@@ -43,5 +50,10 @@ export function siteData(main: string, how: { readonly run: RunGit; readonly now
     quietMs: QUIET_MS,
     live: readAllLive(main),
     book,
+    eventFields: Object.fromEntries(
+      SITE_EVENT_TYPES.map((type) => {
+        return [type, EVENT_FIELDS[type]]
+      })
+    ),
   }
 }

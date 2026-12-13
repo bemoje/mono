@@ -8,6 +8,7 @@ import { followSearchKey } from '../utils/searchKey'
 import { now } from '../stores/siteState'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
+import { showForm } from '../stores/formState'
 import { specOf } from '../utils/rowSearch'
 import { useTemplateRef } from 'vue'
 import { view } from '../stores/viewState'
@@ -74,6 +75,12 @@ onUnmounted(() => {
       divided>
       <v-btn v-for="show in SHOWS" :key="show.value" :value="show.value" size="small">{{ show.label }}</v-btn>
     </v-btn-toggle>
+    <v-btn class="ml-4 text-none" size="small" variant="outlined" @click="showForm({ name: 'event' })"
+      >Record</v-btn
+    >
+    <v-btn class="ml-2 mr-4 text-none" size="small" variant="outlined" @click="showForm({ name: 'open-piece' })"
+      >Open a piece</v-btn
+    >
   </v-app-bar>
 </template>
 

@@ -35,10 +35,6 @@ export const cli = new Command('work')
         'Open a piece of work, and print its names: its handle, its folder, the line a commit ends with.'
       )
       .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
-      .addOption('--design [file]', { description: 'Its design, as a path from the root.' })
-      .addOption('--plan [file]', {
-        description: 'Its plan, as a path from the root: its "### Task N: <title>" lines are the tasks.',
-      })
       .addOption('--tasks [numbers...]', { description: "Which of the plan's tasks are its own; all when none." })
       .setAction((opts) => {
         const context = workContext()

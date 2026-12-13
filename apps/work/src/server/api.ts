@@ -5,7 +5,7 @@
 import type { LawBook } from '../laws/Law'
 import type { LawDraft } from '../laws/lawEdits'
 import type { RunGit } from '../git/runGit'
-import type { WorkOutcome } from '../events/workEvents'
+import { SITE_EVENT_TYPES } from './siteData'
 import { appendEvents } from '../events/eventStore'
 import { closeWork } from '../commands/pieceCommands'
 import { makeViews } from '../status/statusViews'
@@ -55,10 +55,6 @@ function textOf(body: Body, field: string): string {
   return value
 }
 
-function optionalText(body: Body, field: string): string | undefined {
-  return typeof body[field] === 'string' && body[field] ? body[field] : undefined
-}
-
 /** A field of a body that has to be the number of a law. Throws when it is none. */
 function lawNumberOf(body: Body): number {
   if (!Number.isInteger(body.number)) {
@@ -104,6 +100,12 @@ function checkSettling(fields: Body, context: ApiContext): void {
 function recordEvent(body: Body, context: ApiContext): unknown {
   // Who wrote it and a question's number are never the site's to say
   const { work, by: _by, q: _q, ...fields } = body
+  const isSiteType = SITE_EVENT_TYPES.some((type) => {
+    return type === fields.type
+  })
+  if (!isSiteType && fields.type !== 'settled') {
+    throw new Error(`"${String(fields.type)}" is not recorded on the site (${SITE_EVENT_TYPES.join(', ')})`)
+  }
   if (fields.type === 'settled') {
     checkSettling(fields, context)
   }
@@ -116,18 +118,16 @@ function ownersContext(context: ApiContext) {
   return { main: context.main, events: readEvents(context.main), by: 'owner' as const }
 }
 
+/** Opens a piece by its title: its papers are made in its folder. */
 function openPiece(body: Body, context: ApiContext): unknown {
-  const design = optionalText(body, 'design')
-  const plan = optionalText(body, 'plan')
-  return openWork(
-    ownersContext(context),
-    { title: textOf(body, 'title'), ...(design ? { design } : {}), ...(plan ? { plan } : {}) },
-    context.run
-  )
+  return openWork(ownersContext(context), { title: textOf(body, 'title') })
 }
 
 function closePiece(body: Body, context: ApiContext): unknown {
-  const outcome: WorkOutcome = body.outcome === 'given-up' ? 'given-up' : 'done'
+  const outcome = textOf(body, 'outcome')
+  if (outcome !== 'done' && outcome !== 'given-up') {
+    throw new Error(`outcome is "${outcome}", not done or given-up`)
+  }
   return closeWork(ownersContext(context), textOf(body, 'work'), outcome)
 }
 

@@ -499,7 +499,7 @@ export function pieceRow(status: PieceStatus, context: PieceRowContext): StatusR
     },
     newsAt: status.newsAt,
     ...(atWork.length > 0 ? { atWork } : {}),
-    ...(closed ? { endedAt: closed.at } : {}),
+    ...(closed ? { endedAt: closed.at } : { acts: { close: piece.handle } }),
     blocks: [
       [{ lines: aboutLines(status, context.order) }, ...sectionsOf(first)],
       sectionsOf(second),

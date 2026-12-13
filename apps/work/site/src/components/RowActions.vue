@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import type { SiteRow } from '../../../src/page/statusPage'
+import { showForm } from '../stores/formState'
 import { useWrite } from '../composables/useWrite'
 
 const props = defineProps<{ row: SiteRow }>()
@@ -21,6 +22,14 @@ async function settle(how: 'done' | 'dropped'): Promise<void> {
         >Drop</v-btn
       >
     </template>
+    <v-btn
+      v-if="row.acts?.close"
+      size="small"
+      variant="outlined"
+      class="text-none"
+      @click="showForm({ name: 'close-piece', work: row.acts.close, title: row.title })"
+      >Close the piece</v-btn
+    >
     <v-alert v-if="error" type="error" variant="tonal" density="compact">{{ error }}</v-alert>
   </div>
 </template>

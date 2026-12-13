@@ -97,6 +97,8 @@ export type StatusOption = {
 export type RowActs = {
   /** The id of the open thing that "Done" or "Drop" settles. */
   readonly settle?: string
+  /** The handle of the open piece that "Close" closes. */
+  readonly close?: string
 }
 
 export type StatusRow = {

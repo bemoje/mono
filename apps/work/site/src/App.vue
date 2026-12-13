@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import EventForm from './components/EventForm.vue'
+import PieceForms from './components/PieceForms.vue'
 import RowDialog from './components/RowDialog.vue'
 import RowList from './components/RowList.vue'
 import TabBar from './components/TabBar.vue'
@@ -55,6 +57,8 @@ onUnmounted(() => {
         <TabBar />
         <RowList />
         <RowDialog />
+        <EventForm />
+        <PieceForms />
       </v-container>
     </v-main>
   </v-app>

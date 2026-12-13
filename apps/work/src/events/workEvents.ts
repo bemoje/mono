@@ -47,7 +47,7 @@ type WorkEventBody =
   | {
       readonly type: 'work-opened'
       readonly title: string
-      /** The piece's design and plan, as paths from the main checkout. */
+      /** Its design and plan, as paths from the main checkout: only an old event has them, a new piece's are in its folder. */
       readonly design?: string
       readonly plan?: string
       /** Which of the plan's tasks are its own; all of them when none are said. */
@@ -142,7 +142,7 @@ const BASE_FIELDS: Readonly<Record<string, EventField>> = {
 /** Each type's own fields, and which are required: the one table. */
 export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string, EventField>>>> = {
   'session-started': { how: needed },
-  'work-opened': { title: needed, design: text, plan: text, tasks: { kind: 'numbers' } },
+  'work-opened': { title: needed, tasks: { kind: 'numbers' } },
   'agent-dispatched': { what: needed, role: text, kind: text, model: text },
   'agent-joined': { role: needed, what: text },
   'agent-reported': { did: needed, needs: text, kind: text },
