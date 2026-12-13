@@ -4,7 +4,7 @@ import type { WorkEvent } from '../events/workEvent'
 import { attentionLines } from '../status/attention'
 import { findMainCheckout } from '../git/runGit'
 import { pruneEventsAndWriteStatus } from '../status/statusFile'
-import path from 'node:path'
+import { isSamePath } from '../isSamePath'
 import { readEvents } from '../database/eventsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { runGit } from '../git/runGit'
@@ -21,7 +21,7 @@ export type RecordingContext = {
 export function recordingContextIn(cwd: string = process.cwd(), run: RunGit = runGit): RecordingContext {
   const mainCheckout = findMainCheckout(cwd, run)
   const here = run(['rev-parse', '--show-toplevel'], cwd).trim()
-  const isMainCheckout = path.resolve(here).toLowerCase() === path.resolve(mainCheckout).toLowerCase()
+  const isMainCheckout = isSamePath(here, mainCheckout)
   return { mainCheckout, events: readEvents(mainCheckout), by: isMainCheckout ? 'lead' : 'agent' }
 }
 

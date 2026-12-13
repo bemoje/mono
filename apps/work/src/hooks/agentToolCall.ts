@@ -2,6 +2,7 @@ import type { RunGit } from '../git/runGit'
 import type { ToolCall } from '../agents/agentActivity'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
+import { isSamePath } from '../isSamePath'
 import { activityInWorktree } from '../agents/agentActivity'
 import { activityInMainCheckout } from '../agents/agentActivity'
 import path from 'node:path'
@@ -25,10 +26,6 @@ function toolCallOf(toolInput: Record<string, unknown>, input: Record<string, un
     ...(typeof description === 'string' && description.trim() ? { description: description.trim() } : {}),
     ...(typeof toolInput.command === 'string' ? { shell: true } : {}),
   }
-}
-
-const isSamePath = (one: string, other: string) => {
-  return path.resolve(one).toLowerCase() === path.resolve(other).toLowerCase()
 }
 
 /** The nearest folder of a file that is there: a file tool may write in a folder it makes. */

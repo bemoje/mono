@@ -11,6 +11,7 @@ import { dispatchEventOf } from '../agents/agentHookEvents'
 import { expect } from 'vitest'
 import fs from 'node:fs'
 import { gitSaying } from './helpers/workRepo'
+import { isSamePath } from '../isSamePath'
 import { it } from 'vitest'
 import { agentTextsKept } from '../database/agentTextsTable'
 import { LAW_BOOK } from './helpers/workRepo'
@@ -164,6 +165,27 @@ describe(onAgentReported.name, () => {
     const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'all of it' }
     expect(onAgentReported(stop, repo.path, git)).toBe('')
     expect(readAgentTexts(repo.path, 'a1')).toMatchObject({ report: 'all of it' })
+  })
+})
+
+describe(isSamePath.name, () => {
+  const onPlatform = (platform: NodeJS.Platform, compare: () => boolean): boolean => {
+    const own = Object.getOwnPropertyDescriptor(process, 'platform')
+    Object.defineProperty(process, 'platform', { value: platform })
+    try {
+      return compare()
+    } finally {
+      // there is one: process has its platform
+      Object.defineProperty(process, 'platform', own!)
+    }
+  }
+
+  it('tells two folders whose names differ in case apart, but on Windows', () => {
+    const differInCase = () => {
+      return isSamePath('/repo/Work', '/repo/work')
+    }
+    expect([onPlatform('linux', differInCase), onPlatform('win32', differInCase)]).toEqual([false, true])
+    expect(isSamePath('/repo/x/..', '/repo')).toBe(true)
   })
 })
 
