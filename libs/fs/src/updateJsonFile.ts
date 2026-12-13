@@ -1,5 +1,6 @@
 import fs from 'fs-extra'
 import { isNotFoundError } from './internal/isNotFoundError'
+import { toError } from '@bemoje/object/toError'
 
 /**
  * Updates a JSON file by applying a transformation function to the parsed content.
@@ -23,7 +24,7 @@ export async function updateJsonFile<T extends object, R extends object>(
     before = JSON.stringify(content, null, 2)
   } catch (error) {
     if (!isNotFoundError(error)) {
-      throw error
+      throw toError(error)
     }
   }
   const updated = await update(content)

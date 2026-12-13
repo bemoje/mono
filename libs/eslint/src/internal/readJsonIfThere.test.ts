@@ -29,15 +29,23 @@ describe(readJsonIfThere.name, () => {
     }).toThrow(SyntaxError)
   })
 
-  it('should let through any other failure to read, also a thrown value that is no error', () => {
+  it('should let through any other failure to read', () => {
     expect(() => {
       return readJsonIfThere(dir)
     }).toThrow(expect.objectContaining({ code: 'EISDIR' }))
-    expect(() => {
-      return readJsonIfThere('x.json', () => {
+  })
+
+  it('should throw a thrown value that is no error as the cause of an Error', () => {
+    let thrown: unknown
+    try {
+      readJsonIfThere('x.json', () => {
         // eslint-disable-next-line no-throw-literal -- a thrown value that is no error is what this checks
         throw 'not an error'
       })
-    }).toThrow('not an error')
+    } catch (error) {
+      thrown = error
+    }
+    expect(thrown).toBeInstanceOf(Error)
+    expect(thrown).toMatchObject({ cause: 'not an error' })
   })
 })

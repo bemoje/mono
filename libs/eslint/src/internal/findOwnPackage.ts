@@ -1,6 +1,7 @@
 import type { OwnPackage } from './OwnPackage'
 import path from 'node:path'
 import { readPackageJson } from './readPackageJson'
+import { toError } from '@bemoje/object/toError'
 
 /**
  * The package that a file is in: the nearest package.json above it that has a name. A package.json without a name is
@@ -16,7 +17,7 @@ export function findOwnPackage(filename: string): OwnPackage | undefined {
       if (error instanceof SyntaxError) {
         return undefined
       }
-      throw error
+      throw toError(error)
     }
     if (packageJson?.name !== undefined) {
       return { dir, name: packageJson.name, exports: packageJson.exports }

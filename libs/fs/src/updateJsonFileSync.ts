@@ -1,5 +1,6 @@
 import fs from 'fs-extra'
 import { isNotFoundError } from './internal/isNotFoundError'
+import { toError } from '@bemoje/object/toError'
 
 /**
  * Synchronous version of `updateJsonFile`.
@@ -19,7 +20,7 @@ export function updateJsonFileSync<T extends object, R extends object>(
     before = JSON.stringify(content, null, 2)
   } catch (error) {
     if (!isNotFoundError(error)) {
-      throw error
+      throw toError(error)
     }
   }
   const updated = update(content)

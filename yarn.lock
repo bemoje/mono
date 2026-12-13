@@ -248,6 +248,7 @@ __metadata:
     "@bemoje/map": "workspace:^"
     "@bemoje/monorepo": "workspace:^"
     "@bemoje/node": "workspace:^"
+    "@bemoje/object": "workspace:^"
     "@bemoje/prompt": "workspace:^"
     "@bemoje/run": "workspace:^"
     "@bemoje/tags": "workspace:^"
@@ -273,6 +274,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/eslint@workspace:libs/eslint"
   dependencies:
+    "@bemoje/object": "workspace:^"
     "@typescript-eslint/rule-tester": "npm:^8.74.0"
     "@typescript-eslint/typescript-estree": "npm:^8.74.0"
     "@typescript-eslint/utils": "npm:^8.74.0"
@@ -300,6 +302,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@bemoje/fs@workspace:libs/fs"
   dependencies:
+    "@bemoje/object": "workspace:^"
     "@bemoje/table": "workspace:^"
     "@types/fs-extra": "npm:^11.0.4"
     fs-extra: "npm:^11.4.1"

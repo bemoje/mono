@@ -47,7 +47,6 @@
     "./promptInput": "./src/promptInput.ts",
     "./streamToString": "./src/streamToString.ts",
     "./timer": "./src/timer.ts",
-    "./toError": "./src/toError.ts",
     "./Logger": "./src/types/Logger.ts"
   }
 }

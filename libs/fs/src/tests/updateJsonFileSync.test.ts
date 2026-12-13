@@ -156,24 +156,26 @@ describe(updateJsonFileSync.name, () => {
     expect(fs.readJsonSync(testFile)).toEqual({ count: 2 })
   })
 
-  it('should throw on what the read throws, as it is, when that is not an error', () => {
+  it('should throw an error the read throws as it is, and any other value as the cause of an Error', () => {
     const testFile = file('thrown-null.json')
     const update = vi.fn((data: object) => {
       return data
     })
-    vi.spyOn(fs, 'readJsonSync').mockImplementation(() => {
-      // eslint-disable-next-line no-throw-literal -- a thrown null is what this test is about
-      throw null
-    })
+    const error = new Error('read failed')
+    vi.spyOn(fs, 'readJsonSync')
+      .mockImplementationOnce(() => {
+        throw error
+      })
+      .mockImplementationOnce(() => {
+        // eslint-disable-next-line no-throw-literal -- a thrown null is what this test is about
+        throw null
+      })
 
     try {
-      let thrown: unknown = 'nothing was thrown'
-      try {
-        updateJsonFileSync(testFile, update)
-      } catch (error) {
-        thrown = error
-      }
-      expect(thrown).toBeNull()
+      expect(thrownBy(testFile, update)).toBe(error)
+      const wrapped = thrownBy(testFile, update)
+      expect(wrapped).toBeInstanceOf(Error)
+      expect(wrapped).toMatchObject({ cause: null })
     } finally {
       vi.restoreAllMocks()
     }
@@ -182,3 +184,13 @@ describe(updateJsonFileSync.name, () => {
     expect(fs.existsSync(testFile)).toBe(false)
   })
 })
+
+/** What a call throws. */
+function thrownBy(...args: Parameters<typeof updateJsonFileSync>): unknown {
+  try {
+    updateJsonFileSync(...args)
+  } catch (error) {
+    return error
+  }
+  return 'nothing was thrown'
+}

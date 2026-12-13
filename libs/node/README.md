@@ -19,7 +19,6 @@ Node.js utilities for logging, timing, streams, terminal output, and system moni
 - [**promptInput**](./src/promptInput.ts): Prompt the user for input.
 - [**streamToString**](./src/streamToString.ts): Drain a Readable into a string.
 - [**timer**](./src/timer.ts): Executes a task and logs the execution time.
-- [**toError**](./src/toError.ts): Converts the given value to an Error object. If the value is already an Error object, it is returned as is. If the value is not an Error object, it is converted to a string and used as the error message.
 
 <!-- EXPORTS_END -->
 

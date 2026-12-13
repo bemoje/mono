@@ -28,6 +28,7 @@
     "typescript": "^6.0.3"
   },
   "dependencies": {
+    "@bemoje/object": "workspace:^",
     "@typescript-eslint/typescript-estree": "^8.74.0",
     "@typescript-eslint/utils": "^8.74.0"
   },

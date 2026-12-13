@@ -92,6 +92,7 @@
     "./sortKeys": "./src/sortKeys.ts",
     "./sortKeysLike": "./src/sortKeysLike.ts",
     "./staticClassKeysOf": "./src/staticClassKeysOf.ts",
+    "./toError": "./src/toError.ts",
     "./valuesOf": "./src/valuesOf.ts",
     "./AccessorDescriptor": "./src/types/AccessorDescriptor.ts",
     "./AccessorsDescriptorAttributes": "./src/types/AccessorsDescriptorAttributes.ts",

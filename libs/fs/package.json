@@ -28,6 +28,7 @@
     "tsup": "^8.5.1"
   },
   "dependencies": {
+    "@bemoje/object": "workspace:^",
     "@bemoje/table": "workspace:^",
     "fs-extra": "^11.4.1",
     "glob": "^15.0.0",

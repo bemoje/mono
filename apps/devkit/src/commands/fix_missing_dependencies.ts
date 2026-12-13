@@ -13,7 +13,7 @@ import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDepende
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
-import { toError } from '@bemoje/node/toError'
+import { toError } from '@bemoje/object/toError'
 
 /**
  * Adds the dependencies that the workspaces miss: the task `missing-dependencies`. It follows the imports of the entry
