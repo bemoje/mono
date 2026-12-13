@@ -14,11 +14,11 @@ import { lastReported } from '../utils/recentNews'
 import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { progressWidth } from '../utils/pieceLook'
 import { rowElementId } from '../utils/focusList'
 import { shownRows } from '../stores/inboxState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 import { filterWords } from '../stores/inboxState'
@@ -57,11 +57,11 @@ const sections = computed(() => {
 })
 
 const answered = computed(() => {
-  return site.value ? lastAnswered(site.value) : undefined
+  return siteFacts.value ? lastAnswered(siteFacts.value) : undefined
 })
 
 const reported = computed(() => {
-  return site.value ? lastReported(site.value) : undefined
+  return siteFacts.value ? lastReported(siteFacts.value) : undefined
 })
 
 function reportedWords(): string {
@@ -70,7 +70,7 @@ function reportedWords(): string {
     return 'No agent is at work.'
   }
   const place = last.piece ? ` of ${last.piece}` : ''
-  return `No agent is at work. The ${last.agent.role}${place} reported ${ago(now.value, last.agent.reportedAt)}.`
+  return `No agent is at work. The ${last.agent.role}${place} reported ${ago(nowMs.value, last.agent.reportedAt)}.`
 }
 
 function pick(row: InboxRow): void {
@@ -136,7 +136,7 @@ useScrollToRow(() => {
       <span>Nothing waits on you.</span>
       <span class="meta">
         <template v-if="answered"
-          >You answered the last one, Q{{ answered.q }}, {{ ago(now, answered.at) }}. </template
+          >You answered the last one, Q{{ answered.q }}, {{ ago(nowMs, answered.at) }}. </template
         >A new one shows here at once, and the tab's title says "(1) Work".
       </span>
     </div>
@@ -182,7 +182,7 @@ useScrollToRow(() => {
             </div>
           </td>
           <td class="id">{{ row.piece }}</td>
-          <td class="t">{{ shortAge(now, row.at) }}</td>
+          <td class="t">{{ shortAge(nowMs, row.at) }}</td>
         </tr>
       </tbody>
     </table>

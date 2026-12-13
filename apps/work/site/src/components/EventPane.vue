@@ -4,9 +4,9 @@ import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/activityState'
 import { eventFieldsShown } from '../utils/activityRows'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { rowAsNow } from '../utils/activityRows'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { whenWords } from '../utils/activityRows'
 import { whoWords } from '../utils/settlements'
 
@@ -21,11 +21,11 @@ const row = computed(() => {
 })
 
 const looks = computed(() => {
-  return row.value && site.value ? rowAsNow(row.value, site.value, now.value) : undefined
+  return row.value && siteFacts.value ? rowAsNow(row.value, siteFacts.value, nowMs.value) : undefined
 })
 
 const piece = computed(() => {
-  return site.value?.pieces.find((one) => {
+  return siteFacts.value?.pieces.find((one) => {
     return one.handle === row.value?.work
   })
 })
@@ -35,7 +35,7 @@ const first = computed(() => {
 })
 
 const meta = computed(() => {
-  const at = row.value ? whenWords(now.value, row.value.at) : ''
+  const at = row.value ? whenWords(nowMs.value, row.value.at) : ''
   if (row.value?.commit) {
     return `committed ${at}`
   }
@@ -47,7 +47,7 @@ const meta = computed(() => {
 })
 
 function fields(event: NonNullable<typeof first.value>): ReturnType<typeof eventFieldsShown> {
-  return site.value ? eventFieldsShown(event, site.value) : []
+  return siteFacts.value ? eventFieldsShown(event, siteFacts.value) : []
 }
 
 /** The fields of the only event, less what the headline already says. */
@@ -91,7 +91,7 @@ const taskWords = computed(() => {
         <div v-for="event in row.events" :key="event.id" class="card event">
           <div class="row">
             <span class="pill p-idle">{{ event.type }}</span>
-            <span class="meta">{{ whenWords(now, event.at) }} by {{ whoWords(event.by) }}</span>
+            <span class="meta">{{ whenWords(nowMs, event.at) }} by {{ whoWords(event.by) }}</span>
             <span class="mono meta push">{{ event.id }}</span>
           </div>
           <EventFields :fields="fields(event)" />

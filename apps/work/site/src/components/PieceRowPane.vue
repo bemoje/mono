@@ -5,11 +5,11 @@ import { computed } from 'vue'
 import { eventFieldsShown } from '../utils/activityRows'
 import { fullTime } from '../utils/times'
 import { goTo } from '../stores/placeState'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
 import { selectName } from '../stores/placeState'
 import { shortSha } from '../utils/pieceNames'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { timeText } from '../utils/times'
 import { whoWords } from '../utils/settlements'
 
@@ -67,13 +67,13 @@ const files = computed(() => {
 })
 
 const githubUrl = computed(() => {
-  const repo = site.value?.repo
+  const repo = siteFacts.value?.repo
   return repo && commit.value ? `https://github.com/${repo}/commit/${commit.value.sha}` : undefined
 })
 
 /** The event's fields, less the one its row already says as its title. */
 const fields = computed(() => {
-  const all = event.value && site.value ? eventFieldsShown(event.value, site.value) : []
+  const all = event.value && siteFacts.value ? eventFieldsShown(event.value, siteFacts.value) : []
   return all.filter((field) => {
     return field.value !== props.row.title
   })
@@ -89,7 +89,7 @@ function goToQuestion(n: number): void {
     <span v-if="task" class="ref">task {{ row.label }}</span>
     <span v-else-if="row.mono" class="ref">{{ row.mono }}</span>
     <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
-    <span v-if="row.at" class="meta push">{{ timeText(now, row.at) }}</span>
+    <span v-if="row.at" class="meta push">{{ timeText(nowMs, row.at) }}</span>
   </div>
   <div class="pb">
     <p class="q">{{ row.title }}</p>
@@ -112,7 +112,7 @@ function goToQuestion(n: number): void {
         <span class="lbl">Commits</span>
         <p v-for="one in taskCommits" :key="one.sha">
           <button class="link mono" type="button" @click="selectName(one.sha)">{{ shortSha(one.sha) }}</button>
-          {{ one.subject }} <span class="meta">{{ timeText(now, one.at, 'short') }}</span>
+          {{ one.subject }} <span class="meta">{{ timeText(nowMs, one.at, 'short') }}</span>
         </p>
       </div>
       <div v-if="task.steps.length" class="col field">

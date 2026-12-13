@@ -3,10 +3,10 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { openFormName } from '../stores/placeState'
 import { taskProgress } from '../utils/pieceLook'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 
 /** A piece, read: where its tasks are, its commits, its agents, its decisions. Its page is `Enter`. */
@@ -21,7 +21,7 @@ const isAllDone = computed(() => {
 })
 
 const decisions = computed(() => {
-  return (site.value?.events ?? []).filter((event) => {
+  return (siteFacts.value?.events ?? []).filter((event) => {
     return event.type === 'decision' && event.work === props.piece.handle
   })
 })
@@ -72,7 +72,7 @@ useKeys('piece', { closePiece: openPageWithCloseForm })
     <dl class="dl">
       <template v-if="piece.commits.length">
         <dt>Commits</dt>
-        <dd>{{ piece.commits.length }}, the last {{ ago(now, piece.commits[0]?.at ?? '') }}</dd>
+        <dd>{{ piece.commits.length }}, the last {{ ago(nowMs, piece.commits[0]?.at ?? '') }}</dd>
       </template>
       <dt>Agents</dt>
       <dd>{{ agents }}</dd>

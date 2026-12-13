@@ -17,7 +17,7 @@ type RecordKind = { readonly type: string; readonly title: string; readonly key:
 export type RecordField = {
   readonly name: string
   readonly label: string
-  readonly kind: SiteEventField['kind']
+  readonly valueType: SiteEventField['kind']
   readonly isRequired: boolean
   readonly values: readonly { readonly value: string; readonly words: string }[]
 }
@@ -68,7 +68,7 @@ export function recordFieldsOf(type: string, table: EventFieldTable): RecordFiel
     return {
       name,
       label: FIELD_LABELS[`${type}.${name}`] ?? capitalized(name),
-      kind: field.kind,
+      valueType: field.kind,
       isRequired: field.required === true,
       values: (field.values ?? []).map((value) => {
         return { value, words: VALUE_WORDS[`${type}.${name}.${value}`] ?? value }
@@ -112,7 +112,7 @@ function sentValueOf(field: RecordField, text: string): unknown {
   if (!typed) {
     return undefined
   }
-  switch (field.kind) {
+  switch (field.valueType) {
     case 'text': {
       return typed
     }
@@ -129,7 +129,10 @@ function sentValueOf(field: RecordField, text: string): unknown {
 }
 
 /** Whether every required field holds something. */
-export function isComplete(fields: readonly RecordField[], texts: Readonly<Record<string, string>>): boolean {
+export function areRequiredFieldsFilled(
+  fields: readonly RecordField[],
+  texts: Readonly<Record<string, string>>
+): boolean {
   return fields.every((field) => {
     return !field.isRequired || sentValueOf(field, texts[field.name] ?? '') !== undefined
   })
@@ -142,12 +145,12 @@ export function isComplete(fields: readonly RecordField[], texts: Readonly<Recor
 export function eventBody(
   type: string,
   form: { readonly fields: readonly RecordField[]; readonly texts: Readonly<Record<string, string>> },
-  work: string | undefined
+  pieceHandle: string | undefined
 ): Record<string, unknown> {
   const { fields, texts } = form
   const sent = fields.flatMap((field): [string, unknown][] => {
     const value = sentValueOf(field, texts[field.name] ?? '')
     return value === undefined ? [] : [[field.name, value]]
   })
-  return { type, ...Object.fromEntries(sent), ...(work ? { work } : {}) }
+  return { type, ...Object.fromEntries(sent), ...(pieceHandle ? { work: pieceHandle } : {}) }
 }

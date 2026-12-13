@@ -220,27 +220,27 @@ function paperLineItem(hit: PaperLine, piece: SitePiece): PaletteItem {
 
 /**
  * The three things to do, whatever the query is: record on the piece in view (or on none, off a piece's page), open
- * a piece called what was typed, make a law. `recordOn` is what the record form says it is on: `w-14`, `none`, or
+ * a piece called what was typed, make a law. `recordLabel` is what the record form says it is on: `w-14`, `none`, or
  * nothing when it cannot be done (the piece is closed or the data lacks it). A page that is not live says so on each.
  */
 export function doItems(how: {
-  readonly recordOn?: string
+  readonly recordLabel: string | undefined
   readonly typed: string
-  readonly isLost: boolean
+  readonly isConnectionLost: boolean
 }): PaletteItem[] {
   const kinds = 'a decision, a note, put off, blocked, found'
-  const note = how.isLost ? 'not live: it cannot be sent now' : ''
+  const note = how.isConnectionLost ? 'not live: it cannot be sent now' : ''
   const things: PaletteItem[] = [
-    ...(how.recordOn
+    ...(how.recordLabel
       ? [
           paletteItem({
             id: 'do:record',
             kind: 'do',
             label: 'r',
             text:
-              how.recordOn === 'none'
+              how.recordLabel === 'none'
                 ? `Record an event, on no piece: ${kinds}`
-                : `Record on ${how.recordOn}: ${kinds}`,
+                : `Record on ${how.recordLabel}: ${kinds}`,
             go: { does: 'record' },
           }),
         ]

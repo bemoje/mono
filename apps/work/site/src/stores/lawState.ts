@@ -11,7 +11,7 @@ import { lawRows } from '../utils/lawRows'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
 /** Which rows a chip shows: the book as it stands, with what is proposed, or the repealed laws. */
@@ -30,7 +30,7 @@ export { copied, failed as copyFailed }
 
 /** Every row of the book: made only when the data changes. */
 const allRows = computed(() => {
-  return site.value ? lawRows(site.value) : []
+  return siteFacts.value ? lawRows(siteFacts.value) : []
 })
 
 /** The chip Laws is narrowed by; none for all. */

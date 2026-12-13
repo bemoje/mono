@@ -33,8 +33,8 @@ import { openRecordForm } from './stores/recordState'
 import { overlay } from './stores/placeState'
 import { place } from './stores/placeState'
 import { refreshSiteFacts } from './stores/siteData'
-import { startClock } from './stores/siteData'
-import { listenToKeys } from './composables/useKeys'
+import { followClock } from './stores/siteData'
+import { followKeys } from './composables/useKeys'
 import { followNarrowHistory } from './stores/narrowState'
 import { followAddress } from './stores/placeState'
 import { useKeys } from './composables/useKeys'
@@ -83,11 +83,11 @@ watchEffect(() => {
 onMounted(() => {
   refreshSiteFacts()
   stops.push(
-    startClock(),
+    followClock(),
     followChanges({ onChange: refreshSiteFacts, onRefused: markServerRestarted }),
     followAddress(),
     followNarrowHistory(),
-    listenToKeys()
+    followKeys()
   )
 })
 

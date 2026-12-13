@@ -18,7 +18,7 @@ import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
 import { closeFormAndShowLaw } from '../stores/lawFormState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { useTemplateRef } from 'vue'
 import { watch } from 'vue'
 
@@ -50,7 +50,7 @@ const isLocked = computed(() => {
 })
 
 const situations = computed(() => {
-  return site.value?.situations ?? {}
+  return siteFacts.value?.situations ?? {}
 })
 
 const note = computed(() => {

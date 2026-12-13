@@ -4,25 +4,25 @@ import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hasNews } from '../stores/lookedState'
 import { needsYouCount } from '../stores/siteData'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
 import { overlay } from '../stores/placeState'
 import { pieceMark } from '../utils/pieceLook'
 import { pieceAgentState } from '../utils/pieceLook'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 
 /** Where the owner is: `inbox`, `activity`, `laws` or a piece as `w-12`. */
 const props = defineProps<{ place: string }>()
 
 /** The open pieces with news since the owner looked, and the one in view; the Pieces group of the Inbox lists all. */
 const openPieces = computed(() => {
-  return (site.value?.pieces ?? []).filter((piece) => {
+  return (siteFacts.value?.pieces ?? []).filter((piece) => {
     return !piece.closed && (hasNews(piece) || nameOf(piece) === props.place)
   })
 })
 
 function markOf(piece: SitePiece): { dot: string; tone: string } {
-  return pieceMark(site.value ? pieceAgentState(piece, site.value, now.value) : 'idle')
+  return pieceMark(siteFacts.value ? pieceAgentState(piece, siteFacts.value, nowMs.value) : 'idle')
 }
 
 /** A piece is named by its number: `w-12`. */
@@ -43,7 +43,7 @@ function tabClass(place: string): string {
   <nav class="top" aria-label="Site">
     <span class="mark" aria-hidden="true">w</span>
     <span class="h2">Work</span>
-    <span class="mono repo">{{ site?.repoName }}</span>
+    <span class="mono repo">{{ siteFacts?.repoName }}</span>
     <a :class="tabClass('inbox')" href="#/inbox">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>

@@ -5,13 +5,13 @@ import { clockTime } from '../utils/times'
 import { clockTimeWithSeconds } from '../utils/times'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { refusedCount } from '../stores/writeState'
 import { writeUnderWay } from '../stores/writeState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 
 const made = computed(() => {
-  return site.value ? `made ${clockTimeWithSeconds(site.value.madeAt)}` : ''
+  return siteFacts.value ? `made ${clockTimeWithSeconds(siteFacts.value.madeAt)}` : ''
 })
 
 const lostWords = computed(() => {
@@ -24,10 +24,10 @@ const lostWords = computed(() => {
   if (connectionLost.value.why === 'said') {
     return connectionLost.value.said
   }
-  const ago = age(now.value, new Date(connectionLost.value.at).toISOString())
+  const ago = age(nowMs.value, new Date(connectionLost.value.at).toISOString())
   const stopped = `server stopped ${ago === 'now' ? 'just now' : `${ago} ago`}`
-  return site.value
-    ? `${stopped}, shown as of ${clockTime(site.value.madeAt)}, nothing can be sent`
+  return siteFacts.value
+    ? `${stopped}, shown as of ${clockTime(siteFacts.value.madeAt)}, nothing can be sent`
     : `${stopped}, nothing is shown`
 })
 
@@ -45,7 +45,7 @@ function reload(): void {
   </div>
   <div v-else class="sb" role="status">
     <span v-if="writeUnderWay" class="row"><span class="ring c-run"></span>Sending {{ writeUnderWay.label }}</span>
-    <span v-else-if="site" class="row"><span class="dot c-done"></span>Live</span>
+    <span v-else-if="siteFacts" class="row"><span class="dot c-done"></span>Live</span>
     <span v-else class="row"><span class="ring c-idle"></span>Loading</span>
     <span>{{ writeUnderWay ? 'the pane is locked: no double send' : made }}</span>
     <span v-if="refusedCount" class="row"

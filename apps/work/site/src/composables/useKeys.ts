@@ -164,8 +164,8 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
-/** Listens to the keyboard, until the returned function is called. */
-export function listenToKeys(): () => void {
+/** Follows the keyboard, until the returned function is called. */
+export function followKeys(): () => void {
   window.addEventListener('keydown', onKeydown)
   window.addEventListener('blur', endSequence)
   return () => {

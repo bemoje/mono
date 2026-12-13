@@ -16,7 +16,7 @@ import { refreshSiteFacts } from './siteData'
 import { refusalOf } from '../utils/refusals'
 import { inboxRowNames } from '../utils/inboxRows'
 import { selectedName } from './placeState'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
 /** What a write is for: the name of the row or form, what the owner calls it (`Q21`), and what the server is asked to do. */
@@ -120,7 +120,7 @@ function recordRefusal(target: WriteTarget, thrown: unknown): void {
  * A refusal goes with the thing it is about: when the thing is no longer open, the pane that showed it is gone. A
  * form's (its name has a `/`, as its draft's) goes with the form, which dismisses it.
  */
-watch(site, (facts) => {
+watch(siteFacts, (facts) => {
   if (!facts) {
     return
   }

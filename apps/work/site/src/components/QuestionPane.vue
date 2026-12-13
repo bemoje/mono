@@ -5,9 +5,9 @@ import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { isPickedOption } from '../utils/answerable'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { shortPieceName } from '../utils/pieceNames'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { whoWords } from '../utils/settlements'
 
 /**
@@ -21,7 +21,7 @@ const asked = computed(() => {
 })
 
 const piece = computed(() => {
-  return site.value?.pieces.find((one) => {
+  return siteFacts.value?.pieces.find((one) => {
     return one.handle === asked.value.work
   })
 })
@@ -49,7 +49,7 @@ const holdsUpTask = computed(() => {
     <span class="ref">Q{{ asked.q }}</span>
     <span v-if="receipt" class="pill p-done"><span class="dot"></span>{{ receipt.pill }}</span>
     <span v-else class="pill p-attn"><span class="dot"></span>{{ kind }}</span>
-    <span class="meta push">asked {{ ago(now, asked.at) }}</span>
+    <span class="meta push">asked {{ ago(nowMs, asked.at) }}</span>
   </div>
   <div class="pb">
     <p :class="['q', { done: receipt }]">{{ asked.question }}</p>

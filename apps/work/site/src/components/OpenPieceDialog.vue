@@ -9,7 +9,7 @@ import { onBeforeUnmount } from 'vue'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
 import { writeUnderWay } from '../stores/writeState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 
 /**
@@ -35,7 +35,7 @@ const title = computed({
 })
 
 const handle = computed(() => {
-  return `w-${site.value?.nextPieceNumber ?? ''}`
+  return `w-${siteFacts.value?.nextPieceNumber ?? ''}`
 })
 
 const refusal = computed(() => {

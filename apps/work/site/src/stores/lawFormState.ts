@@ -28,7 +28,7 @@ import { selectedName } from './placeState'
 import { sendWrite } from './writeState'
 import type { WriteRequest } from './writeState'
 import { shownRows } from './lawState'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
 /** What the pane shows of the book instead of a law: a form, with the draft it keeps and what it starts with. */
@@ -68,15 +68,15 @@ const situationName = ref('')
 let situationCameFromForm: FormName | '' | undefined
 
 const selectedProposal = computed(() => {
-  return site.value
-    ? proposalsOf(site.value).find((event) => {
+  return siteFacts.value
+    ? proposalsOf(siteFacts.value).find((event) => {
         return questionRowName(event) === selectedName.value
       })
     : undefined
 })
 
 function lawOf(number: number | undefined): SiteLaw | undefined {
-  return site.value?.laws.find((law) => {
+  return siteFacts.value?.laws.find((law) => {
     return law.number === number
   })
 }
@@ -109,7 +109,7 @@ function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
 function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
   const law = lawOf(lawNumberOfForm.value)
   if (name === FORM_NAME_OF_KIND.make) {
-    const number = site.value ? nextLawNumber(site.value) : 0
+    const number = siteFacts.value ? nextLawNumber(siteFacts.value) : 0
     return { kind: 'law', key: 'law/new', label: `LAW-${number}`, start: emptyLawFields() }
   }
   if (name === FORM_NAME_OF_KIND.change && law) {
@@ -137,7 +137,9 @@ export const paneForm = computed((): LawPaneForm | undefined => {
   const opened = formOpenedAs(openFormName.value)
   return (
     opened ??
-    (selectedProposal.value && site.value ? formOfProposal(selectedProposal.value, site.value) : undefined)
+    (selectedProposal.value && siteFacts.value
+      ? formOfProposal(selectedProposal.value, siteFacts.value)
+      : undefined)
   )
 })
 

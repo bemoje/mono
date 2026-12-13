@@ -10,7 +10,7 @@ import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { goneWords } from '../utils/settlements'
 import { markLooked } from './lookedState'
-import { now } from './siteData'
+import { nowMs } from './siteData'
 import { place } from './placeState'
 import { reactive } from 'vue'
 import { ref } from 'vue'
@@ -18,7 +18,7 @@ import { rowCursor } from '../utils/rowCursor'
 import { inboxRows } from '../utils/inboxRows'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
 
@@ -71,7 +71,7 @@ export { copied, failed as copyFailed }
 
 /** Every row of the Inbox: the groups in order. */
 const allRows = computed(() => {
-  return site.value ? inboxRows(site.value, now.value) : []
+  return siteFacts.value ? inboxRows(siteFacts.value, nowMs.value) : []
 })
 
 /** The chip the Inbox is narrowed by; none for all. */
@@ -221,10 +221,10 @@ watch(allRows, (rows, before) => {
     !rows.some((row) => {
       return row.name === was.name
     })
-  if (!was || !isGone || !site.value) {
+  if (!was || !isGone || !siteFacts.value) {
     return
   }
-  gone.value = { words: goneWords(was, site.value), name: was.name }
+  gone.value = { words: goneWords(was, siteFacts.value), name: was.name }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     selectName(next.name)
@@ -232,7 +232,7 @@ watch(allRows, (rows, before) => {
 })
 
 /** A piece's summary, shown, is looked at: the top bar then leaves its news out until something new comes in. */
-watch([selectedRow, site], () => {
+watch([selectedRow, siteFacts], () => {
   if (place.value === 'inbox' && selectedRow.value?.thing.kind === 'piece') {
     markLooked(selectedRow.value.thing.piece.handle)
   }

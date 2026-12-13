@@ -9,7 +9,7 @@ import { goTo } from '../stores/placeState'
 import { moveBy } from '../stores/activityState'
 import { moveByGroup } from '../stores/activityState'
 import { namedRow } from '../stores/activityState'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { pinSelection } from '../stores/activityState'
 import { selectedName } from '../stores/placeState'
 import { shownRows } from '../stores/activityState'
@@ -33,7 +33,7 @@ const days = computed(() => {
 
 const oldest = computed(() => {
   const row = allRows.value.at(-1)
-  const { title, sub } = row ? dayHeading(now.value, row.day) : { title: '', sub: '' }
+  const { title, sub } = row ? dayHeading(nowMs.value, row.day) : { title: '', sub: '' }
   return sub ? `${title.toLowerCase()}, ${sub}` : title
 })
 
@@ -81,8 +81,8 @@ watch([namedRow, selectedName, selectedRow], pinSelection, { immediate: true })
   </div>
   <template v-for="day in days" :key="day.day">
     <div class="gh">
-      {{ dayHeading(now, day.day).title
-      }}<span v-if="dayHeading(now, day.day).sub" class="when">{{ dayHeading(now, day.day).sub }}</span>
+      {{ dayHeading(nowMs, day.day).title
+      }}<span v-if="dayHeading(nowMs, day.day).sub" class="when">{{ dayHeading(nowMs, day.day).sub }}</span>
     </div>
     <table class="g" role="presentation">
       <colgroup>

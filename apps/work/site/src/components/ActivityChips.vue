@@ -10,13 +10,13 @@ import { pieceFilter } from '../stores/activityState'
 import { setChip } from '../stores/activityState'
 import { setPieceFilter } from '../stores/activityState'
 import { setWords } from '../stores/activityState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { filterWords } from '../stores/activityState'
 
 /** The chips of Activity (by kind), the piece to narrow to, and `/` to find words in the log. */
 const pieces = computed(() => {
-  return (site.value?.pieces ?? []).map((one) => {
+  return (siteFacts.value?.pieces ?? []).map((one) => {
     return { handle: one.handle, label: `w-${one.number} ${one.title}` }
   })
 })

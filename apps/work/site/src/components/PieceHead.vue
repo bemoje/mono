@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { openCloseForm } from '../stores/piecePageState'
 import { computed } from 'vue'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { openRecordForm } from '../stores/recordState'
 import { pieceInView } from '../stores/piecePageState'
 import { pieceLook } from '../utils/pieceLook'
@@ -9,7 +9,7 @@ import { pieceAgentState } from '../utils/pieceLook'
 import { taskProgress } from '../utils/pieceLook'
 import { progressWidth } from '../utils/pieceLook'
 import { showPaper } from '../stores/piecePageState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 
 /** The head of a piece's page: its handle, title, state and tasks done of all, and what the owner does with it. */
 const progress = computed(() => {
@@ -17,8 +17,12 @@ const progress = computed(() => {
 })
 
 const look = computed(() => {
-  return pieceInView.value && site.value
-    ? pieceLook(pieceInView.value, pieceAgentState(pieceInView.value, site.value, now.value), progress.value)
+  return pieceInView.value && siteFacts.value
+    ? pieceLook(
+        pieceInView.value,
+        pieceAgentState(pieceInView.value, siteFacts.value, nowMs.value),
+        progress.value
+      )
     : undefined
 })
 </script>

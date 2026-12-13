@@ -13,21 +13,21 @@ import { toError } from '@bemoje/object/toError'
 const TICK_MS = 10_000
 
 /** The last answer of the server; kept when a later one fails. */
-export const site = shallowRef<SiteFacts>()
+export const siteFacts = shallowRef<SiteFacts>()
 /** The time the ages are counted from: it ticks, so they grow without a fetch. */
-export const now = ref(Date.now())
+export const nowMs = ref(Date.now())
 /** Set from the first failed answer until one comes: the console is then not live. */
 export const connectionLost = ref<ConnectionLoss>()
 
 /** What waits on the owner: questions, law proposals, doubts and breaches (not what is put off). */
 export const needsYouCount = computed(() => {
-  const open = site.value?.open
+  const open = siteFacts.value?.open
   return open ? open.questions.length + open.proposals.length + open.doubts.length + open.breaches.length : 0
 })
 
 /** Whether a law is in doubt: the top bar marks Laws. */
 export const hasLawInDoubt = computed(() => {
-  return (site.value?.open.doubts.length ?? 0) > 0
+  return (siteFacts.value?.open.doubts.length ?? 0) > 0
 })
 
 let loadUnderWay: Promise<void> | undefined
@@ -44,8 +44,8 @@ function markConnectionLost(thrown: unknown): void {
 
 async function loadSiteFacts(): Promise<void> {
   try {
-    site.value = await fetchSiteFacts()
-    now.value = Date.now()
+    siteFacts.value = await fetchSiteFacts()
+    nowMs.value = Date.now()
     connectionLost.value = undefined
   } catch (thrown) {
     if (!isRequestFailure(thrown)) {
@@ -82,10 +82,10 @@ export function refreshSiteFacts(): void {
   })
 }
 
-/** Starts the clock, until the returned function is called. */
-export function startClock(): () => void {
+/** Follows the clock: `nowMs` ticks until the returned function is called. */
+export function followClock(): () => void {
   const timer = setInterval(() => {
-    now.value = Date.now()
+    nowMs.value = Date.now()
   }, TICK_MS)
   return () => {
     clearInterval(timer)

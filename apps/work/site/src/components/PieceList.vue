@@ -10,14 +10,14 @@ import { isPieceMissing } from '../stores/piecePageState'
 import { moveBy } from '../stores/piecePageState'
 import { moveBySection } from '../stores/piecePageState'
 import { noTasksWords } from '../utils/pieceRows'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
 import { place } from '../stores/placeState'
 import { taskProgress } from '../utils/pieceLook'
 import { rowElementId } from '../utils/focusList'
 import { selectName } from '../stores/placeState'
 import { showPaper } from '../stores/piecePageState'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { storyRowsInView } from '../stores/piecePageState'
 import { taskRowsInView } from '../stores/piecePageState'
 import { timeText } from '../utils/times'
@@ -53,14 +53,14 @@ function firstOf(row: PieceRow): string {
   if (row.section === 'tasks') {
     return row.label
   }
-  return row.isNow ? 'now' : row.at ? timeText(now.value, row.at, 'short') : ''
+  return row.isNow ? 'now' : row.at ? timeText(nowMs.value, row.at, 'short') : ''
 }
 
 function lastOf(row: PieceRow): string {
   if (row.section === 'tasks') {
-    return row.at ? timeText(now.value, row.at, 'short') : ''
+    return row.at ? timeText(nowMs.value, row.at, 'short') : ''
   }
-  return row.since ? shortAge(now.value, row.since) : ''
+  return row.since ? shortAge(nowMs.value, row.since) : ''
 }
 
 useKeys('list', {
@@ -101,7 +101,7 @@ useScrollToRow(() => {
 </script>
 
 <template>
-  <div v-if="!site" class="row empty"><span class="meta">Loading.</span></div>
+  <div v-if="!siteFacts" class="row empty"><span class="meta">Loading.</span></div>
   <div v-else-if="isPieceMissing" class="col missing">
     <p class="h2">{{ place }} is not here.</p>
     <p class="ink2">

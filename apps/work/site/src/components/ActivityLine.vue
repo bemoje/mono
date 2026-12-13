@@ -5,11 +5,11 @@ import { activeChip } from '../stores/activityState'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/activityState'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { rowElementId } from '../utils/focusList'
 import { selectName } from '../stores/placeState'
 import { rowAsNow } from '../utils/activityRows'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 
 /**
  * One line of the log. Its own component, so that moving the selection redraws the two lines that change and not the
@@ -22,7 +22,9 @@ const isSelected = computed(() => {
 })
 
 const looks = computed(() => {
-  return site.value ? rowAsNow(props.row, site.value, now.value) : { tone: props.row.tone, text: props.row.text }
+  return siteFacts.value
+    ? rowAsNow(props.row, siteFacts.value, nowMs.value)
+    : { tone: props.row.tone, text: props.row.text }
 })
 
 /** A decision shows who decided and why on a second line, when the log is narrowed to decisions. */
@@ -54,6 +56,6 @@ const isTwoLines = computed(() => {
       <div v-if="isTwoLines" class="cut meta">{{ row.note }}</div>
     </td>
     <td class="id">{{ row.piece }}</td>
-    <td class="t">{{ shortAge(now, row.at) }}</td>
+    <td class="t">{{ shortAge(nowMs, row.at) }}</td>
   </tr>
 </template>

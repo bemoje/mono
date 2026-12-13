@@ -3,13 +3,13 @@ import MatterActions from './MatterActions.vue'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/lawState'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { openLawForm } from '../stores/lawFormState'
 import { receipts } from '../stores/writeState'
 import { inboxRows } from '../utils/inboxRows'
 import { selectName } from '../stores/placeState'
 import { shortPieceName } from '../utils/pieceNames'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { whoWords } from '../utils/settlements'
 
@@ -54,8 +54,8 @@ const proposals = computed(() => {
 /** The doubts and breaches of the law as the Inbox settles them. */
 const matters = computed(() => {
   const number = law.value?.number
-  return site.value
-    ? inboxRows(site.value, now.value).filter((row) => {
+  return siteFacts.value
+    ? inboxRows(siteFacts.value, nowMs.value).filter((row) => {
         const { thing } = row
         return (thing.kind === 'doubt' || thing.kind === 'breach') && thing.event.law === number
       })
@@ -68,7 +68,7 @@ const keptBy = computed(() => {
 })
 
 function whatOf(name: string): string {
-  return site.value?.situations[name]?.what ?? name
+  return siteFacts.value?.situations[name]?.what ?? name
 }
 
 function raisedBy(event: { readonly by: string; readonly work?: string | undefined }): string {

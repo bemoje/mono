@@ -18,7 +18,7 @@ import { inboxRowNames } from '../utils/inboxRows'
 import { pieceRowNames } from '../utils/pieceRows'
 import { toError } from '@bemoje/object/toError'
 import { shallowRef } from 'vue'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { watch } from 'vue'
 
 const FIXED_PLACES = ['inbox', 'activity', 'laws'] as const
@@ -114,7 +114,7 @@ export const place = computed<Place>(() => {
 })
 
 const knownNames = computed(() => {
-  return site.value ? rowNamesIn(place.value, site.value) : new Set<string>()
+  return siteFacts.value ? rowNamesIn(place.value, siteFacts.value) : new Set<string>()
 })
 
 /** The selected thing's name, only when the site's data holds it in this place; none before the data comes. */
@@ -185,9 +185,9 @@ export function followAddress(): () => void {
     address.value = parseAddress(location.hash)
   }
   const stopCleaning = watch(
-    [site, place, selectedName, address],
+    [siteFacts, place, selectedName, address],
     () => {
-      const shown = { place: place.value, name: site.value ? selectedName.value : address.value.name }
+      const shown = { place: place.value, name: siteFacts.value ? selectedName.value : address.value.name }
       if (hashOfAddress(shown) !== location.hash) {
         history.replaceState(history.state, '', hashOfAddress(shown))
       }

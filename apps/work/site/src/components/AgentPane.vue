@@ -5,8 +5,8 @@ import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { fetchAgentTexts } from '../api/workApi'
-import { now } from '../stores/siteData'
-import { site } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { shortSpan } from '../utils/times'
 import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
@@ -28,14 +28,14 @@ const { loaded, load } = useLoaded<SiteAgentTexts>()
 /** The piece it works for, named where the page is not that piece's. */
 const piece = computed(() => {
   return props.work
-    ? site.value?.pieces.find((one) => {
+    ? siteFacts.value?.pieces.find((one) => {
         return one.handle === props.work
       })
     : undefined
 })
 
 const live = computed(() => {
-  return site.value?.live[props.agent.id]
+  return siteFacts.value?.live[props.agent.id]
 })
 
 const sign = computed(() => {
@@ -43,7 +43,7 @@ const sign = computed(() => {
 })
 
 const isQuiet = computed(() => {
-  return !props.agent.reported && now.value - sign.value > (site.value?.quietMs ?? Infinity)
+  return !props.agent.reported && nowMs.value - sign.value > (siteFacts.value?.quietMs ?? Infinity)
 })
 
 const tone = computed(() => {
@@ -53,8 +53,8 @@ const tone = computed(() => {
 const signWords = computed(() => {
   const { reported, reportedAt } = props.agent
   return reported && reportedAt
-    ? `reported ${ago(now.value, reportedAt)}`
-    : `last sign ${ago(now.value, new Date(sign.value).toISOString())}`
+    ? `reported ${ago(nowMs.value, reportedAt)}`
+    : `last sign ${ago(nowMs.value, new Date(sign.value).toISOString())}`
 })
 
 const files = computed(() => {
@@ -140,7 +140,7 @@ useKeys('list', { open })
   </div>
   <div class="pb">
     <div v-if="isQuiet" class="banner p-quiet" role="status">
-      <span>No sign of life for {{ shortSpan(now - sign) }}.</span>
+      <span>No sign of life for {{ shortSpan(nowMs - sign) }}.</span>
     </div>
     <div v-if="piece" class="col field">
       <span class="lbl">Piece</span>

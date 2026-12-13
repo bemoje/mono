@@ -22,18 +22,18 @@ import { isPiecePlace } from '../utils/pieceNames'
 import { siteDataItems } from '../utils/paletteItems'
 import { connectionLost } from './siteData'
 import { nextTick } from 'vue'
-import { now } from './siteData'
+import { nowMs } from './siteData'
 import { openLawForm } from './lawFormState'
 import { openRecordForm } from './recordState'
 import { overlay } from './placeState'
 import { place } from './placeState'
 import { queryWords } from '../utils/paletteRank'
 import { rankItems } from '../utils/paletteRank'
-import { recordOn } from './recordState'
+import { recordTarget } from './recordState'
 import { ref } from 'vue'
 import { writeUnderWay } from './writeState'
 import { shallowRef } from 'vue'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
 
@@ -42,13 +42,13 @@ export type PaletteNarrowing = '' | Exclude<PaletteKind, 'do'>
 
 /** What the server is asked after a keystroke has been still this long, and for at least this many characters. */
 const SEARCH_PAUSE_MS = 250
-const SEARCH_LEAST = 2
+const SEARCH_MIN_LENGTH = 2
 /** The longest query: the server's own limit, and the longest title a piece is opened with from here. */
-export const QUERY_MOST = 200
-const LOCAL_ITEMS_MOST = 8
-const PAPERS_MOST = 5
-const FILES_MOST = 4
-const NARROWED_MOST = 30
+export const QUERY_MAX_LENGTH = 200
+const LOCAL_ITEMS_MAX = 8
+const PAPERS_MAX = 5
+const FILES_MAX = 4
+const NARROWED_ITEMS_MAX = 30
 
 /** The kinds Tab goes through, round to everything. */
 const NARROWINGS: readonly PaletteNarrowing[] = ['', 'piece', 'question', 'law', 'event', 'paper', 'file']
@@ -67,9 +67,9 @@ export const NARROWING_WORDS: Readonly<Record<PaletteNarrowing, string>> = {
 type ItemGroup = { readonly title: 'Go to' | 'Do'; readonly items: readonly PaletteItem[] }
 
 /** What is typed in the box. */
-export const query = ref('')
+export const paletteQuery = ref('')
 /** The kind Tab narrowed the results to; none for every kind. */
-export const narrowing = ref<PaletteNarrowing>('')
+export const paletteNarrowing = ref<PaletteNarrowing>('')
 
 const chosenId = ref('')
 const searchProblem = ref('')
@@ -79,16 +79,16 @@ let searchController: AbortController | undefined
 let searchTimer: ReturnType<typeof setTimeout> | undefined
 
 const trimmedQuery = computed(() => {
-  return query.value.trim()
+  return paletteQuery.value.trim()
 })
 
 /** The words of the query, small: what is marked in the items of the page's data. */
-export const words = computed(() => {
-  return queryWords(query.value)
+export const markedWords = computed(() => {
+  return queryWords(paletteQuery.value)
 })
 
 /** The server looks for the whole query as one phrase, so that is what is marked in what it found. */
-export const phrase = computed(() => {
+export const markedPhrase = computed(() => {
   return trimmedQuery.value.toLowerCase()
 })
 
@@ -97,28 +97,29 @@ const paletteView = computed(() => {
 })
 
 const localItemsRanked = computed(() => {
-  return site.value
-    ? rankItems(siteDataItems(site.value, allRows.value, now.value), query.value, paletteView.value)
+  return siteFacts.value
+    ? rankItems(siteDataItems(siteFacts.value, allRows.value, nowMs.value), paletteQuery.value, paletteView.value)
     : []
 })
 
 const isServerAsked = computed(() => {
-  const isKind = narrowing.value === '' || narrowing.value === 'paper' || narrowing.value === 'file'
+  const narrowingAllowsServerSearch =
+    paletteNarrowing.value === '' || paletteNarrowing.value === 'paper' || paletteNarrowing.value === 'file'
   return (
     overlay.value === 'search' &&
-    isKind &&
-    trimmedQuery.value.length >= SEARCH_LEAST &&
-    trimmedQuery.value.length <= QUERY_MOST
+    narrowingAllowsServerSearch &&
+    trimmedQuery.value.length >= SEARCH_MIN_LENGTH &&
+    trimmedQuery.value.length <= QUERY_MAX_LENGTH
   )
 })
 
 /** What the server found for what is typed now: never what it found for an older query. */
 const serverItemsNow = computed(() => {
   const answer = serverHits.value?.query === trimmedQuery.value ? serverHits.value.hits : undefined
-  return site.value && answer ? serverHitItems(answer, site.value) : []
+  return siteFacts.value && answer ? serverHitItems(answer, siteFacts.value) : []
 })
 
-const isWaiting = computed(() => {
+const isAwaitingServerHits = computed(() => {
   return isServerAsked.value && serverHits.value?.query !== trimmedQuery.value && !searchProblem.value
 })
 
@@ -129,28 +130,26 @@ function itemsOfKind(kind: PaletteKind): PaletteItem[] {
 }
 
 const goItems = computed((): PaletteItem[] => {
-  if (narrowing.value) {
-    return itemsOfKind(narrowing.value).slice(0, NARROWED_MOST)
+  if (paletteNarrowing.value) {
+    return itemsOfKind(paletteNarrowing.value).slice(0, NARROWED_ITEMS_MAX)
   }
   return [
-    ...localItemsRanked.value.slice(0, LOCAL_ITEMS_MOST),
-    ...itemsOfKind('paper').slice(0, PAPERS_MOST),
-    ...itemsOfKind('file').slice(0, FILES_MOST),
+    ...localItemsRanked.value.slice(0, LOCAL_ITEMS_MAX),
+    ...itemsOfKind('paper').slice(0, PAPERS_MAX),
+    ...itemsOfKind('file').slice(0, FILES_MAX),
   ]
 })
 
 const doItemsNow = computed((): PaletteItem[] => {
-  return narrowing.value
-    ? []
-    : doItems({
-        ...(writeUnderWay.value || !recordOn.value ? {} : { recordOn: recordOn.value.label }),
-        typed: trimmedQuery.value,
-        isLost: Boolean(connectionLost.value),
-      })
+  if (paletteNarrowing.value) {
+    return []
+  }
+  const recordLabel = writeUnderWay.value ? undefined : recordTarget.value?.label
+  return doItems({ recordLabel, typed: trimmedQuery.value, isConnectionLost: Boolean(connectionLost.value) })
 })
 
 /** The groups of the list, in the order they are drawn; one with nothing in it is not here. */
-export const groups = computed((): ItemGroup[] => {
+export const paletteGroups = computed((): ItemGroup[] => {
   const all: ItemGroup[] = [
     { title: 'Go to', items: goItems.value },
     { title: 'Do', items: doItemsNow.value },
@@ -166,7 +165,7 @@ const items = computed(() => {
 
 /** Whether there is nothing to go to for a query: the list says so above what can be done. */
 export const hasNothingToGoTo = computed(() => {
-  return goItems.value.length === 0 && trimmedQuery.value !== '' && !isWaiting.value
+  return goItems.value.length === 0 && trimmedQuery.value !== '' && !isAwaitingServerHits.value
 })
 
 /** The item Enter acts on: the one chosen, else the first. */
@@ -186,7 +185,7 @@ export const footerStatus = computed(() => {
   if (searchProblem.value) {
     return `Papers and files were not searched: ${searchProblem.value}.`
   }
-  if (isWaiting.value) {
+  if (isAwaitingServerHits.value) {
     return 'Searching papers and files'
   }
   return serverHits.value?.query === trimmedQuery.value && serverHits.value.hits.more && isServerAsked.value
@@ -195,27 +194,30 @@ export const footerStatus = computed(() => {
 })
 
 async function searchServer(): Promise<void> {
-  const mine = new AbortController()
-  searchController = mine
+  const thisSearch = new AbortController()
+  searchController = thisSearch
   const asked = trimmedQuery.value
   try {
-    const hits = await searchPapersAndFiles(asked, mine.signal)
-    if (searchController === mine) {
+    const hits = await searchPapersAndFiles(asked, thisSearch.signal)
+    if (searchController === thisSearch) {
       serverHits.value = { query: asked, hits }
     }
   } catch (thrown) {
-    if (searchController === mine) {
+    if (searchController === thisSearch) {
       searchProblem.value = failureWords(thrown)
     }
   } finally {
-    if (searchController === mine) {
+    if (searchController === thisSearch) {
       searchController = undefined
     }
   }
 }
 
-/** Whatever is under way or waiting is given up; a search starts once the typing has been still, unless it is known. */
-function scheduleServerSearch(): void {
+/**
+ * Gives up the search under way or waiting, with what it found or refused; a new one starts once the typing has been
+ * still, unless what it would find is known.
+ */
+function restartServerSearch(): void {
   clearTimeout(searchTimer)
   searchController?.abort()
   searchController = undefined
@@ -229,22 +231,22 @@ function scheduleServerSearch(): void {
   }
 }
 
-watch([trimmedQuery, isServerAsked], scheduleServerSearch)
+watch([trimmedQuery, isServerAsked], restartServerSearch)
 
-watch(query, () => {
+watch(paletteQuery, () => {
   chosenId.value = ''
 })
 
 /** Opens the palette empty, narrowed to a kind or to none. */
 export function openPalette(to: PaletteNarrowing = ''): void {
-  query.value = ''
-  narrowing.value = to
+  paletteQuery.value = ''
+  paletteNarrowing.value = to
   chosenId.value = ''
   overlay.value = 'search'
 }
 
 const nextNarrowing = computed((): PaletteNarrowing => {
-  return NARROWINGS[(NARROWINGS.indexOf(narrowing.value) + 1) % NARROWINGS.length] ?? ''
+  return NARROWINGS[(NARROWINGS.indexOf(paletteNarrowing.value) + 1) % NARROWINGS.length] ?? ''
 })
 
 /** What the footer says the next Tab does: `only pieces`. */
@@ -254,7 +256,7 @@ export const nextNarrowingWords = computed(() => {
 
 /** Narrows to the next kind, round to everything (Tab). */
 export function narrowToNextKind(): boolean {
-  narrowing.value = nextNarrowing.value
+  paletteNarrowing.value = nextNarrowing.value
   chosenId.value = ''
   return true
 }

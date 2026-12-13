@@ -1,19 +1,19 @@
 <script setup lang="ts">
 import FormFrame from './FormFrame.vue'
 import type { RecordField } from '../utils/recordForm'
-import { canSend } from '../stores/recordState'
+import { canSendRecord } from '../stores/recordState'
 import { chooseKind } from '../stores/recordState'
 import { closeRecordForm } from '../stores/recordState'
 import { computed } from 'vue'
 import { discardRecordForm } from '../stores/recordState'
-import { fields } from '../stores/recordState'
-import { formName } from '../stores/recordState'
-import { isBusy } from '../stores/recordState'
+import { recordFields } from '../stores/recordState'
+import { recordFormName } from '../stores/recordState'
+import { isRecordWriteUnderWay } from '../stores/recordState'
 import { chosenKind } from '../stores/recordState'
-import { kinds } from '../stores/recordState'
+import { recordKinds } from '../stores/recordState'
 import { onMounted } from 'vue'
-import { recordOn } from '../stores/recordState'
-import { refusal } from '../stores/recordState'
+import { recordTarget } from '../stores/recordState'
+import { recordRefusal } from '../stores/recordState'
 import { refusals } from '../stores/writeState'
 import { writeUnderWay } from '../stores/writeState'
 import { startsFilled } from '../stores/recordState'
@@ -44,7 +44,7 @@ function typed(field: RecordField, event: Event): void {
 
 useKeys('form', {
   pick: (chord) => {
-    const chosen = kinds.value.find((one) => {
+    const chosen = recordKinds.value.find((one) => {
       return one.key === chord
     })
     if (!chosen || isLocked.value) {
@@ -63,22 +63,22 @@ onMounted(() => {
 <template>
   <FormFrame
     title="Record"
-    :note="recordOn?.handle ? 'on' : 'on no piece'"
+    :note="recordTarget?.handle ? 'on' : 'on no piece'"
     :action="action"
     busy-word="Recording"
-    :can-send="canSend"
-    :is-busy="isBusy"
-    :refusal="refusal"
+    :can-send="canSendRecord"
+    :is-busy="isRecordWriteUnderWay"
+    :refusal="recordRefusal"
     @send="sendRecordForm"
     @close="closeRecordForm"
-    @dismiss="delete refusals[formName]"
+    @dismiss="delete refusals[recordFormName]"
     @discard="discardRecordForm">
-    <template v-if="recordOn?.handle" #ref
-      ><span class="ref">{{ recordOn.label }}</span></template
+    <template v-if="recordTarget?.handle" #ref
+      ><span class="ref">{{ recordTarget.label }}</span></template
     >
     <div ref="kindRow" class="kinds" role="tablist" aria-label="Kind">
       <button
-        v-for="one in kinds"
+        v-for="one in recordKinds"
         :key="one.type"
         :class="['chip', { on: chosenKind?.type === one.type }]"
         type="button"
@@ -89,7 +89,7 @@ onMounted(() => {
         <span class="kbd">{{ one.key }}</span> {{ one.title }}
       </button>
     </div>
-    <template v-for="field in fields" :key="`${chosenKind?.type}/${field.name}`">
+    <template v-for="field in recordFields" :key="`${chosenKind?.type}/${field.name}`">
       <div v-if="field.values.length > 0" class="row choice">
         <span class="lab flat">{{ field.label }}</span>
         <button
@@ -106,7 +106,7 @@ onMounted(() => {
       <label v-else class="col">
         <span class="lab">{{ field.label }}</span>
         <input
-          v-if="field.kind === 'number'"
+          v-if="field.valueType === 'number'"
           class="in"
           inputmode="numeric"
           autocomplete="off"
@@ -116,7 +116,7 @@ onMounted(() => {
         <textarea
           v-else
           class="in ta"
-          :rows="field.kind === 'texts' || field.kind === 'numbers' ? 6 : 3"
+          :rows="field.valueType === 'texts' || field.valueType === 'numbers' ? 6 : 3"
           :value="fieldText(field)"
           :readonly="isLocked"
           @input="typed(field, $event)"></textarea>

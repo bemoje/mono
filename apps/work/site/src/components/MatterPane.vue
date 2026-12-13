@@ -4,9 +4,9 @@ import type { Receipt } from '../stores/writeState'
 import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { shortPieceName } from '../utils/pieceNames'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { whoWords } from '../utils/settlements'
 
 /**
@@ -30,7 +30,7 @@ const detail = computed((): Detail => {
     return { headline: event.text, notes: [event.reason], facts: [...law, recorded(event)] }
   }
   if (thing.kind === 'doubt' || thing.kind === 'breach') {
-    const law = site.value?.laws.find((one) => {
+    const law = siteFacts.value?.laws.find((one) => {
       return one.number === thing.event.law
     })
     const notes =
@@ -58,7 +58,7 @@ const detail = computed((): Detail => {
 })
 
 const piece = computed(() => {
-  return site.value?.pieces.find((one) => {
+  return siteFacts.value?.pieces.find((one) => {
     return shortPieceName(one.handle) === props.row.piece
   })
 })
@@ -69,7 +69,7 @@ const piece = computed(() => {
     <span class="ref">{{ row.label }}</span>
     <span v-if="receipt" class="pill p-done"><span class="dot"></span>{{ receipt.pill }}</span>
     <span v-else :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
-    <span class="meta push">{{ ago(now, row.at) }}</span>
+    <span class="meta push">{{ ago(nowMs, row.at) }}</span>
   </div>
   <div class="pb">
     <p :class="['q', { done: receipt }]">{{ detail.headline }}</p>

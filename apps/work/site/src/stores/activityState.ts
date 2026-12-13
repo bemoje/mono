@@ -13,7 +13,7 @@ import { filters } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
 import { selectedName } from './placeState'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
 /** Which kind of line a chip shows; none shows all. */
@@ -40,7 +40,7 @@ export { copied, failed as copyFailed }
 
 /** Every line of the log, newest first: made only when the data changes, never by a filter or the clock. */
 export const allRows = computed(() => {
-  return site.value ? activityRows(site.value) : []
+  return siteFacts.value ? activityRows(siteFacts.value) : []
 })
 
 /** The chip Activity is narrowed by; none for all. */

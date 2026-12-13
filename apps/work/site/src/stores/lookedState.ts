@@ -8,7 +8,7 @@ import { pieceOfPlace } from '../utils/pieceNames'
 import { place } from './placeState'
 import { reactive } from 'vue'
 import { readStoredStrings } from '../utils/storage'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { watch } from 'vue'
 import { writeStored } from '../utils/storage'
 
@@ -33,8 +33,8 @@ export function markLooked(handle: string): void {
 }
 
 /** A piece's page, shown, is looked at: again with every answer of the server, so what comes in meanwhile is seen. */
-watch([place, site], () => {
-  const piece = site.value ? pieceOfPlace(place.value, site.value) : undefined
+watch([place, siteFacts], () => {
+  const piece = siteFacts.value ? pieceOfPlace(place.value, siteFacts.value) : undefined
   if (piece) {
     markLooked(piece.handle)
   }

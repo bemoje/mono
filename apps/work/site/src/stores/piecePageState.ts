@@ -6,7 +6,7 @@
 import type { PieceRow } from '../utils/pieceRows'
 import type { PieceSection } from '../utils/pieceRows'
 import { computed } from 'vue'
-import { now } from './siteData'
+import { nowMs } from './siteData'
 import { openFormName } from './placeState'
 import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
@@ -15,7 +15,7 @@ import { selectedName } from './placeState'
 import { isPiecePlace } from '../utils/pieceNames'
 import { pieceOfPlace } from '../utils/pieceNames'
 import { shortSha } from '../utils/pieceNames'
-import { site } from './siteData'
+import { siteFacts } from './siteData'
 import { storyRows } from '../utils/pieceRows'
 import { taskRows } from '../utils/pieceRows'
 import { useCopy } from '../composables/useCopy'
@@ -27,12 +27,12 @@ export { copied, failed as copyFailed }
 
 /** The piece in view; none while the address names one the data lacks. */
 export const pieceInView = computed(() => {
-  return site.value ? pieceOfPlace(place.value, site.value) : undefined
+  return siteFacts.value ? pieceOfPlace(place.value, siteFacts.value) : undefined
 })
 
 /** The address names a piece the data does not hold: closed long ago, or never there. */
 export const isPieceMissing = computed(() => {
-  return Boolean(site.value) && isPiecePlace(place.value) && !pieceInView.value
+  return Boolean(siteFacts.value) && isPiecePlace(place.value) && !pieceInView.value
 })
 
 /** The rows of the tasks of the piece in view. */
@@ -42,7 +42,7 @@ export const taskRowsInView = computed(() => {
 
 /** The rows of the story of the piece in view, newest first. */
 export const storyRowsInView = computed(() => {
-  return pieceInView.value && site.value ? storyRows(pieceInView.value, site.value, now.value) : []
+  return pieceInView.value && siteFacts.value ? storyRows(pieceInView.value, siteFacts.value, nowMs.value) : []
 })
 
 /** Every row, as the list shows them: the tasks, then the story. */

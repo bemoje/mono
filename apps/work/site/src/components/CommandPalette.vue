@@ -2,25 +2,25 @@
 import ConsoleDialog from './ConsoleDialog.vue'
 import { NARROWING_WORDS } from '../stores/paletteState'
 import type { PaletteItem } from '../utils/paletteItems'
-import { QUERY_MOST } from '../stores/paletteState'
+import { QUERY_MAX_LENGTH } from '../stores/paletteState'
 import { chooseItem } from '../stores/paletteState'
 import { chosenItem } from '../stores/paletteState'
-import { groups } from '../stores/paletteState'
+import { paletteGroups } from '../stores/paletteState'
 import { hasNothingToGoTo } from '../stores/paletteState'
 import { moveChoice } from '../stores/paletteState'
-import { narrowing } from '../stores/paletteState'
+import { paletteNarrowing } from '../stores/paletteState'
 import { narrowToNextKind } from '../stores/paletteState'
 import { nextNarrowingWords } from '../stores/paletteState'
 import { nextTick } from 'vue'
 import { markedParts } from '../utils/paletteRank'
-import { phrase } from '../stores/paletteState'
-import { query } from '../stores/paletteState'
+import { markedPhrase } from '../stores/paletteState'
+import { paletteQuery } from '../stores/paletteState'
 import { runItem } from '../stores/paletteState'
 import { runChosenItem } from '../stores/paletteState'
 import { footerStatus } from '../stores/paletteState'
 import { useKeys } from '../composables/useKeys'
 import { watch } from 'vue'
-import { words } from '../stores/paletteState'
+import { markedWords } from '../stores/paletteState'
 
 /**
  * Search or do (Ctrl K), in the console's dialog: one box over any place. The field keeps the focus, and the keys
@@ -35,7 +35,7 @@ function idOf(id: string): string {
 
 /** What is marked in an item: the words of the query, but in what the server found, the whole phrase it looked for. */
 function needlesOf(one: PaletteItem): readonly string[] {
-  return one.kind === 'paper' || one.kind === 'file' ? [phrase.value] : words.value
+  return one.kind === 'paper' || one.kind === 'file' ? [markedPhrase.value] : markedWords.value
 }
 
 useKeys('overlay', {
@@ -78,7 +78,7 @@ watch(
         <path d="m20 20-3.5-3.5"></path>
       </svg>
       <input
-        v-model="query"
+        v-model="paletteQuery"
         class="pal-in"
         type="text"
         role="combobox"
@@ -90,13 +90,13 @@ watch(
         autofocus
         autocomplete="off"
         spellcheck="false"
-        :maxlength="QUERY_MOST" />
-      <span v-if="narrowing" class="pill p-idle">only {{ NARROWING_WORDS[narrowing] }}</span>
+        :maxlength="QUERY_MAX_LENGTH" />
+      <span v-if="paletteNarrowing" class="pill p-idle">only {{ NARROWING_WORDS[paletteNarrowing] }}</span>
       <span class="kbd">Esc</span>
     </div>
     <p v-if="hasNothingToGoTo" class="meta pal-none">Nothing to go to for this.</p>
     <div id="pal-list" class="col pal-list" role="listbox" aria-label="Results">
-      <div v-for="group in groups" :key="group.title" role="group" :aria-label="group.title">
+      <div v-for="group in paletteGroups" :key="group.title" role="group" :aria-label="group.title">
         <p class="lbl pal-lbl" aria-hidden="true">{{ group.title }}</p>
         <div
           v-for="one in group.items"

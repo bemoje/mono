@@ -3,12 +3,12 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { needsYouCount } from '../stores/siteData'
-import { now } from '../stores/siteData'
+import { nowMs } from '../stores/siteData'
 import { pieceMark } from '../utils/pieceLook'
 import { pieceAgentState } from '../utils/pieceLook'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
-import { site } from '../stores/siteData'
+import { siteFacts } from '../stores/siteData'
 import { watch } from 'vue'
 
 /**
@@ -22,13 +22,13 @@ const isInPiece = computed(() => {
 })
 
 const openPieces = computed(() => {
-  return (site.value?.pieces ?? []).filter((piece) => {
+  return (siteFacts.value?.pieces ?? []).filter((piece) => {
     return !piece.closed
   })
 })
 
 function markOf(piece: SitePiece): { dot: string; tone: string } {
-  return pieceMark(site.value ? pieceAgentState(piece, site.value, now.value) : 'idle')
+  return pieceMark(siteFacts.value ? pieceAgentState(piece, siteFacts.value, nowMs.value) : 'idle')
 }
 
 function tabClass(on: boolean): string {
