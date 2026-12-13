@@ -12,7 +12,6 @@ import { prettier } from '../tasks/prettier'
 import { readme } from '../tasks/readme'
 import { test } from '../tasks/test'
 import { typecheck } from '../tasks/typecheck'
-import { workspaceImports } from '../tasks/workspaceImports'
 
 /**
  * Every task that `dk run` knows, one for each file of src/tasks: the install, the fixers in
@@ -25,7 +24,6 @@ export const GATE_TASKS: readonly Task[] = Object.freeze([
   emptyFiles,
   dashChars,
   indexTs,
-  workspaceImports,
   missingDependencies,
   eslint,
   typecheck,

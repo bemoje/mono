@@ -45,6 +45,11 @@ describe(getMissingDependencyCommands.name, () => {
     ])
   })
 
+  it('should not add a workspace to itself when it imports itself by its name', () => {
+    const lib = workspace('@fix/a', 'libs/a')
+    expect(typedOf(lib, { internal: ['@fix/a', '@fix/a/sub'], external: {} }, yarn)).toEqual([])
+  })
+
   it('should decide a devDependency by how the package is imported, and not by its name', () => {
     const lib = workspace('@fix/a', 'libs/a')
     expect(typedOf(lib, { internal: [], external: { 'type-fest': '^6.0.0' }, typeOnly: [] }, yarn)).toEqual([

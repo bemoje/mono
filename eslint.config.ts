@@ -247,6 +247,7 @@ export default defineConfig([
     name: 'mono/source',
     files: SOURCE_FILES,
     rules: {
+      'bemoje/no-self-imports': 'error',
       'no-empty': ['error', { allowEmptyCatch: true }],
       'require-atomic-updates': 'error',
       'dot-notation': 'error',

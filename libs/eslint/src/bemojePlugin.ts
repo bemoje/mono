@@ -2,6 +2,7 @@ import type { ESLint } from 'eslint'
 import type { Rule } from 'eslint'
 import { noBlankLineBetweenCommentAndDeclaration } from './noBlankLineBetweenCommentAndDeclaration'
 import { noIndexImports } from './noIndexImports'
+import { noSelfImports } from './noSelfImports'
 import { oneNamedExport } from './oneNamedExport'
 import { splitImports } from './splitImports'
 import { uniqueExportNames } from './uniqueExportNames'
@@ -12,6 +13,7 @@ import { uniqueExportNames } from './uniqueExportNames'
 const rules = {
   'no-blank-line-between-comment-and-declaration': noBlankLineBetweenCommentAndDeclaration,
   'no-index-imports': noIndexImports,
+  'no-self-imports': noSelfImports,
   'one-named-export': oneNamedExport,
   'split-imports': splitImports,
   'unique-export-names': uniqueExportNames,

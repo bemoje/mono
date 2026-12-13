@@ -19,6 +19,7 @@ describe(eslintPluginBemoje.name, () => {
     expect(Object.keys(recommended.rules)).toEqual([
       'eslint-plugin-bemoje/no-blank-line-between-comment-and-declaration',
       'eslint-plugin-bemoje/no-index-imports',
+      'eslint-plugin-bemoje/no-self-imports',
       'eslint-plugin-bemoje/split-imports',
     ])
   })

@@ -2,6 +2,7 @@ import { Linter } from 'eslint'
 import { describe } from 'vitest'
 import { enforceNoBlankLineBetweenCommentAndDeclaration } from '../enforceNoBlankLineBetweenCommentAndDeclaration'
 import { enforceNoIndexImports } from '../enforceNoIndexImports'
+import { enforceNoSelfImports } from '../enforceNoSelfImports'
 import { enforceSplitImports } from '../enforceSplitImports'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -37,6 +38,22 @@ describe('the ready-made config entries', () => {
     expect(messages[0]?.severity).toBe(2)
     expect(new Linter().verifyAndFix(code, asConfig(enforceNoIndexImports), 'file.js').output).toBe(
       `import { splitImports } from "@bemoje/eslint/splitImports";`
+    )
+  })
+
+  it('enforceNoSelfImports alone turns its rule on, and its fix names the file', () => {
+    // The file is in this package
+    const code = `import { splitImports } from "@bemoje/eslint";`
+    const filename = 'libs/eslint/src/file.js'
+    const messages = new Linter().verify(code, asConfig(enforceNoSelfImports), filename)
+    expect(
+      messages.map((message) => {
+        return message.ruleId
+      })
+    ).toEqual(['bemoje/no-self-imports'])
+    expect(messages[0]?.severity).toBe(2)
+    expect(new Linter().verifyAndFix(code, asConfig(enforceNoSelfImports), filename).output).toBe(
+      `import { splitImports } from "./splitImports";`
     )
   })
 

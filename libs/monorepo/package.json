@@ -112,7 +112,6 @@
     "./getWorkspaceExports": "./src/getWorkspaceExports.ts",
     "./getWorkspaceModules": "./src/getWorkspaceModules.ts",
     "./getWorkspaceProblems": "./src/getWorkspaceProblems.ts",
-    "./getWorkspaceSelfImports": "./src/getWorkspaceSelfImports.ts",
     "./getWorkspaceSrcDirpaths": "./src/getWorkspaceSrcDirpaths.ts",
     "./getWorkspaces": "./src/getWorkspaces.ts",
     "./hasExtnamePrefix": "./src/hasExtnamePrefix.ts",
@@ -176,7 +175,6 @@
     "./UnreleasedChanges": "./src/types/UnreleasedChanges.ts",
     "./WorkspaceExport": "./src/types/WorkspaceExport.ts",
     "./WorkspacePackageJson": "./src/types/WorkspacePackageJson.ts",
-    "./WorkspaceSelfImport": "./src/types/WorkspaceSelfImport.ts",
     "./WorkspaceTaskReport": "./src/types/WorkspaceTaskReport.ts",
     "./WorkspaceTasksOptions": "./src/types/WorkspaceTasksOptions.ts"
   }

@@ -76,7 +76,6 @@ Task Commands
   t r     |   readme [opts] [globs...]                                Fail on a README that is out of date.
   t t     |   test [opts] [globs...]                                  Run the tests that a change affects, with vitest.
   t tc    |   typecheck [opts] [globs...]                             Typecheck each project of repo.config.ts with tsc.
-  t wsi   |   workspace-imports [opts] [globs...]                     Fail on an import of a workspace by its own package name.
 
 Workspace Commands
   f       | for [opts]                                                Workspace actions

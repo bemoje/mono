@@ -8,7 +8,6 @@ import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
-import { workspaceImports } from './workspaceImports'
 
 /**
  * Fails on a package that the code of a lib or app imports and its package.json does not list. With fix, it adds each
@@ -42,7 +41,7 @@ export const missingDependencies = defineTask({
     outputFiles: ({ root }) => {
       return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile, RepoRootFile.installState]
     },
-    after: [install, prettier, emptyFiles, dashChars, indexTs, workspaceImports],
+    after: [install, prettier, emptyFiles, dashChars, indexTs],
   },
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal, isFix }) => {

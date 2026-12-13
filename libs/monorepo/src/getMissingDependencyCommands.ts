@@ -29,13 +29,16 @@ export function getMissingDependencyCommands(
   const isListed = (dep: string) => {
     return !!packageJson.dependencies?.[dep] || !!packageJson.devDependencies?.[dep]
   }
+  // An import of the workspace by its own name is no dependency: ESLint reports it (`bemoje/no-self-imports`)
   const libs = [
     ...new Set(
       internal.map((dep) => {
         return getDependencyName(dep)
       })
     ),
-  ]
+  ].filter((dep) => {
+    return dep !== name
+  })
   const libCommands =
     workspace.kind === 'lib'
       ? libs.flatMap((dep) => {

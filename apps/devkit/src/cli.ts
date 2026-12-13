@@ -16,7 +16,6 @@ import { prettier } from './tasks/prettier'
 import { readme } from './tasks/readme'
 import { test } from './tasks/test'
 import { typecheck } from './tasks/typecheck'
-import { workspaceImports } from './tasks/workspaceImports'
 
 /** The tasks that repair what they check with --fix, by name. */
 const FIXERS = GATE_TASKS.filter(({ fixable }) => {
@@ -143,7 +142,6 @@ export const cli = new Command('devkit')
       .addCommand(emptyFiles.name, commandOfTask(emptyFiles))
       .addCommand(dashChars.name, commandOfTask(dashChars))
       .addCommand(indexTs.name, commandOfTask(indexTs))
-      .addCommand(workspaceImports.name, commandOfTask(workspaceImports))
       .addCommand(missingDependencies.name, commandOfTask(missingDependencies))
       .addCommand(eslint.name, commandOfTask(eslint))
       .addCommand(typecheck.name, commandOfTask(typecheck))
