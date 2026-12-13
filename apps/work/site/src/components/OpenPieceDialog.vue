@@ -1,70 +1,60 @@
 <script setup lang="ts">
 import ConsoleDialog from './ConsoleDialog.vue'
+import KeyCap from './KeyCap.vue'
 import { OPEN_PIECE_DRAFT } from '../stores/draftState'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
-import { drafts } from '../stores/draftState'
 import { connectionLost } from '../stores/siteData'
+import { dismissRefusal } from '../stores/writeState'
+import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isWriteUnderWay } from '../stores/writeState'
 import { onBeforeUnmount } from 'vue'
+import { placeOfPiece } from '../utils/pieceNames'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
-import { writeUnderWay } from '../stores/writeState'
 import { siteFacts } from '../stores/siteData'
+import { useDraftText } from '../composables/useDraftText'
 import { useKeys } from '../composables/useKeys'
 
 /**
  * Opening a piece of work (`n`), in the console's dialog: its title, and the next number it gets (not kept for it:
  * another opened first takes it). Its papers are made in its folder. The title is a draft kept for the session;
- * Esc closes and keeps it, Cancel drops it. Only Ctrl Enter sends, through `writeState`.
+ * Esc closes and keeps it, Cancel drops it. Only Ctrl Enter sends, through `writeState`. Its draft key also names its
+ * write and its refusal.
  */
 const emit = defineEmits<{ close: [] }>()
 
-const NAME = OPEN_PIECE_DRAFT
+const title = useDraftText(OPEN_PIECE_DRAFT)
 
-const title = computed({
-  get: () => {
-    return drafts[NAME] ?? ''
-  },
-  set: (typed: string) => {
-    if (typed) {
-      drafts[NAME] = typed
-    } else {
-      delete drafts[NAME]
-    }
-  },
-})
-
-const handle = computed(() => {
-  return `w-${siteFacts.value?.nextPieceNumber ?? ''}`
+/** `w-13`: the name the piece gets, unless another is opened first; `w-` until the data comes. */
+const nextPieceName = computed(() => {
+  return siteFacts.value ? placeOfPiece(siteFacts.value.nextPieceNumber) : 'w-'
 })
 
 const refusal = computed(() => {
-  return refusals[NAME]
-})
-
-const isBusy = computed(() => {
-  return writeUnderWay.value?.name === NAME
+  return refusals[OPEN_PIECE_DRAFT]
 })
 
 const canSend = computed(() => {
-  return Boolean(title.value.trim()) && !writeUnderWay.value && !connectionLost.value
+  return Boolean(title.value.trim()) && !isAnyWriteUnderWay.value && !connectionLost.value
 })
 
-function close(): void {
-  delete refusals[NAME]
+/** Closes the dialog, and drops its refusal: the title stays. */
+function closeDialog(): void {
+  dismissRefusal(OPEN_PIECE_DRAFT)
   emit('close')
 }
 
-function discard(): void {
-  delete drafts[NAME]
-  close()
+function discardAndClose(): void {
+  title.value = ''
+  closeDialog()
 }
 
-async function submit(): Promise<void> {
-  const target = { name: NAME, label: handle.value, kind: 'open' } as const
+async function sendOpenPiece(): Promise<void> {
+  const target = { name: OPEN_PIECE_DRAFT, label: nextPieceName.value, kind: 'open' } as const
   if (await sendWrite(target, { path: '/api/work/open', body: { title: title.value.trim() } })) {
-    delete drafts[NAME]
-    close()
+    title.value = ''
+    closeDialog()
   }
 }
 
@@ -73,25 +63,25 @@ useKeys('overlay', {
     if (!canSend.value) {
       return false
     }
-    void submit()
+    void sendOpenPiece()
     return true
   },
 })
 
 onBeforeUnmount(() => {
-  delete refusals[NAME]
+  dismissRefusal(OPEN_PIECE_DRAFT)
 })
 </script>
 
 <template>
-  <ConsoleDialog class="ask" labelled-by="open-title" @close="close">
+  <ConsoleDialog class="ask" labelled-by="open-title" @close="closeDialog">
     <div class="ph">
       <b id="open-title">Open a piece</b>
-      <span class="meta">it gets the next number, {{ handle }}, unless another is opened first</span>
-      <span class="kbd push">Esc</span>
+      <span class="meta">it gets the next number, {{ nextPieceName }}, unless another is opened first</span>
+      <KeyCap class="push" scope="overlay" action="close" />
     </div>
     <div class="pb form">
-      <WriteBanner :refusal="refusal" kept="Your title is kept." @dismiss="delete refusals[NAME]" />
+      <WriteBanner :refusal="refusal" kept="Your title is kept." @dismiss="dismissRefusal(OPEN_PIECE_DRAFT)" />
       <label class="col">
         <span class="lab">Title</span>
         <input
@@ -99,7 +89,7 @@ onBeforeUnmount(() => {
           class="in"
           autofocus
           autocomplete="off"
-          :readonly="Boolean(writeUnderWay)"
+          :readonly="isAnyWriteUnderWay"
           aria-describedby="open-help" />
       </label>
       <p id="open-help" class="meta">
@@ -108,15 +98,16 @@ onBeforeUnmount(() => {
       </p>
     </div>
     <div class="pf">
-      <button class="btn pri" type="button" :disabled="!canSend" @click="submit">
-        {{ isBusy ? 'Opening' : `Open ${handle}` }} <span class="kbd">Ctrl Enter</span>
+      <button class="btn pri" type="button" :disabled="!canSend" @click="sendOpenPiece">
+        {{ isWriteUnderWay(OPEN_PIECE_DRAFT) ? 'Opening' : `Open ${nextPieceName}` }}
+        <KeyCap scope="overlay" action="send" />
       </button>
       <button
         class="btn gh"
         type="button"
-        :disabled="Boolean(writeUnderWay)"
+        :disabled="isAnyWriteUnderWay"
         title="Close it and drop the title"
-        @click="discard">
+        @click="discardAndClose">
         Cancel
       </button>
     </div>

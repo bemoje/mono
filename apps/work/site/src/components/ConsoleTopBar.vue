@@ -1,41 +1,31 @@
 <script setup lang="ts">
-import type { SitePiece } from '../../../src/server/siteFacts'
+import KeyCap from './KeyCap.vue'
 import { computed } from 'vue'
 import { hasLawInDoubt } from '../stores/siteData'
 import { hasNews } from '../stores/lookedState'
+import { hrefOf } from '../stores/placeState'
 import { needsYouCount } from '../stores/siteData'
 import { nowMs } from '../stores/siteData'
 import { openPalette } from '../stores/paletteState'
-import { overlay } from '../stores/placeState'
-import { pieceMark } from '../utils/pieceLook'
-import { pieceAgentState } from '../utils/pieceLook'
+import { pieceMarkNow } from '../utils/pieceLook'
+import { pieceNameOf } from '../utils/pieceNames'
+import { showOverlay } from '../stores/placeState'
 import { siteFacts } from '../stores/siteData'
 
 /** Where the owner is: `inbox`, `activity`, `laws` or a piece as `w-12`. */
 const props = defineProps<{ place: string }>()
 
 /** The open pieces with news since the owner looked, and the one in view; the Pieces group of the Inbox lists all. */
-const openPieces = computed(() => {
-  return (siteFacts.value?.pieces ?? []).filter((piece) => {
-    return !piece.closed && (hasNews(piece) || nameOf(piece) === props.place)
+const tabbedPieces = computed(() => {
+  return (siteFacts.value?.pieces ?? []).flatMap((piece) => {
+    const name = pieceNameOf(piece)
+    const isTabbed = !piece.closed && (hasNews(piece) || name === props.place)
+    return isTabbed ? [{ piece, name, look: pieceMarkNow(piece, siteFacts.value, nowMs.value) }] : []
   })
 })
 
-function markOf(piece: SitePiece): { mark: string; toneClass: string } {
-  return pieceMark(siteFacts.value ? pieceAgentState(piece, siteFacts.value, nowMs.value) : 'idle')
-}
-
-/** A piece is named by its number: `w-12`. */
-function nameOf(piece: SitePiece): string {
-  return `w-${piece.number}`
-}
-
-function showKeys(): void {
-  overlay.value = 'keys'
-}
-
-function tabClass(place: string): string {
-  return props.place === place ? 'tab on' : 'tab'
+function tabClass(isOn: boolean): string {
+  return isOn ? 'tab on' : 'tab'
 }
 </script>
 
@@ -44,24 +34,24 @@ function tabClass(place: string): string {
     <span class="mark" aria-hidden="true">w</span>
     <span class="h2">Work</span>
     <span class="mono repo">{{ siteFacts?.repoName }}</span>
-    <a :class="tabClass('inbox')" href="#/inbox">
+    <a :class="tabClass(place === 'inbox')" :href="hrefOf('inbox')">
       Inbox<span v-if="needsYouCount" class="n c-attn">{{ needsYouCount }}</span>
     </a>
-    <a :class="tabClass('activity')" href="#/activity">Activity</a>
-    <a :class="tabClass('laws')" href="#/laws">
+    <a :class="tabClass(place === 'activity')" :href="hrefOf('activity')">Activity</a>
+    <a :class="tabClass(place === 'laws')" :href="hrefOf('laws')">
       Laws<span v-if="hasLawInDoubt" class="dot c-doubt" aria-label="a law in doubt"></span>
     </a>
-    <template v-if="openPieces.length">
+    <template v-if="tabbedPieces.length">
       <span class="vsep" aria-hidden="true"></span>
       <div class="pieces">
         <a
-          v-for="piece in openPieces"
-          :key="piece.handle"
-          :class="tabClass(nameOf(piece))"
-          :href="`#/${nameOf(piece)}`"
-          :title="piece.title">
-          <span :class="[markOf(piece).mark, markOf(piece).toneClass]"></span>
-          <span class="mono">{{ nameOf(piece) }}</span>
+          v-for="tab in tabbedPieces"
+          :key="tab.piece.handle"
+          :class="tabClass(tab.name === place)"
+          :href="hrefOf(tab.name)"
+          :title="tab.piece.title">
+          <span :class="[tab.look.mark, tab.look.toneClass]"></span>
+          <span class="mono">{{ tab.name }}</span>
         </a>
       </div>
     </template>
@@ -80,10 +70,10 @@ function tabClass(place: string): string {
         <path d="m20 20-3.5-3.5"></path>
       </svg>
       <span class="grow">Search or do</span>
-      <span class="kbd">Ctrl K</span>
+      <KeyCap scope="everywhere" action="search" />
     </button>
-    <button class="btn gh keys" type="button" aria-label="Keys" aria-keyshortcuts="?" @click="showKeys">
-      <span class="kbd">?</span>
+    <button class="btn gh keys" type="button" aria-label="Keys" aria-keyshortcuts="?" @click="showOverlay('keys')">
+      <KeyCap scope="everywhere" action="keys" />
     </button>
   </nav>
 </template>

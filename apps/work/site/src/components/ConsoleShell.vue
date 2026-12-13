@@ -45,12 +45,12 @@ const {
   }
 )
 
-const activeRow = computed(() => {
+const activeRowId = computed(() => {
   return selectedName.value ? rowElementId(selectedName.value) : undefined
 })
 
 /** A row (an option) of the list was touched, or a button of the head pressed. */
-function openPaneOf(event: Event): void {
+function openPaneForRowOrButton(event: Event): void {
   const target = event.target instanceof Element ? event.target : undefined
   if (target?.closest('[role="option"], button')) {
     openPane()
@@ -58,7 +58,7 @@ function openPaneOf(event: Event): void {
 }
 
 /** Esc with the focus anywhere but the list, the pane's or a field's, brings it back to the list. */
-function close(): boolean {
+function returnFocusToList(): boolean {
   const focused = document.activeElement
   if (!focused || focused === document.body || focused.id === LIST_ROWS_ID) {
     return false
@@ -68,7 +68,7 @@ function close(): boolean {
 }
 
 useKeys('everywhere', {
-  close,
+  close: returnFocusToList,
   reset: () => {
     clearFiltersAndSelection()
     focusList()
@@ -80,7 +80,7 @@ useKeys('everywhere', {
   <div :class="['app', 'frame', { 'pane-open': isPaneOpen }]">
     <ConsoleTopBar :place="place" />
     <NarrowTabs />
-    <div class="head" @click="openPaneOf"><slot name="head"></slot></div>
+    <div class="head" @click="openPaneForRowOrButton"><slot name="head"></slot></div>
     <div ref="body" class="body" :class="{ dragging: isDragging }" :style="paneStyle">
       <section class="list" aria-label="List">
         <slot name="tools"></slot>
@@ -90,8 +90,8 @@ useKeys('everywhere', {
           role="listbox"
           tabindex="0"
           :aria-label="`The rows of ${place}`"
-          :aria-activedescendant="activeRow"
-          @click="openPaneOf"
+          :aria-activedescendant="activeRowId"
+          @click="openPaneForRowOrButton"
           @keydown.enter.self="openPane">
           <slot name="list"></slot>
         </div>

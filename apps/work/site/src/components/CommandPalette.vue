@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import ConsoleDialog from './ConsoleDialog.vue'
+import KeyCap from './KeyCap.vue'
 import { NARROWING_WORDS } from '../stores/paletteState'
 import type { PaletteItem } from '../utils/paletteItems'
 import { QUERY_MAX_LENGTH } from '../stores/paletteState'
@@ -11,7 +12,6 @@ import { moveChoice } from '../stores/paletteState'
 import { paletteNarrowing } from '../stores/paletteState'
 import { narrowToNextKind } from '../stores/paletteState'
 import { nextNarrowingWords } from '../stores/paletteState'
-import { nextTick } from 'vue'
 import { markedParts } from '../utils/paletteRank'
 import { markedPhrase } from '../stores/paletteState'
 import { paletteQuery } from '../stores/paletteState'
@@ -19,7 +19,7 @@ import { runItem } from '../stores/paletteState'
 import { runChosenItem } from '../stores/paletteState'
 import { footerStatus } from '../stores/paletteState'
 import { useKeys } from '../composables/useKeys'
-import { watch } from 'vue'
+import { useScrollToRow } from '../composables/useScrollToRow'
 import { markedWords } from '../stores/paletteState'
 
 /**
@@ -29,7 +29,7 @@ import { markedWords } from '../stores/paletteState'
  */
 const emit = defineEmits<{ close: [] }>()
 
-function idOf(id: string): string {
+function optionElementId(id: string): string {
   return `pal-${encodeURIComponent(id)}`
 }
 
@@ -49,15 +49,9 @@ useKeys('overlay', {
   narrow: narrowToNextKind,
 })
 
-watch(
-  () => {
-    return chosenItem.value?.id
-  },
-  async (id) => {
-    await nextTick()
-    document.getElementById(idOf(id ?? ''))?.scrollIntoView({ block: 'nearest' })
-  }
-)
+useScrollToRow(() => {
+  return chosenItem.value?.id
+}, optionElementId)
 </script>
 
 <template>
@@ -86,13 +80,13 @@ watch(
         aria-autocomplete="list"
         aria-expanded="true"
         aria-controls="pal-list"
-        :aria-activedescendant="chosenItem ? idOf(chosenItem.id) : undefined"
+        :aria-activedescendant="chosenItem ? optionElementId(chosenItem.id) : undefined"
         autofocus
         autocomplete="off"
         spellcheck="false"
         :maxlength="QUERY_MAX_LENGTH" />
       <span v-if="paletteNarrowing" class="pill p-idle">only {{ NARROWING_WORDS[paletteNarrowing] }}</span>
-      <span class="kbd">Esc</span>
+      <KeyCap scope="overlay" action="close" />
     </div>
     <p v-if="hasNothingToGoTo" class="meta pal-none">Nothing to go to for this.</p>
     <div id="pal-list" class="col pal-list" role="listbox" aria-label="Results">
@@ -100,7 +94,7 @@ watch(
         <p class="lbl pal-lbl" aria-hidden="true">{{ group.title }}</p>
         <div
           v-for="one in group.items"
-          :id="idOf(one.id)"
+          :id="optionElementId(one.id)"
           :key="one.id"
           :class="['pal-it', { on: chosenItem?.id === one.id }]"
           role="option"
@@ -120,15 +114,15 @@ watch(
             {{ ' ' }}
             <span v-if="one.note" class="meta">{{ one.note }}</span>
           </span>
-          <span v-if="chosenItem?.id === one.id" class="kbd">Enter</span>
+          <KeyCap v-if="chosenItem?.id === one.id" scope="overlay" action="open" />
           <span v-else></span>
         </div>
       </div>
     </div>
     <div class="row pal-foot">
-      <span><span class="kbd">↑</span> <span class="kbd">↓</span> move</span>
-      <span><span class="kbd">Enter</span> go or do</span>
-      <span><span class="kbd">Tab</span> {{ nextNarrowingWords }}</span>
+      <span><KeyCap scope="overlay" action="previous" /> <KeyCap scope="overlay" action="next" /> move</span>
+      <span><KeyCap scope="overlay" action="open" /> go or do</span>
+      <span><KeyCap scope="overlay" action="narrow" /> {{ nextNarrowingWords }}</span>
       <span class="grow"></span>
       <span class="meta" role="status">{{ footerStatus }}</span>
     </div>
