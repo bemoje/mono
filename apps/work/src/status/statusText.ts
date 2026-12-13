@@ -75,7 +75,8 @@ function linesThatFit(
     shown.push(item)
     used += item.length + 1
   }
-  return [...shown, moreLine(items.length - shown.length)]
+  const left = items.length - shown.length
+  return left > 0 ? [...shown, moreLine(left)] : shown
 }
 
 const questionName = (event: WorkEvent) => {

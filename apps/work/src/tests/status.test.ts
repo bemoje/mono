@@ -141,6 +141,16 @@ describe(statusText.name, () => {
     expect(text.length).toBeLessThanOrEqual(7500)
     expect(text).toMatch(/- and \d+ more on the site/)
   })
+
+  it('says no "and 0 more" of a list shown whole in a room too small for it', () => {
+    const doubt = (id: string) => {
+      return storedEvent(id, '2026-12-12T11:00:00Z', { type: 'law-doubted', law: 1, missing: 'x'.repeat(3000) })
+    }
+    const blocked = storedEvent('3', '2026-12-12T11:00:00Z', { type: 'blocked', on: 'a run' })
+    const text = statusText({ ...gathered(), events: [doubt('1'), doubt('2'), blocked] })
+    expect(text).toContain('- blocked: on a run')
+    expect(text).not.toContain('and 0 more')
+  })
 })
 
 describe(saveAgentActivityAndPrune.name, () => {
