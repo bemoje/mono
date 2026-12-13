@@ -226,37 +226,40 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn c
 
 - **`src/`**: All source code files should be placed in the workspace's `src/` directory.
 - **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn fix-index-ts`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. `yarn fix-index-ts` also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
-- **exports**: A file of a lib exports by name, the name of the file, and has no default export: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. ESLint fails on a default export in `libs/*/src`.
-- **public API files**: A file directly in `src/` or `src/types/` is public facing, and exports one name, the name of the file: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. `yarn dk tasks index-ts` fails on a file that breaks this.
+- **exports**: Every file of a lib, public or internal, exports exactly one name, the name of the file, by name and never as a default export: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. A type or helper that is not the name of the file is not exported from it. ESLint fails on a default export in `libs/*/src`, and `yarn dk tasks index-ts` on any other export beside the name of the file.
+- **public API files**: A file directly in `src/` or `src/types/` is public facing: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. `yarn dk tasks index-ts` fails on a file that breaks this, or that exports nothing.
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.
-- **internal files**: Helpers, utils and other internal objects should stay in the file they are used in and are not exported, unless:
-  - If used in multiple files, move it to a new file in a folder of `src/` other than `types/` (such as `src/internal/`), and export it by name, the name of the file. `src/index.ts` does not re-export it.
+- **internal files**: A file in a folder of `src/` other than `types/` (such as `src/internal/`) is internal to the lib and exports one name, the name of the file, or nothing. Helpers, utils, internal types and other internal objects stay in the file they are used in and are not exported, unless:
+  - If used in multiple files, move it to a new file of its own in such a folder (an internal type in the folder of the file it came from, never in `src/types/`, which is public), named as it and exporting it by name. `src/index.ts` does not re-export it.
   - If internal helpers need unit testing (should not be be the case as it indicated bad untestable design), either refactor to more testable design or otherwise move it to a new file in such a folder, export it by name and create test file matching that filename.
 
 **Example `libs/` directory refactoring**
 
 ```typescript
-// Use named exports for functions to be exported out of the workspace module.
+// src/one.ts: one export, the name of the file. Not `two`, which has a file of its own.
 export function one() {
   internalHelperUsedInOnlyOneFile()
   internalHelperUsedInMultipleFiles()
   internalHelperThatNeedsUnitTests()
 }
 
-// move to its own file (src/internal/) and export it from there by name. Not in src/index.ts.
+// stays in one.ts. no export.
+function internalHelperUsedInOnlyOneFile() {}
+
+// src/two.ts: one export, the name of the file.
 export function two() {
   internalHelperUsedInMultipleFiles()
   internalHelperThatNeedsUnitTests()
 }
 
-// stays in this file. no export.
-function internalHelperUsedInOnlyOneFile() {}
+// src/internal/internalHelperUsedInMultipleFiles.ts: its own file, exported from there by name. Not in src/index.ts.
+export function internalHelperUsedInMultipleFiles() {}
 
-// move to its own file (src/internal/) and export it from there by name. Not in src/index.ts.
-function internalHelperUsedInMultipleFiles() {}
+// src/internal/internalHelperThatNeedsUnitTests.ts, and its test file of the same name. Not in src/index.ts.
+export function internalHelperThatNeedsUnitTests() {}
 
-// move to its own file (src/internal/) and export it from there by name. Not in src/index.ts.
-function internalHelperThatNeedsUnitTests() {}
+// src/internal/Options.ts: an internal type used by one.ts and two.ts has its file in the same folder, not in src/types/.
+export type Options = { verbose: boolean }
 ```
 
 ### Test Patterns
