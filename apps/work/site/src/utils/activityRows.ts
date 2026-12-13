@@ -19,6 +19,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { RunEvents } from './agentRuns'
 import type { Tone } from './pieceLook'
 import { agentRunsOf } from './agentRuns'
+import { isQuietSince } from './agentSign'
 import { clockTime } from './times'
 import { localDay } from './times'
 import { pieceOfHandle } from './pieceNames'
@@ -489,7 +490,7 @@ export function rowAsNow(
     return { tone: row.tone, text: row.text }
   }
   const sign = (run.agent ? facts.live[run.agent]?.at : undefined) ?? run.sentAt
-  const isQuiet = now - Date.parse(sign) > facts.quietMs
+  const isQuiet = isQuietSince(sign, facts, now)
   return isQuiet
     ? { tone: 'quiet', text: `sent ${clockTime(run.sentAt)}, quiet since ${clockTime(sign)}` }
     : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, at work` }

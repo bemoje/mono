@@ -11,6 +11,9 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceLook'
 import { pieceLook } from './pieceLook'
+import { agentTitle } from './agentSign'
+import { isAgentQuiet } from './agentSign'
+import { lastSignOf } from './agentSign'
 import { pieceAgentState } from './pieceLook'
 import { pieceNameOf } from './pieceNames'
 import { questionLabel } from './questionNames'
@@ -167,12 +170,8 @@ type AgentOfPiece = { readonly agent: SiteAgent; readonly work: string | undefin
 
 function agentRow(atWork: AgentOfPiece, facts: SiteFacts, now: number): RowDraft {
   const { agent, work } = atWork
-  const live = facts.live[agent.id]
-  const sign = Date.parse(live?.at ?? agent.joinedAt)
-  const isQuiet = now - sign > facts.quietMs
-  const last = live?.did ? `Last: ${live.did.what}` : undefined
-  const doing = live?.doing?.what
-  const title = (isQuiet ? (last ?? doing) : (doing ?? last)) ?? agent.what ?? 'no sign of life yet'
+  const sign = Date.parse(lastSignOf(agent, facts))
+  const isQuiet = isAgentQuiet(agent, facts, now)
   const changes = isQuiet ? undefined : agentChanges(facts, agent)
   return {
     name: agent.id,
@@ -181,7 +180,7 @@ function agentRow(atWork: AgentOfPiece, facts: SiteFacts, now: number): RowDraft
     tone: isQuiet ? 'quiet' : 'run',
     mark: 'dot',
     pill: isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
-    title,
+    title: agentTitle(agent, facts, isQuiet),
     piece: shortPieceName(work),
     at: new Date(sign).toISOString(),
     ...(changes ? { changes } : {}),

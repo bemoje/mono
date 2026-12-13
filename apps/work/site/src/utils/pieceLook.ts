@@ -1,6 +1,7 @@
 /** What a piece's mark in the top bar and its row say: an agent at work, quiet, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
+import { isAgentQuiet } from './agentSign'
 
 /** What a pill or a mark is coloured by: the tokens of the stylesheet. */
 export type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
@@ -20,8 +21,7 @@ export function pieceAgentState(piece: SitePiece, site: SiteFacts, now: number):
     return 'idle'
   }
   const isAlive = unreported.some((agent) => {
-    const lastSign = Date.parse(site.live[agent.id]?.at ?? agent.joinedAt)
-    return now - lastSign <= site.quietMs
+    return !isAgentQuiet(agent, site, now)
   })
   return isAlive ? 'run' : 'quiet'
 }

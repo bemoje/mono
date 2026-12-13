@@ -1,4 +1,6 @@
 import type { PaletteItem } from '../../site/src/utils/paletteItems'
+import type { SiteFacts } from '../server/siteFacts'
+import { agentTitle } from '../../site/src/utils/agentSign'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { age } from '../../site/src/utils/times'
 import { agentRunsOf } from '../../site/src/utils/agentRuns'
@@ -261,5 +263,26 @@ describe(agentRunsOf.name, () => {
       event('r2', 4, { type: 'agent-reported', agent: 'a1', did: 'y', kind: 'Explore' }),
     ]
     expect(idsOf(agentRunsOf(events))).toEqual(['d2,,r1,r2', 'd1,', 'd3,'])
+  })
+})
+
+describe(agentTitle.name, () => {
+  it('says what an agent does now, else what it did last; of a quiet one the other way round; else its brief', () => {
+    const agent = {
+      id: 'a1',
+      role: 'r',
+      what: 'build it',
+      reported: false,
+      joinedAt: '',
+      hasBrief: false,
+      hasReport: false,
+    }
+    const factsWith = (live: object) => {
+      // The cast holds because agentTitle reads only the activity of the agents
+      return { live } as unknown as SiteFacts
+    }
+    const facts = factsWith({ a1: { doing: { what: 'test' }, did: { what: 'lint' } } })
+    expect([agentTitle(agent, facts, false), agentTitle(agent, facts, true)]).toEqual(['test', 'Last: lint'])
+    expect(agentTitle(agent, factsWith({}), true)).toBe('build it')
   })
 })

@@ -16,6 +16,9 @@ import type { Tone } from './pieceLook'
 import { questionName } from './questionNames'
 import { shortSha } from './pieceNames'
 import { agentRunsOf } from './agentRuns'
+import { agentTitle } from './agentSign'
+import { isAgentQuiet } from './agentSign'
+import { lastSignOf } from './agentSign'
 import { shortSpan } from './times'
 
 export type PieceSection = 'tasks' | 'story'
@@ -282,29 +285,21 @@ function commitRow(commit: SiteCommit, piece: SitePiece): PieceRow {
   })
 }
 
-function runTitle(agent: SiteAgent, facts: SiteFacts, isQuiet: boolean): string {
-  const live = facts.live[agent.id]
-  const doing = live?.doing?.what
-  const last = live?.did ? `Last: ${live.did.what}` : undefined
-  return (isQuiet ? (last ?? doing) : (doing ?? last)) ?? agent.what ?? 'no sign of life yet'
-}
-
 /** An agent of the piece, and the dispatch that sent it when one is known. */
 type AgentOfRun = { readonly agent: SiteAgent; readonly dispatch: SiteEvent | undefined }
 
 function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
   const { agent, dispatch } = run
-  const live = facts.live[agent.id]
-  const sign = Date.parse(live?.at ?? agent.joinedAt)
-  const isQuiet = !agent.reported && now - sign > facts.quietMs
-  const files = live?.files.length ?? 0
+  const sign = Date.parse(lastSignOf(agent, facts))
+  const isQuiet = !agent.reported && isAgentQuiet(agent, facts, now)
+  const files = facts.live[agent.id]?.files.length ?? 0
   const row = storyRow({
     name: agent.id,
     tone: agent.reported ? 'done' : isQuiet ? 'quiet' : 'run',
     mark: 'dot',
     pill: agent.reported ? 'reported' : isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
     bold: agent.role,
-    title: oneLine(agent.reported ? (agent.did ?? 'reported') : runTitle(agent, facts, isQuiet)),
+    title: oneLine(agent.reported ? (agent.did ?? 'reported') : agentTitle(agent, facts, isQuiet)),
     meta: !agent.reported && files > 0 ? `${files} files` : '',
     at: agent.reportedAt ?? new Date(sign).toISOString(),
     ...(agent.reported ? {} : { since: agent.joinedAt }),
