@@ -223,6 +223,35 @@ export function setOpen(row: SiteRow, open: boolean): void {
   view.sel = open ? row.id : ''
 }
 
+/** The rows a search may have opened: those it finds that the owner never opened or closed. */
+function rowsOpenBySearch(): SiteRow[] {
+  const words = wordsOf(view.q)
+  return words.length === 0
+    ? []
+    : (data.value?.rows ?? []).filter((row) => {
+        return view.open[rowKey(row)] === undefined && matchesAll(row, words)
+      })
+}
+
+/** Whether a row may be open on any tab. */
+export function hasOpenRows(): boolean {
+  return Object.values(view.open).some(Boolean) || rowsOpenBySearch().length > 0
+}
+
+/** Closes every open row, on every tab; its sections stay as he left them for when it opens again. */
+export function closeAllRows(): void {
+  for (const row of rowsOpenBySearch()) {
+    view.open[rowKey(row)] = false
+  }
+  for (const [key, open] of Object.entries(view.open)) {
+    if (open) {
+      view.open[key] = false
+    }
+  }
+  view.sel = ''
+  view.dialog = ''
+}
+
 /** Opens one of a row's dialogs. */
 export function openDialog(row: SiteRow, id: string): void {
   view.tab = row.tab

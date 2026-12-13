@@ -1,14 +1,17 @@
 <script setup lang="ts">
 import { age } from '../utils/ages'
 import { clock } from '../utils/ages'
+import { closeAllRows } from '../stores/viewState'
 import { computed } from 'vue'
 import { data } from '../stores/siteState'
 import { error } from '../stores/siteState'
 import { followSearchKey } from '../utils/searchKey'
+import { hasOpenRows } from '../stores/viewState'
 import { now } from '../stores/siteState'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { showForm } from '../stores/formState'
+import { shownForm } from '../stores/formState'
 import { specOf } from '../utils/rowSearch'
 import { useTemplateRef } from 'vue'
 import { view } from '../stores/viewState'
@@ -36,14 +39,25 @@ const hasFilter = computed(() => {
 
 let stopKey: (() => void) | undefined
 
+/** Shift+Alt+Home closes every open row, from anywhere on the page but a dialog, whose own keys win. */
+function onCloseKey(event: KeyboardEvent): void {
+  const isCloseKey = event.key === 'Home' && event.shiftKey && event.altKey && !event.ctrlKey && !event.metaKey
+  if (isCloseKey && !view.dialog && !shownForm.value && hasOpenRows()) {
+    event.preventDefault()
+    closeAllRows()
+  }
+}
+
 onMounted(() => {
   stopKey = followSearchKey(() => {
     search.value?.focus()
   })
+  window.addEventListener('keydown', onCloseKey)
 })
 
 onUnmounted(() => {
   stopKey?.()
+  window.removeEventListener('keydown', onCloseKey)
 })
 </script>
 
@@ -76,7 +90,17 @@ onUnmounted(() => {
       divided>
       <v-btn v-for="show in SHOWS" :key="show.value" :value="show.value" size="small">{{ show.label }}</v-btn>
     </v-btn-toggle>
-    <v-btn class="ml-4 text-none" size="small" variant="outlined" @click="showForm({ name: 'event' })"
+    <v-btn
+      class="ml-4 text-none"
+      size="small"
+      variant="outlined"
+      prepend-icon="$collapse"
+      title="Close all rows (Shift+Alt+Home)"
+      :disabled="!hasOpenRows()"
+      @click="closeAllRows"
+      >Close all</v-btn
+    >
+    <v-btn class="ml-2 text-none" size="small" variant="outlined" @click="showForm({ name: 'event' })"
       >Record</v-btn
     >
     <v-btn class="ml-2 mr-4 text-none" size="small" variant="outlined" @click="showForm({ name: 'open-piece' })"
