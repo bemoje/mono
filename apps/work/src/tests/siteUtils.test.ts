@@ -4,7 +4,7 @@ import { agentTitle } from '../../site/src/utils/agentSign'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { age } from '../../site/src/utils/times'
 import { agentRunsOf } from '../../site/src/utils/agentRuns'
-import { storedEvent } from './helpers/workRepo'
+import { storedEvent } from './helpers/fixtures'
 import { shortAge } from '../../site/src/utils/times'
 import { ago } from '../../site/src/utils/times'
 import { describe } from 'vitest'
@@ -34,14 +34,14 @@ import { notLiveWords } from '../../site/src/utils/refusals'
 import { refusalOf } from '../../site/src/utils/refusals'
 
 const now = Date.parse('2026-12-13T12:00:00Z')
-const before = (seconds: number) => {
+const isoSecondsBefore = (seconds: number) => {
   return new Date(now - seconds * 1000).toISOString()
 }
 
 describe(age.name, () => {
   it('says how long ago in a word, and nothing for a time that is none', () => {
     const words = [5, 25, 240, 5 * 3600, 3 * 86400].map((seconds) => {
-      return age(now, before(seconds))
+      return age(now, isoSecondsBefore(seconds))
     })
     expect(words.join()).toBe('now,20 s,4 min,5 h,3 d')
     expect(age(now, 'nonsense')).toBe('')
@@ -50,7 +50,7 @@ describe(age.name, () => {
 
 describe(ago.name, () => {
   it('says how long ago in a word with ago after it', () => {
-    expect([ago(now, before(5)), ago(now, before(240))]).toEqual(['just now', '4 min ago'])
+    expect([ago(now, isoSecondsBefore(5)), ago(now, isoSecondsBefore(240))]).toEqual(['just now', '4 min ago'])
   })
 })
 
@@ -65,7 +65,7 @@ describe(shortSpan.name, () => {
 
 describe(shortAge.name, () => {
   it('says how long ago in a unit', () => {
-    expect(shortAge(now, before(125))).toBe('2m')
+    expect(shortAge(now, isoSecondsBefore(125))).toBe('2m')
   })
 })
 
@@ -194,7 +194,7 @@ describe(progressWidth.name, () => {
   })
 })
 
-const item = (made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind'>): PaletteItem => {
+const testItem = (made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind'>): PaletteItem => {
   return {
     label: '',
     lead: '',
@@ -210,12 +210,12 @@ const item = (made: Partial<PaletteItem> & Pick<PaletteItem, 'id' | 'kind'>): Pa
 
 describe(rankItems.name, () => {
   const items = [
-    item({ id: 'inside', kind: 'piece', text: 'the quiet page', isOpen: true }),
-    item({ id: 'law', kind: 'law', text: 'quiet now' }),
-    item({ id: 'exact', kind: 'question', label: 'Q21', names: ['q21', '21'], text: 'quiet' }),
-    item({ id: 'closed', kind: 'question', text: 'quiet closed' }),
-    item({ id: 'view', kind: 'event', text: 'quiet event', piece: 'w-2' }),
-    item({ id: 'within', kind: 'question', text: 'unquiet' }),
+    testItem({ id: 'inside', kind: 'piece', text: 'the quiet page', isOpen: true }),
+    testItem({ id: 'law', kind: 'law', text: 'quiet now' }),
+    testItem({ id: 'exact', kind: 'question', label: 'Q21', names: ['q21', '21'], text: 'quiet' }),
+    testItem({ id: 'closed', kind: 'question', text: 'quiet closed' }),
+    testItem({ id: 'view', kind: 'event', text: 'quiet event', piece: 'w-2' }),
+    testItem({ id: 'within', kind: 'question', text: 'unquiet' }),
   ]
   const ranked = (query: string, piece = '') => {
     return rankItems(items, query, { piece }).map((one) => {

@@ -1,22 +1,22 @@
 import { EVENT_FIELDS } from '../events/eventFields'
-import { LAW_BOOK } from './helpers/workRepo'
+import { WRITTEN_AT } from './helpers/fixtures'
+import { answersToRecord } from '../events/ownerAnswers'
+import { LAW_BOOK } from './helpers/fixtures'
 import type { WorkEvent } from '../events/workEvent'
 import { answerLinesOf } from '../events/ownerAnswers'
 import { checkedEvent } from '../events/eventFields'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
-import { messageOf } from './helpers/workRepo'
+import { messageOf } from './helpers/assertions'
 import { openMatters } from '../events/openMatters'
-import { valuesOf } from './helpers/workRepo'
+import { valuesOf } from './helpers/assertions'
 import { hasAnswerLine } from '../events/ownerAnswers'
 import { questionAsReworded } from '../events/questions'
 import { questionName } from '../events/questions'
 import { questionNumberOfName } from '../events/questions'
-import { storedEvent } from './helpers/workRepo'
+import { storedEvent } from './helpers/fixtures'
 import { withoutLongClosed } from '../events/eventRetention'
-
-const WRITTEN_AT = '2026-12-01T10:00:00Z'
 
 describe(checkedEvent.name, () => {
   it('takes an event of every type with just its required fields', () => {
@@ -46,8 +46,8 @@ describe(checkedEvent.name, () => {
   })
 })
 
-describe('what the events say', () => {
-  it('openMatters leaves out what a settled event names, and a doubt of a repealed law', () => {
+describe(openMatters.name, () => {
+  it('leaves out what a settled event names, and a doubt of a repealed law', () => {
     const doubt = storedEvent('3', WRITTEN_AT, { type: 'law-doubted', law: 1, missing: 'm' })
     const events = [
       storedEvent('1', WRITTEN_AT, { type: 'blocked', on: 'ci' }),
@@ -59,20 +59,29 @@ describe('what the events say', () => {
     const repealed = { ...LAW_BOOK.laws[0], repealed: { on: '2026-12-05', why: 'old' } }
     expect(valuesOf(openMatters(events, [repealed]), 'id')).toEqual(['1'])
   })
+})
 
-  it('answerLinesOf reads lines that begin with a question number, with a colon or a space', () => {
+describe(answerLinesOf.name, () => {
+  it('reads lines that begin with a question number, with a colon or a space', () => {
     const lines = answerLinesOf('hi\nQ12: yes\n  q3 later, ok\nQ4:\nnot Q5 here')
     expect(lines).toEqual([
       { q: 12, answer: 'yes' },
       { q: 3, answer: 'later, ok' },
     ])
+  })
+})
+
+describe(hasAnswerLine.name, () => {
+  it('is a message with a line that answers a question, not a number alone or one inside a sentence', () => {
     expect([hasAnswerLine('ok\nQ2 yes'), hasAnswerLine('Q2'), hasAnswerLine('see Q2: yes')]).toEqual([
       true,
       false,
       false,
     ])
   })
+})
 
+describe(questionName.name, () => {
   it('names a question Q and its number, and reads the number of such a name only', () => {
     const asked = storedEvent('a', WRITTEN_AT, {
       type: 'awaiting-owner',
@@ -85,8 +94,10 @@ describe('what the events say', () => {
     const names = ['Q12', 'q3', '12', 'Q', 'Q1x', ' Q1']
     expect(names.map(questionNumberOfName)).toEqual([12, 3, undefined, undefined, undefined, undefined])
   })
+})
 
-  it('questionAsReworded lays what each reworded says over the question, the newest last', () => {
+describe(questionAsReworded.name, () => {
+  it('lays what each reworded says over the question, the newest last', () => {
     const asked = storedEvent('a', WRITTEN_AT, {
       type: 'awaiting-owner',
       q: 7,
@@ -108,7 +119,7 @@ describe('what the events say', () => {
 describe(withoutLongClosed.name, () => {
   const now = Date.parse('2026-12-20T00:00:00Z')
 
-  it('drops a piece closed over a week ago, old sessions and settled things of no piece, keeps what is open', () => {
+  it('drops a piece closed over a week ago, old sessions, settled things of no piece and an order a newer one replaced; keeps what is open', () => {
     const closed = (id: string, work: string, at: string) => {
       return storedEvent(id, at, { type: 'work-closed', work })
     }
@@ -124,5 +135,47 @@ describe(withoutLongClosed.name, () => {
       storedEvent('9', '2026-12-02T00:00:00Z', { type: 'order-set', list: ['b'] }),
     ]
     expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6', '9'])
+  })
+})
+
+describe(answersToRecord.name, () => {
+  const asked = storedEvent('a', WRITTEN_AT, {
+    type: 'awaiting-owner',
+    q: 1,
+    question: 'Build it?',
+    options: ['yes'],
+  })
+  const law = storedEvent('l', WRITTEN_AT, {
+    type: 'law-proposal',
+    q: 2,
+    change: 'new',
+    text: 'No sleeping',
+    reason: 'r',
+  })
+
+  it('settles an open question and a proposal with the answer, as the owner writes it', () => {
+    const { events, say } = answersToRecord('Q1: build\n  q2 yes', [asked, law])
+    expect(events).toEqual([
+      { type: 'settled', by: 'hook', event: 'a', how: 'answered', answer: 'build' },
+      { type: 'settled', by: 'hook', event: 'l', how: 'answered', answer: 'yes' },
+    ])
+    expect(say).toContain('(the question: Build it?)')
+  })
+
+  it('records nothing for a number nobody asked, a settled one, a second answer, or a question back', () => {
+    const settled = storedEvent('s', '2026-12-02T10:00:00Z', {
+      type: 'settled',
+      by: 'owner',
+      event: 'l',
+      how: 'answered',
+      answer: 'ok',
+    })
+    const { events, say } = answersToRecord('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked, law, settled])
+    expect(events).toEqual([])
+    for (const said of ['Q9: no question has that number', 'Q2 was settled before (2026-12-02: ok)']) {
+      expect(say).toContain(said)
+    }
+    expect(say).toContain('Q1: the owner asks back')
+    expect(answersToRecord('Q1: a\nQ1: b', [asked]).say).toContain('answered twice')
   })
 })

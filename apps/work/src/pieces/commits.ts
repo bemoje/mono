@@ -14,8 +14,10 @@ import { workLineOf } from './pieceNames'
 /** How many characters of a commit's sha name it where a person reads it. */
 export const SHORT_SHA_LENGTH = 7
 
-const LOG_RECORD_SEPARATOR = '\u001e'
-const LOG_FIELD_SEPARATOR = '\u001f'
+/** What parts the commits in the output of `git log` with `COMMIT_LOG_ARGS`. */
+export const LOG_RECORD_SEPARATOR = '\u001e'
+/** What parts the fields of a commit in that output. */
+export const LOG_FIELD_SEPARATOR = '\u001f'
 const TASK_LINE_PATTERN = /^Task: (\d+|none)$/i
 
 /**

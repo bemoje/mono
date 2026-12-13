@@ -10,29 +10,29 @@ import { describe } from 'vitest'
 import { dispatchOf } from '../agents/agentHookEvents'
 import { expect } from 'vitest'
 import fs from 'node:fs'
-import { gitSaying } from './helpers/workRepo'
+import { gitSaying } from './helpers/fixtures'
 import { isSamePath } from '../isSamePath'
 import { stringField } from '../hooks/hookInput'
 import { it } from 'vitest'
 import { keptTextFlagsByAgent } from '../database/agentTextsTable'
-import { LAW_BOOK } from './helpers/workRepo'
-import { eventOf } from './helpers/workRepo'
+import { LAW_BOOK } from './helpers/fixtures'
+import { WRITTEN_AT } from './helpers/fixtures'
+import { newEvent } from './helpers/fixtures'
 import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
-import { valuesOf } from './helpers/workRepo'
+import { valuesOf } from './helpers/assertions'
 import { readAgentTexts } from '../database/agentTextsTable'
 import { readEvents } from '../database/eventsTable'
 import { readAgentActivity } from '../database/liveTable'
 import { saveLawBook } from '../laws/saveLawBook'
 import { onSessionStart } from '../hooks/sessionStart'
-import { useTempRepo } from './helpers/workRepo'
+import { useTempRepo } from './helpers/tempRepo'
 import { onUserPromptSubmit } from '../hooks/userPromptSubmit'
 import { vi } from 'vitest'
-import { writeEvents } from './helpers/workRepo'
+import { writeEvents } from './helpers/tempRepo'
 
 const repo = useTempRepo()
 const git = gitSaying()
-const WRITTEN_AT = '2026-12-01T10:00:00Z'
 
 // The hooks write at the clock's time: it stands an hour after the events the tests write
 beforeEach(() => {
@@ -43,13 +43,13 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
-const question = (text: string) => {
-  return eventOf('awaiting-owner', { question: text, options: ['a', 'b'] })
+const questionEvent = (text: string) => {
+  return newEvent('awaiting-owner', { question: text, options: ['a', 'b'] })
 }
-const hooked = (type: NewWorkEvent['type'], body: object) => {
-  return eventOf(type, { by: 'hook', ...body })
+const hookEvent = (type: NewWorkEvent['type'], body: object) => {
+  return newEvent(type, { by: 'hook', ...body })
 }
-const contextOf = (printed: string): string => {
+const additionalContextOf = (printed: string): string => {
   // The cast holds because a hook that adds context prints this shape
   return (JSON.parse(printed) as { hookSpecificOutput: { additionalContext: string } }).hookSpecificOutput
     .additionalContext
@@ -60,10 +60,10 @@ describe(onSessionStart.name, () => {
     writeEvents(
       repo.path,
       WRITTEN_AT,
-      question('Build it?'),
-      eventOf('work-opened', { work: 'w-3-x', title: 'x' }),
-      hooked('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }),
-      hooked('agent-reported', { work: 'w-3-x', agent: 'a1', did: 'built' })
+      questionEvent('Build it?'),
+      newEvent('work-opened', { work: 'w-3-x', title: 'x' }),
+      hookEvent('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }),
+      hookEvent('agent-reported', { work: 'w-3-x', agent: 'a1', did: 'built' })
     )
     const printed = onSessionStart({ source: 'startup', session_id: 's1' }, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toContain('session-started')
@@ -76,8 +76,8 @@ describe(onSessionStart.name, () => {
 
 describe(onUserPromptSubmit.name, () => {
   it('settles the question a line answers, says a number nobody asked, and a plain message is quiet', () => {
-    writeEvents(repo.path, WRITTEN_AT, question('Build it?'))
-    expect(contextOf(onUserPromptSubmit({ prompt: 'ok\nQ1: build' }, repo.path, git))).toContain(
+    writeEvents(repo.path, WRITTEN_AT, questionEvent('Build it?'))
+    expect(additionalContextOf(onUserPromptSubmit({ prompt: 'ok\nQ1: build' }, repo.path, git))).toContain(
       'Q1 is answered: build'
     )
     expect(readEvents(repo.path).at(-1)).toMatchObject({ type: 'settled', how: 'answered', answer: 'build' })
@@ -87,10 +87,10 @@ describe(onUserPromptSubmit.name, () => {
   })
 
   describe('what the owner did on the site', () => {
-    const MOST_LINES = 20
+    const TOLD_LINES_MAX = 20
     const ownerNotes = (count: number) => {
       return Array.from({ length: count }, (_, n) => {
-        return eventOf('note', { by: 'owner', text: `n${n}` })
+        return newEvent('note', { by: 'owner', text: `n${n}` })
       })
     }
     const promptOf = (session_id: string) => {
@@ -100,22 +100,22 @@ describe(onUserPromptSubmit.name, () => {
     it('tells each session what the owner did since it was told, once, at most 20 lines', () => {
       markSessionToldUntilNow(repo.path, 's1')
       markSessionToldUntilNow(repo.path, 's2')
-      const [asked] = writeEvents(repo.path, WRITTEN_AT, question('Ship?'))
+      const [asked] = writeEvents(repo.path, WRITTEN_AT, questionEvent('Ship?'))
       // there is one: writeEvents gives each event it writes
-      const answer = eventOf('settled', { by: 'owner', event: asked!.id, how: 'answered', answer: 'yes' })
-      writeEvents(repo.path, WRITTEN_AT, answer, ...ownerNotes(MOST_LINES + 1))
-      const told = contextOf(promptOf('s1'))
+      const answer = newEvent('settled', { by: 'owner', event: asked!.id, how: 'answered', answer: 'yes' })
+      writeEvents(repo.path, WRITTEN_AT, answer, ...ownerNotes(TOLD_LINES_MAX + 1))
+      const told = additionalContextOf(promptOf('s1'))
       expect(told).toContain('Q1 (Ship?): yes')
-      expect(told.match(/^- /gm)).toHaveLength(MOST_LINES)
+      expect(told.match(/^- /gm)).toHaveLength(TOLD_LINES_MAX)
       expect(told).toContain('(and 2 more')
       expect([promptOf('s1'), promptOf('s2').includes('Q1 (Ship?): yes')]).toEqual(['', true])
     })
 
     it('tells exactly 20 lines with no line of how many more', () => {
       markSessionToldUntilNow(repo.path, 's1')
-      writeEvents(repo.path, WRITTEN_AT, ...ownerNotes(MOST_LINES))
-      const told = contextOf(promptOf('s1'))
-      expect(told.match(/^- /gm)).toHaveLength(MOST_LINES)
+      writeEvents(repo.path, WRITTEN_AT, ...ownerNotes(TOLD_LINES_MAX))
+      const told = additionalContextOf(promptOf('s1'))
+      expect(told.match(/^- /gm)).toHaveLength(TOLD_LINES_MAX)
       expect(told).not.toContain('(and ')
     })
   })
@@ -153,7 +153,7 @@ describe(onAgentJoined.name, () => {
 
 describe(onAgentReported.name, () => {
   it('records the report and keeps the whole of it', () => {
-    writeEvents(repo.path, WRITTEN_AT, hooked('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }))
+    writeEvents(repo.path, WRITTEN_AT, hookEvent('agent-joined', { work: 'w-3-x', agent: 'a1', role: 'builder' }))
     const stop = { agent_id: 'a1', agent_type: 'general-purpose', last_assistant_message: 'y'.repeat(900) }
     onAgentReported(stop, repo.path, git)
     expect(valuesOf(readEvents(repo.path), 'type')).toEqual(['agent-joined', 'agent-reported'])
@@ -204,7 +204,9 @@ describe(isSamePath.name, () => {
 describe(onAgentStarted.name, () => {
   it('gives a sub agent of any type the laws, and nothing for an input with no type', async () => {
     await saveLawBook(repo.path, LAW_BOOK)
-    expect(contextOf(onAgentStarted({ agent_type: 'Explore' }, repo.path))).toContain('Never force a push.')
+    expect(additionalContextOf(onAgentStarted({ agent_type: 'Explore' }, repo.path))).toContain(
+      'Never force a push.'
+    )
     expect([onAgentStarted({}, repo.path), onAgentStarted(['Explore'], repo.path)]).toEqual(['', ''])
   })
 })

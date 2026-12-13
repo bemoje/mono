@@ -1,10 +1,10 @@
 import { activityRows } from '../../site/src/utils/activityRows'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
-import { gitSaying } from './helpers/workRepo'
+import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
-import { eventOf } from './helpers/workRepo'
-import { valuesOf } from './helpers/workRepo'
+import { newEvent } from './helpers/fixtures'
+import { valuesOf } from './helpers/assertions'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
 import { storyRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
@@ -15,12 +15,12 @@ import { inboxRows } from '../../site/src/utils/inboxRows'
 import { lawRows } from '../../site/src/utils/lawRows'
 import { proposalLawLabel } from '../../site/src/utils/lawRows'
 import { siteFacts } from '../server/siteFacts'
-import { useTempRepo } from './helpers/workRepo'
-import { writeEvents } from './helpers/workRepo'
-import { writeScenario } from './helpers/workRepo'
+import { useTempRepo } from './helpers/tempRepo'
+import { writeEvents } from './helpers/tempRepo'
+import { writeScenario } from './helpers/tempRepo'
 
 const repo = useTempRepo()
-const NOW_MS = Date.parse('2026-12-13T08:30:00')
+const NOW_MS = Date.parse('2026-12-13T12:30:00Z')
 const TWO_HOURS_LATER_MS = NOW_MS + 2 * 60 * 60 * 1000
 /** A put-off row is named by the id of its event, which is new each run. */
 const withoutId = (line: string) => {
@@ -50,12 +50,18 @@ describe(inboxRows.name, () => {
 
   it('lists an agent that has not reported quiet when its last sign is older than quietMs', () => {
     writeScenario(repo.path)
-    const facts = factsAt(TWO_HOURS_LATER_MS)
     expect(
-      inboxRows(facts, TWO_HOURS_LATER_MS).find((row) => {
+      inboxRows(factsAt(TWO_HOURS_LATER_MS), TWO_HOURS_LATER_MS).find((row) => {
         return row.name === 'a1'
       })?.pill
     ).toBe('quiet 2h')
+  })
+})
+
+describe(pieceAgentState.name, () => {
+  it('is at work while an agent showed a sign of life within quietMs, quiet after, and idle with no agent', () => {
+    writeScenario(repo.path)
+    const facts = factsAt(TWO_HOURS_LATER_MS)
     // there is one: the scenario opens one piece
     const piece = facts.pieces[0]!
     expect(pieceAgentState(piece, facts, NOW_MS)).toBe('run')
@@ -69,8 +75,8 @@ describe(activityRows.name, () => {
     writeScenario(repo.path)
     writeEvents(
       repo.path,
-      '2026-12-13T08:40:00',
-      eventOf('question-reworded', { of: 'Q1', question: 'Build it now?' })
+      '2026-12-13T12:40:00Z',
+      newEvent('question-reworded', { of: 'Q1', question: 'Build it now?' })
     )
     const commit = { subject: 'first', body: 'Work: w-1-site\nTask: 1' }
     const facts = siteFacts(repo.path, { run: gitSaying([commit]), now: NOW_MS })
@@ -104,9 +110,9 @@ describe(noTasksWords.name, () => {
 describe(proposalLawLabel.name, () => {
   it('numbers the open proposals of a new law on from the next law, as their rows say', () => {
     const proposal = (text: string) => {
-      return eventOf('law-proposal', { change: 'new', text, reason: 'r' })
+      return newEvent('law-proposal', { change: 'new', text, reason: 'r' })
     }
-    writeEvents(repo.path, '2026-12-13T08:00:00', proposal('a'), proposal('b'))
+    writeEvents(repo.path, '2026-12-13T12:00:00Z', proposal('a'), proposal('b'))
     const facts = factsAt()
     const labels = facts.open.proposals.map((event) => {
       return proposalLawLabel(event, facts)
@@ -121,8 +127,8 @@ describe(storyRows.name, () => {
     const work = 'w-1-site'
     writeEvents(
       repo.path,
-      '2026-12-13T08:05:00',
-      eventOf('agent-dispatched', { work, what: 'build', role: 'builder' })
+      '2026-12-13T12:05:00Z',
+      newEvent('agent-dispatched', { work, what: 'build', role: 'builder' })
     )
     writeScenario(repo.path)
     const facts = factsAt()
@@ -143,8 +149,8 @@ describe(goneWords.name, () => {
     const event = facts.open.questions[0]?.asked.id
     writeEvents(
       repo.path,
-      '2026-12-13T08:20:00',
-      eventOf('settled', { by: 'owner', event, how: 'made-a-law', answer: 'yes' })
+      '2026-12-13T12:20:00Z',
+      newEvent('settled', { by: 'owner', event, how: 'made-a-law', answer: 'yes' })
     )
     expect(goneWords(question, factsAt())).toMatch(/^Q1 was made into a law at \d\d:\d\d by you: yes\.$/)
     expect(goneWords(piece, factsAt())).toBe('w-1 was closed.')

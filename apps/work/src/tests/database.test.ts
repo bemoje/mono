@@ -1,28 +1,36 @@
+import type { AgentActivity } from '../agents/agentActivity'
+import { WRITTEN_AT } from './helpers/fixtures'
 import { appendEvents } from '../database/eventsTable'
 import { describe } from 'vitest'
 import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import { expect } from 'vitest'
-import fs from 'node:fs'
 import { it } from 'vitest'
 import { markSessionToldUntilNow } from '../database/toldTable'
-import path from 'node:path'
-import { valuesOf } from './helpers/workRepo'
+import { newEvent } from './helpers/fixtures'
+import { peekPieceNumber } from '../database/pieceNumbers'
+import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
-import { answersToRecord } from '../events/ownerAnswers'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { takeOwnerEventsUntold } from '../database/toldTable'
-import { useTempRepo } from './helpers/workRepo'
-import { writeEvents } from './helpers/workRepo'
+import { takePieceNumber } from '../database/pieceNumbers'
+import { useTempRepo } from './helpers/tempRepo'
+import { valuesOf } from './helpers/assertions'
+import { writeEvents } from './helpers/tempRepo'
 
 const repo = useTempRepo()
-const WRITTEN_AT = '2026-12-01T10:00:00Z'
+const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
 const note = (text: string, by: 'lead' | 'owner' = 'lead') => {
-  return { type: 'note', by, text } as const
+  return newEvent('note', { by, text })
 }
 const ask = (question: string, q?: number) => {
-  return { type: 'awaiting-owner', by: 'lead', question, options: ['a'], q } as const
+  return newEvent('awaiting-owner', { question, options: ['a'], q })
 }
 
 describe(appendEvents.name, () => {
+  const throws = () => {
+    throw new Error('no')
+  }
+
   it('writes each event with its time and an id of its own, in order, and reads them back', () => {
     const written = writeEvents(repo.path, WRITTEN_AT, note('a'), note('b'))
     expect(valuesOf(written, 'at')).toEqual(Array(2).fill('2026-12-01T10:00:00.000Z'))
@@ -36,18 +44,23 @@ describe(appendEvents.name, () => {
     expect(valuesOf([...first, ...high], 'q')).toEqual([1, 2, 40, 41])
   })
 
-  it('writes none when one is of the wrong shape, or check or whenWritten throws', () => {
-    const throws = () => {
-      throw new Error('no')
-    }
+  it('writes none when one is of the wrong shape', () => {
     // A note with no text is wrong on purpose: the cast gets it past the compiler
     const bad = { type: 'note', by: 'lead' } as never
     expect(() => {
       return appendEvents(repo.path, [note('a'), bad])
     }).toThrow()
+    expect(readEvents(repo.path)).toEqual([])
+  })
+
+  it('writes none when check throws', () => {
     expect(() => {
       return appendEvents(repo.path, [note('a')], { check: throws })
     }).toThrow('no')
+    expect(readEvents(repo.path)).toEqual([])
+  })
+
+  it('writes none when whenWritten throws', () => {
     expect(() => {
       return appendEvents(repo.path, [note('a')], { whenWritten: throws })
     }).toThrow('no')
@@ -57,8 +70,8 @@ describe(appendEvents.name, () => {
 
 describe(deleteEventsClosedLongAgo.name, () => {
   it('removes the events of a piece closed over a week ago, and keeps the rest', () => {
-    writeEvents(repo.path, WRITTEN_AT, { type: 'work-opened', by: 'lead', work: 'w-1-a', title: 'a' })
-    const closed = { type: 'work-closed', by: 'lead', work: 'w-1-a', outcome: 'done' } as const
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-1-a', title: 'a' }))
+    const closed = newEvent('work-closed', { work: 'w-1-a', outcome: 'done' })
     writeEvents(repo.path, WRITTEN_AT, closed, note('keep'))
     expect(deleteEventsClosedLongAgo(repo.path, Date.parse('2026-12-10T00:00:00Z'))).toBe(2)
     expect(valuesOf(readEvents(repo.path), 'text')).toEqual(['keep'])
@@ -76,35 +89,34 @@ describe(takeOwnerEventsUntold.name, () => {
   })
 })
 
-describe(answersToRecord.name, () => {
-  const writeQuestionAndProposal = () => {
-    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Build it?', options: ['yes'] } as const
-    const law = { type: 'law-proposal', by: 'lead', change: 'new', text: 'No sleeping', reason: 'r' } as const
-    const [question, proposal] = writeEvents(repo.path, '2026-12-01T10:00:00Z', asked, law)
-    // there are both: writeEvents gives each event it writes
-    return [question!, proposal!] as const
+describe(takePieceNumber.name, () => {
+  it('counts up from one, never gives a number twice, and goes on from the highest the events hold', () => {
+    expect([peekPieceNumber(repo.path), takePieceNumber(repo.path), takePieceNumber(repo.path)]).toEqual([1, 1, 2])
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-9-x', title: 'x' }))
+    expect([peekPieceNumber(repo.path), takePieceNumber(repo.path)]).toEqual([10, 10])
+  })
+})
+
+describe(saveAgentActivityAndPrune.name, () => {
+  const entry = (at: string, more: Partial<AgentActivity> = {}): AgentActivity => {
+    return { at, worktree: '', start: 'abc', commits: 0, files: [], ...more }
+  }
+  const save = (agent: string, activity: AgentActivity) => {
+    saveAgentActivityAndPrune(repo.path, { agent, activity }, NOW_MS)
   }
 
-  it('settles an open question and a proposal with the answer, as the owner writes it', () => {
-    const [asked, law] = writeQuestionAndProposal()
-    const { events, say } = answersToRecord('Q1: build\n  q2 yes', [asked, law])
-    expect(events).toEqual([
-      { type: 'settled', by: 'hook', event: asked.id, how: 'answered', answer: 'build' },
-      { type: 'settled', by: 'hook', event: law.id, how: 'answered', answer: 'yes' },
-    ])
-    expect(say).toContain('(the question: Build it?)')
+  it('keeps the newer entry, with the files either says were written', () => {
+    save('a1', entry('2026-12-13T10:00:05.000Z', { written: ['b.ts'] }))
+    save('a1', entry('2026-12-13T10:00:01.000Z', { written: ['a.ts'] }))
+    expect(readAllAgentActivity(repo.path).a1).toMatchObject({
+      at: '2026-12-13T10:00:05.000Z',
+      written: ['a.ts', 'b.ts'],
+    })
   })
 
-  it('records nothing for a number nobody asked, a settled one, a second answer, or a question back', () => {
-    const [asked, law] = writeQuestionAndProposal()
-    const done = { id: 's', at: '2026-12-02T10:00:00Z', by: 'owner', type: 'settled' } as const
-    const settled = { ...done, event: law.id, how: 'answered', answer: 'ok' } as const
-    const { events, say } = answersToRecord('Q9: x\nQ2: again\nQ1: why?\nQ1: a', [asked, law, settled])
-    expect(events).toEqual([])
-    for (const said of ['Q9: no question has that number', 'Q2 was settled before (2026-12-02: ok)']) {
-      expect(say).toContain(said)
-    }
-    expect(say).toContain('Q1: the owner asks back')
-    expect(answersToRecord('Q1: a\nQ1: b', [asked]).say).toContain('answered twice')
+  it('keeps a worktree over a newer entry of the main checkout', () => {
+    save('a2', entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }))
+    save('a2', entry('2026-12-13T10:00:09.000Z'))
+    expect(readAllAgentActivity(repo.path).a2?.worktree).toBe('.claude/w')
   })
 })

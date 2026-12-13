@@ -1,24 +1,21 @@
-import { LAW_BOOK } from './helpers/workRepo'
-import type { AgentActivity } from '../agents/agentActivity'
-import type { LoggedCommit } from './helpers/workRepo'
+import { LAW_BOOK } from './helpers/fixtures'
+import type { LoggedCommit } from './helpers/fixtures'
 import { agentsOfPiece } from '../agents/agentStatus'
 import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { attentionOf } from '../status/attention'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gatherStatus } from '../status/gatherStatus'
-import { gitSaying } from './helpers/workRepo'
+import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
-import { eventOf } from './helpers/workRepo'
-import { valuesOf } from './helpers/workRepo'
-import { storedEvent } from './helpers/workRepo'
-import { readAllAgentActivity } from '../database/liveTable'
+import { newEvent } from './helpers/fixtures'
+import { valuesOf } from './helpers/assertions'
+import { storedEvent } from './helpers/fixtures'
 import { shortenedText } from '../shortenedText'
 import { statusText } from '../status/statusText'
-import { useTempRepo } from './helpers/workRepo'
-import { writeEvents } from './helpers/workRepo'
-import { writeFile } from './helpers/workRepo'
-import { saveAgentActivityAndPrune } from '../database/liveTable'
+import { useTempRepo } from './helpers/tempRepo'
+import { writeEvents } from './helpers/tempRepo'
+import { writeFileIn } from './helpers/tempRepo'
 
 const repo = useTempRepo()
 const NOW_MS = Date.parse('2026-12-13T12:00:00Z')
@@ -29,21 +26,21 @@ const gathered = (commits: LoggedCommit[] = []) => {
 }
 /** An open piece with a plan of two tasks, the second leaning on a law that does not exist. */
 function openPieceWithPlan() {
-  writeEvents(repo.path, '2026-12-12T10:00:00', eventOf('work-opened', { work: 'w-3-site', title: 'site' }))
-  writeFile(repo.path, `${PIECE_FOLDER}/1-plan.md`, '### Task 1: First\n### Task 2: Second\nSee LAW-9.\n')
+  writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-3-site', title: 'site' }))
+  writeFileIn(repo.path, `${PIECE_FOLDER}/1-plan.md`, '### Task 1: First\n### Task 2: Second\nSee LAW-9.\n')
 }
 
-describe('agents', () => {
-  const joined = storedEvent('1', '2026-12-12T10:00:00Z', {
-    type: 'agent-joined',
-    work: 'w',
-    agent: 'a1',
-    role: 'r',
-  })
-  const report = { type: 'agent-reported', work: 'w', agent: 'a1', did: 'done' }
-  const reported = storedEvent('2', '2026-12-12T10:05:00Z', report)
+const joined = storedEvent('1', '2026-12-12T10:00:00Z', {
+  type: 'agent-joined',
+  work: 'w',
+  agent: 'a1',
+  role: 'r',
+})
+const report = { type: 'agent-reported', work: 'w', agent: 'a1', did: 'done' }
+const reported = storedEvent('2', '2026-12-12T10:05:00Z', report)
 
-  it('agentsOfPiece says an agent reported when a report came, even before its joining, and at work again after a sign', () => {
+describe(agentsOfPiece.name, () => {
+  it('says an agent reported when a report came, even before its joining, and at work again after a sign', () => {
     expect(agentsOfPiece([joined], 'w')[0]).toMatchObject({ id: 'a1', reported: false })
     expect(agentsOfPiece([reported, joined], 'w')[0]).toMatchObject({ reported: true, did: 'done' })
     const signAt = (time: string) => {
@@ -54,8 +51,10 @@ describe('agents', () => {
     expect(agentsOfPiece([joined, reported], 'w', signAt('2026-12-12T10:06:00Z'))[0]?.reported).toBe(true)
     expect(agentsOfPiece([joined, reported], 'w', signAt('2026-12-12T10:09:00Z'))[0]?.reported).toBe(false)
   })
+})
 
-  it('openDispatchesWithNoPiece lists a dispatch no report answered, not one older than a day or one a report answered', () => {
+describe(openDispatchesWithNoPiece.name, () => {
+  it('lists a dispatch no report answered, not one older than a day or one a report answered', () => {
     const dispatch = (id: string, at: string, kind: string) => {
       return storedEvent(id, at, { type: 'agent-dispatched', what: id, kind })
     }
@@ -92,7 +91,7 @@ describe(attentionOf.name, () => {
     writeEvents(
       repo.path,
       '2026-12-10T10:00:00Z',
-      eventOf('awaiting-owner', { question: 'Ship?', options: ['a'] })
+      newEvent('awaiting-owner', { question: 'Ship?', options: ['a'] })
     )
     openPieceWithPlan()
     const done = { subject: 'two', body: 'Work: w-3-site\nTask: 2' }
@@ -115,10 +114,10 @@ describe(statusText.name, () => {
     writeEvents(
       repo.path,
       '2026-12-12T11:00:00Z',
-      eventOf('order-set', { list: ['w-3-site task 1: done', 'build the rest'] }),
-      eventOf('awaiting-owner', { question: 'Quiet one?', options, pick: 'a' }),
-      eventOf('awaiting-owner', { question: 'Loud one?', options, holdsUp: 'task 2' }),
-      eventOf('deferred', { what: 'later thing', until: '2026-12-30' })
+      newEvent('order-set', { list: ['w-3-site task 1: done', 'build the rest'] }),
+      newEvent('awaiting-owner', { question: 'Quiet one?', options, pick: 'a' }),
+      newEvent('awaiting-owner', { question: 'Loud one?', options, holdsUp: 'task 2' }),
+      newEvent('deferred', { what: 'later thing', until: '2026-12-30' })
     )
     const text = statusText(gathered([COMMIT]))
     expect(text.indexOf('Loud one?')).toBeLessThan(text.indexOf('Quiet one?'))
@@ -129,7 +128,7 @@ describe(statusText.name, () => {
 
   it('stays under 7,500 characters and says how many more the site has', () => {
     const question = (n: number) => {
-      return eventOf('awaiting-owner', { question: `${'x'.repeat(150)} ${n}`, options: ['a'] })
+      return newEvent('awaiting-owner', { question: `${'x'.repeat(150)} ${n}`, options: ['a'] })
     }
     writeEvents(
       repo.path,
@@ -161,35 +160,5 @@ describe(shortenedText.name, () => {
       'abcde',
       '',
     ])
-  })
-})
-
-describe(saveAgentActivityAndPrune.name, () => {
-  const entry = (at: string, more: Partial<AgentActivity> = {}): AgentActivity => {
-    return { at, worktree: '', start: 'abc', commits: 0, files: [], ...more }
-  }
-
-  it('keeps the newer entry with the files either says were written, and a worktree over a newer main checkout', () => {
-    saveAgentActivityAndPrune(
-      repo.path,
-      { agent: 'a1', activity: entry('2026-12-13T10:00:05.000Z', { written: ['b.ts'] }) },
-      NOW_MS
-    )
-    saveAgentActivityAndPrune(
-      repo.path,
-      { agent: 'a1', activity: entry('2026-12-13T10:00:01.000Z', { written: ['a.ts'] }) },
-      NOW_MS
-    )
-    expect(readAllAgentActivity(repo.path).a1).toMatchObject({
-      at: '2026-12-13T10:00:05.000Z',
-      written: ['a.ts', 'b.ts'],
-    })
-    saveAgentActivityAndPrune(
-      repo.path,
-      { agent: 'a2', activity: entry('2026-12-13T10:00:00.000Z', { worktree: '.claude/w' }) },
-      NOW_MS
-    )
-    saveAgentActivityAndPrune(repo.path, { agent: 'a2', activity: entry('2026-12-13T10:00:09.000Z') }, NOW_MS)
-    expect(readAllAgentActivity(repo.path).a2?.worktree).toBe('.claude/w')
   })
 })
