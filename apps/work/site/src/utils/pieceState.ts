@@ -2,6 +2,9 @@
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 
+/** What a pill or a mark is coloured by: the tokens of the stylesheet. */
+export type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
+
 export type PieceState = 'run' | 'quiet' | 'idle'
 
 /** At work while an agent that has not reported showed a sign of life within `quietMs`; quiet when it showed none. */
@@ -17,4 +20,23 @@ export function pieceState(piece: SitePiece, site: SiteFacts, now: number): Piec
     return now - lastSign <= site.quietMs
   })
   return isAlive ? 'run' : 'quiet'
+}
+
+/** What a piece's pill says, and how it is drawn: running, quiet, all done, open; a closed piece says how it closed. */
+export function pieceLook(
+  piece: SitePiece,
+  state: PieceState,
+  progress: { readonly done: number; readonly all: number } | undefined
+): { readonly pill: string; readonly tone: Tone; readonly mark: 'dot' | 'ring' } {
+  if (piece.closed) {
+    return { pill: piece.closed.outcome === 'done' ? 'done' : 'given up', tone: 'done', mark: 'dot' }
+  }
+  if (state !== 'idle') {
+    return state === 'run'
+      ? { pill: 'running', tone: 'run', mark: 'dot' }
+      : { pill: 'quiet', tone: 'quiet', mark: 'dot' }
+  }
+  return progress && progress.done === progress.all
+    ? { pill: 'all done', tone: 'done', mark: 'dot' }
+    : { pill: 'open', tone: 'idle', mark: 'ring' }
 }

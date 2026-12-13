@@ -936,3 +936,44 @@ div.gh .note {
 .opt:disabled {
   cursor: default;
 }
+
+/* A piece's page (Task 10 of w-3): its head, and the columns of its tasks and its story */
+.phead {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  min-height: 56px;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+
+.phead .bar {
+  width: 120px;
+}
+
+.g.tight td {
+  height: 30px;
+  padding: 3px 10px;
+}
+
+.g.tight .pill {
+  max-width: 100%;
+  overflow: hidden;
+}
+
+.g col.k-first {
+  width: 64px;
+}
+
+.g col.k-meta {
+  width: 96px;
+}
+
+.missing {
+  gap: 10px;
+  align-items: flex-start;
+  padding: 24px 18px;
+}

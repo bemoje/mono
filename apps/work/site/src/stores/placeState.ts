@@ -80,6 +80,9 @@ function pieceNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): strin
     ...piece.papers.map((paper) => {
       return paper.path
     }),
+    ...piece.forClaude.map((_, index) => {
+      return `for-claude-${index + 1}`
+    }),
     ...facts.events
       .filter((event) => {
         return event.work === piece.handle
@@ -125,12 +128,9 @@ function namesIn(place: Place, facts: SiteFacts): Set<string> {
 /** The address as it was read: not yet matched against the site's data. */
 const address = shallowRef<Address>(addressOf(location.hash))
 
-/** Where the owner is: a piece the site's data does not hold is the Inbox. */
+/** Where the owner is, as the address says: a piece the site's data does not hold is named still, and its page says so. */
 export const place = computed<Place>(() => {
-  const named = address.value.place
-  return site.value && !(FIXED_PLACES as readonly string[]).includes(named) && !pieceOf(named, site.value)
-    ? 'inbox'
-    : named
+  return address.value.place
 })
 
 const known = computed(() => {

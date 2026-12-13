@@ -4,8 +4,10 @@ import { ago } from '../utils/ages'
 import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
 import { now } from '../stores/workData'
+import { openForm } from '../stores/placeState'
 import { progressOf } from '../utils/inboxRows'
 import { site } from '../stores/workData'
+import { useKeys } from '../composables/useKeys'
 
 /** A piece, read: where its tasks are, its commits, its agents, its decisions. Its page (Task 10) is `Enter`. */
 const props = defineProps<{ piece: SitePiece }>()
@@ -40,6 +42,18 @@ const agents = computed(() => {
 function openPage(): void {
   goTo(`w-${props.piece.number}`)
 }
+
+/** Its page opens with the question of how it ends in the pane: nothing is sent from here. */
+function askToClose(): boolean {
+  if (props.piece.closed) {
+    return false
+  }
+  goTo(`w-${props.piece.number}`)
+  openForm.value = 'close'
+  return true
+}
+
+useKeys('piece', { closePiece: askToClose })
 </script>
 
 <template>
@@ -69,7 +83,7 @@ function openPage(): void {
     </dl>
     <div class="row">
       <button class="btn" type="button" @click="openPage">Its story <span class="kbd">Enter</span></button>
-      <button class="btn gh" type="button" disabled title="On its page">
+      <button v-if="!piece.closed" class="btn gh" type="button" @click="askToClose">
         Close it now <span class="kbd">Shift C</span>
       </button>
     </div>

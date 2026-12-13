@@ -9,11 +9,12 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteOrderLine } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
+import type { Tone } from './pieceState'
+import { pieceLook } from './pieceState'
 import { pieceState } from './pieceState'
 import { spanShort } from './ages'
 
 export type InboxGroup = 'needs' | 'work' | 'pieces' | 'next'
-type Tone = 'attn' | 'run' | 'quiet' | 'done' | 'doubt' | 'err' | 'idle'
 
 /** The one thing of the site's data a row stands for. */
 type InboxThing =
@@ -228,22 +229,14 @@ export function progressOf(piece: SitePiece): InboxRow['progress'] {
 function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): Draft {
   const state = pieceState(piece, facts, now)
   const progress = progressOf(piece)
-  const isAllDone = progress !== undefined && progress.done === progress.all
-  const [pill, tone] =
-    state === 'run'
-      ? ['running', 'run']
-      : state === 'quiet'
-        ? ['quiet', 'quiet']
-        : isAllDone
-          ? ['all done', 'done']
-          : ['open', 'idle']
+  const { pill, tone, mark } = pieceLook(piece, state, progress)
   return {
     name: `w-${piece.number}`,
     label: `w-${piece.number}`,
     group: 'pieces',
-    tone: tone as Tone,
-    mark: pill === 'open' ? 'ring' : 'dot',
-    pill: pill as string,
+    tone,
+    mark,
+    pill,
     title: piece.title,
     piece: '',
     at: piece.newsAt,

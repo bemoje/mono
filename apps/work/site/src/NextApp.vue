@@ -5,6 +5,11 @@ import InboxKeys from './components/InboxKeys.vue'
 import InboxList from './components/InboxList.vue'
 import InboxPane from './components/InboxPane.vue'
 import KeysSheet from './components/KeysSheet.vue'
+import PieceHead from './components/PieceHead.vue'
+import PieceKeys from './components/PieceKeys.vue'
+import PieceList from './components/PieceList.vue'
+import PiecePane from './components/PiecePane.vue'
+import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
 import { markRestarted } from './stores/workData'
@@ -21,6 +26,11 @@ import { useKeys } from './composables/useKeys'
 import { watchEffect } from 'vue'
 
 const stops: (() => void)[] = []
+
+/** A piece's page: the place is `w-12`. */
+const isPiece = computed(() => {
+  return place.value.startsWith('w-')
+})
 
 function closeOverlay(): void {
   overlay.value = ''
@@ -64,10 +74,14 @@ onUnmounted(() => {
 
 <template>
   <ConsoleShell :place="place">
+    <template v-if="isPiece" #head><PieceHead /></template>
     <template v-if="place === 'inbox'" #tools><InboxChips /></template>
     <template v-if="place === 'inbox'" #list><InboxList /></template>
+    <template v-else-if="isPiece" #list><PieceList /></template>
     <template v-if="place === 'inbox'" #pane><InboxPane /></template>
+    <template v-else-if="isPiece" #pane><PiecePane /></template>
     <template v-if="place === 'inbox'" #keys><InboxKeys /></template>
+    <template v-else-if="isPiece" #keys><PieceKeys /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
     </template>

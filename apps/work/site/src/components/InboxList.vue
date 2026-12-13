@@ -14,13 +14,12 @@ import { lastReported } from '../utils/inboxRows'
 import { moveBy } from '../stores/inboxState'
 import { moveByGroup } from '../stores/inboxState'
 import { moveToNeed } from '../stores/inboxState'
-import { nextTick } from 'vue'
 import { now } from '../stores/workData'
 import { rowIdOf } from '../stores/placeState'
 import { shown } from '../stores/inboxState'
 import { site } from '../stores/workData'
 import { useKeys } from '../composables/useKeys'
-import { watch } from 'vue'
+import { useScrollToRow } from '../composables/useScrollToRow'
 import { words } from '../stores/inboxState'
 
 /** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
@@ -108,15 +107,9 @@ useKeys('list', {
   open,
 })
 
-watch(
-  () => {
-    return current.value?.name
-  },
-  async (name) => {
-    await nextTick()
-    document.getElementById(rowIdOf(name ?? ''))?.scrollIntoView({ block: 'nearest' })
-  }
-)
+useScrollToRow(() => {
+  return current.value?.name
+})
 </script>
 
 <template>
