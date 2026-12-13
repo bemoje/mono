@@ -14,6 +14,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Tone } from './pieceState'
 import { SHORT_SHA_LENGTH } from '../../../src/pieces/taskState'
+import { WHAT_LENGTH } from '../../../src/pieces/agentWork'
 import { spanShort } from './ages'
 
 export type PieceSection = 'tasks' | 'story'
@@ -54,9 +55,6 @@ export type PieceRow = {
   readonly isDim: boolean
   readonly thing: PieceThing
 }
-
-/** As `WHAT_LENGTH` of `src/pieces/agentWork.ts`: how much of a dispatch's description a join keeps. */
-const WHAT_LENGTH = 120
 
 type Look = {
   readonly pill: string

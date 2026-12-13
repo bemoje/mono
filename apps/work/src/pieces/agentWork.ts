@@ -11,8 +11,8 @@ import { workOfText } from './workNames'
 
 /** The most of an agent's last message an `agent-reported` keeps. */
 const REPORT_LENGTH = 500
-/** The most of a brief's first line that stands in for a description. */
-const WHAT_LENGTH = 120
+/** The most of a description that a join keeps, and of a brief's first line that stands in for one. */
+export const WHAT_LENGTH = 120
 /** The role of an agent whose brief names a piece and no role. */
 const NO_ROLE = 'agent'
 
