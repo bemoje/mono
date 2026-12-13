@@ -21,7 +21,10 @@ const REOPEN_MS = 2000
 /** Messages of the stream are parted by a blank line. */
 const MESSAGE_END = '\n\n'
 
-/** Follows the server's changes until the returned function is called: opened again 2 s after it ends. */
+/**
+ * Follows the server's changes until the returned function is called: opened again 2 s after it ends. A handler that
+ * throws is reported, and the changes are followed on.
+ */
 export function followChanges(handlers: ChangeHandlers): () => void {
   const stopper = new AbortController()
   const follow = async (): Promise<void> => {
@@ -30,16 +33,16 @@ export function followChanges(handlers: ChangeHandlers): () => void {
       const end = await openOnce(stopper.signal, (data) => {
         // The first `listening` is the page's own start: it asks for its rows by itself
         if (data === 'changed' || (data === 'listening' && !isFirstOpen)) {
-          handlers.onChange()
+          callReporting(handlers.onChange)
         }
       })
       if (end === 'refused') {
-        handlers.onRefused()
+        callReporting(handlers.onRefused)
         return
       }
       isFirstOpen = false
       if (end === 'ended' && !stopper.signal.aborted) {
-        handlers.onChange()
+        callReporting(handlers.onChange)
       }
       await new Promise((resolve) => {
         setTimeout(resolve, REOPEN_MS)
@@ -49,6 +52,15 @@ export function followChanges(handlers: ChangeHandlers): () => void {
   void follow()
   return () => {
     stopper.abort()
+  }
+}
+
+/** An error of a handler is the page's, not the stream's: it is reported, and the stream goes on. */
+function callReporting(handler: () => void): void {
+  try {
+    handler()
+  } catch (error) {
+    console.error('A handler of the change stream failed:', error)
   }
 }
 

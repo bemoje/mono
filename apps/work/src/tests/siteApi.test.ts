@@ -3,6 +3,7 @@ import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { followChanges } from '../../site/src/api/changeStream'
 import { it } from 'vitest'
 import { jsonOrThrow } from '../../site/src/api/jsonOrThrow'
 import { readStoredStrings } from '../../site/src/utils/storage'
@@ -54,6 +55,42 @@ describe(useCopy.name, () => {
     await copy('Q2')
     vi.advanceTimersByTime(1000)
     expect(copied.value).toBe('Q2')
+  })
+})
+
+describe(followChanges.name, () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('reports a handler that throws, and follows the changes on', async () => {
+    const twoChanges = new TextEncoder().encode('data: changed\n\ndata: changed\n\n')
+    const body = new ReadableStream<Uint8Array>({
+      start: (controller) => {
+        controller.enqueue(twoChanges)
+      },
+    })
+    vi.stubGlobal('document', {
+      querySelector: () => {
+        return null
+      },
+    })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(body)))
+    const reported = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const failure = new Error('the page broke')
+    const onChange = vi
+      .fn()
+      .mockImplementationOnce(() => {
+        throw failure
+      })
+      .mockImplementation(() => {})
+    const stop = followChanges({ onChange, onRefused: vi.fn() })
+    await vi.waitFor(() => {
+      expect(onChange).toHaveBeenCalledTimes(2)
+    })
+    stop()
+    expect(reported).toHaveBeenCalledWith(expect.any(String), failure)
   })
 })
 
