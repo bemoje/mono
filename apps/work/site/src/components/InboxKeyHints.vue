@@ -4,7 +4,7 @@ import { copied } from '../stores/inboxState'
 import { copyFailed } from '../stores/inboxState'
 import { chipCounts } from '../stores/inboxState'
 import { selectedRow } from '../stores/inboxState'
-import { settling } from '../stores/writeState'
+import { settling } from '../stores/inboxState'
 
 /** The most options of a question the keys `1` to `9` reach. */
 const MOST_OPTIONS = 9

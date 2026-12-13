@@ -1,6 +1,6 @@
 /** Keeps the selected row of a list in view as it moves: by the name of the row, which is its element's id. */
 import { nextTick } from 'vue'
-import { rowElementId } from '../stores/placeState'
+import { rowElementId } from '../utils/focusList'
 import { watch } from 'vue'
 
 /** Scrolls the row named by `name` into view each time it changes. */

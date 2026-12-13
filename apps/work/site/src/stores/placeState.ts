@@ -14,13 +14,15 @@ import { questionRowName } from '../utils/questionNames'
 import { proposalsOf } from '../utils/lawRows'
 import { reactive } from 'vue'
 import { ref } from 'vue'
-import { inboxRows } from '../utils/inboxRows'
+import { inboxRowNames } from '../utils/inboxRows'
+import { pieceRowNames } from '../utils/pieceRows'
+import { toError } from '@bemoje/object/toError'
 import { shallowRef } from 'vue'
 import { site } from './siteData'
 import { watch } from 'vue'
 
 const FIXED_PLACES = ['inbox', 'activity', 'laws'] as const
-const LONGEST_NAME = 400
+const ADDRESS_NAME_MAX_LENGTH = 400
 const CONTROL_CHARACTERS = /\p{Cc}/u
 
 /** A place: the Inbox, Activity, Laws, or a piece's page by its number. */
@@ -28,6 +30,12 @@ export type Place = (typeof FIXED_PLACES)[number] | PiecePlace
 
 /** What a list is narrowed by: its chip, the words typed after `/`, and a piece (Activity). */
 export type ListFilter = { chip?: string; words?: string; piece?: string }
+
+/** A form the pane shows instead of the selected thing: recording an event, closing a piece, a law's. */
+export type FormName = 'record' | 'close' | 'law-make' | 'law-change' | 'law-repeal' | 'situation'
+
+/** An overlay over the page: the keys, Open a piece, or Search or do. */
+export type OverlayName = 'keys' | 'open' | 'search'
 
 type Address = { readonly place: Place; readonly name: string }
 
@@ -38,7 +46,10 @@ function isPlace(text: string): text is Place {
 function decodedOrEmpty(text: string): string {
   try {
     return decodeURIComponent(text)
-  } catch {
+  } catch (error) {
+    if (!(error instanceof URIError)) {
+      throw toError(error)
+    }
     return ''
   }
 }
@@ -50,45 +61,12 @@ function parseAddress(hash: string): Address {
     return { place: 'inbox', name: '' }
   }
   const named = more.length === 0 ? decodedOrEmpty(name) : ''
-  const isName = named.length <= LONGEST_NAME && !CONTROL_CHARACTERS.test(named)
+  const isName = named.length <= ADDRESS_NAME_MAX_LENGTH && !CONTROL_CHARACTERS.test(named)
   return { place, name: isName ? named : '' }
 }
 
 function hashOfAddress(address: Address): string {
   return address.name ? `#/${address.place}/${encodeURIComponent(address.name)}` : `#/${address.place}`
-}
-
-function inboxRowNames(facts: SiteFacts): string[] {
-  return inboxRows(facts, Date.now()).map((row) => {
-    return row.name
-  })
-}
-
-function pieceRowNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): string[] {
-  return [
-    ...piece.tasks.map((task) => {
-      return `task-${task.n}`
-    }),
-    ...piece.commits.map((commit) => {
-      return commit.sha
-    }),
-    ...piece.agents.map((agent) => {
-      return agent.id
-    }),
-    ...piece.papers.map((paper) => {
-      return paper.path
-    }),
-    ...piece.forClaude.map((_, index) => {
-      return `for-claude-${index + 1}`
-    }),
-    ...facts.events
-      .filter((event) => {
-        return event.work === piece.handle
-      })
-      .map((event) => {
-        return event.id
-      }),
-  ]
 }
 
 /**
@@ -121,7 +99,10 @@ function rowNamesIn(place: Place, facts: SiteFacts): Set<string> {
     ])
   }
   const piece = pieceOfPlace(place, facts)
-  return new Set(piece ? pieceRowNames(piece, facts) : [])
+  const papers = (piece?.papers ?? []).map((paper) => {
+    return paper.path
+  })
+  return new Set(piece ? [...pieceRowNames(piece, facts), ...papers] : [])
 }
 
 /** The address as it was read: not yet matched against the site's data. */
@@ -137,25 +118,38 @@ const knownNames = computed(() => {
 })
 
 /** The selected thing's name, only when the site's data holds it in this place; none before the data comes. */
-export const selected = computed(() => {
+export const selectedName = computed(() => {
   const { place: named, name } = address.value
   return named === place.value && knownNames.value.has(name) ? name : ''
 })
 
-/** Each list's filter, by place (`inbox`, `activity`, `laws`, `piece`). */
+/** Each list's filter, by place (`inbox`, `activity`, `laws`). */
 export const filters = reactive<Record<string, ListFilter>>({})
 
-/**
- * The form open in the pane: `answer`, `record`, a law's; none when the pane shows the selected thing.
- */
-export const openForm = ref('')
+/** The form open in the pane; none when the pane shows the selected thing. */
+export const openFormName = ref<FormName | ''>('')
 
-/** The one overlay open over the page: the keys, Open a piece, and Search or do. */
-export const overlay = ref<'' | 'keys' | 'open' | 'search'>('')
+/** The one overlay open over the page; none. */
+export const overlay = ref<OverlayName | ''>('')
 
-/** The id of a row's element for a name, for `aria-activedescendant` of the list. */
-export function rowElementId(name: string): string {
-  return `row-${encodeURIComponent(name)}`
+/** Opens an overlay over the page, in place of the one open. */
+export function showOverlay(name: OverlayName): void {
+  overlay.value = name
+}
+
+/** Closes the overlay open over the page. */
+export function closeOverlay(): void {
+  overlay.value = ''
+}
+
+/** The address of a place, and of a thing of it: `#/inbox/Q21`, `#/w-12`. */
+export function hrefOf(where: Place, name = ''): string {
+  return hashOfAddress({ place: where, name })
+}
+
+/** Whether the address in view names a thing of its place: `#/inbox/Q21`. */
+export function addressHasName(): boolean {
+  return parseAddress(location.hash).name !== ''
 }
 
 /** Whether `hash` says the place and thing in view; before a `hashchange` is followed, the one it leaves. */
@@ -171,7 +165,7 @@ export function goTo(where: Place, name = ''): void {
 }
 
 /** Selects a thing of this place, in the same entry of the history: back goes to the place before, not the row. */
-export function select(name: string): void {
+export function selectName(name: string): void {
   address.value = { place: place.value, name }
   history.replaceState(history.state, '', hashOfAddress(address.value))
 }
@@ -181,7 +175,7 @@ export function clearFiltersAndSelection(): void {
   for (const where of Object.keys(filters)) {
     delete filters[where]
   }
-  openForm.value = ''
+  openFormName.value = ''
   goTo('inbox')
 }
 
@@ -191,9 +185,9 @@ export function followAddress(): () => void {
     address.value = parseAddress(location.hash)
   }
   const stopCleaning = watch(
-    [site, place, selected, address],
+    [site, place, selectedName, address],
     () => {
-      const shown = { place: place.value, name: site.value ? selected.value : address.value.name }
+      const shown = { place: place.value, name: site.value ? selectedName.value : address.value.name }
       if (hashOfAddress(shown) !== location.hash) {
         history.replaceState(history.state, '', hashOfAddress(shown))
       }

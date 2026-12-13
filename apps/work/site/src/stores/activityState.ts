@@ -9,8 +9,8 @@ import { activityRows } from '../utils/activityRows'
 import { computed } from 'vue'
 import { filters } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
-import { select } from './placeState'
-import { selected } from './placeState'
+import { selectName } from './placeState'
+import { selectedName } from './placeState'
 import { site } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
@@ -91,7 +91,7 @@ export const chipCounts = computed(() => {
 
 /** The line of the thing the address names: by the first event of a line or by any event behind it. */
 export const namedRow = computed(() => {
-  return rowByName.value.get(selected.value)
+  return rowByName.value.get(selectedName.value)
 })
 
 /** The selected row; the top one while the address names none the list shows. */
@@ -113,7 +113,7 @@ const cursor = rowCursor({
   current: () => {
     return selectedRow.value
   },
-  choose: select,
+  choose: selectName,
 })
 
 /** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next day, or of the one before. */
@@ -162,9 +162,9 @@ export function copyName(): boolean {
  */
 export function pinSelection(): void {
   const onRow = namedRow.value?.name
-  if (onRow && onRow !== selected.value) {
-    select(onRow)
-  } else if (!selected.value && selectedRow.value) {
-    select(selectedRow.value.name)
+  if (onRow && onRow !== selectedName.value) {
+    selectName(onRow)
+  } else if (!selectedName.value && selectedRow.value) {
+    selectName(selectedRow.value.name)
   }
 }

@@ -17,7 +17,7 @@ import { parseLawFieldsDraft } from '../utils/lawForm'
 import { refusals } from '../stores/writeState'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
-import { showLaw } from '../stores/lawFormState'
+import { closeFormAndShowLaw } from '../stores/lawFormState'
 import { site } from '../stores/siteData'
 import { useTemplateRef } from 'vue'
 import { watch } from 'vue'
@@ -88,7 +88,7 @@ async function submit(): Promise<void> {
       ? ['/api/laws/new', newLawBody(fields), `${label} made.`]
       : ['/api/laws/change', changedLawBody(number, fields), `${label} changed.`]
   if (await sendLawWrite({ key, label, said }, { path, body })) {
-    showLaw(label)
+    closeFormAndShowLaw(label)
     focusList()
   }
 }

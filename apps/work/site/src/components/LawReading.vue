@@ -7,7 +7,7 @@ import { now } from '../stores/siteData'
 import { openLawForm } from '../stores/lawFormState'
 import { receipts } from '../stores/writeState'
 import { inboxRows } from '../utils/inboxRows'
-import { select } from '../stores/placeState'
+import { selectName } from '../stores/placeState'
 import { shortPieceName } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
@@ -133,7 +133,7 @@ useKeys('needsYou', { change, repeal })
         <span class="grow">
           <b>{{ event.change === 'repeal' ? 'Its repeal' : 'A change' }} is proposed:</b> {{ event.text }}
         </span>
-        <button class="link" type="button" @click="select(event.q === undefined ? event.id : `Q${event.q}`)">
+        <button class="link" type="button" @click="selectName(event.q === undefined ? event.id : `Q${event.q}`)">
           Open it
         </button>
       </div>

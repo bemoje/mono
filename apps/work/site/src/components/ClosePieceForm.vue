@@ -4,7 +4,7 @@ import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
 import { onBeforeUnmount } from 'vue'
-import { openForm } from '../stores/placeState'
+import { openFormName } from '../stores/placeState'
 import { place } from '../stores/placeState'
 import { ref } from 'vue'
 import { refusals } from '../stores/writeState'
@@ -73,7 +73,7 @@ async function send(): Promise<boolean> {
   const target = { name: name.value, label: label.value, kind: 'close' } as const
   const body = { work: props.piece.handle, outcome: outcome.value }
   if (await sendWrite(target, { path: '/api/work/close', body })) {
-    openForm.value = ''
+    openFormName.value = ''
   }
   return true
 }
@@ -83,7 +83,7 @@ function close(): boolean {
     return false
   }
   delete refusals[name.value]
-  openForm.value = ''
+  openFormName.value = ''
   return true
 }
 
@@ -95,7 +95,7 @@ useKeys(
     close,
   },
   () => {
-    return openForm.value === 'close'
+    return openFormName.value === 'close'
   }
 )
 
@@ -103,8 +103,8 @@ useKeys(
 watch(place, close)
 onBeforeUnmount(() => {
   delete refusals[name.value]
-  if (openForm.value === 'close') {
-    openForm.value = ''
+  if (openFormName.value === 'close') {
+    openFormName.value = ''
   }
 })
 </script>

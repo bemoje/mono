@@ -10,7 +10,7 @@ import { refusals } from '../stores/writeState'
 import { repealBody } from '../utils/lawForm'
 import { sendLawWrite } from '../stores/lawFormState'
 import { writeUnderWay } from '../stores/writeState'
-import { showLaw } from '../stores/lawFormState'
+import { closeFormAndShowLaw } from '../stores/lawFormState'
 import { useTemplateRef } from 'vue'
 
 /**
@@ -62,7 +62,7 @@ async function submit(): Promise<void> {
       { path: '/api/laws/repeal', body }
     )
   ) {
-    showLaw(label.value)
+    closeFormAndShowLaw(label.value)
     focusList()
   }
 }

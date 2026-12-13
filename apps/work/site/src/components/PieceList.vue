@@ -14,8 +14,8 @@ import { now } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
 import { place } from '../stores/placeState'
 import { taskProgress } from '../utils/pieceLook'
-import { rowElementId } from '../stores/placeState'
-import { select } from '../stores/placeState'
+import { rowElementId } from '../utils/focusList'
+import { selectName } from '../stores/placeState'
 import { showPaper } from '../stores/piecePageState'
 import { site } from '../stores/siteData'
 import { storyRowsInView } from '../stores/piecePageState'
@@ -137,7 +137,7 @@ useScrollToRow(() => {
             role="option"
             :aria-selected="row.name === selectedRow?.name"
             :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
-            @click="select(row.name)">
+            @click="selectName(row.name)">
             <td class="id">{{ firstOf(row) }}</td>
             <td>
               <span :class="['pill', `p-${row.tone}`]"

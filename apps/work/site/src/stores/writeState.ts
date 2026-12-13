@@ -1,6 +1,6 @@
 /**
- * The owner's writes, from any place: the one under way, what each refusal said, what was settled, and the choice
- * not yet confirmed. One write at a time: while one is under way no other starts. A write is named by what it is
+ * The owner's writes, from any place: the one under way, what each refusal said, and what was settled. One write at a
+ * time: while one is under way no other starts. A write is named by what it is
  * about: an open row of the Inbox (`Q21`), or a form (`record/w-12`, as its draft is named).
  */
 import { ApiError } from '../api/ApiError'
@@ -9,13 +9,13 @@ import type { Refusal } from '../utils/refusals'
 import { computed } from 'vue'
 import { connectionLost } from './siteData'
 import { markServerRestarted } from './siteData'
-import { now } from './siteData'
 import { postWrite } from '../api/workApi'
 import { reactive } from 'vue'
 import { ref } from 'vue'
 import { refreshSiteFacts } from './siteData'
 import { refusalOf } from '../utils/refusals'
-import { inboxRows } from '../utils/inboxRows'
+import { inboxRowNames } from '../utils/inboxRows'
+import { selectedName } from './placeState'
 import { site } from './siteData'
 import { watch } from 'vue'
 
@@ -28,9 +28,6 @@ export type WriteRequest = { readonly path: string; readonly body: unknown }
 /** What a write that went through left: when, the pill of the pane's head, and what was said. */
 export type Receipt = { readonly at: string; readonly pill: string; readonly said: string }
 
-/** What a thing put off or in doubt would be settled as, once confirmed. */
-export type Settling = 'done' | 'dropped' | 'holds'
-
 /** The write under way. */
 export const writeUnderWay = ref<WriteTarget>()
 
@@ -40,11 +37,28 @@ export const refusals = reactive<Record<string, Refusal>>({})
 /** What a write that went through left, by the row's name. Only a write sent with a receipt leaves one. */
 export const receipts = reactive<Record<string, Receipt>>({})
 
-/** The choice made and not yet confirmed, by the row's name: kept in memory only. */
-export const settling = reactive<Record<string, Settling>>({})
-
 /** The label of what was answered or settled last (a write sent with a receipt), so the pane can say Claude hears of it. */
 export const lastReceiptLabel = ref('')
+
+/** Whether a write is under way: no other may start, and the forms are read only meanwhile. */
+export const isAnyWriteUnderWay = computed(() => {
+  return Boolean(writeUnderWay.value)
+})
+
+/** Whether the write of the row or form named `name` is the one under way. */
+export function isWriteUnderWay(name: string): boolean {
+  return writeUnderWay.value?.name === name
+}
+
+/** Whether what is chosen for a row may not change: a write is under way, or the row's refusal is not dismissed. */
+export function isWriteFrozen(name: string): boolean {
+  return isAnyWriteUnderWay.value || refusals[name] !== undefined
+}
+
+/** Dismisses what the server said of the write of a row or form that did not go through. */
+export function dismissRefusal(name: string): void {
+  delete refusals[name]
+}
 
 /** How many writes failed and are not dismissed: the status bar counts them. */
 export const refusedCount = computed(() => {
@@ -110,14 +124,15 @@ watch(site, (facts) => {
   if (!facts) {
     return
   }
-  const open = new Set(
-    inboxRows(facts, now.value).map((row) => {
-      return row.name
-    })
-  )
+  const open = new Set(inboxRowNames(facts))
   for (const name of Object.keys(refusals)) {
     if (!open.has(name) && !name.includes('/')) {
       delete refusals[name]
     }
   }
+})
+
+/** A receipt is of the row it was left on: it goes when the owner selects another row, of any place. */
+watch(selectedName, (_, before) => {
+  delete receipts[before]
 })

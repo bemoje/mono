@@ -27,7 +27,7 @@ import { markServerRestarted } from './stores/siteData'
 import { needsYouCount } from './stores/siteData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
-import { openForm } from './stores/placeState'
+import { openFormName } from './stores/placeState'
 import { openPalette } from './stores/paletteState'
 import { openRecordForm } from './stores/recordState'
 import { overlay } from './stores/placeState'
@@ -108,7 +108,7 @@ onUnmounted(() => {
     <template v-else-if="place === 'activity'" #list><ActivityList /></template>
     <template v-else-if="place === 'laws'" #list><LawList /></template>
     <template v-else-if="isPiece" #list><PieceList /></template>
-    <template v-if="openForm === 'record'" #pane><RecordPane /></template>
+    <template v-if="openFormName === 'record'" #pane><RecordPane /></template>
     <template v-else-if="place === 'inbox'" #pane><InboxPane /></template>
     <template v-else-if="place === 'activity'" #pane><EventPane /></template>
     <template v-else-if="place === 'laws'" #pane><LawPane /></template>

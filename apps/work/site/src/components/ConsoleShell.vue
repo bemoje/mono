@@ -9,8 +9,8 @@ import { focusList } from '../utils/focusList'
 import { openPane } from '../stores/narrowState'
 import { isPaneOpen } from '../stores/narrowState'
 import { clearFiltersAndSelection } from '../stores/placeState'
-import { rowElementId } from '../stores/placeState'
-import { selected } from '../stores/placeState'
+import { rowElementId } from '../utils/focusList'
+import { selectedName } from '../stores/placeState'
 import { useKeys } from '../composables/useKeys'
 import { usePaneWidth } from '../composables/usePaneWidth'
 import { useTemplateRef } from 'vue'
@@ -46,7 +46,7 @@ const {
 )
 
 const activeRow = computed(() => {
-  return selected.value ? rowElementId(selected.value) : undefined
+  return selectedName.value ? rowElementId(selectedName.value) : undefined
 })
 
 /** A row (an option) of the list was touched, or a button of the head pressed. */

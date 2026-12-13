@@ -6,8 +6,8 @@ import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/activityState'
 import { now } from '../stores/siteData'
-import { rowElementId } from '../stores/placeState'
-import { select } from '../stores/placeState'
+import { rowElementId } from '../utils/focusList'
+import { selectName } from '../stores/placeState'
 import { rowAsNow } from '../utils/activityRows'
 import { site } from '../stores/siteData'
 
@@ -37,7 +37,7 @@ const isTwoLines = computed(() => {
     role="option"
     :aria-selected="isSelected"
     :class="{ sel: isSelected, dim: row.isDim }"
-    @click="select(row.name)">
+    @click="selectName(row.name)">
     <td class="id">{{ clockTime(row.at) }}</td>
     <td>
       <span :class="['pill', `p-${looks.tone}`]"

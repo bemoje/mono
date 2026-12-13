@@ -281,3 +281,11 @@ export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
     }
   )
 }
+
+/** The names of every row of the Inbox: what the address may select. */
+export function inboxRowNames(facts: SiteFacts): string[] {
+  // The names are of the things, not of the time: any time gives them
+  return inboxRows(facts, 0).map((row) => {
+    return row.name
+  })
+}

@@ -11,7 +11,7 @@ import { moveByGroup } from '../stores/activityState'
 import { namedRow } from '../stores/activityState'
 import { now } from '../stores/siteData'
 import { pinSelection } from '../stores/activityState'
-import { selected } from '../stores/placeState'
+import { selectedName } from '../stores/placeState'
 import { shownRows } from '../stores/activityState'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
@@ -67,7 +67,7 @@ useScrollToRow(() => {
   return selectedRow.value?.name
 })
 
-watch([namedRow, selected, selectedRow], pinSelection, { immediate: true })
+watch([namedRow, selectedName, selectedRow], pinSelection, { immediate: true })
 </script>
 
 <template>

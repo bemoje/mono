@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { InboxRow } from '../utils/inboxRows'
-import type { Settling } from '../stores/writeState'
+import type { Settling } from '../stores/inboxState'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { focusList } from '../utils/focusList'
@@ -9,7 +9,9 @@ import { receipts } from '../stores/writeState'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
 import { writeUnderWay } from '../stores/writeState'
-import { settling } from '../stores/writeState'
+import { clearSettling } from '../stores/inboxState'
+import { setSettling } from '../stores/inboxState'
+import { settling } from '../stores/inboxState'
 import { useKeys } from '../composables/useKeys'
 
 /**
@@ -84,7 +86,7 @@ function offer(id: Settling): boolean {
     return one.id === id
   })
   if (known && !isFrozen.value) {
-    settling[props.row.name] = id
+    setSettling(props.row.name, id)
   }
   return known
 }
@@ -106,7 +108,7 @@ async function confirm(): Promise<void> {
     }
   )
   if (written) {
-    delete settling[name]
+    clearSettling(name)
     focusList()
   }
 }
@@ -140,7 +142,7 @@ useKeys('answering', {
     if (isFrozen.value || !chosen.value) {
       return false
     }
-    delete settling[props.row.name]
+    clearSettling(props.row.name)
     return true
   },
 })

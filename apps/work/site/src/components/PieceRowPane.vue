@@ -7,7 +7,7 @@ import { fullTime } from '../utils/times'
 import { goTo } from '../stores/placeState'
 import { now } from '../stores/siteData'
 import { pieceInView } from '../stores/piecePageState'
-import { select } from '../stores/placeState'
+import { selectName } from '../stores/placeState'
 import { shortSha } from '../utils/pieceNames'
 import { site } from '../stores/siteData'
 import { timeText } from '../utils/times'
@@ -111,7 +111,7 @@ function goToQuestion(n: number): void {
       <div v-if="taskCommits.length" class="col field">
         <span class="lbl">Commits</span>
         <p v-for="one in taskCommits" :key="one.sha">
-          <button class="link mono" type="button" @click="select(one.sha)">{{ shortSha(one.sha) }}</button>
+          <button class="link mono" type="button" @click="selectName(one.sha)">{{ shortSha(one.sha) }}</button>
           {{ one.subject }} <span class="meta">{{ timeText(now, one.at, 'short') }}</span>
         </p>
       </div>
@@ -126,7 +126,7 @@ function goToQuestion(n: number): void {
       <div class="col field">
         <span class="lbl">Task</span>
         <p v-if="commitTask.n !== undefined">
-          <button class="link" type="button" @click="select(`task-${commitTask.n}`)">
+          <button class="link" type="button" @click="selectName(`task-${commitTask.n}`)">
             task {{ commitTask.n }}
           </button>
           {{ commitTask.title }}

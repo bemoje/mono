@@ -5,7 +5,7 @@ import ClosePieceForm from './ClosePieceForm.vue'
 import PieceRowPane from './PieceRowPane.vue'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/piecePageState'
-import { openForm } from '../stores/placeState'
+import { openFormName } from '../stores/placeState'
 import { paperInView } from '../stores/piecePageState'
 import { pieceInView } from '../stores/piecePageState'
 
@@ -21,7 +21,7 @@ const agent = computed(() => {
 </script>
 
 <template>
-  <ClosePieceForm v-if="openForm === 'close' && pieceInView" :piece="pieceInView" />
+  <ClosePieceForm v-if="openFormName === 'close' && pieceInView" :piece="pieceInView" />
   <AgentPane v-else-if="agent" :key="agent.id" :agent="agent" />
   <PieceRowPane v-else-if="selectedRow" :key="selectedRow.name" :row="selectedRow" />
   <PaperPane v-else-if="paperInView" :key="paperInView.path" :paper="paperInView" />

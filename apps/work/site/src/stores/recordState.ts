@@ -2,6 +2,7 @@
  * The form that records an event, in the pane: on the piece in view, or on none. What is typed is a draft of the
  * form of that piece and kind, kept for the session; only Ctrl Enter sends it, through `writeState` like every write.
  */
+import type { FormName } from './placeState'
 import type { RecordField } from '../utils/recordForm'
 import { computed } from 'vue'
 import { drafts } from './draftState'
@@ -12,7 +13,7 @@ import { isComplete } from '../utils/recordForm'
 import { isPiecePlace } from '../utils/pieceNames'
 import { pieceNameOf } from '../utils/pieceNames'
 import { recordKindsOf } from '../utils/recordForm'
-import { openForm } from './placeState'
+import { openFormName } from './placeState'
 import { pieceInView } from './piecePageState'
 import { place } from './placeState'
 import { refusals } from './writeState'
@@ -23,7 +24,7 @@ import { startTextOf } from '../utils/recordForm'
 import { watch } from 'vue'
 
 const NO_PIECE_LABEL = 'none'
-const RECORD_FORM = 'record'
+const RECORD_FORM = 'record' satisfies FormName
 
 /** What the event is of: `w-12` and the piece's handle, or none. */
 type RecordTarget = { readonly label: string; readonly handle?: string }
@@ -129,14 +130,14 @@ export function openRecordForm(): boolean {
   if (!recordOn.value || !site.value || writeUnderWay.value) {
     return false
   }
-  openForm.value = RECORD_FORM
+  openFormName.value = RECORD_FORM
   return true
 }
 
 /** Closes the form and keeps the draft. */
 export function closeRecordForm(): void {
   dismissRecordRefusals()
-  openForm.value = ''
+  openFormName.value = ''
   focusList()
 }
 
@@ -174,9 +175,9 @@ watch(
     return recordOn.value?.label
   },
   () => {
-    if (openForm.value === RECORD_FORM) {
+    if (openFormName.value === RECORD_FORM) {
       dismissRecordRefusals()
-      openForm.value = ''
+      openFormName.value = ''
     }
   }
 )

@@ -6,9 +6,9 @@ import { selectedRow } from '../stores/lawState'
 import { moveBy } from '../stores/lawState'
 import { moveByGroup } from '../stores/lawState'
 import { pinSelection } from '../stores/lawState'
-import { rowElementId } from '../stores/placeState'
-import { select } from '../stores/placeState'
-import { selected } from '../stores/placeState'
+import { rowElementId } from '../utils/focusList'
+import { selectName } from '../stores/placeState'
+import { selectedName } from '../stores/placeState'
 import { shownRows } from '../stores/lawState'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
@@ -39,7 +39,7 @@ useScrollToRow(() => {
   return selectedRow.value?.name
 })
 
-watch([selected, selectedRow], pinSelection, { immediate: true })
+watch([selectedName, selectedRow], pinSelection, { immediate: true })
 </script>
 
 <template>
@@ -68,7 +68,7 @@ watch([selected, selectedRow], pinSelection, { immediate: true })
         role="option"
         :aria-selected="row.name === selectedRow?.name"
         :class="{ sel: row.name === selectedRow?.name, dim: row.isDim }"
-        @click="select(row.name)">
+        @click="selectName(row.name)">
         <td class="id">{{ row.label }}</td>
         <td>
           <span :class="['pill', `p-${row.severity.tone}`]"

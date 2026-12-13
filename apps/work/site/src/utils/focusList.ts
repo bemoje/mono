@@ -5,3 +5,8 @@ export const LIST_ROWS_ID = 'list-rows'
 export function focusList(): void {
   document.getElementById(LIST_ROWS_ID)?.focus({ preventScroll: true })
 }
+
+/** The id of a row's element for a name, for `aria-activedescendant` of the list. */
+export function rowElementId(name: string): string {
+  return `row-${encodeURIComponent(name)}`
+}

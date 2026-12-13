@@ -399,3 +399,11 @@ export function storyRows(piece: SitePiece, facts: SiteFacts, now: number): Piec
     return row
   })
 }
+
+/** The names of every row of a piece's page, its tasks and its story: what the address may select. */
+export function pieceRowNames(piece: SitePiece, facts: SiteFacts): string[] {
+  // The names are of the things, not of the time: any time gives them
+  return [...taskRows(piece), ...storyRows(piece, facts, 0)].map((row) => {
+    return row.name
+  })
+}

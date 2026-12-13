@@ -7,8 +7,8 @@ import { computed } from 'vue'
 import { filters } from './placeState'
 import { lawRows } from '../utils/lawRows'
 import { rowCursor } from '../utils/rowCursor'
-import { select } from './placeState'
-import { selected } from './placeState'
+import { selectName } from './placeState'
+import { selectedName } from './placeState'
 import { site } from './siteData'
 import { useCopy } from '../composables/useCopy'
 
@@ -65,7 +65,7 @@ export const chipCounts = computed(() => {
 export const selectedRow = computed(() => {
   return (
     shownRows.value.find((row) => {
-      return row.name === selected.value
+      return row.name === selectedName.value
     }) ?? shownRows.value[0]
   )
 })
@@ -80,7 +80,7 @@ const cursor = rowCursor({
   current: () => {
     return selectedRow.value
   },
-  choose: select,
+  choose: selectName,
 })
 
 /** `moveBy`: the next row, or the one before. `moveByGroup`: the first row of the next group, or of the one before. */
@@ -111,7 +111,7 @@ export function copyName(): boolean {
 
 /** While the address names nothing, the top row is selected into it, and stays as rows come in. */
 export function pinSelection(): void {
-  if (!selected.value && selectedRow.value) {
-    select(selectedRow.value.name)
+  if (!selectedName.value && selectedRow.value) {
+    selectName(selectedRow.value.name)
   }
 }

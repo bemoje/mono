@@ -11,11 +11,12 @@ import { goneWords } from '../utils/settlements'
 import { markLooked } from './lookedState'
 import { now } from './siteData'
 import { place } from './placeState'
+import { reactive } from 'vue'
 import { ref } from 'vue'
 import { rowCursor } from '../utils/rowCursor'
 import { inboxRows } from '../utils/inboxRows'
-import { select } from './placeState'
-import { selected } from './placeState'
+import { selectName } from './placeState'
+import { selectedName } from './placeState'
 import { site } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
@@ -30,6 +31,9 @@ export const CHIPS: readonly { readonly id: InboxChip; readonly label: string }[
   { id: 'work', label: 'At work' },
   { id: 'pieces', label: 'Pieces' },
 ]
+
+/** What a thing put off or in doubt would be settled as, once confirmed. */
+export type Settling = 'done' | 'dropped' | 'holds'
 
 /** A thing that left the list while it was selected, and what became of it. */
 type Gone = { readonly words: string; readonly name: string }
@@ -103,10 +107,23 @@ export const chipCounts = computed(() => {
 export const selectedRow = computed(() => {
   return (
     shownRows.value.find((row) => {
-      return row.name === selected.value
+      return row.name === selectedName.value
     }) ?? shownRows.value[0]
   )
 })
+
+/** The choice made for a row and not yet confirmed, by the row's name: kept in memory only. */
+export const settling = reactive<Record<string, Settling>>({})
+
+/** Chooses how a row would be settled, until it is confirmed or cleared. */
+export function setSettling(name: string, how: Settling): void {
+  settling[name] = how
+}
+
+/** Clears the choice made for a row: it was confirmed, or the owner took it back. */
+export function clearSettling(name: string): void {
+  delete settling[name]
+}
 
 /** Set when the selected thing went away; kept until the owner moves. */
 export const gone = ref<Gone>()
@@ -114,7 +131,7 @@ export const gone = ref<Gone>()
 /** Selects a row, as the owner's own move. */
 export function choose(name: string): void {
   gone.value = undefined
-  select(name)
+  selectName(name)
 }
 
 const cursor = rowCursor({
@@ -179,7 +196,7 @@ export function copyName(): boolean {
 
 let lastName = ''
 
-watch(selected, (name) => {
+watch(selectedName, (name) => {
   if (name) {
     lastName = name
   }
@@ -205,7 +222,7 @@ watch(allRows, (rows, before) => {
   gone.value = { words: goneWords(was, site.value), name: was.name }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
-    select(next.name)
+    selectName(next.name)
   }
 })
 

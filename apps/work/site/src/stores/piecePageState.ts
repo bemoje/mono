@@ -7,11 +7,11 @@ import type { PieceRow } from '../utils/pieceRows'
 import type { PieceSection } from '../utils/pieceRows'
 import { computed } from 'vue'
 import { now } from './siteData'
-import { openForm } from './placeState'
+import { openFormName } from './placeState'
 import { place } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
-import { select } from './placeState'
-import { selected } from './placeState'
+import { selectName } from './placeState'
+import { selectedName } from './placeState'
 import { isPiecePlace } from '../utils/pieceNames'
 import { pieceOfPlace } from '../utils/pieceNames'
 import { shortSha } from '../utils/pieceNames'
@@ -53,7 +53,7 @@ const rows = computed(() => {
 /** The piece's design or plan, or another paper, when the address names it. */
 export const paperInView = computed(() => {
   return pieceInView.value?.papers.find((one) => {
-    return one.path === selected.value
+    return one.path === selectedName.value
   })
 })
 
@@ -61,7 +61,7 @@ export const paperInView = computed(() => {
 export const selectedRow = computed(() => {
   return (
     rows.value.find((row) => {
-      return row.name === selected.value
+      return row.name === selectedName.value
     }) ?? (paperInView.value ? undefined : rows.value[0])
   )
 })
@@ -76,7 +76,7 @@ const cursor = rowCursor({
   current: () => {
     return selectedRow.value
   },
-  choose: select,
+  choose: selectName,
 })
 
 /** The next row, or the one before; the last and the first stay. */
@@ -93,16 +93,16 @@ export function goToSection(section: PieceSection): boolean {
   if (!first || first.name === selectedRow.value?.name) {
     return false
   }
-  select(first.name)
+  selectName(first.name)
   return true
 }
 
 /** Shows a paper of the piece, by its path: its design (`d`) or its plan (`p`). */
 export function showPaper(path: string | undefined): boolean {
-  if (!path || path === selected.value) {
+  if (!path || path === selectedName.value) {
     return false
   }
-  select(path)
+  selectName(path)
   return true
 }
 
@@ -134,6 +134,6 @@ export function openCloseForm(): boolean {
   if (!pieceInView.value || pieceInView.value.closed) {
     return false
   }
-  openForm.value = 'close'
+  openFormName.value = 'close'
   return true
 }
