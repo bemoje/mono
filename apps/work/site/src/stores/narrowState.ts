@@ -5,13 +5,15 @@
  *
  * Opening the pane is a step in the history (`history.state.narrowPane`), so the phone's back button, and the Back of
  * the pane, go back to the list with the thing still selected. An address that names a thing, followed as a link or
- * pasted, opens its pane.
+ * pasted, opens its pane. A pane's entry left in a window made wide again shows nothing new when it is gone back
+ * from: that press goes back once more.
  */
 import { current as activityCurrent } from './activityState'
 import { shown as activityShown } from './activityState'
 import { computed } from 'vue'
 import { current as inboxCurrent } from './inboxState'
 import { shown as inboxShown } from './inboxState'
+import { isInView } from './placeState'
 import { current as lawCurrent } from './lawState'
 import { shown as lawShown } from './lawState'
 import { openForm } from './placeState'
@@ -78,6 +80,15 @@ function followHistory(): void {
   paneOpen.value = paneEntry() ?? namesThing()
 }
 
+/** Back from a pane's entry: in a wide window, to the same thing, nothing would change, so it goes back once more. */
+function onPopState(): void {
+  const isUnseen = paneOpen.value && !isNarrow() && paneEntry() === false && isInView(location.hash)
+  followHistory()
+  if (isUnseen) {
+    history.back()
+  }
+}
+
 /** Shows the pane of the selected thing as a screen of its own: a row chosen by touch or Enter, a form. */
 export function openPane(): void {
   if (!isNarrow() || paneOpen.value) {
@@ -106,10 +117,10 @@ watch(openForm, (form) => {
 /** Follows the history and the address, until the returned function is called. */
 export function startNarrow(): () => void {
   followHistory()
-  window.addEventListener('popstate', followHistory)
+  window.addEventListener('popstate', onPopState)
   window.addEventListener('hashchange', followHistory)
   return () => {
-    window.removeEventListener('popstate', followHistory)
+    window.removeEventListener('popstate', onPopState)
     window.removeEventListener('hashchange', followHistory)
   }
 }

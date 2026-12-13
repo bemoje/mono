@@ -196,6 +196,12 @@ export function rowIdOf(name: string): string {
   return `row-${encodeURIComponent(name)}`
 }
 
+/** Whether `hash` says the place and thing in view; before a `hashchange` is followed, the one it leaves. */
+export function isInView(hash: string): boolean {
+  const named = addressOf(hash)
+  return named.place === address.value.place && named.name === address.value.name
+}
+
 /** Goes to a place, as a new entry of the history: back comes here again. The place is this one at once. */
 export function goTo(where: Place, name = ''): void {
   address.value = { place: where, name }
