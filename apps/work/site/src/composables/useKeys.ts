@@ -1,0 +1,192 @@
+/**
+ * The one owner of the console's keyboard: one `keydown` listener on the window acts on the table of
+ * `utils/keyMap.ts`, and a component handles the actions of its scope by name with `useKeys`. No component listens
+ * for a key of the table itself.
+ *
+ * Which scope has a press:
+ * - An open overlay is the only scope: the page behind it is inert. Otherwise the scopes are tried in the order of
+ *   `KEY_SCOPES`, the first in front: form, answering, needsYou, piece, list, everywhere.
+ * - In a field only the keys marked `inField` are tried; on a held key's repeat only those that move.
+ * - The first handler that does not return `false` acts, and the press ends there, its default prevented. When none
+ *   acts, the browser has it, but for a key the console claims (Ctrl K, `/`) outside a field.
+ */
+import type { ActionOf } from '../utils/keyMap'
+import { KEYS_BY_CHORD } from '../utils/keyMap'
+import { KEY_SCOPES } from '../utils/keyMap'
+import type { KeyScope } from '../utils/keyMap'
+import type { ScopedKey } from '../utils/keyMap'
+import { beginsSequence } from '../utils/keyMap'
+import { chordOf } from '../utils/keyMap'
+import { onBeforeUnmount } from 'vue'
+import { onMounted } from 'vue'
+import { sequenceOf } from '../utils/keyMap'
+import { sequencesFrom } from '../utils/keyMap'
+
+/** A sequence (`g i`) not ended within this long is over. */
+const SEQUENCE_MS = 1000
+/** Keys that are no key of their own: a modifier alone, a dead key, an IME's. */
+const NO_KEYS = new Set([
+  'Control',
+  'Alt',
+  'AltGraph',
+  'Shift',
+  'Meta',
+  'CapsLock',
+  'Dead',
+  'Process',
+  'Unidentified',
+])
+const BUTTON_INPUTS = new Set(['button', 'submit', 'reset', 'image'])
+/** A native control that Enter and Space press. */
+const CONTROLS = 'button, a[href], summary, [role="button"], [role="link"]'
+
+type Handler = (chord: string) => unknown
+/** What a component of a scope does for its actions, by name; `false` from one declines the press. */
+export type KeyHandlers<Scope extends KeyScope> = { readonly [Action in ActionOf<Scope>]?: Handler }
+
+type Registration = {
+  readonly scope: KeyScope
+  readonly handlers: Readonly<Partial<Record<string, Handler>>>
+  readonly isOn: () => boolean
+}
+
+/** Where the focus is: a field types, a control is pressed by Enter and Space, the page is the console's. */
+type Focus = 'field' | 'control' | 'page'
+
+const registrations: Registration[] = []
+let pending = ''
+let pendingTimer: ReturnType<typeof setTimeout> | undefined
+
+function focusOf(target: EventTarget | null): Focus {
+  if (!(target instanceof HTMLElement)) {
+    return 'page'
+  }
+  if (target.isContentEditable || target instanceof HTMLTextAreaElement || target instanceof HTMLSelectElement) {
+    return 'field'
+  }
+  if (target instanceof HTMLInputElement) {
+    return BUTTON_INPUTS.has(target.type) ? 'control' : 'field'
+  }
+  return target.matches(CONTROLS) ? 'control' : 'page'
+}
+
+/** The registrations that may have a press, front first: an open overlay hides every other. */
+function reachable(): Registration[] {
+  const on = registrations.filter((registration) => {
+    return registration.isOn()
+  })
+  const hasOverlay = on.some((registration) => {
+    return registration.scope === 'overlay'
+  })
+  return on.filter((registration) => {
+    return !hasOverlay || registration.scope === 'overlay'
+  })
+}
+
+/** The handler of a key's action: the newest registration of its scope that has one. */
+function handlerOf(key: ScopedKey, front: readonly Registration[]): Handler | undefined {
+  return front.findLast((registration) => {
+    return registration.scope === key.scope && registration.handlers[key.action]
+  })?.handlers[key.action]
+}
+
+function isUsable(key: ScopedKey, event: KeyboardEvent, focus: Focus): boolean {
+  return !key.native && (focus !== 'field' || Boolean(key.inField)) && (!event.repeat || Boolean(key.repeats))
+}
+
+/** Gives a chord to the first scope whose handler acts on it. */
+function act(chord: string, event: KeyboardEvent, focus: Focus): boolean {
+  const keys = KEYS_BY_CHORD.get(chord) ?? []
+  const front = reachable()
+  for (const scope of KEY_SCOPES) {
+    for (const key of keys) {
+      const handler = key.scope === scope && isUsable(key, event, focus) ? handlerOf(key, front) : undefined
+      if (handler && handler(chord) !== false) {
+        event.preventDefault()
+        return true
+      }
+    }
+  }
+  return false
+}
+
+function endSequence(): void {
+  pending = ''
+  clearTimeout(pendingTimer)
+}
+
+/** A sequence begins only where one of its ends has a handler: `g` alone does nothing behind an overlay. */
+function beginSequence(chord: string, event: KeyboardEvent, focus: Focus): boolean {
+  const front = reachable()
+  const canEnd =
+    beginsSequence(chord) &&
+    sequencesFrom(chord).some((key) => {
+      return isUsable(key, event, focus) && handlerOf(key, front)
+    })
+  if (canEnd) {
+    pending = chord
+    pendingTimer = setTimeout(endSequence, SEQUENCE_MS)
+    event.preventDefault()
+  }
+  return canEnd
+}
+
+function isClaimed(chord: string): boolean {
+  return (KEYS_BY_CHORD.get(chord) ?? []).some((key) => {
+    return key.claims
+  })
+}
+
+function onKeydown(event: KeyboardEvent): void {
+  if (event.isComposing || event.defaultPrevented || NO_KEYS.has(event.key)) {
+    return
+  }
+  const focus = focusOf(event.target)
+  const chord = chordOf(event)
+  const first = pending
+  endSequence()
+  if (focus === 'control' && (chord === 'Enter' || chord === 'Space')) {
+    return
+  }
+  // The second key of a pair that is no sequence is a press of its own: it is never swallowed
+  if (first && act(sequenceOf(first, chord), event, focus)) {
+    return
+  }
+  if (act(chord, event, focus) || (focus !== 'field' && !event.repeat && beginSequence(chord, event, focus))) {
+    return
+  }
+  if (focus !== 'field' && isClaimed(chord)) {
+    event.preventDefault()
+  }
+}
+
+/** Listens to the keyboard, until the returned function is called. */
+export function startKeys(): () => void {
+  window.addEventListener('keydown', onKeydown)
+  window.addEventListener('blur', endSequence)
+  return () => {
+    window.removeEventListener('keydown', onKeydown)
+    window.removeEventListener('blur', endSequence)
+    endSequence()
+  }
+}
+
+/**
+ * Handles the actions of `scope` while the component is mounted and `isOn` holds: an answer pane only while a
+ * question is selected. A key with no handler where it is pressed does nothing.
+ */
+export function useKeys<Scope extends KeyScope>(
+  scope: Scope,
+  handlers: KeyHandlers<Scope>,
+  isOn: () => boolean = () => {
+    return true
+  }
+): void {
+  const registration: Registration = { scope, handlers, isOn }
+  onMounted(() => {
+    registrations.push(registration)
+  })
+  onBeforeUnmount(() => {
+    registrations.splice(registrations.indexOf(registration), 1)
+  })
+}

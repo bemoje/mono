@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import { hasDoubt } from '../stores/workData'
 import { needsYou } from '../stores/workData'
 import { now } from '../stores/workData'
+import { overlay } from '../stores/placeState'
 import { pieceState } from '../utils/pieceState'
 import { site } from '../stores/workData'
 
@@ -24,6 +25,10 @@ function markOf(piece: SitePiece): { dot: string; tone: string } {
 /** A piece is named by its number: `w-12`. */
 function nameOf(piece: SitePiece): string {
   return `w-${piece.number}`
+}
+
+function showKeys(): void {
+  overlay.value = 'keys'
 }
 
 function tabClass(place: string): string {
@@ -58,7 +63,7 @@ function tabClass(place: string): string {
       </div>
     </template>
     <span class="grow"></span>
-    <button class="btn search" type="button">
+    <button class="btn search" type="button" aria-keyshortcuts="Control+K">
       <svg
         viewBox="0 0 24 24"
         width="14"
@@ -74,6 +79,8 @@ function tabClass(place: string): string {
       <span class="grow">Search or do</span>
       <span class="kbd">Ctrl K</span>
     </button>
-    <button class="btn gh keys" type="button" aria-label="Keys"><span class="kbd">?</span></button>
+    <button class="btn gh keys" type="button" aria-label="Keys" aria-keyshortcuts="?" @click="showKeys">
+      <span class="kbd">?</span>
+    </button>
   </nav>
 </template>

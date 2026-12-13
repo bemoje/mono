@@ -120,6 +120,8 @@ body {
 }
 
 .list {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   overflow: auto;
   background: var(--panel);
@@ -740,4 +742,80 @@ button.link {
 
 .app b {
   font-weight: 600;
+}
+
+/* The list's rows: one stop of Tab; the selected row is its active descendant */
+.rows {
+  flex: 1 0 auto;
+}
+
+.rows:focus-visible {
+  outline: 2px solid var(--run);
+  outline-offset: -2px;
+}
+
+/* The keys (?): a native modal dialog over a scrim */
+.sheet {
+  width: min(1180px, calc(100vw - 48px));
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  overflow: auto;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+}
+
+.sheet-body {
+  padding: 18px 24px 24px;
+}
+
+.sheet .sheet-intro {
+  max-width: 900px;
+  margin-bottom: 22px;
+  font-size: 14px;
+}
+
+.sheet-cols {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+  align-items: start;
+}
+
+.sheet-col {
+  gap: 24px;
+}
+
+.sheet-group {
+  gap: 8px;
+}
+
+.sheet-card {
+  overflow: clip;
+}
+
+.sheet-note {
+  gap: 8px;
+  padding: 14px 16px;
+  background: var(--sunk);
+}
+
+.kt td {
+  height: 30px;
+  padding: 4px 10px;
+}
+
+.kt td:first-child {
+  width: 38%;
+  white-space: nowrap;
+}
+
+.kt tr:last-child td {
+  border-bottom: 0;
 }
