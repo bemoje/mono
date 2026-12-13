@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { ActivityRow } from '../utils/activityRows'
 import { shortAge } from '../utils/times'
-import { chip } from '../stores/activityState'
+import { activeChip } from '../stores/activityState'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { selectedRow } from '../stores/activityState'
@@ -27,7 +27,7 @@ const looks = computed(() => {
 
 /** A decision shows who decided and why on a second line, when the log is narrowed to decisions. */
 const isTwoLines = computed(() => {
-  return chip.value === 'decision' && Boolean(props.row.note)
+  return activeChip.value === 'decision' && Boolean(props.row.note)
 })
 </script>
 

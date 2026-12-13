@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { chip } from '../stores/lawState'
+import { activeChip } from '../stores/lawState'
 import { computed } from 'vue'
 import { copyName } from '../stores/lawState'
 import { selectedRow } from '../stores/lawState'
@@ -16,7 +16,7 @@ import { watch } from 'vue'
 
 /** The law book as a table, the law in doubt first; a row is an option of the shell's listbox. */
 const emptyWords = computed(() => {
-  return chip.value === 'repealed' ? 'No law is repealed.' : 'The book holds no law yet: make one with m.'
+  return activeChip.value === 'repealed' ? 'No law is repealed.' : 'The book holds no law yet: make one with m.'
 })
 
 useKeys('list', {

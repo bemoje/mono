@@ -56,7 +56,7 @@ const isConfirming = computed(() => {
   </template>
   <span v-else-if="kind === 'doubt'"><span class="kbd">h</span> still holds</span>
   <span v-else-if="kind === 'breach'"><span class="kbd">Ctrl Enter</span> done</span>
-  <span v-if="chipCounts.needs"><span class="kbd">u</span> next that needs you</span>
+  <span v-if="chipCounts.get('needs')"><span class="kbd">u</span> next that needs you</span>
   <span v-else><span class="kbd">g</span> <span class="kbd">a</span> today's activity</span>
   <span><span class="kbd">/</span> filter</span>
   <span><span class="kbd">?</span> all keys</span>

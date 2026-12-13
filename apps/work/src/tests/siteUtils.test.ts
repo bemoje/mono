@@ -12,6 +12,7 @@ import { expect } from 'vitest'
 import { fromOldAddress } from '../../site/src/utils/oldAddress'
 import { it } from 'vitest'
 import { markedParts } from '../../site/src/utils/paletteRank'
+import { nextChipId } from '../../site/src/utils/listChips'
 import { isPiecePlace } from '../../site/src/utils/pieceNames'
 import { placeOfReference } from '../../site/src/utils/references'
 import { questionLabel } from '../../site/src/utils/questionNames'
@@ -284,5 +285,15 @@ describe(agentTitle.name, () => {
     const facts = factsWith({ a1: { doing: { what: 'test' }, did: { what: 'lint' } } })
     expect([agentTitle(agent, facts, false), agentTitle(agent, facts, true)]).toEqual(['test', 'Last: lint'])
     expect(agentTitle(agent, factsWith({}), true)).toBe('build it')
+  })
+})
+
+describe(nextChipId.name, () => {
+  it('gives the chip after the one on, round to the first', () => {
+    const chips = [
+      { id: '', label: 'All' },
+      { id: 'a', label: 'A' },
+    ]
+    expect([nextChipId(chips, ''), nextChipId(chips, 'a'), nextChipId([], '')]).toEqual(['a', '', undefined])
   })
 })

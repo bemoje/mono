@@ -3,9 +3,10 @@
  * row while none is), and what became of the selected thing when it went away. The data comes from `siteData`, the
  * selection lives in the address (`placeState`).
  */
-import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
+import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
+import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { goneWords } from '../utils/settlements'
 import { markLooked } from './lookedState'
@@ -25,7 +26,7 @@ import { watch } from 'vue'
 export type InboxChip = '' | 'needs' | 'work' | 'pieces'
 
 /** The chips of the Inbox, in their order: what each narrows to, and its words. */
-export const CHIPS: readonly { readonly id: InboxChip; readonly label: string }[] = [
+export const CHIPS: readonly ListChip<InboxChip>[] = [
   { id: '', label: 'Everything' },
   { id: 'needs', label: 'Needs you' },
   { id: 'work', label: 'At work' },
@@ -39,22 +40,26 @@ export type Settling = 'done' | 'dropped' | 'holds'
 type Gone = { readonly words: string; readonly name: string }
 
 /** The row that takes the place of a thing that went: the next one that is still there, else the one before. */
-function neighbourOf(name: string, before: readonly InboxRow[], after: readonly InboxRow[]): InboxRow | undefined {
-  const at = before.findIndex((row) => {
+function neighbourOf(
+  name: string,
+  rowsBefore: readonly InboxRow[],
+  rowsAfter: readonly InboxRow[]
+): InboxRow | undefined {
+  const at = rowsBefore.findIndex((row) => {
     return row.name === name
   })
   const names = new Set(
-    after.map((row) => {
+    rowsAfter.map((row) => {
       return row.name
     })
   )
-  const later = before.slice(at + 1).find((row) => {
+  const later = rowsBefore.slice(at + 1).find((row) => {
     return names.has(row.name)
   })
-  const earlier = before.slice(0, at).findLast((row) => {
+  const earlier = rowsBefore.slice(0, at).findLast((row) => {
     return names.has(row.name)
   })
-  return after.find((row) => {
+  return rowsAfter.find((row) => {
     return row.name === (later ?? earlier)?.name
   })
 }
@@ -70,19 +75,20 @@ const allRows = computed(() => {
 })
 
 /** The chip the Inbox is narrowed by; none for all. */
-export const chip = computed(() => {
+export const activeChip = computed(() => {
+  // The cast holds because only setChip sets the chip, with a chip of this list
   return (filters.inbox?.chip ?? '') as InboxChip
 })
 
 /** The words typed after `/` that the Inbox is narrowed by. */
-export const words = computed(() => {
+export const filterWords = computed(() => {
   return filters.inbox?.words ?? ''
 })
 
 function isShown(row: InboxRow): boolean {
-  const needle = words.value.trim().toLowerCase()
+  const needle = filterWords.value.trim().toLowerCase()
   const text = `${row.label} ${row.pill} ${row.title} ${row.piece}`.toLowerCase()
-  return (!chip.value || row.group === chip.value) && text.includes(needle)
+  return (!activeChip.value || row.group === activeChip.value) && text.includes(needle)
 }
 
 /** The rows the chip and the words leave. */
@@ -90,17 +96,19 @@ export const shownRows = computed(() => {
   return allRows.value.filter(isShown)
 })
 
-/** How many of everything there are: of the whole, never of what is shown. A thing put off counts as none. */
+/** How many rows each chip shows: of the whole, never of what is shown. A thing put off counts as none. */
 export const chipCounts = computed(() => {
   const counted = allRows.value.filter((row) => {
     return row.group !== 'needs' || row.needsYou
   })
-  const inGroup = (group: InboxGroup): number => {
-    return counted.filter((row) => {
-      return row.group === group
-    }).length
-  }
-  return { all: counted.length, needs: inGroup('needs'), work: inGroup('work'), pieces: inGroup('pieces') }
+  return new Map(
+    CHIPS.map(({ id }) => {
+      const ofChip = counted.filter((row) => {
+        return !id || row.group === id
+      })
+      return [id, ofChip.length] as const
+    })
+  )
 })
 
 /** The selected row; the top one while the address names none the list shows. */
@@ -128,8 +136,8 @@ export function clearSettling(name: string): void {
 /** Set when the selected thing went away; kept until the owner moves. */
 export const gone = ref<Gone>()
 
-/** Selects a row, as the owner's own move. */
-export function choose(name: string): void {
+/** Selects a row, as the owner's own move: what became of the thing that went is no longer said. */
+export function selectRowAndClearGone(name: string): void {
   gone.value = undefined
   selectName(name)
 }
@@ -144,7 +152,7 @@ const cursor = rowCursor({
   current: () => {
     return selectedRow.value
   },
-  choose,
+  choose: selectRowAndClearGone,
 })
 
 const { indexOfCurrent } = cursor
@@ -160,7 +168,7 @@ export function moveToNextNeed(): boolean {
     return row.needsYou
   })
   if (next) {
-    choose(next.name)
+    selectRowAndClearGone(next.name)
   }
   return Boolean(next)
 }
@@ -171,12 +179,9 @@ export function setChip(id: InboxChip): void {
   filter.chip = id
 }
 
-/** The chip after this one, round to the first. */
+/** Narrows the list to the chip after this one, round to the first. */
 export function selectNextChip(): void {
-  const at = CHIPS.findIndex((each) => {
-    return each.id === chip.value
-  })
-  setChip(CHIPS[(at + 1) % CHIPS.length]?.id ?? '')
+  setChip(nextChipId(CHIPS, activeChip.value) ?? '')
 }
 
 /** Narrows the list to the rows with these words. */
@@ -194,11 +199,11 @@ export function copyName(): boolean {
   return Boolean(row)
 }
 
-let lastName = ''
+let lastSelectedName = ''
 
 watch(selectedName, (name) => {
   if (name) {
-    lastName = name
+    lastSelectedName = name
   }
 })
 
@@ -208,7 +213,7 @@ watch(selectedName, (name) => {
  */
 watch(allRows, (rows, before) => {
   const was = before.find((row) => {
-    return row.name === lastName
+    return row.name === lastSelectedName
   })
   const isGone =
     was &&

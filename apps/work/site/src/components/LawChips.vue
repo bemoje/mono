@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { CHIPS } from '../stores/lawState'
-import { chip } from '../stores/lawState'
+import { activeChip } from '../stores/lawState'
 import { chipCounts } from '../stores/lawState'
 import { selectNextChip } from '../stores/lawState'
 import { openLawForm } from '../stores/lawFormState'
@@ -27,8 +27,8 @@ useKeys('needsYou', {
       v-for="each in CHIPS"
       :key="each.id"
       type="button"
-      :class="['chip', { on: chip === each.id }]"
-      :aria-pressed="chip === each.id"
+      :class="['chip', { on: activeChip === each.id }]"
+      :aria-pressed="activeChip === each.id"
       @click="setChip(each.id)">
       {{ each.label }} <span class="mono c-idle">{{ chipCounts.get(each.id) ?? 0 }}</span>
     </button>

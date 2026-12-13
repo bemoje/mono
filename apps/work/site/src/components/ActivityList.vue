@@ -16,7 +16,7 @@ import { shownRows } from '../stores/activityState'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
 import { watch } from 'vue'
-import { words } from '../stores/activityState'
+import { filterWords } from '../stores/activityState'
 
 /**
  * The log by day, newest first, a table for each day under its heading; a row is an option of the shell's listbox.
@@ -73,7 +73,7 @@ watch([namedRow, selectedName, selectedRow], pinSelection, { immediate: true })
 <template>
   <div v-if="shownRows.length === 0 && allRows.length > 0" class="row empty">
     <span class="meta">{{
-      words.trim() ? `Nothing matches "${words.trim()}".` : 'Nothing matches the filters.'
+      filterWords.trim() ? `Nothing matches "${filterWords.trim()}".` : 'Nothing matches the filters.'
     }}</span>
   </div>
   <div v-else-if="allRows.length === 0" class="row empty">

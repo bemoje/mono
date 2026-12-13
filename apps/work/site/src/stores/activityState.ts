@@ -6,7 +6,9 @@
 import type { ActivityKind } from '../utils/activityRows'
 import type { ActivityRow } from '../utils/activityRows'
 import { activityRows } from '../utils/activityRows'
+import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
+import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { rowCursor } from '../utils/rowCursor'
 import { selectName } from './placeState'
@@ -18,7 +20,7 @@ import { useCopy } from '../composables/useCopy'
 export type ActivityChip = '' | Exclude<ActivityKind, 'other'>
 
 /** The chips of Activity, in their order: what each narrows to, and its words. */
-export const CHIPS: readonly { readonly id: ActivityChip; readonly label: string }[] = [
+export const CHIPS: readonly ListChip<ActivityChip>[] = [
   { id: '', label: 'All' },
   { id: 'question', label: 'Questions' },
   { id: 'decision', label: 'Decisions' },
@@ -29,7 +31,7 @@ export const CHIPS: readonly { readonly id: ActivityChip; readonly label: string
 ]
 
 /** The piece filter's value for the lines of no piece. */
-export const NO_PIECE = '-'
+export const NO_PIECE_FILTER = '-'
 
 const { copied, failed, copy } = useCopy()
 
@@ -42,21 +44,22 @@ export const allRows = computed(() => {
 })
 
 /** The chip Activity is narrowed by; none for all. */
-export const chip = computed(() => {
+export const activeChip = computed(() => {
+  // The cast holds because only setChip sets the chip, with a chip of this list
   return (filters.activity?.chip ?? '') as ActivityChip
 })
 
 /** The words typed after `/` that Activity is narrowed by. */
-export const words = computed(() => {
+export const filterWords = computed(() => {
   return filters.activity?.words ?? ''
 })
 
-/** A piece's handle, `NO_PIECE`, or none for every piece. */
-export const piece = computed(() => {
+/** The piece Activity is narrowed to: its handle, `NO_PIECE_FILTER`, or none for every piece. */
+export const pieceFilter = computed(() => {
   return filters.activity?.piece ?? ''
 })
 
-const rowByName = computed(() => {
+const rowByNameOrEventId = computed(() => {
   return new Map(
     allRows.value.flatMap((row) => {
       return [
@@ -70,9 +73,10 @@ const rowByName = computed(() => {
 })
 
 function isShown(row: ActivityRow): boolean {
-  const needle = words.value.trim().toLowerCase()
-  const isOfPiece = !piece.value || (piece.value === NO_PIECE ? !row.work : row.work === piece.value)
-  return (!chip.value || row.kind === chip.value) && isOfPiece && row.search.includes(needle)
+  const needle = filterWords.value.trim().toLowerCase()
+  const isOfPiece =
+    !pieceFilter.value || (pieceFilter.value === NO_PIECE_FILTER ? !row.work : row.work === pieceFilter.value)
+  return (!activeChip.value || row.kind === activeChip.value) && isOfPiece && row.search.includes(needle)
 }
 
 /** The rows the chip, the piece and the words leave. */
@@ -91,7 +95,7 @@ export const chipCounts = computed(() => {
 
 /** The line of the thing the address names: by the first event of a line or by any event behind it. */
 export const namedRow = computed(() => {
-  return rowByName.value.get(selectedName.value)
+  return rowByNameOrEventId.value.get(selectedName.value)
 })
 
 /** The selected row; the top one while the address names none the list shows. */
@@ -125,16 +129,13 @@ export function setChip(id: ActivityChip): void {
   filter.chip = id
 }
 
-/** The chip after this one, round to the first. */
+/** Narrows the list to the chip after this one, round to the first. */
 export function selectNextChip(): void {
-  const at = CHIPS.findIndex((each) => {
-    return each.id === chip.value
-  })
-  setChip(CHIPS[(at + 1) % CHIPS.length]?.id ?? '')
+  setChip(nextChipId(CHIPS, activeChip.value) ?? '')
 }
 
-/** Narrows the log to the lines of a piece: its handle, `NO_PIECE`, or none for every piece. */
-export function setPiece(handle: string): void {
+/** Narrows the log to the lines of a piece: its handle, `NO_PIECE_FILTER`, or none for every piece. */
+export function setPieceFilter(handle: string): void {
   const filter = (filters.activity ??= {})
   filter.piece = handle
 }

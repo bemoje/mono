@@ -3,7 +3,9 @@
  * `siteData`, the selection lives in the address (`placeState`). The chips' counts are of everything.
  */
 import type { LawRow } from '../utils/lawRows'
+import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
+import { nextChipId } from '../utils/listChips'
 import { filters } from './placeState'
 import { lawRows } from '../utils/lawRows'
 import { rowCursor } from '../utils/rowCursor'
@@ -16,7 +18,7 @@ import { useCopy } from '../composables/useCopy'
 type LawChip = '' | 'repealed'
 
 /** The chips of Laws, in their order: what each narrows to, and its words. */
-export const CHIPS: readonly { readonly id: LawChip; readonly label: string }[] = [
+export const CHIPS: readonly ListChip<LawChip>[] = [
   { id: '', label: 'Standing and proposed' },
   { id: 'repealed', label: 'Repealed' },
 ]
@@ -32,26 +34,28 @@ const allRows = computed(() => {
 })
 
 /** The chip Laws is narrowed by; none for all. */
-export const chip = computed(() => {
+export const activeChip = computed(() => {
+  // The cast holds because only setChip sets the chip, with a chip of this list
   return (filters.laws?.chip ?? '') as LawChip
 })
 
-function isShownBy(on: LawChip, row: LawRow): boolean {
-  return (on === 'repealed') === (row.group === 'repealed')
+/** The chip of no id shows every row that is not repealed; the chip `repealed` the others. */
+function isShownBy(chipId: LawChip, row: LawRow): boolean {
+  return (chipId === 'repealed') === (row.group === 'repealed')
 }
 
 /** The rows the chip leaves. */
 export const shownRows = computed(() => {
   return allRows.value.filter((row) => {
-    return isShownBy(chip.value, row)
+    return isShownBy(activeChip.value, row)
   })
 })
 
 /** How many rows each chip shows: of the whole book. */
 export const chipCounts = computed(() => {
-  const count = (on: LawChip): number => {
+  const count = (chipId: LawChip): number => {
     return allRows.value.filter((row) => {
-      return isShownBy(on, row)
+      return isShownBy(chipId, row)
     }).length
   }
   return new Map(
@@ -92,12 +96,9 @@ export function setChip(id: LawChip): void {
   filter.chip = id
 }
 
-/** The chip after this one, round to the first. */
+/** Narrows the list to the chip after this one, round to the first. */
 export function selectNextChip(): void {
-  const at = CHIPS.findIndex((each) => {
-    return each.id === chip.value
-  })
-  setChip(CHIPS[(at + 1) % CHIPS.length]?.id ?? '')
+  setChip(nextChipId(CHIPS, activeChip.value) ?? '')
 }
 
 /** Copies the selected row's name: `LAW-5`, or a proposal's `Q19`. */

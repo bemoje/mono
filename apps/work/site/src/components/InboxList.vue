@@ -3,8 +3,8 @@ import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
 import { shortAge } from '../utils/times'
 import { ago } from '../utils/times'
-import { chip } from '../stores/inboxState'
-import { choose } from '../stores/inboxState'
+import { activeChip } from '../stores/inboxState'
+import { selectRowAndClearGone } from '../stores/inboxState'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
 import { selectedRow } from '../stores/inboxState'
@@ -21,7 +21,7 @@ import { shownRows } from '../stores/inboxState'
 import { site } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
 import { useScrollToRow } from '../composables/useScrollToRow'
-import { words } from '../stores/inboxState'
+import { filterWords } from '../stores/inboxState'
 
 /** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
 const GROUPS: readonly { id: InboxGroup; title: string; note?: string }[] = [
@@ -32,13 +32,13 @@ const GROUPS: readonly { id: InboxGroup; title: string; note?: string }[] = [
 ]
 
 const sections = computed(() => {
-  const isUnfiltered = !words.value.trim()
+  const isUnfiltered = !filterWords.value.trim()
   return GROUPS.flatMap((group) => {
     const rows = shownRows.value.filter((row) => {
       return row.group === group.id
     })
     const isListed =
-      rows.length > 0 || (isUnfiltered && (chip.value ? chip.value === group.id : group.id !== 'next'))
+      rows.length > 0 || (isUnfiltered && (activeChip.value ? activeChip.value === group.id : group.id !== 'next'))
     return isListed
       ? [
           {
@@ -74,7 +74,7 @@ function reportedWords(): string {
 }
 
 function pick(row: InboxRow): void {
-  choose(row.name)
+  selectRowAndClearGone(row.name)
 }
 
 function open(): boolean {
@@ -111,7 +111,7 @@ useScrollToRow(() => {
 
 <template>
   <div v-if="sections.length === 0" class="row empty">
-    <span class="meta">Nothing matches "{{ words.trim() }}".</span>
+    <span class="meta">Nothing matches "{{ filterWords.trim() }}".</span>
   </div>
   <template v-for="section in sections" :key="section.id">
     <div class="gh">
