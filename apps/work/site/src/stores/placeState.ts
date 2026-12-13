@@ -8,6 +8,7 @@ import type { SiteFacts } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
 import { reactive } from 'vue'
 import { ref } from 'vue'
+import { rowsOf } from '../utils/inboxRows'
 import { shallowRef } from 'vue'
 import { site } from './workData'
 import { watch } from 'vue'
@@ -60,32 +61,9 @@ function pieceOf(place: Place, facts: SiteFacts): SiteFacts['pieces'][number] | 
 }
 
 function inboxNames(facts: SiteFacts): string[] {
-  const { questions, ...matters } = facts.open
-  const agents = [
-    ...facts.pieces.flatMap((piece) => {
-      return piece.agents
-    }),
-    ...facts.agentsWithNoPiece,
-  ]
-  return [
-    ...questions.map((question) => {
-      return `Q${question.asked.q}`
-    }),
-    ...Object.values(matters).flatMap((events) => {
-      return events.map((event) => {
-        return event.id
-      })
-    }),
-    ...agents.map((agent) => {
-      return agent.id
-    }),
-    ...facts.pieces.map((piece) => {
-      return `w-${piece.number}`
-    }),
-    ...(facts.order?.lines ?? []).map((_, index) => {
-      return `order-${index + 1}`
-    }),
-  ]
+  return rowsOf(facts, Date.now()).map((row) => {
+    return row.name
+  })
 }
 
 function pieceNames(piece: SiteFacts['pieces'][number], facts: SiteFacts): string[] {
@@ -165,11 +143,7 @@ export const selected = computed(() => {
   return named === place.value && known.value.has(name) ? name : ''
 })
 
-/**
- * Each list's filter, by place (`inbox`, `activity`, `laws`, `piece`).
- *
- * @public For Task 8 of w-3 (the Inbox), and 12 and 13: their chips and `/`. Take the tag out when one uses it.
- */
+/** Each list's filter, by place (`inbox`, `activity`, `laws`, `piece`). */
 export const filters = reactive<Record<string, ListFilter>>({})
 
 /**
@@ -222,11 +196,7 @@ export function goTo(where: Place, name = ''): void {
   location.hash = hashOf({ place: where, name })
 }
 
-/**
- * Selects a thing of this place, in the same entry of the history: back goes to the place before, not the row.
- *
- * @public For Task 8 of w-3 (the Inbox): `j` and `k`. Take the tag out when it uses it.
- */
+/** Selects a thing of this place, in the same entry of the history: back goes to the place before, not the row. */
 export function select(name: string): void {
   address.value = { place: place.value, name }
   history.replaceState(history.state, '', hashOf(address.value))

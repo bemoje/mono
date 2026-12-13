@@ -33,6 +33,7 @@ describe('useKeys', () => {
   it.todo(
     'useKeys > should end a g sequence after 1 s, and give the second key of a pair that is none to its own key'
   )
+  it.todo('useKeys > should keep Ctrl K from the browser in a field too, where it types nothing')
   it.todo('useKeys > should give the press to the next scope when a handler returns false')
   it.todo('useKeys > should do nothing for a key with no handler where it is pressed')
 })

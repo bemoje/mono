@@ -18,7 +18,7 @@ type PlainKey = {
   readonly sends?: never
   /** Acts on a held key's repeats too: it only moves. */
   readonly repeats?: true
-  /** Acts while a field has the focus: Esc, and the palette's own keys. */
+  /** Acts while a field has the focus: Esc, Ctrl K (it types nothing), and the palette's own keys. */
   readonly inField?: true
   /** Never reaches the browser from the page, even with no handler: the browser has a meaning for it. */
   readonly claims?: true
@@ -165,7 +165,7 @@ export const KEY_ROWS = checkedRows([
   {
     scope: 'everywhere',
     words: 'Search or do: go anywhere, find in papers, record, open a piece',
-    keys: [{ chord: 'Ctrl+K', action: 'search', claims: true }],
+    keys: [{ chord: 'Ctrl+K', action: 'search', claims: true, inField: true }],
   },
   { scope: 'everywhere', words: 'Inbox', keys: [{ chord: 'g i', action: 'goInbox' }] },
   { scope: 'everywhere', words: 'Activity', keys: [{ chord: 'g a', action: 'goActivity' }] },

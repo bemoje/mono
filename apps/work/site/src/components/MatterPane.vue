@@ -1,0 +1,94 @@
+<script setup lang="ts">
+import type { InboxRow } from '../utils/inboxRows'
+import { ago } from '../utils/ages'
+import { clock } from '../utils/ages'
+import { computed } from 'vue'
+import { now } from '../stores/workData'
+import { shortOf } from '../utils/inboxRows'
+import { site } from '../stores/workData'
+import { whoWords } from '../utils/inboxRows'
+
+/**
+ * A thing other than a question that waits on the owner or is put off, a law proposal, a doubt, a breach, and a line
+ * of the order, read. The slot `actions` is where what the owner can do about it goes.
+ */
+const props = defineProps<{ row: InboxRow }>()
+
+type Fact = readonly [name: string, value: string]
+type Detail = { readonly headline: string; readonly notes: readonly string[]; readonly facts: readonly Fact[] }
+
+function recorded(event: { readonly at: string; readonly by: string }): Fact {
+  return ['Recorded', `${clock(event.at)} by ${whoWords(event.by)}`]
+}
+
+const detail = computed((): Detail => {
+  const { thing } = props.row
+  if (thing.kind === 'proposal') {
+    const { event } = thing
+    const law: Fact[] = event.law === undefined ? [] : [['Law', `LAW-${event.law}`]]
+    return { headline: event.text, notes: [event.reason], facts: [...law, recorded(event)] }
+  }
+  if (thing.kind === 'doubt' || thing.kind === 'breach') {
+    const law = site.value?.laws.find((one) => {
+      return one.number === thing.event.law
+    })
+    const notes =
+      thing.kind === 'doubt'
+        ? [`What is missing: ${thing.event.missing}`]
+        : [`What happened: ${thing.event.what}`, `Done about it: ${thing.event.done}`]
+    const named = law ? `${props.row.label}, ${law.severity}` : props.row.label
+    return { headline: law?.law ?? props.row.title, notes, facts: [['Law', named], recorded(thing.event)] }
+  }
+  if (thing.kind === 'putOff') {
+    return {
+      headline: thing.event.what,
+      notes: [`Put off until ${thing.event.until}.`],
+      facts: [recorded(thing.event)],
+    }
+  }
+  if (thing.kind === 'line') {
+    return {
+      headline: thing.line.text,
+      notes: [`Line ${thing.n} of your order. No plan holds it yet.`],
+      facts: [['Order set', clock(thing.at)]],
+    }
+  }
+  return { headline: props.row.title, notes: [], facts: [] }
+})
+
+const piece = computed(() => {
+  return site.value?.pieces.find((one) => {
+    return shortOf(one.handle) === props.row.piece
+  })
+})
+</script>
+
+<template>
+  <div class="ph">
+    <span class="ref">{{ row.label }}</span>
+    <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
+    <span class="meta push">{{ ago(now, row.at) }}</span>
+  </div>
+  <div class="pb">
+    <p class="q">{{ detail.headline }}</p>
+    <p v-for="note in detail.notes" :key="note" class="ink2">{{ note }}</p>
+    <slot name="actions"></slot>
+    <hr class="sep" />
+    <dl class="dl">
+      <template v-if="piece">
+        <dt>Piece</dt>
+        <dd>
+          <span class="ref">{{ row.piece }}</span> {{ piece.title }}
+        </dd>
+      </template>
+      <template v-for="[name, value] in detail.facts" :key="name">
+        <dt>{{ name }}</dt>
+        <dd>{{ value }}</dd>
+      </template>
+      <dt>Id</dt>
+      <dd class="mono">
+        {{ row.name }} <span class="meta">y copies {{ row.label }}</span>
+      </dd>
+    </dl>
+  </div>
+</template>

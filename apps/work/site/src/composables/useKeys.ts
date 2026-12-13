@@ -8,7 +8,7 @@
  *   `KEY_SCOPES`, the first in front: form, answering, needsYou, piece, list, everywhere.
  * - In a field only the keys marked `inField` are tried; on a held key's repeat only those that move.
  * - The first handler that does not return `false` acts, and the press ends there, its default prevented. When none
- *   acts, the browser has it, but for a key the console claims (Ctrl K, `/`) outside a field.
+ *   acts, the browser has it, but for a key the console claims (Ctrl K, `/`) outside a field, and Ctrl K in one.
  */
 import type { ActionOf } from '../utils/keyMap'
 import { KEYS_BY_CHORD } from '../utils/keyMap'
@@ -131,9 +131,10 @@ function beginSequence(chord: string, event: KeyboardEvent, focus: Focus): boole
   return canEnd
 }
 
-function isClaimed(chord: string): boolean {
+/** Whether the browser's meaning of a chord is the console's to refuse here: in a field only for a key that types nothing. */
+function isClaimed(chord: string, focus: Focus): boolean {
   return (KEYS_BY_CHORD.get(chord) ?? []).some((key) => {
-    return key.claims
+    return key.claims && (focus !== 'field' || key.inField)
   })
 }
 
@@ -155,7 +156,7 @@ function onKeydown(event: KeyboardEvent): void {
   if (act(chord, event, focus) || (focus !== 'field' && !event.repeat && beginSequence(chord, event, focus))) {
     return
   }
-  if (focus !== 'field' && isClaimed(chord)) {
+  if (isClaimed(chord, focus)) {
     event.preventDefault()
   }
 }

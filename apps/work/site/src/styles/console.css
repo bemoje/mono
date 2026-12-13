@@ -819,3 +819,101 @@ button.link {
 .kt tr:last-child td {
   border-bottom: 0;
 }
+
+/* The Inbox: the chips stay on top while the rows scroll, the columns of a group have fixed widths */
+.tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--panel);
+}
+
+.list {
+  scroll-padding-top: 40px;
+}
+
+.g {
+  table-layout: fixed;
+}
+
+.g col.k-label {
+  width: 84px;
+}
+
+.g col.k-pill {
+  width: 132px;
+}
+
+.g col.k-piece {
+  width: 72px;
+}
+
+.g col.k-age {
+  width: 64px;
+}
+
+.g td.id {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.g td.title .cut {
+  max-width: 760px;
+}
+
+.g .bar {
+  flex: none;
+  width: 80px;
+}
+
+div.gh .note {
+  font-weight: 400;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.empty {
+  height: 40px;
+  padding: 0 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.empty.tall {
+  gap: 10px;
+  height: 56px;
+}
+
+.filter {
+  display: contents;
+}
+
+.filter .in {
+  width: 200px;
+  height: 26px;
+  font-size: 12.5px;
+}
+
+.push {
+  margin-left: auto;
+}
+
+.opt:is(div) {
+  cursor: default;
+}
+
+.opts {
+  gap: 6px;
+}
+
+.files {
+  gap: 2px;
+}
+
+.pane > .banner.gone {
+  margin: 10px 18px 0;
+}
+
+.btn:disabled {
+  cursor: default;
+  opacity: 0.5;
+}

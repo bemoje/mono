@@ -1,0 +1,77 @@
+<script setup lang="ts">
+import type { SitePiece } from '../../../src/server/siteFacts'
+import { ago } from '../utils/ages'
+import { computed } from 'vue'
+import { goTo } from '../stores/placeState'
+import { now } from '../stores/workData'
+import { progressOf } from '../utils/inboxRows'
+import { site } from '../stores/workData'
+
+/** A piece, read: where its tasks are, its commits, its agents, its decisions. Its page (Task 10) is `Enter`. */
+const props = defineProps<{ piece: SitePiece }>()
+
+const progress = computed(() => {
+  return progressOf(props.piece)
+})
+
+const isAllDone = computed(() => {
+  return progress.value !== undefined && progress.value.done === progress.value.all
+})
+
+const decisions = computed(() => {
+  return (site.value?.events ?? []).filter((event) => {
+    return event.type === 'decision' && event.work === props.piece.handle
+  })
+})
+
+const lastDecision = computed(() => {
+  const last = decisions.value.at(-1)
+  return last?.type === 'decision' ? last.what : ''
+})
+
+const agents = computed(() => {
+  const working = props.piece.agents.filter((agent) => {
+    return !agent.reported
+  }).length
+  const all = props.piece.agents.length
+  return all === 0 ? 'none' : working === 0 ? `${all}, all reported` : `${all}, ${working} not reported`
+})
+
+function openPage(): void {
+  goTo(`w-${props.piece.number}`)
+}
+</script>
+
+<template>
+  <div class="ph">
+    <span class="ref">w-{{ piece.number }}</span>
+    <span class="h2">{{ piece.title }}</span>
+    <span v-if="progress" :class="['pill push', isAllDone ? 'p-done' : 'p-idle']"
+      ><span class="dot"></span>{{ progress.done }} of {{ progress.all }}</span
+    >
+  </div>
+  <div class="pb">
+    <p v-if="isAllDone">Every task is done. Claude closes the piece when you have looked at it.</p>
+    <p v-else-if="progress">{{ progress.done }} of {{ progress.all }} tasks are done.</p>
+    <p v-else>No plan yet.</p>
+    <p v-for="item in piece.forClaude" :key="item" class="ink2">For Claude: {{ item }}</p>
+    <dl class="dl">
+      <template v-if="piece.commits.length">
+        <dt>Commits</dt>
+        <dd>{{ piece.commits.length }}, the last {{ ago(now, piece.commits[0]?.at ?? '') }}</dd>
+      </template>
+      <dt>Agents</dt>
+      <dd>{{ agents }}</dd>
+      <template v-if="decisions.length">
+        <dt>Decisions</dt>
+        <dd>{{ decisions.length }}, the last: {{ lastDecision }}</dd>
+      </template>
+    </dl>
+    <div class="row">
+      <button class="btn" type="button" @click="openPage">Its story <span class="kbd">Enter</span></button>
+      <button class="btn gh" type="button" disabled title="On its page">
+        Close it now <span class="kbd">Shift C</span>
+      </button>
+    </div>
+  </div>
+</template>

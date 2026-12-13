@@ -1,9 +1,14 @@
 <script setup lang="ts">
 import ConsoleShell from './components/ConsoleShell.vue'
+import InboxChips from './components/InboxChips.vue'
+import InboxKeys from './components/InboxKeys.vue'
+import InboxList from './components/InboxList.vue'
+import InboxPane from './components/InboxPane.vue'
 import KeysSheet from './components/KeysSheet.vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
 import { markRestarted } from './stores/workData'
+import { needsYou } from './stores/workData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
 import { overlay } from './stores/placeState'
@@ -13,6 +18,7 @@ import { startClock } from './stores/workData'
 import { startKeys } from './composables/useKeys'
 import { startPlace } from './stores/placeState'
 import { useKeys } from './composables/useKeys'
+import { watchEffect } from 'vue'
 
 const stops: (() => void)[] = []
 
@@ -35,6 +41,10 @@ useKeys('everywhere', {
   },
 })
 
+watchEffect(() => {
+  document.title = needsYou.value ? `(${needsYou.value}) Work` : 'Work'
+})
+
 onMounted(() => {
   refresh()
   stops.push(
@@ -54,6 +64,10 @@ onUnmounted(() => {
 
 <template>
   <ConsoleShell :place="place">
+    <template v-if="place === 'inbox'" #tools><InboxChips /></template>
+    <template v-if="place === 'inbox'" #list><InboxList /></template>
+    <template v-if="place === 'inbox'" #pane><InboxPane /></template>
+    <template v-if="place === 'inbox'" #keys><InboxKeys /></template>
     <template #overlay>
       <KeysSheet v-if="overlay === 'keys'" @close="closeOverlay" />
     </template>

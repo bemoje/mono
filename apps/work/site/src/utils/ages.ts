@@ -52,6 +52,30 @@ export function age(now: number, iso: string): string {
   return `${day.getDate()} ${MONTHS[day.getMonth()]}`
 }
 
+/** How long ago, as a sentence ends: "just now", "4 min ago". */
+export function ago(now: number, iso: string): string {
+  const span = age(now, iso)
+  return span === 'now' ? 'just now' : `${span} ago`
+}
+
+/** A span as the list's columns write it, a unit and no space: 6s, 47m, 2h, 3d. */
+export function spanShort(ms: number): string {
+  const seconds = Math.max(0, Math.floor(ms / SECOND_MS))
+  if (seconds < MINUTE_S) {
+    return `${seconds}s`
+  }
+  if (seconds < HOUR_S) {
+    return `${Math.floor(seconds / MINUTE_S)}m`
+  }
+  return seconds < DAY_S ? `${Math.floor(seconds / HOUR_S)}h` : `${Math.floor(seconds / DAY_S)}d`
+}
+
+/** How long ago, as the list's columns write it: 6s, 47m, 2h, 3d. */
+export function ageShort(now: number, iso: string): string {
+  const then = Date.parse(iso)
+  return Number.isNaN(then) ? '' : spanShort(now - then)
+}
+
 /** The time of day: 12:04. */
 export function clock(iso: string): string {
   const time = new Date(iso)

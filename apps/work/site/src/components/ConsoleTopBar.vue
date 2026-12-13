@@ -2,6 +2,7 @@
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { computed } from 'vue'
 import { hasDoubt } from '../stores/workData'
+import { hasNews } from '../stores/lookedState'
 import { needsYou } from '../stores/workData'
 import { now } from '../stores/workData'
 import { overlay } from '../stores/placeState'
@@ -11,9 +12,10 @@ import { site } from '../stores/workData'
 /** Where the owner is: `inbox`, `activity`, `laws` or a piece as `w-12`. */
 const props = defineProps<{ place: string }>()
 
+/** The open pieces with news since the owner looked, and the one in view; the Pieces group of the Inbox lists all. */
 const openPieces = computed(() => {
   return (site.value?.pieces ?? []).filter((piece) => {
-    return !piece.closed
+    return !piece.closed && (hasNews(piece) || nameOf(piece) === props.place)
   })
 })
 
