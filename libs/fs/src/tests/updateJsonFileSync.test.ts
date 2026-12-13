@@ -155,4 +155,30 @@ describe(updateJsonFileSync.name, () => {
 
     expect(fs.readJsonSync(testFile)).toEqual({ count: 2 })
   })
+
+  it('should throw on what the read throws, as it is, when that is not an error', () => {
+    const testFile = file('thrown-null.json')
+    const update = vi.fn((data: object) => {
+      return data
+    })
+    vi.spyOn(fs, 'readJsonSync').mockImplementation(() => {
+      // eslint-disable-next-line no-throw-literal -- a thrown null is what this test is about
+      throw null
+    })
+
+    try {
+      let thrown: unknown = 'nothing was thrown'
+      try {
+        updateJsonFileSync(testFile, update)
+      } catch (error) {
+        thrown = error
+      }
+      expect(thrown).toBeNull()
+    } finally {
+      vi.restoreAllMocks()
+    }
+
+    expect(update).not.toHaveBeenCalled()
+    expect(fs.existsSync(testFile)).toBe(false)
+  })
 })

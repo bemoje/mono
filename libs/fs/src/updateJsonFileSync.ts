@@ -1,4 +1,5 @@
 import fs from 'fs-extra'
+import { isNotFoundError } from './internal/isNotFoundError'
 
 /**
  * Synchronous version of `updateJsonFile`.
@@ -16,7 +17,7 @@ export function updateJsonFileSync<T extends object, R extends object>(
     content = fs.readJsonSync(filepath)
     before = JSON.stringify(content, null, 2)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (!isNotFoundError(error)) {
       throw error
     }
   }

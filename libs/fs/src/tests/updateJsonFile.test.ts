@@ -174,4 +174,21 @@ describe(updateJsonFile.name, () => {
 
     expect(fs.readJsonSync(testFile)).toEqual({ count: 2 })
   })
+
+  it('should throw on what the read throws, as it is, when that is not an error', async () => {
+    const testFile = file('thrown-null.json')
+    const update = vi.fn((data: object) => {
+      return data
+    })
+    vi.spyOn(fs, 'readJson').mockRejectedValue(null)
+
+    try {
+      await expect(updateJsonFile(testFile, update)).rejects.toBeNull()
+    } finally {
+      vi.restoreAllMocks()
+    }
+
+    expect(update).not.toHaveBeenCalled()
+    expect(fs.existsSync(testFile)).toBe(false)
+  })
 })

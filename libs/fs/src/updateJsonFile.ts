@@ -1,4 +1,5 @@
 import fs from 'fs-extra'
+import { isNotFoundError } from './internal/isNotFoundError'
 
 /**
  * Updates a JSON file by applying a transformation function to the parsed content.
@@ -20,7 +21,7 @@ export async function updateJsonFile<T extends object, R extends object>(
     content = await fs.readJson(filepath)
     before = JSON.stringify(content, null, 2)
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+    if (!isNotFoundError(error)) {
       throw error
     }
   }
