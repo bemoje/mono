@@ -1,5 +1,5 @@
 // The repository's own law files and the files that cite its laws, read and never written
-// @reads .claude/laws.json .claude/laws.md CLAUDE.md .claude/commands/** **/README.md
+// @reads .claude/laws.json .claude/laws.md CLAUDE.md .claude/commands/** **/README.md prettier.config.ts
 
 import { LAWS_FILE } from '../laws/lawSections'
 import { citationProblems } from '../laws/lawCitations'

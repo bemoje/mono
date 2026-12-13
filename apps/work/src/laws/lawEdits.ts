@@ -5,11 +5,9 @@
  */
 import type { Law } from './Law'
 import type { LawBook } from './Law'
+import type { LawDraft } from './Law'
 import type { WhenSpec } from './Law'
 import { checkedLawBook } from './lawBookFile'
-
-/** A law as the owner writes it: its number and the date it is made are given when it is added. */
-export type LawDraft = Omit<Law, 'number' | 'made' | 'repealed'>
 
 /**
  * The law of a number, standing.

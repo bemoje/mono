@@ -34,6 +34,9 @@ export type Law = {
   readonly repealed?: { readonly on: string; readonly why: string }
 }
 
+/** A law as the owner writes it: its number and the date it is made are given when it is added. */
+export type LawDraft = Omit<Law, 'number' | 'made' | 'repealed'>
+
 /** The laws of a repository, and the situations they name. */
 export type LawBook = {
   readonly laws: readonly Law[]

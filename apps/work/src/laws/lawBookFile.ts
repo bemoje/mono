@@ -5,12 +5,13 @@
  */
 import type { Law } from './Law'
 import type { LawBook } from './Law'
-import type { LawDraft } from './lawEdits'
+import type { LawDraft } from './Law'
 import type { LawSeverity } from './Law'
 import type { WhenSpec } from './Law'
 import fs from 'node:fs'
 import { isObject } from '@bemoje/is/isObject'
 import path from 'node:path'
+import { toError } from '@bemoje/object/toError'
 
 /** The file, from the root of the checkout. */
 export const LAW_BOOK_FILE = '.claude/laws.json'
@@ -104,12 +105,11 @@ function checkedEnforced(value: unknown, what: string): Law['enforced'] {
   return { by: oneOf(enforced.by, LAW_KEEPERS, `${what}.by`), ...(through ? { through } : {}) }
 }
 
-/** The fields of a law its owner writes, in the order the form shows them, each named by `at`. */
-function checkedDraft(
-  law: Readonly<Record<string, unknown>>,
-  whens: LawBook['whens'],
-  at: (field: string) => string
-): LawDraft {
+/** The fields of a law its owner writes, in the order the form shows them, each named after `prefix`. */
+function checkedDraft(law: Readonly<Record<string, unknown>>, whens: LawBook['whens'], prefix: string): LawDraft {
+  const at = (field: string) => {
+    return `${prefix}${field}`
+  }
   return {
     law: text(law.law, at('law')),
     when: checkedWhenList(law.when, whens, at('when')),
@@ -126,9 +126,7 @@ function checkedLaw(value: unknown, whens: LawBook['whens'], what: string): Law 
   const repealed = law.repealed === undefined ? undefined : object(law.repealed, `${what}.repealed`)
   return {
     number: number ?? refuse(`${what}.number`, 'is not a whole number above zero'),
-    ...checkedDraft(law, whens, (field) => {
-      return `${what}.${field}`
-    }),
+    ...checkedDraft(law, whens, `${what}.`),
     made: date(law.made, `${what}.made`),
     ...(repealed
       ? {
@@ -154,7 +152,7 @@ export function checkedLawBook(value: unknown): LawBook {
     if (error instanceof LawFieldProblem) {
       throw new TypeError(`${LAW_BOOK_FILE}: ${error.message}`, { cause: error })
     }
-    throw error
+    throw toError(error)
   }
 }
 
@@ -180,9 +178,7 @@ function checkedBook(value: unknown): LawBook {
  * @throws {Error} That names the first field that is missing or not as it has to be, as the form shows it.
  */
 export function checkedLawDraft(value: unknown, whens: LawBook['whens']): LawDraft {
-  return checkedDraft(object(value, 'law'), whens, (field) => {
-    return field
-  })
+  return checkedDraft(object(value, 'law'), whens, '')
 }
 
 /**

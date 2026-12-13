@@ -49,5 +49,5 @@ export async function saveLawBook(root: string, book: LawBook): Promise<string[]
     fs.mkdirSync(path.dirname(path.join(root, file)), { recursive: true })
     fs.writeFileSync(path.join(root, file), text)
   }
-  return [LAW_BOOK_FILE, LAWS_FILE]
+  return Object.keys(formatted)
 }
