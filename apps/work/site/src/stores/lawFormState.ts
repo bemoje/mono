@@ -223,8 +223,32 @@ export async function sendLawWrite(write: LawWrite, request: WriteRequest): Prom
  */
 export function closeFormAndShowLaw(label: string): void {
   openFormName.value = ''
-  selectName(label)
   focusList()
+  selectOnceHeld(label)
+}
+
+/** Selects a law once the data holds it: a law just made comes with the next refresh, unless the owner left Laws. */
+function selectOnceHeld(label: string): void {
+  if (isLawHeld(label)) {
+    selectName(label)
+    return
+  }
+  const stop = watch(siteFacts, () => {
+    if (place.value !== 'laws') {
+      stop()
+    } else if (isLawHeld(label)) {
+      stop()
+      selectName(label)
+    }
+  })
+}
+
+function isLawHeld(label: string): boolean {
+  return (
+    siteFacts.value?.laws.some((law) => {
+      return `LAW-${law.number}` === label
+    }) ?? false
+  )
 }
 
 function dropOpenLawForm(): void {
