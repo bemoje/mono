@@ -11,6 +11,7 @@ import type { InboxRow } from '../utils/inboxRows'
 import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
 import PieceSummary from './PieceSummary.vue'
+import ProposalYesNote from './ProposalYesNote.vue'
 import QuestionPane from './QuestionPane.vue'
 import { answerDraftKey } from '../stores/draftState'
 import { answerableOf } from '../utils/answerable'
@@ -78,6 +79,7 @@ function copyGoneDraft(): void {
       <b>{{ gone.words }}</b>
       {{ insteadWords }}
       <template v-if="isOwnWrite">Claude hears of it with your next chat message.</template>
+      <ProposalYesNote v-if="isOwnWrite && gone.isProposal" :name="gone.name" />
       <template v-if="goneDraft">Your draft is kept: "{{ goneDraft }}"</template>
     </span>
     <button v-if="goneDraft" class="link" type="button" @click="copyGoneDraft">

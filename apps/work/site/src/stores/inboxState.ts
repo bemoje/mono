@@ -35,8 +35,8 @@ export const CHIPS: readonly ListChip<InboxChip>[] = [
 /** What a thing put off or in doubt would be settled as, once confirmed. */
 export type Settling = 'done' | 'dropped' | 'holds'
 
-/** A thing that left the list while it was selected, and what became of it. */
-type Gone = { readonly words: string; readonly name: string; readonly label: string }
+/** A thing that left the list while it was selected, and what became of it; whether it was a law proposal. */
+type Gone = { readonly words: string; readonly name: string; readonly label: string; readonly isProposal: boolean }
 
 /** The row that takes the place of a thing that went: the next one that is still there, else the one before. */
 function neighbourOf(
@@ -225,7 +225,12 @@ watch(allRows, (rows, before) => {
   if (!was || !isGone || !siteFacts.value) {
     return
   }
-  gone.value = { words: goneWords(was, siteFacts.value), name: was.name, label: was.label }
+  gone.value = {
+    words: goneWords(was, siteFacts.value),
+    name: was.name,
+    label: was.label,
+    isProposal: was.thing.kind === 'proposal',
+  }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {
     selectName(next.name)
