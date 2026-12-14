@@ -1224,7 +1224,7 @@ div.gh .when {
   background: none;
 }
 
-.paper a {
+.paper a[href] {
   color: var(--run);
   text-underline-offset: 3px;
 }
