@@ -5,6 +5,7 @@ import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
 import { hasFilterFieldFocus } from '../stores/filterFieldState'
+import { dismissOrClose } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { useKeys } from '../composables/useKeys'
 
@@ -48,14 +49,14 @@ useKeys(
   'form',
   {
     close: () => {
-      if (isAnyWriteUnderWay.value) {
-        return true
-      }
-      if (props.refusal) {
-        emit('dismiss')
-      } else {
-        emit('close')
-      }
+      dismissOrClose(props.refusal, {
+        dismiss: () => {
+          emit('dismiss')
+        },
+        close: () => {
+          emit('close')
+        },
+      })
       return true
     },
   },

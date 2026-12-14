@@ -5,6 +5,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
+import { dismissOrClose } from '../stores/writeState'
 import { dismissRefusal } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { isWriteUnderWay } from '../stores/writeState'
@@ -100,16 +101,15 @@ function closeForm(): boolean {
   return true
 }
 
-/** Esc, as in every form: it waits while the write is under way, dismisses a refusal first, then closes. */
-function dismissOrClose(): boolean {
-  if (isThisWriteUnderWay.value) {
-    return true
-  }
-  if (refusal.value) {
-    dismissRefusal(writeName.value)
-    return true
-  }
-  return closeForm()
+/** Esc, as in every form (`dismissOrClose`). */
+function escapeForm(): boolean {
+  dismissOrClose(refusal.value, {
+    dismiss: () => {
+      dismissRefusal(writeName.value)
+    },
+    close: closeForm,
+  })
+  return true
 }
 
 useKeys(
@@ -117,7 +117,7 @@ useKeys(
   {
     pick: chooseOutcome,
     send: sendClose,
-    close: dismissOrClose,
+    close: escapeForm,
   },
   () => {
     return openFormName.value === 'close'

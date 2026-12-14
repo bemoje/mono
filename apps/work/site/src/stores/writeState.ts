@@ -57,6 +57,21 @@ export function dismissRefusal(name: string): void {
   delete refusals[name]
 }
 
+/** What Esc does to a form: dismiss its refusal, or close it. */
+type FormEscape = { readonly dismiss: () => void; readonly close: () => void }
+
+/** Esc in a form, the same in each: it waits while any write is under way, dismisses a refusal first, then closes. */
+export function dismissOrClose(refusal: Refusal | undefined, escape: FormEscape): void {
+  if (isAnyWriteUnderWay.value) {
+    return
+  }
+  if (refusal) {
+    escape.dismiss()
+  } else {
+    escape.close()
+  }
+}
+
 /** How many writes failed and are not dismissed: the status bar counts them. */
 export const refusedCount = computed(() => {
   return Object.keys(refusals).length

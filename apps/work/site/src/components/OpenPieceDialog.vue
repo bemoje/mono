@@ -5,6 +5,7 @@ import { OPEN_PIECE_DRAFT } from '../stores/draftState'
 import WriteBanner from './WriteBanner.vue'
 import { computed } from 'vue'
 import { connectionLost } from '../stores/siteData'
+import { dismissOrClose } from '../stores/writeState'
 import { dismissRefusal } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { isWriteUnderWay } from '../stores/writeState'
@@ -45,16 +46,14 @@ function closeDialog(): void {
   emit('close')
 }
 
-/** Esc, as in every form: it waits while the write is under way, dismisses a refusal first, then closes. */
-function dismissOrClose(): void {
-  if (isWriteUnderWay(OPEN_PIECE_DRAFT)) {
-    return
-  }
-  if (refusal.value) {
-    dismissRefusal(OPEN_PIECE_DRAFT)
-    return
-  }
-  closeDialog()
+/** Esc, as in every form (`dismissOrClose`). */
+function escapeDialog(): void {
+  dismissOrClose(refusal.value, {
+    dismiss: () => {
+      dismissRefusal(OPEN_PIECE_DRAFT)
+    },
+    close: closeDialog,
+  })
 }
 
 function discardAndClose(): void {
@@ -86,7 +85,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ConsoleDialog class="ask" labelled-by="open-title" @close="dismissOrClose">
+  <ConsoleDialog class="ask" labelled-by="open-title" @close="escapeDialog">
     <div class="ph">
       <b id="open-title">Open a piece</b>
       <span class="meta">it gets the next number, {{ nextPieceName }}, unless another is opened first</span>
