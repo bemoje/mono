@@ -25,6 +25,7 @@ import { questionRowName } from './questionNames'
 import { shortPieceName } from './pieceNames'
 import { lineTotals } from './fileChanges'
 import { shortSpan } from './times'
+import { shortenedText } from '../../../src/shortenedText'
 
 export type InboxGroup = 'pieces' | 'work' | 'needs' | 'next'
 
@@ -156,14 +157,17 @@ function lawMatterRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broke
     : { ...base, thing: { kind: 'breach', event } }
 }
 
+/** The most of what was put off a row's label keeps: it names the row in its first column, the gone notice and a copy. */
+const PUT_OFF_LABEL_MAX_LENGTH = 40
+
 function putOffRow(event: SiteEventOf<'deferred'>): RowDraft {
   return {
     name: event.id,
-    label: 'put off',
+    label: shortenedText(event.what.replace(/\s+/g, ' ').trim(), PUT_OFF_LABEL_MAX_LENGTH),
     group: 'needs',
     tone: 'idle',
     mark: 'ring',
-    pill: 'until',
+    pill: 'put off',
     title: `${event.what}, until ${event.until}`,
     ...pieceOfRow(event.work),
     at: event.at,

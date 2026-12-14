@@ -38,7 +38,7 @@ describe(inboxRows.name, () => {
       return withoutId(`${row.group}:${row.name}:${row.pill}`)
     })
     expect(described.join()).toBe(
-      'pieces:w-1:running,work:a1:at work,needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,needs:id:until,next:order-2:not begun'
+      'pieces:w-1:running,work:a1:at work,needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,needs:id:put off,next:order-2:not begun'
     )
     expect(valuesOf(rows, 'needsYou')).toEqual([false, false, true, true, true, false, false])
     expect(
@@ -46,6 +46,17 @@ describe(inboxRows.name, () => {
         return row.group === 'pieces'
       })?.progress
     ).toEqual({ done: 0, all: 2 })
+  })
+
+  it('names a put-off row by what was put off, on one line and cut short', () => {
+    const what = `Rework   the\ncolours ${'x'.repeat(60)}`
+    writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('deferred', { what, until: 'later' }))
+    const label = inboxRows(factsAt(), NOW_MS)[0]?.label
+    expect([label?.startsWith('Rework the colours x'), label?.endsWith('...'), label?.length]).toEqual([
+      true,
+      true,
+      40,
+    ])
   })
 
   it('lists an agent that has not reported quiet when its last sign is older than quietMs', () => {
