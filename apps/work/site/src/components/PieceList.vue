@@ -145,11 +145,13 @@ useKeys('piece', {
               >
             </td>
             <td class="title">
-              <div class="cut">
-                <b v-if="row.bold">{{ row.bold }}</b>{{ ' '
-                }}<span v-if="row.mono" class="mono">{{ row.mono }}</span
-                >{{ ' ' }}{{ row.title }}
-                <span v-if="row.note" class="meta">{{ row.note }}</span>
+              <div class="row">
+                <span class="cut"
+                  ><b v-if="row.bold">{{ row.bold }}</b
+                  >{{ ' ' }}<span v-if="row.mono" class="mono">{{ row.mono }}</span
+                  >{{ ' ' }}{{ row.title }}</span
+                >
+                <span v-if="row.note" class="meta keep">{{ row.note }}</span>
               </div>
             </td>
             <td class="id">{{ row.meta }}</td>
