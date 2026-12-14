@@ -46,12 +46,13 @@ export function answerText(chosen: AnswerOption | undefined, words: string): str
 function answerableOfQuestion(question: SiteQuestion, name: string): Answerable {
   const { asked } = question
   const says = asked.says?.length === asked.options.length ? asked.says : undefined
+  const pickIndex = pickedOptionIndex(asked, says)
   return {
     name,
     ...numberOf(asked),
     options: asked.options.map((means, index) => {
       const say = says?.[index]
-      return { ...(say ? { say } : {}), means, isPick: isPickedOption(asked, index, says) }
+      return { ...(say ? { say } : {}), means, isPick: index === pickIndex }
     }),
     ...(asked.how ? { how: asked.how } : {}),
     isAction: asked.kind === 'action',
@@ -60,29 +61,56 @@ function answerableOfQuestion(question: SiteQuestion, name: string): Answerable 
 }
 
 /**
- * The option that is Claude's pick: the one the pick names by its word or its meaning, before the reason that follows
- * a colon (`amber: it warns`).
+ * The option that is Claude's pick, by its index: the one whose word or text the pick is in whole; when none is, the one
+ * whose word or text before a colon the pick's part before its colon is (`amber: it warns`). None when no option, or
+ * more than one, matches.
  *
  * @param says - The word of each option, one per option; none when the question gives none.
  */
-function isPickedOption(
+function pickedOptionIndex(
   asked: SiteEventOf<'awaiting-owner'>,
-  index: number,
   says: readonly string[] | undefined
-): boolean {
+): number | undefined {
   if (asked.pick === undefined) {
-    return false
+    return undefined
   }
-  const named = leadOf(asked.pick)
-  const option = asked.options[index] ?? ''
-  return [says?.[index], option, leadOf(option)].some((one) => {
-    return one?.trim().toLowerCase() === named
+  const namesOf = asked.options.map((option, index) => {
+    return [says?.[index], option].filter((one) => {
+      return one !== undefined
+    })
   })
+  return (
+    onlyIndexNamed(
+      wholeOf(asked.pick),
+      namesOf.map((names) => {
+        return names.map(wholeOf)
+      })
+    ) ??
+    onlyIndexNamed(
+      leadOf(asked.pick),
+      namesOf.map((names) => {
+        return names.map(leadOf)
+      })
+    )
+  )
+}
+
+/** The index of the one entry of `namesOf` that holds `named`; none when none or several do. */
+function onlyIndexNamed(named: string, namesOf: readonly (readonly string[])[]): number | undefined {
+  const indexes = namesOf.flatMap((names, index) => {
+    return names.includes(named) ? [index] : []
+  })
+  return indexes.length === 1 ? indexes[0] : undefined
+}
+
+/** A text as a pick is matched to it: trimmed, lower-case. */
+function wholeOf(text: string): string {
+  return text.trim().toLowerCase()
 }
 
 /** A text's words before its first colon, lower-case: the option or pick it names without its reason. */
 function leadOf(text: string): string {
-  return text.split(':')[0].trim().toLowerCase()
+  return wholeOf(text.split(':')[0])
 }
 
 /** A law proposal as the pane answers it: yes or no. */

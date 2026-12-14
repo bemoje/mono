@@ -261,4 +261,23 @@ describe(answerableOf.name, () => {
       [true, false],
     ])
   })
+
+  it('marks one option at most: the whole text first, the part before a colon only when that finds none', () => {
+    const options = ['yes: now', 'yes: later']
+    writeEvents(
+      repo.path,
+      '2026-12-13T12:00:00Z',
+      newEvent('awaiting-owner', { question: 'Whole?', options, pick: 'yes: later' }),
+      newEvent('awaiting-owner', { question: 'Both by word?', options, pick: 'yes: because' })
+    )
+    const picks = inboxRows(factsAt(), NOW_MS).map((row) => {
+      return answerableOf(row)?.options.map((option) => {
+        return option.isPick
+      })
+    })
+    expect(picks.slice(0, 2)).toEqual([
+      [false, true],
+      [false, false],
+    ])
+  })
 })
