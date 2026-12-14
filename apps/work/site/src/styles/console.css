@@ -944,10 +944,6 @@ div.gh .note {
 }
 
 /* Answering and settling in the pane */
-.q.done {
-  color: var(--ink2);
-}
-
 .banner > svg {
   flex: none;
   margin-top: 2px;

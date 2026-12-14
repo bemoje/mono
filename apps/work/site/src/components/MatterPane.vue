@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { InboxRow } from '../utils/inboxRows'
-import type { Receipt } from '../stores/writeState'
 import { ago } from '../utils/times'
 import { computed } from 'vue'
 import { keyLabelOf } from '../utils/keyLabels'
@@ -13,7 +12,7 @@ import { siteFacts } from '../stores/siteData'
  * A thing other than a question that waits on the owner or is put off, a law proposal, a doubt, a breach, and a line
  * of the order, read. The slot `actions` is where what the owner can do about it goes.
  */
-const props = defineProps<{ row: InboxRow; receipt?: Receipt }>()
+const props = defineProps<{ row: InboxRow }>()
 
 const COPY_KEY = keyLabelOf('list', 'copy')
 
@@ -29,12 +28,11 @@ const piece = computed(() => {
 <template>
   <div class="ph">
     <span class="ref">{{ row.label }}</span>
-    <span v-if="receipt" class="pill p-done"><span class="dot"></span>{{ receipt.pill }}</span>
-    <span v-else :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
+    <span :class="['pill', `p-${row.tone}`]"><span :class="row.mark"></span>{{ row.pill }}</span>
     <span class="meta push">{{ ago(nowMs, row.at) }}</span>
   </div>
   <div class="pb">
-    <p :class="['q', { done: receipt }]">{{ detail.headline }}</p>
+    <p class="q">{{ detail.headline }}</p>
     <p v-for="note in detail.notes" :key="note" class="ink2">{{ note }}</p>
     <slot name="actions"></slot>
     <hr class="sep" />

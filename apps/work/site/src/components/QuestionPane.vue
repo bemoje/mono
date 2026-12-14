@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { Receipt } from '../stores/writeState'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
@@ -14,7 +13,7 @@ import { siteFacts } from '../stores/siteData'
 import { whoWords } from '../utils/settlements'
 
 /** A question to the owner, read: its words, what it holds up. The slot `answer` is where it is answered. */
-const props = defineProps<{ question: SiteQuestion; receipt?: Receipt }>()
+const props = defineProps<{ question: SiteQuestion }>()
 
 const COPY_KEY = keyLabelOf('list', 'copy')
 
@@ -51,12 +50,11 @@ const holdsUpWords = computed(() => {
 <template>
   <div class="ph">
     <span class="ref">{{ label }}</span>
-    <span v-if="receipt" class="pill p-done"><span class="dot"></span>{{ receipt.pill }}</span>
-    <span v-else class="pill p-attn"><span class="dot"></span>{{ kindWords }}</span>
+    <span class="pill p-attn"><span class="dot"></span>{{ kindWords }}</span>
     <span class="meta push">asked {{ ago(nowMs, asked.at) }}</span>
   </div>
   <div class="pb">
-    <p :class="['q', { done: receipt }]">{{ asked.question }}</p>
+    <p class="q">{{ asked.question }}</p>
     <p v-if="asked.why" class="ink2">{{ asked.why }}</p>
     <slot name="answer"></slot>
     <hr class="sep" />

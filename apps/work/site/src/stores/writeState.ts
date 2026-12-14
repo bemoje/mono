@@ -25,20 +25,17 @@ export type WriteTarget = { readonly name: string; readonly label: string; reado
 /** What a write sends: the route it posts to, and the JSON body. */
 export type WriteRequest = { readonly path: string; readonly body: unknown }
 
-/** What a write that went through left: when, the pill of the pane's head, and what was said. */
-export type Receipt = { readonly at: string; readonly pill: string; readonly said: string }
-
 /** The write under way. */
 export const writeUnderWay = ref<WriteTarget>()
 
 /** What the server said of a write that did not go through, by the row's name, until it is dismissed. */
 export const refusals = reactive<Record<string, Refusal>>({})
 
-/** What a write that went through left, by the row's name. Only a write sent with a receipt leaves one. */
-export const receipts = reactive<Record<string, Receipt>>({})
+/** What a write that went through said, by the row's name: only a write sent with words leaves them. */
+export const receipts = reactive<Record<string, string>>({})
 
-/** The label of what was answered or settled last (a write sent with a receipt), so the pane can say Claude hears of it. */
-export const lastReceiptLabel = ref('')
+/** The label of what the owner wrote last, so the Inbox can say Claude hears of it. */
+export const lastWrittenLabel = ref('')
 
 /** Whether a write is under way: no other may start, and the forms are read only meanwhile. */
 export const isAnyWriteUnderWay = computed(() => {
@@ -65,32 +62,20 @@ export const refusedCount = computed(() => {
   return Object.keys(refusals).length
 })
 
-/** When the server wrote what a write sent: the first event it answers with. */
-function writtenAt(written: unknown): string {
-  const first = Array.isArray(written) ? (written[0] as { at?: unknown } | undefined) : undefined
-  return typeof first?.at === 'string' ? first.at : new Date().toISOString()
-}
-
 /**
  * Sends one write. True when the server wrote it; else the refusal is kept for the row or form. Nothing is sent while
- * another write is under way or the server is not live. A write with no `receipt` leaves none: the form that sent it
- * closes.
+ * another write is under way or the server is not live. A write sent with no words of a receipt leaves none: the form
+ * that sent it closes.
  */
-export async function sendWrite(
-  target: WriteTarget,
-  request: WriteRequest,
-  receipt?: (at: string) => Receipt
-): Promise<boolean> {
+export async function sendWrite(target: WriteTarget, request: WriteRequest, said?: string): Promise<boolean> {
   if (writeUnderWay.value || connectionLost.value) {
     return false
   }
   delete refusals[target.name]
   writeUnderWay.value = target
   try {
-    const written = await postWrite(request.path, request.body)
-    if (receipt) {
-      recordReceipt(target, receipt(writtenAt(written)))
-    }
+    await postWrite(request.path, request.body)
+    recordWritten(target, said)
     refreshSiteFacts()
     return true
   } catch (thrown) {
@@ -101,9 +86,11 @@ export async function sendWrite(
   }
 }
 
-function recordReceipt(target: WriteTarget, receipt: Receipt): void {
-  receipts[target.name] = receipt
-  lastReceiptLabel.value = target.label
+function recordWritten(target: WriteTarget, said: string | undefined): void {
+  if (said !== undefined) {
+    receipts[target.name] = said
+  }
+  lastWrittenLabel.value = target.label
 }
 
 /** Keeps why a write failed; the server is asked again, unless it refused the token. */

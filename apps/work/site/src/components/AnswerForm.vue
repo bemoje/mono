@@ -2,12 +2,10 @@
 import type { Answerable } from '../utils/answerable'
 import KeyCap from './KeyCap.vue'
 import ProposalYesNote from './ProposalYesNote.vue'
-import ReceiptNote from './ReceiptNote.vue'
 import WriteBanner from './WriteBanner.vue'
 import { answerDraftKey } from '../stores/draftState'
 import { answerText } from '../utils/answerable'
 import { choiceDraftKey } from '../stores/draftState'
-import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { copyName } from '../stores/inboxState'
 import { dismissRefusal } from '../stores/writeState'
@@ -20,7 +18,6 @@ import { isWriteUnderWay } from '../stores/writeState'
 import { keyLabelOf } from '../utils/keyLabels'
 import { moveBy } from '../stores/inboxState'
 import { moveToNextNeed } from '../stores/inboxState'
-import { receipts } from '../stores/writeState'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
@@ -59,10 +56,6 @@ const refusal = computed(() => {
   return refusals[props.thing.name]
 })
 
-const receipt = computed(() => {
-  return receipts[props.thing.name]
-})
-
 /** Nothing changes while a write is under way, nor under a refusal that is not yet dismissed. */
 const isFrozen = computed(() => {
   return isWriteFrozen(props.thing.name)
@@ -98,10 +91,6 @@ const wordsPlaceholder = computed(() => {
     : `Your own words (${WORDS_KEY})`
 })
 
-const isYesToProposal = computed(() => {
-  return props.thing.isProposal && Boolean(receipt.value?.said.startsWith('yes'))
-})
-
 const copyDraftWords = computed(() => {
   if (copied.value) {
     return 'Copied'
@@ -130,13 +119,7 @@ async function sendAnswer(): Promise<void> {
   const { name, number } = props.thing
   const said = answerToSend.value
   const target = { name, label: number ?? name, kind: 'answer' } as const
-  const written = await sendWrite(
-    target,
-    { path: '/api/answer', body: { question: number, answer: said } },
-    (at) => {
-      return { at, pill: `answered ${clockTime(at)}`, said }
-    }
-  )
+  const written = await sendWrite(target, { path: '/api/answer', body: { question: number, answer: said } })
   if (written) {
     ownWords.value = ''
     clearChoice()
@@ -193,64 +176,52 @@ useKeys('list', {
 </script>
 
 <template>
-  <template v-if="receipt">
-    <ReceiptNote :receipt="receipt">
-      <ProposalYesNote v-if="isYesToProposal" :name="thing.name" />
-    </ReceiptNote>
-    <div class="row">
-      <button class="btn" type="button" @click="moveToNextNeed">
-        Next that needs you <KeyCap scope="list" action="nextNeed" />
+  <WriteBanner :refusal="refusal" kept="Your draft is kept." />
+  <div v-if="thing.how" class="code">{{ thing.how }}</div>
+  <div class="col opts">
+    <template v-for="(option, index) in thing.options" :key="index">
+      <button
+        v-if="!refusal || index === chosenIndex"
+        :class="['opt', { sel: index === chosenIndex }]"
+        type="button"
+        :aria-pressed="index === chosenIndex"
+        :disabled="isFrozen"
+        @click="chooseOption(index)">
+        <span class="kbd">{{ index + 1 }}</span>
+        <span
+          ><span v-if="option.say" class="say">{{ option.say }}</span
+          >{{ option.means }}</span
+        >
+        <span v-if="option.isPick" class="pill p-idle">pick</span>
+        <span v-else></span>
       </button>
-    </div>
-  </template>
-  <template v-else>
-    <WriteBanner :refusal="refusal" kept="Your draft is kept." />
-    <div v-if="thing.how" class="code">{{ thing.how }}</div>
-    <div class="col opts">
-      <template v-for="(option, index) in thing.options" :key="index">
-        <button
-          v-if="!refusal || index === chosenIndex"
-          :class="['opt', { sel: index === chosenIndex }]"
-          type="button"
-          :aria-pressed="index === chosenIndex"
-          :disabled="isFrozen"
-          @click="chooseOption(index)">
-          <span class="kbd">{{ index + 1 }}</span>
-          <span
-            ><span v-if="option.say" class="say">{{ option.say }}</span
-            >{{ option.means }}</span
-          >
-          <span v-if="option.isPick" class="pill p-idle">pick</span>
-          <span v-else></span>
-        </button>
-      </template>
-    </div>
-    <textarea
-      ref="wordsField"
-      v-model="ownWords"
-      class="in ta"
-      aria-label="Your words"
-      :placeholder="wordsPlaceholder"
-      :readonly="isAnyWriteUnderWay"></textarea>
-    <div v-if="refusal" class="row">
-      <button class="btn" type="button" @click="copyDraft">
-        {{ copyDraftWords }} <KeyCap scope="list" action="copy" />
-      </button>
-      <button class="btn gh" type="button" @click="dismissRefusal(thing.name)">
-        Dismiss <KeyCap scope="answering" action="unchoose" />
-      </button>
-    </div>
-    <template v-else>
-      <div class="row answer-bar">
-        <button class="btn pri" type="button" :disabled="!canSend" @click="sendAnswer">
-          {{ isThisWriteUnderWay ? 'Sending' : 'Answer' }} <KeyCap scope="answering" action="answer" />
-        </button>
-        <button class="btn" type="button" :disabled="isAnyWriteUnderWay" @click="leaveForNext">
-          Later <KeyCap scope="answering" action="later" />
-        </button>
-      </div>
-      <p class="meta">{{ sendPreview }}</p>
-      <p v-if="thing.isProposal" class="meta"><ProposalYesNote :name="thing.name" /></p>
     </template>
+  </div>
+  <textarea
+    ref="wordsField"
+    v-model="ownWords"
+    class="in ta"
+    aria-label="Your words"
+    :placeholder="wordsPlaceholder"
+    :readonly="isAnyWriteUnderWay"></textarea>
+  <div v-if="refusal" class="row">
+    <button class="btn" type="button" @click="copyDraft">
+      {{ copyDraftWords }} <KeyCap scope="list" action="copy" />
+    </button>
+    <button class="btn gh" type="button" @click="dismissRefusal(thing.name)">
+      Dismiss <KeyCap scope="answering" action="unchoose" />
+    </button>
+  </div>
+  <template v-else>
+    <div class="row answer-bar">
+      <button class="btn pri" type="button" :disabled="!canSend" @click="sendAnswer">
+        {{ isThisWriteUnderWay ? 'Sending' : 'Answer' }} <KeyCap scope="answering" action="answer" />
+      </button>
+      <button class="btn" type="button" :disabled="isAnyWriteUnderWay" @click="leaveForNext">
+        Later <KeyCap scope="answering" action="later" />
+      </button>
+    </div>
+    <p class="meta">{{ sendPreview }}</p>
+    <p v-if="thing.isProposal" class="meta"><ProposalYesNote :name="thing.name" /></p>
   </template>
 </template>

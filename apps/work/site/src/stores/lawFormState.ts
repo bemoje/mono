@@ -9,7 +9,6 @@ import type { LawProposal } from '../utils/lawRows'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
 import type { SituationFields } from '../utils/lawForm'
-import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { drafts } from './draftState'
 import { dismissRefusal } from './writeState'
@@ -205,9 +204,7 @@ type LawWrite = { readonly key: string; readonly label: string; readonly said: s
 export async function sendLawWrite(write: LawWrite, request: WriteRequest): Promise<boolean> {
   const { key, label, said } = write
   const target = { name: key, label, kind: 'settle' } as const
-  const written = await sendWrite(target, request, (at) => {
-    return { at, pill: `saved ${clockTime(at)}`, said }
-  })
+  const written = await sendWrite(target, request, said)
   if (written) {
     delete drafts[key]
     if (label.startsWith('LAW-') && receipts[key]) {

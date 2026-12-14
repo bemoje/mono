@@ -119,7 +119,7 @@ useKeys('selectedThing', { change: openChangeForm, repeal: openRepealForm })
       <p class="q">{{ selectedLaw.law }}</p>
       <div v-if="receipt" class="banner p-done" role="status">
         <span>
-          <b>{{ receipt.said }}</b> Claude hears of it with your next chat message; it is in Activity.
+          <b>{{ receipt }}</b> Claude hears of it with your next chat message; it is in Activity.
         </span>
       </div>
       <div v-if="selectedLaw.repealed" class="banner p-quiet">

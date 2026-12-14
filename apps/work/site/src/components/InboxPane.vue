@@ -20,15 +20,10 @@ import { computed } from 'vue'
 import { selectedRow } from '../stores/inboxState'
 import { drafts } from '../stores/draftState'
 import { gone } from '../stores/inboxState'
-import { lastReceiptLabel } from '../stores/writeState'
-import { receipts } from '../stores/writeState'
+import { lastWrittenLabel } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
 
 const { copied, failed: copyFailed, copy } = useCopy()
-
-const receipt = computed(() => {
-  return selectedRow.value ? receipts[selectedRow.value.name] : undefined
-})
 
 const insteadWords = computed(() => {
   return selectedRow.value
@@ -38,7 +33,7 @@ const insteadWords = computed(() => {
 
 /** Whether the thing went away by the owner's own answer or settling here: Claude hears of it. */
 const isOwnWrite = computed(() => {
-  return Boolean(gone.value && lastReceiptLabel.value && gone.value.label === lastReceiptLabel.value)
+  return Boolean(gone.value && lastWrittenLabel.value && gone.value.label === lastWrittenLabel.value)
 })
 
 /** What the owner had typed of an answer to the thing that went away. */
@@ -87,10 +82,7 @@ function copyGoneDraft(): void {
     </button>
     <button class="link" type="button" @click="dismissGoneNotice">Dismiss</button>
   </div>
-  <QuestionPane
-    v-if="selectedRow?.thing.kind === 'question' && answerable"
-    :question="selectedRow.thing.question"
-    :receipt>
+  <QuestionPane v-if="selectedRow?.thing.kind === 'question' && answerable" :question="selectedRow.thing.question">
     <template #answer><AnswerForm :key="answerable.name" :thing="answerable" /></template>
   </QuestionPane>
   <AgentPane
@@ -99,7 +91,7 @@ function copyGoneDraft(): void {
     :agent="selectedRow.thing.agent"
     :piece-handle="selectedRow.thing.work" />
   <PieceSummary v-else-if="selectedRow?.thing.kind === 'piece'" :piece="selectedRow.thing.piece" />
-  <MatterPane v-else-if="selectedRow" :row="selectedRow" :receipt>
+  <MatterPane v-else-if="selectedRow" :row="selectedRow">
     <template #actions>
       <AnswerForm v-if="answerable" :key="answerable.name" :thing="answerable" />
       <MatterActions v-else :key="selectedRow.name" :row="selectedRow" />

@@ -3,10 +3,8 @@ import type { ActionOf } from '../utils/keyTable'
 import type { InboxRow } from '../utils/inboxRows'
 import type { InboxThing } from '../utils/inboxRows'
 import KeyCap from './KeyCap.vue'
-import ReceiptNote from './ReceiptNote.vue'
 import type { Settling } from '../stores/inboxState'
 import WriteBanner from './WriteBanner.vue'
-import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { dismissRefusal } from '../stores/writeState'
 import { focusList } from '../utils/focusList'
@@ -14,7 +12,6 @@ import { connectionLost } from '../stores/siteData'
 import { isWriteFrozen } from '../stores/writeState'
 import { isWriteUnderWay } from '../stores/writeState'
 import { keyLabelOf } from '../utils/keyLabels'
-import { receipts } from '../stores/writeState'
 import { refusals } from '../stores/writeState'
 import { sendWrite } from '../stores/writeState'
 import { clearSettling } from '../stores/inboxState'
@@ -76,10 +73,6 @@ const refusal = computed(() => {
   return refusals[props.row.name]
 })
 
-const receipt = computed(() => {
-  return receipts[props.row.name]
-})
-
 const isFrozen = computed(() => {
   return isWriteFrozen(props.row.name)
 })
@@ -118,13 +111,10 @@ async function sendSettlement(): Promise<void> {
   const { name, label } = props.row
   const { how, answer } = chosen.value ?? { how: 'done' as const }
   const target = { name, label, kind: 'settle' } as const
-  const written = await sendWrite(
-    target,
-    { path: '/api/events', body: { type: 'settled', event: name, how, ...(answer ? { answer } : {}) } },
-    (at) => {
-      return { at, pill: `${how} ${clockTime(at)}`, said: answer ?? how }
-    }
-  )
+  const written = await sendWrite(target, {
+    path: '/api/events',
+    body: { type: 'settled', event: name, how, ...(answer ? { answer } : {}) },
+  })
   if (written) {
     clearSettling(name)
     focusList()
@@ -167,8 +157,7 @@ useKeys('answering', {
 </script>
 
 <template>
-  <ReceiptNote v-if="receipt" :receipt="receipt" />
-  <template v-else-if="offers.length || isBreach">
+  <template v-if="offers.length || isBreach">
     <WriteBanner :refusal="refusal" />
     <div v-if="isAsking" class="banner p-attn" role="status">
       <span>
