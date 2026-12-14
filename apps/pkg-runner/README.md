@@ -54,4 +54,4 @@ Type in the prompt to filter scripts by name. The search supports:
 
 ## License
 
-Released under the [MIT License](./LICENSE).
+Released under the MIT License.

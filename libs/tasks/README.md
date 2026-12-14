@@ -78,7 +78,7 @@ The record is one JSON file, `.cache/tasks/record.json` under the root by defaul
 }
 ```
 
-For each task that passed, it keeps the SHA-256 of each input file it worked on, of its config files and of its output files. For a `'related'` task run with an import graph, it keeps for each input file the fingerprint of its closure instead: the SHA-256 of the file and of every file it reaches through imports, each with its path. It is written whole after every pass (to a file beside it, then renamed), so a run that dies keeps what passed. A failure, or a task that returns after it was asked to stop, leaves its entry as it was. A group and a teardown leave no entry. A file of another version counts as empty. A pass counts with `isFix` on or off: the output files kept are those of `fixable` too in both.
+For each task that passed, it keeps the SHA-256 of each input file it worked on, of its config files and of its output files. For a `'related'` task run with an import graph, it keeps for each input file the fingerprint of its closure instead: the SHA-256 of the file and of every file it reaches through imports, each with its path. It is written whole after every pass, so a run that dies keeps what passed. A failure, or a task that returns after it was asked to stop, leaves its entry as it was. A group and a teardown leave no entry. A file of another version counts as empty. A pass counts with `isFix` on or off: the output files kept are those of `fixable` too in both.
 
 ## Changed files
 

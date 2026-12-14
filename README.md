@@ -65,7 +65,7 @@ The gates are scripts of the root `package.json`, each a `yarn dk run` with its 
 
 ## Tags
 
-A file is rarely one thing: `libs/cli/src/lib/Command.example.test.ts` is an example and a test, and `libs/array/tsconfig.json` is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
+A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
 
 A tag is a glob, a list of globs, or an object of `files` (a glob or a list of them), `any`, `all` and `not` (other tags) and `what` (what it means). A list of globs is read in order, as `.gitignore` is: each glob that matches decides, a later one over an earlier one, and a glob with `!` in front takes the file out again (`['.changeset/*.md', '!.changeset/README.md']`). A tag has the files of its globs and of the tags of its `any` (every file, when it has neither), of those only the ones that every tag of its `all` has, and none that a tag of its `not` has. In a glob, `<workspace>` stands for the folders of the workspaces, and `<lib>` and `<app>` for those of a lib and of an app. The tags marked (devkit) below are made by devkit from the files they name, and every file that git holds is to have a tag of `repo.config.ts`.
 
@@ -152,7 +152,7 @@ Workspaces are discovered from glob patterns defined in [`package.json`](/packag
 
 - **Minimal**: Assume the reader knows node/js/ts fairly well. Avoid unnecessary verbosity. Avoid @param, @returns tags by default unless they describe something that is not obvious.
 - **Assume IDE**: Assume that the docs are to be read inside an IDE, so do not describe things that are obviously apparent from the code or that can be inferred from the type system (like params) or more easily seen with common IDE features (like references to other files.).
-- **`@examples`**: Assume reader is a skilled programmer. Omit examples if usage is obvious. May be pseudo code. Intended for understanding, eg. a function interface in 1-2 seconds. More elaborate examples are welcome, but should be in the test file, see [Testing Patterns](#testing-patterns).
+- **`@examples`**: Assume reader is a skilled programmer. Omit examples if usage is obvious. May be pseudo code. Intended for understanding, eg. a function interface in 1-2 seconds. More elaborate examples are welcome, but should be in the test file, see [Test Patterns](#test-patterns).
 
 ## External Dependencies
 
@@ -193,7 +193,7 @@ libs/<package-name>/
 
 A lib declares where it runs in its package.json: `"devkit": { "platform": "node" }` for node only, or `"neutral"` for anywhere, a browser too. The field is not published.
 
-`yarn platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
+`yarn dk tasks platform-check` reads from the source what ties each lib to node, and fails when a lib declared `neutral` has such a tie:
 
 - one of its source files imports a node built-in, also as a type,
 - it imports a package from which a built-in is reached, as a browser bundler resolves it,
@@ -208,7 +208,7 @@ The 'vitest' test framework is used for unit tests. To run specific test(s), use
 
 ### Test Coverage
 
-`yarn coverage` runs every test with coverage and fails for a file that is not covered in full.
+`yarn dk tasks coverage` runs every test with coverage and fails for a file that is not covered in full.
 
 The coverage report is written to `.dist/coverage/`, next to the builds; `yarn coverage:open` opens it.
 
@@ -225,7 +225,7 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn c
 #### Import/Export Patterns
 
 - **`src/`**: All source code files should be placed in the workspace's `src/` directory.
-- **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn fix-index-ts`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. `yarn fix-index-ts` also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
+- **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn dk tasks index-ts --fix`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. It also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
 - **exports**: Every file of a lib, public or internal, exports exactly one name, the name of the file, by name and never as a default export: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. A type or helper that is not the name of the file is not exported from it. ESLint fails on a default export in `libs/*/src`, and `yarn dk tasks index-ts` on any other export beside the name of the file.
 - **public API files**: A file directly in `src/` or `src/types/` is public facing: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. `yarn dk tasks index-ts` fails on a file that breaks this, or that exports nothing.
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.

@@ -43,7 +43,7 @@ Two things keep this workable:
 - Stop only if you cannot continue without Owner, e.g. something must be installed outside the project, or a step requires Owner's login or click.
 - Answer briefly. Main points, no repetition.
 - When Owner must make a decision, it must be stated clearly and highlighted.
-- Write a quarter of what you first would, everywhere: replies, comments, TSDoc, changesets, docs. Add no file, section or comment that was not asked for, and cut before you add.
+- Write a quarter of what you first would, everywhere: replies, comments, TSDoc, changesets, docs. Add no file, section that was not asked for, and cut before you add. Never inline-comment code unless really needed to understand the code.
 - A `CLAUDE.md` holds instructions that are relevant only to an LLM; a `README.md` holds all explanations of concepts, lists and other documentation needed by both human developers; `CLAUDE.md` never repeats anything from the `README.md`, but links to it instead. A `README.md` does not hold implementation-specific detailing that is likely to become stale. Such things are self evident in the code files.
 - Never the em dash character (U+2014) in any text; use a hyphen.
 
@@ -57,14 +57,14 @@ Two things keep this workable:
 - When what the owner asks takes tool calls (reading files, editing, running commands), start a sub agent for it in the same turn, say in one line what it is doing, and end your turn: while your turn runs the chat is blocked, also when the work itself is in the background. Relay its result when it reports. Yourself, do only what takes a moment: an answer, one look, one small edit.
   - Pass `model` on every one, the cheapest that does the task well: `haiku` for a lookup or a mechanical edit, `sonnet` for ordinary code, `opus` for design, a hard bug or anything about security. A fork only when it needs what this conversation holds.
   - A sub agent always, a worktree only when it is needed. The owner prefers none: the sub agent works on `dev` as it stands. One is needed when two agents would edit the same files at once, or when the work must stay apart from `dev` until it is done. Base it on the local `dev` when `dev` holds commits that are not pushed. When its branch is merged into the local `dev` and the worktree is clean, remove the worktree and its branch without asking, also while `dev` is not pushed (the owner, 2026-12-13): with `git worktree remove` and `git branch -d`, neither forced, so they refuse when something is not merged or not clean.
-- Work is done in pieces of work, each run in steps by sub agents and recorded as events, from which `yarn work` makes the status and the site: @apps/work/CLAUDE.md
+- Work is done in [pieces of work](apps/work/README.md#concepts): @apps/work/CLAUDE.md
 
 **Code**
 
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository.
 - For the changes you make, write/update changesets in `.changeset`.
-- Do not run checks (eg. lint, typecheck) by themselves: run a gate. `yarn precommit` before a commit. `yarn prepush` in the tests step, when no `it.todo` is left: it is `yarn precommit` with more checks, so it replaces it, and the two are never run one after the other. `yarn prepublish` only in `/release`, after `yarn prepush` passes.
+- Do not run checks (eg. lint, typecheck) by themselves: run a gate. `yarn precommit` before a commit. `yarn prepush` in the tests step, when no `it.todo` is left: it replaces `yarn precommit` ([what each runs](README.md#scripts)), and the two are never run one after the other. `yarn prepublish` only in `/release`, after `yarn prepush` passes.
 - When a gate fails, read what it wrote; do not run the gate again to see the error.
 
 **Bob Martin**

@@ -162,7 +162,7 @@ An options object with named booleans is fine. A lone positional boolean is not.
 
 ### F4: No dead functions
 
-One that nothing calls is deleted, not kept for later: git has it. Knip finds them, in `yarn prepush`.
+One that nothing calls is deleted, not kept for later: git has it. Knip finds them ([README, Scripts](../../../README.md#scripts)).
 
 ### G30: One thing
 
@@ -198,7 +198,7 @@ restore(filepath)
 
 ### Where the repo decides (functions)
 
-- A helper stays in the file that uses it, not exported. Used by more files, or in need of a test of its own: a file of its own in a folder of `src/` other than `types/` (README, Import/Export Patterns).
+- Where a helper stays, and when it gets a file of its own: [README, Import/Export Patterns](../../../README.md#importexport-patterns).
 - Not a helper for one plain line: inline it.
 
 ## General (G, S, E, TS)
@@ -469,7 +469,7 @@ No line of dashes or slashes to mark a part of a file. A file whose parts need m
 
 ### Where the repo decides (comments)
 
-- TSDoc is minimal: it assumes a reader who knows TypeScript and reads in an IDE. No `@param` or `@returns` for what the types say (README, TSDoc).
+- TSDoc is minimal: [README, TSDoc](../../../README.md#tsdoc).
 - Every value export of a lib has a TSDoc summary: ESLint fails without it (`jsdoc/require-jsdoc`, `jsdoc/require-description`).
 - A quarter of what you first would write (CLAUDE.md).
 
@@ -493,7 +493,7 @@ it('should throw for a divisor of zero', () => {
 
 ### T2: Coverage is looked at
 
-`yarn coverage` fails for a file of a lib that is not covered in full. A line that no test can reach is dead code (G9), not a line to exclude.
+Every file of a lib is covered in full ([README, Test Coverage](../../../README.md#test-coverage)). A line that no test can reach is dead code (G9), not a line to exclude.
 
 ### T3: Also what is trivial
 
@@ -503,7 +503,7 @@ A test of a default or of a plain getter says what is meant, and fails when that
 
 `it.skip` hides what is not decided. Answer it: fix the test or delete it. One that must stay skipped says why in its name.
 
-An `it.todo` is how a task says which tests it owes. The tests step of its piece fills in every one: none is left when the piece closes, and `yarn prepush` fails while one is.
+An `it.todo` is how a task says which tests it owes. The tests step of its piece fills in every one: none is left when the piece closes ([the stops](../../../apps/work/README.md#the-stops)).
 
 ### T5: The boundaries
 
@@ -536,6 +536,6 @@ A test passes or fails the same alone, in any order, on Windows and Linux: it ma
 
 ### Where the repo decides (tests)
 
-- A test file names what it tests by reference: `describe(functionToTest.name, ...)`. An `it('examples')` with node's `assert` is the documentation by example (README, Test Patterns).
+- A test file is written as [README, Test Patterns](../../../README.md#test-patterns) shows.
 - An `it` is one behaviour, with as many `expect` as that takes. Not one `expect` an `it`.
-- Run one file with `yarn test <filepath>`: a test that passed and that no change affects is skipped, unless `--force` (CLAUDE.md).
+- Run one file as [README, Tests](../../../README.md#tests) says.

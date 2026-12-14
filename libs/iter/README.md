@@ -97,16 +97,6 @@ const sum = reduceIterable(entries, (acc, value) => acc + value, 0)
 forEachIterable(entries, (value, key) => console.log(`${key}: ${value}`))
 ```
 
-### Count Unique Values
-
-```ts
-import { countUniques } from '@bemoje/iter'
-
-const words = ['apple', 'banana', 'apple', 'cherry', 'banana', 'apple']
-const counts = countUniques(words)
-// ExtMap { 'apple' => 3, 'banana' => 2, 'cherry' => 1 } (sorted by count desc)
-```
-
 ### Convert to Object
 
 ```ts

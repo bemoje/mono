@@ -84,12 +84,12 @@ const stream = new StringStream('hello world')
 ### Prompt User Input
 
 ```ts
-import { prompt } from '@bemoje/node'
+import { promptInput } from '@bemoje/node'
 
-const name = await prompt('What is your name? ')
+const name = await promptInput('What is your name? ')
 
 // With validation callback
-const age = await prompt('Age: ', (input) => {
+const age = await promptInput('Age: ', (input) => {
   const n = parseInt(input)
   return isNaN(n) ? '' : input // return empty to re-prompt
 })

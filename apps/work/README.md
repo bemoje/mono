@@ -7,6 +7,18 @@ yarn work --help          # each command: yarn work <command> --help
 yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
 ```
 
+## Concepts
+
+Claude starts each session with no memory of the ones before, so what is going on is kept outside it, in `.work/` of the main checkout, by `yarn work`.
+
+- **Piece of work**: one thing to be done, opened with a short title. Its [names](#pieces-of-work) tie each commit, sub agent and paper to what it was for.
+- **Paper**: a design, spec, plan, handoff or note of a piece, a file in its folder. The head of its plan is the piece's [definition](#its-definition): its tasks, each on a model, and whether it has a Claude review and an owner review.
+- **Step**: a task, the Claude review, the owner review or the tests, in that order, as far as the definition has them.
+- **Stage**: the first step of a piece not done, [computed each time](#its-stage) and kept nowhere. [The stops](#the-stops) refuse what is out of order, and say what the piece owes next.
+- **Event**: a typed record, never changed once written. It outlives the session; the status and the site are made from the events.
+- **Status**: `.work/status.md`, printed when a session starts, and the site (`yarn work serve`), where the owner reads, answers and records.
+- **Question**: a matter that is the owner's, recorded with a number `Q<n>`, so it waits, not lost, until the owner answers in the chat or on the site.
+
 ## Commands
 
 - `open --title "..."` opens a piece, writes its plan with the head to fill in, and prints its names. `--claude-review` and `--owner-review` give it those steps; `--tasks` names which of the plan's tasks are its own.
@@ -19,13 +31,13 @@ yarn work serve           # the site, http://127.0.0.1:5917 (--port for another)
 
 In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite, opened only by `src/database/` (one file a table): the events, never changed. Writing the status deletes those over for more than a week (`src/events/eventRetention.ts`); what is open stays.
+- `.work/work.db`, SQLite: the events, never changed. Writing the status deletes those over for more than a week; what is open stays.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`, and after every command, hook and write).
-- `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place.
+- `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place. It holds the log of each gate run for it, `gate-<role>.log`; `yarn gateLog` follows the newest live.
 
 ## Events
 
-`EVENT_FIELDS` in `src/events/eventFields.ts` is the one table of their types and fields, and every write is checked by it.
+Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`.
 - Pieces: `work-opened`, `work-closed`, `task-done`, `commit-placed`, and `gate-passed` of a gate.
@@ -34,7 +46,7 @@ In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
 ## Pieces of work
 
-A piece is a label on the branch at hand. Its names (`src/pieces/pieceNames.ts`):
+A piece is a label on the branch at hand. Its names:
 
 - the handle `w-7-laws`, and its folder `.work/2026-12-12-w-7-laws/`;
 - a commit of it ends with `Work: w-7-laws`, and `Task: N`, `Task: review` or `Task: tests` for its step. A step is also done by a `task-done` event; a commit with no `Task:` line gets its task, or none, by `commit-placed`;
@@ -42,7 +54,7 @@ A piece is a label on the branch at hand. Its names (`src/pieces/pieceNames.ts`)
 
 ### Its definition
 
-The head of its plan (`src/pieces/pieceDefinition.ts`). A review line that is not there is no.
+The head of its plan. A review line that is not there is no. From the second task on, a task says why it is one of its own: `split: model` or `split: scope`.
 
 ```md
 - Claude review: yes
@@ -55,20 +67,20 @@ The head of its plan (`src/pieces/pieceDefinition.ts`). A review line that is no
 
 ### Its stage
 
-Computed from the definition, the commits and the events, and kept nowhere (`src/pieces/pieceStage.ts`): the first that is not done of the owner's yes to a plan of more than three tasks, each task, the Claude review, the owner review, the tests, then ready to close. The tests are done by their commit or `task-done` and a `yarn prepush` or `yarn prepublish` that passed after the stage before them ended. `yarn work` asks the owner's yes and the owner review itself, as questions; an answer that begins with "yes" approves. A plan whose head cannot be read leaves the piece with no definition.
+Computed from the definition, the commits and the events, and kept nowhere: the first that is not done of the owner's yes to a plan of more than three tasks, each task, the Claude review, the owner review, the tests, then ready to close. The tests are done by their commit or `task-done` and a `yarn prepush` or `yarn prepublish` that passed after the stage before them ended. `yarn work` asks the owner's yes and the owner review itself, as questions; an answer that begins with "yes" approves. A plan whose head cannot be read leaves the piece with no definition.
 
-### The four stops
+### The stops
 
 Each fails open: on its own error it lets the call through.
 
-1. On `Agent`: a brief whose role is a step (`task-N`, `review`, `tests`) is refused unless the piece is at that step, a task also unless on its plan's model; a role of several tasks is refused (`src/pieces/stepOrder.ts`).
-2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, `yarn fix-all`, a task of `yarn dk` but the tests) is refused (`src/hooks/shellCommand.ts`).
+1. On `Agent`: a brief whose role is a step (`task-N`, `review`, `tests`) is refused unless the piece is at that step, a task also unless on its plan's model; a role of several tasks is refused.
+2. On `Bash` and `PowerShell`: a check of the gate run by itself (ESLint, the typecheck, Prettier, knip, `yarn fix-all`, a task of `yarn dk` but the tests) is refused.
 3. The task `todo-tests` of `yarn prepush` and `yarn prepublish` fails while a test is `it.todo`.
 4. `yarn work close` refuses a piece that is not ready to close.
 
 ## Hooks
 
-Set in [`.claude/settings.json`](/.claude/settings.json) as `apps/work/src/hook.ts <name>`. None fails the session: an error goes to stderr.
+Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session: an error goes to stderr.
 
 - `session-start` records the session, writes the status and prints it, with what needs the lead's attention.
 - `user-prompt-submit` settles a chat line that begins `Q<n>` as that question's answer, and tells the session what the owner did on the site. `/q` asks for the same.
@@ -81,29 +93,21 @@ Set in [`.claude/settings.json`](/.claude/settings.json) as `apps/work/src/hook.
 
 ## The site
 
-`yarn work serve` runs Vite's dev server with the API as a plugin: a Vue 3 page in `site/` at `/`, no build step, a narrow layout below 900 px.
+`yarn work serve` runs the site: a Vue 3 page and its API on Vite's dev server, with no build step, and a narrow layout for a small window.
 
 - Places: Inbox (what needs the owner, the pieces), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
-- `?` shows the keys sheet, drawn from `site/src/utils/keyTable.ts`. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
-
-### API
-
-A body is JSON, 1 MB at most.
-
-- `GET /api/site` is all the site shows. `/api/paper?path=` and `/api/agent?id=` give a paper's text and a sub agent's brief and report. `/api/find?q=` finds plain text (2 to 200 characters) in papers and changed files' paths: 30 hits at most. `/api/changes` is an event stream.
-- `POST /api/answer`, `/api/events` (`decision`, `note`, `deferred`, `blocked`, `found`, `order-set`, `settled`), `/api/work/open`, `/api/work/close`, `/api/laws/new`, `/change`, `/repeal`, `/situation`.
-- A refusal is a 400 `{ error }`; a thing settled already (a question answered, a piece closed, a law repealed) is a 409 `{ error, settled: { at, by, how, answer? } }`.
+- `?` shows the keys sheet. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
 
 ### Security
 
-What it records goes into Claude's context, so (`src/server/guard.ts`, `siteServer.ts`):
+What it records goes into Claude's context, so:
 
 - It listens on `127.0.0.1` only, and on no other port when its own is busy.
-- A request needs a `Host` of `127.0.0.1:<port>` or `localhost:<port>` and, when sent, an `Origin` that is the page. The API also needs the run's token in `x-work-token`, given only to the served page.
-- `Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'nonce-<run>'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`.
-- One rule (`src/pieces/paperJudging.ts`) decides what is listed and served. A path outside the repository, in `.git`, `.env` or `.env.*`, under `.work/` but outside its piece's folder, else ignored by git, or behind a link is named nowhere; a paper too large (256 KB) or not text is listed, its text not given.
-- Every write passes the typed checks: `EVENT_FIELDS` for an event, the law book's own for a law.
+- A request needs a `Host` of `127.0.0.1:<port>` or `localhost:<port>` and, when sent, an `Origin` that is the page. The API also needs the run's token, given only to the served page.
+- Its Content-Security-Policy lets the page load nothing but its own, send no form, and be framed by no page.
+- One rule decides what is listed and served. A path outside the repository, in `.git`, `.env` or `.env.*`, under `.work/` but outside its piece's folder, else ignored by git, or behind a link is named nowhere; a paper too large or not text is listed, its text not given.
+- Every write is checked: an event by the fields of its type, a law by the law book's own checks.
 
 ## Tests
 
-`src/tests`: short unit tests of logic, one quick test per endpoint. `yarn test apps/work/src/tests/<file>` runs one file.
+Short unit tests of the logic, and one quick test for each endpoint of the site's API.

@@ -106,10 +106,10 @@ Monorepo workspace management, package discovery, and TypeScript code processing
 
 Everything is a plain function that takes and returns plain data. Nothing has to be instantiated first, and each function reads only what it needs.
 
-### Workspaces and their files
+### Workspaces
 
 ```ts
-import { findWorkspace, getWorkspaceSourceFiles, getWorkspaces } from '@bemoje/monorepo'
+import { findWorkspace, getWorkspaces } from '@bemoje/monorepo'
 
 // Every workspace matched by the 'workspaces' patterns of the root package.json
 const workspaces = getWorkspaces()
@@ -119,9 +119,8 @@ console.log(workspaces.map((ws) => ws.name))
 const ws = findWorkspace('string', workspaces)
 if (ws) {
   console.log(ws.name) // '@bemoje/string'
-  console.log(ws.relativePath) // 'libs/string'
+  console.log(ws.path) // 'libs/string'
   console.log(ws.packageJson.dependencies)
-  console.log(getWorkspaceSourceFiles(ws)) // absolute paths, without tests and examples
 }
 ```
 
@@ -134,7 +133,6 @@ import {
   createDependencyGraph,
   getImportsRecursively,
   getWorkspaceDependencies,
-  getWorkspaceDependencyProblems,
 } from '@bemoje/monorepo'
 
 const graph = await createDependencyGraph({ includeTests: true })
@@ -145,9 +143,6 @@ for (const ws of graph.workspaces) {
 
   // The same, but following the imports into other workspaces
   console.log(getWorkspaceDependencies(ws, graph, { recursive: true }))
-
-  // { unused: [...], missing: [...], missingDev: [...] } or undefined
-  console.log(getWorkspaceDependencyProblems(ws, graph))
 }
 
 // Everything that is reached from an entry point, and what it depends on

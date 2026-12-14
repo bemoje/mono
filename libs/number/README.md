@@ -29,7 +29,7 @@ npm install @bemoje/number
 
 ### Rounding
 
-Precision-safe rounding using exponential notation to avoid floating-point issues:
+Precision-safe rounding to avoid floating-point issues:
 
 ```ts
 import { round, roundUp, roundDown, roundToNearest, roundWith } from '@bemoje/number'
@@ -60,15 +60,6 @@ fmt.format(1234567.89) // '1.234.567,89'
 
 // Define custom locales
 NumberFormatter.defineLocale('fr-FR', ' ', ',')
-```
-
-### Ranges and Random
-
-```ts
-import { numRange, randomIntBetween } from '@bemoje/number'
-
-numRange(1, 5) // [1, 2, 3, 4, 5]
-randomIntBetween(1, 10) // random integer between 1 and 10
 ```
 
 ### Byte Conversion

@@ -9,7 +9,7 @@ Fast (instantaneous) file search anywhere in your system, by an index of the pat
 ## Installation
 
 ```sh
-npm install -g @bemoje/bfin # m install -g @bemoje/bfind
+npm install -g @bemoje/bfind
 ```
 
 ## Usage

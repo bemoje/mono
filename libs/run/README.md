@@ -297,8 +297,8 @@ For an option you did not set:
 
 - `stdin` is `'ignore'`.
 - A node child gets `nodeOptions: []`, not the flags of this process, and no IPC channel unless `ipc` is set.
-- Ending the child ends its tree. On Windows this is done hidden, by a job object that one hidden PowerShell helper per process holds. It also ends what was started by a process that is gone, as every program of Git's bash is. The first run starts the helper without waiting for it; only the first bash or sh code (or `.sh` file) of a process waits, about 0.4 s (0.7 s under Git Bash).
-- On Linux the tree is found by a variable that the child sees in its environment, `BEMOJE_RUN_TREE_<random>=1`, and what it starts inherits, also what left its process group (a daemon, `setsid`, `detached`).
+- Ending the child ends its tree. On Windows this is done hidden, by a job object that one hidden PowerShell helper per process holds. It also ends what was started by a process that is gone, as every program of Git's bash is. The first run starts the helper without waiting for it; only the first bash or sh code (or `.sh` file) of a process waits.
+- On Linux the tree is found by a variable that the child sees in its environment, and what it starts inherits, also what left its process group (a daemon, `setsid`, `detached`).
 - On Windows execa ends the child at once. Here SIGINT and SIGTERM ask it first, by the helper, so the result is the one of Linux: `exitCode: 0` for a child that answers by exiting, `isTerminated` with the signal for one that does not.
 
 Everything else is in [execa's docs](https://github.com/sindresorhus/execa/tree/main/docs).
