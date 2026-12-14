@@ -71,6 +71,10 @@ const holdsUpWords = computed(() => {
         <dt>Holds up</dt>
         <dd>{{ holdsUpWords }}</dd>
       </template>
+      <template v-if="asked.pick">
+        <dt>Claude's pick</dt>
+        <dd>{{ asked.pick }}</dd>
+      </template>
       <dt>Asked</dt>
       <dd>{{ clockTime(asked.at) }} by {{ whoWords(asked.by) }}</dd>
       <dt>Id</dt>

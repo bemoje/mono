@@ -60,7 +60,8 @@ function answerableOfQuestion(question: SiteQuestion, name: string): Answerable 
 }
 
 /**
- * The option that is Claude's pick: the one the pick names by its word or its meaning.
+ * The option that is Claude's pick: the one the pick names by its word or its meaning, before the reason that follows
+ * a colon (`amber: it warns`).
  *
  * @param says - The word of each option, one per option; none when the question gives none.
  */
@@ -69,13 +70,19 @@ function isPickedOption(
   index: number,
   says: readonly string[] | undefined
 ): boolean {
-  const named = asked.pick?.trim().toLowerCase()
-  return (
-    named !== undefined &&
-    [says?.[index], asked.options[index]].some((one) => {
-      return one?.trim().toLowerCase() === named
-    })
-  )
+  if (asked.pick === undefined) {
+    return false
+  }
+  const named = leadOf(asked.pick)
+  const option = asked.options[index] ?? ''
+  return [says?.[index], option, leadOf(option)].some((one) => {
+    return one?.trim().toLowerCase() === named
+  })
+}
+
+/** A text's words before its first colon, lower-case: the option or pick it names without its reason. */
+function leadOf(text: string): string {
+  return text.split(':')[0].trim().toLowerCase()
 }
 
 /** A law proposal as the pane answers it: yes or no. */

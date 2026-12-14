@@ -181,4 +181,27 @@ describe(answerableOf.name, () => {
     expect(answerables[2]).toMatchObject({ number: 'Q3', isProposal: true })
     expect(answerables.slice(3)).toEqual([undefined, undefined, undefined, undefined])
   })
+  it("marks Claude's pick by its word or its option before the reason that follows a colon", () => {
+    const options = ['amber: a warning', 'red: an error']
+    writeEvents(
+      repo.path,
+      '2026-12-13T12:00:00Z',
+      newEvent('awaiting-owner', {
+        question: 'By word?',
+        options,
+        says: ['amber', 'red'],
+        pick: 'red: it alarms',
+      }),
+      newEvent('awaiting-owner', { question: 'By option?', options, pick: 'amber: a warning, so it waits' })
+    )
+    const picks = inboxRows(factsAt(), NOW_MS).map((row) => {
+      return answerableOf(row)?.options.map((option) => {
+        return option.isPick
+      })
+    })
+    expect(picks.slice(0, 2)).toEqual([
+      [false, true],
+      [true, false],
+    ])
+  })
 })
