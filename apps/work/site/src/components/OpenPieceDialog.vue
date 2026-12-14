@@ -45,6 +45,18 @@ function closeDialog(): void {
   emit('close')
 }
 
+/** Esc, as in every form: it waits while the write is under way, dismisses a refusal first, then closes. */
+function dismissOrClose(): void {
+  if (isWriteUnderWay(OPEN_PIECE_DRAFT)) {
+    return
+  }
+  if (refusal.value) {
+    dismissRefusal(OPEN_PIECE_DRAFT)
+    return
+  }
+  closeDialog()
+}
+
 function discardAndClose(): void {
   title.value = ''
   closeDialog()
@@ -74,7 +86,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ConsoleDialog class="ask" labelled-by="open-title" @close="closeDialog">
+  <ConsoleDialog class="ask" labelled-by="open-title" @close="dismissOrClose">
     <div class="ph">
       <b id="open-title">Open a piece</b>
       <span class="meta">it gets the next number, {{ nextPieceName }}, unless another is opened first</span>

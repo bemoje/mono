@@ -22,7 +22,7 @@ import { watch } from 'vue'
 /**
  * Closing a piece, in the pane: the owner chooses how it ends (`1` done, `2` given up) and `Ctrl Enter` sends. Nothing
  * is sent by the choice. The write is the console's one way of writing (`writeState`): the form is locked while it is
- * under way, and a refusal stays in it, with who and when when the piece was closed before, until the form closes.
+ * under way, and a refusal stays in it, with who and when when the piece was closed before, until Esc dismisses it.
  */
 const props = defineProps<{ piece: SitePiece }>()
 
@@ -100,12 +100,24 @@ function closeForm(): boolean {
   return true
 }
 
+/** Esc, as in every form: it waits while the write is under way, dismisses a refusal first, then closes. */
+function dismissOrClose(): boolean {
+  if (isThisWriteUnderWay.value) {
+    return true
+  }
+  if (refusal.value) {
+    dismissRefusal(writeName.value)
+    return true
+  }
+  return closeForm()
+}
+
 useKeys(
   'form',
   {
     pick: chooseOutcome,
     send: sendClose,
-    close: closeForm,
+    close: dismissOrClose,
   },
   () => {
     return openFormName.value === 'close'
@@ -128,6 +140,7 @@ onBeforeUnmount(() => {
     ><KeyCap class="push" scope="form" action="close" />
   </div>
   <div class="pb">
+    <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="dismissRefusal(writeName)" />
     <p class="q">How does {{ piece.title }} end?</p>
     <div class="col opts" role="radiogroup" aria-label="How it ends">
       <button
@@ -149,7 +162,6 @@ onBeforeUnmount(() => {
       {{ notDoneCount }} of {{ piece.tasks.length }} tasks are not done.
     </p>
     <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press {{ SEND_KEY }}.</p>
-    <WriteBanner :refusal="refusal" kept="Your choice is kept." @dismiss="dismissRefusal(writeName)" />
   </div>
   <div class="pf">
     <button class="btn pri" type="button" :disabled="!canSend" @click="sendClose">
