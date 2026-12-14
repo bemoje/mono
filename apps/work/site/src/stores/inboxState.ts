@@ -3,7 +3,9 @@
  * row while none is), and what became of the selected thing when it went away. The data comes from `siteData`, the
  * selection lives in the address (`placeState`).
  */
+import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
+import { INBOX_GROUPS } from '../utils/inboxRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
 import { filters } from './placeState'
@@ -21,15 +23,15 @@ import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
 
-/** Which groups a chip shows: none of them narrows nothing. */
-export type InboxChip = '' | 'needs' | 'work' | 'pieces'
+/** Which group a chip shows: none narrows nothing; Up next has no chip. */
+export type InboxChip = '' | Exclude<InboxGroup, 'next'>
 
-/** The chips of the Inbox, in their order: what each narrows to, and its words. */
+/** The chips of the Inbox, in the order of its groups: what each narrows to, and its words. */
 export const CHIPS: readonly ListChip<InboxChip>[] = [
   { id: '', label: 'Everything' },
-  { id: 'needs', label: 'Needs you' },
-  { id: 'work', label: 'At work' },
-  { id: 'pieces', label: 'Pieces' },
+  ...INBOX_GROUPS.flatMap(({ id, title }) => {
+    return id === 'next' ? [] : [{ id, label: title }]
+  }),
 ]
 
 /** What a thing put off or in doubt would be settled as, once confirmed. */

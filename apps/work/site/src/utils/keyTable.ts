@@ -204,7 +204,7 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'list', words: 'Filter the list as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
   {
     scope: 'list',
-    words: 'Next filter chip: Everything, Needs you, At work, Pieces',
+    words: 'Next filter chip: Everything, Pieces, At work, Needs you',
     keys: [{ chord: 'f', action: 'nextChip' }],
   },
   {

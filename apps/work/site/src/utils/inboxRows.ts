@@ -1,5 +1,5 @@
 /**
- * The Inbox as rows: what waits on the owner, who is at work, the open pieces and what the order holds that no plan
+ * The Inbox as rows: the open pieces, who is at work, what waits on the owner and what the order holds that no plan
  * does, each row one thing of the site's data with the words of its columns. Pure: the same facts and time give
  * the same rows.
  */
@@ -26,7 +26,16 @@ import { shortPieceName } from './pieceNames'
 import { lineTotals } from './fileChanges'
 import { shortSpan } from './times'
 
-export type InboxGroup = 'needs' | 'work' | 'pieces' | 'next'
+export type InboxGroup = 'pieces' | 'work' | 'needs' | 'next'
+
+/** The groups of the Inbox, in the order the list shows them and the keys move through them. */
+export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: string; readonly note?: string }[] =
+  [
+    { id: 'pieces', title: 'Pieces' },
+    { id: 'work', title: 'At work' },
+    { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
+    { id: 'next', title: 'Up next', note: 'your order, lines no plan holds' },
+  ]
 
 /** The one thing of the site's data a row stands for. */
 export type InboxThing =
@@ -282,17 +291,24 @@ function upNextRows(facts: SiteFacts): RowDraft[] {
   })
 }
 
+const ROWS_OF_GROUP: Readonly<Record<InboxGroup, (facts: SiteFacts, now: number) => RowDraft[]>> = {
+  pieces: openPieceRows,
+  work: atWorkRows,
+  needs: needsRows,
+  next: upNextRows,
+}
+
 /**
- * Every row of the Inbox, in the order of its groups: Needs you, At work, Pieces, Up next.
+ * Every row of the Inbox, in the order of its groups (`INBOX_GROUPS`).
  *
  * @param now - Milliseconds since the epoch.
  */
 export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
-  return [...needsRows(facts), ...atWorkRows(facts, now), ...openPieceRows(facts, now), ...upNextRows(facts)].map(
-    ({ rank: _rank, isDim, ...draft }) => {
-      return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' && !isDim }
-    }
-  )
+  return INBOX_GROUPS.flatMap((group) => {
+    return ROWS_OF_GROUP[group.id](facts, now)
+  }).map(({ rank: _rank, isDim, ...draft }) => {
+    return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' && !isDim }
+  })
 }
 
 /** The names of every row of the Inbox: what the address may select. */

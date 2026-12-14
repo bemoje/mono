@@ -31,16 +31,16 @@ const factsAt = (now = NOW_MS) => {
 }
 
 describe(inboxRows.name, () => {
-  it('lists Needs you by what holds work up first, then At work, Pieces, Up next numbered by place in the order', () => {
+  it('lists the groups as INBOX_GROUPS orders them: Pieces, At work, Needs you by what holds work up first, Up next by place in the order', () => {
     writeScenario(repo.path)
     const rows = inboxRows(factsAt(), NOW_MS)
     const described = rows.map((row) => {
       return withoutId(`${row.group}:${row.name}:${row.pill}`)
     })
     expect(described.join()).toBe(
-      'needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,needs:id:until,work:a1:at work,pieces:w-1:running,next:order-2:not begun'
+      'pieces:w-1:running,work:a1:at work,needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,needs:id:until,next:order-2:not begun'
     )
-    expect(valuesOf(rows, 'needsYou')).toEqual([true, true, true, false, false, false, false])
+    expect(valuesOf(rows, 'needsYou')).toEqual([false, false, true, true, true, false, false])
     expect(
       rows.find((row) => {
         return row.group === 'pieces'
@@ -165,7 +165,7 @@ describe(goneWords.name, () => {
     writeScenario(repo.path)
     const facts = factsAt()
     // there are both: the scenario asks the question and opens the piece
-    const [question, piece] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[5]!]
+    const [piece, question] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[2]!]
     const event = facts.open.questions[0]?.asked.id
     writeEvents(
       repo.path,
@@ -184,7 +184,7 @@ describe(matterDetailOf.name, () => {
     const details = inboxRows(facts, NOW_MS).map((row) => {
       return matterDetailOf(row, facts)
     })
-    expect(details[3]).toMatchObject({ headline: 'later', notes: ['Put off until 2026-12-30.'] })
+    expect(details[5]).toMatchObject({ headline: 'later', notes: ['Put off until 2026-12-30.'] })
     expect(details.at(-1)?.notes).toEqual(['Line 2 of your order. No plan holds it yet.'])
   })
 })
@@ -194,12 +194,17 @@ describe(answerableOf.name, () => {
     writeScenario(repo.path)
     const answerables = inboxRows(factsAt(), NOW_MS).map(answerableOf)
     expect(
-      answerables.slice(0, 3).map((one) => {
+      answerables.slice(2, 5).map((one) => {
         return one?.options.length
       })
     ).toEqual([2, 2, 2])
-    expect(answerables[2]).toMatchObject({ number: 'Q3', isProposal: true })
-    expect(answerables.slice(3)).toEqual([undefined, undefined, undefined, undefined])
+    expect(answerables[4]).toMatchObject({ number: 'Q3', isProposal: true })
+    expect([...answerables.slice(0, 2), ...answerables.slice(5)]).toEqual([
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+    ])
   })
 
   it("marks Claude's pick by its word or its option before the reason that follows a colon", () => {
