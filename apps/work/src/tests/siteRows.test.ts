@@ -108,7 +108,7 @@ describe(noTasksWords.name, () => {
 })
 
 describe(proposalLawLabel.name, () => {
-  it('numbers the open proposals of a new law on from the next law, as their rows say', () => {
+  it('gives a proposal of a new law no number in its row, and its form the next number, as the make form', () => {
     const proposal = (text: string) => {
       return newEvent('law-proposal', { change: 'new', text, reason: 'r' })
     }
@@ -117,8 +117,8 @@ describe(proposalLawLabel.name, () => {
     const labels = facts.open.proposals.map((event) => {
       return proposalLawLabel(event, facts)
     })
-    expect(labels).toEqual(['LAW-1', 'LAW-2'])
-    expect(valuesOf(lawRows(facts), 'label')).toEqual(labels)
+    expect(labels).toEqual(['LAW-1', 'LAW-1'])
+    expect(valuesOf(lawRows(facts), 'label')).toEqual(['new', 'new'])
   })
 })
 

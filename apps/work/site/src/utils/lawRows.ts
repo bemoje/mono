@@ -57,21 +57,11 @@ export function nextLawNumber(facts: SiteFacts): number {
 }
 
 /**
- * What a proposal is shown as: the law it changes or repeals, or, when it makes a law or names none of the book, the
- * number that law would get: the next, counted on over the open proposals of a new law before it.
+ * The law a proposal's form writes: the one it changes or repeals, or, when it makes a law or names none of the book,
+ * the next number, as the make form says: a number is given only when a law is made.
  */
 export function proposalLawLabel(event: LawProposal, facts: SiteFacts): string {
-  if (!isOfNewLaw(event, facts)) {
-    return `LAW-${event.law}`
-  }
-  const before = facts.open.proposals
-    .filter((open) => {
-      return isOfNewLaw(open, facts)
-    })
-    .findIndex((open) => {
-      return open.id === event.id
-    })
-  return `LAW-${nextLawNumber(facts) + Math.max(0, before)}`
+  return `LAW-${isOfNewLaw(event, facts) ? nextLawNumber(facts) : event.law}`
 }
 
 function isOfNewLaw(event: LawProposal, facts: SiteFacts): boolean {
@@ -137,11 +127,14 @@ function lawRow(law: SiteLaw, year: number): LawRow {
   }
 }
 
+/** What the first column says of a proposal of a new law: it has no number until it is made. */
+const NEW_LAW_LABEL = 'new'
+
 function proposalRow(event: LawProposal, facts: SiteFacts): LawRow {
   const words = { new: 'proposed', change: 'change proposed', repeal: 'repeal proposed' }[event.change]
   return {
     name: questionRowName(event),
-    label: proposalLawLabel(event, facts),
+    label: isOfNewLaw(event, facts) ? NEW_LAW_LABEL : proposalLawLabel(event, facts),
     group: 'proposed',
     severity: { text: words, tone: 'attn', isDot: true },
     text: event.text,
