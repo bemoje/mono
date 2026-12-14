@@ -9,6 +9,7 @@ import { INBOX_GROUPS } from '../utils/inboxRows'
 import type { ListChip } from '../utils/listChips'
 import { computed } from 'vue'
 import { filters } from './placeState'
+import { consumeLastWrite } from './writeState'
 import { goneWords } from '../utils/settlements'
 import { markLooked } from './lookedState'
 import { nowMs } from './siteData'
@@ -38,7 +39,14 @@ export const CHIPS: readonly ListChip<InboxChip>[] = [
 export type Settling = 'done' | 'dropped' | 'holds'
 
 /** A thing that left the list while it was selected, and what became of it; whether it was a law proposal. */
-type Gone = { readonly words: string; readonly name: string; readonly label: string; readonly isProposal: boolean }
+type Gone = {
+  readonly words: string
+  readonly name: string
+  readonly label: string
+  readonly isProposal: boolean
+  /** It went by the owner's own answer or settling in the pane: Claude hears of it. */
+  readonly isOwnWrite: boolean
+}
 
 /** The row that takes the place of a thing that went: the next one that is still there, else the one before. */
 function neighbourOf(
@@ -232,6 +240,7 @@ watch(allRows, (rows, before) => {
     name: was.name,
     label: was.label,
     isProposal: was.thing.kind === 'proposal',
+    isOwnWrite: consumeLastWrite(was.name),
   }
   const next = neighbourOf(was.name, before.filter(isShown), shownRows.value)
   if (next) {

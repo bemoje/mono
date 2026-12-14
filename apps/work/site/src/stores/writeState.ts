@@ -34,8 +34,8 @@ export const refusals = reactive<Record<string, Refusal>>({})
 /** What a write that went through said, by the row's name: only a write sent with words leaves them. */
 export const receipts = reactive<Record<string, string>>({})
 
-/** The label of what the owner wrote last, so the Inbox can say Claude hears of it. */
-export const lastWrittenLabel = ref('')
+/** The name of the row the owner wrote last, until a gone notice asks: then the Inbox says Claude hears of it. */
+let lastWrittenName = ''
 
 /** Whether a write is under way: no other may start, and the forms are read only meanwhile. */
 export const isAnyWriteUnderWay = computed(() => {
@@ -90,7 +90,14 @@ function recordWritten(target: WriteTarget, said: string | undefined): void {
   if (said !== undefined) {
     receipts[target.name] = said
   }
-  lastWrittenLabel.value = target.label
+  lastWrittenName = target.name
+}
+
+/** Whether the owner's last write was of the row `name`; told once, to the gone notice that asks. */
+export function consumeLastWrite(name: string): boolean {
+  const isLast = lastWrittenName === name
+  lastWrittenName = ''
+  return isLast
 }
 
 /** Keeps why a write failed; the server is asked again, unless it refused the token. */

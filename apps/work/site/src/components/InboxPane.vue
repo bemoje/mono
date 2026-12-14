@@ -20,7 +20,6 @@ import { computed } from 'vue'
 import { selectedRow } from '../stores/inboxState'
 import { drafts } from '../stores/draftState'
 import { gone } from '../stores/inboxState'
-import { lastWrittenLabel } from '../stores/writeState'
 import { useCopy } from '../composables/useCopy'
 
 const { copied, failed: copyFailed, copy } = useCopy()
@@ -29,11 +28,6 @@ const insteadWords = computed(() => {
   return selectedRow.value
     ? `The pane shows ${labelOfRow(selectedRow.value)} instead.`
     : 'Nothing is left to show.'
-})
-
-/** Whether the thing went away by the owner's own answer or settling here: Claude hears of it. */
-const isOwnWrite = computed(() => {
-  return Boolean(gone.value && lastWrittenLabel.value && gone.value.label === lastWrittenLabel.value)
 })
 
 /** What the owner had typed of an answer to the thing that went away. */
@@ -73,8 +67,8 @@ function copyGoneDraft(): void {
     <span class="grow">
       <b>{{ gone.words }}</b>
       {{ insteadWords }}
-      <template v-if="isOwnWrite">Claude hears of it with your next chat message.</template>
-      <ProposalYesNote v-if="isOwnWrite && gone.isProposal" :name="gone.name" />
+      <template v-if="gone.isOwnWrite">Claude hears of it with your next chat message.</template>
+      <ProposalYesNote v-if="gone.isOwnWrite && gone.isProposal" :name="gone.name" />
       <template v-if="goneDraft">Your draft is kept: "{{ goneDraft }}"</template>
     </span>
     <button v-if="goneDraft" class="link" type="button" @click="copyGoneDraft">
