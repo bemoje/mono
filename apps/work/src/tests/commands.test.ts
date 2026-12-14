@@ -1,3 +1,4 @@
+import { openPieceWithPlan } from '../commands/pieceCommands'
 import { writeBlankPlan } from '../commands/pieceCommands'
 import { requireReadyToClose } from '../commands/pieceCommands'
 import { Command } from '@bemoje/cli/Command'
@@ -207,6 +208,11 @@ describe(recordingContextIn.name, () => {
     })
     expect(recordingContextIn('/any', gitWithTop(`${repo.path}-wt`)).by).toBe('agent')
   })
+})
+
+describe(openPieceWithPlan.name, () => {
+  it.todo('should open the piece and write its plan with the reviews given, as yarn work open does')
+  it.todo('should write no plan when the title names nothing, as no piece is opened')
 })
 
 describe(writeBlankPlan.name, () => {

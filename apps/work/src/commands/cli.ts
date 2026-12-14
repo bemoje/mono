@@ -5,11 +5,10 @@ import { closePiece } from './pieceCommands'
 import { shownPiecesNamedBy } from './pieceCommands'
 import { refreshStatus } from '../status/statusFile'
 import { makePaperFolderAndPath } from './pieceCommands'
-import { openPiece } from './pieceCommands'
+import { openPieceWithPlan } from './pieceCommands'
 import { pieceNameLines } from './pieceCommands'
 import { recordGatePassed } from './gatePassed'
 import { requireReadyToClose } from './pieceCommands'
-import { writeBlankPlan } from './pieceCommands'
 import { toError } from '@bemoje/object/toError'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import pkg from '../../package.json' with { type: 'json' }
@@ -41,7 +40,7 @@ export const cli = new Command('work')
       .addOption('--owner-review', { description: 'The owner reviews it after its tasks. None unless given.' })
       .setAction((opts) => {
         const context = recordingContextIn()
-        const piece = writeBlankPlan(context.mainCheckout, openPiece(context, opts), opts)
+        const piece = openPieceWithPlan(context, opts)
         console.log(pieceNameLines(piece).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })

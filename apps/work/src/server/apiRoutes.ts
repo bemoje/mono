@@ -21,7 +21,7 @@ import { refreshStatus } from '../status/statusFile'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
-import { openPiece } from '../commands/pieceCommands'
+import { openPieceWithPlan } from '../commands/pieceCommands'
 import { paperTextAndHtml } from './siteTexts'
 import { piecesOf } from '../pieces/pieces'
 import { findQuestion } from '../events/questions'
@@ -163,9 +163,9 @@ function ownerRecordingContext(context: ApiContext): RecordingContext {
   return { mainCheckout: context.mainCheckout, events: readEvents(context.mainCheckout), by: 'owner' }
 }
 
-/** Opens a piece by its title: its papers are made in its folder. */
+/** Opens a piece by its title: its plan is written with the head to fill in, no review given. */
 function openPieceForOwner(body: Fields, context: ApiContext): unknown {
-  return openPiece(ownerRecordingContext(context), { title: requiredText(body, 'title') })
+  return openPieceWithPlan(ownerRecordingContext(context), { title: requiredText(body, 'title') })
 }
 
 /** Closes a piece, done or given up: answered with the piece where its folder is now. */

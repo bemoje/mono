@@ -1,12 +1,15 @@
 <script setup lang="ts">
-/** The head of a piece's page: its name, title, state and tasks done of all, and what the owner does with it. */
+/** The head of a piece's page: its name, title, state, tasks done, stage, what it owes next, and what the owner does with it. */
 import KeyCap from './KeyCap.vue'
 import { openCloseForm } from '../stores/piecePageState'
 import { computed } from 'vue'
 import { nowMs } from '../stores/siteData'
 import { openRecordForm } from '../stores/recordState'
 import { pieceInView } from '../stores/piecePageState'
+import { NO_DEFINITION_WORDS } from '../utils/pieceLook'
 import { pieceLook } from '../utils/pieceLook'
+import { reviewWords } from '../utils/pieceLook'
+import { stageWords } from '../utils/pieceLook'
 import { pieceNameOf } from '../utils/pieceNames'
 import { pieceAgentState } from '../utils/pieceLook'
 import { taskProgress } from '../utils/pieceLook'
@@ -26,6 +29,19 @@ const pieceLookNow = computed(() => {
         progress.value
       )
     : undefined
+})
+
+const stage = computed(() => {
+  const piece = pieceInView.value
+  if (!piece || piece.closed) {
+    return undefined
+  }
+  return {
+    words: stageWords(piece),
+    owed: piece.owed,
+    reviews: reviewWords(piece),
+    isDefined: piece.definition !== undefined,
+  }
 })
 </script>
 
@@ -56,5 +72,12 @@ const pieceLookNow = computed(() => {
         Close <KeyCap scope="piece" action="closePiece" />
       </button>
     </template>
+    <div v-if="stage" class="pstage">
+      <p>
+        <b>Stage</b> {{ stage.words }}<span v-if="stage.reviews" class="meta">, reviews: {{ stage.reviews }}</span>
+      </p>
+      <p class="ink2">Owes next: {{ stage.owed }}</p>
+      <p v-if="!stage.isDefined" class="ink2">{{ NO_DEFINITION_WORDS }}</p>
+    </div>
   </div>
 </template>

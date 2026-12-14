@@ -1040,6 +1040,14 @@ div.gh .when {
   width: 120px;
 }
 
+.phead .pstage {
+  flex-basis: 100%;
+}
+
+.phead .pstage p {
+  margin: 0;
+}
+
 .g.tight td {
   height: 30px;
   padding: 3px 10px;

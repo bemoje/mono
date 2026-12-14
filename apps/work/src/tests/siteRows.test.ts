@@ -290,3 +290,10 @@ describe(siteFacts.name, () => {
     'should give a task its title without its model, its model and its split reason, and a task of a plan with no head its title as it is'
   )
 })
+
+describe('the stage of a piece in the Pieces group of the Inbox, and the model of a task on its page', () => {
+  it.todo('should give a piece row its stage in words beside its progress, and a closed piece none')
+  it.todo(
+    'should give a task row its model and split reason as its note, and none to a task of a plan with no head'
+  )
+})

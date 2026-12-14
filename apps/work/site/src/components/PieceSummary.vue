@@ -7,6 +7,7 @@ import { goTo } from '../stores/placeState'
 import { nowMs } from '../stores/siteData'
 import { openCloseForm } from '../stores/piecePageState'
 import { pieceNameOf } from '../utils/pieceNames'
+import { stageWords } from '../utils/pieceLook'
 import { taskProgress } from '../utils/pieceLook'
 import { siteFacts } from '../stores/siteData'
 import { useKeys } from '../composables/useKeys'
@@ -74,6 +75,10 @@ useKeys('piece', { closePiece: openPageWithCloseForm })
     <p v-else>No plan yet.</p>
     <p v-for="item in piece.forClaude" :key="item" class="ink2">For Claude: {{ item }}</p>
     <dl class="dl">
+      <template v-if="stageWords(piece)">
+        <dt>Stage</dt>
+        <dd>{{ stageWords(piece) }}</dd>
+      </template>
       <template v-if="piece.commits.length">
         <dt>Commits</dt>
         <dd>{{ piece.commits.length }}, the last {{ ago(nowMs, piece.commits[0]?.at ?? '') }}</dd>

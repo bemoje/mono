@@ -18,6 +18,7 @@ import type { Tone } from './look'
 import { questionName } from './questionNames'
 import { settledHowWords } from './settlements'
 import { shortSha } from './pieceNames'
+import { taskModelWords } from './pieceLook'
 import { agentRunsOf } from './agentRuns'
 import { agentTitle } from './agentSign'
 import { isAgentQuiet } from './agentSign'
@@ -224,6 +225,7 @@ function taskRow(task: SiteTask, piece: SitePiece): PieceRow {
     label: String(task.n),
     ...taskPill(task),
     title: task.title,
+    ...(task.model ? { note: taskModelWords(task) } : {}),
     meta,
     ...(at ? { at } : {}),
     isNow: false,

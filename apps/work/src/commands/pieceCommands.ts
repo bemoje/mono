@@ -76,6 +76,11 @@ export function openPiece(context: RecordingContext, options: OpenPieceOptions):
   return piecesOf(written)[0]!
 }
 
+/** Opens a piece and writes its plan paper with the head to fill in: what `yarn work open` and the site's Open a piece both do. */
+export function openPieceWithPlan(context: RecordingContext, options: OpenPieceOptions & PieceReviews): Piece {
+  return writeBlankPlan(context.mainCheckout, openPiece(context, options), options)
+}
+
 /** Writes a new piece's plan paper, the head of its definition to fill in: its reviews, a task's line. Gives the piece with it. */
 export function writeBlankPlan(mainCheckout: string, piece: Piece, reviews: PieceReviews): Piece {
   const yesOrNo = (isGiven: boolean | undefined) => {

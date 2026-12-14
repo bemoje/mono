@@ -1,6 +1,7 @@
 /** What a piece's mark in the top bar and its row say: an agent at work, quiet, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
+import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
 import { isAgentQuiet } from './agentSign'
@@ -84,4 +85,57 @@ export function pieceLook(
   return progress && progress.done === progress.all
     ? { pill: 'all done', tone: 'done', mark: 'dot' }
     : { pill: 'open', tone: 'idle', mark: 'ring' }
+}
+
+/** A piece's stage in the words of its row: `task 2 of 3`, `review`, `your review`, `tests`, `ready to close`; none once closed. */
+export function stageWords(piece: SitePiece): string {
+  const { stage } = piece
+  switch (stage.kind) {
+    case 'no-definition': {
+      return piece.plan ? 'no definition' : 'no plan yet'
+    }
+    case 'plan-approval': {
+      return 'your yes to the plan'
+    }
+    case 'task': {
+      return `task ${stage.task.n} of ${piece.definition?.tasks.length ?? stage.task.n}`
+    }
+    case 'review': {
+      return 'review'
+    }
+    case 'owner-review': {
+      return 'your review'
+    }
+    case 'tests': {
+      return 'tests'
+    }
+    case 'ready-to-close': {
+      return 'ready to close'
+    }
+    case 'closed': {
+      return ''
+    }
+  }
+}
+
+/** The reviews a piece's definition has, in words; none when it has no definition. */
+export function reviewWords(piece: SitePiece): string {
+  const { definition } = piece
+  if (!definition) {
+    return ''
+  }
+  const reviews = [definition.claudeReview ? 'Claude review' : '', definition.ownerReview ? 'your review' : '']
+  return reviews.filter(Boolean).join(' and ') || 'none'
+}
+
+/** What a piece with no definition is to do: fill in the head of its plan. */
+export const NO_DEFINITION_WORDS =
+  'Fill in the head of its plan: a "### Task N: <title> (<model>)" line for each task, and "- Claude review: yes" or "- Owner review: yes" for a review it has.'
+
+/** A task's model, and its split reason from the second task on, as the plan's head says them. */
+export function taskModelWords(task: SiteTask): string {
+  if (!task.model) {
+    return ''
+  }
+  return task.split ? `${task.model}, split: ${task.split}` : task.model
 }

@@ -24,6 +24,9 @@ import { questionLabel } from '../../site/src/utils/questionNames'
 import { questionRowName } from '../../site/src/utils/questionNames'
 import { shortPieceName } from '../../site/src/utils/pieceNames'
 import { progressWidth } from '../../site/src/utils/pieceLook'
+import { reviewWords } from '../../site/src/utils/pieceLook'
+import { stageWords } from '../../site/src/utils/pieceLook'
+import { taskModelWords } from '../../site/src/utils/pieceLook'
 import { rankItems } from '../../site/src/utils/paletteRank'
 import { shortSpan } from '../../site/src/utils/times'
 import { timeText } from '../../site/src/utils/times'
@@ -378,4 +381,24 @@ describe('the pane of an agent, its statuses and its files', () => {
   it.todo('should say "see all N" only when there are more than five, and close again, not kept for another agent')
   it.todo('should show what there is, with no heading, for an agent with none, and its last for one from before')
   it.todo('should copy the path as shown on a click and on Enter, and say Copied or Not copied')
+})
+
+describe(stageWords.name, () => {
+  it.todo('should say task N of all for a piece at a task, and the tasks of its definition are the all')
+  it.todo('should say plan approval, review, your review, tests and ready to close for each of those stages')
+  it.todo(
+    'should say no plan yet for a piece with no plan and no definition for one with a plan that has no task line'
+  )
+  it.todo('should say nothing for a closed piece, also one closed before there was a definition')
+})
+
+describe(reviewWords.name, () => {
+  it.todo('should say Claude review, your review, both, and none for the four ways a definition has them')
+  it.todo('should say nothing for a piece with no definition')
+})
+
+describe(taskModelWords.name, () => {
+  it.todo(
+    'should say the model alone for the first task, with its split reason from the second on, and nothing for a task with no model'
+  )
 })

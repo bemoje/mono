@@ -145,7 +145,7 @@ useListKeys(
                 <span class="bar"><i :style="{ width: progressWidth(row.progress) }"></i></span>
                 <span class="meta mono">{{ row.progress.done }}/{{ row.progress.all }}</span>
               </template>
-              <span v-else class="meta">no plan yet</span>
+              <span v-if="row.stage" class="meta">{{ row.stage }}</span>
             </div>
             <div v-else class="cut">
               {{ row.title }}

@@ -15,6 +15,7 @@ import type { ListChip } from './listChips'
 import type { Mark } from './look'
 import type { Tone } from './look'
 import { pieceLook } from './pieceLook'
+import { stageWords } from './pieceLook'
 import { taskProgress } from './pieceLook'
 import { agentTitle } from './agentSign'
 import { isAgentQuiet } from './agentSign'
@@ -85,6 +86,8 @@ export type InboxRow = {
   readonly changes?: { readonly files: number; readonly plus: number; readonly minus: number }
   /** A piece's tasks done of all; none with no plan. */
   readonly progress?: TaskProgress
+  /** A piece's stage in a few words: `task 2 of 3`, `your review`. */
+  readonly stage?: string
   readonly thing: InboxThing
 }
 
@@ -279,6 +282,7 @@ function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
     pieceHandle: piece.handle,
     at: piece.newsAt,
     ...(progress ? { progress } : {}),
+    stage: stageWords(piece),
     thing: { kind: 'piece', piece },
   }
 }
