@@ -204,13 +204,12 @@ type LawWrite = { readonly key: string; readonly label: string; readonly said: s
 export async function sendLawWrite(write: LawWrite, request: WriteRequest): Promise<boolean> {
   const { key, label, said } = write
   const target = { name: key, label, kind: 'settle' } as const
-  const written = await sendWrite(target, request, said)
+  const written = await sendWrite(target, request)
   if (written) {
     delete drafts[key]
-    if (label.startsWith('LAW-') && receipts[key]) {
-      receipts[label] = receipts[key]
+    if (label.startsWith('LAW-')) {
+      receipts[label] = said
     }
-    delete receipts[key]
   }
   return written
 }

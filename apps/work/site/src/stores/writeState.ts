@@ -31,7 +31,7 @@ export const writeUnderWay = ref<WriteTarget>()
 /** What the server said of a write that did not go through, by the row's name, until it is dismissed. */
 export const refusals = reactive<Record<string, Refusal>>({})
 
-/** What a write that went through said, by the row's name: only a write sent with words leaves them. */
+/** What a write of the law book that went through said, by its law (`LAW-4`), until another row is selected. */
 export const receipts = reactive<Record<string, string>>({})
 
 /** The name of the row the owner wrote last, until a gone notice asks: then the Inbox says Claude hears of it. */
@@ -64,10 +64,9 @@ export const refusedCount = computed(() => {
 
 /**
  * Sends one write. True when the server wrote it; else the refusal is kept for the row or form. Nothing is sent while
- * another write is under way or the server is not live. A write sent with no words of a receipt leaves none: the form
- * that sent it closes.
+ * another write is under way or the server is not live.
  */
-export async function sendWrite(target: WriteTarget, request: WriteRequest, said?: string): Promise<boolean> {
+export async function sendWrite(target: WriteTarget, request: WriteRequest): Promise<boolean> {
   if (writeUnderWay.value || connectionLost.value) {
     return false
   }
@@ -75,7 +74,7 @@ export async function sendWrite(target: WriteTarget, request: WriteRequest, said
   writeUnderWay.value = target
   try {
     await postWrite(request.path, request.body)
-    recordWritten(target, said)
+    lastWrittenName = target.name
     refreshSiteFacts()
     return true
   } catch (thrown) {
@@ -84,13 +83,6 @@ export async function sendWrite(target: WriteTarget, request: WriteRequest, said
   } finally {
     writeUnderWay.value = undefined
   }
-}
-
-function recordWritten(target: WriteTarget, said: string | undefined): void {
-  if (said !== undefined) {
-    receipts[target.name] = said
-  }
-  lastWrittenName = target.name
 }
 
 /** Whether the owner's last write was of the row `name`; told once, to the gone notice that asks. */
