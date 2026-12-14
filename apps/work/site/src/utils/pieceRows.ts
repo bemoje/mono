@@ -1,6 +1,6 @@
 /**
- * A piece's page as rows: its tasks, and its story: events, commits and agent runs in one list, newest first, with
- * what Claude is to do about the piece on top. Pure: the same facts and time give the same rows in the same order.
+ * A piece's page as rows: its tasks; its story: events, commits and agent runs in one list, newest first, with
+ * what Claude is to do about the piece on top; and its papers. Pure: the same facts and time give the same rows in the same order.
  *
  * An agent's dispatch, join and report are one row, its run. A commit that carries a task is one row of the story,
  * and the task's row names it. An event that only says what another row says (`commit-placed`, `settled`) is no row.
@@ -10,6 +10,7 @@ import type { SiteCommit } from '../../../src/server/siteFacts'
 import type { SiteEvent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
+import type { SitePaper } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
@@ -23,7 +24,7 @@ import { isAgentQuiet } from './agentSign'
 import { lastSignOf } from './agentSign'
 import { shortSpan } from './times'
 
-export type PieceSection = 'tasks' | 'story'
+export type PieceSection = 'tasks' | 'story' | 'papers'
 
 /** The one thing of the site's data a row stands for. */
 type PieceThing =
@@ -32,9 +33,10 @@ type PieceThing =
   | { readonly kind: 'event'; readonly event: SiteEvent }
   | { readonly kind: 'run'; readonly agent?: SiteAgent; readonly dispatch?: SiteEvent }
   | { readonly kind: 'claude'; readonly text: string }
+  | { readonly kind: 'paper'; readonly paper: SitePaper }
 
 export type PieceRow = {
-  /** What the address, the aria ids and `y` go by: `task-3`, a sha, an event's id, an agent's id, `for-claude-1`. */
+  /** What the address, the aria ids and `y` go by: `task-3`, a sha, an event's id, an agent's id, `for-claude-1`, a paper's path. */
   readonly name: string
   readonly section: PieceSection
   /** A task's number; nothing in the story. */
@@ -230,6 +232,40 @@ export function taskRows(piece: SitePiece): PieceRow[] {
   return piece.tasks.map((task) => {
     return taskRow(task, piece)
   })
+}
+
+/** The papers of the piece the rule lets be named, one row each, in the order the data lists them. */
+export function paperRows(piece: SitePiece): PieceRow[] {
+  return piece.papers.map((paper) => {
+    return {
+      name: paper.path,
+      section: 'papers',
+      label: '',
+      tone: paper.unreadable ? 'attn' : 'idle',
+      mark: 'ring',
+      pill: paperKindOf(paper, piece),
+      title: paper.name,
+      ...(paper.unreadable ? { note: paper.unreadable } : {}),
+      meta: paper.bytes === undefined ? '' : paperSizeWords(paper.bytes),
+      isNow: false,
+      isDim: false,
+      thing: { kind: 'paper', paper },
+    }
+  })
+}
+
+function paperKindOf(paper: SitePaper, piece: SitePiece): string {
+  if (paper.path === piece.design) {
+    return 'design'
+  }
+  return paper.path === piece.plan ? 'plan' : 'paper'
+}
+
+const KILOBYTE = 1024
+
+/** A paper's size in words: `226 bytes`, `300 KB`. */
+export function paperSizeWords(bytes: number): string {
+  return bytes < KILOBYTE ? `${bytes} bytes` : `${Math.round(bytes / KILOBYTE)} KB`
 }
 
 /** What the piece's empty list of tasks says: that it has no plan yet, or a plan with no task line yet; and where its design is. */

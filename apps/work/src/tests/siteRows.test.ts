@@ -6,6 +6,7 @@ import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
 import { valuesOf } from './helpers/assertions'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
+import { paperRows } from '../../site/src/utils/pieceRows'
 import { storyRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
 import { answerableOf } from '../../site/src/utils/answerable'
@@ -17,6 +18,7 @@ import { proposalLawLabel } from '../../site/src/utils/lawRows'
 import { siteFacts } from '../server/siteFacts'
 import { useTempRepo } from './helpers/tempRepo'
 import { writeEvents } from './helpers/tempRepo'
+import { writeFileIn } from './helpers/tempRepo'
 import { writeScenario } from './helpers/tempRepo'
 
 const repo = useTempRepo()
@@ -130,6 +132,24 @@ describe(proposalLawLabel.name, () => {
     })
     expect(labels).toEqual(['LAW-1', 'LAW-1'])
     expect(valuesOf(lawRows(facts), 'label')).toEqual(['new', 'new'])
+  })
+})
+
+describe(paperRows.name, () => {
+  it('lists every paper the rule names, one that cannot be read with why', () => {
+    writeScenario(repo.path)
+    writeFileIn(repo.path, '.work/2026-12-13-w-1-site/2-notes.md', 'hi')
+    writeFileIn(repo.path, '.work/2026-12-13-w-1-site/3-pic.png', '\0x')
+    const facts = factsAt()
+    // there is one: the scenario opens one piece
+    const described = paperRows(facts.pieces[0]!).map((row) => {
+      return `${row.pill}:${row.title}:${row.meta}:${row.note ?? ''}`
+    })
+    expect(described).toEqual([
+      'paper:3-pic.png:2 bytes:is not text',
+      'paper:2-notes.md:2 bytes:',
+      'plan:1-plan.md:37 bytes:',
+    ])
   })
 })
 

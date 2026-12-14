@@ -16,6 +16,8 @@ export type Paper = {
   readonly path: string
   /** None when it cannot be read: too large, not text, not there. */
   readonly text?: string
+  /** Why its text is not given: `is not text`; none when it is. */
+  readonly unreadable?: string
   /** None when it is not there. */
   readonly bytes?: number
 }

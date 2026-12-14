@@ -116,6 +116,8 @@ export type SitePaper = {
   readonly path: string
   /** None when it is not there. */
   readonly bytes?: number
+  /** Why its text is not given: `is not text`; none when it is. */
+  readonly unreadable?: string
 }
 
 /** A text as it is, and as HTML: Markdown made by markdown-it with raw HTML off, what it names made links. */
@@ -252,7 +254,13 @@ function openMattersByKind(facts: StatusFacts): SiteOpenMatters {
 }
 
 function sitePaper(paper: Paper): SitePaper {
-  return { name: paper.name, path: paper.path, ...(paper.bytes === undefined ? {} : { bytes: paper.bytes }) }
+  const { name, path, bytes, unreadable } = paper
+  return {
+    name,
+    path,
+    ...(bytes === undefined ? {} : { bytes }),
+    ...(unreadable === undefined ? {} : { unreadable }),
+  }
 }
 
 function siteTasks(status: PieceStatus, facts: StatusFacts, questions: readonly SiteQuestion[]): SiteTask[] {

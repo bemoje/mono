@@ -84,11 +84,16 @@ function readPapers(mainCheckout: string, piece: Piece, run: RunGit): Paper[] {
       {
         name: path.basename(file),
         path: file,
-        ...('text' in paper ? { text: paper.text } : {}),
+        ...('text' in paper ? { text: paper.text } : { unreadable: reasonWithoutPath(paper.reason, file) }),
         ...(paper.bytes === undefined ? {} : { bytes: paper.bytes }),
       },
     ]
   })
+}
+
+/** Why a paper's text is not given, without the path the rule's reason starts with: `is not text`. */
+function reasonWithoutPath(reason: string, file: string): string {
+  return reason.startsWith(`${file} `) ? reason.slice(file.length + 1) : reason
 }
 
 /** The tasks of a piece's plan with their state; none when it has no plan that can be read. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** A piece's list: its tasks, then its story, rows of the shell's listbox. */
+/** A piece's list: its tasks, its story, then its papers, rows of the shell's listbox. */
 import KeyCap from './KeyCap.vue'
 import ListRow from './ListRow.vue'
 import type { PieceRow } from '../utils/pieceRows'
@@ -21,6 +21,7 @@ import { hrefOf } from '../stores/placeState'
 import { selectName } from '../stores/placeState'
 import { showPaper } from '../stores/piecePageState'
 import { siteFacts } from '../stores/siteData'
+import { paperRowsInView } from '../stores/piecePageState'
 import { storyRowsInView } from '../stores/piecePageState'
 import { taskRowsInView } from '../stores/piecePageState'
 import { timeText } from '../utils/times'
@@ -47,6 +48,15 @@ const sections = computed(() => {
       rows: storyRowsInView.value,
       note: 'events, commits and agents, newest first',
       none: 'Nothing has happened on this piece yet.',
+    },
+    {
+      id: 'papers',
+      title: 'Papers',
+      count: String(paperRowsInView.value.length),
+      keyAction: undefined,
+      rows: paperRowsInView.value,
+      note: 'design, plan and the files of its folder, the newest first',
+      none: 'No paper yet.',
     },
   ]
 })
@@ -107,7 +117,7 @@ useKeys('piece', {
       <div class="gh">
         {{ section.title }}<span class="mono">{{ section.count }}</span
         ><span class="grow"></span><span v-if="section.note" class="note">{{ section.note }}</span
-        ><KeyCap scope="piece" :action="section.keyAction" />
+        ><KeyCap v-if="section.keyAction" scope="piece" :action="section.keyAction" />
       </div>
       <div v-if="section.rows.length === 0" class="row empty">
         <span class="meta">{{ section.none }}</span>

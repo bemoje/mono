@@ -19,7 +19,7 @@ import { pieceInView } from '../stores/piecePageState'
 <template>
   <ClosePieceForm v-if="openFormName === 'close' && pieceInView" :piece="pieceInView" />
   <AgentPane v-else-if="selectedAgent" :key="selectedAgent.id" :agent="selectedAgent" />
-  <PieceRowPane v-else-if="selectedRow" :key="selectedRow.name" :row="selectedRow" />
   <PaperPane v-else-if="paperInView" :key="paperInView.path" :paper="paperInView" />
+  <PieceRowPane v-else-if="selectedRow" :key="selectedRow.name" :row="selectedRow" />
   <div v-else-if="pieceInView" class="pb"><p class="meta">Nothing is selected.</p></div>
 </template>

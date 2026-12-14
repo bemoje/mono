@@ -1,6 +1,6 @@
 /**
- * A piece's page as the owner sees it: its tasks and its story as rows, the selected one (the top row while the
- * address names none the page shows, or a paper), and the moves between them. The data comes from `siteData`, the
+ * A piece's page as the owner sees it: its tasks, its story and its papers as rows, the selected one (the top row
+ * while the address names none the page shows), and the moves between them. The data comes from `siteData`, the
  * selection lives in the address (`placeState`) by the row's name, so a row that comes in leaves it where it was.
  */
 import type { PieceRow } from '../utils/pieceRows'
@@ -16,6 +16,7 @@ import { isPiecePlace } from '../utils/pieceNames'
 import { pieceOfPlace } from '../utils/pieceNames'
 import { shortSha } from '../utils/pieceNames'
 import { siteFacts } from './siteData'
+import { paperRows } from '../utils/pieceRows'
 import { storyRows } from '../utils/pieceRows'
 import { taskRows } from '../utils/pieceRows'
 import { useCopy } from '../composables/useCopy'
@@ -45,25 +46,29 @@ export const storyRowsInView = computed(() => {
   return pieceInView.value && siteFacts.value ? storyRows(pieceInView.value, siteFacts.value, nowMs.value) : []
 })
 
-/** Every row, as the list shows them: the tasks, then the story. */
+/** The rows of the papers of the piece in view. */
+export const paperRowsInView = computed(() => {
+  return pieceInView.value ? paperRows(pieceInView.value) : []
+})
+
+/** Every row, as the list shows them: the tasks, the story, then the papers. */
 const rows = computed(() => {
-  return [...taskRowsInView.value, ...storyRowsInView.value]
+  return [...taskRowsInView.value, ...storyRowsInView.value, ...paperRowsInView.value]
 })
 
-/** The piece's design or plan, or another paper, when the address names it. */
-export const paperInView = computed(() => {
-  return pieceInView.value?.papers.find((one) => {
-    return one.path === selectedName.value
-  })
-})
-
-/** The selected row; the top one while the address names none the page shows, and none while it names a paper. */
+/** The selected row; the top one while the address names none the page shows. */
 export const selectedRow = computed(() => {
   return (
     rows.value.find((row) => {
       return row.name === selectedName.value
-    }) ?? (paperInView.value ? undefined : rows.value[0])
+    }) ?? rows.value[0]
   )
+})
+
+/** The paper of the selected row, when it is a paper: its design, its plan or another. */
+export const paperInView = computed(() => {
+  const thing = selectedRow.value?.thing
+  return thing?.kind === 'paper' ? thing.paper : undefined
 })
 
 const cursor = rowCursor({
@@ -82,7 +87,7 @@ const cursor = rowCursor({
 /** The next row, or the one before; the last and the first stay. */
 export const moveBy = cursor.moveBy
 
-/** The first row of the next section (Tasks, Story), or of the one before. */
+/** The first row of the next section (Tasks, Story, Papers), or of the one before. */
 export const moveBySection = cursor.moveByGroup
 
 /** The first row of a section: Tasks (`t`) or Story (`s`). */
@@ -121,11 +126,10 @@ function copyTextOf(row: PieceRow): string {
 
 /** Copies the selected row's name: `task 3`, a commit's hash, an event's or an agent's id; a paper's path. */
 export function copyName(): boolean {
-  const text = selectedRow.value ? copyTextOf(selectedRow.value) : paperInView.value?.path
-  if (text) {
-    void copy(text)
+  if (selectedRow.value) {
+    void copy(copyTextOf(selectedRow.value))
   }
-  return Boolean(text)
+  return Boolean(selectedRow.value)
 }
 
 /** Copies the shown paper's path, as the data gives it: from the repository's root. */

@@ -6,6 +6,7 @@ import type { SitePaperText } from '../../../src/server/siteFacts'
 import { copied } from '../stores/piecePageState'
 import { copyPath } from '../stores/piecePageState'
 import { fetchPaper } from '../api/workApi'
+import { paperSizeWords } from '../utils/pieceRows'
 import { useLoaded } from '../composables/useLoaded'
 import { watch } from 'vue'
 
@@ -16,13 +17,7 @@ import { watch } from 'vue'
  */
 const props = defineProps<{ paper: SitePaper }>()
 
-const KILOBYTE = 1024
-
 const { loaded, load } = useLoaded<SitePaperText>()
-
-function sizeOf(bytes: number): string {
-  return bytes < KILOBYTE ? `${bytes} bytes` : `${Math.round(bytes / KILOBYTE)} KB`
-}
 
 /** Fetched when shown, and again when the file changed size: a paper an agent is writing. */
 watch(
@@ -42,7 +37,7 @@ watch(
   <div class="ph">
     <span class="ref">paper</span>
     <span class="mono cut" :title="paper.path">{{ paper.path }}</span>
-    <span v-if="paper.bytes !== undefined" class="meta push">{{ sizeOf(paper.bytes) }}</span>
+    <span v-if="paper.bytes !== undefined" class="meta push">{{ paperSizeWords(paper.bytes) }}</span>
     <button class="btn gh" type="button" @click="copyPath">
       {{ copied === paper.path ? 'Copied' : 'Copy path' }} <KeyCap scope="list" action="copy" />
     </button>
