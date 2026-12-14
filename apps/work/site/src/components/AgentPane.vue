@@ -166,18 +166,22 @@ useKeys('list', { open: loadTexts })
       <p class="ink2">{{ agent.did ?? 'It reported.' }}</p>
     </div>
     <template v-else>
-      <div v-if="live?.doing" class="col field">
+      <!-- Always there for a live agent, and one line: what is below does not jump between two calls. -->
+      <div v-if="live" class="col field">
         <span class="lbl">Doing now</span>
-        <p>
-          {{ live.doing.what }} <span class="meta">since {{ clockTime(live.doing.since) }}</span>
+        <p v-if="live.doing" class="row">
+          <span class="cut" :title="live.doing.what">{{ live.doing.what }}</span>
+          <span class="meta keep">since {{ clockTime(live.doing.since) }}</span>
         </p>
+        <p v-else class="c-idle">between two calls</p>
       </div>
-      <p v-if="!live" class="meta">No sign of life yet.</p>
+      <p v-else class="meta">No sign of life yet.</p>
     </template>
     <div v-if="dids.length" class="col field">
       <span class="lbl">Did last</span>
-      <p v-for="(did, place) in shownDidList" :key="place" class="ink2">
-        {{ did.what }} <span class="meta">{{ clockTime(did.at) }}</span>
+      <p v-for="(did, place) in shownDidList" :key="place" class="row ink2">
+        <span class="cut" :title="did.what">{{ did.what }}</span>
+        <span class="meta keep">{{ clockTime(did.at) }}</span>
       </p>
       <p v-if="dids.length > SHOWN_DIDS_MAX" class="meta">
         <button class="link" type="button" @click="isShowingAllDids = !isShowingAllDids">

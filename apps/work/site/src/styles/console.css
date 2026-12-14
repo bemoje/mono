@@ -379,6 +379,12 @@ div.gh .kbd {
   white-space: nowrap;
 }
 
+/* Beside a .cut in a row: it keeps its width, and the cut one gives way. */
+.keep {
+  flex: none;
+  white-space: nowrap;
+}
+
 .sep {
   height: 1px;
   margin: 0;
