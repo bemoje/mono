@@ -38,8 +38,8 @@ const refusal = computed(() => {
 async function sendRepeal(): Promise<void> {
   const { key, label, number } = props.form
   const body = repealedLawBody(number, why.value)
-  if (await sendLawWrite({ key, label, said: `${label} repealed.` }, { path: '/api/laws/repeal', body })) {
-    closeFormAndShowLaw(label, isRepealed)
+  if (await sendLawWrite({ key, label }, { path: '/api/laws/repeal', body })) {
+    closeFormAndShowLaw(label, `${label} repealed.`, isRepealed)
   }
 }
 

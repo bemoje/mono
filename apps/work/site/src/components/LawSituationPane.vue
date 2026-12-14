@@ -31,12 +31,7 @@ const refusal = computed(() => {
 async function sendSituation(): Promise<void> {
   const name = fields.name.trim()
   const body = newSituationBody(fields)
-  if (
-    await sendLawWrite(
-      { key: props.form.key, label: name, said: `${name} described.` },
-      { path: '/api/laws/situation', body }
-    )
-  ) {
+  if (await sendLawWrite({ key: props.form.key, label: name }, { path: '/api/laws/situation', body })) {
     closeLawForm()
   }
 }

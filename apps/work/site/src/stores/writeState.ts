@@ -63,23 +63,26 @@ export const refusedCount = computed(() => {
 })
 
 /**
- * Sends one write. True when the server wrote it; else the refusal is kept for the row or form. Nothing is sent while
- * another write is under way or the server is not live.
+ * Sends one write: what the server answered, once it wrote it; else none, and the refusal is kept for the row or form.
+ * Nothing is sent while another write is under way or the server is not live.
  */
-export async function sendWrite(target: WriteTarget, request: WriteRequest): Promise<boolean> {
+export async function sendWrite(
+  target: WriteTarget,
+  request: WriteRequest
+): Promise<{ readonly answer: unknown } | undefined> {
   if (writeUnderWay.value || connectionLost.value) {
-    return false
+    return undefined
   }
   delete refusals[target.name]
   writeUnderWay.value = target
   try {
-    await postWrite(request.path, request.body)
+    const answer = await postWrite(request.path, request.body)
     lastWrittenName = target.name
     refreshSiteFacts()
-    return true
+    return { answer }
   } catch (thrown) {
     recordRefusal(target, thrown)
-    return false
+    return undefined
   } finally {
     writeUnderWay.value = undefined
   }

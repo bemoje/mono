@@ -7,6 +7,7 @@ import { citationProblems } from '../laws/lawCitations'
 import { citedLawNumbers } from '../laws/lawCitations'
 import { describe } from 'vitest'
 import { highestLawNumber } from '../laws/lawBook'
+import { nextLawNumber } from '../laws/lawBook'
 import { expect } from 'vitest'
 import { format } from 'prettier'
 import fs from 'node:fs'
@@ -111,6 +112,12 @@ describe(withRepealedLaw.name, () => {
 describe(highestLawNumber.name, () => {
   it('counts a repealed law too, and is 0 of no law', () => {
     expect([highestLawNumber(bookRepealing(2).laws), highestLawNumber([])]).toEqual([2, 0])
+  })
+})
+
+describe(nextLawNumber.name, () => {
+  it('gives one more than the highest, a repealed law counted, and 1 of no law', () => {
+    expect([nextLawNumber(bookRepealing(2).laws), nextLawNumber([])]).toEqual([3, 1])
   })
 })
 

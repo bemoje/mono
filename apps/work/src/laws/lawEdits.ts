@@ -8,7 +8,7 @@ import type { LawBook } from './lawBook'
 import type { LawDraft } from './lawBook'
 import type { Situation } from './lawBook'
 import { checkedLawBook } from './lawBookFile'
-import { highestLawNumber } from './lawBook'
+import { nextLawNumber } from './lawBook'
 
 /** A situation's name: capitals, digits and underscores, a capital first (`USING_A_LAW`). */
 const SITUATION_NAME_PATTERN = /^[A-Z][A-Z0-9_]*$/
@@ -54,7 +54,7 @@ function withLawReplaced(book: LawBook, law: Law): LawBook {
 
 /** The book with a new law: its number one more than the highest there is, repealed ones too, made on `today`. */
 export function withNewLaw(book: LawBook, draft: LawDraft, today: string): LawBook {
-  return withLawReplaced(book, { ...draft, number: highestLawNumber(book.laws) + 1, made: today })
+  return withLawReplaced(book, { ...draft, number: nextLawNumber(book.laws), made: today })
 }
 
 /** The book with a standing law said anew: its number and the date it was made stay. */

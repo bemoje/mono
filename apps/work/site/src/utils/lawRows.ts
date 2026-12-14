@@ -6,6 +6,7 @@ import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SiteLaw } from '../../../src/server/siteFacts'
 import type { Tone } from './look'
+import { nextLawNumber } from '../../../src/laws/lawBook'
 import { questionName } from './questionNames'
 import { questionRowName } from './questionNames'
 
@@ -44,24 +45,12 @@ export function proposalsOf(facts: SiteFacts): LawProposal[] {
   })
 }
 
-/** The number a law made now gets: one more than the highest there is, repealed ones too. */
-export function nextLawNumber(facts: SiteFacts): number {
-  return (
-    Math.max(
-      0,
-      ...facts.laws.map((law) => {
-        return law.number
-      })
-    ) + 1
-  )
-}
-
 /**
  * The law a proposal's form writes: the one it changes or repeals, or, when it makes a law or names none of the book,
  * the next number, as the make form says: a number is given only when a law is made.
  */
 export function proposalLawLabel(event: LawProposal, facts: SiteFacts): string {
-  return `LAW-${isOfNewLaw(event, facts) ? nextLawNumber(facts) : event.law}`
+  return `LAW-${isOfNewLaw(event, facts) ? nextLawNumber(facts.laws) : event.law}`
 }
 
 function isOfNewLaw(event: LawProposal, facts: SiteFacts): boolean {

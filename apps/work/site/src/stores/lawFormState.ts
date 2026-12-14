@@ -3,7 +3,9 @@
  * shows is the form opened by a key, or else the law proposal the address names (a yes to a proposal leads there),
  * filled from it. A form's `key` names its draft in `drafts`, kept for the session.
  */
+import type { LawBook } from '../../../src/laws/lawBook'
 import type { LawFields } from '../utils/lawForm'
+import type { SavedBook } from '../../../src/server/apiRoutes'
 import type { FormName } from './placeState'
 import type { LawProposal } from '../utils/lawRows'
 import type { SiteFacts } from '../../../src/server/siteFacts'
@@ -16,7 +18,7 @@ import { emptyLawFields } from '../utils/lawForm'
 import { focusList } from '../utils/focusList'
 import { emptySituation } from '../utils/lawForm'
 import { fieldsOfLaw } from '../utils/lawForm'
-import { nextLawNumber } from '../utils/lawRows'
+import { nextLawNumber } from '../../../src/laws/lawBook'
 import { openFormName } from './placeState'
 import { place } from './placeState'
 import { proposalLawLabel } from '../utils/lawRows'
@@ -112,7 +114,7 @@ function formOfProposal(event: LawProposal, facts: SiteFacts): LawPaneForm {
 function formOpenedAs(name: FormName | ''): LawPaneForm | undefined {
   const law = lawOf(lawNumberOfForm.value)
   if (name === FORM_NAME_OF_KIND.make) {
-    const number = siteFacts.value ? nextLawNumber(siteFacts.value) : 0
+    const number = siteFacts.value ? nextLawNumber(siteFacts.value.laws) : 0
     return { kind: 'law', key: 'law/new', label: `LAW-${number}`, start: emptyLawFields() }
   }
   if (name === FORM_NAME_OF_KIND.change && law) {
@@ -197,28 +199,32 @@ const isLawFormOpen = computed(() => {
   return FORM_NAMES.has(openFormName.value)
 })
 
-/** A write of the book: its form's draft key, the law it is of (`LAW-4`), and what its receipt says. */
-type LawWrite = { readonly key: string; readonly label: string; readonly said: string }
+/** A write of the book: its form's draft key, and what it is of (`LAW-4`, a situation's name). */
+type LawWrite = { readonly key: string; readonly label: string }
 
-/** Sends one write of the book, and once the server wrote it drops the draft and keeps the pane's receipt for the law: then true. */
-export async function sendLawWrite(write: LawWrite, request: WriteRequest): Promise<boolean> {
-  const { key, label, said } = write
-  const target = { name: key, label, kind: 'settle' } as const
-  const written = await sendWrite(target, request)
-  if (written) {
-    delete drafts[key]
-    if (label.startsWith('LAW-')) {
-      receipts[label] = said
-    }
+/** Sends one write of the book, and once the server wrote it drops the draft: the book as the server saved it. */
+export async function sendLawWrite(write: LawWrite, request: WriteRequest): Promise<LawBook | undefined> {
+  const { key, label } = write
+  const written = await sendWrite({ name: key, label, kind: 'settle' }, request)
+  if (!written) {
+    return undefined
   }
-  return written
+  delete drafts[key]
+  // The cast holds because every route of the law book answers the book it saved
+  return (written.answer as SavedBook).book
 }
 
 /**
- * Closes the form that was sent, gives the focus back to the list, and selects its law once the data shows what was
- * written: a law just made comes with the next refresh, a repealed one under the chip Repealed.
+ * Closes the form that was sent, keeps what it `said` as the law's receipt, gives the focus back to the list, and
+ * selects the law once the data shows what was written: a law just made comes with the next refresh, a repealed one
+ * under the chip Repealed.
  */
-export function closeFormAndShowLaw(label: string, isWritten: (law: SiteLaw) => boolean = isAnyLaw): void {
+export function closeFormAndShowLaw(
+  label: string,
+  said: string,
+  isWritten: (law: SiteLaw) => boolean = isAnyLaw
+): void {
+  receipts[label] = said
   openFormName.value = ''
   focusList()
   if (showOnceWritten(label, isWritten)) {

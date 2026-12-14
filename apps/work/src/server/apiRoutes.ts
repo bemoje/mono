@@ -185,7 +185,8 @@ function closePieceForOwner(body: Fields, context: ApiContext): unknown {
 }
 
 /** What the site gives back of a law change: the book saved, and why its event was not recorded when it was not. */
-type SavedBook = { readonly book: LawBook; readonly eventFailed?: string }
+/** What a write of the law book answers: the book as saved, and why its note was not recorded when it was not. */
+export type SavedBook = { readonly book: LawBook; readonly eventFailed?: string }
 
 /** The site's writes of the law book, one after another: each changes the book the one before saved. */
 let lawBookWriteQueue: Promise<unknown> = Promise.resolve()

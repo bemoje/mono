@@ -10,6 +10,7 @@ import { computed } from 'vue'
 import { discardLawForm } from '../stores/lawFormState'
 import { dismissRefusal } from '../stores/writeState'
 import { openSituationForm } from '../stores/lawFormState'
+import { highestLawNumber } from '../../../src/laws/lawBook'
 import { isAnyWriteUnderWay } from '../stores/writeState'
 import { isListFocused } from '../utils/focusList'
 import { isWriteUnderWay } from '../stores/writeState'
@@ -75,19 +76,25 @@ function addUnless(): void {
   fields.unless.push({ when: '', reason: '' })
 }
 
-/** The route and the body of the form's write, and what its receipt says. */
-function lawWriteOf(number: number | undefined): WriteRequest & { readonly said: string } {
-  const { label } = props.form
+/** The route and the body of the form's write. */
+function lawWriteOf(number: number | undefined): WriteRequest {
   return number === undefined
-    ? { path: '/api/laws/new', body: newLawBody(fields), said: `${label} made.` }
-    : { path: '/api/laws/change', body: changedLawBody(number, fields), said: `${label} changed.` }
+    ? { path: '/api/laws/new', body: newLawBody(fields) }
+    : { path: '/api/laws/change', body: changedLawBody(number, fields) }
 }
 
+/** Sends the form; a law made is shown by the number the server gave it, which another made meanwhile may change. */
 async function sendLawForm(): Promise<void> {
   const { key, number, label } = props.form
-  const { path, body, said } = lawWriteOf(number)
-  if (await sendLawWrite({ key, label, said }, { path, body })) {
-    closeFormAndShowLaw(label)
+  const book = await sendLawWrite({ key, label }, lawWriteOf(number))
+  if (!book) {
+    return
+  }
+  if (number === undefined) {
+    const made = `LAW-${highestLawNumber(book.laws)}`
+    closeFormAndShowLaw(made, `${made} made.`)
+  } else {
+    closeFormAndShowLaw(label, `${label} changed.`)
   }
 }
 

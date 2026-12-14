@@ -53,6 +53,11 @@ export function highestLawNumber(laws: readonly Law[]): number {
   )
 }
 
+/** The number a law made now gets: one more than the highest there is, repealed ones too. */
+export function nextLawNumber(laws: readonly Law[]): number {
+  return highestLawNumber(laws) + 1
+}
+
 /** The laws not repealed, by number. */
 export function standingLaws(laws: readonly Law[]): Law[] {
   return laws
