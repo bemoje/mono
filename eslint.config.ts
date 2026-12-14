@@ -191,9 +191,18 @@ export default defineConfig([
   },
 
   {
-    // At most three parameters: more are one thing, an object with a type, or a function that does too much. For
-    // apps/work only, for now. The tests are relaxed, as for the other strict rules: a mock takes the parameters of
-    // what it stands in for.
+    // At most three parameters: more are one thing, an object with a type, or a function that does too much. A warning
+    // until the rest of the repo keeps it; an error in apps/work, below. The tests are relaxed, as for the other strict
+    // rules: a mock takes the parameters of what it stands in for.
+    name: 'mono/max-params-warn',
+    files: [...TS_FILES, ...VUE_FILES],
+    ignores: RELAXED_FILES,
+    rules: {
+      '@typescript-eslint/max-params': ['warn', { max: 3 }],
+    },
+  },
+
+  {
     name: 'mono/work-max-params',
     files: ['apps/work/**/*.{ts,vue}'],
     ignores: RELAXED_FILES,
