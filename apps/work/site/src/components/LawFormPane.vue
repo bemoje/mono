@@ -11,6 +11,7 @@ import { discardLawForm } from '../stores/lawFormState'
 import { dismissRefusal } from '../stores/writeState'
 import { openSituationForm } from '../stores/lawFormState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isListFocused } from '../utils/focusList'
 import { isWriteUnderWay } from '../stores/writeState'
 import { newLawBody } from '../utils/lawForm'
 import { onMounted } from 'vue'
@@ -90,8 +91,11 @@ async function sendLawForm(): Promise<void> {
   }
 }
 
+/** A proposal's form, shown as the owner moves through the list, leaves the focus there. */
 onMounted(() => {
-  lawTextarea.value?.focus()
+  if (!props.form.from || !isListFocused()) {
+    lawTextarea.value?.focus()
+  }
 })
 </script>
 

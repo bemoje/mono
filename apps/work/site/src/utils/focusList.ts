@@ -6,6 +6,11 @@ export function focusList(): void {
   document.getElementById(LIST_ROWS_ID)?.focus({ preventScroll: true })
 }
 
+/** Whether the list of the place holds the focus: the owner is moving through its rows. */
+export function isListFocused(): boolean {
+  return document.activeElement?.id === LIST_ROWS_ID
+}
+
 /** The id of a row's element for a name, for `aria-activedescendant` of the list. */
 export function rowElementId(name: string): string {
   return `row-${encodeURIComponent(name)}`

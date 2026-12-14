@@ -6,6 +6,7 @@ import { computed } from 'vue'
 import { discardLawForm } from '../stores/lawFormState'
 import { dismissRefusal } from '../stores/writeState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
+import { isListFocused } from '../utils/focusList'
 import { isWriteUnderWay } from '../stores/writeState'
 import { onMounted } from 'vue'
 import { refusals } from '../stores/writeState'
@@ -41,8 +42,11 @@ async function sendRepeal(): Promise<void> {
   }
 }
 
+/** A proposal's form, shown as the owner moves through the list, leaves the focus there. */
 onMounted(() => {
-  whyField.value?.focus()
+  if (!props.form.from || !isListFocused()) {
+    whyField.value?.focus()
+  }
 })
 </script>
 
