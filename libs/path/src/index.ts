@@ -1,5 +1,6 @@
 export { cwd } from './cwd'
 export { dirnameDeep } from './dirnameDeep'
+export { filename } from './filename'
 export { hasBasename } from './hasBasename'
 export { hasExtname } from './hasExtname'
 export { hasParentDirname } from './hasParentDirname'

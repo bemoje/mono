@@ -9,7 +9,6 @@ import upath from 'upath'
  * ```
  */
 export function suffixFilename(filePath: string, suffix: string) {
-  const split = upath.basename(filePath).split('.')
-  split[0] += suffix
-  return upath.joinSafe(upath.dirname(filePath), split.join('.'))
+  const { dir, ext, name } = upath.parse(filePath)
+  return upath.joinSafe(dir, name + suffix + ext)
 }

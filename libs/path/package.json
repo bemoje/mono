@@ -34,6 +34,7 @@
     ".": "./src/index.ts",
     "./cwd": "./src/cwd.ts",
     "./dirnameDeep": "./src/dirnameDeep.ts",
+    "./filename": "./src/filename.ts",
     "./hasBasename": "./src/hasBasename.ts",
     "./hasExtname": "./src/hasExtname.ts",
     "./hasParentDirname": "./src/hasParentDirname.ts",

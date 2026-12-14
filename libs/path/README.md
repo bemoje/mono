@@ -10,6 +10,7 @@ Cross-platform path utilities extending upath with validation, manipulation, and
 
 - [**cwd**](./src/cwd.ts): Join paths starting from process.cwd()
 - [**dirnameDeep**](./src/dirnameDeep.ts): Returns the absolute path of the parent directory of the given path.
+- [**filename**](./src/filename.ts): Returns the filename without its extension.
 - [**hasBasename**](./src/hasBasename.ts): Checks if a file path has any of the specified basenames.
 - [**hasExtname**](./src/hasExtname.ts): Checks if a file path has any of the specified file extensions.
 - [**hasParentDirname**](./src/hasParentDirname.ts): Whether fspath is a subpath of a parent directory with the given name.

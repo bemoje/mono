@@ -9,7 +9,6 @@ import upath from 'upath'
  * ```
  */
 export function prefixFilename(filePath: string, prefix: string) {
-  const ext = upath.extname(filePath)
-  const fileNameWithoutExt = upath.basename(filePath, ext)
-  return upath.joinSafe(upath.dirname(filePath), prefix + fileNameWithoutExt + ext)
+  const { dir, ext, name } = upath.parse(filePath)
+  return upath.joinSafe(dir, prefix + name + ext)
 }
