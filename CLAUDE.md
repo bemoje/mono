@@ -63,7 +63,7 @@ Two things keep this workable:
 
 **Code**
 
-- The commits of a task are reviewed against those rules by a second sub agent that did not write them, given the diff and not your opinion of it. It says what breaks a rule and where; the author fixes it before the task counts as done.
+- A piece of work is reviewed against those rules once, after all its tasks and not after each, by a second sub agent that did not write it, given the diff and not your opinion of it. It applies its own fixes and commits after a passing `yarn precommit`.
 - Use `yarn` not `npm`
 - Do not change current working directory (cwd) away from the root of the repository.
 - For the changes you make, write/update changesets in `.changeset`.
