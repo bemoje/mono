@@ -1,5 +1,5 @@
 /**
- * The Inbox as rows: the open pieces, who is at work, what waits on the owner and what the order holds that no plan
+ * The Inbox as rows: what waits on the owner, the open pieces, who is at work and what the order holds that no plan
  * does, each row one thing of the site's data with the words of its columns. Pure: the same facts and time give
  * the same rows.
  */
@@ -34,9 +34,9 @@ export type InboxGroup = 'pieces' | 'work' | 'needs' | 'next'
 /** The groups of the Inbox, in the order the list shows them and the keys move through them. */
 export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: string; readonly note?: string }[] =
   [
+    { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
     { id: 'pieces', title: 'Pieces' },
     { id: 'work', title: 'At work' },
-    { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
     { id: 'next', title: 'Up next', note: 'your order, lines no plan holds' },
   ]
 

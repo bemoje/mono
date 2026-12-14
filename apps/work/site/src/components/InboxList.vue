@@ -1,5 +1,7 @@
 <script setup lang="ts">
 /** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
+import { INBOX_GROUPS } from '../utils/inboxRows'
+import { isCountedRow } from '../utils/inboxRows'
 import type { InboxGroup } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
 import ListRow from './ListRow.vue'
@@ -24,18 +26,6 @@ import { siteFacts } from '../stores/siteData'
 import { useListKeys } from '../composables/useListKeys'
 import { filterWords } from '../stores/inboxState'
 
-const GROUPS: readonly { id: InboxGroup; title: string; note?: string }[] = [
-  { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
-  { id: 'pieces', title: 'Pieces' },
-  { id: 'work', title: 'At work' },
-  { id: 'next', title: 'Up next', note: 'your order, lines no plan holds' },
-]
-
-/** A row the group's count counts: a thing put off waits on nobody. */
-function isCounted(row: InboxRow): boolean {
-  return row.group !== 'needs' || row.needsYou
-}
-
 /** A group with no row is listed while nothing is typed: the chip's own, else every group but Up next. */
 function isGroupListed(group: InboxGroup, rows: readonly InboxRow[]): boolean {
   if (rows.length > 0) {
@@ -48,11 +38,11 @@ function isGroupListed(group: InboxGroup, rows: readonly InboxRow[]): boolean {
 }
 
 const groups = computed(() => {
-  return GROUPS.flatMap((group) => {
+  return INBOX_GROUPS.flatMap((group) => {
     const rows = shownRows.value.filter((row) => {
       return row.group === group.id
     })
-    const countedRows = rows.filter(isCounted)
+    const countedRows = rows.filter(isCountedRow)
     return isGroupListed(group.id, rows) ? [{ ...group, rows, count: countedRows.length }] : []
   })
 })
@@ -155,7 +145,7 @@ useListKeys(
                 <span class="bar"><i :style="{ width: progressWidth(row.progress) }"></i></span>
                 <span class="meta mono">{{ row.progress.done }}/{{ row.progress.all }}</span>
               </template>
-              <span v-else class="meta">no plan yet</span>
+              <span v-if="row.stage" class="meta">{{ row.stage }}</span>
             </div>
             <div v-else class="cut">
               {{ row.title }}
