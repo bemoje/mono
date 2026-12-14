@@ -94,7 +94,7 @@ describe(eventOfOptions.name, () => {
 
 describe(addEventCommands.name, () => {
   it.todo(
-    'should give awaiting-owner and question-reworded their options in the order of the table, question first'
+    'should give awaiting-owner, and question-reworded after --of, the options --question, --options, --says, --pick, --kind, --why, --how, --holds-up in that order, with --question and --options required of awaiting-owner only'
   )
 })
 

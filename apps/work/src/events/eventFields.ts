@@ -33,7 +33,7 @@ const REQUIRED_TEXTS = { kind: 'texts', required: true } as const
 
 /** The fields every event may have; `by` it must. */
 const BASE_FIELDS = {
-  /** Who recorded it: a hook, Claude in the main checkout, a sub agent in a worktree of its own, the owner on the site. */
+  /** Who recorded it: one of `EVENT_WRITERS`. */
   by: { kind: 'text', required: true, values: EVENT_WRITERS },
   /** The piece of work's handle. */
   work: OPTIONAL_TEXT,
@@ -81,7 +81,8 @@ const FIELDS_OF_TYPE = {
   'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
   'agent-reported': { did: REQUIRED_TEXT, needs: OPTIONAL_TEXT, kind: OPTIONAL_TEXT },
   'work-closed': { outcome: { kind: 'text', required: true, values: PIECE_OUTCOMES } },
-  // Its question and options are required: written after the spread, they keep their place in the order of its options
+  // Its question and options are required. A key written again after the spread keeps the spread's place, so the
+  // command's options keep their order
   'awaiting-owner': { q: OPTIONAL_NUMBER, ...QUESTION_PARTS, question: REQUIRED_TEXT, options: REQUIRED_TEXTS },
   /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */
   'question-reworded': {

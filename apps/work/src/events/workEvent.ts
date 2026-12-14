@@ -51,7 +51,7 @@ type OldFieldsOf<Type extends WorkEventType> = Type extends 'work-opened'
   ? { readonly design?: string; readonly plan?: string }
   : unknown
 
-/** The values of `Fields`: a required one there, an optional one maybe. */
+/** The values of `Fields`, as an object: a required field's always there, an optional one's may be missing. */
 type ValuesOf<Fields extends EventFields> = Readonly<
   Pick<ValueByName<Fields>, RequiredNames<Fields>> & Partial<Omit<ValueByName<Fields>, RequiredNames<Fields>>>
 >
@@ -64,8 +64,11 @@ type RequiredNames<Fields extends EventFields> = {
   [Name in keyof Fields]: Fields[Name] extends { readonly required: true } ? Name : never
 }[keyof Fields]
 
-/** The value of `Field`: one of its values when it names them, else any of its kind. */
-type FieldValue<Field extends EventField> = Field extends { readonly values: readonly (infer Value)[] }
+/** The value of `Field`: for a text that names its values one of them, as `checkedEvent` checks, else any of its kind. */
+type FieldValue<Field extends EventField> = Field extends {
+  readonly kind: 'text'
+  readonly values: readonly (infer Value)[]
+}
   ? Value
   : ValueOfKind[Field['kind']]
 

@@ -46,10 +46,17 @@ describe(checkedEvent.name, () => {
   })
 
   it.todo('should refuse a design or a plan of a new work-opened: only an old one holds them')
-  it.todo('should give each type of event the fields of EVENT_FIELDS as its type, required where the table says')
   it.todo(
-    'should type a field that names its values as one of them, and a task-done or commit-placed work as required'
+    'should refuse an awaiting-owner without its question or options, and take a question-reworded with neither'
   )
+})
+
+describe('the types of events, made from EVENT_FIELDS (expectTypeOf)', () => {
+  it.todo('should give each type of NewWorkEvent the fields of EVENT_FIELDS and by, required where the table says')
+  it.todo(
+    'should type a text that names its values as one of them, a list as a readonly array, and the work of a task-done or commit-placed as required'
+  )
+  it.todo('should give a design and a plan to a WorkEvent of work-opened, and not to a NewWorkEvent of it')
 })
 
 describe(openMatters.name, () => {
@@ -121,7 +128,9 @@ describe(questionAsReworded.name, () => {
     expect(now.says).toBeUndefined()
   })
 
-  it.todo('should lay over every part of a question a rewording names (REWORDABLE_FIELDS), and not its of')
+  it.todo(
+    'should lay over each part of a question a rewording names (every one of REWORDABLE_FIELDS), and not its of or by'
+  )
 })
 
 describe(withoutLongClosed.name, () => {
