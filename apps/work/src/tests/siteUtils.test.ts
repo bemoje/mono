@@ -408,13 +408,14 @@ const reviewsOf = (claudeReview: boolean, ownerReview: boolean) => {
 }
 
 describe(stageWords.name, () => {
-  it('should say task N of all, the words of each other stage, no plan yet or no definition, and nothing once closed', () => {
+  it('should say task N, its number in the plan, also when the piece owns only some tasks, the words of each other stage, no plan yet or no definition, and nothing once closed', () => {
     const definition = reviewsOf(false, false)
     const words = (stage: SitePiece['stage'], more: Partial<SitePiece> = {}) => {
       return stageWords(pieceWith({ stage, definition, ...more }))
     }
-    expect(words({ kind: 'task', task: SECOND_TASK })).toBe('task 2 of 2')
-    expect(stageWords(pieceWith({ stage: { kind: 'task', task: SECOND_TASK } }))).toBe('task 2 of 2')
+    expect(words({ kind: 'task', task: SECOND_TASK })).toBe('task 2')
+    const ownsTheSecondOnly = { ...definition, tasks: [SECOND_TASK] }
+    expect(words({ kind: 'task', task: SECOND_TASK }, { definition: ownsTheSecondOnly })).toBe('task 2')
     expect(words({ kind: 'plan-approval' })).toBe('your yes to the plan')
     expect(words({ kind: 'review' })).toBe('review')
     expect(words({ kind: 'owner-review' })).toBe('your review')

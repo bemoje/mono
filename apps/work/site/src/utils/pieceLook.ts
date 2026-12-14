@@ -87,7 +87,10 @@ export function pieceLook(
     : { pill: 'open', tone: 'idle', mark: 'ring' }
 }
 
-/** A piece's stage in the words of its row: `task 2 of 3`, `review`, `your review`, `tests`, `ready to close`; none once closed. */
+/**
+ * A piece's stage in the words of its row: `task 2` (its count of tasks done stands beside), `review`, `your review`,
+ * `tests`, `ready to close`; none once closed.
+ */
 export function stageWords(piece: SitePiece): string {
   const { stage } = piece
   switch (stage.kind) {
@@ -98,7 +101,7 @@ export function stageWords(piece: SitePiece): string {
       return 'your yes to the plan'
     }
     case 'task': {
-      return `task ${stage.task.n} of ${piece.definition?.tasks.length ?? stage.task.n}`
+      return `task ${stage.task.n}`
     }
     case 'review': {
       return 'review'

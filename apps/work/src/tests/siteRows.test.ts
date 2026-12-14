@@ -323,7 +323,7 @@ describe('the stage of a piece in the Pieces group of the Inbox, and the model o
     const row = inboxRows(factsAt(), NOW_MS).find((one) => {
       return one.group === 'pieces'
     })
-    expect([row?.stage, row?.progress]).toEqual(['task 1 of 2', { done: 0, all: 2 }])
+    expect([row?.stage, row?.progress]).toEqual(['task 1', { done: 0, all: 2 }])
     // there is one: the piece has a plan
     const open = factsAt().pieces[0]!
     expect(
