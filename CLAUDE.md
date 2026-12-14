@@ -44,7 +44,7 @@ Two things keep this workable:
 - Answer briefly. Main points, no repetition.
 - When Owner must make a decision, it must be stated clearly and highlighted.
 - Write a quarter of what you first would, everywhere: replies, comments, TSDoc, changesets, docs. Add no file, section or comment that was not asked for, and cut before you add.
-- A `CLAUDE.md` holds the explanation of concepts and the instructions that are relevant only to an LLM; a `README.md` holds everything else.
+- A `CLAUDE.md` holds instructions that are relevant only to an LLM; a `README.md` holds all explanations of concepts, lists and other documentation needed by both human developers; `CLAUDE.md` never repeats anything from the `README.md`, but links to it instead. A `README.md` does not hold implementation-specific detailing that is likely to become stale. Such things are self evident in the code files.
 - Never the em dash character (U+2014) in any text; use a hyphen.
 
 **The work**
