@@ -209,7 +209,8 @@ useKeys('list', { open: loadTexts })
                 @click="copyPath(file.path)">
                 {{ file.path }}
               </button>
-              <span v-if="file.state !== 'changed'" class="pill p-idle">{{
+              {{ ' '
+              }}<span v-if="file.state !== 'changed'" class="pill p-idle">{{
                 file.state === 'added' ? 'new' : 'deleted'
               }}</span>
             </td>
@@ -227,7 +228,7 @@ useKeys('list', { open: loadTexts })
           </tr>
         </tbody>
       </table>
-      <p v-if="copied || copyFailed" class="meta" role="status">
+      <p v-if="files.length" class="meta copy-note" role="status">
         <CopyHint :copied="copied" :failed="copyFailed" />
       </p>
       <p v-if="live.byShell" class="meta">

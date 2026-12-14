@@ -1165,6 +1165,11 @@ div.gh .when {
   text-underline-offset: 3px;
 }
 
+/* Its line is kept while nothing is said, so a copy moves nothing below it */
+.copy-note {
+  min-height: 1lh;
+}
+
 .agent-files .nums {
   width: 28%;
   text-align: right;
