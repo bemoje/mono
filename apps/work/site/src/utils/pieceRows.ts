@@ -135,10 +135,12 @@ const LOOK_OF_EVENT: {
   'deferred': (event) => {
     return { pill: 'put off', title: `${event.what}, until ${event.until}` }
   },
-  'law-proposal': (event) => {
+  'law-proposal': (event, { open, settledHow }) => {
     return {
       pill: 'law',
+      ...monoOfQuestion(event),
       title: `${event.change}${event.law ? ` of LAW-${event.law}` : ''}: ${event.text}`,
+      meta: open.has(event.id) ? 'open' : (settledHow.get(event.id) ?? 'closed'),
     }
   },
   'law-doubted': (event) => {
@@ -351,6 +353,7 @@ function settledLookupsOf(facts: SiteFacts): SettledLookups {
       ...facts.open.questions.map(({ asked }) => {
         return asked
       }),
+      ...facts.open.proposals,
       ...facts.open.blocked,
       ...facts.open.found,
     ].map((event) => {

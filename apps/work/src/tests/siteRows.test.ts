@@ -138,6 +138,26 @@ describe(storyRows.name, () => {
     })
     expect(run?.thing).toMatchObject({ kind: 'run', dispatch: { type: 'agent-dispatched', what: 'build' } })
   })
+
+  it('says of a law proposal, as of a question, whether it is open or how it was settled', () => {
+    writeScenario(repo.path)
+    const work = 'w-1-site'
+    const [open, made] = writeEvents(
+      repo.path,
+      '2026-12-13T12:05:00Z',
+      newEvent('law-proposal', { work, change: 'new', text: 'One.', reason: 'r' }),
+      newEvent('law-proposal', { work, change: 'new', text: 'Two.', reason: 'r' })
+    )
+    writeEvents(repo.path, '2026-12-13T12:06:00Z', newEvent('settled', { event: made?.id, how: 'made-a-law' }))
+    const facts = factsAt()
+    // there is one: the scenario opens one piece
+    const metaOf = (id: string | undefined) => {
+      return storyRows(facts.pieces[0]!, facts, NOW_MS).find((row) => {
+        return row.thing.kind === 'event' && row.thing.event.id === id
+      })?.meta
+    }
+    expect([metaOf(open?.id), metaOf(made?.id)]).toEqual(['open', 'made into a law'])
+  })
 })
 
 describe(goneWords.name, () => {
@@ -181,6 +201,7 @@ describe(answerableOf.name, () => {
     expect(answerables[2]).toMatchObject({ number: 'Q3', isProposal: true })
     expect(answerables.slice(3)).toEqual([undefined, undefined, undefined, undefined])
   })
+
   it("marks Claude's pick by its word or its option before the reason that follows a colon", () => {
     const options = ['amber: a warning', 'red: an error']
     writeEvents(
