@@ -1,3 +1,4 @@
+import { Command } from '@bemoje/cli/Command'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { RunGit } from '../git/runGit'
 import { AlreadySettledError } from '../events/settlement'
@@ -13,6 +14,7 @@ import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
+import { findCommand } from '@bemoje/cli/findCommand'
 import { findMainCheckout } from '../git/mainCheckout'
 import { messageOf } from './helpers/assertions'
 import { makePaperFolderAndPath } from '../commands/pieceCommands'
@@ -93,9 +95,46 @@ describe(eventOfOptions.name, () => {
 })
 
 describe(addEventCommands.name, () => {
-  it.todo(
-    'should give awaiting-owner, and question-reworded after --of, the options --question, --options, --says, --pick, --kind, --why, --how, --holds-up in that order, with --question and --options required of awaiting-owner only'
-  )
+  it('should give awaiting-owner, and question-reworded after --of, the options --question, --options, --says, --pick, --kind, --why, --how, --holds-up in that order, with --question and --options required of awaiting-owner only', () => {
+    const event = addEventCommands(new Command('event'))
+    const optionsOf = (type: string) => {
+      // There is one: every type of event has a command
+      return findCommand(event, type)!.options.filter((option) => {
+        return option.long !== 'work' && option.long !== 'agent'
+      })
+    }
+    const parts = ['question', 'options', 'says', 'pick', 'kind', 'why', 'how', 'holds-up']
+    const asked = optionsOf('awaiting-owner')
+    const reworded = optionsOf('question-reworded')
+    expect(
+      asked.map((option) => {
+        return option.long
+      })
+    ).toEqual(parts)
+    expect(
+      reworded.map((option) => {
+        return option.long
+      })
+    ).toEqual(['of', ...parts])
+    expect(
+      asked
+        .filter((option) => {
+          return option.required
+        })
+        .map((option) => {
+          return option.long
+        })
+    ).toEqual(['question', 'options'])
+    expect(
+      reworded
+        .filter((option) => {
+          return option.required
+        })
+        .map((option) => {
+          return option.long
+        })
+    ).toEqual(['of'])
+  })
 })
 
 describe(recordEvent.name, () => {

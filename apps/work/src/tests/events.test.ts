@@ -1,4 +1,9 @@
 import { EVENT_FIELDS } from '../events/eventFields'
+import type { BaseFields } from '../events/eventFields'
+import type { FieldsOfType } from '../events/eventFields'
+import { REWORDABLE_FIELDS } from '../events/eventFields'
+import type { NewWorkEvent } from '../events/workEvent'
+import type { WorkEventType } from '../events/workEvent'
 import { WRITTEN_AT } from './helpers/fixtures'
 import { answersToRecord } from '../events/ownerAnswers'
 import { LAW_BOOK } from './helpers/fixtures'
@@ -7,6 +12,7 @@ import { answerLinesOf } from '../events/ownerAnswers'
 import { checkedEvent } from '../events/eventFields'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { expectTypeOf } from 'vitest'
 import { it } from 'vitest'
 import { messageOf } from './helpers/assertions'
 import { openMatters } from '../events/openMatters'
@@ -45,18 +51,58 @@ describe(checkedEvent.name, () => {
     }
   })
 
-  it.todo('should refuse a design or a plan of a new work-opened: only an old one holds them')
-  it.todo(
-    'should refuse an awaiting-owner without its question or options, and take a question-reworded with neither'
-  )
+  it('should refuse a design or a plan of a new work-opened: only an old one holds them', () => {
+    const opened = { type: 'work-opened', by: 'lead', title: 't' }
+    expect(messageOf(checkedEvent, opened)).toBe('')
+    for (const field of ['design', 'plan']) {
+      expect(messageOf(checkedEvent, { ...opened, [field]: 'a.md' })).toContain(`${field} is not a field`)
+    }
+  })
+
+  it('should refuse an awaiting-owner without its question or options, and take a question-reworded with neither', () => {
+    const asked = { type: 'awaiting-owner', by: 'lead', question: 'Q?', options: ['a'] }
+    expect(messageOf(checkedEvent, asked)).toBe('')
+    expect(messageOf(checkedEvent, { ...asked, question: undefined })).toBe('awaiting-owner: question is missing')
+    expect(messageOf(checkedEvent, { ...asked, options: undefined })).toBe('awaiting-owner: options is missing')
+    expect(messageOf(checkedEvent, { type: 'question-reworded', by: 'lead', of: 'Q1' })).toBe('')
+  })
 })
 
 describe('the types of events, made from EVENT_FIELDS (expectTypeOf)', () => {
-  it.todo('should give each type of NewWorkEvent the fields of EVENT_FIELDS and by, required where the table says')
-  it.todo(
-    'should type a text that names its values as one of them, a list as a readonly array, and the work of a task-done or commit-placed as required'
-  )
-  it.todo('should give a design and a plan to a WorkEvent of work-opened, and not to a NewWorkEvent of it')
+  type NewEventOf<Type extends WorkEventType> = Extract<NewWorkEvent, { readonly type: Type }>
+  type WrittenEventOf<Type extends WorkEventType> = Extract<WorkEvent, { readonly type: Type }>
+
+  it('should give each type of NewWorkEvent the fields of EVENT_FIELDS and by, required where the table says', () => {
+    type FieldNames = { [Type in WorkEventType]: keyof NewEventOf<Type> }
+    type NamesInTable = { [Type in WorkEventType]: 'type' | keyof BaseFields | keyof FieldsOfType[Type] }
+    expectTypeOf<FieldNames>().toEqualTypeOf<NamesInTable>()
+    expectTypeOf<NewEventOf<'note'>>().toEqualTypeOf<{
+      readonly type: 'note'
+      readonly by: 'hook' | 'lead' | 'agent' | 'owner'
+      readonly text: string
+      readonly work?: string
+      readonly agent?: string
+      readonly session?: string
+    }>()
+  })
+
+  it('should type a text that names its values as one of them, a list as a readonly array, and the work of a task-done or commit-placed as required', () => {
+    expectTypeOf<NewEventOf<'work-closed'>['outcome']>().toEqualTypeOf<'done' | 'given-up'>()
+    expectTypeOf<NewEventOf<'awaiting-owner'>['kind']>().toEqualTypeOf<'decision' | 'action' | undefined>()
+    expectTypeOf<NewEventOf<'awaiting-owner'>['options']>().toEqualTypeOf<readonly string[]>()
+    expectTypeOf<NewEventOf<'work-opened'>['tasks']>().toEqualTypeOf<readonly number[] | undefined>()
+    expectTypeOf<NewEventOf<'task-done'>['work']>().toEqualTypeOf<string>()
+    expectTypeOf<NewEventOf<'commit-placed'>['work']>().toEqualTypeOf<string>()
+    expectTypeOf<NewEventOf<'note'>['work']>().toEqualTypeOf<string | undefined>()
+  })
+
+  it('should give a design and a plan to a WorkEvent of work-opened, and not to a NewWorkEvent of it', () => {
+    expectTypeOf<WrittenEventOf<'work-opened'>['design']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf<WrittenEventOf<'work-opened'>['plan']>().toEqualTypeOf<string | undefined>()
+    expectTypeOf<NewEventOf<'work-opened'>>().not.toHaveProperty('design')
+    expectTypeOf<NewEventOf<'work-opened'>>().not.toHaveProperty('plan')
+    expectTypeOf<WrittenEventOf<'note'>>().not.toHaveProperty('design')
+  })
 })
 
 describe(openMatters.name, () => {
@@ -128,9 +174,25 @@ describe(questionAsReworded.name, () => {
     expect(now.says).toBeUndefined()
   })
 
-  it.todo(
-    'should lay over each part of a question a rewording names (every one of REWORDABLE_FIELDS), and not its of or by'
-  )
+  it('should lay over each part of a question a rewording names (every one of REWORDABLE_FIELDS), and not its of or by', () => {
+    const asked = storedEvent('a', WRITTEN_AT, {
+      type: 'awaiting-owner',
+      q: 7,
+      question: 'Which?',
+      options: ['1'],
+    })
+    const parts: Record<string, unknown> = {}
+    for (const field of REWORDABLE_FIELDS) {
+      const { kind, values } = EVENT_FIELDS['question-reworded'][field]!
+      parts[field] = kind === 'texts' ? [`new ${field}`] : (values?.[0] ?? `new ${field}`)
+    }
+    const reworded = storedEvent('b', WRITTEN_AT, { type: 'question-reworded', by: 'agent', of: 'Q7', ...parts })
+    // The cast holds because the event above is an awaiting-owner, which storedEvent does not say
+    const now = questionAsReworded([asked, reworded], asked as WorkEvent & { type: 'awaiting-owner' })
+    expect(now).toMatchObject(parts)
+    expect(now).toMatchObject({ id: 'a', by: 'lead', q: 7 })
+    expect(now).not.toHaveProperty('of')
+  })
 })
 
 describe(withoutLongClosed.name, () => {
