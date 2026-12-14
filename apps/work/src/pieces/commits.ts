@@ -1,12 +1,14 @@
 /**
  * What a commit says of the work: a commit whose message has a whole line `Work: <handle>` belongs to that piece, and
- * one with a whole line `Task: N` carries task N of its plan, or the task a `commit-placed` event gives it.
+ * one with a whole line `Task: N` carries task N of its plan (`Task: review`, `Task: tests` a step after them), or the
+ * task a `commit-placed` event gives it.
  * `readCommitsByPiece` runs `git log`; the rest reads what it gives.
  *
  * The lines are read here, not by git's trailer reading: git reads a trailer only from the message's last paragraph,
  * and a commit often ends with a `Co-Authored-By:` paragraph after them.
  */
 import type { RunGit } from '../git/runGit'
+import type { AfterTaskStep } from '../events/workEvent'
 import type { WorkEvent } from '../events/workEvent'
 import type { Piece } from './pieces'
 import { workLineOf } from './pieceNames'
@@ -18,7 +20,7 @@ export const SHORT_SHA_LENGTH = 7
 export const LOG_RECORD_SEPARATOR = '\u001e'
 /** What parts the fields of a commit in that output. */
 export const LOG_FIELD_SEPARATOR = '\u001f'
-const TASK_LINE_PATTERN = /^Task: (\d+|none)$/i
+const TASK_LINE_PATTERN = /^Task: (\d+|none|review|tests)$/i
 
 /**
  * The arguments of `git` (not of `git log`: `-c` comes before `log`) whose output `commitsOfLog` reads; the caller
@@ -33,6 +35,9 @@ const COMMIT_LOG_ARGS: readonly string[] = [
   `--format=${LOG_RECORD_SEPARATOR}%H${LOG_FIELD_SEPARATOR}%P${LOG_FIELD_SEPARATOR}%cI${LOG_FIELD_SEPARATOR}%s${LOG_FIELD_SEPARATOR}%b${LOG_FIELD_SEPARATOR}`,
 ]
 
+/** What a commit's `Task:` line names. */
+export type CommitTask = number | 'none' | AfterTaskStep
+
 export type PieceCommit = {
   readonly sha: string
   readonly subject: string
@@ -40,8 +45,8 @@ export type PieceCommit = {
   readonly at: string
   /** The piece of work its `Work:` line names. */
   readonly work?: string
-  /** The number its `Task:` line names; `'none'` when the line says none; nothing when it has no such line. */
-  readonly task?: number | 'none'
+  /** The number or step its `Task:` line names; `'none'` when the line says none; nothing when it has no such line. */
+  readonly task?: CommitTask
   /** Its task was given by a `commit-placed` event, not by its message. */
   readonly placed?: true
   readonly files: readonly string[]
@@ -119,13 +124,14 @@ function commitOfRecord(record: string): PieceCommit {
   }
 }
 
-/** The last whole line of the body that reads `Task: <number>` or `Task: none`; a mention inside a sentence is not one. */
-function taskLineOf(body: string): number | 'none' | undefined {
-  let task: number | 'none' | undefined
+/** The last whole line of the body that reads `Task: <number>`, `none`, `review` or `tests`; a mention inside a sentence is not one. */
+function taskLineOf(body: string): CommitTask | undefined {
+  let task: CommitTask | undefined
   for (const line of body.split(/\r?\n/)) {
     const value = TASK_LINE_PATTERN.exec(line.trim())?.[1]?.toLowerCase()
     if (value) {
-      task = value === 'none' ? 'none' : Number(value)
+      // The cast holds because the pattern takes only digits or one of these words
+      task = /^\d+$/.test(value) ? Number(value) : (value as Exclude<CommitTask, number>)
     }
   }
   return task

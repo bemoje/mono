@@ -170,15 +170,20 @@ const LOOK_OF_EVENT: {
     return { pill: 'note', title: event.text }
   },
   'task-done': (event) => {
+    const done = event.task === undefined ? (event.step ?? '') : `task ${event.task}`
     return {
       pill: 'task done',
       tone: 'done',
       mark: 'dot',
-      title: `task ${event.task}: ${event.why}`,
-      meta: `task ${event.task}`,
+      title: `${done}: ${event.why}`,
+      meta: done,
     }
   },
   'commit-placed': () => {
+    return undefined
+  },
+  // Of no piece: a gate passes on the whole tree
+  'gate-passed': () => {
     return undefined
   },
 }

@@ -2,8 +2,11 @@
  * One table, `EVENT_FIELDS`, says each type's fields and which are required: the type of each event follows from it
  * (./workEvent.ts), `checkedEvent` reads it, and so do the options of `yarn work event` (../commands/eventCommands.ts).
  */
+import { AFTER_TASK_STEPS } from './workEvent'
 import { EVENT_WRITERS } from './workEvent'
+import { GATES } from './workEvent'
 import type { NewWorkEvent } from './workEvent'
+import { OWNER_APPROVALS } from './workEvent'
 import { PIECE_OUTCOMES } from './workEvent'
 import { QUESTION_KINDS } from './workEvent'
 import { SETTLED_HOWS } from './workEvent'
@@ -83,7 +86,14 @@ const FIELDS_OF_TYPE = {
   'work-closed': { outcome: { kind: 'text', required: true, values: PIECE_OUTCOMES } },
   // Its question and options are required. A key written again after the spread keeps the spread's place, so the
   // command's options keep their order
-  'awaiting-owner': { q: OPTIONAL_NUMBER, ...QUESTION_PARTS, question: REQUIRED_TEXT, options: REQUIRED_TEXTS },
+  'awaiting-owner': {
+    q: OPTIONAL_NUMBER,
+    ...QUESTION_PARTS,
+    question: REQUIRED_TEXT,
+    options: REQUIRED_TEXTS,
+    /** The approval of its piece it asks for: only `yarn work` asks one, by itself (../pieces/approvals.ts). */
+    approval: { kind: 'text', values: OWNER_APPROVALS },
+  },
   /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */
   'question-reworded': {
     /** The question, by its number: `Q15`. */
@@ -115,10 +125,22 @@ const FIELDS_OF_TYPE = {
   },
   'order-set': { list: REQUIRED_TEXTS },
   'note': { text: REQUIRED_TEXT },
-  /** A task of the piece's plan finished with no commit that names it. */
-  'task-done': { work: REQUIRED_TEXT, task: REQUIRED_NUMBER, why: REQUIRED_TEXT },
+  /** A task of the piece's plan, or a step after them, finished with no commit that names it: one of `task`, `step`. */
+  'task-done': {
+    work: REQUIRED_TEXT,
+    task: OPTIONAL_NUMBER,
+    step: { kind: 'text', values: AFTER_TASK_STEPS },
+    why: REQUIRED_TEXT,
+  },
   /** A commit of the piece with no `Task:` line: it carries `task`, or no task when none is given. */
   'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, task: OPTIONAL_NUMBER },
+  /** A gate passed on the working tree: the gate's script records it (`yarn work gate-passed`), with what git says. */
+  'gate-passed': {
+    gate: { kind: 'text', required: true, values: GATES },
+    /** The sha of HEAD where it ran. */
+    head: REQUIRED_TEXT,
+    branch: OPTIONAL_TEXT,
+  },
 } as const satisfies Readonly<Record<string, EventFields>>
 
 /** The fields every event may have, as their type: ./workEvent.ts makes the part of each event they give from it. */

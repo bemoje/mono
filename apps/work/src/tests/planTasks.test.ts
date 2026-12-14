@@ -1,3 +1,4 @@
+import { linesOutsideFences } from '../pieces/planTasks'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -15,4 +16,8 @@ describe(planTasks.name, () => {
       1
     )
   })
+})
+
+describe(linesOutsideFences.name, () => {
+  it.todo('should give the lines outside fenced code blocks, a fence of more characters closed only by as many')
 })

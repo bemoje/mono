@@ -225,3 +225,11 @@ describe(onAgentToolCall.name, () => {
     expect(JSON.stringify(entry)).not.toContain('SECRET')
   })
 })
+
+describe('onAgentDispatched, the stop of a step out of order', () => {
+  it.todo('should refuse a step out of order by the JSON of a PreToolUse deny, and record no dispatch then')
+  it.todo(
+    'should let a brief with no Work line, a role that is no step, and a piece that is not open start as before'
+  )
+  it.todo('should let the agent start, record its dispatch and say so on stderr when the check throws')
+})

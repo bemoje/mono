@@ -3,10 +3,14 @@ import { STATUS_FILE } from '../status/statusFile'
 import { addEventCommands } from './eventCommands'
 import { closePiece } from './pieceCommands'
 import { shownPiecesNamedBy } from './pieceCommands'
-import { pruneEventsAndWriteStatus } from '../status/statusFile'
+import { refreshStatus } from '../status/statusFile'
 import { makePaperFolderAndPath } from './pieceCommands'
 import { openPiece } from './pieceCommands'
 import { pieceNameLines } from './pieceCommands'
+import { recordGatePassed } from './gatePassed'
+import { requireReadyToClose } from './pieceCommands'
+import { writeBlankPlan } from './pieceCommands'
+import { toError } from '@bemoje/object/toError'
 import { refreshStatusAndPrintAttention } from './statusAfterCommand'
 import pkg from '../../package.json' with { type: 'json' }
 import { readLawBook } from '../laws/lawBookFile'
@@ -27,25 +31,33 @@ export const cli = new Command('work')
   .addCommand('open', (cmd) => {
     return cmd
       .setSummary(
-        'Open a piece of work, and print its names: its handle, its folder, the line a commit ends with.'
+        'Open a piece of work, write its plan with the head to fill in, and print its names: its handle, its folder, its plan, the line a commit ends with.'
       )
       .addOption('--title <title>', { description: 'A short title: the handle is made of it, and never changes.' })
       .addOption('--tasks [numbers...]', { description: "Which of the plan's tasks are its own; all when none." })
+      .addOption('--claude-review', {
+        description: 'It is reviewed by Claude after its tasks. None unless given.',
+      })
+      .addOption('--owner-review', { description: 'The owner reviews it after its tasks. None unless given.' })
       .setAction((opts) => {
         const context = recordingContextIn()
-        console.log(pieceNameLines(openPiece(context, opts)).join('\n'))
+        const piece = writeBlankPlan(context.mainCheckout, openPiece(context, opts), opts)
+        console.log(pieceNameLines(piece).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
       })
   })
 
   .addCommand('close', (cmd) => {
     return cmd
-      .setSummary('Close a piece of work.')
+      .setSummary('Close a piece of work: as done once every stage of its definition is, or as given up.')
       .addOption('--work [piece]', { description: 'The piece, by any of its names. Not needed when one is open.' })
-      .addOption('--given-up', { description: 'It was given up, not done.' })
+      .addOption('--given-up', { description: 'It was given up, not done: it closes whatever its stage.' })
       .setAction((opts) => {
         const context = recordingContextIn()
         const outcome = opts.givenUp ? 'given-up' : 'done'
+        if (outcome === 'done') {
+          requireReadyToClose(context, opts.work)
+        }
         const piece = shownPiece(context.mainCheckout, closePiece(context, opts.work, outcome), runGit)
         console.log(pieceNameLines(piece).join('\n'))
         refreshStatusAndPrintAttention(context.mainCheckout)
@@ -78,10 +90,24 @@ export const cli = new Command('work')
 
   .addCommand('event', addEventCommands)
 
+  .addCommand('gate-passed', (cmd) => {
+    return cmd
+      .setSummary('Record that a gate passed, with what git says: the gate scripts of package.json run it.')
+      .addArgument('<gate>', { description: 'precommit, prepush or prepublish.' })
+      .setAction((gate) => {
+        try {
+          recordGatePassed(recordingContextIn(), String(gate))
+        } catch (error) {
+          // The gate passed: a pass that cannot be recorded does not fail it
+          console.error(`The pass of ${String(gate)} is not recorded: ${toError(error).message}`)
+        }
+      })
+  })
+
   .addCommand('views', (cmd) => {
     return cmd.setSummary('Make the status file again: .work/status.md.').setAction(() => {
       const { mainCheckout } = recordingContextIn()
-      pruneEventsAndWriteStatus(mainCheckout, runGit)
+      refreshStatus(mainCheckout, runGit)
       console.log(STATUS_FILE)
     })
   })

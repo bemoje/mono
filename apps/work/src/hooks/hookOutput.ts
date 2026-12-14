@@ -10,6 +10,12 @@ export function additionalContextOutput(hookEventName: ContextHookEventName, tex
   return `${JSON.stringify({ hookSpecificOutput: { hookEventName, additionalContext: text } })}\n`
 }
 
+/** What a `PreToolUse` hook prints to refuse the tool call: Claude is given `reason`. */
+export function denyOutput(reason: string): string {
+  const output = { hookEventName: 'PreToolUse', permissionDecision: 'deny', permissionDecisionReason: reason }
+  return `${JSON.stringify({ hookSpecificOutput: output })}\n`
+}
+
 /**
  * What the SubagentStart hook prints for the hook's input (parsed JSON): the JSON that adds the laws to the sub
  * agent's context, or nothing for one of Claude Code's own small agents (an empty or missing `agent_type`).

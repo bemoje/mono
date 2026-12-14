@@ -1,7 +1,7 @@
 import type { RunGit } from '../git/runGit'
 import { additionalContextOutput } from './hookOutput'
 import { appendEvents } from '../database/eventsTable'
-import { pruneEventsAndWriteStatus } from '../status/statusFile'
+import { refreshStatus } from '../status/statusFile'
 import { takeOwnerNews } from './ownerNews'
 import { readEvents } from '../database/eventsTable'
 import { runGit } from '../git/runGit'
@@ -49,7 +49,7 @@ function recordAnswersAndRefreshStatus(mainCheckout: string, prompt: string, run
   const { say, isWritten } = recordAnswers(mainCheckout, prompt)
   if (isWritten) {
     try {
-      pruneEventsAndWriteStatus(mainCheckout, run)
+      refreshStatus(mainCheckout, run)
     } catch {
       // Made again by the next command or hook
     }

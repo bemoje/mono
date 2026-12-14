@@ -1,3 +1,5 @@
+import { writeBlankPlan } from '../commands/pieceCommands'
+import { requireReadyToClose } from '../commands/pieceCommands'
 import { Command } from '@bemoje/cli/Command'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { RunGit } from '../git/runGit'
@@ -205,4 +207,27 @@ describe(recordingContextIn.name, () => {
     })
     expect(recordingContextIn('/any', gitWithTop(`${repo.path}-wt`)).by).toBe('agent')
   })
+})
+
+describe(writeBlankPlan.name, () => {
+  it.todo('should write the plan with both review lines no, and a task line to fill in, when no review is given')
+  it.todo('should write a review line yes for --claude-review, for --owner-review, and for both')
+  it.todo('should give the piece with its plan, which find and the status then read as its plan')
+  it.todo('should write a plan that is no definition until its task line is filled in')
+})
+
+describe(requireReadyToClose.name, () => {
+  it.todo('should let a piece that is ready to close through')
+  it.todo(
+    'should refuse a piece at each stage before, saying what it owes and that --given-up closes it all the same'
+  )
+  it.todo('should refuse a piece with no definition')
+  it.todo('should throw when the word names no open piece or several')
+})
+
+describe('task-done of a step, and the types no command records by hand', () => {
+  it.todo(
+    'should take a task-done with --step review or --step tests, and refuse one with both --task and --step or neither'
+  )
+  it.todo('should give no command for gate-passed, and no option --approval to awaiting-owner')
 })

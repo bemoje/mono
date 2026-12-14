@@ -102,7 +102,8 @@ describe('GATE_TASKS', () => {
       return name
     })
     for (const gate of ['precommit', 'prepush', 'prepublish', 'ci']) {
-      const words = scripts[gate].split(' ')
+      // After the run, a gate records its pass: `&& yarn work gate-passed <gate>`
+      const words = scripts[gate].split(' && ')[0].split(' ')
       expect(words.slice(0, 3), gate).toEqual(['yarn', 'dk', 'run'])
       const tasks = words.slice(3).filter((word) => {
         return !word.startsWith('--')
@@ -248,4 +249,11 @@ describe('GATE_TASKS', () => {
       .sort()
     expect(await expandGlobs(globsOf(byName('dash-chars'), 'inputFiles'), { root })).toEqual(expected)
   }, 60_000)
+})
+
+describe('the gates of the root package.json', () => {
+  it.todo('should run todo-tests in prepush, prepublish and ci, and not in precommit')
+  it.todo(
+    'should record the pass of precommit, prepush and prepublish with yarn work gate-passed, and only after the run passed'
+  )
 })

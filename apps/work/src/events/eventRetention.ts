@@ -5,12 +5,16 @@ import { daysToMs } from '@bemoje/date/daysToMs'
 /** What is over for longer than this is left out. */
 const KEPT_AFTER_OVER_MS = daysToMs(7)
 
-/** What the hooks record of a session and of an agent: of use while it is new, and with no piece of work nothing ever closes it. */
+/**
+ * What the hooks record of a session and of an agent, and the gates of their passing: of use while it is new, and with
+ * no piece of work nothing ever closes it.
+ */
 const HOOK_RECORD_TYPES: ReadonlySet<WorkEventType> = new Set([
   'session-started',
   'agent-dispatched',
   'agent-joined',
   'agent-reported',
+  'gate-passed',
 ])
 
 /**

@@ -48,9 +48,11 @@ const SUMMARY_OF_TYPE: Readonly<Record<WorkEventType, string>> = {
   'decision': 'What was decided for one piece of work at one time: a thought, not a rule.',
   'order-set': 'The order of the work that remains. It replaces the one before.',
   'note': 'A fact from the conversation that no committed file holds.',
-  'task-done': 'A task of the plan of a piece (--work) finished with no commit that names it, and why.',
+  'task-done':
+    'A task of the plan of a piece (--work), or its review or tests (--step), finished with no commit that names it, and why.',
   'commit-placed':
     'A commit of a piece (--work) with no Task: line carries --task, or no task when none is given.',
+  'gate-passed': 'A gate passed (yarn work gate-passed records it, run by the gate itself).',
 }
 
 /** What a field holds, as its option's description. A field not named here is described by its name alone. */
@@ -74,11 +76,17 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   where: 'Where it is: a file, a command, a part of the repo.',
   on: 'What it waits on.',
   task: 'The number of a task of the plan of the piece.',
+  step: 'A step after the tasks: review or tests.',
   commit: `A commit of the piece: its sha, or the first ${SHORT_SHA_LENGTH} or more characters of it.`,
 }
 
-/** The fields no option of their own gives: a question's number is given when the event is written, the piece by --work. */
-const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work'])
+/**
+ * The fields no option of their own gives: a question's number is given when the event is written, the piece by
+ * --work, and an approval only `yarn work` asks for.
+ */
+const FIELDS_WITHOUT_OPTION: ReadonlySet<string> = new Set(['q', 'work', 'approval'])
+/** The types only their own writer records, with what it knows: no command records one by hand. */
+const TYPES_NOT_BY_HAND: ReadonlySet<WorkEventType> = new Set(['gate-passed'])
 
 const kebabCase = (field: string) => {
   return field.replaceAll(/[A-Z]/g, (letter) => {
@@ -194,8 +202,8 @@ function fullShaOfPieceCommit(status: PieceStatus, commit: string): string {
 }
 
 /**
- * A `task-done` or `commit-placed` checked against its piece as the status sees it: a task of its plan not done yet,
- * a commit of it with no `Task:` line, given then by its whole sha. Any other event as it is.
+ * A `task-done` or `commit-placed` checked against its piece as the status sees it: a task of its plan not done yet
+ * or a step after them, a commit of it with no `Task:` line, given then by its whole sha. Any other event as it is.
  */
 function checkedOnPiece(event: NewWorkEvent, mainCheckout: string, run: RunGit): NewWorkEvent {
   if (event.type !== 'task-done' && event.type !== 'commit-placed') {
@@ -214,6 +222,12 @@ function checkedOnPiece(event: NewWorkEvent, mainCheckout: string, run: RunGit):
     }
     if (event.type === 'commit-placed') {
       return { ...event, commit: fullShaOfPieceCommit(status, event.commit) }
+    }
+    if ((event.task === undefined) === (event.step === undefined)) {
+      throw new PieceCheckProblem('it names a task (--task) or a step (--step), one of them')
+    }
+    if (event.step !== undefined) {
+      return event
     }
     const isDone = status.tasks.some((task) => {
       return task.n === event.task && task.state === 'done'
@@ -308,7 +322,9 @@ function commandOfEventType(type: WorkEventType) {
 export function addEventCommands(cmd: Command<[], any, any>) {
   // The cast holds because EVENT_FIELDS has a key for each type, and no other
   for (const type of Object.keys(EVENT_FIELDS) as WorkEventType[]) {
-    cmd.addCommand(type, commandOfEventType(type))
+    if (!TYPES_NOT_BY_HAND.has(type)) {
+      cmd.addCommand(type, commandOfEventType(type))
+    }
   }
   return cmd.setSummary(
     'Record an event of the work by hand: a command for each type, an option for each of its fields.'

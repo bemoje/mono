@@ -24,6 +24,9 @@ import type { RunGit } from '../git/runGit'
 import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/gatherStatus'
 import type { PieceCommit } from '../pieces/commits'
+import type { DefinedTask } from '../pieces/pieceDefinition'
+import type { PieceDefinition } from '../pieces/pieceDefinition'
+import type { PieceStage } from '../pieces/pieceStage'
 import type { Situation } from '../laws/lawBook'
 import type { WorkEvent } from '../events/workEvent'
 import { agentsWithNoPiece } from '../agents/agentStatus'
@@ -34,6 +37,7 @@ import type { TextFlags } from '../database/agentTextsTable'
 import { keptTextFlagsByAgent } from '../database/agentTextsTable'
 import { peekPieceNumber } from '../database/pieceNumbers'
 import { openMatters } from '../events/openMatters'
+import { owedNext } from '../pieces/pieceStage'
 import path from 'node:path'
 import { lastRewording } from '../events/questions'
 import { questionAsReworded } from '../events/questions'
@@ -87,7 +91,11 @@ type SiteOpenMatters = {
 /** A task of a piece's plan. */
 export type SiteTask = {
   readonly n: number
+  /** Without its model, when the plan's head defines it. */
   readonly title: string
+  /** The model and the split reason the plan's head gives it. */
+  readonly model?: string
+  readonly split?: DefinedTask['split']
   /** As ../pieces/pieceTasks.ts `pieceTasks` decides it. */
   readonly state: 'done' | 'now' | 'todo'
   readonly steps: readonly string[]
@@ -119,6 +127,11 @@ export type SitePaper = {
   /** Why its text is not given: `is not text`; none when it is. */
   readonly unreadable?: string
 }
+
+/** A piece's definition: its reviews and each task's model and split reason (../pieces/pieceDefinition.ts). */
+export type SiteDefinition = PieceDefinition
+/** Where a piece stands (../pieces/pieceStage.ts). */
+export type SiteStage = PieceStage
 
 /** A text as it is, and as HTML: Markdown made by markdown-it with raw HTML off, what it names made links. */
 export type SiteText = { readonly text: string; readonly html: string }
@@ -170,6 +183,11 @@ export type SitePiece = {
   readonly papers: readonly SitePaper[]
   /** What Claude is to do about it now, most urgent first. */
   readonly forClaude: readonly string[]
+  /** The head of its plan, when it is one: `stage` says what keeps it from being one. */
+  readonly definition?: SiteDefinition
+  readonly stage: SiteStage
+  /** What it owes next, in a line. */
+  readonly owed: string
 }
 
 /** A law of the book, standing or repealed, with what is open about it. */
@@ -275,9 +293,14 @@ function siteTasks(status: PieceStatus, facts: StatusFacts, questions: readonly 
     const waitsOn = questions.flatMap(({ asked, holdsUpTask }) => {
       return asked.work === handle && holdsUpTask === task.n && asked.q !== undefined ? [asked.q] : []
     })
+    const defined = status.definition?.tasks.find((one) => {
+      return one.n === task.n
+    })
     return {
       n: task.n,
-      title: task.title,
+      title: defined?.title ?? task.title,
+      ...(defined ? { model: defined.model } : {}),
+      ...(defined?.split ? { split: defined.split } : {}),
       state: task.state,
       steps: task.steps,
       commits,
@@ -313,6 +336,9 @@ function sitePiece(status: PieceStatus, context: PieceContext): SitePiece {
     forClaude: context.forClaude.flatMap((item) => {
       return item.who === 'lead' && item.work === piece.handle ? [item.say] : []
     }),
+    ...(status.definition ? { definition: status.definition } : {}),
+    stage: status.stage,
+    owed: owedNext(status.stage, piece.handle),
   }
 }
 

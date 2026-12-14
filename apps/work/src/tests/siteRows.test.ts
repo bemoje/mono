@@ -281,3 +281,12 @@ describe(answerableOf.name, () => {
     ])
   })
 })
+
+describe(siteFacts.name, () => {
+  it.todo(
+    'should give each piece its definition, its stage and what it owes, and a closed piece of no definition its stage closed'
+  )
+  it.todo(
+    'should give a task its title without its model, its model and its split reason, and a task of a plan with no head its title as it is'
+  )
+})

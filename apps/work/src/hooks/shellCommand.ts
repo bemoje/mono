@@ -1,0 +1,155 @@
+/**
+ * The `PreToolUse` hook on `Bash` and `PowerShell`: refuses a check of the gate run by itself (ESLint, the typecheck,
+ * Prettier, knip, or a task of `yarn dk` but the tests), started in any of the usual ways: by its name, its path, a
+ * runner (`npx`, `yarn exec`, `node <path>`), in any part of a compound command. `yarn test <filepath>` is let through,
+ * and so is a text: a quoted one of several words, a heredoc, a here-string of PowerShell.
+ */
+import { denyOutput } from './hookOutput'
+import { isObject } from '@bemoje/is/isObject'
+import { toError } from '@bemoje/object/toError'
+
+/** The programs of the gate's checks, by the name of their `bin`. */
+const CHECK_PROGRAMS: ReadonlySet<string> = new Set(['eslint', 'tsc', 'vue-tsc', 'prettier', 'knip'])
+/** The tasks of `yarn dk tasks` that may run by themselves: the tests. */
+const TASKS_RUN_ALONE: ReadonlySet<string> = new Set(['test', 't'])
+/** What starts a program named next: its words are passed over. */
+const RUNNERS: ReadonlySet<string> = new Set([
+  'npx',
+  'pnpx',
+  'bunx',
+  'yarn',
+  'pnpm',
+  'npm',
+  'exec',
+  'run',
+  'dlx',
+  'x',
+])
+/** What runs a script whose path is next, after its own options. */
+const SCRIPT_RUNNERS: ReadonlySet<string> = new Set(['node', 'tsx', 'ts'])
+/** The options of node that take the next word as their value. */
+const NODE_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
+  '--import',
+  '--require',
+  '-r',
+  '--loader',
+  '--env-file',
+])
+/** The scripts of the repository that run checks of the gate by themselves. */
+const SCRIPTS_OF_CHECKS: ReadonlySet<string> = new Set(['fix-all'])
+const DEVKIT_ENTRY = 'apps/devkit/src/main.ts'
+const PARTS_PATTERN = /&&|\|\||[;|\n()`]|\$\(/
+const HEREDOC_PATTERN = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n|$)/g
+const HERE_STRING_PATTERN = /@(['"])\r?\n[\s\S]*?\n\1@/g
+const QUOTED_PATTERN = /(["'])((?:(?!\1)[^\\]|\\.)*)\1/g
+const RUN_THE_GATE =
+  'run the gate, yarn precommit (yarn prepush in the tests step); yarn test <filepath> runs one test file'
+
+/** What the hook prints for a shell tool call: a refusal of a check run by itself, or nothing. It fails open. */
+export function onShellCommand(input: unknown): string {
+  try {
+    const toolInput = isObject(input) ? input.tool_input : undefined
+    const command = isObject(toolInput) && typeof toolInput.command === 'string' ? toolInput.command : ''
+    const check = checkRunAlone(command)
+    return check ? denyOutput(`${check} is a check of the gate, not run by itself: ${RUN_THE_GATE}`) : ''
+  } catch (error) {
+    process.stderr.write(`The check of a shell command failed, so it runs: ${toError(error).message}\n`)
+    return ''
+  }
+}
+
+/** The check of the gate a shell command runs by itself, by name; none when it runs none. */
+export function checkRunAlone(command: string): string | undefined {
+  for (const part of withoutTexts(command).split(PARTS_PATTERN)) {
+    const check = checkOfWords(wordsOf(part))
+    if (check) {
+      return check
+    }
+  }
+  return undefined
+}
+
+/** The command with each text that is no word made `_`, and the quotes of a word taken off. */
+function withoutTexts(command: string): string {
+  return command
+    .replaceAll(HEREDOC_PATTERN, '_')
+    .replaceAll(HERE_STRING_PATTERN, '_')
+    .replaceAll(QUOTED_PATTERN, (_quoted, _quote, inner: string) => {
+      return /^[\w./\\:@-]*$/.test(inner) ? inner : '_'
+    })
+}
+
+/** The words of one simple command, with no `&` of PowerShell and no setting of a variable. */
+function wordsOf(part: string): string[] {
+  const words = part.trim().split(/\s+/).filter(Boolean)
+  const start = words.findIndex((word) => {
+    return word !== '&' && word !== 'env' && !/^\w+=/.test(word)
+  })
+  return start === -1 ? [] : words.slice(start)
+}
+
+/** The check the words of a simple command run, once the runners in front of the program are passed over. */
+function checkOfWords(words: readonly string[]): string | undefined {
+  const at = programIndex(words)
+  const program = words[at]
+  if (program === undefined) {
+    return undefined
+  }
+  const name = programName(program)
+  if (CHECK_PROGRAMS.has(name)) {
+    return name
+  }
+  if (SCRIPTS_OF_CHECKS.has(name)) {
+    return `yarn ${name}`
+  }
+  const isDevkit = name === 'dk' || program.replaceAll('\\', '/').endsWith(DEVKIT_ENTRY)
+  return isDevkit ? devkitCheck(words.slice(at + 1)) : undefined
+}
+
+/** Where the program is among the words: after the runners, a workspace's name and the options of a runner. */
+function programIndex(words: readonly string[]): number {
+  let at = 0
+  while (at < words.length) {
+    const word = words[at] ?? ''
+    if (word === 'workspace') {
+      at += 2
+    } else if (SCRIPT_RUNNERS.has(word)) {
+      at = afterNodeOptions(words, at + 1)
+    } else if (RUNNERS.has(word) || (at > 0 && word.startsWith('-'))) {
+      at++
+    } else {
+      return at
+    }
+  }
+  return at
+}
+
+/** The index of the first word after the options of node that begin at `start`. */
+function afterNodeOptions(words: readonly string[], start: number): number {
+  let at = start
+  while (words[at]?.startsWith('-')) {
+    at += NODE_OPTIONS_WITH_VALUE.has(words[at] ?? '') ? 2 : 1
+  }
+  return at
+}
+
+/** A program's name: the last part of its path, with no extension of a script or of Windows. */
+function programName(program: string): string {
+  const last = program.split(/[\\/]/).at(-1) ?? ''
+  return last.replace(/\.(?:c?js|mjs|cmd|ps1|exe)$/i, '')
+}
+
+/** The check `dk <words>` runs by itself: any of `dk run`, a task of `dk tasks` but the tests. */
+function devkitCheck(words: readonly string[]): string | undefined {
+  const [command, ...rest] = words.filter((word) => {
+    return !word.startsWith('-')
+  })
+  if (command === 'run') {
+    return 'yarn dk run'
+  }
+  // A word of another shape is a glob that narrows the run
+  const task = rest.find((word) => {
+    return /^[a-z][\w-]*$/.test(word) && !TASKS_RUN_ALONE.has(word)
+  })
+  return command === 'tasks' && task !== undefined ? `yarn dk tasks ${task}` : undefined
+}

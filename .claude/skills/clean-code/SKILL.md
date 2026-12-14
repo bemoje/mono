@@ -501,7 +501,9 @@ A test of a default or of a plain getter says what is meant, and fails when that
 
 ### T4: A skipped test is a question
 
-`it.skip` and `it.todo` hide what is not decided. Answer it: fix the test or delete it. One that must stay skipped says why in its name.
+`it.skip` hides what is not decided. Answer it: fix the test or delete it. One that must stay skipped says why in its name.
+
+An `it.todo` is how a task says which tests it owes. The tests step of its piece fills in every one: none is left when the piece closes, and `yarn prepush` fails while one is.
 
 ### T5: The boundaries
 

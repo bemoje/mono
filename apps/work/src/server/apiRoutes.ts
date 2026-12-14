@@ -17,7 +17,7 @@ import { closePiece } from '../commands/pieceCommands'
 import { dayOf } from '../events/dayOf'
 import { searchPapersAndChangedFiles } from './siteTexts'
 import { isObject } from '@bemoje/is/isObject'
-import { pruneEventsAndWriteStatus } from '../status/statusFile'
+import { refreshStatus } from '../status/statusFile'
 import { requireOneOpenPiece } from '../pieces/pieces'
 import { checkedEvent } from '../events/eventFields'
 import { openMatters } from '../events/openMatters'
@@ -385,7 +385,7 @@ export async function answerApiRequest(
 /** Writes the status file after a write, which is made whatever comes of this: the answer says the write. */
 function writeStatusAfterWrite(mainCheckout: string, run: RunGit): void {
   try {
-    pruneEventsAndWriteStatus(mainCheckout, run)
+    refreshStatus(mainCheckout, run)
   } catch {
     // Made again by the next write, command or hook
   }

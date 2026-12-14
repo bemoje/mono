@@ -4,6 +4,7 @@
 import type { AttentionItem } from './attention'
 import type { RunGit } from '../git/runGit'
 import { WORK_FOLDER } from '../workFolder'
+import { askDueApprovals } from './approvalQuestions'
 import { attentionOf } from './attention'
 import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import fs from 'node:fs'
@@ -29,16 +30,19 @@ function writeFileAtomically(file: string, text: string): void {
 }
 
 /**
- * Drops the events that are long over, gathers what there is with the laws of the book, and writes
- * `.work/status.md`, whole or not at all. What needs attention is given back.
+ * Brings the work up to date and writes it: drops the events that are long over, gathers what there is with the laws
+ * of the book, asks the owner the approvals that are due (./approvalQuestions.ts), and writes `.work/status.md`, whole
+ * or not at all. What needs attention is given back.
  *
  * @throws {Error} When the law book cannot be read (`readLawBook`), or the file cannot be written.
  */
-export function pruneEventsAndWriteStatus(mainCheckout: string, run: RunGit): AttentionItem[] {
+export function refreshStatus(mainCheckout: string, run: RunGit): AttentionItem[] {
   const now = Date.now()
   const { laws } = readLawBook(mainCheckout)
   deleteEventsClosedLongAgo(mainCheckout, now)
-  const facts = gatherStatus(mainCheckout, { run, laws, now })
+  const gathered = gatherStatus(mainCheckout, { run, laws, now })
+  const facts =
+    askDueApprovals(mainCheckout, gathered) > 0 ? gatherStatus(mainCheckout, { run, laws, now }) : gathered
   writeFileAtomically(path.join(mainCheckout, STATUS_FILE), statusText(facts))
   return attentionOf(facts, now)
 }

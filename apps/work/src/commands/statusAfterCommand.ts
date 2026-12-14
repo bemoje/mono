@@ -1,6 +1,6 @@
 /** What a command that records ends with: the status file written again, and what needs the lead's attention. */
 import { attentionLines } from '../status/attention'
-import { pruneEventsAndWriteStatus } from '../status/statusFile'
+import { refreshStatus } from '../status/statusFile'
 import { runGit } from '../git/runGit'
 import { toError } from '@bemoje/object/toError'
 
@@ -17,7 +17,7 @@ export function refreshStatusAndPrintAttention(mainCheckout: string): void {
  */
 function refreshStatusForLead(mainCheckout: string): string[] {
   try {
-    const lines = attentionLines(pruneEventsAndWriteStatus(mainCheckout, runGit), 'lead')
+    const lines = attentionLines(refreshStatus(mainCheckout, runGit), 'lead')
     return lines.length > 0 ? ['Needs your attention (the lead):', ...lines] : []
   } catch (error) {
     return [`The status file was not made again: ${toError(error).message}`]

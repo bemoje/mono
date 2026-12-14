@@ -162,3 +162,8 @@ describe(shortenedText.name, () => {
     ])
   })
 })
+
+describe('the stage in the status and in what needs attention', () => {
+  it.todo('should end the line of an open piece with what it owes next')
+  it.todo('should say once a stage what a piece with every task done owes next, the close when it is ready')
+})

@@ -29,9 +29,9 @@ function closesFence(line: string, open: Fence): boolean {
   return marker !== undefined && marker.char === open.char && marker.length >= open.length && !marker.rest.trim()
 }
 
-/** The tasks of a plan's text: its `### Task N: <title>` lines, wherever they stand but inside a fenced code block. */
-export function planTasks(markdown: string): PlanTask[] {
-  const tasks: { n: number; title: string; steps: string[] }[] = []
+/** The lines of a Markdown text that are not of a fenced code block, its fences' own lines left out too. */
+export function linesOutsideFences(markdown: string): string[] {
+  const lines: string[] = []
   let openFence: Fence | undefined
   for (const line of markdown.split(/\r?\n/)) {
     if (openFence) {
@@ -39,9 +39,17 @@ export function planTasks(markdown: string): PlanTask[] {
       continue
     }
     openFence = fenceOf(line)
-    if (openFence) {
-      continue
+    if (!openFence) {
+      lines.push(line)
     }
+  }
+  return lines
+}
+
+/** The tasks of a plan's text: its `### Task N: <title>` lines, wherever they stand but inside a fenced code block. */
+export function planTasks(markdown: string): PlanTask[] {
+  const tasks: { n: number; title: string; steps: string[] }[] = []
+  for (const line of linesOutsideFences(markdown)) {
     const task = TASK_HEADING_PATTERN.exec(line)
     if (task) {
       tasks.push({ n: Number(task[1]), title: task[2] ?? '', steps: [] })

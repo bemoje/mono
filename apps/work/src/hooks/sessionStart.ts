@@ -3,7 +3,7 @@ import { STATUS_FILE } from '../status/statusFile'
 import { appendEvents } from '../database/eventsTable'
 import { attentionLines } from '../status/attention'
 import fs from 'node:fs'
-import { pruneEventsAndWriteStatus } from '../status/statusFile'
+import { refreshStatus } from '../status/statusFile'
 import { markSessionToldUntilNow } from '../database/toldTable'
 import path from 'node:path'
 import { runGit } from '../git/runGit'
@@ -52,7 +52,7 @@ function markSessionTold(mainCheckout: string, sessionId: string): void {
 /** Writes the status file, and gives what needs the lead's attention; none when it cannot be written. */
 function writeStatusAndLeadAttention(mainCheckout: string, run: RunGit): string[] {
   try {
-    return attentionLines(pruneEventsAndWriteStatus(mainCheckout, run), 'lead')
+    return attentionLines(refreshStatus(mainCheckout, run), 'lead')
   } catch {
     // The status file as it was last written
     return []

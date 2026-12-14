@@ -12,6 +12,7 @@ import { SHORT_SHA_LENGTH } from '../pieces/commits'
 import { dayOf } from '../events/dayOf'
 import { daysToMs } from '@bemoje/date/daysToMs'
 import { openMatters } from '../events/openMatters'
+import { owedNext } from '../pieces/pieceStage'
 import { questionName } from '../events/questions'
 
 export type AttentionItem = {
@@ -61,7 +62,7 @@ function commitsWithNoTaskItems(status: PieceStatus): AttentionItem[] {
   })
 }
 
-/** An open piece whose plan's tasks are all done: it is ready to close. */
+/** An open piece whose plan's tasks are all done: what it owes on its way to be closed, said once a stage. */
 function readyToCloseItems(status: PieceStatus): AttentionItem[] {
   const work = status.piece.handle
   const isEveryTaskDone =
@@ -75,8 +76,8 @@ function readyToCloseItems(status: PieceStatus): AttentionItem[] {
   return [
     {
       who: 'lead',
-      say: `every task of ${work} is done and it is still open: yarn work close --work ${work} when the owner has seen it`,
-      key: `close:${work}`,
+      say: `every task of ${work} is done and it is still open; next: ${owedNext(status.stage, work)}`,
+      key: `close:${work}:${status.stage.kind}`,
       work,
       rank: RANK_OF_KIND.readyToClose,
     },

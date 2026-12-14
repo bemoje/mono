@@ -5,6 +5,7 @@ import type { RecordingContext } from './recordingContext'
 import type { WorkEvent } from '../events/workEvent'
 import type { PieceOutcome } from '../events/workEvent'
 import type { Piece } from '../pieces/pieces'
+import type { PieceStage } from '../pieces/pieceStage'
 import { appendEvents } from '../database/eventsTable'
 import { piecesNamedBy } from '../pieces/pieces'
 import fs from 'node:fs'
@@ -21,12 +22,17 @@ import { titleSlug } from '../pieces/pieceNames'
 import { toError } from '@bemoje/object/toError'
 import { shownPiece } from '../pieces/papers'
 import { pieceHandle } from '../pieces/pieceNames'
+import { gatherStatus } from '../status/gatherStatus'
+import { owedNext } from '../pieces/pieceStage'
 
 export type OpenPieceOptions = {
   readonly title: string
   /** The words of `--tasks`, each a number or numbers with commas: `['7', '8']`, `['7,8']`. */
   readonly tasks?: readonly string[]
 }
+
+/** The reviews a new piece's definition has: none unless given. */
+export type PieceReviews = { readonly claudeReview?: boolean; readonly ownerReview?: boolean }
 
 /** The numbers of `--tasks 7 8` or `--tasks 7,8`. Throws on a word that is no whole number above zero. */
 function parseTaskNumbers(words: readonly string[]): number[] {
@@ -68,6 +74,49 @@ export function openPiece(context: RecordingContext, options: OpenPieceOptions):
   ])
   // The event just written is the piece
   return piecesOf(written)[0]!
+}
+
+/** Writes a new piece's plan paper, the head of its definition to fill in: its reviews, a task's line. Gives the piece with it. */
+export function writeBlankPlan(mainCheckout: string, piece: Piece, reviews: PieceReviews): Piece {
+  const yesOrNo = (isGiven: boolean | undefined) => {
+    return isGiven ? 'yes' : 'no'
+  }
+  const plan = `${piece.folder}/${timestampedFileName('plan.md', Date.now())}`
+  const head = [
+    `# ${piece.title}`,
+    '',
+    `- Claude review: ${yesOrNo(reviews.claudeReview)}`,
+    `- Owner review: ${yesOrNo(reviews.ownerReview)}`,
+    '',
+    '### Task 1: <title> (<model>)',
+    '',
+  ]
+  fs.mkdirSync(path.join(mainCheckout, piece.folder), { recursive: true })
+  fs.writeFileSync(path.join(mainCheckout, plan), head.join('\n'))
+  return { ...piece, plan }
+}
+
+/**
+ * Throws unless the one open piece `word` names has done every stage of its definition: what it owes next is said.
+ *
+ * @throws {Error} When it is not ready to close, or `word` names no open piece or several.
+ */
+export function requireReadyToClose(
+  context: RecordingContext,
+  word: string | undefined,
+  run: RunGit = runGit
+): void {
+  const { handle } = requireOneOpenPiece(piecesOf(context.events), word)
+  // No laws: they decide nothing of a piece's stage, and a broken law book does not stop this
+  const status = gatherStatus(context.mainCheckout, { run, laws: [] }).pieces.find((one) => {
+    return one.piece.handle === handle
+  })
+  const stage: PieceStage = status?.stage ?? { kind: 'no-definition', problems: ['it is not found'] }
+  if (stage.kind !== 'ready-to-close') {
+    throw new Error(
+      `${handle} is not done; it owes ${owedNext(stage, handle)}. yarn work close --given-up closes it all the same`
+    )
+  }
 }
 
 /**

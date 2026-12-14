@@ -10,6 +10,7 @@ import type { RecordedOrder } from '../pieces/orderLines'
 import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
 import { openMatters } from '../events/openMatters'
+import { owedNext } from '../pieces/pieceStage'
 import { questionAsReworded } from '../events/questions'
 import { questionName } from '../events/questions'
 import { recordedOrder } from '../pieces/orderLines'
@@ -227,7 +228,7 @@ function piecesSection(facts: StatusFacts): Section {
   }
 }
 
-/** One piece of work in one line. */
+/** One open piece of work in one line, with what it owes next. */
 function pieceLine(status: PieceStatus): string {
   const { piece } = status
   const agents = status.agents.map((agent) => {
@@ -241,7 +242,8 @@ function pieceLine(status: PieceStatus): string {
     ...(status.tasks.length > 0 ? [`tasks ${done} of ${status.tasks.length} done`] : []),
     ...(status.commits.length > 0 ? [`commits ${status.commits.length}`] : []),
   ]
-  return `- ${piece.handle}: ${piece.title}${facts.length > 0 ? ` (${facts.join('; ')})` : ''}`
+  const said = facts.length > 0 ? ` (${facts.join('; ')})` : ''
+  return `- ${piece.handle}: ${piece.title}${said}. Next: ${owedNext(status.stage, piece.handle)}`
 }
 
 function blockedSection(open: readonly WorkEvent[]): Section {

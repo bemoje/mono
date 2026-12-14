@@ -18,6 +18,14 @@ export type PieceOutcome = (typeof PIECE_OUTCOMES)[number]
 /** How a `settled` says a thing ended. */
 export const SETTLED_HOWS = ['answered', 'done', 'dropped', 'made-a-law', 'refused'] as const
 export type SettledHow = (typeof SETTLED_HOWS)[number]
+/** The steps of a piece after its tasks that a commit's `Task:` line or a `task-done` may name. */
+export const AFTER_TASK_STEPS = ['review', 'tests'] as const
+export type AfterTaskStep = (typeof AFTER_TASK_STEPS)[number]
+/** What an owner's yes that `yarn work` asks for by itself approves: a plan of many tasks, or the piece's work. */
+export const OWNER_APPROVALS = ['plan', 'review'] as const
+export type OwnerApproval = (typeof OWNER_APPROVALS)[number]
+/** The gates whose pass is recorded. */
+export const GATES = ['precommit', 'prepush', 'prepublish'] as const
 
 export type WorkEventType = keyof FieldsOfType
 

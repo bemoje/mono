@@ -6,6 +6,7 @@
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
  * - Which of its agents are at work: ../agents/agentStatus.ts.
  * - A piece's last news is the newest of its events and of its commits.
+ * - Its definition is the head of its plan, its stage what it owes next (../pieces/pieceStage.ts).
  */
 import type { AgentStatus } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
@@ -15,6 +16,8 @@ import type { PieceCommit } from '../pieces/commits'
 import type { PieceTask } from '../pieces/pieceTasks'
 import type { WorkEvent } from '../events/workEvent'
 import type { Piece } from '../pieces/pieces'
+import type { PieceDefinition } from '../pieces/pieceDefinition'
+import type { PieceStage } from '../pieces/pieceStage'
 import { agentsOfPiece } from '../agents/agentStatus'
 import { filesOfCommits } from '../pieces/commits'
 import { commitsWithNoTask } from '../pieces/commits'
@@ -23,10 +26,12 @@ import { paperPathsOf } from '../pieces/papers'
 import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { paperCitationProblems } from '../laws/lawCitations'
 import path from 'node:path'
+import { pieceStage } from '../pieces/pieceStage'
 import { pieceTasks } from '../pieces/pieceTasks'
 import { planTasks } from '../pieces/planTasks'
 import { readAgentActivity } from '../database/liveTable'
 import { readCommitsByPiece } from '../pieces/commits'
+import { readDefinition } from '../pieces/pieceDefinition'
 import { isHiddenPaper } from '../pieces/paperJudging'
 import { readPaperFile } from '../pieces/paperJudging'
 import { withPlacedTasks } from '../pieces/commits'
@@ -46,6 +51,9 @@ export type PieceStatus = {
   readonly newsAt: string
   /** The files its commits changed, each once (a merge's are left out). */
   readonly files: readonly string[]
+  /** The head of its plan, when it is one: the stage says what keeps it from being one. */
+  readonly definition?: PieceDefinition
+  readonly stage: PieceStage
 }
 
 export type StatusFacts = {
@@ -91,28 +99,17 @@ function readPapers(mainCheckout: string, piece: Piece, run: RunGit): Paper[] {
   })
 }
 
-/** The tasks of a piece's plan with their state; none when it has no plan that can be read. */
-function pieceTasksOf(
-  papers: readonly Paper[],
-  piece: Piece,
-  taskEvidence: {
-    readonly commits: readonly PieceCommit[]
-    readonly events: readonly WorkEvent[]
-    readonly rolesAtWork: readonly string[]
-  }
-): PieceTask[] {
+/** The text of a piece's plan; none when it has no plan that can be read. */
+function planTextOf(papers: readonly Paper[], piece: Piece): string | undefined {
   const { plan: planPath } = designAndPlanOf(
     piece,
     papers.map((paper) => {
       return paper.path
     })
   )
-  const plan = papers.find((paper) => {
+  return papers.find((paper) => {
     return paper.path === planPath
-  })
-  return plan?.text === undefined
-    ? []
-    : pieceTasks({ tasks: planTasks(plan.text), own: piece.tasks }, taskEvidence)
+  })?.text
 }
 
 function gatherPieceStatus(
@@ -132,7 +129,12 @@ function gatherPieceStatus(
   const rolesAtWork = agents.flatMap((agent) => {
     return agent.reported ? [] : [agent.role]
   })
-  const tasks = pieceTasksOf(papers, piece, { commits, events: ownEvents, rolesAtWork })
+  const plan = planTextOf(papers, piece)
+  const tasks =
+    plan === undefined
+      ? []
+      : pieceTasks({ tasks: planTasks(plan), own: piece.tasks }, { commits, events: ownEvents, rolesAtWork })
+  const reading = plan === undefined ? undefined : readDefinition(plan)
   const news: [string, ...string[]] = [
     piece.openedAt,
     ...ownEvents.map((event) => {
@@ -152,6 +154,8 @@ function gatherPieceStatus(
     papers,
     newsAt: newestTimestampOf(news),
     files: filesOfCommits(commits),
+    ...(reading && 'definition' in reading ? { definition: reading.definition } : {}),
+    stage: pieceStage({ work: piece.handle, isClosed: piece.closed !== undefined, reading, commits, events }),
   }
 }
 
