@@ -1355,12 +1355,23 @@ div.gh .when {
 
 .pal-foot {
   flex: none;
-  height: 34px;
-  padding: 0 14px;
+  min-height: 34px;
+  padding: 6px 14px;
   font-size: 12px;
   color: var(--ink3);
   border-top: 1px solid var(--line);
   gap: 14px;
+}
+
+/* A key's hint never breaks; the search's status, when long, takes the lines it needs */
+.pal-foot > span {
+  white-space: nowrap;
+}
+
+.pal-foot > .meta {
+  min-width: 0;
+  white-space: normal;
+  text-align: right;
 }
 
 /* A narrow window, below 900 px (Task 16 of w-3): the list, then the pane as a screen of its own */
