@@ -95,6 +95,17 @@ export function setChip(id: LawChip): void {
   filter.chip = id
 }
 
+/** Selects a row and turns on the chip that shows it: a law just repealed is under Repealed. */
+export function showRow(name: string): void {
+  const row = allRows.value.find((one) => {
+    return one.name === name
+  })
+  if (row && !isShownBy(activeChip.value, row)) {
+    setChip(row.group === 'repealed' ? 'repealed' : '')
+  }
+  selectName(name)
+}
+
 /** Copies the selected row's name: `LAW-5`, or a proposal's `Q19`. */
 export function copyName(): boolean {
   const row = selectedRow.value

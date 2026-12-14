@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import FormFrame from './FormFrame.vue'
 import type { LawPaneForm } from '../stores/lawFormState'
+import type { SiteLaw } from '../../../src/server/siteFacts'
 import { closeLawForm } from '../stores/lawFormState'
 import { computed } from 'vue'
 import { discardLawForm } from '../stores/lawFormState'
@@ -38,8 +39,12 @@ async function sendRepeal(): Promise<void> {
   const { key, label, number } = props.form
   const body = repealedLawBody(number, why.value)
   if (await sendLawWrite({ key, label, said: `${label} repealed.` }, { path: '/api/laws/repeal', body })) {
-    closeFormAndShowLaw(label)
+    closeFormAndShowLaw(label, isRepealed)
   }
+}
+
+function isRepealed(law: SiteLaw): boolean {
+  return Boolean(law.repealed)
 }
 
 /** A proposal's form, shown as the owner moves through the list, leaves the focus there. */

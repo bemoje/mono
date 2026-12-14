@@ -29,6 +29,7 @@ import { selectName } from './placeState'
 import { selectedName } from './placeState'
 import { sendWrite } from './writeState'
 import type { WriteRequest } from './writeState'
+import { showRow } from './lawState'
 import { shownRows } from './lawState'
 import { siteFacts } from './siteData'
 import { watch } from 'vue'
@@ -218,37 +219,36 @@ export async function sendLawWrite(write: LawWrite, request: WriteRequest): Prom
 }
 
 /**
- * Closes the form that was sent, selects its law and gives the focus back to the list: the pane shows the law once the
- * data holds it.
+ * Closes the form that was sent, gives the focus back to the list, and selects its law once the data shows what was
+ * written: a law just made comes with the next refresh, a repealed one under the chip Repealed.
  */
-export function closeFormAndShowLaw(label: string): void {
+export function closeFormAndShowLaw(label: string, isWritten: (law: SiteLaw) => boolean = isAnyLaw): void {
   openFormName.value = ''
   focusList()
-  selectOnceHeld(label)
-}
-
-/** Selects a law once the data holds it: a law just made comes with the next refresh, unless the owner left Laws. */
-function selectOnceHeld(label: string): void {
-  if (isLawHeld(label)) {
-    selectName(label)
+  if (showOnceWritten(label, isWritten)) {
     return
   }
   const stop = watch(siteFacts, () => {
-    if (place.value !== 'laws') {
+    if (place.value !== 'laws' || showOnceWritten(label, isWritten)) {
       stop()
-    } else if (isLawHeld(label)) {
-      stop()
-      selectName(label)
     }
   })
 }
 
-function isLawHeld(label: string): boolean {
-  return (
-    siteFacts.value?.laws.some((law) => {
-      return `LAW-${law.number}` === label
-    }) ?? false
-  )
+function isAnyLaw(): boolean {
+  return true
+}
+
+/** Shows the law when the data holds it as written: then true. */
+function showOnceWritten(label: string, isWritten: (law: SiteLaw) => boolean): boolean {
+  const law = siteFacts.value?.laws.find((one) => {
+    return `LAW-${one.number}` === label
+  })
+  if (!law || !isWritten(law)) {
+    return false
+  }
+  showRow(label)
+  return true
 }
 
 function dropOpenLawForm(): void {
