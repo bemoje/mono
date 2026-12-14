@@ -261,5 +261,4 @@ describe(answersToRecord.name, () => {
 
 describe('gate-passed', () => {
   it.todo('should leave a gate-passed out a week after it was recorded, as the records of the hooks')
-  it.todo('should refuse a gate-passed of a gate that is none of precommit, prepush, prepublish')
 })

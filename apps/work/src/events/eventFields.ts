@@ -91,7 +91,7 @@ const FIELDS_OF_TYPE = {
     ...QUESTION_PARTS,
     question: REQUIRED_TEXT,
     options: REQUIRED_TEXTS,
-    /** The approval of its piece it asks for: only `yarn work` asks one, by itself (../pieces/approvals.ts). */
+    /** The approval of its piece it asks for: only `yarn work` asks one, by itself (../pieces/ownerApprovals.ts). */
     approval: { kind: 'text', values: OWNER_APPROVALS },
   },
   /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */

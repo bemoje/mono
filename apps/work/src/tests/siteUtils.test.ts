@@ -384,17 +384,13 @@ describe('the pane of an agent, its statuses and its files', () => {
 })
 
 describe(stageWords.name, () => {
-  it.todo('should say task N of all for a piece at a task, and the tasks of its definition are the all')
-  it.todo('should say plan approval, review, your review, tests and ready to close for each of those stages')
   it.todo(
-    'should say no plan yet for a piece with no plan and no definition for one with a plan that has no task line'
+    'should say task N of all, the words of each other stage, no plan yet or no definition, and nothing once closed'
   )
-  it.todo('should say nothing for a closed piece, also one closed before there was a definition')
 })
 
 describe(reviewWords.name, () => {
-  it.todo('should say Claude review, your review, both, and none for the four ways a definition has them')
-  it.todo('should say nothing for a piece with no definition')
+  it.todo('should say the reviews a definition has, none, and nothing with no definition')
 })
 
 describe(taskModelWords.name, () => {

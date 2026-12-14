@@ -1,8 +1,9 @@
 /**
  * The `PreToolUse` hook on `Bash` and `PowerShell`: refuses a check of the gate run by itself (ESLint, the typecheck,
  * Prettier, knip, or a task of `yarn dk` but the tests), started in any of the usual ways: by its name, its path, a
- * runner (`npx`, `yarn exec`, `node <path>`), in any part of a compound command. `yarn test <filepath>` is let through,
- * and so is a text: a quoted one of several words, a heredoc, a here-string of PowerShell.
+ * runner (`npx`, `yarn exec`, `node <path>`), a shell (`bash -c`, `pwsh -c`, `cmd /c`), in any part of a compound
+ * command. `yarn test <filepath>`, `--help` and `yarn dk run --plan` are let through, and so is a text: a quoted one of
+ * several words, a heredoc, a here-string of PowerShell.
  */
 import { denyOutput } from './hookOutput'
 import { isObject } from '@bemoje/is/isObject'
@@ -12,7 +13,7 @@ import { toError } from '@bemoje/object/toError'
 const CHECK_PROGRAMS: ReadonlySet<string> = new Set(['eslint', 'tsc', 'vue-tsc', 'prettier', 'knip'])
 /** The tasks of `yarn dk tasks` that may run by themselves: the tests. */
 const TASKS_RUN_ALONE: ReadonlySet<string> = new Set(['test', 't'])
-/** What starts a program named next: its words are passed over. */
+/** What starts a program named next, a shell among them: its words are passed over. */
 const RUNNERS: ReadonlySet<string> = new Set([
   'npx',
   'pnpx',
@@ -24,6 +25,12 @@ const RUNNERS: ReadonlySet<string> = new Set([
   'run',
   'dlx',
   'x',
+  'bash',
+  'sh',
+  'zsh',
+  'pwsh',
+  'powershell',
+  'cmd',
 ])
 /** What runs a script whose path is next, after its own options. */
 const SCRIPT_RUNNERS: ReadonlySet<string> = new Set(['node', 'tsx', 'ts'])
@@ -38,7 +45,16 @@ const NODE_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
 /** The scripts of the repository that run checks of the gate by themselves. */
 const SCRIPTS_OF_CHECKS: ReadonlySet<string> = new Set(['fix-all'])
 const DEVKIT_ENTRY = 'apps/devkit/src/main.ts'
-const PARTS_PATTERN = /&&|\|\||[;|\n()`]|\$\(/
+/** devkit by a script of the root (`dk`, `DK`) or as the package that `yarn dlx` runs. */
+const DEVKIT_NAME_PATTERN = /^(?:dk|devkit(?:@.*)?)$/i
+/** The options of devkit that run nothing: they say what would run. */
+const OPTIONS_THAT_RUN_NOTHING: ReadonlySet<string> = new Set(['--help', '-h', '--plan'])
+const PARTS_PATTERN = /&&|\|\||[;|\n(){}`]|\$\(/
+/** A text a shell is given to run: `bash -c "..."`, `pwsh -NoProfile -Command '...'`, `cmd /c "..."`. */
+const SHELL_TEXT_PATTERN =
+  /\b(?:bash|sh|zsh|pwsh|powershell|cmd)(?:\.exe)?\s+(?:-\S+\s+)*?(?:-c|-command|\/c|\/k)\s+(["'])((?:(?!\1)[^\\]|\\.)*)\1/gi
+/** The switch of `cmd` that runs the text after it. */
+const CMD_SWITCH_PATTERN = /^\/[ck]$/i
 const HEREDOC_PATTERN = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n|$)/g
 const HERE_STRING_PATTERN = /@(['"])\r?\n[\s\S]*?\n\1@/g
 const QUOTED_PATTERN = /(["'])((?:(?!\1)[^\\]|\\.)*)\1/g
@@ -60,6 +76,12 @@ export function onShellCommand(input: unknown): string {
 
 /** The check of the gate a shell command runs by itself, by name; none when it runs none. */
 export function checkRunAlone(command: string): string | undefined {
+  for (const match of command.matchAll(SHELL_TEXT_PATTERN)) {
+    const check = checkRunAlone(match[2] ?? '')
+    if (check) {
+      return check
+    }
+  }
   for (const part of withoutTexts(command).split(PARTS_PATTERN)) {
     const check = checkOfWords(wordsOf(part))
     if (check) {
@@ -102,7 +124,7 @@ function checkOfWords(words: readonly string[]): string | undefined {
   if (SCRIPTS_OF_CHECKS.has(name)) {
     return `yarn ${name}`
   }
-  const isDevkit = name === 'dk' || program.replaceAll('\\', '/').endsWith(DEVKIT_ENTRY)
+  const isDevkit = DEVKIT_NAME_PATTERN.test(name) || program.replaceAll('\\', '/').endsWith(DEVKIT_ENTRY)
   return isDevkit ? devkitCheck(words.slice(at + 1)) : undefined
 }
 
@@ -115,13 +137,17 @@ function programIndex(words: readonly string[]): number {
       at += 2
     } else if (SCRIPT_RUNNERS.has(word)) {
       at = afterNodeOptions(words, at + 1)
-    } else if (RUNNERS.has(word) || (at > 0 && word.startsWith('-'))) {
+    } else if (RUNNERS.has(programName(word).toLowerCase()) || (at > 0 && isOption(word))) {
       at++
     } else {
       return at
     }
   }
   return at
+}
+
+function isOption(word: string): boolean {
+  return word.startsWith('-') || CMD_SWITCH_PATTERN.test(word)
 }
 
 /** The index of the first word after the options of node that begin at `start`. */
@@ -139,8 +165,15 @@ function programName(program: string): string {
   return last.replace(/\.(?:c?js|mjs|cmd|ps1|exe)$/i, '')
 }
 
-/** The check `dk <words>` runs by itself: any of `dk run`, a task of `dk tasks` but the tests. */
+/** The check `dk <words>` runs by itself: any of `dk run`, a task of `dk tasks` but the tests; none that only says. */
 function devkitCheck(words: readonly string[]): string | undefined {
+  if (
+    words.some((word) => {
+      return OPTIONS_THAT_RUN_NOTHING.has(word)
+    })
+  ) {
+    return undefined
+  }
   const [command, ...rest] = words.filter((word) => {
     return !word.startsWith('-')
   })

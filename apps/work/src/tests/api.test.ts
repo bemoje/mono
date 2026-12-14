@@ -266,6 +266,5 @@ describe('POST endpoints', () => {
 })
 
 describe('POST /api/work/open', () => {
-  it.todo('should write the plan with both reviews no and a task line to fill in, and answer the piece with it')
-  it.todo('should write no plan and open no piece when the title is missing or names nothing')
+  it.todo('should write the plan with a task line to fill in and no review line, and answer the piece with it')
 })

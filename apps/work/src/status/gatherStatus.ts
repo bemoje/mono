@@ -32,6 +32,7 @@ import { planTasks } from '../pieces/planTasks'
 import { readAgentActivity } from '../database/liveTable'
 import { readCommitsByPiece } from '../pieces/commits'
 import { readDefinition } from '../pieces/pieceDefinition'
+import { withOwnTasks } from '../pieces/pieceDefinition'
 import { isHiddenPaper } from '../pieces/paperJudging'
 import { readPaperFile } from '../pieces/paperJudging'
 import { withPlacedTasks } from '../pieces/commits'
@@ -134,7 +135,7 @@ function gatherPieceStatus(
     plan === undefined
       ? []
       : pieceTasks({ tasks: planTasks(plan), own: piece.tasks }, { commits, events: ownEvents, rolesAtWork })
-  const reading = plan === undefined ? undefined : readDefinition(plan)
+  const reading = plan === undefined ? undefined : withOwnTasks(readDefinition(plan), piece.tasks)
   const news: [string, ...string[]] = [
     piece.openedAt,
     ...ownEvents.map((event) => {

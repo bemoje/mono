@@ -5,21 +5,22 @@ import { onShellCommand } from '../hooks/shellCommand'
 
 describe(checkRunAlone.name, () => {
   it.todo(
-    'should name eslint, tsc, vue-tsc, prettier and knip run by their name, their path or their bin with an extension'
+    'should name eslint, tsc, vue-tsc, prettier and knip by their name or path, through npx, yarn exec, yarn dlx, yarn workspace, pnpm, node with its options'
   )
-  it.todo('should name them through npx, yarn, yarn exec, yarn dlx, yarn workspace, pnpm, node with its options')
   it.todo(
-    'should name yarn dk run, yarn dk tasks of a check, the devkit entry run by node or yarn ts, and yarn fix-all'
+    'should name yarn dk run, yarn dk tasks of a check, yarn DK, the devkit entry run by node or yarn ts, and yarn fix-all'
   )
-  it.todo('should name a check in any part of a compound command: &&, ||, ;, a pipe, a subshell')
-  it.todo('should let yarn test <filepath> and yarn dk tasks test through')
-  it.todo('should let the gates through: yarn precommit, yarn prepush, yarn prepublish, piped to tee')
-  it.todo('should let a text through: a quoted one of several words, a heredoc, a here-string of PowerShell')
-  it.todo('should let through a command that only names a check: grep eslint, yarn add eslint-plugin-x')
+  it.todo(
+    'should name a check in any part of a compound command, a block or a subshell, and one a shell is given: bash -c, pwsh -Command, cmd /c'
+  )
+  it.todo(
+    'should let through yarn test <filepath>, the gates piped to tee, --help, yarn dk run --plan, and a command or a text that only names a check'
+  )
 })
 
 describe(onShellCommand.name, () => {
-  it.todo('should refuse by the JSON of a PreToolUse deny, saying to run the gate')
-  it.todo('should print nothing for a command that runs no check, and for an input with no command')
+  it.todo(
+    'should refuse by the JSON of a PreToolUse deny, saying to run the gate, and print nothing for no check or no command'
+  )
   it.todo('should let the call through and say so on stderr when the check throws')
 })

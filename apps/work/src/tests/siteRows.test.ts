@@ -284,16 +284,12 @@ describe(answerableOf.name, () => {
 
 describe(siteFacts.name, () => {
   it.todo(
-    'should give each piece its definition, its stage and what it owes, and a closed piece of no definition its stage closed'
-  )
-  it.todo(
-    'should give a task its title without its model, its model and its split reason, and a task of a plan with no head its title as it is'
+    'should give each piece its definition, its stage and what it owes, and each task its title without its model, its model and split reason'
   )
 })
 
 describe('the stage of a piece in the Pieces group of the Inbox, and the model of a task on its page', () => {
-  it.todo('should give a piece row its stage in words beside its progress, and a closed piece none')
   it.todo(
-    'should give a task row its model and split reason as its note, and none to a task of a plan with no head'
+    'should give a piece row its stage beside its progress, none once closed, and a task row its model and split reason as its note'
   )
 })

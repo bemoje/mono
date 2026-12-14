@@ -56,7 +56,7 @@ function isStageOf(step: Step, stage: PieceStage): boolean {
   return step.kind === 'task' ? stage.kind === 'task' && stage.task.n === step.n : stage.kind === step.kind
 }
 
-/** Why the definition has no such step at all; none when it has. */
+/** Why the definition has no such step at all, of the piece's own tasks; none when it has. */
 function undefinedStepReason(step: Step, definition: PieceDefinition | undefined): string | undefined {
   if (step.kind === 'review' && definition?.claudeReview === false) {
     return 'its definition has no Claude review'
@@ -64,7 +64,7 @@ function undefinedStepReason(step: Step, definition: PieceDefinition | undefined
   const isTaskOfPlan = definition?.tasks.some((task) => {
     return step.kind === 'task' && task.n === step.n
   })
-  return step.kind === 'task' && isTaskOfPlan === false ? `its plan has no task ${step.n}` : undefined
+  return step.kind === 'task' && isTaskOfPlan === false ? `it has no task ${step.n}` : undefined
 }
 
 function roleOf(step: Step): string {

@@ -1,5 +1,4 @@
 import { openPieceWithPlan } from '../commands/pieceCommands'
-import { writeBlankPlan } from '../commands/pieceCommands'
 import { requireReadyToClose } from '../commands/pieceCommands'
 import { Command } from '@bemoje/cli/Command'
 import { LAW_BOOK } from './helpers/fixtures'
@@ -211,29 +210,20 @@ describe(recordingContextIn.name, () => {
 })
 
 describe(openPieceWithPlan.name, () => {
-  it.todo('should open the piece and write its plan with the reviews given, as yarn work open does')
+  it.todo(
+    'should open the piece and write its plan with a task line to fill in and a review line only for each review given, and give the piece with it'
+  )
   it.todo('should write no plan when the title names nothing, as no piece is opened')
 })
 
-describe(writeBlankPlan.name, () => {
-  it.todo('should write the plan with both review lines no, and a task line to fill in, when no review is given')
-  it.todo('should write a review line yes for --claude-review, for --owner-review, and for both')
-  it.todo('should give the piece with its plan, which find and the status then read as its plan')
-  it.todo('should write a plan that is no definition until its task line is filled in')
-})
-
 describe(requireReadyToClose.name, () => {
-  it.todo('should let a piece that is ready to close through')
   it.todo(
-    'should refuse a piece at each stage before, saying what it owes and that --given-up closes it all the same'
+    'should let a piece that is ready to close through, and refuse any other, one with no definition too, saying what it owes and that --given-up closes it'
   )
-  it.todo('should refuse a piece with no definition')
-  it.todo('should throw when the word names no open piece or several')
 })
 
-describe('task-done of a step, and the types no command records by hand', () => {
+describe('task-done of a step', () => {
   it.todo(
     'should take a task-done with --step review or --step tests, and refuse one with both --task and --step or neither'
   )
-  it.todo('should give no command for gate-passed, and no option --approval to awaiting-owner')
 })

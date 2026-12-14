@@ -8,6 +8,7 @@ import type { OwnerApproval } from '../events/workEvent'
 import type { PieceStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
 import { appendEvents } from '../database/eventsTable'
+import { MAX_TASKS_WITHOUT_YES } from '../pieces/pieceStage'
 import { approvalOf } from '../pieces/ownerApprovals'
 import { designAndPlanOf } from '../pieces/papers'
 import fs from 'node:fs'
@@ -82,7 +83,10 @@ function isChangedSince(
       return paper.path
     })
   )
-  return plan !== undefined && fs.statSync(path.join(mainCheckout, plan)).mtimeMs > Date.parse(answer.at)
+  // A plan that is gone is no change to ask about again
+  const changedAt =
+    plan === undefined ? undefined : fs.statSync(path.join(mainCheckout, plan), { throwIfNoEntry: false })?.mtimeMs
+  return changedAt !== undefined && changedAt > Date.parse(answer.at)
 }
 
 function approvalQuestion(status: PieceStatus, approval: OwnerApproval): ApprovalQuestion {
@@ -100,7 +104,7 @@ function approvalQuestion(status: PieceStatus, approval: OwnerApproval): Approva
       ...common,
       question: `May ${work} (${title}) go on with the ${status.definition?.tasks.length} tasks of its plan?`,
       options: ['Yes: its first task starts', 'Changes: say which; it is asked again when its plan changes'],
-      why: 'A plan of more than three tasks waits for the owner.',
+      why: `A plan of more than ${MAX_TASKS_WITHOUT_YES} tasks waits for the owner.`,
       holdsUp: `task 1 of ${work}`,
     }
   }

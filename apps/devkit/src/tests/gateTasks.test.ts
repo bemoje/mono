@@ -252,8 +252,7 @@ describe('GATE_TASKS', () => {
 })
 
 describe('the gates of the root package.json', () => {
-  it.todo('should run todo-tests in prepush, prepublish and ci, and not in precommit')
   it.todo(
-    'should record the pass of precommit, prepush and prepublish with yarn work gate-passed, and only after the run passed'
+    'should run todo-tests in prepush, prepublish and ci and not in precommit, and record the pass of each gate but ci after its run'
   )
 })

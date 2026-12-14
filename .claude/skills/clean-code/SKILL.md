@@ -162,7 +162,7 @@ An options object with named booleans is fine. A lone positional boolean is not.
 
 ### F4: No dead functions
 
-One that nothing calls is deleted, not kept for later: git has it. `yarn dk tasks knip` finds them.
+One that nothing calls is deleted, not kept for later: git has it. Knip finds them, in `yarn prepush`.
 
 ### G30: One thing
 

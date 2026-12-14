@@ -81,18 +81,21 @@ export function openPieceWithPlan(context: RecordingContext, options: OpenPieceO
   return writeBlankPlan(context.mainCheckout, openPiece(context, options), options)
 }
 
-/** Writes a new piece's plan paper, the head of its definition to fill in: its reviews, a task's line. Gives the piece with it. */
-export function writeBlankPlan(mainCheckout: string, piece: Piece, reviews: PieceReviews): Piece {
-  const yesOrNo = (isGiven: boolean | undefined) => {
-    return isGiven ? 'yes' : 'no'
-  }
+/**
+ * Writes a new piece's plan paper, the head of its definition to fill in: a line of each review given, none of one not
+ * given, as a review is never the default; a task's line. Gives the piece with it.
+ */
+function writeBlankPlan(mainCheckout: string, piece: Piece, reviews: PieceReviews): Piece {
   const plan = `${piece.folder}/${timestampedFileName('plan.md', Date.now())}`
+  const reviewLines = [
+    ...(reviews.claudeReview ? ['- Claude review: yes'] : []),
+    ...(reviews.ownerReview ? ['- Owner review: yes'] : []),
+  ]
   const head = [
     `# ${piece.title}`,
     '',
-    `- Claude review: ${yesOrNo(reviews.claudeReview)}`,
-    `- Owner review: ${yesOrNo(reviews.ownerReview)}`,
-    '',
+    ...reviewLines,
+    ...(reviewLines.length > 0 ? [''] : []),
     '### Task 1: <title> (<model>)',
     '',
   ]

@@ -65,6 +65,22 @@ export function readDefinition(plan: string): DefinitionReading {
   }
 }
 
+/**
+ * A piece's definition with only its own tasks, when it has some of its plan's (`yarn work open --tasks`), as the status
+ * counts them; all of them when none are said.
+ */
+export function withOwnTasks(reading: DefinitionReading, own: readonly number[] | undefined): DefinitionReading {
+  if ('problems' in reading || !own?.length) {
+    return reading
+  }
+  const tasks = reading.definition.tasks.filter((task) => {
+    return own.includes(task.n)
+  })
+  return tasks.length > 0
+    ? { definition: { ...reading.definition, tasks } }
+    : { problems: [`its own tasks, ${own.join(', ')}, are none of its plan's`] }
+}
+
 /** Whether the line `- <who> review: yes|no` says yes; the first such line counts, and none says no. */
 function reviewOf(lines: readonly string[], who: 'Claude' | 'Owner'): Reading<boolean> {
   const pattern = new RegExp(`^- ${who} review:\\s*(.*?)\\s*$`, 'i')
