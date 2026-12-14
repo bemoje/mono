@@ -27,8 +27,8 @@ const NOT_IGNORED_EXIT_CODE = 1
 type PaperContext = { readonly folder: string; readonly run: RunGit }
 
 /**
- * A paper as the rule reads it: its text, or why its text is not given. A `hidden` one is named nowhere; an
- * `unreadable` one is listed, with its size when it is there.
+ * A paper as the rule reads it: its text, or why its text is not given, in words that follow its path (`is not text`).
+ * A `hidden` one is named nowhere; an `unreadable` one is listed, with its size when it is there.
  */
 type PaperRead =
   | { readonly text: string; readonly bytes: number }
@@ -36,9 +36,6 @@ type PaperRead =
 
 /** A path as judged: why it is hidden, or the real path of the file when it is there. */
 type JudgedPath = { readonly hidden: string } | { readonly real: string | undefined }
-
-/** A paper as judged and there: its path as given, and the real path of the file. */
-type JudgedFile = { readonly file: string; readonly real: string }
 
 /** Why the path `file`, from the main checkout, is hidden; nothing when it is not. Never reads the file. */
 export function hiddenPaperReason(mainCheckout: string, file: string, context: PaperContext): string | undefined {
@@ -53,9 +50,9 @@ export function readPaperFile(mainCheckout: string, file: string, context: Paper
     return { refused: 'hidden', reason: judged.hidden }
   }
   if (judged.real === undefined) {
-    return { refused: 'unreadable', reason: `${file} is not there` }
+    return { refused: 'unreadable', reason: 'is not there' }
   }
-  return readSmallTextFile(path.resolve(mainCheckout, file), { file, real: judged.real })
+  return readSmallTextFile(path.resolve(mainCheckout, file), judged.real)
 }
 
 /** Whether the rule hides a paper: it is named nowhere. */
@@ -66,7 +63,7 @@ export function isHiddenPaper(paper: PaperRead): boolean {
 /** The path judged by its name as given, then by the name the system opens, which has to be the same. */
 function judgedPath(mainCheckout: string, file: string, context: PaperContext): JudgedPath {
   const given = path.relative(mainCheckout, path.resolve(mainCheckout, file))
-  const spellingProblem = spellingReason(file, given)
+  const spellingProblem = spellingReason(given)
   if (spellingProblem) {
     return { hidden: spellingProblem }
   }
@@ -75,14 +72,14 @@ function judgedPath(mainCheckout: string, file: string, context: PaperContext): 
     found = foundPath(mainCheckout, given)
   } catch (error) {
     if (isFileSystemError(error)) {
-      return { hidden: `${file} cannot be judged: its text is not shown` }
+      return { hidden: 'cannot be judged: its text is not shown' }
     }
     throw toError(error)
   }
   // Case too: a spelling that is not the file's own is not trusted to name it
   if (found.relative !== given) {
     return {
-      hidden: `${file} is not where its path says (a link, or another name of a file): its text is not shown`,
+      hidden: 'is not where its path says (a link, or another name of a file): its text is not shown',
     }
   }
   const nameProblem = nameReason(mainCheckout, found.relative.split(path.sep).join('/'), context)
@@ -90,13 +87,13 @@ function judgedPath(mainCheckout: string, file: string, context: PaperContext): 
 }
 
 /** Why a path is hidden by its spelling alone: outside the checkout, or a name the app never makes. */
-function spellingReason(file: string, given: string): string | undefined {
+function spellingReason(given: string): string | undefined {
   if (given === '' || given.startsWith('..') || path.isAbsolute(given)) {
-    return `${file} is not a file inside the repository`
+    return 'is not a file inside the repository'
   }
   // `:` names a stream or a drive on Windows; a NUL ends a path. The app makes no name with either.
   const hasColonOrNul = /[:\0]/.test(given)
-  return hasColonOrNul ? `${file} has a \`:\` or a NUL: its text is not shown` : undefined
+  return hasColonOrNul ? 'has a `:` or a NUL: its text is not shown' : undefined
 }
 
 /**
@@ -125,22 +122,20 @@ function nameReason(mainCheckout: string, relativePath: string, context: PaperCo
   const parts = relativePath.toLowerCase().split('/')
   // Git never ignores its own folder, which may hold a remote's credentials
   if (parts.includes('.git')) {
-    return `${relativePath} is in git's own folder: its text is not shown`
+    return "is in git's own folder: its text is not shown"
   }
   const isOfSecrets = parts.some((part) => {
     return part === '.env' || part.startsWith('.env.')
   })
   if (isOfSecrets) {
-    return `${relativePath} is a file of secrets: its text is not shown`
+    return 'is a file of secrets: its text is not shown'
   }
   if (parts[0] === WORK_FOLDER) {
     const isInFolder = relativePath.startsWith(`${context.folder}/`)
-    return isInFolder
-      ? undefined
-      : `${relativePath} is in ${WORK_FOLDER} but not in its piece's folder: its text is not shown`
+    return isInFolder ? undefined : `is in ${WORK_FOLDER} but not in its piece's folder: its text is not shown`
   }
   return isIgnoredByGit(mainCheckout, relativePath, context.run)
-    ? `${relativePath} is ignored by git: its text is not shown`
+    ? 'is ignored by git: its text is not shown'
     : undefined
 }
 
@@ -163,30 +158,30 @@ function isIgnoredByGit(mainCheckout: string, relativePath: string, run: RunGit)
  * the same real path and the same file, of one name (a link put in its place since is not followed). A regular file, at
  * most `PAPER_MAX_BYTES` bytes, no NUL byte.
  */
-function readSmallTextFile(full: string, judged: JudgedFile): PaperRead {
+function readSmallTextFile(full: string, real: string): PaperRead {
   let fd: number
   try {
     fd = fs.openSync(full, OPEN_TO_READ)
   } catch (error) {
-    return unreadableOrThrow(judged.file, error)
+    return unreadableOrThrow(error)
   }
   try {
-    return readOpened(fd, full, judged)
+    return readOpened(fd, full, real)
   } catch (error) {
-    return unreadableOrThrow(judged.file, error)
+    return unreadableOrThrow(error)
   } finally {
     closeRead(fd)
   }
 }
 
 /** The paper as unreadable for an error of the file system; any other error is thrown on. */
-function unreadableOrThrow(file: string, error: unknown): PaperRead {
+function unreadableOrThrow(error: unknown): PaperRead {
   if (!isFileSystemError(error)) {
     throw toError(error)
   }
   return {
     refused: 'unreadable',
-    reason: `${file} ${error.code === 'ENOENT' ? 'is not there' : 'cannot be read'}`,
+    reason: error.code === 'ENOENT' ? 'is not there' : 'cannot be read',
   }
 }
 
@@ -202,16 +197,15 @@ function closeRead(fd: number): void {
 }
 
 /** The text of the opened file `fd`, as readSmallTextFile gives it. */
-function readOpened(fd: number, full: string, judged: JudgedFile): PaperRead {
-  const { file } = judged
+function readOpened(fd: number, full: string, real: string): PaperRead {
   const stat = fs.fstatSync(fd, { bigint: true })
-  const doubt = openedDoubt(stat, full, judged.real)
+  const doubt = openedDoubt(stat, full, real)
   if (doubt) {
-    return { refused: 'hidden', reason: `${file} ${doubt}: its text is not shown` }
+    return { refused: 'hidden', reason: `${doubt}: its text is not shown` }
   }
   const bytes = Number(stat.size)
   const unreadable = (reason: string): PaperRead => {
-    return { refused: 'unreadable', reason: `${file} ${reason}`, bytes }
+    return { refused: 'unreadable', reason, bytes }
   }
   if (!stat.isFile()) {
     return unreadable('is not a regular file')

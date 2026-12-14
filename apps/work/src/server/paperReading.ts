@@ -44,7 +44,7 @@ export function readPaper(
   // From here on, the path is the server's own, as the listing made it
   const read = readPaperFile(mainCheckout, paper.path, { folder: paper.folder, run: how.run })
   if ('refused' in read) {
-    throw new Error(read.refused === 'hidden' ? NO_PAPER : read.reason)
+    throw new Error(read.refused === 'hidden' ? NO_PAPER : `${paper.path} ${read.reason}`)
   }
   return read.text
 }

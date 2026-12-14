@@ -149,7 +149,7 @@ describe(readPaperFile.name, () => {
       try {
         expect(read(`${folder}/a.md`), call).toEqual({
           refused: 'unreadable',
-          reason: `${folder}/a.md cannot be read`,
+          reason: 'cannot be read',
         })
       } finally {
         busy.mockRestore()
