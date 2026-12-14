@@ -8,6 +8,8 @@ import { it } from 'vitest'
 import { markSessionToldUntilNow } from '../database/toldTable'
 import { newEvent } from './helpers/fixtures'
 import { peekPieceNumber } from '../database/pieceNumbers'
+import { DIDS_KEPT_PER_AGENT } from '../database/agentDidsTable'
+import { readAllAgentDids } from '../database/agentDidsTable'
 import { saveAgentDid } from '../database/agentDidsTable'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
@@ -123,7 +125,41 @@ describe(saveAgentActivityAndPrune.name, () => {
 })
 
 describe(saveAgentDid.name, () => {
-  it.todo('should keep the newest hundred of an agent and delete the older, of that agent only')
-  it.todo('should give the newest first, by agent, and nothing when there is no database')
-  it.todo('should delete the doings of an agent whose row of live went, a week after they were kept')
+  const did = (n: number) => {
+    return { what: `call ${n}`, at: new Date(NOW_MS + n * 1000).toISOString() }
+  }
+
+  it('should keep the newest hundred of an agent and delete the older, of that agent only', () => {
+    saveAgentDid(repo.path, { agent: 'other', did: did(0) })
+    for (let n = 1; n <= DIDS_KEPT_PER_AGENT + 1; n++) {
+      saveAgentDid(repo.path, { agent: 'a1', did: did(n) })
+    }
+    const { a1, other } = readAllAgentDids(repo.path)
+    expect(a1).toHaveLength(DIDS_KEPT_PER_AGENT)
+    expect([a1?.[0]?.what, a1?.at(-1)?.what]).toEqual([`call ${DIDS_KEPT_PER_AGENT + 1}`, 'call 2'])
+    expect(other).toEqual([did(0)])
+  })
+
+  it('should give the newest first, by agent, and nothing when there is no database', () => {
+    expect(readAllAgentDids(repo.path)).toEqual({})
+    saveAgentDid(repo.path, { agent: 'a1', did: did(1) })
+    saveAgentDid(repo.path, { agent: 'a2', did: did(2) })
+    saveAgentDid(repo.path, { agent: 'a1', did: did(3) })
+    expect(readAllAgentDids(repo.path)).toEqual({ a1: [did(3), did(1)], a2: [did(2)] })
+  })
+
+  it('should delete the doings of an agent whose row of live went, a week after they were kept', () => {
+    const weekAgo = (days: number) => {
+      return new Date(NOW_MS - days * 24 * 60 * 60 * 1000).toISOString()
+    }
+    saveAgentDid(repo.path, { agent: 'gone', did: { what: 'old', at: weekAgo(8) } })
+    saveAgentDid(repo.path, { agent: 'recent', did: { what: 'new', at: weekAgo(6) } })
+    saveAgentDid(repo.path, { agent: 'live', did: { what: 'old but live', at: weekAgo(8) } })
+    saveAgentActivityAndPrune(
+      repo.path,
+      { agent: 'live', activity: { at: weekAgo(0), worktree: '', start: 'abc', commits: 0, files: [] } },
+      NOW_MS
+    )
+    expect(Object.keys(readAllAgentDids(repo.path)).toSorted()).toEqual(['live', 'recent'])
+  })
 })
