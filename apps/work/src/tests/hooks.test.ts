@@ -29,7 +29,11 @@ import { onSessionStart } from '../hooks/sessionStart'
 import { useTempRepo } from './helpers/tempRepo'
 import { onUserPromptSubmit } from '../hooks/userPromptSubmit'
 import { vi } from 'vitest'
+import { readAllAgentDids } from '../database/agentDidsTable'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
+import { siteFacts } from '../server/siteFacts'
 import { writeEvents } from './helpers/tempRepo'
+import { writeFileIn } from './helpers/tempRepo'
 
 const repo = useTempRepo()
 const git = gitSaying()
@@ -227,14 +231,114 @@ describe(onAgentToolCall.name, () => {
 })
 
 describe('onAgentDispatched, the stop of a step out of order', () => {
-  it.todo('should refuse a step out of order by the JSON of a PreToolUse deny, and record no dispatch then')
-  it.todo(
-    'should let a brief with no Work line, a role that is no step, and a piece that is not open start as before'
-  )
-  it.todo('should let the agent start, record its dispatch and say so on stderr when the check throws')
+  const PLAN = '### Task 1: A (opus)\n### Task 2: B (sonnet, split: scope)'
+  const stepBrief = (role: string, model = 'opus') => {
+    return { tool_input: { prompt: `Work: w-3-x.${role}\nDo it`, description: 'build', model } }
+  }
+  const openPiece = () => {
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-opened', { work: 'w-3-x', title: 'x' }))
+    writeFileIn(repo.path, '.work/2026-12-01-w-3-x/1-plan.md', PLAN)
+  }
+  const typesWritten = () => {
+    return valuesOf(readEvents(repo.path), 'type')
+  }
+
+  it('should refuse a step out of order by the JSON of a PreToolUse deny, and record no dispatch then', () => {
+    openPiece()
+    const printed = onAgentDispatched(stepBrief('task-2', 'sonnet'), repo.path, git)
+    // The cast holds because a refusal prints this shape
+    const { hookSpecificOutput } = JSON.parse(printed) as { hookSpecificOutput: Record<string, string> }
+    expect(hookSpecificOutput).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'deny' })
+    expect(hookSpecificOutput.permissionDecisionReason).toContain('w-3-x is not at task-2 now')
+    expect(typesWritten()).toEqual(['work-opened'])
+    expect(onAgentDispatched(stepBrief('task-1', 'sonnet'), repo.path, git)).toContain('runs on opus')
+    expect(typesWritten()).toEqual(['work-opened'])
+    expect(onAgentDispatched(stepBrief('task-1'), repo.path, git)).toBe('')
+    expect(typesWritten()).toEqual(['work-opened', 'agent-dispatched'])
+  })
+
+  it('should let a brief with no Work line, a role that is no step, and a piece that is not open start as before', () => {
+    openPiece()
+    onAgentDispatched({ tool_input: { prompt: 'Do it', description: 'build' } }, repo.path, git)
+    onAgentDispatched(stepBrief('builder'), repo.path, git)
+    writeEvents(repo.path, WRITTEN_AT, newEvent('work-closed', { work: 'w-3-x', outcome: 'done' }))
+    onAgentDispatched(stepBrief('task-2', 'sonnet'), repo.path, git)
+    expect(typesWritten()).toEqual([
+      'work-opened',
+      'agent-dispatched',
+      'agent-dispatched',
+      'work-closed',
+      'agent-dispatched',
+    ])
+    const unknown = { tool_input: { prompt: 'Work: w-9-none.task-2\nDo it', description: 'build' } }
+    expect(onAgentDispatched(unknown, repo.path, git)).toContain('no open piece')
+    expect(typesWritten()).toHaveLength(6)
+  })
+
+  it('should let the agent start, record its dispatch and say so on stderr when the check throws', () => {
+    openPiece()
+    let reads = 0
+    // The first read of the brief is the check's own: it throws, and the dispatch reads it again
+    const tool_input = {
+      get prompt(): string {
+        reads++
+        if (reads === 1) {
+          throw new Error('boom')
+        }
+        return 'Work: w-3-x.task-2\nDo it'
+      },
+      description: 'build',
+    }
+    const stderr = vi.spyOn(process.stderr, 'write').mockReturnValue(true)
+    try {
+      expect(onAgentDispatched({ tool_input }, repo.path, git)).toBe('')
+      expect(stderr).toHaveBeenCalledWith('The check of the step of a sub agent failed, so it starts: boom\n')
+    } finally {
+      stderr.mockRestore()
+    }
+    expect(typesWritten()).toEqual(['work-opened', 'agent-dispatched'])
+  })
 })
 
 describe('onAgentToolCall, the doings of an agent kept', () => {
-  it.todo('should keep what an agent did after a tool call is over, and nothing for the call that begins')
-  it.todo('should give the site the kept doings of an agent, newest first, and its last for one from before')
+  const call = (event: string, description: string) => {
+    return {
+      cwd: repo.path,
+      tool_name: 'Bash',
+      agent_id: 'a1',
+      hook_event_name: event,
+      tool_input: { command: 'echo x', description },
+    }
+  }
+
+  it('should keep what an agent did after a tool call is over, and nothing for the call that begins', () => {
+    onAgentToolCall(call('PreToolUse', 'run the tests'), repo.path, git)
+    expect(readAllAgentDids(repo.path)).toEqual({})
+    onAgentToolCall(call('PostToolUse', 'run the tests'), repo.path, git)
+    expect(readAllAgentDids(repo.path)).toEqual({ a1: [{ what: 'run the tests', at: new Date().toISOString() }] })
+    onAgentToolCall(call('PreToolUse', 'look'), repo.path, git)
+    expect(readAllAgentDids(repo.path).a1).toHaveLength(1)
+  })
+
+  it('should give the site the kept doings of an agent, newest first, and its last for one from before', () => {
+    onAgentToolCall(call('PostToolUse', 'first'), repo.path, git)
+    vi.setSystemTime(Date.now() + 1000)
+    onAgentToolCall(call('PostToolUse', 'second'), repo.path, git)
+    const before = {
+      at: WRITTEN_AT,
+      worktree: '',
+      start: 'abc',
+      commits: 0,
+      files: [],
+      did: { what: 'old', at: WRITTEN_AT },
+    }
+    saveAgentActivityAndPrune(repo.path, { agent: 'a0', activity: before })
+    const { dids } = siteFacts(repo.path, { run: git, now: Date.now() })
+    expect(
+      dids.a1?.map((did) => {
+        return did.what
+      })
+    ).toEqual(['second', 'first'])
+    expect(dids.a0).toEqual([{ what: 'old', at: WRITTEN_AT }])
+  })
 })

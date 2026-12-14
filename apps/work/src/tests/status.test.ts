@@ -164,7 +164,42 @@ describe(shortenedText.name, () => {
 })
 
 describe('the stage in the status and in what needs attention', () => {
-  it.todo(
-    'should end the line of an open piece with what it owes next, and say it once a stage in what needs attention'
-  )
+  const PLAN = '### Task 1: First (opus)\n### Task 2: Second (sonnet, split: scope)\n'
+  const taskCommit = (task: number | string): LoggedCommit => {
+    return { subject: `task ${task}`, body: `Work: w-3-site\nTask: ${task}` }
+  }
+
+  it('should end the line of an open piece with what it owes next, and say it once a stage in what needs attention', () => {
+    writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-3-site', title: 'site' }))
+    writeFileIn(repo.path, `${PIECE_FOLDER}/1-plan.md`, PLAN)
+    const line = (facts = gathered()) => {
+      return statusText(facts)
+        .split('\n')
+        .find((one) => {
+          return one.startsWith('- w-3-site:')
+        })
+    }
+    expect(line()).toBe(
+      '- w-3-site: site (tasks 0 of 2 done). Next: task 1, First: a sub agent on opus whose brief begins Work: w-3-site.task-1'
+    )
+    const attention = (commits: LoggedCommit[]) => {
+      return attentionOf(gathered(commits), NOW_MS).filter((item) => {
+        return item.key.startsWith('close:')
+      })
+    }
+    expect(attention([taskCommit(1)])).toEqual([])
+
+    const tasksDone = [taskCommit(1), taskCommit(2)]
+    expect(line(gathered(tasksDone))).toMatch(/\. Next: the tests: every it\.todo filled in/)
+    const [atTests] = attention(tasksDone)
+    expect(atTests).toMatchObject({ who: 'lead', key: 'close:w-3-site:tests', work: 'w-3-site' })
+    expect(atTests?.say).toContain('every task of w-3-site is done and it is still open; next: the tests')
+
+    writeEvents(repo.path, '2026-12-13T10:00:00Z', newEvent('gate-passed', { gate: 'prepush', head: 'abc' }))
+    const allDone = [...tasksDone, taskCommit('tests')]
+    expect(line(gathered(allDone))).toMatch(/\. Next: to be closed: yarn work close --work w-3-site$/)
+    const [atClose] = attention(allDone)
+    expect(atClose).toMatchObject({ key: 'close:w-3-site:ready-to-close' })
+    expect(atClose?.say).toContain('next: to be closed: yarn work close --work w-3-site')
+  })
 })

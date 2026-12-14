@@ -210,20 +210,67 @@ describe(recordingContextIn.name, () => {
 })
 
 describe(openPieceWithPlan.name, () => {
-  it.todo(
-    'should open the piece and write its plan with a task line to fill in and a review line only for each review given, and give the piece with it'
-  )
-  it.todo('should write no plan when the title names nothing, as no piece is opened')
+  it('should open the piece and write its plan with a task line to fill in and a review line only for each review given, and give the piece with it', () => {
+    const planOf = (piece: { plan?: string }) => {
+      // there is one: openPieceWithPlan gives the piece its plan
+      return fs.readFileSync(path.join(repo.path, piece.plan!), 'utf8')
+    }
+    const none = openPieceWithPlan(context(), { title: 'Plain' })
+    expect(none).toMatchObject({ handle: 'w-1-plain', plan: expect.stringContaining('.work/') })
+    expect(planOf(none)).toBe('# Plain\n\n### Task 1: <title> (<model>)\n')
+    const claude = planOf(openPieceWithPlan(context(), { title: 'Claude', claudeReview: true }))
+    expect(claude).toContain('- Claude review: yes\n')
+    expect(claude).not.toContain('Owner')
+    const owner = planOf(openPieceWithPlan(context(), { title: 'Owner', ownerReview: true }))
+    expect(owner).toContain('- Owner review: yes\n')
+    expect(owner).not.toContain('Claude')
+    const both = planOf(openPieceWithPlan(context(), { title: 'Both', claudeReview: true, ownerReview: true }))
+    expect(both).toContain('- Claude review: yes\n- Owner review: yes\n\n### Task 1')
+  })
+
+  it('should write no plan when the title names nothing, as no piece is opened', () => {
+    expect(messageOf(openPieceWithPlan, context(), { title: '!!!' })).toContain('no letter or digit')
+    expect(readEvents(repo.path)).toEqual([])
+    expect(fs.existsSync(path.join(repo.path, '.work'))).toBe(false)
+  })
 })
 
 describe(requireReadyToClose.name, () => {
-  it.todo(
-    'should let a piece that is ready to close through, and refuse any other, one with no definition too, saying what it owes and that --given-up closes it'
-  )
+  const tasksPlan = '### Task 1: A (opus)\n'
+
+  it('should let a piece that is ready to close through, and refuse any other, one with no definition too, saying what it owes and that --given-up closes it', () => {
+    const piece = openPiece(context(), { title: 'site' })
+    const noPlan = messageOf(requireReadyToClose, context(), 'w-1', gitSaying())
+    expect(noPlan).toContain('w-1-site is not done; it owes a definition')
+    expect(noPlan).toContain('yarn work close --given-up closes it all the same')
+    writeFileIn(repo.path, `${piece.folder}/1-plan.md`, tasksPlan)
+    expect(messageOf(requireReadyToClose, context(), 'w-1', gitSaying())).toContain('it owes task 1, A')
+    const tasksDone = gitSaying([{ subject: 'a', body: 'Work: w-1-site\nTask: 1' }])
+    expect(messageOf(requireReadyToClose, context(), 'w-1', tasksDone)).toContain('it owes the tests')
+    const passed = newEvent('gate-passed', { gate: 'prepush', head: 'abc' })
+    const testsDone = gitSaying([
+      { subject: 'a', body: 'Work: w-1-site\nTask: 1' },
+      { subject: 'b', body: 'Work: w-1-site\nTask: tests' },
+    ])
+    writeEvents(repo.path, '2026-12-13T10:00:00Z', passed)
+    expect(messageOf(requireReadyToClose, context(), 'w-1', testsDone)).toBe('')
+  })
 })
 
 describe('task-done of a step', () => {
-  it.todo(
-    'should take a task-done with --step review or --step tests, and refuse one with both --task and --step or neither'
-  )
+  it('should take a task-done with --step review or --step tests, and refuse one with both --task and --step or neither', () => {
+    const { folder } = openPiece(context(), { title: 'site' })
+    writeFileIn(repo.path, `${folder}/1-plan.md`, '### Task 1: A (opus)\n')
+    const done = (opts: Record<string, unknown>) => {
+      return eventFromOptions('task-done', { work: 'w-1-site', why: 'nothing to change', ...opts })
+    }
+    expect(done({ step: 'review' })).toMatchObject({ type: 'task-done', step: 'review' })
+    expect(done({ step: 'tests' })).toMatchObject({ step: 'tests' })
+    expect(done({ task: 1 })).toMatchObject({ task: 1 })
+    expect(messageOf(done, { step: 'review', task: 1 })).toContain(
+      'it names a task (--task) or a step (--step), one of them'
+    )
+    expect(messageOf(done, {})).toContain('it names a task (--task) or a step (--step), one of them')
+    expect(messageOf(done, { step: 'closing' })).toContain('step')
+  })
 })

@@ -8,6 +8,8 @@ import { valuesOf } from './helpers/assertions'
 import { noTasksWords } from '../../site/src/utils/pieceRows'
 import { paperRows } from '../../site/src/utils/pieceRows'
 import { storyRows } from '../../site/src/utils/pieceRows'
+import { stageWords } from '../../site/src/utils/pieceLook'
+import { taskRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
 import { answerableOf } from '../../site/src/utils/answerable'
 import { goneWords } from '../../site/src/utils/settlements'
@@ -22,6 +24,7 @@ import { writeFileIn } from './helpers/tempRepo'
 import { writeScenario } from './helpers/tempRepo'
 
 const repo = useTempRepo()
+const PLAN = '### Task 1: First (opus)\n### Task 2: Second (sonnet, split: scope)\n'
 const NOW_MS = Date.parse('2026-12-13T12:30:00Z')
 const TWO_HOURS_LATER_MS = NOW_MS + 2 * 60 * 60 * 1000
 /** A put-off row is named by the id of its event, which is new each run. */
@@ -278,13 +281,67 @@ describe(answerableOf.name, () => {
 })
 
 describe(siteFacts.name, () => {
-  it.todo(
-    'should give each piece its definition, its stage and what it owes, and each task its title without its model, its model and split reason'
-  )
+  it('should give each piece its definition, its stage and what it owes, and each task its title without its model, its model and split reason', () => {
+    writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
+    writeFileIn(repo.path, '.work/2026-12-13-w-1-site/1-plan.md', PLAN)
+    writeEvents(repo.path, '2026-12-13T12:01:00Z', newEvent('work-opened', { work: 'w-2-bare', title: 'bare' }))
+    writeFileIn(repo.path, '.work/2026-12-13-w-2-bare/1-plan.md', '### Task 1: Only\n')
+    const [site, bare] = factsAt().pieces
+    expect(site?.definition).toEqual({
+      claudeReview: false,
+      ownerReview: false,
+      tasks: [
+        { n: 1, title: 'First', model: 'opus' },
+        { n: 2, title: 'Second', model: 'sonnet', split: 'scope' },
+      ],
+    })
+    expect(site?.stage).toMatchObject({ kind: 'task', task: { n: 1 } })
+    expect(site?.owed).toBe('task 1, First: a sub agent on opus whose brief begins Work: w-1-site.task-1')
+    expect(
+      site?.tasks.map(({ title, model, split }) => {
+        return { title, model, split }
+      })
+    ).toEqual([
+      { title: 'First', model: 'opus', split: undefined },
+      { title: 'Second', model: 'sonnet', split: 'scope' },
+    ])
+    expect(bare?.definition).toBeUndefined()
+    expect(bare?.stage.kind).toBe('no-definition')
+    expect(bare?.owed).toContain('a definition, the head of its plan')
+    expect(
+      bare?.tasks.map(({ title, model }) => {
+        return { title, model }
+      })
+    ).toEqual([{ title: 'Only', model: undefined }])
+  })
 })
 
 describe('the stage of a piece in the Pieces group of the Inbox, and the model of a task on its page', () => {
-  it.todo(
-    'should give a piece row its stage beside its progress, none once closed, and a task row its model and split reason as its note'
-  )
+  it('should give a piece row its stage beside its progress, none once closed, and a task row its model and split reason as its note', () => {
+    writeEvents(repo.path, '2026-12-13T12:00:00Z', newEvent('work-opened', { work: 'w-1-site', title: 'site' }))
+    writeFileIn(repo.path, '.work/2026-12-13-w-1-site/1-plan.md', PLAN)
+    const row = inboxRows(factsAt(), NOW_MS).find((one) => {
+      return one.group === 'pieces'
+    })
+    expect([row?.stage, row?.progress]).toEqual(['task 1 of 2', { done: 0, all: 2 }])
+    // there is one: the piece has a plan
+    const open = factsAt().pieces[0]!
+    expect(
+      taskRows(open).map((task) => {
+        return task.note
+      })
+    ).toEqual(['opus', 'sonnet, split: scope'])
+    writeEvents(
+      repo.path,
+      '2026-12-13T12:10:00Z',
+      newEvent('work-closed', { work: 'w-1-site', outcome: 'given-up' })
+    )
+    const closed = factsAt().pieces[0]!
+    expect(stageWords(closed)).toBe('')
+    expect(
+      inboxRows(factsAt(), NOW_MS).filter((one) => {
+        return one.group === 'pieces'
+      })
+    ).toEqual([])
+  })
 })

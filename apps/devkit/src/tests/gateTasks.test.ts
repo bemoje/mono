@@ -252,7 +252,18 @@ describe('GATE_TASKS', () => {
 })
 
 describe('the gates of the root package.json', () => {
-  it.todo(
-    'should run todo-tests in prepush, prepublish and ci and not in precommit, and record the pass of each gate but ci after its run'
-  )
+  it('should run todo-tests in prepush, prepublish and ci and not in precommit, and record the pass of each gate but ci after its run', () => {
+    const { scripts } = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'package.json')) as {
+      scripts: Record<string, string>
+    }
+    const gates = ['precommit', 'prepush', 'prepublish', 'ci']
+    const withTodoTests = gates.filter((gate) => {
+      return scripts[gate].split(/\s+/).includes('todo-tests')
+    })
+    expect(withTodoTests).toEqual(['prepush', 'prepublish', 'ci'])
+    for (const gate of ['precommit', 'prepush', 'prepublish']) {
+      expect(scripts[gate].endsWith(`&& yarn work gate-passed ${gate}`), gate).toBe(true)
+    }
+    expect(scripts.ci).not.toContain('gate-passed')
+  })
 })

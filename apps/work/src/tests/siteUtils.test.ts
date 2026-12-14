@@ -1,5 +1,7 @@
 import type { PaletteItem } from '../../site/src/utils/paletteItems'
 import type { SiteFacts } from '../server/siteFacts'
+import type { SitePiece } from '../server/siteFacts'
+import type { SiteTask } from '../server/siteFacts'
 import { agentTitle } from '../../site/src/utils/agentSign'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { shownDids } from '../../site/src/utils/agentDids'
@@ -373,28 +375,82 @@ describe(parseLawFieldsDraft.name, () => {
 })
 
 describe(shownDids.name, () => {
-  it.todo('should show none for none, one for one, and all five of five')
-  it.todo('should show the newest five of six, and all six when all are asked for')
+  const dids = (count: number) => {
+    return Array.from({ length: count }, (_, n) => {
+      return n + 1
+    })
+  }
+
+  it('should show none for none, one for one, and all five of five', () => {
+    expect(shownDids(dids(0), false)).toEqual([])
+    expect(shownDids(dids(1), false)).toEqual([1])
+    expect(shownDids(dids(5), false)).toEqual(dids(5))
+  })
+
+  it('should show the newest five of six, and all six when all are asked for', () => {
+    expect(shownDids(dids(6), false)).toEqual(dids(5))
+    expect(shownDids(dids(6), true)).toEqual(dids(6))
+    expect(shownDids(dids(0), true)).toEqual([])
+  })
 })
 
-describe('the pane of an agent, its statuses and its files', () => {
-  it.todo('should say "see all N" only when there are more than five, and close again, not kept for another agent')
-  it.todo('should show what there is, with no heading, for an agent with none, and its last for one from before')
-  it.todo('should copy the path as shown on a click and on Enter, and say Copied or Not copied')
-})
+/** A piece with only what the words read: its stage, plan and definition. */
+const pieceWith = (
+  fields: Pick<SitePiece, 'stage'> & Partial<Pick<SitePiece, 'plan' | 'definition'>>
+): SitePiece => {
+  // The cast holds because the words read only these three fields
+  return fields as SitePiece
+}
+const FIRST_TASK = { n: 1, title: 'A', model: 'opus' } as const
+const SECOND_TASK = { n: 2, title: 'B', model: 'sonnet', split: 'scope' } as const
+const reviewsOf = (claudeReview: boolean, ownerReview: boolean) => {
+  return { claudeReview, ownerReview, tasks: [FIRST_TASK, SECOND_TASK] }
+}
 
 describe(stageWords.name, () => {
-  it.todo(
-    'should say task N of all, the words of each other stage, no plan yet or no definition, and nothing once closed'
-  )
+  it('should say task N of all, the words of each other stage, no plan yet or no definition, and nothing once closed', () => {
+    const definition = reviewsOf(false, false)
+    const words = (stage: SitePiece['stage'], more: Partial<SitePiece> = {}) => {
+      return stageWords(pieceWith({ stage, definition, ...more }))
+    }
+    expect(words({ kind: 'task', task: SECOND_TASK })).toBe('task 2 of 2')
+    expect(stageWords(pieceWith({ stage: { kind: 'task', task: SECOND_TASK } }))).toBe('task 2 of 2')
+    expect(words({ kind: 'plan-approval' })).toBe('your yes to the plan')
+    expect(words({ kind: 'review' })).toBe('review')
+    expect(words({ kind: 'owner-review' })).toBe('your review')
+    expect(words({ kind: 'tests' })).toBe('tests')
+    expect(words({ kind: 'ready-to-close' })).toBe('ready to close')
+    expect(words({ kind: 'no-definition', problems: ['x'] }, { plan: '.work/p/1-plan.md' })).toBe('no definition')
+    expect(words({ kind: 'no-definition', problems: ['x'] })).toBe('no plan yet')
+    expect(words({ kind: 'closed' })).toBe('')
+  })
 })
 
 describe(reviewWords.name, () => {
-  it.todo('should say the reviews a definition has, none, and nothing with no definition')
+  it('should say the reviews a definition has, none, and nothing with no definition', () => {
+    const words = (claude: boolean, owner: boolean) => {
+      return reviewWords(pieceWith({ stage: { kind: 'tests' }, definition: reviewsOf(claude, owner) }))
+    }
+    expect([words(true, true), words(true, false), words(false, true), words(false, false)]).toEqual([
+      'Claude review and your review',
+      'Claude review',
+      'your review',
+      'none',
+    ])
+    expect(reviewWords(pieceWith({ stage: { kind: 'closed' } }))).toBe('')
+  })
 })
 
 describe(taskModelWords.name, () => {
-  it.todo(
-    'should say the model alone for the first task, with its split reason from the second on, and nothing for a task with no model'
-  )
+  it('should say the model alone for the first task, with its split reason from the second on, and nothing for a task with no model', () => {
+    // The cast holds because the words read only the model and the split reason
+    const task = (fields: object) => {
+      return fields as SiteTask
+    }
+    expect(taskModelWords(task({ model: 'opus' }))).toBe('opus')
+    expect(taskModelWords(task({ model: 'sonnet', split: 'scope' }))).toBe('sonnet, split: scope')
+    expect(taskModelWords(task({ model: 'haiku', split: 'model' }))).toBe('haiku, split: model')
+    expect(taskModelWords(task({ split: 'model' }))).toBe('')
+    expect(taskModelWords(task({}))).toBe('')
+  })
 })

@@ -266,5 +266,14 @@ describe('POST endpoints', () => {
 })
 
 describe('POST /api/work/open', () => {
-  it.todo('should write the plan with a task line to fill in and no review line, and answer the piece with it')
+  it('should write the plan with a task line to fill in and no review line, and answer the piece with it', async () => {
+    // The cast holds because /api/work/open answers the piece, which has its plan
+    const { body } = await api('POST', '/api/work/open', { title: 'Laws page' })
+    const { plan } = body as { plan: string }
+    expect(plan).toMatch(/^\.work\/\d{4}-\d\d-\d\d-w-1-laws-page\/\d+-plan\.md$/)
+    const text = fs.readFileSync(path.join(repo.path, plan), 'utf8')
+    expect(text).toContain('# Laws page')
+    expect(text).toContain('### Task 1: <title> (<model>)')
+    expect(text).not.toMatch(/review/i)
+  })
 })

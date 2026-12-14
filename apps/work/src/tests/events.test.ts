@@ -260,5 +260,16 @@ describe(answersToRecord.name, () => {
 })
 
 describe('gate-passed', () => {
-  it.todo('should leave a gate-passed out a week after it was recorded, as the records of the hooks')
+  it('should leave a gate-passed out a week after it was recorded, as the records of the hooks', () => {
+    const now = Date.parse('2026-12-20T00:00:00Z')
+    const passed = (id: string, at: string) => {
+      return storedEvent(id, at, { type: 'gate-passed', gate: 'prepush', head: 'abc' })
+    }
+    const events = [
+      passed('1', '2026-12-12T23:59:59Z'),
+      passed('2', '2026-12-13T00:00:00Z'),
+      passed('3', '2026-12-19T00:00:00Z'),
+    ]
+    expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['2', '3'])
+  })
 })

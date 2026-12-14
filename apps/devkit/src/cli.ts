@@ -15,6 +15,7 @@ import { platformCheck } from './tasks/platformCheck'
 import { prettier } from './tasks/prettier'
 import { readme } from './tasks/readme'
 import { test } from './tasks/test'
+import { todoTests } from './tasks/todoTests'
 import { typecheck } from './tasks/typecheck'
 
 /** The tasks that repair what they check with --fix, by name. */
@@ -147,6 +148,7 @@ export const cli = new Command('devkit')
       .addCommand(typecheck.name, commandOfTask(typecheck))
       .addCommand(knip.name, commandOfTask(knip))
       .addCommand(platformCheck.name, commandOfTask(platformCheck))
+      .addCommand(todoTests.name, commandOfTask(todoTests))
       .addCommand(test.name, commandOfTask(test))
       .addCommand(coverage.name, commandOfTask(coverage))
       .addCommand(readme.name, commandOfTask(readme))

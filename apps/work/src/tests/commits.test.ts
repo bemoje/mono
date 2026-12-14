@@ -40,5 +40,13 @@ describe(withPlacedTasks.name, () => {
 })
 
 describe('the Task line of a step', () => {
-  it.todo('should read Task: review and Task: tests, in any case, as the steps they name')
+  it('should read Task: review and Task: tests, in any case, as the steps they name', () => {
+    const log = gitSaying([
+      { subject: 'a', body: 'Work: w-1-x\nTask: review' },
+      { subject: 'b', body: 'Work: w-1-x\nTASK: Tests' },
+      { subject: 'c', body: 'Work: w-1-x\nTask: reviewed' },
+      { subject: 'd', body: 'Work: w-1-x\nTask: 2\nTask: tests' },
+    ])(['log'], '')
+    expect(valuesOf(commitsOfLog(log), 'task')).toEqual(['review', 'tests', undefined, 'tests'])
+  })
 })

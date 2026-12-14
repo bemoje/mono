@@ -1,8 +1,48 @@
+import type { RecordingContext } from '../commands/recordingContext'
+import type { RunGit } from '../git/runGit'
 import { describe } from 'vitest'
+import { expect } from 'vitest'
 import { it } from 'vitest'
+import { readEvents } from '../database/eventsTable'
 import { recordGatePassed } from '../commands/gatePassed'
+import { useTempRepo } from './helpers/tempRepo'
 
 describe(recordGatePassed.name, () => {
-  it.todo('should record gate-passed of the gate with the sha of HEAD, and the branch unless HEAD is detached')
-  it.todo('should throw for a word that is no gate, and when git cannot say HEAD')
+  const repo = useTempRepo()
+  const contextOf = (): RecordingContext => {
+    return { mainCheckout: repo.path, events: [], by: 'lead' }
+  }
+  const gitSaying = (head: string, branch: string): RunGit => {
+    return (args) => {
+      return args[0] === 'rev-parse' ? `${head}\n` : `${branch}\n`
+    }
+  }
+
+  it('should record gate-passed of the gate with the sha of HEAD, and the branch unless HEAD is detached', () => {
+    const event = recordGatePassed(contextOf(), 'prepush', gitSaying('abc123', 'dev'))
+    expect(event).toMatchObject({
+      type: 'gate-passed',
+      by: 'lead',
+      gate: 'prepush',
+      head: 'abc123',
+      branch: 'dev',
+    })
+    const detached = recordGatePassed(contextOf(), 'precommit', gitSaying('def456', ''))
+    expect(detached).toMatchObject({ gate: 'precommit', head: 'def456' })
+    expect(detached).not.toHaveProperty('branch')
+    expect(readEvents(repo.path)).toEqual([event, detached])
+  })
+
+  it('should throw for a word that is no gate, and when git cannot say HEAD', () => {
+    expect(() => {
+      return recordGatePassed(contextOf(), 'ci', gitSaying('abc', 'dev'))
+    }).toThrow(/gate/)
+    const noHead: RunGit = () => {
+      throw new Error('fatal: ambiguous argument HEAD')
+    }
+    expect(() => {
+      return recordGatePassed(contextOf(), 'prepush', noHead)
+    }).toThrow('ambiguous argument HEAD')
+    expect(readEvents(repo.path)).toEqual([])
+  })
 })
