@@ -9,6 +9,7 @@ import { activityInMainCheckout } from '../agents/agentActivity'
 import path from 'node:path'
 import { readAgentActivity } from '../database/liveTable'
 import { runGit } from '../git/runGit'
+import { saveAgentDid } from '../database/agentDidsTable'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
 
 /** The tools that write a file: `Read` names one too, and writes none. */
@@ -135,5 +136,8 @@ export function onAgentToolCall(input: unknown, mainCheckout: string, run: RunGi
     ? activityInMainCheckout(mainCheckout, { previous: previousActivity, call }, { run })
     : activityInWorktree({ mainCheckout, worktree: checkout }, { previous: previousActivity, call }, { run })
   saveAgentActivityAndPrune(mainCheckout, { agent, activity })
+  if (!call.isPreToolUse && activity.did) {
+    saveAgentDid(mainCheckout, { agent, did: activity.did })
+  }
   return ''
 }

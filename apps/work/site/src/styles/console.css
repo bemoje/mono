@@ -634,6 +634,7 @@ div.gh .kbd {
 .in:focus-visible,
 .btn:focus-visible,
 .chip:focus-visible,
+.copy-path:focus-visible,
 .opt:focus-visible,
 .tab:focus-visible {
   outline: 2px solid var(--run);
@@ -1131,6 +1132,23 @@ div.gh .when {
 .agent-files .path {
   width: 72%;
   overflow-wrap: anywhere;
+}
+
+.agent-files .copy-path {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: copy;
+  background: none;
+  border: 0;
+}
+
+.agent-files .copy-path:hover {
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
 }
 
 .agent-files .nums {

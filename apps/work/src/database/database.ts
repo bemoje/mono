@@ -40,6 +40,13 @@ const CREATE_TABLES = `
     report TEXT,
     at TEXT NOT NULL
   );
+  CREATE TABLE IF NOT EXISTS agent_dids (
+    seq INTEGER PRIMARY KEY AUTOINCREMENT,
+    agent TEXT NOT NULL,
+    what TEXT NOT NULL,
+    at TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS agent_dids_by_agent ON agent_dids (agent, seq);
 `
 
 /** Whether the main checkout has a database yet: a reader makes none. */

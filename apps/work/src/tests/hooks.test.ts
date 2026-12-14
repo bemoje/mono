@@ -233,3 +233,8 @@ describe('onAgentDispatched, the stop of a step out of order', () => {
   )
   it.todo('should let the agent start, record its dispatch and say so on stderr when the check throws')
 })
+
+describe('onAgentToolCall, the doings of an agent kept', () => {
+  it.todo('should keep what an agent did after a tool call is over, and nothing for the call that begins')
+  it.todo('should give the site the kept doings of an agent, newest first, and its last for one from before')
+})

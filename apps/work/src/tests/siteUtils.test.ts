@@ -2,6 +2,7 @@ import type { PaletteItem } from '../../site/src/utils/paletteItems'
 import type { SiteFacts } from '../server/siteFacts'
 import { agentTitle } from '../../site/src/utils/agentSign'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
+import { shownDids } from '../../site/src/utils/agentDids'
 import { age } from '../../site/src/utils/times'
 import { agentRunsOf } from '../../site/src/utils/agentRuns'
 import { storedEvent } from './helpers/fixtures'
@@ -366,4 +367,15 @@ describe(parseLawFieldsDraft.name, () => {
       parseLawFieldsDraft(undefined),
     ]).toEqual([undefined, undefined, undefined, undefined, undefined])
   })
+})
+
+describe(shownDids.name, () => {
+  it.todo('should show none for none, one for one, and all five of five')
+  it.todo('should show the newest five of six, and all six when all are asked for')
+})
+
+describe('the pane of an agent, its statuses and its files', () => {
+  it.todo('should say "see all N" only when there are more than five, and close again, not kept for another agent')
+  it.todo('should show what there is, with no heading, for an agent with none, and its last for one from before')
+  it.todo('should copy the path as shown on a click and on Enter, and say Copied or Not copied')
 })

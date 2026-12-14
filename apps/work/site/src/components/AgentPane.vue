@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import CopyHint from './CopyHint.vue'
 import KeyCap from './KeyCap.vue'
+import { SHOWN_DIDS_MAX } from '../utils/agentDids'
 import { SHOWN_FILES_MAX } from '../utils/fileChanges'
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
 import { computed } from 'vue'
+import { ref } from 'vue'
 import { fetchAgentTexts } from '../api/workApi'
 import { isAgentQuiet } from '../utils/agentSign'
 import { lastSignOf } from '../utils/agentSign'
@@ -15,6 +18,8 @@ import { pieceNameOf } from '../utils/pieceNames'
 import { pieceOfHandle } from '../utils/pieceNames'
 import { siteFacts } from '../stores/siteData'
 import { shortSpan } from '../utils/times'
+import { shownDids } from '../utils/agentDids'
+import { useCopy } from '../composables/useCopy'
 import { useKeys } from '../composables/useKeys'
 import { useLoaded } from '../composables/useLoaded'
 
@@ -22,7 +27,7 @@ import { useLoaded } from '../composables/useLoaded'
  * A sub agent in the pane, in the Inbox and on a piece's page: what it does now and did last, its files with their
  * numbers, its commits, how long it has been quiet; and on Enter its brief and its whole report, fetched once then.
  * The page keys this by the agent's id, so another agent is another pane, and an answer that comes late has nowhere
- * to show. `pieceHandle` is the piece it works for, given where the page is not that piece's.
+ * to show. A click on a file copies its path. `pieceHandle` is the piece it works for, given where the page is not that piece's.
  */
 const props = defineProps<{ agent: SiteAgent; pieceHandle?: string }>()
 
@@ -30,6 +35,8 @@ const PARTS = ['brief', 'report'] as const
 const ABSOLUTE_PATH = /^([A-Za-z]:|\/)/
 
 const { loaded, load } = useLoaded<SiteAgentTexts>()
+const { copied, failed: copyFailed, copy } = useCopy()
+const isShowingAllDids = ref(false)
 
 const piece = computed(() => {
   return props.pieceHandle && siteFacts.value ? pieceOfHandle(siteFacts.value, props.pieceHandle) : undefined
@@ -61,6 +68,14 @@ const signWords = computed(() => {
   return reported && reportedAt
     ? `reported ${ago(nowMs.value, reportedAt)}`
     : `last sign ${ago(nowMs.value, lastSignAt.value)}`
+})
+
+const dids = computed(() => {
+  return siteFacts.value?.dids[props.agent.id] ?? []
+})
+
+const shownDidList = computed(() => {
+  return shownDids(dids.value, isShowingAllDids.value)
 })
 
 const files = computed(() => {
@@ -112,6 +127,10 @@ const canLoadTexts = computed(() => {
   )
 })
 
+function copyPath(filePath: string): void {
+  void copy(filePath)
+}
+
 function loadTexts(): boolean {
   if (!canLoadTexts.value) {
     return false
@@ -153,14 +172,19 @@ useKeys('list', { open: loadTexts })
           {{ live.doing.what }} <span class="meta">since {{ clockTime(live.doing.since) }}</span>
         </p>
       </div>
-      <div v-if="live?.did" class="col field">
-        <span class="lbl">Did last</span>
-        <p class="ink2">
-          {{ live.did.what }} <span class="meta">{{ clockTime(live.did.at) }}</span>
-        </p>
-      </div>
       <p v-if="!live" class="meta">No sign of life yet.</p>
     </template>
+    <div v-if="dids.length" class="col field">
+      <span class="lbl">Did last</span>
+      <p v-for="(did, place) in shownDidList" :key="place" class="ink2">
+        {{ did.what }} <span class="meta">{{ clockTime(did.at) }}</span>
+      </p>
+      <p v-if="dids.length > SHOWN_DIDS_MAX" class="meta">
+        <button class="link" type="button" @click="isShowingAllDids = !isShowingAllDids">
+          {{ isShowingAllDids ? 'see fewer' : `see all ${dids.length}` }}
+        </button>
+      </p>
+    </div>
     <div v-if="live" class="col field">
       <span class="lbl"
         >Its files, {{ files.length
@@ -173,7 +197,14 @@ useKeys('list', { open: loadTexts })
         <tbody>
           <tr v-for="file in shownFiles" :key="file.path">
             <td class="mono path">
-              {{ file.path }}
+              <button
+                class="copy-path"
+                type="button"
+                title="Copy the path"
+                :aria-label="`Copy the path ${file.path}`"
+                @click="copyPath(file.path)">
+                {{ file.path }}
+              </button>
               <span v-if="file.state !== 'changed'" class="pill p-idle">{{
                 file.state === 'added' ? 'new' : 'deleted'
               }}</span>
@@ -192,6 +223,9 @@ useKeys('list', { open: loadTexts })
           </tr>
         </tbody>
       </table>
+      <p v-if="copied || copyFailed" class="meta" role="status">
+        <CopyHint :copied="copied" :failed="copyFailed" />
+      </p>
       <p v-if="live.byShell" class="meta">
         {{ files.length ? 'It also ran' : 'It ran' }} a shell command whose changes are not listed.
       </p>

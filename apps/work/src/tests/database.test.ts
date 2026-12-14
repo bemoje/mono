@@ -8,6 +8,7 @@ import { it } from 'vitest'
 import { markSessionToldUntilNow } from '../database/toldTable'
 import { newEvent } from './helpers/fixtures'
 import { peekPieceNumber } from '../database/pieceNumbers'
+import { saveAgentDid } from '../database/agentDidsTable'
 import { readAllAgentActivity } from '../database/liveTable'
 import { readEvents } from '../database/eventsTable'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
@@ -119,4 +120,10 @@ describe(saveAgentActivityAndPrune.name, () => {
     save('a2', entry('2026-12-13T10:00:09.000Z'))
     expect(readAllAgentActivity(repo.path).a2?.worktree).toBe('.claude/w')
   })
+})
+
+describe(saveAgentDid.name, () => {
+  it.todo('should keep the newest hundred of an agent and delete the older, of that agent only')
+  it.todo('should give the newest first, by agent, and nothing when there is no database')
+  it.todo('should delete the doings of an agent whose row of live went, a week after they were kept')
 })

@@ -42,6 +42,8 @@ import path from 'node:path'
 import { lastRewording } from '../events/questions'
 import { questionAsReworded } from '../events/questions'
 import { readAllAgentActivity } from '../database/liveTable'
+import { readAllAgentDids } from '../database/agentDidsTable'
+import type { AgentDid } from '../database/agentDidsTable'
 import { readLawBook } from '../laws/lawBookFile'
 import { recordedOrder } from '../pieces/orderLines'
 import { taskNamedIn } from '../pieces/orderLines'
@@ -219,6 +221,8 @@ export type SiteFacts = {
   readonly agentsWithNoPiece: readonly SiteAgent[]
   /** By agent. */
   readonly live: Readonly<Record<string, SiteAgentActivity>>
+  /** What each agent did, by agent, the newest first: what was kept, for an agent from before they were kept its last. */
+  readonly dids: Readonly<Record<string, readonly AgentDid[]>>
   readonly events: readonly SiteEvent[]
   readonly laws: readonly SiteLaw[]
   /** The situations of the law book, by name. */
@@ -354,6 +358,17 @@ function siteLaws(facts: StatusFacts, open: SiteOpenMatters): SiteLaw[] {
   })
 }
 
+/** Of an agent that has none kept, the one its row of `live` has: it ran before the doings were kept. */
+function didsOfAgents(
+  live: Readonly<Record<string, SiteAgentActivity>>,
+  kept: Readonly<Record<string, readonly AgentDid[]>>
+): Record<string, readonly AgentDid[]> {
+  const fromRows = Object.entries(live).flatMap(([agent, { did }]) => {
+    return did && !kept[agent] ? [[agent, [did]] as const] : []
+  })
+  return { ...kept, ...Object.fromEntries(fromRows) }
+}
+
 /** An event as the site gets it: an old `work-opened` without its design and plan, which its piece gives if shown. */
 function siteEvent(event: WorkEvent): SiteEvent {
   if (event.type !== 'work-opened') {
@@ -388,6 +403,7 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
     nextPieceNumber: peekPieceNumber(mainCheckout),
     agentsWithNoPiece: withKeptTextFlags(noPieceAgents, texts),
     live,
+    dids: didsOfAgents(live, readAllAgentDids(mainCheckout)),
     events: facts.events.map(siteEvent),
     laws: siteLaws(facts, open),
     situations: book.whens,

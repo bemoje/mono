@@ -2,7 +2,7 @@
  * The table `live`: what each agent at work is doing, one row an agent (../agents/agentActivity.ts makes it). It changes
  * every few seconds, far more often than an event is recorded, so it has a table of its own. An agent's row is written
  * only by the hook that runs for that agent's own tool calls (../hooks/agentToolCall.ts). A row not written for a
- * week goes, and with it the agent's texts (./agentTextsTable.ts).
+ * week goes, and with it the agent's texts (./agentTextsTable.ts) and what it did (./agentDidsTable.ts).
  */
 import type { AgentActivity } from '../agents/agentActivity'
 import type { DatabaseSync } from 'node:sqlite'
@@ -42,7 +42,7 @@ export function readAllAgentActivity(mainCheckout: string): Record<string, Agent
 
 /**
  * Saves an agent's row as `activityAfterSave` makes it of the row before and the one given, and deletes every row not
- * written for a week before `now`, with the texts of the agents that have none.
+ * written for a week before `now`, with the texts and doings of the agents that have none.
  *
  * @param now - Milliseconds since 1970.
  */
@@ -57,7 +57,7 @@ export function saveAgentActivityAndPrune(
       db.prepare(
         'INSERT INTO live (agent, entry) VALUES (?, ?) ON CONFLICT (agent) DO UPDATE SET entry = excluded.entry'
       ).run(saved.agent, JSON.stringify(activity))
-      deleteOldActivityAndTexts(db, new Date(now - ACTIVITY_KEPT_MS).toISOString())
+      deleteOldActivityTextsAndDids(db, new Date(now - ACTIVITY_KEPT_MS).toISOString())
     })
   })
 }
@@ -73,10 +73,11 @@ function parseActivityRow(row: Record<string, unknown>): AgentActivity {
 }
 
 /**
- * Deletes the rows written before `oldest` (ISO), and the texts kept before it of every agent that has no row: it
- * went, or never had one.
+ * Deletes the rows written before `oldest` (ISO), and the texts and doings kept before it of every agent that has no
+ * row: it went, or never had one.
  */
-function deleteOldActivityAndTexts(db: DatabaseSync, oldest: string): void {
+function deleteOldActivityTextsAndDids(db: DatabaseSync, oldest: string): void {
   db.prepare("DELETE FROM live WHERE json_extract(entry, '$.at') < ?").run(oldest)
   db.prepare('DELETE FROM agent_texts WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)
+  db.prepare('DELETE FROM agent_dids WHERE at < ? AND agent NOT IN (SELECT agent FROM live)').run(oldest)
 }
