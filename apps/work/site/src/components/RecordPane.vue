@@ -12,6 +12,7 @@ import { isRecordWriteUnderWay } from '../stores/recordState'
 import { chosenKind } from '../stores/recordState'
 import { recordKinds } from '../stores/recordState'
 import { onMounted } from 'vue'
+import { nextTick } from 'vue'
 import { recordTarget } from '../stores/recordState'
 import { recordRefusal } from '../stores/recordState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
@@ -55,13 +56,19 @@ useKeys('form', {
       return false
     }
     chooseKind(chosen.type)
+    if (kindRow.value?.contains(document.activeElement)) {
+      void nextTick(focusChosenKind)
+    }
     return true
   },
 })
 
-onMounted(() => {
+/** The chosen kind holds the focus of the kinds' row, so its ring and its colour mark one kind. */
+function focusChosenKind(): void {
   kindRow.value?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus()
-})
+}
+
+onMounted(focusChosenKind)
 </script>
 
 <template>
