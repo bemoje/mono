@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countOf } from '../utils/countOf'
 import { DIGITS } from '../utils/keyTable'
 import KeyCap from './KeyCap.vue'
 import type { SitePiece } from '../../../src/server/siteFacts'
@@ -159,7 +160,8 @@ onBeforeUnmount(() => {
       </button>
     </div>
     <p v-if="outcome === 'done' && notDoneCount" class="meta">
-      {{ notDoneCount }} of {{ piece.tasks.length }} tasks are not done.
+      {{ notDoneCount }} of {{ countOf(piece.tasks.length, 'task') }}
+      {{ piece.tasks.length === 1 ? 'is' : 'are' }} not done.
     </p>
     <p v-if="!outcome" class="meta">Choose one: nothing is sent until you press {{ SEND_KEY }}.</p>
   </div>

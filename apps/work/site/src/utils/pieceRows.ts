@@ -15,6 +15,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
+import { countOf } from './countOf'
 import { questionName } from './questionNames'
 import { settledHowWords } from './settlements'
 import { shortSha } from './pieceNames'
@@ -342,7 +343,7 @@ function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
     pill: agent.reported ? 'reported' : isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
     bold: agent.role,
     title: oneLine(agent.reported ? (agent.did ?? 'reported') : agentTitle(agent, facts, isQuiet)),
-    meta: !agent.reported && files > 0 ? `${files} files` : '',
+    meta: !agent.reported && files > 0 ? countOf(files, 'file') : '',
     at: agent.reportedAt ?? new Date(sign).toISOString(),
     ...(agent.reported ? {} : { since: agent.joinedAt }),
     isNow: !agent.reported && !isQuiet,

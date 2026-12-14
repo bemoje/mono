@@ -1,5 +1,6 @@
 <script setup lang="ts">
 /** The groups of the Inbox, one table each; a row is an option of the shell's listbox. */
+import { countOf } from '../utils/countOf'
 import { INBOX_GROUPS } from '../utils/inboxRows'
 import { isCountedRow } from '../utils/inboxRows'
 import type { InboxGroup } from '../utils/inboxRows'
@@ -150,7 +151,7 @@ useListKeys(
             <div v-else class="cut">
               {{ row.title }}
               <span v-if="row.changes" class="meta"
-                >{{ row.changes.files }} files <span class="c-done">+{{ row.changes.plus }}</span
+                >{{ countOf(row.changes.files, 'file') }} <span class="c-done">+{{ row.changes.plus }}</span
                 >{{ ' ' }}<span class="c-err">&minus;{{ row.changes.minus }}</span></span
               >
             </div>

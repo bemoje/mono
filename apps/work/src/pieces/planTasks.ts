@@ -10,6 +10,9 @@ export type PlanTask = {
   readonly steps: readonly string[]
 }
 
+/** The line a blank plan holds for its first task, to fill in: until it is, it is no task. */
+export const BLANK_TASK_HEADING = '### Task 1: <title> (<model>)'
+
 const FENCE_LINE_PATTERN = /^ {0,3}(`{3,}|~{3,})(.*)$/
 const TASK_HEADING_PATTERN = /^### Task (\d+): (.*?)\s*$/
 const STEP_LINE_PATTERN = /^- \[[ xX]\] \*\*Step \d+: (.*?)\*\*/
@@ -46,18 +49,27 @@ export function linesOutsideFences(markdown: string): string[] {
   return lines
 }
 
-/** The tasks of a plan's text: its `### Task N: <title>` lines, wherever they stand but inside a fenced code block. */
+/**
+ * The tasks of a plan's text: its `### Task N: <title>` lines, wherever they stand but inside a fenced code block;
+ * the blank plan's line (`BLANK_TASK_HEADING`) is none, nor are the steps under it.
+ */
 export function planTasks(markdown: string): PlanTask[] {
   const tasks: { n: number; title: string; steps: string[] }[] = []
+  let stepsOfTask: string[] | undefined
   for (const line of linesOutsideFences(markdown)) {
     const task = TASK_HEADING_PATTERN.exec(line)
     if (task) {
-      tasks.push({ n: Number(task[1]), title: task[2] ?? '', steps: [] })
+      const isBlank = line.trim() === BLANK_TASK_HEADING
+      const read = { n: Number(task[1]), title: task[2] ?? '', steps: [] as string[] }
+      stepsOfTask = isBlank ? undefined : read.steps
+      if (!isBlank) {
+        tasks.push(read)
+      }
       continue
     }
     const step = STEP_LINE_PATTERN.exec(line)
     if (step) {
-      tasks.at(-1)?.steps.push(step[1] ?? '')
+      stepsOfTask?.push(step[1] ?? '')
     }
   }
   return tasks

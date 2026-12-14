@@ -1,3 +1,4 @@
+import { BLANK_TASK_HEADING } from '../pieces/planTasks'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { LoggedCommit } from './helpers/fixtures'
 import { agentsOfPiece } from '../agents/agentStatus'
@@ -83,6 +84,13 @@ describe(gatherStatus.name, () => {
     }
     const failing = gatherStatus(repo.path, { run: noGit, laws: [], now: NOW_MS })
     expect([failing.pieces.length, failing.repo]).toEqual([1, undefined])
+  })
+
+  it('should count the placeholder line of a blank plan as no task', () => {
+    writeEvents(repo.path, '2026-12-12T10:00:00Z', newEvent('work-opened', { work: 'w-3-site', title: 'site' }))
+    writeFileIn(repo.path, `${PIECE_FOLDER}/1-plan.md`, `# site\n\n${BLANK_TASK_HEADING}\n`)
+    // there is one: the event opens it
+    expect(gathered().pieces[0]?.tasks).toEqual([])
   })
 })
 

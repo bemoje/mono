@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { countOf } from '../utils/countOf'
 import { clockTimeWithSeconds } from '../utils/times'
 import { computed } from 'vue'
 import { connectionLossWords } from '../utils/refusals'
@@ -34,7 +35,7 @@ function reloadPage(): void {
     <span v-else class="row"><span class="ring c-idle"></span>Loading</span>
     <span>{{ writeUnderWay ? 'the pane is locked: no double send' : madeAtWords }}</span>
     <span v-if="refusedCount" class="row"
-      ><span class="dot c-err"></span>{{ refusedCount }} write{{ refusedCount === 1 ? '' : 's' }} failed</span
+      ><span class="dot c-err"></span>{{ countOf(refusedCount, 'write') }} failed</span
     >
     <span class="grow"></span>
     <slot name="keys"></slot>

@@ -37,6 +37,7 @@ import { REQUEST_TIMEOUT_MS } from '../../site/src/api/workApi'
 import { answerText } from '../../site/src/utils/answerable'
 import { connectionLossWords } from '../../site/src/utils/refusals'
 import { lineTotals } from '../../site/src/utils/fileChanges'
+import { countOf } from '../../site/src/utils/countOf'
 import { notLiveWords } from '../../site/src/utils/refusals'
 import { refusalOf } from '../../site/src/utils/refusals'
 
@@ -178,6 +179,16 @@ describe(connectionLossWords.name, () => {
     expect(connectionLossWords({ ...gone, why: 'said', said: 'no' }, undefined, now)).toBe('no')
     expect(connectionLossWords({ ...gone, why: 'restarted' }, undefined, now)).toContain('reload this page')
     expect(connectionLossWords(undefined, undefined, now)).toBe('')
+  })
+})
+
+describe(countOf.name, () => {
+  it('puts an s on the noun for none and for more than one, and not for one', () => {
+    expect(
+      [0, 1, 2].map((n) => {
+        return countOf(n, 'file')
+      })
+    ).toEqual(['0 files', '1 file', '2 files'])
   })
 })
 

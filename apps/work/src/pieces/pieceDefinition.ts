@@ -4,6 +4,7 @@
  * task on why it is a task of its own, `(<model>, split: model)` or `(<model>, split: scope)`.
  */
 import type { PlanTask } from './planTasks'
+import { BLANK_TASK_HEADING } from './planTasks'
 import { linesOutsideFences } from './planTasks'
 import { planTasks } from './planTasks'
 
@@ -131,7 +132,7 @@ function isSplitReason(word: string): word is SplitReason {
 /** A problem when the plan has no task, or its tasks are not numbered 1, 2, 3 in order. */
 function numberingProblem(tasks: readonly PlanTask[]): string | undefined {
   if (tasks.length === 0) {
-    return 'no task: "### Task 1: <title> (<model>)"'
+    return `no task: "${BLANK_TASK_HEADING}"`
   }
   const isInOrder = tasks.every((task, i) => {
     return task.n === i + 1

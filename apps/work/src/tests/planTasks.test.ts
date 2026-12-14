@@ -1,6 +1,7 @@
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
+import { BLANK_TASK_HEADING } from '../pieces/planTasks'
 import { planTasks } from '../pieces/planTasks'
 
 describe(planTasks.name, () => {
@@ -14,5 +15,15 @@ describe(planTasks.name, () => {
     expect(planTasks('### Task 1: A\n```md\n### Task 2: no\n```\n~~~~\n### Task 3: no\n~~~\n~~~~\n')).toHaveLength(
       1
     )
+  })
+
+  it("should read the blank plan's line as no task, and the steps under it as no task's", () => {
+    expect(planTasks(`# Plain\n\n${BLANK_TASK_HEADING}\n`)).toEqual([])
+    const filledAfter = `### Task 1: A (opus)\n${BLANK_TASK_HEADING}\n- [ ] **Step 1: Lost**\n### Task 2: B\n`
+    expect(planTasks(filledAfter)).toEqual([
+      { n: 1, title: 'A (opus)', steps: [] },
+      { n: 2, title: 'B', steps: [] },
+    ])
+    expect(planTasks('### Task 1: <title> (opus)')).toHaveLength(1)
   })
 })

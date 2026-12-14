@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import KeyCap from './KeyCap.vue'
+import { countOf } from '../utils/countOf'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { computed } from 'vue'
@@ -71,7 +72,9 @@ useKeys('piece', { closePiece: openPageWithCloseForm })
   </div>
   <div class="pb">
     <p v-if="isAllDone">Every task is done. Claude closes the piece when you have looked at it.</p>
-    <p v-else-if="progress">{{ progress.done }} of {{ progress.all }} tasks are done.</p>
+    <p v-else-if="progress">
+      {{ progress.done }} of {{ countOf(progress.all, 'task') }} {{ progress.all === 1 ? 'is' : 'are' }} done.
+    </p>
     <p v-else>No plan yet.</p>
     <p v-for="item in piece.forClaude" :key="item" class="ink2">For Claude: {{ item }}</p>
     <dl class="dl">

@@ -14,6 +14,7 @@ import { requireOneOpenPiece } from '../pieces/pieces'
 import path from 'node:path'
 import { locatedPiece } from '../pieces/pieceFolders'
 import { piecesOf } from '../pieces/pieces'
+import { BLANK_TASK_HEADING } from '../pieces/planTasks'
 import { runGit } from '../git/runGit'
 import { settlementOf } from '../events/settlement'
 import { timestampedFileName } from '../pieces/pieceNames'
@@ -96,7 +97,7 @@ function writeBlankPlan(mainCheckout: string, piece: Piece, reviews: PieceReview
     '',
     ...reviewLines,
     ...(reviewLines.length > 0 ? [''] : []),
-    '### Task 1: <title> (<model>)',
+    BLANK_TASK_HEADING,
     '',
   ]
   fs.mkdirSync(path.join(mainCheckout, piece.folder), { recursive: true })

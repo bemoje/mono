@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import CopyHint from './CopyHint.vue'
+import { countOf } from '../utils/countOf'
 import KeyCap from './KeyCap.vue'
 import { SHOWN_DIDS_MAX } from '../utils/agentDids'
 import { SHOWN_FILES_MAX } from '../utils/fileChanges'
@@ -195,7 +196,7 @@ useKeys('list', { open: loadTexts })
         }}<template v-if="files.length"
           >: <span class="c-done">+{{ allFilesTotals.plus }}</span>
           <span class="c-err">&minus;{{ allFilesTotals.minus }}</span></template
-        >, {{ live.commits }} {{ live.commits === 1 ? 'commit' : 'commits' }}</span
+        >, {{ countOf(live.commits, 'commit') }}</span
       >
       <table v-if="files.length" class="g tight agent-files">
         <tbody>

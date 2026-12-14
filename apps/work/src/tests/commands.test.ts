@@ -21,6 +21,7 @@ import { findMainCheckout } from '../git/mainCheckout'
 import { messageOf } from './helpers/assertions'
 import { makePaperFolderAndPath } from '../commands/pieceCommands'
 import { openPiece } from '../commands/pieceCommands'
+import { planTasks } from '../pieces/planTasks'
 import path from 'node:path'
 import { readEvents } from '../database/eventsTable'
 import { recordEvent } from '../commands/eventCommands'
@@ -218,6 +219,7 @@ describe(openPieceWithPlan.name, () => {
     const none = openPieceWithPlan(context(), { title: 'Plain' })
     expect(none).toMatchObject({ handle: 'w-1-plain', plan: expect.stringContaining('.work/') })
     expect(planOf(none)).toBe('# Plain\n\n### Task 1: <title> (<model>)\n')
+    expect(planTasks(planOf(none))).toEqual([])
     const claude = planOf(openPieceWithPlan(context(), { title: 'Claude', claudeReview: true }))
     expect(claude).toContain('- Claude review: yes\n')
     expect(claude).not.toContain('Owner')
