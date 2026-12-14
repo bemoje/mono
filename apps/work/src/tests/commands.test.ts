@@ -1,6 +1,7 @@
 import { LAW_BOOK } from './helpers/fixtures'
 import type { RunGit } from '../git/runGit'
 import { AlreadySettledError } from '../events/settlement'
+import { addEventCommands } from '../commands/eventCommands'
 import type { RecordingContext } from '../commands/recordingContext'
 import type { WorkEventType } from '../events/workEvent'
 import { closePiece } from '../commands/pieceCommands'
@@ -89,6 +90,12 @@ describe(eventOfOptions.name, () => {
     const placed = { work: 'w-1-site', commit: '0101010', task: 2 }
     expect(eventFromOptions('commit-placed', placed, run)).toMatchObject({ commit: '01'.repeat(20) })
   })
+})
+
+describe(addEventCommands.name, () => {
+  it.todo(
+    'should give awaiting-owner and question-reworded their options in the order of the table, question first'
+  )
 })
 
 describe(recordEvent.name, () => {

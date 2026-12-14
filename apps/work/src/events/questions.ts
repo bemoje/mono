@@ -1,5 +1,5 @@
 /** The questions to the owner (`awaiting-owner`, `law-proposal`): their numbers and names, and how one reads as reworded. */
-import { REWORDABLE_FIELDS } from './workEvent'
+import { REWORDABLE_FIELDS } from './eventFields'
 import type { WorkEvent } from './workEvent'
 import type { WorkEventType } from './workEvent'
 

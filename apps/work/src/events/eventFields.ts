@@ -1,6 +1,6 @@
 /**
- * One table, `EVENT_FIELDS`, says each type's fields and which are required: `checkedEvent` reads it, and so do the
- * options of `yarn work event` (../commands/eventCommands.ts).
+ * One table, `EVENT_FIELDS`, says each type's fields and which are required: the type of each event follows from it
+ * (./workEvent.ts), `checkedEvent` reads it, and so do the options of `yarn work event` (../commands/eventCommands.ts).
  */
 import { EVENT_WRITERS } from './workEvent'
 import type { NewWorkEvent } from './workEvent'
@@ -9,6 +9,7 @@ import { QUESTION_KINDS } from './workEvent'
 import { SETTLED_HOWS } from './workEvent'
 import type { WorkEventType } from './workEvent'
 import { isObject } from '@bemoje/is/isObject'
+import { keysOf } from '@bemoje/object/keysOf'
 
 /** What a field holds: text, a whole number, a list of texts or of whole numbers. */
 type FieldKind = 'text' | 'number' | 'texts' | 'numbers'
@@ -20,47 +21,73 @@ export interface EventField {
   readonly values?: readonly string[]
 }
 
+/** The fields of an event, by name. */
+export type EventFields = Readonly<Record<string, EventField>>
+
 const OPTIONAL_TEXT = { kind: 'text' } as const
 const REQUIRED_TEXT = { kind: 'text', required: true } as const
 const OPTIONAL_NUMBER = { kind: 'number' } as const
+const REQUIRED_NUMBER = { kind: 'number', required: true } as const
+const OPTIONAL_TEXTS = { kind: 'texts' } as const
+const REQUIRED_TEXTS = { kind: 'texts', required: true } as const
 
 /** The fields every event may have; `by` it must. */
-const BASE_FIELDS: Readonly<Record<string, EventField>> = {
+const BASE_FIELDS = {
+  /** Who recorded it: a hook, Claude in the main checkout, a sub agent in a worktree of its own, the owner on the site. */
   by: { kind: 'text', required: true, values: EVENT_WRITERS },
+  /** The piece of work's handle. */
   work: OPTIONAL_TEXT,
+  /** The agent's ID, as Claude Code gives it. */
   agent: OPTIONAL_TEXT,
   session: OPTIONAL_TEXT,
-}
+} as const satisfies EventFields
 
-/** Each type's own fields, and which are required: the one table. */
-export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string, EventField>>>> = {
+/** What a question says, each part of which a `question-reworded` may say anew. */
+const QUESTION_PARTS = {
+  /** One line that reads cold, with no news of the moment in it: the news goes in `why`. */
+  question: OPTIONAL_TEXT,
+  /** What each option means, one line each. */
+  options: OPTIONAL_TEXTS,
+  /** What the owner types for each option, a word or two, in the order of `options`. */
+  says: OPTIONAL_TEXTS,
+  pick: OPTIONAL_TEXT,
+  /** A choice (`decision`), or something only the owner can do or confirm (`action`). */
+  kind: { kind: 'text', values: QUESTION_KINDS },
+  why: OPTIONAL_TEXT,
+  /** An action's steps: the command, the page. */
+  how: OPTIONAL_TEXT,
+  /** What is held up or wrong while it is open. */
+  holdsUp: OPTIONAL_TEXT,
+} as const satisfies EventFields
+
+/** The fields of `QUESTION_PARTS`. */
+export const REWORDABLE_FIELDS: readonly (keyof typeof QUESTION_PARTS)[] = keysOf(QUESTION_PARTS)
+
+/** Each type's own fields, and which are required: the one table, of the narrowest type, for ./workEvent.ts. */
+const FIELDS_OF_TYPE = {
   'session-started': { how: REQUIRED_TEXT },
-  'work-opened': { title: REQUIRED_TEXT, tasks: { kind: 'numbers' } },
-  'agent-dispatched': { what: REQUIRED_TEXT, role: OPTIONAL_TEXT, kind: OPTIONAL_TEXT, model: OPTIONAL_TEXT },
+  'work-opened': {
+    title: REQUIRED_TEXT,
+    /** Which of the plan's tasks are its own; all of them when none are said. */
+    tasks: { kind: 'numbers' },
+  },
+  'agent-dispatched': {
+    what: REQUIRED_TEXT,
+    role: OPTIONAL_TEXT,
+    /** The kind of agent, as Claude Code names it (`general-purpose`, `Explore`). */
+    kind: OPTIONAL_TEXT,
+    model: OPTIONAL_TEXT,
+  },
   'agent-joined': { role: REQUIRED_TEXT, what: OPTIONAL_TEXT },
   'agent-reported': { did: REQUIRED_TEXT, needs: OPTIONAL_TEXT, kind: OPTIONAL_TEXT },
   'work-closed': { outcome: { kind: 'text', required: true, values: PIECE_OUTCOMES } },
-  'awaiting-owner': {
-    q: OPTIONAL_NUMBER,
-    question: REQUIRED_TEXT,
-    options: { kind: 'texts', required: true },
-    says: { kind: 'texts' },
-    pick: OPTIONAL_TEXT,
-    kind: { kind: 'text', values: QUESTION_KINDS },
-    why: OPTIONAL_TEXT,
-    how: OPTIONAL_TEXT,
-    holdsUp: OPTIONAL_TEXT,
-  },
+  // Its question and options are required: written after the spread, they keep their place in the order of its options
+  'awaiting-owner': { q: OPTIONAL_NUMBER, ...QUESTION_PARTS, question: REQUIRED_TEXT, options: REQUIRED_TEXTS },
+  /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */
   'question-reworded': {
+    /** The question, by its number: `Q15`. */
     of: REQUIRED_TEXT,
-    question: OPTIONAL_TEXT,
-    options: { kind: 'texts' },
-    says: { kind: 'texts' },
-    pick: OPTIONAL_TEXT,
-    kind: { kind: 'text', values: QUESTION_KINDS },
-    why: OPTIONAL_TEXT,
-    how: OPTIONAL_TEXT,
-    holdsUp: OPTIONAL_TEXT,
+    ...QUESTION_PARTS,
   },
   'deferred': { what: REQUIRED_TEXT, until: REQUIRED_TEXT },
   'law-proposal': {
@@ -70,11 +97,12 @@ export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string
     text: REQUIRED_TEXT,
     reason: REQUIRED_TEXT,
   },
-  'law-doubted': { law: { kind: 'number', required: true }, missing: REQUIRED_TEXT },
-  'law-broken': { law: { kind: 'number', required: true }, what: REQUIRED_TEXT, done: REQUIRED_TEXT },
+  'law-doubted': { law: REQUIRED_NUMBER, missing: REQUIRED_TEXT },
+  'law-broken': { law: REQUIRED_NUMBER, what: REQUIRED_TEXT, done: REQUIRED_TEXT },
   'blocked': { on: REQUIRED_TEXT },
   'found': { where: REQUIRED_TEXT, what: REQUIRED_TEXT },
   'settled': {
+    /** The id of the event that is over. */
     event: REQUIRED_TEXT,
     how: { kind: 'text', required: true, values: SETTLED_HOWS },
     answer: OPTIONAL_TEXT,
@@ -84,11 +112,22 @@ export const EVENT_FIELDS: Readonly<Record<WorkEventType, Readonly<Record<string
     who: { kind: 'text', required: true, values: ['owner', 'lead'] },
     why: REQUIRED_TEXT,
   },
-  'order-set': { list: { kind: 'texts', required: true } },
+  'order-set': { list: REQUIRED_TEXTS },
   'note': { text: REQUIRED_TEXT },
-  'task-done': { work: REQUIRED_TEXT, task: { kind: 'number', required: true }, why: REQUIRED_TEXT },
+  /** A task of the piece's plan finished with no commit that names it. */
+  'task-done': { work: REQUIRED_TEXT, task: REQUIRED_NUMBER, why: REQUIRED_TEXT },
+  /** A commit of the piece with no `Task:` line: it carries `task`, or no task when none is given. */
   'commit-placed': { work: REQUIRED_TEXT, commit: REQUIRED_TEXT, task: OPTIONAL_NUMBER },
-}
+} as const satisfies Readonly<Record<string, EventFields>>
+
+/** The fields every event may have, as their type: ./workEvent.ts makes the part of each event they give from it. */
+export type BaseFields = typeof BASE_FIELDS
+
+/** The table as its type: ./workEvent.ts makes the type of each event from it. */
+export type FieldsOfType = typeof FIELDS_OF_TYPE
+
+/** Each type's own fields, and which are required, as their readers take them: any field of any kind. */
+export const EVENT_FIELDS: Readonly<Record<WorkEventType, EventFields>> = FIELDS_OF_TYPE
 
 /** `input` as an event to write, or a throw that names the type and the field that is missing, unknown or of the wrong kind. */
 export function checkedEvent(input: unknown): NewWorkEvent {
@@ -100,7 +139,7 @@ export function checkedEvent(input: unknown): NewWorkEvent {
     throw new Error(`"${String(type)}" is no type of event (${Object.keys(EVENT_FIELDS).join(', ')})`)
   }
   // The cast holds because EVENT_FIELDS has the key
-  const fields: Readonly<Record<string, EventField>> = { ...BASE_FIELDS, ...EVENT_FIELDS[type as WorkEventType] }
+  const fields: EventFields = { ...BASE_FIELDS, ...EVENT_FIELDS[type as WorkEventType] }
   for (const key of Object.keys(input)) {
     if (key !== 'type' && !Object.hasOwn(fields, key)) {
       throw new Error(`${type}: ${key} is not a field of it (${Object.keys(fields).join(', ')})`)
@@ -119,7 +158,7 @@ export function checkedEvent(input: unknown): NewWorkEvent {
       throw new Error(`${type}: ${key} ${problem}`)
     }
   }
-  // The cast holds while EVENT_FIELDS gives each type the fields its type in ./workEvent.ts has: each was checked against it
+  // The cast holds because NewWorkEvent is made from this table (./workEvent.ts), and each field was checked against it
   return input as unknown as NewWorkEvent
 }
 

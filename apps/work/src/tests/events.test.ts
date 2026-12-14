@@ -44,6 +44,12 @@ describe(checkedEvent.name, () => {
       expect(messageOf(checkedEvent, input)).toContain(message)
     }
   })
+
+  it.todo('should refuse a design or a plan of a new work-opened: only an old one holds them')
+  it.todo('should give each type of event the fields of EVENT_FIELDS as its type, required where the table says')
+  it.todo(
+    'should type a field that names its values as one of them, and a task-done or commit-placed work as required'
+  )
 })
 
 describe(openMatters.name, () => {
@@ -114,6 +120,8 @@ describe(questionAsReworded.name, () => {
     expect(now).toMatchObject({ question: 'Which now?', options: ['x'], pick: 'x' })
     expect(now.says).toBeUndefined()
   })
+
+  it.todo('should lay over every part of a question a rewording names (REWORDABLE_FIELDS), and not its of')
 })
 
 describe(withoutLongClosed.name, () => {

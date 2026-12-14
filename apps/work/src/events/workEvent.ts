@@ -1,28 +1,17 @@
 /**
- * What happens in the work, as typed events: what an event of each type holds. ../database/eventsTable.ts keeps them;
- * ./eventFields.ts is the one table of each type's fields, which checks an event and gives `yarn work event` its
- * options.
+ * What happens in the work, as typed events: what an event of each type holds, made from the one table of each type's
+ * fields (./eventFields.ts), which also checks an event and gives `yarn work event` its options.
+ * ../database/eventsTable.ts keeps them.
  */
+import type { BaseFields } from './eventFields'
+import type { EventField } from './eventFields'
+import type { EventFields } from './eventFields'
+import type { FieldsOfType } from './eventFields'
 
 /** Who records an event: a hook, Claude in the main checkout, a sub agent in a worktree of its own, the owner on the site. */
 export const EVENT_WRITERS = ['hook', 'lead', 'agent', 'owner'] as const
-
-interface WorkEventBase {
-  /** `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the same twice. */
-  readonly id: string
-  /** The time, as ISO text. */
-  readonly at: string
-  readonly by: (typeof EVENT_WRITERS)[number]
-  /** The piece of work's handle. */
-  readonly work?: string
-  /** The agent's ID, as Claude Code gives it. */
-  readonly agent?: string
-  readonly session?: string
-}
-
 /** What a question is: a choice, or something only the owner can do or confirm. */
 export const QUESTION_KINDS = ['decision', 'action'] as const
-type QuestionKind = (typeof QUESTION_KINDS)[number]
 /** How a piece of work may end. */
 export const PIECE_OUTCOMES = ['done', 'given-up'] as const
 export type PieceOutcome = (typeof PIECE_OUTCOMES)[number]
@@ -30,95 +19,63 @@ export type PieceOutcome = (typeof PIECE_OUTCOMES)[number]
 export const SETTLED_HOWS = ['answered', 'done', 'dropped', 'made-a-law', 'refused'] as const
 export type SettledHow = (typeof SETTLED_HOWS)[number]
 
-/** What a question says, each part of which a `question-reworded` may say anew. */
-interface RewordableFields {
-  readonly question?: string
-  readonly options?: readonly string[]
-  readonly says?: readonly string[]
-  readonly pick?: string
-  readonly kind?: QuestionKind
-  readonly why?: string
-  readonly how?: string
-  readonly holdsUp?: string
+export type WorkEventType = keyof FieldsOfType
+
+/** An event before it is written: no id and no time, and a question may have no number yet. */
+export type NewWorkEvent = { [Type in WorkEventType]: NewEventOf<Type> }[WorkEventType]
+
+/** An event as written. */
+export type WorkEvent = { [Type in WorkEventType]: WrittenEventOf<Type> }[WorkEventType]
+
+/** An event of `Type` before it is written: its type, the fields every event may have, and its own. */
+type NewEventOf<Type extends WorkEventType> = Flat<
+  { readonly type: Type } & Omit<ValuesOf<BaseFields>, keyof FieldsOfType[Type]> & ValuesOf<FieldsOfType[Type]>
+>
+
+/** An event of `Type` as written: given its id and time. */
+type WrittenEventOf<Type extends WorkEventType> = Flat<Stamp & NewEventOf<Type> & OldFieldsOf<Type>>
+
+/** What writing an event gives it. */
+interface Stamp {
+  /** `<milliseconds since 1970>-<8 hex digits>`: in order of time, never the same twice. */
+  readonly id: string
+  /** The time, as ISO text. */
+  readonly at: string
 }
-/** The fields of `RewordableFields`. */
-export const REWORDABLE_FIELDS = ['question', 'options', 'says', 'pick', 'kind', 'why', 'how', 'holdsUp'] as const
 
-type WorkEventBody =
-  | { readonly type: 'session-started'; readonly how: string }
-  | {
-      readonly type: 'work-opened'
-      readonly title: string
-      /** Its design and plan, as paths from the main checkout: only an old event has them, a new piece's are in its folder. */
-      readonly design?: string
-      readonly plan?: string
-      /** Which of the plan's tasks are its own; all of them when none are said. */
-      readonly tasks?: readonly number[]
-    }
-  | {
-      readonly type: 'agent-dispatched'
-      readonly what: string
-      readonly role?: string
-      /** The kind of agent, as Claude Code names it (`general-purpose`, `Explore`). */
-      readonly kind?: string
-      readonly model?: string
-    }
-  | { readonly type: 'agent-joined'; readonly role: string; readonly what?: string }
-  | { readonly type: 'agent-reported'; readonly did: string; readonly needs?: string; readonly kind?: string }
-  | { readonly type: 'work-closed'; readonly outcome: PieceOutcome }
-  | {
-      readonly type: 'awaiting-owner'
-      readonly q?: number
-      /** One line that reads cold, with no news of the moment in it: the news goes in `why`. */
-      readonly question: string
-      /** What each option means, one line each. */
-      readonly options: readonly string[]
-      /** What the owner types for each option, a word or two, in the order of `options`. */
-      readonly says?: readonly string[]
-      readonly pick?: string
-      /** A choice (`decision`), or something only the owner can do or confirm (`action`). */
-      readonly kind?: QuestionKind
-      readonly why?: string
-      /** An action's steps: the command, the page. */
-      readonly how?: string
-      /** What is held up or wrong while it is open. */
-      readonly holdsUp?: string
-    }
-  | ({
-      /** A question said anew, in part or in whole: what it names replaces the question's own, the newest last. */
-      readonly type: 'question-reworded'
-      /** The question, by its number: `Q15`. */
-      readonly of: string
-    } & RewordableFields)
-  | { readonly type: 'deferred'; readonly what: string; readonly until: string }
-  | {
-      readonly type: 'law-proposal'
-      readonly q?: number
-      readonly change: 'new' | 'change' | 'repeal'
-      readonly law?: number
-      readonly text: string
-      readonly reason: string
-    }
-  | { readonly type: 'law-doubted'; readonly law: number; readonly missing: string }
-  | { readonly type: 'law-broken'; readonly law: number; readonly what: string; readonly done: string }
-  | { readonly type: 'blocked'; readonly on: string }
-  | { readonly type: 'found'; readonly where: string; readonly what: string }
-  | {
-      readonly type: 'settled'
-      /** The id of the event that is over. */
-      readonly event: string
-      readonly how: SettledHow
-      readonly answer?: string
-    }
-  | { readonly type: 'decision'; readonly what: string; readonly who: 'owner' | 'lead'; readonly why: string }
-  | { readonly type: 'order-set'; readonly list: readonly string[] }
-  | { readonly type: 'note'; readonly text: string }
-  /** A task of the piece's plan finished with no commit that names it. */
-  | { readonly type: 'task-done'; readonly work: string; readonly task: number; readonly why: string }
-  /** A commit of the piece with no `Task:` line: it carries `task`, or no task when none is given. */
-  | { readonly type: 'commit-placed'; readonly work: string; readonly commit: string; readonly task?: number }
+/**
+ * By hand, as the table cannot say it: fields an old event holds that no new one may have. A `work-opened`'s design
+ * and plan, as paths from the main checkout: a new piece's are in its folder.
+ */
+type OldFieldsOf<Type extends WorkEventType> = Type extends 'work-opened'
+  ? { readonly design?: string; readonly plan?: string }
+  : unknown
 
-export type WorkEvent = WorkEventBase & WorkEventBody
-/** An event before it is written: no id, no time, no question number. */
-export type NewWorkEvent = Omit<WorkEventBase, 'id' | 'at'> & WorkEventBody
-export type WorkEventType = WorkEvent['type']
+/** The values of `Fields`: a required one there, an optional one maybe. */
+type ValuesOf<Fields extends EventFields> = Readonly<
+  Pick<ValueByName<Fields>, RequiredNames<Fields>> & Partial<Omit<ValueByName<Fields>, RequiredNames<Fields>>>
+>
+
+/** The value of each field of `Fields`. */
+type ValueByName<Fields extends EventFields> = { [Name in keyof Fields]: FieldValue<Fields[Name]> }
+
+/** The names of the required fields of `Fields`. */
+type RequiredNames<Fields extends EventFields> = {
+  [Name in keyof Fields]: Fields[Name] extends { readonly required: true } ? Name : never
+}[keyof Fields]
+
+/** The value of `Field`: one of its values when it names them, else any of its kind. */
+type FieldValue<Field extends EventField> = Field extends { readonly values: readonly (infer Value)[] }
+  ? Value
+  : ValueOfKind[Field['kind']]
+
+/** The value a field of each kind holds. */
+interface ValueOfKind {
+  readonly text: string
+  readonly number: number
+  readonly texts: readonly string[]
+  readonly numbers: readonly number[]
+}
+
+/** `T` as one object, so a hover or an error shows its fields and not the types it was made of. */
+type Flat<T> = { [Key in keyof T]: T[Key] } & {}
