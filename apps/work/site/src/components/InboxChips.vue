@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /** The chips of the Inbox and its filter. */
-import { CHIPS } from '../stores/inboxState'
+import { INBOX_CHIPS } from '../utils/inboxRows'
 import ChipBar from './ChipBar.vue'
 import FilterField from './FilterField.vue'
-import type { InboxChip } from '../stores/inboxState'
+import type { InboxChip } from '../utils/inboxRows'
 import { activeChip } from '../stores/inboxState'
 import { chipCounts } from '../stores/inboxState'
 import { setChip } from '../stores/inboxState'
@@ -23,7 +23,7 @@ function countClassOf(id: InboxChip): string {
 <template>
   <div class="tools">
     <ChipBar
-      :chips="CHIPS"
+      :chips="INBOX_CHIPS"
       :active="activeChip"
       :counts="chipCounts"
       :count-class-of="countClassOf"

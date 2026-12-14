@@ -3,10 +3,10 @@
  * row while none is), and what became of the selected thing when it went away. The data comes from `siteData`, the
  * selection lives in the address (`placeState`).
  */
-import type { InboxGroup } from '../utils/inboxRows'
+import type { InboxChip } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
-import { INBOX_GROUPS } from '../utils/inboxRows'
-import type { ListChip } from '../utils/listChips'
+import { INBOX_CHIPS } from '../utils/inboxRows'
+import { isCountedRow } from '../utils/inboxRows'
 import { computed } from 'vue'
 import { filters } from './placeState'
 import { consumeLastWrite } from './writeState'
@@ -23,17 +23,6 @@ import { selectedName } from './placeState'
 import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
-
-/** Which group a chip shows: none narrows nothing; Up next has no chip. */
-export type InboxChip = '' | Exclude<InboxGroup, 'next'>
-
-/** The chips of the Inbox, in the order of its groups: what each narrows to, and its words. */
-export const CHIPS: readonly ListChip<InboxChip>[] = [
-  { id: '', label: 'Everything' },
-  ...INBOX_GROUPS.flatMap(({ id, title }) => {
-    return id === 'next' ? [] : [{ id, label: title }]
-  }),
-]
 
 /** What a thing put off or in doubt would be settled as, once confirmed. */
 export type Settling = 'done' | 'dropped' | 'holds'
@@ -114,11 +103,9 @@ export const shownRows = computed(() => {
 
 /** How many rows each chip shows: of the whole, never of what is shown. A thing put off counts as none. */
 export const chipCounts = computed(() => {
-  const counted = allRows.value.filter((row) => {
-    return row.group !== 'needs' || row.needsYou
-  })
+  const counted = allRows.value.filter(isCountedRow)
   return new Map(
-    CHIPS.map(({ id }) => {
+    INBOX_CHIPS.map(({ id }) => {
       const ofChip = counted.filter((row) => {
         return !id || row.group === id
       })

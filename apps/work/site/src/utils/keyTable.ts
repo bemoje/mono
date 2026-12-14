@@ -2,6 +2,7 @@
  * Every key of the console, row by row with its words, and the keys of an overlay and a form that its rows already
  * name. `composables/useKeys.ts` acts on this table only, and the keys sheet draws it, so neither can go stale.
  */
+import { INBOX_CHIPS } from './inboxRows'
 import { SEQUENCE_SEPARATOR } from './keyChords'
 import { normalizedChord } from './keyChords'
 
@@ -204,7 +205,9 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'list', words: 'Filter the list as you type', keys: [{ chord: '/', action: 'filter', claims: true }] },
   {
     scope: 'list',
-    words: 'Next filter chip: Everything, Pieces, At work, Needs you',
+    words: `Next filter chip: ${INBOX_CHIPS.map(({ label }) => {
+      return label
+    }).join(', ')}`,
     keys: [{ chord: 'f', action: 'nextChip' }],
   },
   {

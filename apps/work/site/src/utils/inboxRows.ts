@@ -11,6 +11,7 @@ import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { PiecePlace } from './pieceNames'
 import type { TaskProgress } from './pieceLook'
+import type { ListChip } from './listChips'
 import type { Mark } from './look'
 import type { Tone } from './look'
 import { pieceLook } from './pieceLook'
@@ -37,6 +38,17 @@ export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: s
     { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
     { id: 'next', title: 'Up next', note: 'your order, lines no plan holds' },
   ]
+
+/** Which group a chip shows: none narrows nothing; Up next has no chip. */
+export type InboxChip = '' | Exclude<InboxGroup, 'next'>
+
+/** The chips of the Inbox, in the order of its groups: what each narrows to, and its words. */
+export const INBOX_CHIPS: readonly ListChip<InboxChip>[] = [
+  { id: '', label: 'Everything' },
+  ...INBOX_GROUPS.flatMap(({ id, title }) => {
+    return id === 'next' ? [] : [{ id, label: title }]
+  }),
+]
 
 /** The one thing of the site's data a row stands for. */
 export type InboxThing =
@@ -313,6 +325,11 @@ export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
   }).map(({ rank: _rank, isDim, ...draft }) => {
     return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' && !isDim }
   })
+}
+
+/** Whether a group's count counts the row: a thing put off waits on nobody. */
+export function isCountedRow(row: InboxRow): boolean {
+  return row.group !== 'needs' || row.needsYou
 }
 
 /** The names of every row of the Inbox: what the address may select. */
