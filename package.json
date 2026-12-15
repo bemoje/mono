@@ -22,8 +22,7 @@
     "ci": "yarn install --immutable && yarn dk run eslint prettier typecheck knip platform-check todo-tests coverage --force",
     "coverage:open": ".dist/coverage/index.html",
     "gateLog": "pwsh -c 'Get-ChildItem .work -Recurse -Filter gate-*.log | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content -Wait'",
-    "startWorkApp": "pwsh -c 'rundll32.exe url.dll,FileProtocolHandler http://127.0.0.1:5917/' && yarn work serve",
-    "findExportDefault": "yarn bfind files -R -f 'libs/*/src/**/*.ts' -b '!*.test.ts' -t '^export\\sdefault' -I"
+    "startWorkApp": "pwsh -c 'rundll32.exe url.dll,FileProtocolHandler http://127.0.0.1:5917/' && node --watch --import tsx apps/work/src/main.ts serve"
   },
   "devDependencies": {
     "@bemoje/eslint": "workspace:^",

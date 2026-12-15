@@ -10,7 +10,7 @@ Check whether any background tasks or any agents are stuck. Check ALL of these, 
 
 For each task and agent: determine whether its latest command has run for over 10 min. If so, read the contents of the command and verify it makes sense that it takes that long. Claude often sets a waiting loop (`until grep -q ... file; do sleep N; done`, `until [ -f file ]; do sleep N; done`, `tail -f ... | grep`) and the thing it waits for never comes: the log it polls was replaced, the run it watches died, or the line it greps for is never printed. A waiting loop older than the longest thing it could be waiting for (`yarn prepush --force` is some minutes) is stuck. For anything else that is old, check that it is working on something: producing output, using CPU, or writing files.
 
-Resolve any found issues: stop the stuck loops and the orphans (say which and why), and leave alone what belongs to a running agent or to the owner (`yarn work watch`, a dev server, an editor's own processes).
+Resolve any found issues: stop the stuck loops and the orphans (say which and why), and leave alone what belongs to a running agent or to the owner (`yarn startWorkApp`, `yarn work serve`, a dev server, an editor's own processes).
 
 Note: Aim for all the checking parts of the above (ie. not incl. resolving problems found) to take around 5 to 20 seconds. If more, you are too thorough.
 

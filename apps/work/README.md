@@ -93,7 +93,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 ## The site
 
-`yarn work serve` runs the site: a Vue 3 page and its API on Vite's dev server, with no build step, and a narrow layout for a small window.
+`yarn work serve` runs the site: a Vue 3 page and its API on Vite's dev server, with no build step, and a narrow layout for a small window. `yarn startWorkApp` opens it in the browser too, and starts the server again when its code changes.
 
 - Places: Inbox (what needs the owner, the pieces, what is left open: put off, blocked, found, each done or dropped there), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
 - `?` shows the keys sheet. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.

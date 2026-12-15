@@ -28,7 +28,6 @@ import { computed } from 'vue'
 import { followChanges } from './api/changeStream'
 import { goTo } from './stores/placeState'
 import { isPiecePlace } from './utils/pieceNames'
-import { markServerRestarted } from './stores/siteData'
 import { needsYouCount } from './stores/siteData'
 import { onMounted } from 'vue'
 import { onUnmounted } from 'vue'
@@ -102,7 +101,7 @@ onMounted(() => {
   refreshSiteFacts()
   stops.push(
     followClock(),
-    followChanges({ onChange: refreshSiteFacts, onRefused: markServerRestarted }),
+    followChanges({ onChange: refreshSiteFacts, onRefused: reloadPage }),
     followAddress(),
     followNarrowHistory(),
     followKeys()
@@ -114,6 +113,11 @@ onUnmounted(() => {
     stop()
   }
 })
+
+/** The server was started again, with a new token that only a new page has. What is typed in a form is kept (`drafts`). */
+function reloadPage(): void {
+  window.location.reload()
+}
 </script>
 
 <template>
