@@ -3,6 +3,7 @@ import { LAW_BOOK } from './helpers/fixtures'
 import type { LoggedCommit } from './helpers/fixtures'
 import { agentsOfPiece } from '../agents/agentStatus'
 import { openDispatchesWithNoPiece } from '../agents/agentStatus'
+import { attentionLines } from '../status/attention'
 import { attentionOf } from '../status/attention'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -133,9 +134,25 @@ describe(statusText.name, () => {
     expect(text).not.toContain('What comes next')
   })
 
-  it.todo(
-    'should list a blocked and a found thing in Left open with their dates and ids, oldest first, and no What comes next section'
-  )
+  it('should list a blocked and a found thing in Left open with their dates and ids, oldest first, and no What comes next section', () => {
+    writeEvents(repo.path, '2026-12-10T11:00:00Z', newEvent('found', { where: 'a.ts', what: 'a dead branch' }))
+    writeEvents(repo.path, '2026-12-11T11:00:00Z', newEvent('blocked', { on: 'ci' }))
+    writeEvents(repo.path, '2026-12-12T11:00:00Z', newEvent('deferred', { what: 'later thing', until: 'soon' }))
+    const text = statusText(gathered())
+    const section = text.slice(text.indexOf('## Left open'))
+    const lines = section.split('\n').filter((line) => {
+      return line.startsWith('- ')
+    })
+    expect(lines).toHaveLength(3)
+    expect(lines[0]).toMatch(/^- 2026-12-10 \d+-[0-9a-f]{8} found: a\.ts: a dead branch$/)
+    expect(lines[1]).toMatch(/^- 2026-12-11 \d+-[0-9a-f]{8} blocked: on ci$/)
+    expect(lines[2]).toMatch(/^- 2026-12-12 \d+-[0-9a-f]{8} put off: later thing \(until soon\)$/)
+    expect(text).not.toContain('What comes next')
+  })
+
+  it('should say none are left open when nothing is open', () => {
+    expect(statusText(gathered())).toMatch(/## Left open\s+\(none\)/)
+  })
 
   it('stays under 7,500 characters and says how many more the site has', () => {
     const question = (n: number) => {
@@ -165,9 +182,44 @@ describe(statusText.name, () => {
 })
 
 describe('the line about what is left open', () => {
-  it.todo('should say nothing while the oldest thing left open is under 3 days old')
+  const leftOpenItems = () => {
+    return attentionOf(gathered(), NOW_MS).filter((item) => {
+      return item.key === 'left-open'
+    })
+  }
 
-  it.todo('should give one line however many are left open, with their count and the date of the oldest')
+  it('should say nothing while the oldest thing left open is under 3 days old', () => {
+    expect(leftOpenItems()).toEqual([])
+    writeEvents(repo.path, '2026-12-11T12:00:00Z', newEvent('blocked', { on: 'ci' }))
+    expect(leftOpenItems()).toEqual([])
+    writeEvents(repo.path, '2026-12-10T12:00:00Z', newEvent('found', { where: 'a.ts', what: 'exactly 3 days' }))
+    expect(leftOpenItems()).toEqual([])
+  })
+
+  it('should say nothing of a thing left open that was settled, however old', () => {
+    const [old] = writeEvents(repo.path, '2026-12-01T12:00:00Z', newEvent('blocked', { on: 'ci' }))
+    writeEvents(repo.path, '2026-12-02T12:00:00Z', newEvent('settled', { event: old?.id, how: 'done' }))
+    expect(leftOpenItems()).toEqual([])
+  })
+
+  it('should give one line for a single thing that is a second over 3 days old', () => {
+    writeEvents(repo.path, '2026-12-10T11:59:59Z', newEvent('deferred', { what: 'x', until: 'y' }))
+    const [item] = leftOpenItems()
+    expect(item).toMatchObject({ who: 'lead' })
+    expect(item?.say).toMatch(/^1 left open for over 3 days .*, the oldest since 2026-12-10:/)
+  })
+
+  it('should give one line however many are left open, with their count and the date of the oldest', () => {
+    writeEvents(repo.path, '2026-12-05T12:00:00Z', newEvent('found', { where: 'a.ts', what: 'x' }))
+    writeEvents(repo.path, '2026-12-06T12:00:00Z', newEvent('blocked', { on: 'ci' }))
+    writeEvents(repo.path, '2026-12-07T12:00:00Z', newEvent('deferred', { what: 'x', until: 'y' }))
+    writeEvents(repo.path, '2026-12-12T12:00:00Z', newEvent('deferred', { what: 'new', until: 'y' }))
+    const items = leftOpenItems()
+    expect(items).toHaveLength(1)
+    expect(items[0]?.say).toMatch(/^3 left open for over 3 days .*, the oldest since 2026-12-05:/)
+    expect(attentionLines(items, 'lead')).toHaveLength(1)
+    expect(attentionLines(items, 'owner')).toEqual([])
+  })
 })
 
 describe(shortenedText.name, () => {

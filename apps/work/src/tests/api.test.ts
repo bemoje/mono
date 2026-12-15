@@ -222,6 +222,23 @@ describe('POST endpoints', () => {
     expect([await post('/api/events', settle), await post('/api/events', settle)]).toEqual([200, 409])
   })
 
+  it('/api/events settles a blocked and a found thing as done or dropped, once each', async () => {
+    const [blocked, found] = writeEvents(
+      repo.path,
+      OPENED_AT,
+      newEvent('blocked', { on: 'ci' }),
+      newEvent('found', { where: 'a.ts', what: 'a dead branch' })
+    )
+    // there are both: writeEvents gives each event it writes
+    const settle = (event: string, how: string) => {
+      return { type: 'settled', event, how }
+    }
+    expect(await post('/api/events', settle(blocked!.id, 'done'))).toBe(200)
+    expect(await post('/api/events', settle(found!.id, 'dropped'))).toBe(200)
+    expect(await post('/api/events', settle(found!.id, 'done'))).toBe(409)
+    expect(valuesOf(readEvents(repo.path).slice(-2), 'how')).toEqual(['done', 'dropped'])
+  })
+
   it('answers 200 for a write that was made when the status file cannot be made again after it', async () => {
     fs.mkdirSync(path.join(repo.path, '.work/status.md'), { recursive: true })
     expect(await post('/api/events', { type: 'note', text: 'kept' })).toBe(200)

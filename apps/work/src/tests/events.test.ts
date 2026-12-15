@@ -199,10 +199,6 @@ describe(questionAsReworded.name, () => {
 describe(withoutLongClosed.name, () => {
   const now = Date.parse('2026-12-20T00:00:00Z')
 
-  it.todo(
-    'should skip the old order-set rows when reading, and delete them when the status is written, whatever their age'
-  )
-
   it('drops a piece closed over a week ago, old sessions, settled things of no piece; keeps what is open', () => {
     const closed = (id: string, work: string, at: string) => {
       return storedEvent(id, at, { type: 'work-closed', work })

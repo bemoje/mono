@@ -17,6 +17,7 @@ import { matterDetailOf } from '../../site/src/utils/matterDetails'
 import { inboxRows } from '../../site/src/utils/inboxRows'
 import { lawRows } from '../../site/src/utils/lawRows'
 import { proposalLawLabel } from '../../site/src/utils/lawRows'
+import { readEvents } from '../database/eventsTable'
 import { siteFacts } from '../server/siteFacts'
 import { useTempRepo } from './helpers/tempRepo'
 import { writeEvents } from './helpers/tempRepo'
@@ -53,13 +54,51 @@ describe(inboxRows.name, () => {
     ).toEqual({ done: 0, all: 2 })
   })
 
-  it.todo(
-    'should list every open put-off, blocked and found thing in Left open, oldest first, and count none of them as waiting on the owner'
-  )
+  it('should list every open put-off, blocked and found thing in Left open, oldest first, and count none of them as waiting on the owner', () => {
+    writeEvents(repo.path, '2026-12-13T08:00:00Z', newEvent('deferred', { what: 'done already', until: 'x' }))
+    const [settledOne] = readEvents(repo.path)
+    writeEvents(repo.path, '2026-12-13T08:30:00Z', newEvent('settled', { event: settledOne?.id, how: 'done' }))
+    writeEvents(repo.path, '2026-12-13T11:00:00Z', newEvent('deferred', { what: 'later', until: 'x' }))
+    writeEvents(repo.path, '2026-12-13T10:00:00Z', newEvent('blocked', { on: 'ci' }))
+    writeEvents(repo.path, '2026-12-13T09:00:00Z', newEvent('found', { where: 'a.ts', what: 'a dead branch' }))
+    const rows = inboxRows(factsAt(), NOW_MS)
+    expect(valuesOf(rows, 'pill')).toEqual(['found', 'blocked', 'put off'])
+    expect(valuesOf(rows, 'title')).toEqual(['a.ts: a dead branch', 'Blocked on ci', 'later, until x'])
+    expect(valuesOf(rows, 'group')).toEqual(['left', 'left', 'left'])
+    expect(valuesOf(rows, 'needsYou')).toEqual([false, false, false])
+  })
 
-  it.todo(
-    'should offer Done and Drop it for a blocked and a found row as for a put-off one, and settle each as done or dropped'
-  )
+  it('should list nothing in Left open when nothing is open, and one row for a single thing', () => {
+    expect(inboxRows(factsAt(), NOW_MS)).toEqual([])
+    writeEvents(repo.path, '2026-12-13T09:00:00Z', newEvent('blocked', { on: 'ci' }))
+    expect(valuesOf(inboxRows(factsAt(), NOW_MS), 'pill')).toEqual(['blocked'])
+  })
+
+  it('should offer Done and Drop it for a blocked and a found row as for a put-off one, and settle each as done or dropped', () => {
+    const [put, blocked, found] = writeEvents(
+      repo.path,
+      '2026-12-13T09:00:00Z',
+      newEvent('deferred', { what: 'later', until: 'x' }),
+      newEvent('blocked', { on: 'ci' }),
+      newEvent('found', { where: 'a.ts', what: 'a dead branch' })
+    )
+    const rows = inboxRows(factsAt(), NOW_MS)
+    expect(
+      rows.map((row) => {
+        return row.thing.kind
+      })
+    ).toEqual(['leftOpen', 'leftOpen', 'leftOpen'])
+    writeEvents(
+      repo.path,
+      '2026-12-13T09:30:00Z',
+      newEvent('settled', { by: 'owner', event: blocked?.id, how: 'done' }),
+      newEvent('settled', { by: 'owner', event: found?.id, how: 'dropped' })
+    )
+    const facts = factsAt()
+    expect(valuesOf(inboxRows(facts, NOW_MS), 'name')).toEqual([put?.id])
+    expect(goneWords(rows[1]!, facts)).toMatch(/^ci was done at \d\d:\d\d by you\.$/)
+    expect(goneWords(rows[2]!, facts)).toMatch(/^a dead branch was dropped at \d\d:\d\d by you\.$/)
+  })
 
   it('names a put-off row by what was put off, on one line and cut short', () => {
     const what = `Rework   the\ncolours ${'x'.repeat(60)}`
@@ -229,7 +268,24 @@ describe(matterDetailOf.name, () => {
     expect(details.at(-1)).toMatchObject({ headline: 'later', notes: ['Put off until 2026-12-30.'] })
   })
 
-  it.todo('should read a blocked thing by what it waits on and a found thing by where it was found')
+  it('should read a blocked thing by what it waits on and a found thing by where it was found', () => {
+    writeEvents(
+      repo.path,
+      '2026-12-13T09:00:00Z',
+      newEvent('blocked', { on: 'a run of ci' }),
+      newEvent('found', { where: 'a.ts', what: 'a dead branch' })
+    )
+    const facts = factsAt()
+    const details = inboxRows(facts, NOW_MS).map((row) => {
+      return matterDetailOf(row, facts)
+    })
+    expect(details[0]).toMatchObject({
+      headline: 'a run of ci',
+      notes: ['The work waits on this.'],
+      facts: [['Recorded', expect.stringMatching(/^\d\d:\d\d by the lead$/)]],
+    })
+    expect(details[1]).toMatchObject({ headline: 'a dead branch', notes: ['Found in a.ts.'] })
+  })
 })
 
 describe(answerableOf.name, () => {

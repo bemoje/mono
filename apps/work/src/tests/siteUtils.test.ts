@@ -8,6 +8,11 @@ import { shownDids } from '../../site/src/utils/agentDids'
 import { age } from '../../site/src/utils/times'
 import { agentRunsOf } from '../../site/src/utils/agentRuns'
 import { storedEvent } from './helpers/fixtures'
+import { gitSaying } from './helpers/fixtures'
+import { inboxRowNames } from '../../site/src/utils/inboxRows'
+import { siteFacts } from '../server/siteFacts'
+import { useTempRepo } from './helpers/tempRepo'
+import { writeScenario } from './helpers/tempRepo'
 import { shortAge } from '../../site/src/utils/times'
 import { ago } from '../../site/src/utils/times'
 import { describe } from 'vitest'
@@ -41,6 +46,7 @@ import { countOf } from '../../site/src/utils/countOf'
 import { notLiveWords } from '../../site/src/utils/refusals'
 import { refusalOf } from '../../site/src/utils/refusals'
 
+const repo = useTempRepo()
 const now = Date.parse('2026-12-13T12:00:00Z')
 const isoSecondsBefore = (seconds: number) => {
   return new Date(now - seconds * 1000).toISOString()
@@ -95,9 +101,17 @@ describe(fromOldAddress.name, () => {
     expect(fromOldAddress('#/inbox/Q1')).toBe('#/inbox/Q1')
   })
 
-  it.todo(
-    'should give the plain Inbox, with no error, for the addresses of the order that is gone: #/inbox/order-4 and #now/next-3'
-  )
+  it('should give the plain Inbox, with no error, for the addresses of the order that is gone: #/inbox/order-4 and #now/next-3', () => {
+    writeScenario(repo.path)
+    const names = inboxRowNames(siteFacts(repo.path, { run: gitSaying(), now }))
+    const addresses = ['#/inbox/order-4', '#now/next-3'].map(fromOldAddress)
+    expect(addresses).toEqual(['#/inbox/order-4', '#/inbox/next-3'])
+    expect(
+      addresses.map((address) => {
+        return names.includes(address.split('/')[2] ?? '')
+      })
+    ).toEqual([false, false])
+  })
 })
 
 describe(shortPieceName.name, () => {

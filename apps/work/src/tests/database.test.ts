@@ -6,7 +6,10 @@ import { deleteEventsClosedLongAgo } from '../database/eventsTable'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { markSessionToldUntilNow } from '../database/toldTable'
+import { gitSaying } from './helpers/fixtures'
 import { newEvent } from './helpers/fixtures'
+import { refreshStatus } from '../status/statusFile'
+import { withDatabase } from '../database/database'
 import { peekPieceNumber } from '../database/pieceNumbers'
 import { DIDS_KEPT_PER_AGENT } from '../database/agentDidsTable'
 import { readAllAgentDids } from '../database/agentDidsTable'
@@ -77,6 +80,36 @@ describe(deleteEventsClosedLongAgo.name, () => {
     const closed = newEvent('work-closed', { work: 'w-1-a', outcome: 'done' })
     writeEvents(repo.path, WRITTEN_AT, closed, note('keep'))
     expect(deleteEventsClosedLongAgo(repo.path, Date.parse('2026-12-10T00:00:00Z'))).toBe(2)
+    expect(valuesOf(readEvents(repo.path), 'text')).toEqual(['keep'])
+  })
+
+  it('should skip a row of a type the code does not know when reading, and leave it in the database when the status is written', () => {
+    const body = JSON.stringify({
+      id: 'old-1',
+      at: '2020-01-01T00:00:00Z',
+      by: 'lead',
+      type: 'order-set',
+      list: ['a'],
+    })
+    withDatabase(repo.path, (db) => {
+      db.prepare('INSERT INTO events (id, body) VALUES (?, ?)').run('old-1', body)
+    })
+    writeEvents(repo.path, WRITTEN_AT, note('keep'))
+    const rowBodies = () => {
+      return withDatabase(repo.path, (db) => {
+        return db
+          .prepare('SELECT body FROM events ORDER BY seq')
+          .all()
+          .map((row) => {
+            return String(row.body)
+          })
+      })
+    }
+    expect(valuesOf(readEvents(repo.path), 'text')).toEqual(['keep'])
+    expect(deleteEventsClosedLongAgo(repo.path, Date.parse('2030-01-01T00:00:00Z'))).toBe(0)
+    refreshStatus(repo.path, gitSaying())
+    expect(rowBodies()).toHaveLength(2)
+    expect(rowBodies()[0]).toBe(body)
     expect(valuesOf(readEvents(repo.path), 'text')).toEqual(['keep'])
   })
 })

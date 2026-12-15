@@ -31,7 +31,7 @@ Claude starts each session with no memory of the ones before, so what is going o
 
 In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite: the events, never changed. Writing the status deletes those over for more than a week, and rows of a type of event that is gone; what is open stays.
+- `.work/work.db`, SQLite: the events, never changed. Writing the status deletes those over for more than a week; what is open stays. A row of a type the code does not know is skipped when reading and never deleted.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`, and after every command, hook and write).
 - `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place. It holds the log of each gate run for it, `gate-<role>.log`; `yarn gateLog` follows the newest live.
 

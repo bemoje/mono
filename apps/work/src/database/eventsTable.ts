@@ -2,7 +2,8 @@
  * The table `events`: one row an event, in the order written. An event is never changed: what is over is said by a
  * later event. Only what is long over is deleted (`deleteEventsClosedLongAgo`).
  *
- * A row of a type of event that is gone is read as none, and deleted by `deleteEventsClosedLongAgo`.
+ * A row of a type of event the code does not know is read as none, and left in the database: the database is shared
+ * by every checkout, and one of older code must not delete what newer code wrote.
  *
  * A question to the owner (`awaiting-owner`, `law-proposal`) gets its number from a counter (./countersTable.ts),
  * above every number the events hold, and never one used before.
@@ -50,7 +51,7 @@ export function lastEventSeq(db: DatabaseSync): number {
   return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS top FROM events').get()?.top ?? 0)
 }
 
-/** The event a row holds, or none when its type is gone. */
+/** The event a row holds, or none when the code does not know its type. */
 function parseEventRow(row: Record<string, unknown>): WorkEvent[] {
   const body: unknown = JSON.parse(String(row.body))
   // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it, and its type is known
@@ -59,16 +60,6 @@ function parseEventRow(row: Record<string, unknown>): WorkEvent[] {
 
 function typeOfBody(body: unknown): unknown {
   return isObject(body) ? body.type : undefined
-}
-
-/** The ids of the rows whose type of event is gone. */
-function idsOfGoneTypes(db: DatabaseSync): string[] {
-  return db
-    .prepare('SELECT id, body FROM events')
-    .all()
-    .flatMap((row) => {
-      return isEventType(typeOfBody(JSON.parse(String(row.body)))) ? [] : [String(row.id)]
-    })
 }
 
 /**
@@ -132,8 +123,7 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
 }
 
 /**
- * Deletes what `withoutLongClosed` leaves out at `now`: only what is open is kept at hand; and the rows of a type of
- * event that is gone. How many went.
+ * Deletes what `withoutLongClosed` leaves out at `now`: only what is open is kept at hand. How many went.
  *
  * @param now - Milliseconds since 1970.
  */
@@ -150,12 +140,9 @@ export function deleteEventsClosedLongAgo(mainCheckout: string, now = Date.now()
         })
       )
       const remove = db.prepare('DELETE FROM events WHERE id = ?')
-      const gone = [
-        ...idsOfGoneTypes(db),
-        ...held.flatMap((event) => {
-          return kept.has(event.id) ? [] : [event.id]
-        }),
-      ]
+      const gone = held.flatMap((event) => {
+        return kept.has(event.id) ? [] : [event.id]
+      })
       for (const id of gone) {
         remove.run(id)
       }
