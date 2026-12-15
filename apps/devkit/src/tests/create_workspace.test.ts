@@ -150,7 +150,7 @@ describe(createLibsWorkspaceAction.name, () => {
       )
     })
 
-    it('should give the lib an index that is a module, which the task empty-files does not delete', () => {
+    it('should give the lib an index that is a module, which dk cleanup does not delete', () => {
       expect(fs.readFileSync(upath.join(root, 'libs/new/src/index.ts'), 'utf8')).toBe('export {}\n')
     })
   })

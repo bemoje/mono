@@ -1,5 +1,5 @@
 /**
- * How a change gets from a commit to a new version on npm in this repo, one step per command (`yarn changeset`):
+ * How a change gets from a commit to a new version on npm in this repo, one step per command (`yarn dk changeset`):
  *
  *   status    1. what is unreleased, what has a changeset, what would go wrong
  *   rebundle  2. write the changeset for apps that only carry a changed lib

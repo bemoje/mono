@@ -15,7 +15,7 @@ export interface LibIndexFiles {
   /**
    * What breaks the rule of what a lib exports: a file that is not one export named as the file, a value in
    * src/types/ or a type in src/, a name of a file in both src/ and src/types/, and a file of any other folder of src/
-   * that exports more than its own name. The task `index-ts` fails for them.
+   * that exports more than its own name. `dk cleanup` fails for them.
    */
   problems: ConfigProblem[]
 }

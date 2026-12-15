@@ -77,12 +77,12 @@ export interface RepoGlobs {
   /** The source files of every lib: the tag `libSourceTs`. */
   libSourceFiles: string[]
   /**
-   * The index of every lib and its test in src/tests/, which the task index-ts writes (`WorkspaceEntryFile`,
+   * The index of every lib and its test in src/tests/, which `dk cleanup` writes (`WorkspaceEntryFile`,
    * `LIB_INDEX_TEST_FILE`), and the test where it was before, beside the index, which it removes.
    */
   libIndexFiles: string[]
   /**
-   * The files of every lib that the task index-ts reads, as one glob a lib: every TypeScript file of src/ (`createLibIndexFiles`):
+   * The files of every lib that `dk cleanup` reads, as one glob a lib: every TypeScript file of src/ (`createLibIndexFiles`):
    * those directly in src/ and in src/types/ are the exports of the lib, and each of the others is checked to export its
    * own name only.
    */

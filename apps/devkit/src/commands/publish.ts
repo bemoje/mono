@@ -200,7 +200,7 @@ export async function publishAction(
   }
   if (pending.length) {
     fail(
-      `Not publishing: version bumps are pending in ${RepoFolder.changesets}.\n${pending.join('\n')}\nRun \`yarn changeset version\` first, then build and publish.`
+      `Not publishing: version bumps are pending in ${RepoFolder.changesets}.\n${pending.join('\n')}\nRun \`yarn dk changeset version\` first, then build and publish.`
     )
     return summarize([], 'version bumps are pending')
   }

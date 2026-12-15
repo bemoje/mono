@@ -1,50 +1,62 @@
-import { fixIndexTs } from './fix_index_ts'
-import { runProgram } from '@bemoje/run/runProgram'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
+import { fixIndexTs } from './fix_index_ts'
 import { forEachAsync } from 'es-toolkit/array/forEachAsync'
 import fs from 'fs-extra'
+import { getEmptyWorkspaceFiles } from '@bemoje/monorepo/getEmptyWorkspaceFiles'
+import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
+import upath from 'upath'
+
+const FILES_READ_AT_ONCE = 32
 
 /**
- * Runs repo cleanup and quick fixes
+ * Runs repo cleanup and quick fixes, in this order: deletes the empty files of the workspaces, replaces the em dash with
+ * a hyphen in the files of the repo, and writes the index files of the libs, so that an index never exports a file that
+ * was deleted before it.
  */
 export async function cleanupAction(ctx: { logger: ConsoleLike }) {
-  const logger = ctx.logger
+  const { logger } = ctx
+  const root = getRepoRootDirpath()
+  await deleteEmptyWorkspaceFiles(root, logger)
+  await replaceEmDashes(root, logger)
+  await fixIndexTs({ isFix: true }, { logger })
+}
 
-  const removers = async () => {
-    const files = (await runProgram('git', 'ls-files --cached --others --exclude-standard'.split(' '))).stdout
-      .trim()
-      .split('\n')
+async function deleteEmptyWorkspaceFiles(root: string, logger: ConsoleLike) {
+  for (const file of getEmptyWorkspaceFiles(root)) {
+    await fs.remove(upath.join(root, file))
+    logger.log(file, '(deleted)')
+  }
+}
 
-    await forEachAsync(files, async (filepath) => {
-      try {
-        const stat = await fs.stat(filepath)
-        if (!stat.isFile()) {
-          return
-        }
-        if (stat.size === 0) {
-          await fs.remove(filepath)
-          logger.log(filepath, '(deleted)')
-          return
-        }
-        const bytes = await fs.readFile(filepath)
-        const src = bytes.toString('utf8')
-        // Not UTF-8 text: decoding it would change more than the dashes
-        if (src.includes('\0') || !Buffer.from(src, 'utf8').equals(bytes)) {
-          return
-        }
-        const res = src.replaceAll(String.fromCharCode(8212), '-')
-        if (src !== res) {
-          await fs.outputFile(filepath, res)
-          logger.log(filepath, '(edited)')
-        }
-      } catch (_) {
+/** A file that git lists and that is not on disk is not among them. */
+async function replaceEmDashes(root: string, logger: ConsoleLike) {
+  await forEachAsync(
+    listRepoFiles(root),
+    async (file) => {
+      const filepath = upath.join(root, file)
+      const text = await readTextFile(filepath)
+      if (text === undefined) {
         return
       }
-    })
-  }
-  const index = async () => {
-    await fixIndexTs({ isFix: true }, { logger })
-  }
+      const replaced = text.replaceAll(String.fromCharCode(8212), '-')
+      if (replaced !== text) {
+        await fs.writeFile(filepath, replaced, 'utf8')
+        logger.log(file, '(edited)')
+      }
+    },
+    { concurrency: FILES_READ_AT_ONCE }
+  )
+}
 
-  await Promise.all([index(), removers()])
+/** The text of a file; undefined for a folder, or a file that is not UTF-8 text (decoding it would change more). */
+async function readTextFile(filepath: string): Promise<string | undefined> {
+  const stat = await fs.stat(filepath)
+  if (!stat.isFile()) {
+    return undefined
+  }
+  const bytes = await fs.readFile(filepath)
+  const text = bytes.toString('utf8')
+  const isUtf8Text = !text.includes('\0') && Buffer.from(text, 'utf8').equals(bytes)
+  return isUtf8Text ? text : undefined
 }

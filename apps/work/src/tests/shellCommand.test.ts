@@ -25,7 +25,7 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it('should name yarn dk run, yarn dk tasks of a check, yarn DK, the devkit entry run by node or yarn ts, and yarn fix-all', () => {
+  it('should name yarn dk run, yarn dk tasks of a check, yarn DK, the devkit entry run by node or yarn ts', () => {
     const named: [string, string][] = [
       ['yarn dk run eslint', 'yarn dk run'],
       ['yarn DK run --fix', 'yarn dk run'],
@@ -33,7 +33,6 @@ describe(checkRunAlone.name, () => {
       ['yarn dk tasks --force typecheck', 'yarn dk tasks typecheck'],
       ['node apps/devkit/src/main.ts run', 'yarn dk run'],
       ['yarn ts apps/devkit/src/main.ts tasks knip', 'yarn dk tasks knip'],
-      ['yarn fix-all', 'yarn fix-all'],
     ]
     for (const [command, check] of named) {
       expect(checkRunAlone(command), command).toBe(check)
@@ -42,7 +41,7 @@ describe(checkRunAlone.name, () => {
 
   it('should name a check in any part of a compound command, a block or a subshell, and one a shell is given: bash -c, pwsh -Command, cmd /c', () => {
     const named: [string, string][] = [
-      ['yarn test a.ts && eslint .', 'eslint'],
+      ['yarn dk tasks test a.ts && eslint .', 'eslint'],
       ['echo x; prettier --check .', 'prettier'],
       ['echo x | knip', 'knip'],
       ['(cd apps && tsc)', 'tsc'],
@@ -58,9 +57,9 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it('should let through yarn test <filepath>, the gates piped to tee, --help, yarn dk run --plan, and a command or a text that only names a check', () => {
+  it('should let through yarn dk tasks test <filepath>, the gates piped to tee, --help, yarn dk run --plan, and a command or a text that only names a check', () => {
     const allowed = [
-      'yarn test apps/work/src/tests/a.test.ts --force',
+      'yarn dk tasks test apps/work/src/tests/a.test.ts --force',
       'yarn dk tasks test src/a.test.ts',
       'set -o pipefail; yarn prepush 2>&1 | tee .work/x/gate-tests.log | tail -25',
       'yarn precommit',
@@ -91,7 +90,7 @@ describe(onShellCommand.name, () => {
     expect(output).toMatchObject({ hookEventName: 'PreToolUse', permissionDecision: 'deny' })
     expect(output.permissionDecisionReason).toContain('eslint is a check of the gate, not run by itself')
     expect(output.permissionDecisionReason).toContain('run the gate')
-    expect(onShellCommand(toolInputOf('yarn test a.test.ts'))).toBe('')
+    expect(onShellCommand(toolInputOf('yarn dk tasks test a.test.ts'))).toBe('')
     expect(onShellCommand(toolInputOf(undefined))).toBe('')
     expect(onShellCommand({})).toBe('')
     expect(onShellCommand('not an object')).toBe('')

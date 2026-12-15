@@ -2,7 +2,7 @@
  * The `PreToolUse` hook on `Bash` and `PowerShell`: refuses a check of the gate run by itself (ESLint, the typecheck,
  * Prettier, knip, or a task of `yarn dk` but the tests), started in any of the usual ways: by its name, its path, a
  * runner (`npx`, `yarn exec`, `node <path>`), a shell (`bash -c`, `pwsh -c`, `cmd /c`), in any part of a compound
- * command. `yarn test <filepath>`, `--help` and `yarn dk run --plan` are let through, and so is a text: a quoted one of
+ * command. `yarn dk tasks test <filepath>`, `--help` and `yarn dk run --plan` are let through, and so is a text: a quoted one of
  * several words, a heredoc, a here-string of PowerShell.
  */
 import { denyOutput } from './hookOutput'
@@ -42,8 +42,6 @@ const NODE_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
   '--loader',
   '--env-file',
 ])
-/** The scripts of the repository that run checks of the gate by themselves. */
-const SCRIPTS_OF_CHECKS: ReadonlySet<string> = new Set(['fix-all'])
 const DEVKIT_ENTRY = 'apps/devkit/src/main.ts'
 /** devkit by a script of the root (`dk`, `DK`) or as the package that `yarn dlx` runs. */
 const DEVKIT_NAME_PATTERN = /^(?:dk|devkit(?:@.*)?)$/i
@@ -59,7 +57,7 @@ const HEREDOC_PATTERN = /<<-?\s*(['"]?)(\w+)\1[^\n]*\n[\s\S]*?\n\s*\2[ \t]*(?=\n
 const HERE_STRING_PATTERN = /@(['"])\r?\n[\s\S]*?\n\1@/g
 const QUOTED_PATTERN = /(["'])((?:(?!\1)[^\\]|\\.)*)\1/g
 const RUN_THE_GATE =
-  'run the gate, yarn precommit (yarn prepush in the tests step); yarn test <filepath> runs one test file'
+  'run the gate, yarn precommit (yarn prepush in the tests step); yarn dk tasks test <filepath> runs one test file'
 
 /** What the hook prints for a shell tool call: a refusal of a check run by itself, or nothing. It fails open. */
 export function onShellCommand(input: unknown): string {
@@ -120,9 +118,6 @@ function checkOfWords(words: readonly string[]): string | undefined {
   const name = programName(program)
   if (CHECK_PROGRAMS.has(name)) {
     return name
-  }
-  if (SCRIPTS_OF_CHECKS.has(name)) {
-    return `yarn ${name}`
   }
   const isDevkit = DEVKIT_NAME_PATTERN.test(name) || program.replaceAll('\\', '/').endsWith(DEVKIT_ENTRY)
   return isDevkit ? devkitCheck(words.slice(at + 1)) : undefined

@@ -13,7 +13,7 @@ import upath from 'upath'
 
 /**
  * Writes the src/index.ts and src/tests/index.test.ts of every lib, and the `exports` of its package.json, as the files
- * directly in its src/ and src/types/ make them, and removes the old src/index.test.ts: the task `index-ts`. It names
+ * directly in its src/ and src/types/ make them, and removes the old src/index.test.ts: the job of `dk cleanup`. It names
  * each file it writes or removes, from the root.
  *
  * @param opts.isFix - When false, it writes and removes nothing.

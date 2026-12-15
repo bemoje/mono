@@ -50,7 +50,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *eslint*|*tsc*|*prettier*|*knip*|*dk*|*DK*|*devkit*|*fix-all*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts shell-command ;; esac || true",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && [ -d node_modules/tsx ] && input=$(cat) && case \"$input\" in *eslint*|*tsc*|*prettier*|*knip*|*dk*|*DK*|*devkit*) printf '%s' \"$input\" | node --import tsx apps/work/src/hook.ts shell-command ;; esac || true",
             "timeout": 60
           }
         ]

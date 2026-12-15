@@ -52,8 +52,8 @@ export function renderTsconfigJsonOfNewLib(): string {
 }
 
 /**
- * The src/index.ts of a new lib, as the task index-ts writes it for a lib that exports nothing: a module, and not an
- * empty file, which the task empty-files would delete.
+ * The src/index.ts of a new lib, as `dk cleanup` writes it for a lib that exports nothing: a module, and not an empty
+ * file, which `dk cleanup` would delete.
  */
 export function renderIndexTsOfNewLib(): string {
   return renderLines(['export {}'])
