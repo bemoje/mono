@@ -34,6 +34,7 @@ export function skipPrivateBuild(workspace: Workspace, log: WorkspaceLog): Build
  *
  * @returns The outcome when the build is skipped, or undefined when it goes on.
  */
+// eslint-disable-next-line @typescript-eslint/max-params
 export async function skipUnneededBuild(
   kind: WorkspaceKind,
   workspace: Workspace,

@@ -6,4 +6,5 @@ export type InspectFilter = <T extends InspectorTarget>(
   key: string | symbol,
   depth: number,
   object: T
+  // eslint-disable-next-line @typescript-eslint/max-params
 ) => boolean

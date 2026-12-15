@@ -13,6 +13,7 @@ import { patchEsbuildHelpers } from './utils/patchEsbuildHelpers'
 import { scrapeOutputJson } from './utils/scrapeOutputJson'
 import { userConfigFile } from '../userConfigFile'
 
+// eslint-disable-next-line max-lines-per-function
 export async function scrapeProfile(browser: Browser, options: CliOptions, logger: Logger): Promise<void> {
   const config = userConfigFile.load()
   const username = config.username

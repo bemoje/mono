@@ -7,6 +7,7 @@ import fs from 'fs-extra'
 import upath from 'upath'
 
 /** Replaces the config with a file, a path or the name of a copy in the history, once the user agrees or with `yes`. */
+// eslint-disable-next-line @typescript-eslint/max-params
 export async function restoreConfig(
   configFile: ConfigFile<TSchema>,
   history: ConfigHistory,

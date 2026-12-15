@@ -33,6 +33,9 @@ Two things keep this workable:
 
 **Talking with the owner**
 
+- **When I ask you to do something → first question whether it's a good idea**; if it isn't, say so and give your recommendation before (or instead of) doing it.
+- **When planning or implementing → zoom out to the whole repo first**: is there an existing tool/library/pattern that fits? Would a fundamentally different overall approach beat the local change requested? Flag rabbit holes/tech debt and propose the better path rather than silently building a worse one.
+- **When you have a critique → state it directly, no sugar-coating**: name the problem, say why it's a problem, propose a concrete better option, and give your recommended course of action (or say what's needed to make one). Never withhold a valid concern to be nice.
 - A question, an open concern or a decision that is the owner's comes with your pick first and a one-line reason; say so when you have no preference.
 - Where a choice prompt is still used, it always has an option "Wait": it only closes the box, so the owner can read what you wrote and look around. You then stop, and the answer comes in the chat. (The box holds four options: with three real choices, "Later" gives way and is typed instead.)
 - While the owner is brainstorming or still talking something through, everything talked about is one thing until the owner says it is done: no splitting it into parts, no plans for parts of it, no proposing or recommending to start building, however ready it looks. Keep the design current and wait. When the owner says it is done, split it.

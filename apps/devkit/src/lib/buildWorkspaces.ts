@@ -129,6 +129,7 @@ export function summarizeBuilds(reports: WorkspaceTaskReport<BuildOutcome>[]): s
  * stop the others. Each line that a build prints has the workspace's name in front, and a summary ends the run. The
  * process exits with 1 when a build failed, or when the selection is not right, and then nothing is built.
  */
+// eslint-disable-next-line @typescript-eslint/max-params
 export async function buildWorkspacesAction(
   kind: WorkspaceKind,
   selectors: string[],

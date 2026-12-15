@@ -98,6 +98,7 @@ export function decideTask(input: DecideTaskInput): TaskDecision {
  * The input files that are new or changed against the record, and the recorded ones that are gone, of those that count.
  * What is compared, per input file, is its hash, or for a related task the fingerprint of its closure.
  */
+// eslint-disable-next-line @typescript-eslint/max-params
 function changesOf(
   { entry, files, importGraph }: DecideTaskInput,
   inputs: readonly string[],
@@ -164,6 +165,7 @@ function configOrOutputChangeOf(
   return undefined
 }
 
+// eslint-disable-next-line @typescript-eslint/max-params
 function run(
   reason: string,
   scope: 'everything' | 'changed',

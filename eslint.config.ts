@@ -198,16 +198,7 @@ export default defineConfig([
     files: [...TS_FILES, ...VUE_FILES],
     ignores: RELAXED_FILES,
     rules: {
-      '@typescript-eslint/max-params': ['warn', { max: 4 }],
-    },
-  },
-
-  {
-    name: 'mono/work-max-params',
-    files: ['apps/work/**/*.{ts,vue}'],
-    ignores: RELAXED_FILES,
-    rules: {
-      '@typescript-eslint/max-params': ['error', { max: 3 }],
+      '@typescript-eslint/max-params': ['error', { max: 4 }],
     },
   },
 

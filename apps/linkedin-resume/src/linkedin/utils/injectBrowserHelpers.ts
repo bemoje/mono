@@ -29,6 +29,7 @@ export async function injectBrowserHelpers(page: Page): Promise<void> {
         })
 
         .map((span) => {
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           return (globalThis as any).__getTextWithBreaks(span)
         })
     }

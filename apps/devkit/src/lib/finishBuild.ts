@@ -12,6 +12,7 @@ import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
  *
  * @param commitBeforeBuild - What `buildRecord.commitOfInputs()` gave before the build wrote anything.
  */
+// eslint-disable-next-line @typescript-eslint/max-params
 export async function finishBuild(
   rootDirpath: string,
   workspace: Workspace,

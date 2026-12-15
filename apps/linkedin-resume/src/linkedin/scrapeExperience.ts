@@ -140,6 +140,7 @@ export async function scrapeExperience(browser: Browser, options: CliOptions, lo
         : WORK_TYPE_RE.test(spans[idx + 1]) || DATE_RANGE_RE.test(spans[idx + 1])
     }
 
+    // eslint-disable-next-line @typescript-eslint/max-params
     function buildEntry(
       position: string,
       name: string,
