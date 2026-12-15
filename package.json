@@ -17,7 +17,7 @@
     "DK": "yarn dlx -q @bemoje/devkit@8.0.0",
     "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
     "precommit": "yarn install && yarn dk cleanup && yarn dk run missing-dependencies eslint prettier typecheck --fix && yarn work gate-passed precommit",
-    "prepush": "yarn install && yarn dk cleanup && yarn dk run missing-dependencies readme eslint prettier typecheck test --fix && yarn work gate-passed prepush",
+    "prepush": "yarn install && yarn dk cleanup && yarn dk run missing-dependencies readme eslint prettier typecheck todo-tests test --fix && yarn work gate-passed prepush",
     "prepublish": "yarn install --force --check-cache && yarn dk cleanup && yarn dk run missing-dependencies readme eslint prettier typecheck knip platform-check todo-tests coverage --fix --force && yarn work gate-passed prepublish",
     "ci": "yarn install --immutable && yarn dk run eslint prettier typecheck knip platform-check todo-tests coverage --force",
     "coverage:open": ".dist/coverage/index.html",
