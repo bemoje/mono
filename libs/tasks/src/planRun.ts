@@ -46,15 +46,18 @@ type TasksOfRun = {
  * folder that an output glob of the writer writes in is not there yet (or is empty), the writer also comes first when a
  * glob of the reader could match a file in it. A task comes after one of its `after` that is in the run, which `after`
  * does not bring in. Where what the tasks declare (`dependsOn`, `teardown`, `after`, directly or through others) orders
- * two tasks, in either direction, nothing is added. Where nothing orders tasks, the order they are named and reached in
+ * two tasks, in either direction, nothing is added. Two tasks that each write what the other reads, with no declared
+ * order, run one after the other (`'writesEachOther'`): in the order the other edges and the teardowns give them, else
+ * as they are named, unless that makes a cycle. Where nothing orders tasks, the order they are named and reached in
  * stands. With `isFix`, a fixable task also writes `fixable.outputFiles` and comes after `fixable.after`.
  *
- * Refused: two tasks of one name; two tasks that each write what the other reads, with no declared order; a cycle; a
- * folder of `emptyBeforeRun` that is not inside the root; a glob of the selection that matches no file; and tool
- * arguments for other than one task named that takes them (`takesToolArgs`). That task is never skipped by the record.
+ * Refused: two tasks of one name; a cycle; a folder of `emptyBeforeRun` that is not inside the root; a glob of the
+ * selection that matches no file; and tool arguments for other than one task named that takes them (`takesToolArgs`).
+ * That task is never skipped by the record.
  *
- * Noted (`notes`): a glob of a task's input or config files that matches no file; and a task that reads what one that
- * what is declared puts after it writes, which may then run it again.
+ * Noted (`notes`): a glob of a task's input or config files that matches no file; a task that reads what one that what
+ * is declared, or the order of such a pair, puts after it writes, which may then run it again; and the first of such
+ * pairs, with the tasks after it, as it may have to come last.
  *
  * The folders that the named tasks empty before the run are taken as emptied: their files are gone, and so is the
  * record when it is in one. Nothing is removed here. The record file is never among a task's files. The import graph
@@ -155,25 +158,21 @@ export async function planRun(options: PlanRunOptions): Promise<Plan> {
   // What the tasks declare decides which writers and readers are ordered; a teardown then comes after all that comes
   // after the task that names it, through any edge
   const declared = declaredEdgesOf(reached, run)
-  const declaredBefore = declaredBeforeOf(names, declared.edges)
-  const written = writerEdgesOf(names, declaredBefore, run)
-  notes.push(...mayRunAgainOf(names, declaredBefore, run))
-  const orderEdges = declared.edges.filter(({ kind }) => {
+  const written = writerEdgesOf(names, beforeOf(names, declared.edges), run)
+  const declaredOrder = declared.edges.filter(({ kind }) => {
     return kind !== 'teardown'
   })
-  const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...orderEdges, ...written.edges])
-  const edges = [...orderEdges, ...teardownEdges, ...written.edges]
+  const orderEdges = [...declaredOrder, ...written.edges]
+  const mutual = orderMutual(names, written.mutual, { teardowns: declared.teardowns, edges: orderEdges })
+  const mutualEdges = mutual.map(mutualEdgeOf)
+  const teardownEdges = teardownEdgesOf(names, declared.teardowns, [...orderEdges, ...mutualEdges])
+  const edges = [...declaredOrder, ...teardownEdges, ...written.edges, ...mutualEdges]
   const { teardownOf } = declared
-  refusals.push(...written.refusals)
-  const waitsOn = (name: string) => {
-    return edges
-      .filter(({ after }) => {
-        return after === name
-      })
-      .map(({ before }) => {
-        return before
-      })
-  }
+  notes.push(
+    ...mayRunAgainOf(names, beforeOf(names, [...declared.edges, ...mutualEdges]), run),
+    ...runsBeforeWritersOf(names, mutual)
+  )
+  const waitsOn = waitsOnOf(edges)
   const cycle = findCycle(names, waitsOn)
   if (cycle) {
     refusals.push(cycleRefusalOf(cycle, edges))
@@ -419,28 +418,36 @@ function teardownEdgesOf(
   })
 }
 
-/** For each task, the tasks that what is declared (`declared`, directly or through others) puts before it. */
-function declaredBeforeOf(names: readonly string[], declared: readonly PlanEdge[]): Map<string, Set<string>> {
-  return closureOf(names, (name) => {
-    return declared
+/** For each task, the tasks that the edges put before it, directly or through others. */
+function beforeOf(names: readonly string[], edges: readonly PlanEdge[]): Map<string, Set<string>> {
+  return closureOf(names, waitsOnOf(edges))
+}
+
+/** For a task, the tasks that the edges put right before it. */
+function waitsOnOf(edges: readonly PlanEdge[]): (name: string) => string[] {
+  return (name) => {
+    return edges
       .filter(({ after }) => {
         return after === name
       })
       .map(({ before }) => {
         return before
       })
-  })
+  }
 }
 
-/** A note for each task that reads a file which a task that what is declared puts after it may write: the first such. */
+/**
+ * A note for each task that reads a file which a task that what is declared, or the order of two that each write what
+ * the other reads, puts after it may write (`before`): the first such.
+ */
 function mayRunAgainOf(
   names: readonly string[],
-  declaredBefore: ReadonlyMap<string, ReadonlySet<string>>,
+  before: ReadonlyMap<string, ReadonlySet<string>>,
   run: TasksOfRun
 ): PlanNote[] {
   return names.flatMap((reader) => {
     for (const writer of names) {
-      const file = declaredBefore.get(writer)!.has(reader) ? fileWrittenAndRead(writer, reader, run) : undefined
+      const file = before.get(writer)!.has(reader) ? fileWrittenAndRead(writer, reader, run) : undefined
       if (file !== undefined) {
         return [{ kind: 'mayRunAgain' as const, task: reader, writer, file }]
       }
@@ -449,15 +456,75 @@ function mayRunAgainOf(
   })
 }
 
+/** Two tasks that each write what the other reads, and nothing declared orders. */
+type MutualWriters = {
+  readonly first: string
+  readonly second: string
+  /** A file that the first writes and the second reads. */
+  readonly file: string
+  /** A file that the second writes and the first reads. */
+  readonly back: string
+}
+
+/**
+ * Each pair of tasks that each write what the other reads, in the order the edges and the teardowns give them, else as
+ * they are named, unless that makes a cycle and the other way does not. The order of each pair counts for the next.
+ */
+function orderMutual(
+  names: readonly string[],
+  mutual: readonly MutualWriters[],
+  given: { readonly teardowns: readonly TeardownPair[]; readonly edges: readonly PlanEdge[] }
+): MutualWriters[] {
+  const ordered: MutualWriters[] = []
+  const isAcyclicWith = (pair: MutualWriters) => {
+    const edges = [...given.edges, ...[...ordered, pair].map(mutualEdgeOf)]
+    const withTeardowns = [...edges, ...teardownEdgesOf(names, given.teardowns, edges)]
+    return findCycle(names, waitsOnOf(withTeardowns)) === undefined
+  }
+  for (const pair of mutual) {
+    const turned = { first: pair.second, second: pair.first, file: pair.back, back: pair.file }
+    ordered.push(isAcyclicWith(pair) || !isAcyclicWith(turned) ? pair : turned)
+  }
+  return ordered
+}
+
+function mutualEdgeOf({ first, second, file }: MutualWriters): PlanEdge {
+  return { before: first, after: second, kind: 'writesEachOther', file }
+}
+
+/**
+ * A note for each task that runs before tasks that each write what it reads and read what it writes, with those tasks
+ * as they are named, and a file that the first of them writes and the task reads.
+ */
+function runsBeforeWritersOf(names: readonly string[], mutual: readonly MutualWriters[]): PlanNote[] {
+  return names.flatMap((task) => {
+    const pairs = mutual.filter(({ first }) => {
+      return first === task
+    })
+    const writers = names.filter((name) => {
+      return pairs.some(({ second }) => {
+        return second === name
+      })
+    })
+    if (writers.length === 0) {
+      return []
+    }
+    const { back } = pairs.find(({ second }) => {
+      return second === writers[0]
+    })!
+    return [{ kind: 'runsBeforeWriters' as const, task, writers, file: back }]
+  })
+}
+
 /**
  * Writer before reader: an edge for each two tasks where one writes a file the other reads, and nothing declared
- * (`declaredBefore`) orders them; a refusal for two that each write what the other reads.
+ * (`declaredBefore`) orders them; for two that each write what the other reads, no edge but a pair, the first as named.
  */
 function writerEdgesOf(
   names: readonly string[],
   declaredBefore: ReadonlyMap<string, ReadonlySet<string>>,
   run: TasksOfRun
-): { edges: PlanEdge[]; refusals: string[] } {
+): { edges: PlanEdge[]; mutual: MutualWriters[] } {
   const isDeclared = (a: string, b: string) => {
     return declaredBefore.get(a)!.has(b) || declaredBefore.get(b)!.has(a)
   }
@@ -475,20 +542,17 @@ function writerEdgesOf(
     }
   }
   const edges: PlanEdge[] = []
-  const refusals: string[] = []
+  const mutual: MutualWriters[] = []
   for (const [key, file] of written) {
     const [writer, reader] = JSON.parse(key) as [string, string]
     const back = written.get(keyOf(reader, writer))
     if (back === undefined) {
       edges.push({ before: writer, after: reader, kind: 'writesWhatItReads', file })
     } else if (names.indexOf(writer) < names.indexOf(reader)) {
-      refusals.push(
-        `${writer} and ${reader} each write what the other reads (${reader} reads ${file}, ${writer} reads ${back}): ` +
-          'declare their order with dependsOn or after'
-      )
+      mutual.push({ first: writer, second: reader, file, back })
     }
   }
-  return { edges, refusals }
+  return { edges, mutual }
 }
 
 /**
@@ -663,6 +727,9 @@ function linkText(edge: PlanEdge): string {
     return edge.teardownOf === edge.before
       ? `${edge.after} is a teardown of ${edge.before}`
       : `${edge.after} is a teardown of ${edge.teardownOf}, which ${edge.before} depends on`
+  }
+  if (edge.kind === 'writesEachOther') {
+    return `${edge.after} reads ${edge.file}, which ${edge.before} writes, and each writes what the other reads`
   }
   return `${edge.after} reads ${edge.file}, which ${edge.before} writes`
 }

@@ -94,6 +94,10 @@ describe(runAction.name, () => {
     expect(process.exitCode).toBe(0)
   })
 
+  it.todo(
+    'should print the warnings of the plan in yellow, before the run and with --plan, and the other lines as they are'
+  )
+
   it('should warn of each problem of the config it read, in one line each, and run all the same', async () => {
     vi.mocked(runTasks).mockClear()
     vi.mocked(logger.warn).mockClear()

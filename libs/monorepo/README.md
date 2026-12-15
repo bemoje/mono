@@ -129,11 +129,7 @@ if (ws) {
 Which files import what is analyzed by [dependency-cruiser](https://github.com/sverweij/dependency-cruiser). `createDependencyGraph` runs it with the repo's tsconfig paths and returns the result as plain data. Analyzing a whole repo takes around a second, so create the graph once and pass it to the functions that read from it.
 
 ```ts
-import {
-  createDependencyGraph,
-  getImportsRecursively,
-  getWorkspaceDependencies,
-} from '@bemoje/monorepo'
+import { createDependencyGraph, getImportsRecursively, getWorkspaceDependencies } from '@bemoje/monorepo'
 
 const graph = await createDependencyGraph({ includeTests: true })
 

@@ -32,8 +32,9 @@ import upath from 'upath'
  * - A teardown runs after the task that names it and all that comes after that one, however they ended, also while the
  *   run stops; only when one of the tasks that name it started, and it is never skipped by the record.
  * - After a task passed, the tasks that read what it wrote and have passed, were skipped or run are run again on what
- *   changed, unless what is declared puts them before it. One that would run again a second time ends the run.
- * - Those that what is declared puts before it run again in a next round, at once, and what comes after them, each
+ *   changed, unless what is declared, or the order of two that each write what the other reads, puts them before it.
+ *   One that would run again a second time ends the run.
+ * - Those that this puts before it run again in a next round, at once, and what comes after them, each
  *   decided by the record; at most 3 such rounds, then the run is ended. So a run that passed leaves no task that has
  *   not seen the files as they are at its end.
  *

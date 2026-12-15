@@ -51,7 +51,10 @@ const NOT_STALE = 'nothing it read was rewritten after its turn'
 export class TaskRun {
   private readonly queue: AsyncDependencyQueue<string>
   private readonly plannedOf: Map<string, PlannedTask>
-  /** For each task, the tasks that what is declared puts before it, directly or through others. */
+  /**
+   * For each task, the tasks that what is declared, or the order of two that each write what the other reads, puts
+   * before it, directly or through others.
+   */
   private readonly declaredBefore: Map<string, Set<string>>
   /** The tasks that some task depends on. */
   private readonly dependencies: Set<string>
@@ -184,9 +187,14 @@ export class TaskRun {
   private definitionOf({ task, runsAfter, teardownOf }: PlannedTask): StoredTaskDefinition<string> {
     const isTeardown = teardownOf.length > 0
     // A teardown runs however what it comes after ended; what it reads from a writer, too. Any task, however what its
-    // `after` names ended
+    // `after` names ended, and the first of two that each write what the other reads
     const isEnded = ({ kind }: { kind: string }) => {
-      return kind === 'teardown' || kind === 'after' || (isTeardown && kind === 'writesWhatItReads')
+      return (
+        kind === 'teardown' ||
+        kind === 'after' ||
+        kind === 'writesEachOther' ||
+        (isTeardown && kind === 'writesWhatItReads')
+      )
     }
     return {
       dependencies: runsAfter
@@ -399,7 +407,8 @@ export class TaskRun {
 
   /**
    * Runs again each task that reads a file the writer wrote and has passed, was skipped or runs. One that what is
-   * declared puts before the writer is not: a note says so, and the next round runs it (`runRounds`). When running a
+   * declared, or the order of a pair that each write what the other reads, puts before the writer is not: a note says
+   * so, and the next round runs it (`runRounds`). When running a
    * task again would run again a teardown that has started, the run is ended instead: what the teardown took away is
    * gone.
    */

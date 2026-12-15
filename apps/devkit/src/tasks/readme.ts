@@ -1,10 +1,8 @@
-import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { emptyFiles } from './emptyFiles'
-import { prettier } from './prettier'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
 import { withTaskCode } from '../lib/withTaskCode'
+import { missingDependencies } from './missingDependencies'
 
 /**
  * The READMEs as devkit writes them (`buildReadme`): each generated part of the root README.md, between its tags, and
@@ -32,7 +30,7 @@ export const readme = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).readmes
     },
-    after: [prettier, emptyFiles, dashChars],
+    after: [missingDependencies],
   },
   isSafeToKill: true,
   run: async ({ log, isFix }) => {

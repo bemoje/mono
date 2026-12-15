@@ -1,9 +1,11 @@
 import type { Plan } from './types/Plan'
+import type { PlanNote } from './types/PlanNote'
 import type { PlannedTask } from './types/PlannedTask'
 
 /**
  * The lines that show a plan: how many tasks run and are skipped, then one line for each task, in order, with what it
- * would do and why, then its notes, the tasks that may run again in one line. A refused plan gives why instead.
+ * would do and why, then its notes, the tasks that may run again in one line, and a `warning:` line for each task that
+ * runs before tasks that each write what it reads. A refused plan gives why instead.
  *
  * @example
  * ```
@@ -50,6 +52,9 @@ export function formatPlan(plan: Plan): string[] {
         : []
     }),
     ...mayRunAgainLine(plan),
+    ...plan.notes.flatMap((note) => {
+      return note.kind === 'runsBeforeWriters' ? [runsBeforeWritersLine(note)] : []
+    }),
   ]
 }
 
@@ -61,6 +66,15 @@ function mayRunAgainLine(plan: Plan): string[] {
   return tasks.length === 0
     ? []
     : [`  may run again, when a task after them rewrites what they read: ${tasks.join(', ')}`]
+}
+
+/** The warning that a task runs before tasks that write what it reads, and what to do when it must come last. */
+function runsBeforeWritersLine({ task, writers, file }: Extract<PlanNote, { kind: 'runsBeforeWriters' }>): string {
+  const writes = writers.length === 1 ? 'writes' : 'write'
+  return (
+    `  warning: ${task} runs before ${writers.join(', ')}, which ${writes} what it reads (${file}): ` +
+    `if ${task} must come last, declare the order with dependsOn or after`
+  )
 }
 
 /** What one task would do, and why. */

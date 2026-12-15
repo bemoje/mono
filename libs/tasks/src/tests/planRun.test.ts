@@ -286,12 +286,32 @@ describe(planRun.name, () => {
         expect(plannedOf(plan, 'reader').runsAfter).toEqual([])
       })
 
-      it('should refuse two tasks that each write what the other reads, with no declared order', async () => {
+      it('should run two tasks that each write what the other reads, with no declared order, as they are named, and warn of the first', async () => {
         const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
         const b = defineTask({ name: 'b', run, inputFiles: ['src/b.ts'], outputFiles: ['src/a.ts'] })
-        expect((await planRun({ root, tasks: [a, b] })).refusals).toEqual([
-          'a and b each write what the other reads (b reads src/b.ts, a reads src/a.ts): declare their order with dependsOn or after',
+        const plan = await planRun({ root, tasks: [a, b] })
+        expect(plan.refusals).toEqual([])
+        expect(namesOf(plan)).toEqual(['a', 'b'])
+        expect(plannedOf(plan, 'b').runsAfter).toEqual([
+          { before: 'a', after: 'b', kind: 'writesEachOther', file: 'src/b.ts' },
         ])
+        expect(plan.notes).toEqual([
+          { kind: 'mayRunAgain', task: 'a', writer: 'b', file: 'src/a.ts' },
+          { kind: 'runsBeforeWriters', task: 'a', writers: ['b'], file: 'src/a.ts' },
+        ])
+      })
+
+      describe('two tasks that each write what the other reads', () => {
+        it.todo('should put first the one that the other edges put first, against the order they are named in')
+        it.todo('should put first the one that a one-way writer edge puts first, through others')
+        it.todo('should turn a pair the other way where the order named makes a cycle through a teardown')
+        it.todo('should refuse a cycle that is left either way, naming the link of the pair')
+        it.todo('should let the order of one pair count for the next')
+        it.todo('should put a teardown after the second of a pair whose first comes after its task')
+        it.todo(
+          'should warn once for a task put before several, naming them as they are named, with a file of the first'
+        )
+        it.todo('should note that the first of a pair, and what comes before the second, may run again')
       })
     })
 
@@ -336,7 +356,7 @@ describe(planRun.name, () => {
         expect(namesOf(throughChain)).toEqual(['a', 'middle', 'b'])
       })
 
-      it('should still refuse them when the task named in after is not in the run', async () => {
+      it('should pair them by what they write when the task named in after is not in the run', async () => {
         const first = a()
         const other = defineTask({ name: 'other', run })
         const b = defineTask({
@@ -346,7 +366,11 @@ describe(planRun.name, () => {
           inputFiles: ['src/b.ts'],
           outputFiles: ['src/a.ts'],
         })
-        expect((await planRun({ root, tasks: [first, b] })).refusals).toHaveLength(1)
+        const plan = await planRun({ root, tasks: [first, b] })
+        expect(plan.refusals).toEqual([])
+        expect(plannedOf(plan, 'b').runsAfter).toEqual([
+          { before: 'a', after: 'b', kind: 'writesEachOther', file: 'src/b.ts' },
+        ])
       })
 
       it('should put a teardown after a task that comes after its task through after', async () => {
@@ -402,7 +426,7 @@ describe(planRun.name, () => {
         expect(namesOf(await planRun({ root, tasks: [reader, fixer] }))).toEqual(['reader', 'fixer'])
       })
 
-      it('should refuse two that each write what the other reads only when fixing, unless fixable.after orders them', async () => {
+      it('should pair two that each write what the other reads only when fixing, unless fixable.after orders them', async () => {
         const a = defineTask({ name: 'a', run, inputFiles: ['src/a.ts'], outputFiles: ['src/b.ts'] })
         const b = (after: Task[]) => {
           return defineTask({
@@ -412,8 +436,13 @@ describe(planRun.name, () => {
             fixable: { outputFiles: ['src/a.ts'], after },
           })
         }
-        expect((await planRun({ root, tasks: [a, b([])], isFix: true })).refusals).toHaveLength(1)
-        expect((await planRun({ root, tasks: [a, b([])] })).refusals).toEqual([])
+        const kindsOfB = (plan: Plan) => {
+          return plannedOf(plan, 'b').runsAfter.map(({ kind }) => {
+            return kind
+          })
+        }
+        expect(kindsOfB(await planRun({ root, tasks: [a, b([])], isFix: true }))).toEqual(['writesEachOther'])
+        expect(kindsOfB(await planRun({ root, tasks: [a, b([])] }))).toEqual(['writesWhatItReads'])
         const ordered = await planRun({ root, tasks: [b([a]), a], isFix: true })
         expect(ordered.refusals).toEqual([])
         expect(namesOf(ordered)).toEqual(['a', 'b'])

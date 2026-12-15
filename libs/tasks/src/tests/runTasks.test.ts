@@ -933,6 +933,14 @@ describe(runTasks.name, () => {
       return write('gen/other.md')
     })
 
+    describe('two that each write what the other reads', () => {
+      it.todo('should never run the two at once')
+      it.todo('should run the second however the first ended, and not after a failure stopped the run')
+      it.todo(
+        'should run the first again in a next round, not in the same one, when the second wrote what it read'
+      )
+    })
+
     it('should run the reader again on what changed, when nothing ordered it after the writer', async () => {
       const seen: Seen[] = []
       // No file of gen/*.txt is there when the run is planned: nothing orders the two

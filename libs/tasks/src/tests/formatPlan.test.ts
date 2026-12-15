@@ -173,6 +173,11 @@ describe(formatPlan.name, () => {
     ])
   })
 
+  it.todo(
+    'should warn in a line of its own of each task put before tasks that write what it reads, last, and say what to do'
+  )
+  it.todo('should say writes for one writer and write for several')
+
   it('should say why a run is refused', () => {
     expect(formatPlan(plan([], { refusals: ['two tasks are named a', 'a cycle: a -> b -> a (...)'] }))).toEqual([
       'refused:',
