@@ -18,12 +18,12 @@ Started on `dev`, before step 1: commit as `.claude/commands/commit.md` says, th
 5. `yarn prepush`, then `yarn prepublish`. After a fix, run both again from the start.
 6. Fix the cause, not the check: no disabled rule, skipped test, lowered threshold or ignore entry. A fix that would change what a published function does: stop and ask. It cannot be made to pass: stop, nothing is versioned, pushed or published.
 7. Commit what the gates changed, again as commit.md says.
-8. `yarn changeset status`: every `ok: changeset` is a waiting bump. A waiting `major` that you chose yourself in this run: ask before applying.
-9. `yarn changeset version`, left out when no bump waits (a version bumped by hand is still published). It refuses on a `DOUBLE BUMP`: stop and show the lines.
+8. `yarn dk changeset status`: every `ok: changeset` is a waiting bump. A waiting `major` that you chose yourself in this run: ask before applying.
+9. `yarn dk changeset version`, left out when no bump waits (a version bumped by hand is still published). It refuses on a `DOUBLE BUMP`: stop and show the lines.
 10. Set the `DK` script in the root package.json (`yarn dlx -q @bemoje/devkit@<version>`) to the version in `apps/devkit/package.json`. Keep `yarn dlx`: `npx` would find the workspace of the same name.
-11. `git add --all`, then `git commit -m "chore: version packages"`: it needs no changeset of its own. Then `yarn changeset status` must list no workspace.
+11. `git add --all`, then `git commit -m "chore: version packages"`: it needs no changeset of its own. Then `yarn dk changeset status` must list no workspace.
 12. `git push`. Refused: stop, never force it.
-13. Check once more that the branch is `main`. Not `main`: stop. Then, each only when the one before succeeded: `yarn build-lib 'libs/*'`, `yarn build-app 'apps/*'`, `yarn publish 'libs/*'`, `yarn publish 'apps/*'`.
+13. Check once more that the branch is `main`. Not `main`: stop. Then, each only when the one before succeeded: `yarn dk build-lib 'libs/*'`, `yarn dk build-app 'apps/*'`, `yarn dk publish 'libs/*'`, `yarn dk publish 'apps/*'`.
 14. After a failure, running them again is safe: what is already on npm is skipped. A fix that changes a file goes back through steps 4 to 12 before building again. Never raise a version by hand to get past it.
 15. npm refuses the token (401, 403, a one-time password): stop, and say which packages were published and which were not.
 16. `git checkout dev`, `git merge main`, `git push`: then `git log dev..main --oneline` prints nothing. Report what was published as `name@version`, the commits, the branches pushed, and which branch is checked out. After a stop, say which branch is checked out and do not switch.

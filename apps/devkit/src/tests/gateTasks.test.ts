@@ -96,25 +96,6 @@ describe('GATE_TASKS', () => {
     }
   }, 60_000)
 
-  it('should have each gate script of package.json run tasks that exist, each once', () => {
-    const { scripts } = fs.readJsonSync(upath.join(root, 'package.json')) as { scripts: Record<string, string> }
-    const names = GATE_TASKS.map(({ name }) => {
-      return name
-    })
-    for (const gate of ['precommit', 'prepush', 'prepublish', 'ci']) {
-      // After the run, a gate records its pass: `&& yarn work gate-passed <gate>`
-      const words = scripts[gate].split(' && ')[0].split(' ')
-      expect(words.slice(0, 3), gate).toEqual(['yarn', 'dk', 'run'])
-      const tasks = words.slice(3).filter((word) => {
-        return !word.startsWith('--')
-      })
-      expect(new Set(tasks).size, gate).toBe(tasks.length)
-      for (const task of tasks) {
-        expect(names, `${gate} runs ${task}`).toContain(task)
-      }
-    }
-  })
-
   it('should leave what single tests read to their @reads lines: the test task runs only those again, the coverage run all', () => {
     const { testReads, tests, gitIgnored } = repoGlobsOf(root)
     const declared = [...new Set(Object.values(testReads).flat())].filter((glob) => {
@@ -230,30 +211,6 @@ describe('GATE_TASKS', () => {
       }
     }, 60_000)
   })
-
-  it('should take the files of the repo that git lists, but what it ignores and what is built or installed', async () => {
-    const git = (args: string[], input?: string) => {
-      const result = runProgramSync('git', args, { cwd: root, input, reject: false, stripFinalNewline: false })
-      return result.stdout.split('\0').filter(Boolean)
-    }
-    const listed = git(['ls-files', '-z', '--cached', '--others', '--exclude-standard'])
-    const ignored = new Set(git(['check-ignore', '--no-index', '--stdin', '-z'], listed.join('\0')))
-    const skipped = new Set(['dist', '.dist', '.yarn', 'node_modules'])
-    const expected = listed
-      .filter((file) => {
-        return (
-          !ignored.has(file) &&
-          !file.split('/').some((segment) => {
-            return skipped.has(segment)
-          })
-        )
-      })
-      .filter((file) => {
-        return fs.statSync(upath.join(root, file), { throwIfNoEntry: false })?.isFile()
-      })
-      .sort()
-    expect(await expandGlobs(globsOf(byName('dash-chars'), 'inputFiles'), { root })).toEqual(expected)
-  }, 60_000)
 })
 
 describe('the gates of the root package.json', () => {

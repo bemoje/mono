@@ -52,7 +52,7 @@ export default defineRepoConfig({
     docs: { files: ['**/*.md', 'LICENSE'], what: 'for a reader' },
     changeset: {
       files: ['.changeset/*.md', '!.changeset/README.md'],
-      what: 'a change to release (`yarn changeset`)',
+      what: 'a change to release (`yarn dk changeset`)',
     },
     prompt: { files: '.claude/commands/*.md', what: 'the prompt of a slash command of Claude Code' },
     schema: { files: '**/*.schema.json', what: 'a JSON schema' },

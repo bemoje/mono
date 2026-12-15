@@ -1,9 +1,6 @@
 import type { Task } from '@bemoje/tasks/Task'
 import { coverage } from '../tasks/coverage'
-import { dashChars } from '../tasks/dashChars'
-import { emptyFiles } from '../tasks/emptyFiles'
 import { eslint } from '../tasks/eslint'
-import { indexTs } from '../tasks/indexTs'
 import { install } from '../tasks/install'
 import { knip } from '../tasks/knip'
 import { missingDependencies } from '../tasks/missingDependencies'
@@ -22,9 +19,6 @@ import { typecheck } from '../tasks/typecheck'
 export const GATE_TASKS: readonly Task[] = Object.freeze([
   install,
   prettier,
-  emptyFiles,
-  dashChars,
-  indexTs,
   missingDependencies,
   eslint,
   typecheck,

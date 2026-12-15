@@ -4,7 +4,6 @@ import { describeFailedRun } from '../lib/describeFailedRun'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { withTaskCode } from '../lib/withTaskCode'
-import { indexTs } from './indexTs'
 import { missingDependencies } from './missingDependencies'
 
 /**
@@ -23,7 +22,7 @@ export const knip = defineTask({
   configFiles: withTaskCode(import.meta.url, (root) => {
     return repoGlobsOf(root).knip.config
   }),
-  dependsOn: [indexTs, missingDependencies],
+  dependsOn: [missingDependencies],
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,
   takesToolArgs: true,

@@ -41,7 +41,7 @@ export const coverage = defineTask({
   takesToolArgs: true,
   run: async ({ root, log, stopSignal, toolArgs }) => {
     // Every test; vitest.config.ts says the rest (the cache, and that only a failing test prints)
-    const args = ['--reporter=agent', '--coverage', '--run', '--bail', '1', ...toolArgs]
+    const args = ['--reporter=agent', '--coverage', '--run', ...toolArgs]
     log.log(`vitest ${args.join(' ')}`)
 
     const result = await runNpmBin('vitest', args, {

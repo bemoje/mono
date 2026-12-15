@@ -1,6 +1,5 @@
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { defineTask } from '@bemoje/tasks/defineTask'
-import { indexTs } from './indexTs'
 import { install } from './install'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
@@ -38,7 +37,7 @@ export const missingDependencies = defineTask({
     outputFiles: ({ root }) => {
       return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile, RepoRootFile.installState]
     },
-    after: [install, indexTs],
+    after: [install],
   },
   timeoutMs: 10 * 60_000,
   run: async ({ log, stopSignal, isFix }) => {

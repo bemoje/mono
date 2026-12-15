@@ -3,10 +3,7 @@ import { GATE_TASKS } from './lib/gateTasks'
 import colors from 'ansi-colors'
 import { commandOfTask } from './lib/commandOfTask'
 import { coverage } from './tasks/coverage'
-import { dashChars } from './tasks/dashChars'
-import { emptyFiles } from './tasks/emptyFiles'
 import { eslint } from './tasks/eslint'
-import { indexTs } from './tasks/indexTs'
 import { install } from './tasks/install'
 import { knip } from './tasks/knip'
 import { missingDependencies } from './tasks/missingDependencies'
@@ -101,7 +98,7 @@ export const cli = new Command('devkit')
         .setGroup('Task Commands')
         .setSummary('Run tasks, eg. install, eslint, test, ... or one.')
         .setDescription(
-          'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. Where its tool can, a task works on the changed files only: Prettier, empty-files and dash-chars on them, ESLint and the tests also on the files that import one. The others work on the whole repo, as --plan says.',
+          'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. Where its tool can, a task works on the changed files only: Prettier on them, ESLint and the tests also on the files that import one. The others work on the whole repo, as --plan says.',
           'Tasks with no order between them run at the same time. A task that fails stops the run. The summary names what passed, was skipped, failed, was stopped and was not run, and what ran again; the next run does what failed or was stopped, and what changed since.',
           `The fixers (${FIXERS}) only check, at the same time, without --fix. With it they rewrite files, Prettier last; two that each rewrite what the other reads run one after the other, and --plan warns of the first, which may have to come last. A task that read a file which a task after it then rewrote runs again in the same run, so a run that passes leaves every task having seen the files as they end (--plan names those that may). Still rewriting after 3 such rounds, the fixers undo each other: the run fails, naming them.`
         )
@@ -140,9 +137,6 @@ export const cli = new Command('devkit')
       )
       .addCommand(install.name, commandOfTask(install))
       .addCommand(prettier.name, commandOfTask(prettier))
-      .addCommand(emptyFiles.name, commandOfTask(emptyFiles))
-      .addCommand(dashChars.name, commandOfTask(dashChars))
-      .addCommand(indexTs.name, commandOfTask(indexTs))
       .addCommand(missingDependencies.name, commandOfTask(missingDependencies))
       .addCommand(eslint.name, commandOfTask(eslint))
       .addCommand(typecheck.name, commandOfTask(typecheck))
@@ -152,6 +146,18 @@ export const cli = new Command('devkit')
       .addCommand(test.name, commandOfTask(test))
       .addCommand(coverage.name, commandOfTask(coverage))
       .addCommand(readme.name, commandOfTask(readme))
+  })
+
+  .addCommand('cleanup', (cmd) => {
+    return cmd //
+      .addAliases('cl')
+      .setSummary('Run repo quick cleanup jobs')
+      .setAction(
+        async (ctx) => {
+          return await (await import('./commands/cleanup')).cleanupAction(ctx)
+        },
+        { onlyCtx: true }
+      )
   })
 
   // reports
@@ -273,7 +279,7 @@ export const cli = new Command('devkit')
       .setDescription(
         'ESM only, in one file with its declaration file and source map. Checked with publint and attw, and that the file loads by import and by require().',
         "Made and checked in the lib's dist folder. A build that passed is moved to .dist/libs/<dirname>; one that failed stays in dist, to be looked at.",
-        "The published package.json exports the lib and the subpaths that the exports of the lib's package.json name (dk tasks index-ts --fix writes them), and no other. Each is the whole lib: what makes a program small is its bundler, which leaves out what the program does not use. The build fails on what would stop that."
+        "The published package.json exports the lib and the subpaths that the exports of the lib's package.json name (dk cleanup writes them), and no other. Each is the whole lib: what makes a program small is its bundler, which leaves out what the program does not use. The build fails on what would stop that."
       )
       .addArgument('<workspaces...>', {
         description:

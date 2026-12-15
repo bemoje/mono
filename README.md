@@ -56,7 +56,7 @@ The [devkit](/apps/devkit) CLI is the one tool for repo management: builds, publ
 
 The gates are scripts of the root `package.json`, each a `yarn dk run` with its list of tasks (`yarn dk run <tasks> --plan` says what each would do):
 
-- `yarn precommit`, before a commit, with `--fix`: the install, the fixers, the READMEs, ESLint and the typecheck. It rewrites files, so commit after it, and runs no test.
+- `yarn precommit`, before a commit, with `--fix`: the install, the cleanup, ESLint, Prettier and the typecheck. It rewrites files, so commit after it, and runs no test.
 - `yarn prepush`, before a push, with `--fix`: `precommit` and knip, the platform check and the tests that a change affects.
 - `yarn prepublish`, before a release, once `prepush` passes, with `--fix --force`: `prepush` with all the tests with coverage in place of those that a change affects, every task in full. It rewrites files too.
 - `yarn ci`, for an automated run, with `--force` and no `--fix`: the install, the checks and all the tests with coverage. It rewrites nothing.
@@ -98,7 +98,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `playground` | tried out by hand | `apps/playground/**` |
 | `formatted` |  | `**/*.{ts,tsx,mts,cts,js,mjs,cjs,jsx,json,jsonc,json5,md,mdx,yml,yaml,css,scss,less,html,graphql,vue}` |
 | `docs` | for a reader | `**/*.md LICENSE` |
-| `changeset` | a change to release (`yarn changeset`) | `.changeset/*.md !.changeset/README.md` |
+| `changeset` | a change to release (`yarn dk changeset`) | `.changeset/*.md !.changeset/README.md` |
 | `prompt` | the prompt of a slash command of Claude Code | `.claude/commands/*.md` |
 | `schema` | a JSON schema | `**/*.schema.json` |
 | `lockfile` | the versions installed, written by yarn | `yarn.lock` |
@@ -204,7 +204,7 @@ A lib that declares nothing is not there yet: it counts as node, and the check w
 
 ## Tests
 
-The 'vitest' test framework is used for unit tests. To run specific test(s), use `yarn test <GLOB_PATTERN>` (add `--force` to run tests that passed and that no change affects)
+The 'vitest' test framework is used for unit tests. To run specific test(s), use `yarn dk tasks test <GLOB_PATTERN>` (add `--force` to run tests that passed and that no change affects)
 
 ### Test Coverage
 
@@ -225,9 +225,9 @@ The coverage report is written to `.dist/coverage/`, next to the builds; `yarn c
 #### Import/Export Patterns
 
 - **`src/`**: All source code files should be placed in the workspace's `src/` directory.
-- **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn dk tasks index-ts --fix`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. It also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
-- **exports**: Every file of a lib, public or internal, exports exactly one name, the name of the file, by name and never as a default export: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. A type or helper that is not the name of the file is not exported from it. ESLint fails on a default export in `libs/*/src`, and `yarn dk tasks index-ts` on any other export beside the name of the file.
-- **public API files**: A file directly in `src/` or `src/types/` is public facing: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. `yarn dk tasks index-ts` fails on a file that breaks this, or that exports nothing.
+- **`src/index.ts`**: The `src/index.ts` of a lib is an auto-generated barrel file (`yarn dk cleanup`): it re-exports every file directly in `src/` and in `src/types/` by the name of the file and nothing else of it (`export { foo } from './foo'`, `export type { Foo } from './types/Foo'`), and nothing of any other folder of `src/`, which is internal to the lib. It also writes the `exports` of the lib's package.json, one entry for each of those files, and the test of the index, `src/tests/index.test.ts`.
+- **exports**: Every file of a lib, public or internal, exports exactly one name, the name of the file, by name and never as a default export: `export function foo` in `foo.ts`, imported as `import { foo } from './foo'`. A type or helper that is not the name of the file is not exported from it. ESLint fails on a default export in `libs/*/src`, and `yarn dk cleanup` on any other export beside the name of the file.
+- **public API files**: A file directly in `src/` or `src/types/` is public facing: a value (function, class, const, enum) in `src/`, a type (interface, type alias) in `src/types/`. `yarn dk cleanup` fails on a file that breaks this, or that exports nothing.
 - **PascalCase naming exception**: Functions that are constructor-like (return other functions, often validators) should use PascalCase naming to indicate their constructor semantics, e.g., `IsLength()`, `IsFileExt()`.
 - **internal files**: A file in a folder of `src/` other than `types/` (such as `src/internal/`) is internal to the lib and exports one name, the name of the file, or nothing. Helpers, utils, internal types and other internal objects stay in the file they are used in and are not exported, unless:
   - If used in multiple files, move it to a new file of its own in such a folder (an internal type in the folder of the file it came from, never in `src/types/`, which is public), named as it and exporting it by name. `src/index.ts` does not re-export it.

@@ -1,9 +1,6 @@
 import { choosePathsForToolCommandLine } from '../lib/choosePathsForToolCommandLine'
-import { dashChars } from './dashChars'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
-import { emptyFiles } from './emptyFiles'
-import { indexTs } from './indexTs'
 import { install } from './install'
 import { missingDependencies } from './missingDependencies'
 import { readme } from './readme'
@@ -36,7 +33,7 @@ export const eslint = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).eslint.files
     },
-    after: [install, emptyFiles, dashChars, indexTs, missingDependencies, readme],
+    after: [install, missingDependencies, readme],
   },
   granularity: 'related',
   isSafeToKill: true,
