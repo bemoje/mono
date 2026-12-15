@@ -39,6 +39,7 @@ write('pkg/src/index.ts', `export * from './foo'\nexport * from './bar'\nexport 
 write('pkg/src/foo.ts', `export const foo = 1\nexport type FooOptions = {}\n`)
 write('pkg/src/bar.ts', `export const bar = 1\n`)
 write('pkg/src/nameless/package.json', JSON.stringify({ type: 'module' }))
+write('pkg/src/scalar/package.json', '42')
 write('pkg/src/broken/package.json', `{ "name": `)
 write('one/package.json', JSON.stringify({ name: 'one', exports: './src/index.ts' }))
 write('one/src/index.ts', `export const one = 1\n`)
@@ -56,6 +57,7 @@ ruleTester.run('no-self-imports', noSelfImports, {
     { name: 'another package', filename: inPkg, code: `import { other } from '@fx/other'` },
     { name: 'a package whose name starts with the own', filename: inPkg, code: `import { x } from '@fx/pkg-two'` },
     { name: 'an import() of an expression', filename: inPkg, code: `const m = await import(name)` },
+    { name: 'a call of a function that is not require', filename: inPkg, code: `load('@fx/pkg')` },
     {
       name: 'the package from a file of another package',
       filename: path.join(root, 'app/src/main.ts'),
@@ -160,6 +162,13 @@ ruleTester.run('no-self-imports', noSelfImports, {
     {
       name: 'a package.json without a name between the file and its package',
       filename: path.join(root, 'pkg/src/nameless/user.ts'),
+      code: `import { foo } from '@fx/pkg'`,
+      errors: [error('@fx/pkg')],
+      output: `import { foo } from '../foo'`,
+    },
+    {
+      name: 'a package.json that is JSON but no object between the file and its package',
+      filename: path.join(root, 'pkg/src/scalar/user.ts'),
       code: `import { foo } from '@fx/pkg'`,
       errors: [error('@fx/pkg')],
       output: `import { foo } from '../foo'`,
