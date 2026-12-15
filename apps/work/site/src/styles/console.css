@@ -1567,9 +1567,11 @@ div.gh .when {
   /* The rows of every list: id, title and age on a line, the pill and the piece under */
   .tools {
     height: auto;
+    flex: none;
     min-height: 52px;
     padding: 4px 12px;
-    overflow-x: auto;
+    overflow: auto hidden;
+    scrollbar-width: thin;
   }
 
   .tools > .meta {
