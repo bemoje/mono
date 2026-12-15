@@ -42,17 +42,13 @@ describe(coverage.name, () => {
   it('should start vitest itself on every test, with coverage, in the root, with the stop signal, its lines to the log', async () => {
     const ctx = context()
     await coverage.run!(ctx)
-    expect(runNpmBin).toHaveBeenCalledExactlyOnceWith(
-      'vitest',
-      ['--reporter=agent', '--coverage', '--run', '--bail', '1'],
-      {
-        cwd: '/repo',
-        cancelSignal: ctx.stopSignal,
-        reject: false,
-        onLine: ctx.log.line,
-      }
-    )
-    expect(lines).toEqual(['vitest --reporter=agent --coverage --run --bail 1'])
+    expect(runNpmBin).toHaveBeenCalledExactlyOnceWith('vitest', ['--reporter=agent', '--coverage', '--run'], {
+      cwd: '/repo',
+      cancelSignal: ctx.stopSignal,
+      reject: false,
+      onLine: ctx.log.line,
+    })
+    expect(lines).toEqual(['vitest --reporter=agent --coverage --run'])
   })
 
   it('should check the coverage after the run', async () => {
@@ -72,13 +68,11 @@ describe(coverage.name, () => {
       '--reporter=agent',
       '--coverage',
       '--run',
-      '--bail',
-      '1',
       '-t',
       'swap',
     ])
     expect(lines).toEqual([
-      'vitest --reporter=agent --coverage --run --bail 1 -t swap',
+      'vitest --reporter=agent --coverage --run -t swap',
       'Not checked: arguments for vitest were given.',
     ])
     expect(checkCoverage).not.toHaveBeenCalled()
