@@ -83,6 +83,8 @@
     "./objToMap": "./src/objToMap.ts",
     "./objUpdate": "./src/objUpdate.ts",
     "./objUpdatePropertyDescriptors": "./src/objUpdatePropertyDescriptors.ts",
+    "./omitUndefined": "./src/omitUndefined.ts",
+    "./omitValues": "./src/omitValues.ts",
     "./propertyIsEnumerable": "./src/propertyIsEnumerable.ts",
     "./setEnumerable": "./src/setEnumerable.ts",
     "./setNonConfigurable": "./src/setNonConfigurable.ts",
@@ -112,6 +114,7 @@
     "./ValueDescriptorAttributes": "./src/types/ValueDescriptorAttributes.ts"
   },
   "dependencies": {
-    "@bemoje/types": "workspace:^"
+    "@bemoje/types": "workspace:^",
+    "es-toolkit": "^1.53.2"
   }
 }

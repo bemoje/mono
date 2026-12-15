@@ -1,3 +1,2 @@
-import type { Any } from './Any'
-
-export type AnyAsyncFunction = (...args: Any[]) => Promise<Any>
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyAsyncFunction = (...args: any[]) => Promise<any>

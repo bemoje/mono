@@ -1,4 +1,3 @@
-import type { Any } from '@bemoje/types/Any'
 import type { RemoveArrayElements } from '@bemoje/types/RemoveArrayElements'
 import type { TupleToObject } from 'type-fest'
 import type { UnionToTuple } from 'type-fest'
@@ -18,7 +17,8 @@ import { setNameAndLength } from './setNameAndLength'
  * @returns A function that, when invoked, applies both bound and unbound arguments in the correct order.
  */
 export function bindArgs<
-  T extends (...args: Any[]) => Any,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  T extends (...args: any[]) => any,
   BoundArgs extends Partial<TupleToObject<Parameters<T>>>,
 >(fn: T, boundArgs: BoundArgs) {
   type NewArgs = RemoveArrayElements<

@@ -1,4 +1,3 @@
-import type { Any } from '@bemoje/types/Any'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
@@ -16,7 +15,7 @@ describe(wrapMethods.name, () => {
     }
 
     const strategy = {
-      onMethod(target: Any, key: string | symbol, method: Any) {
+      onMethod(target: any, key: string | symbol, method: any) {
         return function (...args: unknown[]) {
           return `wrapped ${method.apply(target, args)}`
         }
@@ -40,7 +39,7 @@ describe(wrapMethods.name, () => {
     }
 
     const strategy = {
-      onGetter(target: Any, key: string | symbol, getter: Any) {
+      onGetter(target: any, key: string | symbol, getter: any) {
         return function () {
           return `wrapped ${getter.call(target)}`
         }
@@ -67,7 +66,7 @@ describe(wrapMethods.name, () => {
     }
 
     const strategy = {
-      onSetter(target: Any, key: string | symbol, setter: Any) {
+      onSetter(target: any, key: string | symbol, setter: any) {
         return function (value: string) {
           setter.call(target, `wrapped ${value}`)
         }
@@ -94,10 +93,10 @@ describe(wrapMethods.name, () => {
     }
 
     const strategy = {
-      filter(target: Any, key: string | symbol, _type: string) {
+      filter(target: any, key: string | symbol, _type: string) {
         return key === 'method1'
       },
-      onMethod(target: Any, key: string | symbol, method: Any) {
+      onMethod(target: any, key: string | symbol, method: any) {
         return function (...args: unknown[]) {
           return `wrapped ${method.apply(target, args)}`
         }
@@ -150,7 +149,7 @@ describe(wrapMethods.name, () => {
     }
     wrapMethods(target, {
       onMethod: () => {
-        return undefined as Any
+        return undefined as any
       },
     })
     expect(target.method1()).toBe('original')
@@ -164,7 +163,7 @@ describe(wrapMethods.name, () => {
     }
     wrapMethods(target, {
       onGetter: () => {
-        return undefined as Any
+        return undefined as any
       },
     })
     expect(target.prop).toBe('original')
@@ -179,7 +178,7 @@ describe(wrapMethods.name, () => {
     }
     wrapMethods(target, {
       onSetter: () => {
-        return undefined as Any
+        return undefined as any
       },
     })
     target.val = 'test'
@@ -187,7 +186,7 @@ describe(wrapMethods.name, () => {
   })
 
   it('should skip non-configurable properties', () => {
-    const target: Any = {}
+    const target: any = {}
     Object.defineProperty(target, 'method', {
       value() {
         return 'original'
@@ -195,7 +194,7 @@ describe(wrapMethods.name, () => {
       configurable: false,
     })
     wrapMethods(target, {
-      onMethod: (_t: Any, _k: Any, method: Any) => {
+      onMethod: (_t: any, _k: any, method: any) => {
         return function () {
           return 'wrapped'
         }

@@ -1,4 +1,4 @@
-import type { Any } from './Any'
 import type { AnyFunction } from './AnyFunction'
 
-export type AnyConstructor = (new (...args: any[]) => Any) | AnyFunction
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnyConstructor = (new (...args: any[]) => any) | AnyFunction

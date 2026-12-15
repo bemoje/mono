@@ -1,3 +1,2 @@
-import type { Any } from './Any'
-
-export type AnySetter = (value: Any) => Any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type AnySetter = (value: any) => any

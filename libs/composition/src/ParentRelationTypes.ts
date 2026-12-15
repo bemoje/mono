@@ -1,4 +1,3 @@
-import type { Any } from '@bemoje/types/Any'
 import { DefaultMap } from 'mnemonist'
 import type { FunctionPrototype } from '@bemoje/types/FunctionPrototype'
 import { MultiSet } from 'mnemonist'
@@ -83,7 +82,8 @@ export class ParentRelationTypes<P extends object | null = object | null> extend
       const children = Array.from(this.childTypesStats.get(cls).multiplicities()).map(([cls, count]) => {
         return [cls.name, count]
       })
-      const result = { class: cls.name } as Any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const result = { class: cls.name } as any
       if (parents.length) {
         result.parents = Object.fromEntries(parents)
       }

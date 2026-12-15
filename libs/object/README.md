@@ -62,6 +62,8 @@ Comprehensive object manipulation utilities for property definition, traversal, 
 - [**objToMap**](./src/objToMap.ts): Converts an object to a Map.
 - [**objUpdate**](./src/objUpdate.ts): Updates the value of a specific key in an object using a callback function.
 - [**objUpdatePropertyDescriptors**](./src/objUpdatePropertyDescriptors.ts): Updates the property descriptors of the specified properties on the given object.
+- [**omitUndefined**](./src/omitUndefined.ts): Returns a shallow copy of a given object without the properties whose value is `undefined`.
+- [**omitValues**](./src/omitValues.ts): Returns a shallow copy of a given object without the properties whose value is one of the given values.
 - [**propertyIsEnumerable**](./src/propertyIsEnumerable.ts): Calls Object.prototype.propertyIsEnumerable on the given object.
 - [**setEnumerable**](./src/setEnumerable.ts): Sets the enumerable property of the specified properties of an object to true.
 - [**setNonConfigurable**](./src/setNonConfigurable.ts): Sets the specified properties of an object as non-configurable.

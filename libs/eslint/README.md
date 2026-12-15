@@ -170,14 +170,14 @@ Requires a name imported from a workspace package to come from the subpath of th
 
 ```ts
 import { filterObject } from '@bemoje/object'
-import type { Any } from '@bemoje/types'
+import type { ValueOf } from '@bemoje/types'
 ```
 
 **Correct:**
 
 ```ts
 import { filterObject } from '@bemoje/object/filterObject'
-import type { Any } from '@bemoje/types/Any'
+import type { ValueOf } from '@bemoje/types/ValueOf'
 ```
 
 - Only an import of a package name with no subpath (`pkg`, `@scope/pkg`) is looked at, and only when the package is a workspace: the one that node finds in a `node_modules` folder from the linted file is a link whose real path is not inside a `node_modules` folder. An installed package, and a workspace that imports itself, are left alone.

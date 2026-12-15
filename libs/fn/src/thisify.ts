@@ -1,10 +1,10 @@
-import type { Any } from '@bemoje/types/Any'
 import { setNameAndLength } from './setNameAndLength'
 
 /**
  * Converts a function to a class method by making the 'this' context the first argument.
  */
-export function thisify<T, Args extends Any[], Ret>(
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function thisify<T, Args extends any[], Ret>(
   fn: (target: T, ...args: Args) => Ret
 ): (this: T, ...args: Args) => Ret {
   return setNameAndLength(

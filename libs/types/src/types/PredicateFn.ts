@@ -1,3 +1,2 @@
-import type { Any } from './Any'
-
-export type PredicateFn<Args extends Any[] = Any[]> = (...args: Args) => boolean | void
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type PredicateFn<Args extends any[] = any[]> = (...args: Args) => boolean | void

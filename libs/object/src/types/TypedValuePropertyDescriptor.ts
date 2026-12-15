@@ -1,4 +1,3 @@
-import type { Any } from '@bemoje/types/Any'
 import type { DescriptorValue } from './DescriptorValue'
 import type { ValueDescriptorAttributes } from './ValueDescriptorAttributes'
 
@@ -7,4 +6,5 @@ import type { ValueDescriptorAttributes } from './ValueDescriptorAttributes'
  */
 export type TypedValuePropertyDescriptor<V = unknown> = ValueDescriptorAttributes &
   DescriptorValue<V> &
-  ThisType<Any>
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ThisType<any>

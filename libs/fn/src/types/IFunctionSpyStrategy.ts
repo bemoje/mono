@@ -1,5 +1,3 @@
-import type { Any } from '@bemoje/types/Any'
-
 /**
  * What a function wrapped by functionSpy does before it is invoked and before it returns.
  * @see functionSpy
@@ -11,7 +9,8 @@ export interface IFunctionSpyStrategy<T, Data> {
    * @param args The arguments passed to the function. Modify this array to change the arguments passed to the function.
    * @returns Data to be passed to @see onReturn.
    */
-  onInvoke<Args extends Any[]>(thisContext: T, args: Args): Data
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  onInvoke<Args extends any[]>(thisContext: T, args: Args): Data
 
   /**
    * Action to perform before the function returns.

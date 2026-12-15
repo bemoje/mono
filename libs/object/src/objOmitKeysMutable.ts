@@ -1,5 +1,3 @@
-import type { Any } from '@bemoje/types/Any'
-
 /**
  * Deletes the specified keys from an object in a mutable way.
  * @param obj The object from which to delete the keys.
@@ -12,7 +10,8 @@ import type { Any } from '@bemoje/types/Any'
  * //=> { b: 2 }
  * ```
  */
-export function objOmitKeysMutable<O extends Record<PropertyKey, Any>>(obj: O, ...keys: PropertyKey[]) {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export function objOmitKeysMutable<O extends Record<PropertyKey, any>>(obj: O, ...keys: PropertyKey[]) {
   for (const key of keys) {
     if (!Object.hasOwn(obj, key)) {
       continue

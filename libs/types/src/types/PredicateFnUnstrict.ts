@@ -1,6 +1,5 @@
-import type { Any } from './Any'
-
 /**
  * A predicate function that accepts the given arguments followed by any number of others.
  */
-export type PredicateFnUnstrict<Args extends Any[] = Any[]> = (...args: [...Args, ...Any[]]) => boolean | void
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type PredicateFnUnstrict<Args extends any[] = any[]> = (...args: [...Args, ...any[]]) => boolean | void

@@ -14,9 +14,9 @@ import { withTaskCode } from '../lib/withTaskCode'
 /**
  * ESLint, started as the program itself (its `bin`): lints the files that a change affects, the changed files and
  * every file that imports one (ESLint lints with types, so a file's result depends on what it imports). Errors only: a
- * warning does not fail. With fix, it fixes what it can, and fails when an error is left. Without ESLint's own cache,
- * which skips a file whose own content is as it was, also when the file is named: the record of the run decides what
- * is linted. Every argument ESLint gets is here, but those given after `--` (`toolArgs`).
+ * warning does not fail. With fix, it fixes what it can, and fails when an error is left. With ESLint's own cache,
+ * which skips a file whose own content is as it was, also when what it imports changed. Every argument ESLint gets is
+ * here, but those given after `--` (`toolArgs`).
  */
 export const eslint = defineTask({
   name: 'eslint',
@@ -48,7 +48,11 @@ export const eslint = defineTask({
     if (!chosen) {
       return
     }
-    const args = [...(isFix ? ['--fix'] : ['--quiet']), ...toolArgs]
+    const args = [
+      ...(isFix ? ['--fix'] : ['--quiet']),
+      ...'--cache --cache-strategy content --cache-location .cache/eslint/.eslintcache'.split(' '),
+      ...toolArgs,
+    ]
     log.log(`eslint ${args.join(' ')}${chosen.said}`)
 
     const result = await runNpmBin('eslint', [...args, ...chosen.paths], {

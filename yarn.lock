@@ -417,6 +417,7 @@ __metadata:
   resolution: "@bemoje/object@workspace:libs/object"
   dependencies:
     "@bemoje/types": "workspace:^"
+    es-toolkit: "npm:^1.53.2"
     tsup: "npm:^8.5.1"
     type-fest: "npm:^6.0.3"
   languageName: unknown

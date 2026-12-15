@@ -29,7 +29,6 @@
   "exports": {
     ".": "./src/index.ts",
     "./AllKeys": "./src/types/AllKeys.ts",
-    "./Any": "./src/types/Any.ts",
     "./AnyAsyncFunction": "./src/types/AnyAsyncFunction.ts",
     "./AnyConstructor": "./src/types/AnyConstructor.ts",
     "./AnyFunction": "./src/types/AnyFunction.ts",
@@ -73,6 +72,7 @@
     "./NotUndefined": "./src/types/NotUndefined.ts",
     "./NumberKeyOf": "./src/types/NumberKeyOf.ts",
     "./ObjectEntry": "./src/types/ObjectEntry.ts",
+    "./OmitValues": "./src/types/OmitValues.ts",
     "./Optional": "./src/types/Optional.ts",
     "./OptionalKeys": "./src/types/OptionalKeys.ts",
     "./PackageJson": "./src/types/PackageJson.ts",
