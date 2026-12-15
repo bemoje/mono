@@ -1,4 +1,5 @@
 import { BLANK_TASK_HEADING } from '../pieces/planTasks'
+import { SILENT_END_MS } from '../agents/agentStatus'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { LoggedCommit } from './helpers/fixtures'
 import { agentStateAt } from '../agents/agentStatus'
@@ -8,9 +9,12 @@ import { attentionOf } from '../status/attention'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gatherStatus } from '../status/gatherStatus'
+import fs from 'node:fs'
 import { gitSaying } from './helpers/fixtures'
 import { it } from 'vitest'
 import { newEvent } from './helpers/fixtures'
+import path from 'node:path'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { valuesOf } from './helpers/assertions'
 import { storedEvent } from './helpers/fixtures'
 import { shortenedText } from '../shortenedText'
@@ -64,13 +68,57 @@ describe(agentStateAt.name, () => {
     expect(stateWithSignAt('2026-12-12T10:09:00Z')).toBe('at-work')
   })
 
-  it.todo(
-    'should keep an agent with no report at work for SILENT_END_MS with no sign of life, and end it a millisecond after'
-  )
+  it('should keep an agent with no report at work for SILENT_END_MS with no sign of life, and end it a millisecond after', () => {
+    const agent = { lastSignAt: joined.at }
+    const signMs = Date.parse(joined.at)
+    expect(
+      [signMs, signMs + SILENT_END_MS, signMs + SILENT_END_MS + 1].map((now) => {
+        return agentStateAt(agent, now)
+      })
+    ).toEqual(['at-work', 'at-work', 'ended'])
+  })
 
-  it.todo('should make an ended agent at work again on a new sign of life')
+  it('should count the silence from its row of live and not from its join, on both sides of SILENT_END_MS', () => {
+    const rowAt = new Date(Date.parse(joined.at) + SILENT_END_MS).toISOString()
+    // there is one: the join is of the piece
+    const agent = agentsOfPiece([joined], 'w', () => {
+      return { at: rowAt }
+    })[0]!
+    const rowMs = Date.parse(rowAt)
+    expect(
+      [rowMs + SILENT_END_MS, rowMs + SILENT_END_MS + 1].map((now) => {
+        return agentStateAt(agent, now)
+      })
+    ).toEqual(['at-work', 'ended'])
+  })
 
-  it.todo('should make an agent sent on after its report, then silent for over SILENT_END_MS, reported again')
+  it('should make an ended agent at work again on a new sign of life', () => {
+    const now = Date.parse(joined.at) + SILENT_END_MS + 60_000
+    // there is one: the join is of the piece
+    const silent = agentsOfPiece([joined], 'w')[0]!
+    const signOfLife = () => {
+      return { at: new Date(now - 1000).toISOString() }
+    }
+    // there is one: the join is of the piece
+    const revived = agentsOfPiece([joined], 'w', signOfLife)[0]!
+    expect([agentStateAt(silent, now), agentStateAt(revived, now)]).toEqual(['ended', 'at-work'])
+  })
+
+  it('should make an agent sent on after its report, then silent for over SILENT_END_MS, reported again', () => {
+    const sentOnAt = new Date(Date.parse(reported.at) + 10 * 60_000).toISOString()
+    const agent = { lastSignAt: sentOnAt, reportedAt: reported.at }
+    const sentOnMs = Date.parse(sentOnAt)
+    expect(
+      [sentOnMs, sentOnMs + SILENT_END_MS, sentOnMs + SILENT_END_MS + 1].map((now) => {
+        return agentStateAt(agent, now)
+      })
+    ).toEqual(['at-work', 'at-work', 'reported'])
+  })
+
+  it('should keep an agent that reported and sent no sign after as reported, however long ago', () => {
+    const agent = { lastSignAt: joined.at, reportedAt: reported.at }
+    expect(agentStateAt(agent, Date.parse(reported.at) + 10 * SILENT_END_MS)).toBe('reported')
+  })
 })
 
 describe(gatherStatus.name, () => {
@@ -120,21 +168,93 @@ describe(attentionOf.name, () => {
 })
 
 describe('an agent that ended without a report', () => {
-  it.todo(
-    'should give the lead a line for an agent of an open piece: its name, its last sign, its worktree and the agent-reported command'
-  )
+  const LAST_SIGN_AT = '2026-12-13T11:00:00Z'
+  const WORKTREE = '.claude/worktrees/x'
+  const joinAgent = (agent: string, role: string, work?: string, at = '2026-12-13T10:00:00Z') => {
+    writeEvents(repo.path, at, newEvent('agent-joined', { ...(work ? { work } : {}), by: 'hook', agent, role }))
+  }
+  const signOfLifeAt = (agent: string, at: string, worktree = '') => {
+    const activity = { at, worktree, start: 'abc', commits: 0, files: [] }
+    saveAgentActivityAndPrune(repo.path, { agent, activity }, NOW_MS)
+  }
+  const endedItems = () => {
+    return attentionOf(gathered(), NOW_MS).filter((item) => {
+      return item.key.startsWith('ended:')
+    })
+  }
 
-  it.todo('should give the lead the line for an agent with no piece too')
+  it('should give the lead a line for an agent of an open piece: its name, its last sign, its worktree and the agent-reported command', () => {
+    openPieceWithPlan()
+    joinAgent('a1', 'builder', 'w-3-site')
+    fs.mkdirSync(path.join(repo.path, WORKTREE), { recursive: true })
+    signOfLifeAt('a1', LAST_SIGN_AT, WORKTREE)
+    const [item, ...others] = endedItems()
+    expect(others).toEqual([])
+    expect(item).toMatchObject({ who: 'lead', key: 'ended:a1', work: 'w-3-site' })
+    expect(item?.say).toContain('the builder a1 of w-3-site ended without a report')
+    expect(item?.say).toContain('its last sign 2026-12-13T11:00 UTC, its worktree .claude/worktrees/x')
+    expect(item?.say).toContain('yarn work event agent-reported --agent a1 --did ... --needs ...')
+  })
 
-  it.todo('should drop the line once an agent-reported of the agent is recorded')
+  it('should give no line for an agent that is silent for exactly SILENT_END_MS, and one for an agent a millisecond over', () => {
+    openPieceWithPlan()
+    joinAgent('a1', 'builder', 'w-3-site')
+    joinAgent('a2', 'reviewer', 'w-3-site')
+    signOfLifeAt('a1', new Date(NOW_MS - SILENT_END_MS).toISOString())
+    signOfLifeAt('a2', new Date(NOW_MS - SILENT_END_MS - 1).toISOString())
+    expect(valuesOf(endedItems(), 'key')).toEqual(['ended:a2'])
+  })
 
-  it.todo('should give no line for an agent of a closed piece')
+  it('should give the lead the line for an agent with no piece too', () => {
+    joinAgent('a2', 'explorer')
+    const [item, ...others] = endedItems()
+    expect(others).toEqual([])
+    expect(item).toMatchObject({ who: 'lead', key: 'ended:a2' })
+    expect(item).not.toHaveProperty('work')
+    expect(item?.say).toMatch(/^the explorer a2 ended without a report \(its last sign 2026-12-13T10:00 UTC\)/)
+  })
 
-  it.todo('should leave its worktree out of the line when that folder is gone')
+  it('should drop the line once an agent-reported of the agent is recorded', () => {
+    openPieceWithPlan()
+    joinAgent('a1', 'builder', 'w-3-site')
+    joinAgent('a2', 'explorer')
+    expect(valuesOf(endedItems(), 'key')).toEqual(['ended:a1', 'ended:a2'])
+    writeEvents(
+      repo.path,
+      '2026-12-13T11:30:00Z',
+      newEvent('agent-reported', { work: 'w-3-site', agent: 'a1', did: 'built' }),
+      newEvent('agent-reported', { agent: 'a2', did: 'looked' })
+    )
+    expect(endedItems()).toEqual([])
+  })
 
-  it.todo(
-    'should say in the status that it ended without a report, and count only the agents with no piece that are at work'
-  )
+  it('should give no line for an agent of a closed piece', () => {
+    openPieceWithPlan()
+    joinAgent('a1', 'builder', 'w-3-site')
+    expect(endedItems()).toHaveLength(1)
+    writeEvents(repo.path, '2026-12-13T11:30:00Z', newEvent('work-closed', { work: 'w-3-site', outcome: 'done' }))
+    expect(endedItems()).toEqual([])
+  })
+
+  it('should leave its worktree out of the line when that folder is gone', () => {
+    openPieceWithPlan()
+    joinAgent('a1', 'builder', 'w-3-site')
+    signOfLifeAt('a1', LAST_SIGN_AT, WORKTREE)
+    const [item] = endedItems()
+    expect(item?.say).toContain('(its last sign 2026-12-13T11:00 UTC)')
+    expect(item?.say).not.toContain('worktree')
+  })
+
+  it('should say in the status that it ended without a report, and count only the agents with no piece that are at work', () => {
+    openPieceWithPlan()
+    joinAgent('a1', 'builder', 'w-3-site')
+    joinAgent('a2', 'explorer')
+    joinAgent('a3', 'planner', undefined, '2026-12-13T11:50:00Z')
+    const text = statusText(gathered())
+    expect(text).toContain('agents: builder ended without a report')
+    expect(text).toContain('- 1 agent(s) with no piece of work at work')
+    expect(text).not.toContain('2 agent(s)')
+  })
 })
 
 describe(statusText.name, () => {

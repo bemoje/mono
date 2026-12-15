@@ -6,6 +6,7 @@ import { agentTitle } from '../../site/src/utils/agentLook'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { shownDids } from '../../site/src/utils/agentDids'
 import { age } from '../../site/src/utils/times'
+import { clockTime } from '../../site/src/utils/times'
 import { agentRunsOf } from '../../site/src/utils/agentRuns'
 import { storedEvent } from './helpers/fixtures'
 import { gitSaying } from './helpers/fixtures'
@@ -355,7 +356,29 @@ describe(agentTitle.name, () => {
     expect(agentTitle(agent, facts, 'reported')).toBe('built')
   })
 
-  it.todo('should say of an agent that ended that it ended without a report, its last sign and what it was doing')
+  it('should say of an agent that ended that it ended without a report, its last sign and what it was doing', () => {
+    const lastSignAt = '2026-12-13T11:00:00Z'
+    const agent = {
+      id: 'a1',
+      role: 'r',
+      what: 'build it',
+      joinedAt: '2026-12-13T10:00:00Z',
+      lastSignAt,
+      hasBrief: false,
+      hasReport: false,
+    }
+    const factsWith = (live: object) => {
+      // The cast holds because agentTitle reads only the activity of the agents
+      return { live } as unknown as SiteFacts
+    }
+    const ended = `Ended without a report, its last sign ${clockTime(lastSignAt)}`
+    // interrupted by the owner in the middle of a call: its row still has `doing`
+    const interrupted = factsWith({ a1: { doing: { what: 'test' }, did: { what: 'lint' } } })
+    expect(agentTitle(agent, interrupted, 'ended')).toBe(`${ended}: test`)
+    expect(agentTitle(agent, factsWith({ a1: { did: { what: 'lint' } } }), 'ended')).toBe(`${ended}: lint`)
+    expect(agentTitle(agent, factsWith({}), 'ended')).toBe(`${ended}: build it`)
+    expect(agentTitle({ ...agent, what: undefined }, factsWith({}), 'ended')).toBe(ended)
+  })
 })
 
 describe(nextChipId.name, () => {

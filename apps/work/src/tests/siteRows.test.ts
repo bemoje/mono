@@ -1,4 +1,8 @@
+import { SILENT_END_MS } from '../agents/agentStatus'
+import type { SiteAgent } from '../server/siteFacts'
 import { activityRows } from '../../site/src/utils/activityRows'
+import { clockTime } from '../../site/src/utils/times'
+import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { gitSaying } from './helpers/fixtures'
@@ -122,9 +126,30 @@ describe(inboxRows.name, () => {
     ).toBe('no report')
   })
 
-  it.todo(
-    'should list an agent that ended without a report in At work after those at work, its title saying so, with its last sign and what it was doing'
-  )
+  it('should list an agent that ended without a report in At work after those at work, its title saying so, with its last sign and what it was doing', () => {
+    writeScenario(repo.path)
+    const lastSignAt = '2026-12-13T11:10:00Z'
+    writeEvents(
+      repo.path,
+      '2026-12-13T11:00:00Z',
+      newEvent('agent-joined', { by: 'hook', agent: 'a3', role: 'explorer' })
+    )
+    // the owner interrupted it in the middle of a call: its row still has `doing`
+    const doing = { what: 'running the tests', since: lastSignAt }
+    const activity = { at: lastSignAt, worktree: '', start: 'abc', commits: 0, files: [], doing }
+    saveAgentActivityAndPrune(repo.path, { agent: 'a3', activity }, NOW_MS)
+    const rows = inboxRows(factsAt(), NOW_MS).filter((row) => {
+      return row.group === 'work'
+    })
+    expect(valuesOf(rows, 'name')).toEqual(['a1', 'a3'])
+    expect(rows[1]).toMatchObject({ pill: 'no report', tone: 'quiet', at: lastSignAt })
+    expect(rows[1]?.title).toBe(
+      `Ended without a report, its last sign ${clockTime(lastSignAt)}: running the tests`
+    )
+    expect(rows[1]?.title).not.toMatch(/now/i)
+    expect(rows[1]).not.toHaveProperty('changes')
+    expect(rows[0]?.pill).toBe('at work')
+  })
 })
 
 describe(pieceAgentState.name, () => {
@@ -140,13 +165,76 @@ describe(pieceAgentState.name, () => {
 })
 
 describe(pieceAgentsWords.name, () => {
-  it.todo('should count the agents of a piece, and of them those at work and those that ended without a report')
+  const piece = () => {
+    writeScenario(repo.path)
+    // there is one: the scenario opens one piece
+    return factsAt().pieces[0]!
+  }
+  const SIGN_AT = '2026-12-13T12:00:00Z'
+  const SIGN_MS = Date.parse(SIGN_AT)
+  const agent = (id: string, fields: Partial<SiteAgent> = {}): SiteAgent => {
+    return { id, role: 'r', joinedAt: SIGN_AT, lastSignAt: SIGN_AT, hasBrief: false, hasReport: false, ...fields }
+  }
+  const wordsOf = (agents: readonly SiteAgent[], now: number) => {
+    return pieceAgentsWords({ ...piece(), agents }, now)
+  }
+
+  it('should count the agents of a piece, and of them those at work and those that ended without a report', () => {
+    const reportedAgent = agent('a3', { reportedAt: '2026-12-13T12:05:00Z' })
+    const silent = agent('a2', { lastSignAt: '2026-12-13T09:00:00Z' })
+    expect(wordsOf([], SIGN_MS)).toBe('none')
+    expect(wordsOf([reportedAgent], SIGN_MS)).toBe('1, all reported')
+    expect(wordsOf([agent('a1'), reportedAgent], SIGN_MS)).toBe('2, 1 at work')
+    expect(wordsOf([silent, reportedAgent], SIGN_MS)).toBe('2, 1 ended without a report')
+    expect(wordsOf([agent('a1'), silent, reportedAgent], SIGN_MS)).toBe('3, 1 at work, 1 ended without a report')
+  })
+
+  it('should say at work for an agent silent for exactly SILENT_END_MS, and ended a millisecond after', () => {
+    expect(wordsOf([agent('a1')], SIGN_MS + SILENT_END_MS)).toBe('1, 1 at work')
+    expect(wordsOf([agent('a1')], SIGN_MS + SILENT_END_MS + 1)).toBe('1, 1 ended without a report')
+  })
 })
 
 describe(rowAsNow.name, () => {
-  it.todo(
-    'should say of an open run with no sign of life for longer than SILENT_END_MS that it ended without a report'
-  )
+  const openRun = () => {
+    writeScenario(repo.path)
+    const facts = factsAt()
+    const row = activityRows(facts).find((one) => {
+      return one.run?.agent === 'a1'
+    })
+    // there is one: the scenario joins a1 and it has not reported
+    return { facts, row: row!, sentMs: Date.parse(row!.run!.sentAt) }
+  }
+
+  it('should say of an open run with no sign of life for longer than SILENT_END_MS that it ended without a report', () => {
+    const { facts, row, sentMs } = openRun()
+    const sent = clockTime(row.run!.sentAt)
+    expect(rowAsNow(row, facts, sentMs + SILENT_END_MS)).toEqual({ tone: row.tone, text: `sent ${sent}, at work` })
+    expect(rowAsNow(row, facts, sentMs + SILENT_END_MS + 1)).toEqual({
+      tone: 'quiet',
+      text: `sent ${sent}, ended without a report, its last sign ${sent}`,
+    })
+  })
+
+  it('should count the silence from the last row of live of the agent, and leave a reported run and unknown facts as they were', () => {
+    const { row, sentMs } = openRun()
+    const signAt = new Date(sentMs + 60 * 60_000).toISOString()
+    const activity = { at: signAt, worktree: '', start: 'abc', commits: 0, files: [] }
+    saveAgentActivityAndPrune(repo.path, { agent: 'a1', activity }, NOW_MS)
+    const facts = factsAt()
+    const signMs = Date.parse(signAt)
+    expect(rowAsNow(row, facts, signMs + SILENT_END_MS).text).toMatch(/, at work$/)
+    expect(rowAsNow(row, facts, signMs + SILENT_END_MS + 1).text).toContain(`its last sign ${clockTime(signAt)}`)
+    expect(rowAsNow(row, undefined, signMs + 10 * SILENT_END_MS)).toEqual({ tone: row.tone, text: row.text })
+    const reportedRow = activityRows(facts).find((one) => {
+      return one.run?.agent === 'a2'
+    })
+    // there is one: the scenario joins a2 and it has reported
+    expect(rowAsNow(reportedRow!, facts, signMs + 10 * SILENT_END_MS)).toEqual({
+      tone: reportedRow!.tone,
+      text: reportedRow!.text,
+    })
+  })
 })
 
 describe(activityRows.name, () => {
@@ -236,7 +324,47 @@ describe(storyRows.name, () => {
     expect(run?.thing).toMatchObject({ kind: 'run', dispatch: { type: 'agent-dispatched', what: 'build' } })
   })
 
-  it.todo('should show an agent that ended without a report as no report, by its last sign, not pinned as at work')
+  it('should show an agent that ended without a report as no report, by its last sign, not pinned as at work', () => {
+    writeScenario(repo.path)
+    const work = 'w-1-site'
+    const lastSignAt = '2026-12-13T12:20:00Z'
+    const activity = { at: lastSignAt, worktree: '', start: 'abc', commits: 0, files: [] }
+    saveAgentActivityAndPrune(repo.path, { agent: 'a1', activity }, NOW_MS)
+    writeEvents(
+      repo.path,
+      '2026-12-13T13:00:00Z',
+      newEvent('found', { work, where: 'a.ts', what: 'a dead branch' })
+    )
+    writeEvents(
+      repo.path,
+      '2026-12-13T14:20:00Z',
+      newEvent('agent-joined', { work, by: 'hook', agent: 'a4', role: 'tester' })
+    )
+    const facts = factsAt(TWO_HOURS_LATER_MS)
+    // there is one: the scenario opens one piece
+    const rows = storyRows(facts.pieces[0]!, facts, TWO_HOURS_LATER_MS)
+    const indexOf = (isRow: (row: (typeof rows)[number]) => boolean) => {
+      return rows.findIndex(isRow)
+    }
+    const ended =
+      rows[
+        indexOf((row) => {
+          return row.name === 'a1'
+        })
+      ]
+    expect(ended).toMatchObject({ pill: 'no report', tone: 'quiet', isNow: false, at: lastSignAt })
+    expect(ended).not.toHaveProperty('since')
+    expect(rows[0]).toMatchObject({ name: 'a4', pill: 'at work', isNow: true })
+    const foundIndex = indexOf((row) => {
+      return row.thing.kind === 'event' && row.thing.event.type === 'found'
+    })
+    expect(foundIndex).toBeGreaterThan(0)
+    expect(
+      indexOf((row) => {
+        return row.name === 'a1'
+      })
+    ).toBeGreaterThan(foundIndex)
+  })
 
   it('says of a law proposal, as of a question, whether it is open or how it was settled', () => {
     writeScenario(repo.path)
