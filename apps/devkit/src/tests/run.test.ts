@@ -6,6 +6,7 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { loadRepoGlobs } from '../lib/repoGlobs'
+import { planRun } from '@bemoje/tasks/planRun'
 import { runAction } from '../commands/run'
 import { runTasks } from '@bemoje/tasks/runTasks'
 import { searchCheckbox } from '@bemoje/prompt/searchCheckbox'
@@ -13,6 +14,9 @@ import { vi } from 'vitest'
 
 vi.mock('@bemoje/prompt/searchCheckbox', () => {
   return { searchCheckbox: vi.fn() }
+})
+vi.mock('@bemoje/tasks/planRun', () => {
+  return { planRun: vi.fn() }
 })
 vi.mock('@bemoje/tasks/runTasks', () => {
   return { runTasks: vi.fn() }
@@ -94,9 +98,36 @@ describe(runAction.name, () => {
     expect(process.exitCode).toBe(0)
   })
 
-  it.todo(
-    'should print the warnings of the plan in yellow, before the run and with --plan, and the other lines as they are'
-  )
+  it('should print the warnings of the plan in yellow, before the run and with --plan, and the other lines as they are', async () => {
+    const plan = {
+      root: '',
+      selection: [],
+      isForced: false,
+      isFix: false,
+      toolArgs: [],
+      hasImportGraph: true,
+      foldersToEmpty: [],
+      refusals: [],
+      notes: [{ kind: 'runsBeforeWriters', task: 'a', writers: ['b'], file: 'src/a.ts' }],
+      tasks: [],
+    }
+    const header = 'plan: 0 to run, 0 skipped'
+    const warning =
+      '  warning: a runs before b, which writes what it reads (src/a.ts): if a must come last, declare the order with dependsOn or after'
+
+    vi.mocked(logger.log).mockClear()
+    vi.mocked(runTasks).mockImplementationOnce(async (options) => {
+      options.onPlan?.(plan as never)
+      return { plan, isPassed: true, tasks: [], leftRunning: [], reruns: [] } as never
+    })
+    await runAction(['typecheck'], {}, { logger, argv: ['typecheck'] })
+    expect(vi.mocked(logger.log).mock.calls.slice(0, 3)).toEqual([[header], [colors.yellow(warning)], ['']])
+
+    vi.mocked(logger.log).mockClear()
+    vi.mocked(planRun).mockResolvedValueOnce(plan as never)
+    await runAction(['typecheck'], { plan: true }, { logger, argv: ['typecheck'] })
+    expect(vi.mocked(logger.log).mock.calls).toEqual([[header], [colors.yellow(warning)]])
+  })
 
   it('should warn of each problem of the config it read, in one line each, and run all the same', async () => {
     vi.mocked(runTasks).mockClear()

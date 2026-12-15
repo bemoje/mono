@@ -1,6 +1,7 @@
 import type { ImportGraph } from '../types/ImportGraph'
 import type { Plan } from '../types/Plan'
 import type { Task } from '../types/Task'
+import type { TaskOptions } from '../types/TaskOptions'
 import { afterEach } from 'vitest'
 import assert from 'node:assert'
 import { beforeEach } from 'vitest'
@@ -302,16 +303,137 @@ describe(planRun.name, () => {
       })
 
       describe('two tasks that each write what the other reads', () => {
-        it.todo('should put first the one that the other edges put first, against the order they are named in')
-        it.todo('should put first the one that a one-way writer edge puts first, through others')
-        it.todo('should turn a pair the other way where the order named makes a cycle through a teardown')
-        it.todo('should refuse a cycle that is left either way, naming the link of the pair')
-        it.todo('should let the order of one pair count for the next')
-        it.todo('should put a teardown after the second of a pair whose first comes after its task')
-        it.todo(
-          'should warn once for a task put before several, naming them as they are named, with a file of the first'
-        )
-        it.todo('should note that the first of a pair, and what comes before the second, may run again')
+        /** `gen/xy.txt` is the file that x writes and y reads. */
+        const taskOf = (name: string, reads: string[], writes: string[], more: Partial<TaskOptions> = {}) => {
+          write(...writes)
+          return defineTask({
+            name,
+            run,
+            inputFiles: reads.length > 0 ? reads : undefined,
+            outputFiles: writes.length > 0 ? writes : undefined,
+            ...more,
+          })
+        }
+        const runsAfterOf = (plan: Plan, name: string) => {
+          return plannedOf(plan, name).runsAfter
+        }
+
+        it('should put first the one that the other edges put first, against the order they are named in', async () => {
+          const b = taskOf('b', ['gen/ab.txt'], ['gen/ba.txt'])
+          const c = taskOf('c', [], ['gen/ca.txt'], { dependsOn: [b] })
+          const a = taskOf('a', ['gen/ba.txt', 'gen/ca.txt'], ['gen/ab.txt'])
+          const plan = await planRun({ root, tasks: [a, c] })
+          expect(plan.refusals).toEqual([])
+          expect(namesOf(plan)).toEqual(['b', 'c', 'a'])
+          expect(runsAfterOf(plan, 'a')).toEqual([
+            { before: 'b', after: 'a', kind: 'writesEachOther', file: 'gen/ba.txt' },
+            { before: 'c', after: 'a', kind: 'writesWhatItReads', file: 'gen/ca.txt' },
+          ])
+        })
+
+        it('should put first the one that a one-way writer edge puts first, through others', async () => {
+          const a = taskOf('a', ['gen/ba.txt', 'gen/ca.txt'], ['gen/ab.txt'])
+          const b = taskOf('b', ['gen/ab.txt'], ['gen/ba.txt', 'gen/bc.txt'])
+          const c = taskOf('c', ['gen/bc.txt'], ['gen/ca.txt'])
+          const plan = await planRun({ root, tasks: [a, b, c] })
+          expect(plan.refusals).toEqual([])
+          expect(namesOf(plan)).toEqual(['b', 'c', 'a'])
+          expect(runsAfterOf(plan, 'a')).toEqual([
+            { before: 'b', after: 'a', kind: 'writesEachOther', file: 'gen/ba.txt' },
+            { before: 'c', after: 'a', kind: 'writesWhatItReads', file: 'gen/ca.txt' },
+          ])
+        })
+
+        describe('with a teardown', () => {
+          const ownerOfStop = (stop: Task) => {
+            return taskOf('owner', [], ['gen/ox.txt'], { teardown: [stop] })
+          }
+
+          it('should turn a pair the other way where the order named makes a cycle through a teardown', async () => {
+            // Named first, x would come before y, and so before the teardown of owner, which has to wait for ty
+            const stop = defineTask({ name: 'stop', run })
+            const stopY = defineTask({ name: 'stop-y', run, dependsOn: [stop] })
+            const x = taskOf('x', ['gen/yx.txt', 'gen/ox.txt'], ['gen/xy.txt'])
+            const y = taskOf('y', ['gen/xy.txt'], ['gen/yx.txt'], { teardown: [stopY] })
+            const plan = await planRun({ root, tasks: [x, y, ownerOfStop(stop)] })
+            expect(plan.refusals).toEqual([])
+            expect(namesOf(plan).indexOf('y')).toBeLessThan(namesOf(plan).indexOf('x'))
+            expect(runsAfterOf(plan, 'x')).toContainEqual({
+              before: 'y',
+              after: 'x',
+              kind: 'writesEachOther',
+              file: 'gen/yx.txt',
+            })
+          })
+
+          it('should refuse a cycle that is left either way, naming the link of the pair', async () => {
+            const stop = defineTask({ name: 'stop', run })
+            const x = taskOf('x', ['gen/yx.txt', 'gen/zx.txt'], ['gen/xy.txt'])
+            const y = taskOf('y', ['gen/xy.txt'], ['gen/yx.txt'], { teardown: [stop] })
+            const z = taskOf('z', [], ['gen/zx.txt'], { dependsOn: [stop] })
+            const plan = await planRun({ root, tasks: [x, y, z] })
+            expect(plan.refusals).toEqual([
+              'a cycle: x -> y -> stop -> z -> x (y reads gen/xy.txt, which x writes, and each writes what the other reads; ' +
+                'stop is a teardown of y; z depends on stop; x reads gen/zx.txt, which z writes)',
+            ])
+          })
+
+          it('should put a teardown after the second of a pair whose first comes after its task', async () => {
+            const stop = defineTask({ name: 'stop', run })
+            const x = taskOf('x', ['gen/yx.txt', 'gen/ox.txt'], ['gen/xy.txt'])
+            const y = taskOf('y', ['gen/xy.txt'], ['gen/yx.txt'])
+            const plan = await planRun({ root, tasks: [x, y, ownerOfStop(stop)] })
+            expect(namesOf(plan)).toEqual(['owner', 'x', 'y', 'stop'])
+            expect(runsAfterOf(plan, 'stop')).toEqual([
+              { before: 'owner', after: 'stop', kind: 'teardown', teardownOf: 'owner' },
+              { before: 'x', after: 'stop', kind: 'teardown', teardownOf: 'owner' },
+              { before: 'y', after: 'stop', kind: 'teardown', teardownOf: 'owner' },
+            ])
+          })
+        })
+
+        it('should let the order of one pair count for the next', async () => {
+          // a before b as named, so b before c would close a cycle with what c writes for a: c goes before b
+          const a = taskOf('a', ['gen/ba.txt', 'gen/ca.txt'], ['gen/ab.txt'])
+          const b = taskOf('b', ['gen/ab.txt', 'gen/cb.txt'], ['gen/ba.txt', 'gen/bc.txt'])
+          const c = taskOf('c', ['gen/bc.txt'], ['gen/cb.txt', 'gen/ca.txt'])
+          const plan = await planRun({ root, tasks: [a, b, c] })
+          expect(plan.refusals).toEqual([])
+          expect(namesOf(plan)).toEqual(['c', 'a', 'b'])
+          expect(runsAfterOf(plan, 'b')).toEqual([
+            { before: 'c', after: 'b', kind: 'writesEachOther', file: 'gen/cb.txt' },
+            { before: 'a', after: 'b', kind: 'writesEachOther', file: 'gen/ab.txt' },
+          ])
+        })
+
+        it('should warn once for a task put before several, naming them as they are named, with a file of the first', async () => {
+          const a = taskOf('a', ['gen/ba.txt', 'gen/ca.txt'], ['gen/ab.txt', 'gen/ac.txt'])
+          const c = taskOf('c', ['gen/ac.txt'], ['gen/ca.txt'])
+          const b = taskOf('b', ['gen/ab.txt'], ['gen/ba.txt'])
+          const plan = await planRun({ root, tasks: [a, c, b] })
+          expect(namesOf(plan)).toEqual(['a', 'c', 'b'])
+          expect(
+            plan.notes.filter(({ kind }) => {
+              return kind === 'runsBeforeWriters'
+            })
+          ).toEqual([{ kind: 'runsBeforeWriters', task: 'a', writers: ['c', 'b'], file: 'gen/ca.txt' }])
+        })
+
+        it('should note that the first of a pair, and what comes before the second, may run again', async () => {
+          const before = taskOf('before', ['gen/bb.txt'], [])
+          const a = taskOf('a', ['gen/ba.txt'], ['gen/ab.txt'], { dependsOn: [before] })
+          const b = taskOf('b', ['gen/ab.txt'], ['gen/ba.txt', 'gen/bb.txt'], { dependsOn: [before] })
+          const plan = await planRun({ root, tasks: [a, b] })
+          expect(namesOf(plan)).toEqual(['before', 'a', 'b'])
+          expect(
+            plan.notes.filter(({ kind }) => {
+              return kind === 'mayRunAgain'
+            })
+          ).toEqual([
+            { kind: 'mayRunAgain', task: 'a', writer: 'b', file: 'gen/ba.txt' },
+            { kind: 'mayRunAgain', task: 'before', writer: 'b', file: 'gen/bb.txt' },
+          ])
+        })
       })
     })
 

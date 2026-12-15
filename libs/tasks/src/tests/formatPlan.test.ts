@@ -173,10 +173,30 @@ describe(formatPlan.name, () => {
     ])
   })
 
-  it.todo(
-    'should warn in a line of its own of each task put before tasks that write what it reads, last, and say what to do'
-  )
-  it.todo('should say writes for one writer and write for several')
+  it('should warn in a line of its own of each task put before tasks that write what it reads, last, and say what to do', () => {
+    const notes = [
+      { kind: 'runsBeforeWriters' as const, task: 'a', writers: ['b'], file: 'src/a.ts' },
+      { kind: 'mayRunAgain' as const, task: 'a', writer: 'b', file: 'src/a.ts' },
+      { kind: 'runsBeforeWriters' as const, task: 'c', writers: ['d'], file: 'src/c.ts' },
+      { kind: 'matchesNoFile' as const, task: 'a', option: 'inputFiles' as const, glob: 'src/**/*.tx' },
+    ]
+    expect(formatPlan(plan([planned('a', skip('x'))], { notes }))).toEqual([
+      'plan: 0 to run, 1 skipped',
+      '  a   skipped: x',
+      '  note: the inputFiles glob src/**/*.tx of a matches no file',
+      '  may run again, when a task after them rewrites what they read: a',
+      '  warning: a runs before b, which writes what it reads (src/a.ts): if a must come last, declare the order with dependsOn or after',
+      '  warning: c runs before d, which writes what it reads (src/c.ts): if c must come last, declare the order with dependsOn or after',
+    ])
+  })
+
+  it('should say writes for one writer and write for several', () => {
+    const notes = [{ kind: 'runsBeforeWriters' as const, task: 'a', writers: ['b', 'c'], file: 'src/a.ts' }]
+    expect(formatPlan(plan([], { notes }))).toEqual([
+      'plan: 0 to run, 0 skipped',
+      '  warning: a runs before b, c, which write what it reads (src/a.ts): if a must come last, declare the order with dependsOn or after',
+    ])
+  })
 
   it('should say why a run is refused', () => {
     expect(formatPlan(plan([], { refusals: ['two tasks are named a', 'a cycle: a -> b -> a (...)'] }))).toEqual([

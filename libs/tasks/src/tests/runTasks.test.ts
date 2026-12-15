@@ -934,11 +934,74 @@ describe(runTasks.name, () => {
     })
 
     describe('two that each write what the other reads', () => {
-      it.todo('should never run the two at once')
-      it.todo('should run the second however the first ended, and not after a failure stopped the run')
-      it.todo(
-        'should run the first again in a next round, not in the same one, when the second wrote what it read'
-      )
+      const pairOf = (runOf: { a?: () => void; b?: () => void | Promise<void> } = {}) => {
+        const a = defineTask({
+          name: 'a',
+          inputFiles: ['src/a.ts'],
+          outputFiles: ['src/b.ts'],
+          run: runOf.a ?? (() => {}),
+        })
+        const b = defineTask({
+          name: 'b',
+          inputFiles: ['src/b.ts', 'src/c.ts'],
+          outputFiles: ['src/a.ts'],
+          run: runOf.b ?? (() => {}),
+        })
+        return { a, b }
+      }
+
+      it('should never run the two at once', async () => {
+        let running = 0
+        let mostAtOnce = 0
+        const slow = async () => {
+          mostAtOnce = Math.max(mostAtOnce, ++running)
+          await sleep(30)
+          running--
+        }
+        const { a, b } = pairOf({ a: slow, b: slow })
+        const report = await run({ tasks: [a, b], concurrency: 2 })
+        expect(report.plan.refusals).toEqual([])
+        expect(statesOf(report)).toEqual({ a: 'passed', b: 'passed' })
+        expect(mostAtOnce).toBe(1)
+      })
+
+      it('should run the second however the first ended, and not after a failure stopped the run', async () => {
+        write('src/c.ts')
+        const first = pairOf()
+        await run({ tasks: [first.a, first.b] })
+        write('src/c.ts', 'changed')
+        const skipped = await run({ tasks: [first.a, first.b] })
+        expect(statesOf(skipped)).toEqual({ a: 'skipped', b: 'passed' })
+
+        const failing = pairOf({ a: fails('no') })
+        const failed = await run({ tasks: [failing.a, failing.b], isForced: true })
+        expect(stateOf(failed, 'a').state).toBe('failed')
+        expect(stateOf(failed, 'b')).toMatchObject({ state: 'not run', reason: 'the run stopped: a failed' })
+      })
+
+      it('should run the first again in a next round, not in the same one, when the second wrote what it read', async () => {
+        const order: string[] = []
+        const { a, b } = pairOf({
+          a: () => {
+            return void order.push('a')
+          },
+          b: () => {
+            order.push('b')
+            write('src/a.ts', 'rewritten')
+          },
+        })
+        const report = await run({ tasks: [a, b] })
+        expect(report.isPassed).toBe(true)
+        expect(order).toEqual(['a', 'b', 'a'])
+        expect(report.reruns).toEqual([
+          {
+            tasks: ['a'],
+            because: [{ kind: 'readBeforeWritten', reader: 'a', writer: 'b', file: 'src/a.ts' }],
+          },
+        ])
+        expect(stateOf(report, 'a')).toMatchObject({ state: 'passed', rerunCount: 1 })
+        expect(stateOf(report, 'b').rerunCount).toBe(0)
+      })
     })
 
     it('should run the reader again on what changed, when nothing ordered it after the writer', async () => {
