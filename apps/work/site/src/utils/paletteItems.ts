@@ -52,9 +52,9 @@ function paletteItem(
   return { lead: '', note: '', isOpen: false, piece: '', names: [], ...made }
 }
 
-function pieceItem(piece: SitePiece, facts: SiteFacts, now: number): PaletteItem {
+function pieceItem(piece: SitePiece, now: number): PaletteItem {
   const short = pieceNameOf(piece)
-  const look = pieceLook(piece, pieceAgentState(piece, facts, now), taskProgress(piece))
+  const look = pieceLook(piece, pieceAgentState(piece, now), taskProgress(piece))
   return paletteItem({
     id: `piece:${short}`,
     kind: 'piece',
@@ -164,7 +164,7 @@ export function siteDataItems(facts: SiteFacts, rows: readonly ActivityRow[], no
   }
   return [
     ...facts.pieces.toReversed().map((piece) => {
-      return pieceItem(piece, facts, now)
+      return pieceItem(piece, now)
     }),
     ...questions,
     ...lawItems(facts),

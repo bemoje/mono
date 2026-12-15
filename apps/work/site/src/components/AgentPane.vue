@@ -11,14 +11,12 @@ import { clockTime } from '../utils/times'
 import { computed } from 'vue'
 import { ref } from 'vue'
 import { fetchAgentTexts } from '../api/workApi'
-import { isAgentQuiet } from '../utils/agentSign'
-import { lastSignOf } from '../utils/agentSign'
+import { agentStateAt } from '../../../src/agents/agentStatus'
 import { lineTotals } from '../utils/fileChanges'
 import { nowMs } from '../stores/siteData'
 import { pieceNameOf } from '../utils/pieceNames'
 import { pieceOfHandle } from '../utils/pieceNames'
 import { siteFacts } from '../stores/siteData'
-import { shortSpan } from '../utils/times'
 import { shownDids } from '../utils/agentDids'
 import { useCopy } from '../composables/useCopy'
 import { useKeys } from '../composables/useKeys'
@@ -26,7 +24,7 @@ import { useLoaded } from '../composables/useLoaded'
 
 /**
  * A sub agent in the pane, in the Inbox and on a piece's page: what it does now and did last, its files with their
- * numbers, its commits, how long it has been quiet; and on Enter its brief and its whole report, fetched once then.
+ * numbers, its commits, or that it ended without a report; and on Enter its brief and its whole report, fetched once then.
  * The page keys this by the agent's id, so another agent is another pane, and an answer that comes late has nowhere
  * to show. A click on a file copies its path. `pieceHandle` is the piece it works for, given where the page is not that piece's.
  */
@@ -47,28 +45,17 @@ const live = computed(() => {
   return siteFacts.value?.live[props.agent.id]
 })
 
-/** When it last showed a sign of life (ISO). */
-const lastSignAt = computed(() => {
-  return siteFacts.value ? lastSignOf(props.agent, siteFacts.value) : props.agent.joinedAt
-})
+const DOT_CLASSES = { 'at-work': 'c-run pulse', 'reported': 'c-done', 'ended': 'c-quiet' } as const
 
-const isQuiet = computed(() => {
-  const facts = siteFacts.value
-  return !props.agent.reported && facts !== undefined && isAgentQuiet(props.agent, facts, nowMs.value)
-})
-
-const dotClasses = computed(() => {
-  if (props.agent.reported) {
-    return 'c-done'
-  }
-  return isQuiet.value ? 'c-quiet' : 'c-run pulse'
+const state = computed(() => {
+  return agentStateAt(props.agent, nowMs.value)
 })
 
 const signWords = computed(() => {
-  const { reported, reportedAt } = props.agent
-  return reported && reportedAt
+  const { reportedAt, lastSignAt } = props.agent
+  return state.value === 'reported' && reportedAt
     ? `reported ${ago(nowMs.value, reportedAt)}`
-    : `last sign ${ago(nowMs.value, lastSignAt.value)}`
+    : `last sign ${ago(nowMs.value, lastSignAt)}`
 })
 
 const dids = computed(() => {
@@ -147,14 +134,14 @@ useKeys('list', { open: loadTexts })
 
 <template>
   <div class="ph">
-    <span :class="['dot', dotClasses]"></span>
+    <span :class="['dot', DOT_CLASSES[state]]"></span>
     <b>{{ agent.role }}</b>
     <span v-if="agent.what" class="meta cut">{{ agent.what }}</span>
     <span class="meta push">{{ signWords }}</span>
   </div>
   <div class="pb">
-    <div v-if="isQuiet" class="banner p-quiet" role="status">
-      <span>No sign of life for {{ shortSpan(nowMs - Date.parse(lastSignAt)) }}.</span>
+    <div v-if="state === 'ended'" class="banner p-quiet" role="status">
+      <span><b>It ended without a report.</b> Its last sign was at {{ clockTime(agent.lastSignAt) }}.</span>
     </div>
     <div v-if="piece" class="col field">
       <span class="lbl">Piece</span>
@@ -162,10 +149,16 @@ useKeys('list', { open: loadTexts })
         <span class="ref">{{ pieceNameOf(piece) }}</span> {{ piece.title }}
       </p>
     </div>
-    <div v-if="agent.reported" class="col field">
+    <div v-if="state === 'reported'" class="col field">
       <span class="lbl">Reported</span>
       <p class="ink2">{{ agent.did ?? 'It reported.' }}</p>
     </div>
+    <template v-else-if="state === 'ended'">
+      <div v-if="live?.doing" class="col field">
+        <span class="lbl">It was doing</span>
+        <p class="ink2">{{ live.doing.what }}</p>
+      </div>
+    </template>
     <template v-else>
       <!-- Always there for a live agent, and one line: what is below does not jump between two calls. -->
       <div v-if="live" class="col field">
@@ -247,7 +240,7 @@ useKeys('list', { open: loadTexts })
           <button class="btn" type="button" @click="loadTexts">
             Open {{ keptTextsWords }} <KeyCap scope="list" action="open" />
           </button>
-          <template v-if="!agent.hasReport && !agent.reported"> Its report comes when it stops.</template>
+          <template v-if="!agent.hasReport && state === 'at-work'"> Its report comes when it stops.</template>
         </p>
       </template>
       <p v-else-if="loaded.state === 'loading'" class="meta" role="status">Loading.</p>

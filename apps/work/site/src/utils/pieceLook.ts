@@ -1,32 +1,29 @@
-/** What a piece's mark in the top bar and its row say: an agent at work, quiet, or none. */
+/** What a piece's mark in the top bar and its row say: an agent at work, one that ended without a report, or none. */
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteTask } from '../../../src/server/siteFacts'
 import type { Mark } from './look'
 import type { Tone } from './look'
-import { isAgentQuiet } from './agentSign'
+import { agentStateAt } from '../../../src/agents/agentStatus'
 
-export type PieceAgentState = 'run' | 'quiet' | 'idle'
+export type PieceAgentState = 'run' | 'ended' | 'idle'
 
 /** A piece's tasks done, of all its plan's. */
 export type TaskProgress = { readonly done: number; readonly all: number }
 
 /**
- * At work while an agent that has not reported showed a sign of life within `quietMs`; quiet when it showed none.
+ * Run while an agent of it is at work; ended when none is and one ended without a report; else idle.
  *
  * @param now - Milliseconds since the epoch.
  */
-export function pieceAgentState(piece: SitePiece, site: SiteFacts, now: number): PieceAgentState {
-  const unreported = piece.agents.filter((agent) => {
-    return !agent.reported
+export function pieceAgentState(piece: SitePiece, now: number): PieceAgentState {
+  const states = piece.agents.map((agent) => {
+    return agentStateAt(agent, now)
   })
-  if (unreported.length === 0) {
-    return 'idle'
+  if (states.includes('at-work')) {
+    return 'run'
   }
-  const isAlive = unreported.some((agent) => {
-    return !isAgentQuiet(agent, site, now)
-  })
-  return isAlive ? 'run' : 'quiet'
+  return states.includes('ended') ? 'ended' : 'idle'
 }
 
 /**
@@ -39,12 +36,40 @@ export function pieceMarkNow(
   facts: SiteFacts | undefined,
   now: number
 ): { readonly mark: Mark; readonly toneClass: string } {
-  return pieceMark(facts ? pieceAgentState(piece, facts, now) : 'idle')
+  return pieceMark(facts ? pieceAgentState(piece, now) : 'idle')
 }
 
-/** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or quiet, else a ring. */
+/**
+ * A piece's agents in words: how many, and of them how many are at work and how many ended without a report.
+ *
+ * @param now - Milliseconds since the epoch.
+ */
+export function pieceAgentsWords(piece: SitePiece, now: number): string {
+  const states = piece.agents.map((agent) => {
+    return agentStateAt(agent, now)
+  })
+  if (states.length === 0) {
+    return 'none'
+  }
+  const atWork = states.filter((state) => {
+    return state === 'at-work'
+  }).length
+  const ended = states.filter((state) => {
+    return state === 'ended'
+  }).length
+  if (atWork + ended === 0) {
+    return `${states.length}, all reported`
+  }
+  const counts = [atWork ? `${atWork} at work` : '', ended ? `${ended} ended without a report` : '']
+  return [String(states.length), ...counts.filter(Boolean)].join(', ')
+}
+
+/** The tone of a piece by its agents' state. */
+const TONE_OF_STATE: Readonly<Record<PieceAgentState, Tone>> = { run: 'run', ended: 'quiet', idle: 'idle' }
+
+/** A piece's mark in the top bar and the Pieces tab: a dot while an agent is at work or ended without a report, else a ring. */
 function pieceMark(state: PieceAgentState): { readonly mark: Mark; readonly toneClass: string } {
-  return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${state}` }
+  return { mark: state === 'idle' ? 'ring' : 'dot', toneClass: `c-${TONE_OF_STATE[state]}` }
 }
 
 /** Tasks done of all; none when the piece has no plan. */
@@ -65,7 +90,7 @@ export function progressWidth(progress: TaskProgress | undefined): string {
 }
 
 /**
- * What a piece's pill says, and how it is drawn: running, quiet, all done, open; a closed piece says how it closed.
+ * What a piece's pill says, and how it is drawn: running, no report, all done, open; a closed piece says how it closed.
  *
  * @param progress - Its tasks done of all (`taskProgress`); none when it has no plan.
  */
@@ -80,7 +105,7 @@ export function pieceLook(
   if (state !== 'idle') {
     return state === 'run'
       ? { pill: 'running', tone: 'run', mark: 'dot' }
-      : { pill: 'quiet', tone: 'quiet', mark: 'dot' }
+      : { pill: 'no report', tone: 'quiet', mark: 'dot' }
   }
   return progress && progress.done === progress.all
     ? { pill: 'all done', tone: 'done', mark: 'dot' }

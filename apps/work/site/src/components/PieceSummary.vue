@@ -7,6 +7,7 @@ import { computed } from 'vue'
 import { goTo } from '../stores/placeState'
 import { nowMs } from '../stores/siteData'
 import { openCloseForm } from '../stores/piecePageState'
+import { pieceAgentsWords } from '../utils/pieceLook'
 import { pieceNameOf } from '../utils/pieceNames'
 import { stageWords } from '../utils/pieceLook'
 import { taskProgress } from '../utils/pieceLook'
@@ -36,14 +37,7 @@ const lastDecision = computed(() => {
 })
 
 const agentsWords = computed(() => {
-  const working = props.piece.agents.filter((agent) => {
-    return !agent.reported
-  }).length
-  const all = props.piece.agents.length
-  if (all === 0) {
-    return 'none'
-  }
-  return working === 0 ? `${all}, all reported` : `${all}, ${working} not reported`
+  return pieceAgentsWords(props.piece, nowMs.value)
 })
 
 function openPage(): void {

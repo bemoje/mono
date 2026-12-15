@@ -21,7 +21,7 @@ import type { RunEvents } from './agentRuns'
 import type { Mark } from './look'
 import type { Tone } from './look'
 import { agentRunsOf } from './agentRuns'
-import { isQuietSince } from './agentSign'
+import { agentStateAt } from '../../../src/agents/agentStatus'
 import { clockTime } from './times'
 import { localDay } from './times'
 import { pieceOfHandle } from './pieceNames'
@@ -442,8 +442,8 @@ function runTimeText(times: {
 }
 
 /**
- * A row as it reads now: an open run is at work, or quiet since its last sign (its activity's time, else when it was
- * sent). As it was made while the facts are not there yet.
+ * A row as it reads now: an open run is at work, or ended without a report at its last sign (its activity's time, else
+ * when it was sent). As it was made while the facts are not there yet.
  *
  * @param now - Milliseconds since the epoch.
  */
@@ -457,9 +457,11 @@ export function rowAsNow(
     return { tone: row.tone, text: row.text }
   }
   const sign = (run.agent ? facts.live[run.agent]?.at : undefined) ?? run.sentAt
-  const isQuiet = isQuietSince(sign, facts, now)
-  return isQuiet
-    ? { tone: 'quiet', text: `sent ${clockTime(run.sentAt)}, quiet since ${clockTime(sign)}` }
+  return agentStateAt({ lastSignAt: sign }, now) === 'ended'
+    ? {
+        tone: 'quiet',
+        text: `sent ${clockTime(run.sentAt)}, ended without a report, its last sign ${clockTime(sign)}`,
+      }
     : { tone: row.tone, text: `sent ${clockTime(run.sentAt)}, at work` }
 }
 

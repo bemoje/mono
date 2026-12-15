@@ -21,10 +21,9 @@ import { settledHowWords } from './settlements'
 import { shortSha } from './pieceNames'
 import { taskModelWords } from './pieceLook'
 import { agentRunsOf } from './agentRuns'
-import { agentTitle } from './agentSign'
-import { isAgentQuiet } from './agentSign'
-import { lastSignOf } from './agentSign'
-import { shortSpan } from './times'
+import { AGENT_LOOK } from './agentLook'
+import { agentStateAt } from '../../../src/agents/agentStatus'
+import { agentTitle } from './agentLook'
 
 export type PieceSection = 'tasks' | 'story' | 'papers'
 
@@ -330,24 +329,25 @@ type AgentOfRun = { readonly agent: SiteAgent; readonly dispatch: SiteEvent | un
 
 function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
   const { agent, dispatch } = run
-  const sign = Date.parse(lastSignOf(agent, facts))
-  const isQuiet = !agent.reported && isAgentQuiet(agent, facts, now)
+  const state = agentStateAt(agent, now)
+  const isAtWork = state === 'at-work'
   const files = facts.live[agent.id]?.files.length ?? 0
+  const at = agent.reportedAt ?? agent.lastSignAt
   const row = storyRow({
     name: agent.id,
-    tone: agent.reported ? 'done' : isQuiet ? 'quiet' : 'run',
+    ...AGENT_LOOK[state],
     mark: 'dot',
-    pill: agent.reported ? 'reported' : isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
     bold: agent.role,
-    title: oneLine(agent.reported ? (agent.did ?? 'reported') : agentTitle(agent, facts, isQuiet)),
-    meta: !agent.reported && files > 0 ? countOf(files, 'file') : '',
-    at: agent.reportedAt ?? new Date(sign).toISOString(),
-    ...(agent.reported ? {} : { since: agent.joinedAt }),
-    isNow: !agent.reported && !isQuiet,
+    title: oneLine(agentTitle(agent, facts, state)),
+    meta: isAtWork && files > 0 ? countOf(files, 'file') : '',
+    at,
+    ...(isAtWork ? { since: agent.joinedAt } : {}),
+    isNow: isAtWork,
     thing: { kind: 'run', agent, ...(dispatch ? { dispatch } : {}) },
   })
-  const pin = agent.reported ? PIN.rest : PIN.atWork
-  return { row, pin, atMs: Date.parse(agent.reportedAt ?? agent.joinedAt), rank: RANK.run, seq: 0 }
+  return isAtWork
+    ? { row, pin: PIN.atWork, atMs: Date.parse(agent.joinedAt), rank: RANK.run, seq: 0 }
+    : { row, pin: PIN.rest, atMs: Date.parse(at), rank: RANK.run, seq: 0 }
 }
 
 /** The runs of the piece's agents (`agentRunsOf`); a dispatch nothing answered yet is a run of its own, `sent`. */

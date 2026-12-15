@@ -4,11 +4,12 @@
  * makes it into `.work/status.md` (./statusFile.ts runs it), ../server/siteFacts.ts into what the console shows.
  *
  * - A piece's commits are those whose message names it (`Work: <handle>`), on any branch.
- * - Which of its agents are at work: ../agents/agentStatus.ts.
+ * - Which agents are at work, of a piece and of none: ../agents/agentStatus.ts.
  * - A piece's last news is the newest of its events and of its commits.
  * - Its definition is the head of its plan, its stage what it owes next (../pieces/pieceStage.ts).
  */
 import type { AgentStatus } from '../agents/agentStatus'
+import type { LastSignOfLife } from '../agents/agentStatus'
 import type { Law } from '../laws/lawBook'
 import type { RunGit } from '../git/runGit'
 import type { Paper } from '../pieces/papers'
@@ -18,18 +19,20 @@ import type { WorkEvent } from '../events/workEvent'
 import type { Piece } from '../pieces/pieces'
 import type { PieceDefinition } from '../pieces/pieceDefinition'
 import type { PieceStage } from '../pieces/pieceStage'
+import { agentStateAt } from '../agents/agentStatus'
 import { agentsOfPiece } from '../agents/agentStatus'
+import { agentsWithNoPiece } from '../agents/agentStatus'
 import { filesOfCommits } from '../pieces/commits'
 import { commitsWithNoTask } from '../pieces/commits'
 import { designAndPlanOf } from '../pieces/papers'
 import { paperPathsOf } from '../pieces/papers'
-import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { paperCitationProblems } from '../laws/lawCitations'
+import fs from 'node:fs'
 import path from 'node:path'
 import { pieceStage } from '../pieces/pieceStage'
 import { pieceTasks } from '../pieces/pieceTasks'
 import { planTasks } from '../pieces/planTasks'
-import { readAgentActivity } from '../database/liveTable'
+import { readAllAgentActivity } from '../database/liveTable'
 import { readCommitsByPiece } from '../pieces/commits'
 import { readDefinition } from '../pieces/pieceDefinition'
 import { withOwnTasks } from '../pieces/pieceDefinition'
@@ -66,8 +69,7 @@ export type StatusFacts = {
   readonly laws: readonly Law[]
   readonly events: readonly WorkEvent[]
   readonly pieces: readonly PieceStatus[]
-  /** The dispatches of agents with no piece of work that may still be at work. */
-  readonly openDispatchesWithNoPiece: readonly WorkEvent[]
+  readonly agentsWithNoPiece: readonly AgentStatus[]
   /** Citations, in the papers of the open pieces, of a law that does not stand. */
   readonly staleCitations: readonly string[]
 }
@@ -113,22 +115,44 @@ function planTextOf(papers: readonly Paper[], piece: Piece): string | undefined 
   })?.text
 }
 
+/** Each agent's row of `live`: when it was written, and its worktree while that folder is there. */
+function lastSignsOfLife(mainCheckout: string): LastSignOfLife {
+  const live = readAllAgentActivity(mainCheckout)
+  return (agent) => {
+    const row = live[agent]
+    if (!row) {
+      return
+    }
+    const isWorktreeThere = row.worktree !== '' && fs.existsSync(path.join(mainCheckout, row.worktree))
+    return { at: row.at, ...(isWorktreeThere ? { worktree: row.worktree } : {}) }
+  }
+}
+
+/**
+ * A piece with its agents, tasks, commits, papers and stage.
+ *
+ * @param how.now - Milliseconds since 1970.
+ */
 function gatherPieceStatus(
   mainCheckout: string,
   piece: Piece,
-  how: { readonly events: readonly WorkEvent[]; readonly commits: readonly PieceCommit[]; readonly run: RunGit }
+  how: {
+    readonly events: readonly WorkEvent[]
+    readonly commits: readonly PieceCommit[]
+    readonly lastSignOfLife: LastSignOfLife
+    readonly run: RunGit
+    readonly now: number
+  }
 ): PieceStatus {
   const { events, run } = how
   const ownEvents = events.filter((event) => {
     return event.work === piece.handle
   })
   const commits = withPlacedTasks(how.commits, ownEvents)
-  const agents = agentsOfPiece(events, piece.handle, (agent) => {
-    return readAgentActivity(mainCheckout, agent)?.at
-  })
+  const agents = agentsOfPiece(events, piece.handle, how.lastSignOfLife)
   const papers = readPapers(mainCheckout, piece, run)
   const rolesAtWork = agents.flatMap((agent) => {
-    return agent.reported ? [] : [agent.role]
+    return agentStateAt(agent, how.now) === 'at-work' ? [agent.role] : []
   })
   const plan = planTextOf(papers, piece)
   const tasks =
@@ -179,11 +203,14 @@ export function gatherStatus(
   const now = how.now ?? Date.now()
   const { events, pieces: shownPieces } = weekOfWork(mainCheckout, { run: how.run, now })
   const commits = readCommitsByPiece(mainCheckout, shownPieces, how.run)
+  const lastSignOfLife = lastSignsOfLife(mainCheckout)
   const pieces = shownPieces.map((piece) => {
     return gatherPieceStatus(mainCheckout, piece, {
       events,
       commits: commits.get(piece.handle) ?? [],
+      lastSignOfLife,
       run: how.run,
+      now,
     })
   })
   const repo = githubRepoOf(mainCheckout, how.run)
@@ -204,7 +231,7 @@ export function gatherStatus(
     laws: how.laws,
     events,
     pieces,
-    openDispatchesWithNoPiece: openDispatchesWithNoPiece(events, now),
+    agentsWithNoPiece: agentsWithNoPiece(events, lastSignOfLife),
     staleCitations,
   }
 }

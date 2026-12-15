@@ -12,7 +12,6 @@
 import type { AgentStatus } from '../agents/agentStatus'
 import type { AttentionItem } from '../status/attention'
 import type { Paper } from '../pieces/papers'
-import { minutesToMs } from '@bemoje/date/minutesToMs'
 import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/lawBook'
@@ -27,7 +26,6 @@ import type { PieceDefinition } from '../pieces/pieceDefinition'
 import type { PieceStage } from '../pieces/pieceStage'
 import type { Situation } from '../laws/lawBook'
 import type { WorkEvent } from '../events/workEvent'
-import { agentsWithNoPiece } from '../agents/agentStatus'
 import { attentionOf } from '../status/attention'
 import { designAndPlanOf } from '../pieces/papers'
 import { gatherStatus } from '../status/gatherStatus'
@@ -102,7 +100,7 @@ export type SiteTask = {
   readonly waitsOn: readonly number[]
 }
 
-/** A sub agent, by its `agent-joined`; at work while it has not reported. */
+/** A sub agent, by its `agent-joined`; what it is at a time, `agentStateAt` of ../agents/agentStatus.ts says. */
 export type SiteAgent = AgentStatus & {
   /** Whether its brief and its whole report are kept: `GET /api/agent` gives them. */
   readonly hasBrief: boolean
@@ -193,8 +191,6 @@ export type SiteLaw = Law & {
 /** The types of event the owner records by hand on the site. */
 export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found'] as const
 
-const QUIET_MS = minutesToMs(30)
-
 /** Everything the console shows. */
 export type SiteFacts = {
   readonly madeAt: string
@@ -202,8 +198,6 @@ export type SiteFacts = {
   readonly repoName: string
   /** `owner/name` on GitHub, when the origin says it. */
   readonly repo?: string
-  /** An agent at work with no sign of life for this long is quiet. */
-  readonly quietMs: number
   readonly open: SiteOpenMatters
   /** In the order opened. */
   readonly pieces: readonly SitePiece[]
@@ -376,20 +370,16 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
   const texts = keptTextFlagsByAgent(mainCheckout)
   const open = openMattersByKind(facts)
   const context = { facts, questions: open.questions, forClaude: attentionOf(facts, now), texts }
-  const noPieceAgents = agentsWithNoPiece(facts.events, (agent) => {
-    return live[agent]?.at
-  })
   return {
     madeAt: facts.madeAt,
     repoName: path.basename(path.resolve(mainCheckout)),
     ...(facts.repo ? { repo: facts.repo } : {}),
-    quietMs: QUIET_MS,
     open,
     pieces: facts.pieces.map((status) => {
       return sitePiece(status, context)
     }),
     nextPieceNumber: peekPieceNumber(mainCheckout),
-    agentsWithNoPiece: withKeptTextFlags(noPieceAgents, texts),
+    agentsWithNoPiece: withKeptTextFlags(facts.agentsWithNoPiece, texts),
     live,
     dids: didsOfAgents(live, readAllAgentDids(mainCheckout)),
     events: facts.events.map(siteEvent),

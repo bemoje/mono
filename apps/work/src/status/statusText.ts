@@ -5,9 +5,11 @@
  * id that `yarn work event settled --event` takes. Each section has its share of `MAX_STATUS_CHARACTERS`, so the text is cut inside sections and never loses
  * one, and a cut list says how many the site has.
  */
+import type { AgentState } from '../agents/agentStatus'
 import type { PieceStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
+import { agentStateAt } from '../agents/agentStatus'
 import { dayOf } from '../events/dayOf'
 import { openMatters } from '../events/openMatters'
 import { owedNext } from '../pieces/pieceStage'
@@ -30,6 +32,11 @@ const CUT_NOTICE_RESERVE = 150
 /** How far before `MAX_STATUS_CHARACTERS` a text too long is cut, for its notice. */
 const CUT_NOTICE_MARGIN = 120
 const SITE = 'the site: yarn work serve'
+const AGENT_STATE_WORDS: Readonly<Record<AgentState, string>> = {
+  'at-work': 'at work',
+  'reported': 'reported',
+  'ended': 'ended without a report',
+}
 
 type Asked = Extract<WorkEvent, { readonly type: 'awaiting-owner' }>
 
@@ -139,24 +146,33 @@ function piecesSection(facts: StatusFacts): Section {
     return !one.piece.closed
   })
   const closedCount = facts.pieces.length - openPieces.length
-  const agentsWithNoPiece = facts.openDispatchesWithNoPiece.length
+  const now = Date.parse(facts.madeAt)
+  const atWorkWithNoPiece = facts.agentsWithNoPiece.filter((agent) => {
+    return agentStateAt(agent, now) === 'at-work'
+  }).length
   return {
     heading: '## Pieces of work',
     items: [
-      ...openPieces.map(pieceLine),
+      ...openPieces.map((status) => {
+        return pieceLine(status, now)
+      }),
       ...(closedCount ? [`- ${closedCount} closed in the last week, listed on ${SITE}`] : []),
-      ...(agentsWithNoPiece ? [`- ${agentsWithNoPiece} agent(s) with no piece of work may still be at work`] : []),
+      ...(atWorkWithNoPiece ? [`- ${atWorkWithNoPiece} agent(s) with no piece of work at work`] : []),
     ],
     after: [],
     none: '(none open)',
   }
 }
 
-/** One open piece of work in one line, with what it owes next. */
-function pieceLine(status: PieceStatus): string {
+/**
+ * One open piece of work in one line, with what it owes next.
+ *
+ * @param now - Milliseconds since 1970: when the facts were gathered.
+ */
+function pieceLine(status: PieceStatus, now: number): string {
   const { piece } = status
   const agents = status.agents.map((agent) => {
-    return `${agent.role} ${agent.reported ? 'reported' : 'at work'}`
+    return `${agent.role} ${AGENT_STATE_WORDS[agentStateAt(agent, now)]}`
   })
   const done = status.tasks.filter((task) => {
     return task.state === 'done'

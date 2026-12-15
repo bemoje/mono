@@ -39,7 +39,7 @@ In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
 Their types and fields are one table, and every write is checked by it.
 
-- Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`.
+- Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`. An agent is at work until its `agent-reported`. One with none and no sign of life (a tool call, else its join) for 30 minutes ended without a report: the lead is told to record its `agent-reported`.
 - Pieces: `work-opened`, `work-closed`, `task-done`, `commit-placed`, and `gate-passed` of a gate.
 - The owner's: `awaiting-owner` (a question, numbered `Q<n>`), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.

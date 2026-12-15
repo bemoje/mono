@@ -5,8 +5,7 @@
  * - A dispatch has no ID. It is the run of the newest join after it, of the same piece, that kept its description
  *   (`agent-joined` keeps it trimmed and cut to `DESCRIPTION_MAX_LENGTH`); a join that kept none, of its role.
  * - The reports of an agent that never joined answer the oldest dispatch before them, of the same piece and of their
- *   kind of agent (one with no kind is of any), each dispatch once: the rule of `openDispatchesWithNoPiece` in
- *   `src/agents/agentStatus.ts`, which the site cannot import.
+ *   kind of agent (one with no kind is of any), each dispatch once.
  * - A dispatch nothing answers is a run of its own.
  */
 import type { SiteEvent } from '../../../src/server/siteFacts'

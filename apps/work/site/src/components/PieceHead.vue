@@ -23,11 +23,7 @@ const progress = computed(() => {
 
 const pieceLookNow = computed(() => {
   return pieceInView.value && siteFacts.value
-    ? pieceLook(
-        pieceInView.value,
-        pieceAgentState(pieceInView.value, siteFacts.value, nowMs.value),
-        progress.value
-      )
+    ? pieceLook(pieceInView.value, pieceAgentState(pieceInView.value, nowMs.value), progress.value)
     : undefined
 })
 

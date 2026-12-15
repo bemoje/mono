@@ -1,8 +1,8 @@
 import { BLANK_TASK_HEADING } from '../pieces/planTasks'
 import { LAW_BOOK } from './helpers/fixtures'
 import type { LoggedCommit } from './helpers/fixtures'
+import { agentStateAt } from '../agents/agentStatus'
 import { agentsOfPiece } from '../agents/agentStatus'
-import { openDispatchesWithNoPiece } from '../agents/agentStatus'
 import { attentionLines } from '../status/attention'
 import { attentionOf } from '../status/attention'
 import { describe } from 'vitest'
@@ -42,32 +42,35 @@ const report = { type: 'agent-reported', work: 'w', agent: 'a1', did: 'done' }
 const reported = storedEvent('2', '2026-12-12T10:05:00Z', report)
 
 describe(agentsOfPiece.name, () => {
-  it('says an agent reported when a report came, even before its joining, and at work again after a sign', () => {
-    expect(agentsOfPiece([joined], 'w')[0]).toMatchObject({ id: 'a1', reported: false })
-    expect(agentsOfPiece([reported, joined], 'w')[0]).toMatchObject({ reported: true, did: 'done' })
-    const signAt = (time: string) => {
-      return () => {
-        return time
-      }
+  it('gives an agent its report, even one before its joining, and its last sign: its row of live, else its join', () => {
+    expect(agentsOfPiece([joined], 'w')[0]).toMatchObject({ id: 'a1', lastSignAt: joined.at })
+    expect(agentsOfPiece([reported, joined], 'w')[0]).toMatchObject({ reportedAt: reported.at, did: 'done' })
+    const live = () => {
+      return { at: '2026-12-12T10:09:00Z', worktree: '.claude/worktrees/x' }
     }
-    expect(agentsOfPiece([joined, reported], 'w', signAt('2026-12-12T10:06:00Z'))[0]?.reported).toBe(true)
-    expect(agentsOfPiece([joined, reported], 'w', signAt('2026-12-12T10:09:00Z'))[0]?.reported).toBe(false)
+    expect(agentsOfPiece([joined], 'w', live)[0]).toMatchObject({
+      lastSignAt: live().at,
+      worktree: live().worktree,
+    })
   })
 })
 
-describe(openDispatchesWithNoPiece.name, () => {
-  it('lists a dispatch no report answered, not one older than a day or one a report answered', () => {
-    const dispatch = (id: string, at: string, kind: string) => {
-      return storedEvent(id, at, { type: 'agent-dispatched', what: id, kind })
+describe(agentStateAt.name, () => {
+  it('says an agent reported when a report came, and at work again after a sign of life well after it', () => {
+    const stateWithSignAt = (lastSignAt: string) => {
+      return agentStateAt({ lastSignAt, reportedAt: reported.at }, Date.parse('2026-12-12T10:10:00Z'))
     }
-    const events = [
-      dispatch('old', '2026-12-10T10:00:00Z', 'Other'),
-      dispatch('d1', '2026-12-12T10:00:00Z', 'Explore'),
-      dispatch('d2', '2026-12-12T10:01:00Z', 'Explore'),
-      storedEvent('r', '2026-12-12T10:05:00Z', { ...report, work: undefined, kind: 'Explore' }),
-    ]
-    expect(valuesOf(openDispatchesWithNoPiece(events, Date.parse('2026-12-12T12:00:00Z')), 'id')).toEqual(['d2'])
+    expect(stateWithSignAt('2026-12-12T10:06:00Z')).toBe('reported')
+    expect(stateWithSignAt('2026-12-12T10:09:00Z')).toBe('at-work')
   })
+
+  it.todo(
+    'should keep an agent with no report at work for SILENT_END_MS with no sign of life, and end it a millisecond after'
+  )
+
+  it.todo('should make an ended agent at work again on a new sign of life')
+
+  it.todo('should make an agent sent on after its report, then silent for over SILENT_END_MS, reported again')
 })
 
 describe(gatherStatus.name, () => {
@@ -114,6 +117,24 @@ describe(attentionOf.name, () => {
     expect(items[1]?.say).toMatch(/^commit 0303030 \("loose"\).* --commit 0303030 /)
     expect(items.at(-1)?.say).toContain('Q1, open since 2026-12-10: Ship?')
   })
+})
+
+describe('an agent that ended without a report', () => {
+  it.todo(
+    'should give the lead a line for an agent of an open piece: its name, its last sign, its worktree and the agent-reported command'
+  )
+
+  it.todo('should give the lead the line for an agent with no piece too')
+
+  it.todo('should drop the line once an agent-reported of the agent is recorded')
+
+  it.todo('should give no line for an agent of a closed piece')
+
+  it.todo('should leave its worktree out of the line when that folder is gone')
+
+  it.todo(
+    'should say in the status that it ended without a report, and count only the agents with no piece that are at work'
+  )
 })
 
 describe(statusText.name, () => {

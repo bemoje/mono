@@ -5,10 +5,12 @@
  * An item is said to its reader and nowhere else: the page shows the owner none of them, but with the piece of work one
  * belongs to. At most `MAX_LINES_PER_READER` lines are printed to one reader, the most urgent first.
  */
+import type { AgentStatus } from '../agents/agentStatus'
 import type { PieceStatus } from './gatherStatus'
 import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
 import { SHORT_SHA_LENGTH } from '../pieces/commits'
+import { agentStateAt } from '../agents/agentStatus'
 import { dayOf } from '../events/dayOf'
 import { daysToMs } from '@bemoje/date/daysToMs'
 import { openMatters } from '../events/openMatters'
@@ -30,6 +32,7 @@ export type AttentionItem = {
 const RANK_OF_KIND = {
   readyToClose: 1,
   unansweredReport: 1,
+  endedWithoutReport: 1,
   commitWithNoTask: 2,
   staleCitation: 3,
   longOpen: 4,
@@ -40,6 +43,8 @@ const LONG_OPEN_AFTER_MS = daysToMs(1)
 /** What is put off, blocked or found is asked to be looked at again once it has been open this long. */
 const LEFT_OPEN_DAYS = 3
 const LEFT_OPEN_AFTER_MS = daysToMs(LEFT_OPEN_DAYS)
+/** An ISO time to the minute, `2026-12-15T20:25` of `2026-12-15T20:25:41.000Z`. */
+const MINUTE_LENGTH = '2026-12-15T20:25'.length
 /** The most lines one reader is given at a time. */
 const MAX_LINES_PER_READER = 10
 
@@ -94,8 +99,10 @@ function readyToCloseItems(status: PieceStatus): AttentionItem[] {
 /**
  * An agent reported, and nothing of its piece followed: its last report alone (an agent that stops while it waits on
  * work of its own reports at every stop), while its piece is open and the agent is not at work again.
+ *
+ * @param now - Milliseconds since 1970.
  */
-function unansweredReportItems(facts: StatusFacts): AttentionItem[] {
+function unansweredReportItems(facts: StatusFacts, now: number): AttentionItem[] {
   const { events } = facts
   const lastReportOfAgent = new Map<
     string,
@@ -117,7 +124,7 @@ function unansweredReportItems(facts: StatusFacts): AttentionItem[] {
     const agent = status.agents.find((one) => {
       return one.id === report.agent
     })
-    const isAtWorkAgain = agent !== undefined && !agent.reported
+    const isAtWorkAgain = agent !== undefined && agentStateAt(agent, now) === 'at-work'
     const isAnswered = events.slice(index + 1).some((later) => {
       return later.work === work && !TYPES_THAT_DO_NOT_ANSWER_A_REPORT.has(later.type)
     })
@@ -135,6 +142,46 @@ function unansweredReportItems(facts: StatusFacts): AttentionItem[] {
       },
     ]
   })
+}
+
+/**
+ * An agent of an open piece, or of none, that ended without a report, until a report of it is recorded: its last sign,
+ * its worktree while it is there, and the command that records what it did.
+ *
+ * @param now - Milliseconds since 1970.
+ */
+function endedWithoutReportItems(facts: StatusFacts, now: number): AttentionItem[] {
+  const ofOpenPieces = facts.pieces.flatMap((status) => {
+    return status.piece.closed
+      ? []
+      : status.agents.map((agent) => {
+          return { agent, work: status.piece.handle }
+        })
+  })
+  const ofNoPiece = facts.agentsWithNoPiece.map((agent) => {
+    return { agent, work: undefined }
+  })
+  return [...ofOpenPieces, ...ofNoPiece].flatMap(({ agent, work }): AttentionItem[] => {
+    if (agentStateAt(agent, now) !== 'ended') {
+      return []
+    }
+    return [
+      {
+        who: 'lead',
+        say: endedWithoutReportText(agent, work),
+        key: `ended:${agent.id}`,
+        ...(work ? { work } : {}),
+        rank: RANK_OF_KIND.endedWithoutReport,
+      },
+    ]
+  })
+}
+
+function endedWithoutReportText(agent: AgentStatus, work: string | undefined): string {
+  const ofPiece = work ? ` of ${work}` : ''
+  const lastSign = `${agent.lastSignAt.slice(0, MINUTE_LENGTH)} UTC`
+  const worktree = agent.worktree ? `, its worktree ${agent.worktree}` : ''
+  return `the ${agent.role} ${agent.id}${ofPiece} ended without a report (its last sign ${lastSign}${worktree}): find what it did, and record it with yarn work event agent-reported --agent ${agent.id} --did ... --needs ...`
 }
 
 /** A paper of an open piece that cites a law that does not stand. */
@@ -219,7 +266,8 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
     ...openPieces.flatMap((status) => {
       return [...commitsWithNoTaskItems(status), ...readyToCloseItems(status)]
     }),
-    ...unansweredReportItems(facts),
+    ...unansweredReportItems(facts, now),
+    ...endedWithoutReportItems(facts, now),
     ...staleCitationItems(facts),
     ...longOpenItems(facts, now),
     ...leftOpenItems(facts, now),

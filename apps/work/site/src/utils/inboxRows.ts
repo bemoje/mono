@@ -1,7 +1,7 @@
 /**
- * The Inbox as rows: what waits on the owner, the open pieces, who is at work and what is left open (put off, blocked,
- * found), each row one thing of the site's data with the words of its columns. Pure: the same facts and time give
- * the same rows.
+ * The Inbox as rows: what waits on the owner, the open pieces, who is at work or ended without a report, and what is
+ * left open (put off, blocked, found), each row one thing of the site's data with the words of its columns. Pure: the
+ * same facts and time give the same rows.
  */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
@@ -16,16 +16,16 @@ import type { Tone } from './look'
 import { pieceLook } from './pieceLook'
 import { stageWords } from './pieceLook'
 import { taskProgress } from './pieceLook'
-import { agentTitle } from './agentSign'
-import { isAgentQuiet } from './agentSign'
-import { lastSignOf } from './agentSign'
+import type { AgentState } from '../../../src/agents/agentStatus'
+import { AGENT_LOOK } from './agentLook'
+import { agentStateAt } from '../../../src/agents/agentStatus'
+import { agentTitle } from './agentLook'
 import { pieceAgentState } from './pieceLook'
 import { pieceNameOf } from './pieceNames'
 import { questionLabel } from './questionNames'
 import { questionRowName } from './questionNames'
 import { shortPieceName } from './pieceNames'
 import { lineTotals } from './fileChanges'
-import { shortSpan } from './times'
 import { shortenedText } from '../../../src/shortenedText'
 
 export type InboxGroup = 'pieces' | 'work' | 'needs' | 'left'
@@ -35,7 +35,7 @@ export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: s
   [
     { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
     { id: 'pieces', title: 'Pieces' },
-    { id: 'work', title: 'At work' },
+    { id: 'work', title: 'At work', note: 'and those that ended without a report' },
     { id: 'left', title: 'Left open', note: 'put off, blocked, found: oldest first' },
   ]
 
@@ -60,7 +60,7 @@ export type InboxThing =
   | { readonly kind: 'doubt'; readonly event: SiteEventOf<'law-doubted'> }
   | { readonly kind: 'breach'; readonly event: SiteEventOf<'law-broken'> }
   | { readonly kind: 'leftOpen'; readonly event: LeftOpenEvent }
-  | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work?: string; readonly isQuiet: boolean }
+  | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work?: string }
   | { readonly kind: 'piece'; readonly piece: SitePiece }
 
 export type InboxRow = {
@@ -243,11 +243,9 @@ function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
     return { agent, work: undefined }
   })
   return [...ofPieces, ...alone]
-    .filter(({ agent }) => {
-      return !agent.reported
-    })
-    .map((atWork) => {
-      return agentRow(atWork, facts, now)
+    .flatMap((ofPiece) => {
+      const state = agentStateAt(ofPiece.agent, now)
+      return state === 'reported' ? [] : [agentRow(ofPiece, facts, state)]
     })
     .sort(byRankThenNewest)
 }
@@ -255,24 +253,22 @@ function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
 /** An agent, and the handle of its piece, or none. */
 type AgentOfPiece = { readonly agent: SiteAgent; readonly work: string | undefined }
 
-function agentRow(atWork: AgentOfPiece, facts: SiteFacts, now: number): RowDraft {
-  const { agent, work } = atWork
-  const sign = Date.parse(lastSignOf(agent, facts))
-  const isQuiet = isAgentQuiet(agent, facts, now)
-  const changes = isQuiet ? undefined : agentChanges(facts, agent)
+function agentRow(ofPiece: AgentOfPiece, facts: SiteFacts, state: AgentState): RowDraft {
+  const { agent, work } = ofPiece
+  const isAtWork = state === 'at-work'
+  const changes = isAtWork ? agentChanges(facts, agent) : undefined
   return {
     name: agent.id,
     label: agent.role,
     group: 'work',
-    tone: isQuiet ? 'quiet' : 'run',
+    ...AGENT_LOOK[state],
     mark: 'dot',
-    pill: isQuiet ? `quiet ${shortSpan(now - sign)}` : 'at work',
-    title: agentTitle(agent, facts, isQuiet),
+    title: agentTitle(agent, facts, state),
     ...pieceOfRow(work),
-    at: new Date(sign).toISOString(),
+    at: agent.lastSignAt,
     ...(changes ? { changes } : {}),
-    rank: isQuiet ? 1 : 0,
-    thing: { kind: 'agent', agent, ...(work ? { work } : {}), isQuiet },
+    rank: isAtWork ? 0 : 1,
+    thing: { kind: 'agent', agent, ...(work ? { work } : {}) },
   }
 }
 
@@ -292,7 +288,7 @@ function openPieceRows(facts: SiteFacts, now: number): RowDraft[] {
 }
 
 function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
-  const state = pieceAgentState(piece, facts, now)
+  const state = pieceAgentState(piece, now)
   const progress = taskProgress(piece)
   const { pill, tone, mark } = pieceLook(piece, state, progress)
   return {

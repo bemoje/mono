@@ -11,6 +11,8 @@ import { storyRows } from '../../site/src/utils/pieceRows'
 import { stageWords } from '../../site/src/utils/pieceLook'
 import { taskRows } from '../../site/src/utils/pieceRows'
 import { pieceAgentState } from '../../site/src/utils/pieceLook'
+import { pieceAgentsWords } from '../../site/src/utils/pieceLook'
+import { rowAsNow } from '../../site/src/utils/activityRows'
 import { answerableOf } from '../../site/src/utils/answerable'
 import { goneWords } from '../../site/src/utils/settlements'
 import { matterDetailOf } from '../../site/src/utils/matterDetails'
@@ -111,26 +113,40 @@ describe(inboxRows.name, () => {
     ])
   })
 
-  it('lists an agent that has not reported quiet when its last sign is older than quietMs', () => {
+  it('lists an agent with no report and no sign of life for longer than SILENT_END_MS as one with no report', () => {
     writeScenario(repo.path)
     expect(
       inboxRows(factsAt(TWO_HOURS_LATER_MS), TWO_HOURS_LATER_MS).find((row) => {
         return row.name === 'a1'
       })?.pill
-    ).toBe('quiet 2h')
+    ).toBe('no report')
   })
+
+  it.todo(
+    'should list an agent that ended without a report in At work after those at work, its title saying so, with its last sign and what it was doing'
+  )
 })
 
 describe(pieceAgentState.name, () => {
-  it('is at work while an agent showed a sign of life within quietMs, quiet after, and idle with no agent', () => {
+  it('is at work while an agent showed a sign of life within SILENT_END_MS, ended after, and idle with no agent', () => {
     writeScenario(repo.path)
     const facts = factsAt(TWO_HOURS_LATER_MS)
     // there is one: the scenario opens one piece
     const piece = facts.pieces[0]!
-    expect(pieceAgentState(piece, facts, NOW_MS)).toBe('run')
-    expect(pieceAgentState(piece, facts, TWO_HOURS_LATER_MS)).toBe('quiet')
-    expect(pieceAgentState({ ...piece, agents: [] }, facts, NOW_MS)).toBe('idle')
+    expect(pieceAgentState(piece, NOW_MS)).toBe('run')
+    expect(pieceAgentState(piece, TWO_HOURS_LATER_MS)).toBe('ended')
+    expect(pieceAgentState({ ...piece, agents: [] }, NOW_MS)).toBe('idle')
   })
+})
+
+describe(pieceAgentsWords.name, () => {
+  it.todo('should count the agents of a piece, and of them those at work and those that ended without a report')
+})
+
+describe(rowAsNow.name, () => {
+  it.todo(
+    'should say of an open run with no sign of life for longer than SILENT_END_MS that it ended without a report'
+  )
 })
 
 describe(activityRows.name, () => {
@@ -219,6 +235,8 @@ describe(storyRows.name, () => {
     })
     expect(run?.thing).toMatchObject({ kind: 'run', dispatch: { type: 'agent-dispatched', what: 'build' } })
   })
+
+  it.todo('should show an agent that ended without a report as no report, by its last sign, not pinned as at work')
 
   it('says of a law proposal, as of a question, whether it is open or how it was settled', () => {
     writeScenario(repo.path)

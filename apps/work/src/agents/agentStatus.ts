@@ -1,10 +1,14 @@
 /**
- * Which agents are at work. An agent is at work while an `agent-joined` of it has no `agent-reported` after it, or when
- * the hook around its tool calls saw it at work after its last report (the table `live`, ../database/liveTable.ts): it
- * was sent on, and no event says so.
+ * Which agents are at work, and how each ended. Time decides it, here alone (`agentStateAt`), for the status, what
+ * needs attention and the site:
+ *
+ * - An agent is at work from its `agent-joined` until an `agent-reported` of it comes: its report.
+ * - One with no report and no sign of life for `SILENT_END_MS` has ended without a report. Its sign of life is its row
+ *   of the table `live` (../database/liveTable.ts), else its join. A new sign makes it at work again.
+ * - A sign of life well after its report is its own work again: it was sent on, and no event says so. Fallen silent
+ *   again, it is reported again.
  */
 import type { WorkEvent } from '../events/workEvent'
-import { daysToMs } from '@bemoje/date/daysToMs'
 import { minutesToMs } from '@bemoje/date/minutesToMs'
 
 /**
@@ -12,31 +16,51 @@ import { minutesToMs } from '@bemoje/date/minutesToMs'
  * background work) after it stopped. Less is the last tool call's hook landing after the report: they run async.
  */
 const RESUMED_AFTER_MS = minutesToMs(2)
-/** A dispatch of an agent with no piece is open this long, unless a report answers it. */
-const NO_PIECE_DISPATCH_OPEN_MS = daysToMs(1)
+/**
+ * An agent with no sign of life for this long is no longer at work: a tool call lasts 10 minutes at most, and an agent
+ * that waits on its own background work has reported.
+ */
+export const SILENT_END_MS = minutesToMs(30)
+
+/** At work; reported (its last report is its last word); or ended without a report. */
+export type AgentState = 'at-work' | 'reported' | 'ended'
 
 export type AgentStatus = {
   readonly id: string
   readonly role: string
   /** What it was sent to do: the description of its dispatch. */
   readonly what?: string
-  readonly reported: boolean
   readonly joinedAt: string
+  /** Its last sign of life (ISO): when its row of `live` was last written, else when it joined. */
+  readonly lastSignAt: string
+  /** Its worktree, from the main checkout, while that folder is there; none for one in the main checkout. */
+  readonly worktree?: string
   readonly reportedAt?: string
   /** What it reported: the first of its last message. */
   readonly did?: string
 }
 
-type Dispatch = Extract<WorkEvent, { readonly type: 'agent-dispatched' }>
-
-/** When the hook around an agent's tool calls last saved its row (ISO), or none. */
-type LastSignOfLife = (agent: string) => string | undefined
+/** An agent's row of `live`, as `agentsOfPiece` needs it: when it was written, and its worktree while it is there. */
+export type LastSignOfLife = (
+  agent: string
+) => (Pick<AgentStatus, 'worktree'> & { readonly at: string }) | undefined
 
 /**
- * The agents of a piece, by its `agent-joined` events, each reported when an `agent-reported` of it came and it shows
- * no sign of life since. Its report is its last: an agent that stops while it waits on work of its own reports at
- * every stop.
+ * The state of an agent at `now`: as the module's head says.
+ *
+ * @param now - Milliseconds since 1970.
  */
+export function agentStateAt(agent: Pick<AgentStatus, 'lastSignAt' | 'reportedAt'>, now: number): AgentState {
+  const signMs = Date.parse(agent.lastSignAt)
+  const isSilent = now - signMs > SILENT_END_MS
+  if (agent.reportedAt === undefined) {
+    return isSilent ? 'ended' : 'at-work'
+  }
+  const isSentOn = signMs - Date.parse(agent.reportedAt) > RESUMED_AFTER_MS
+  return isSentOn && !isSilent ? 'at-work' : 'reported'
+}
+
+/** The agents of a piece, by its `agent-joined` events, with their last report and sign of life. */
 export function agentsOfPiece(
   events: readonly WorkEvent[],
   handle: string,
@@ -45,7 +69,7 @@ export function agentsOfPiece(
   return agentsJoinedTo(events, handle, lastSignOfLife)
 }
 
-/** No agent shows a sign of life: only the events say which are at work. */
+/** No agent has a row of `live`: only the events say what each did. */
 function noSignOfLife(): undefined {
   return
 }
@@ -68,49 +92,17 @@ function agentsJoinedTo(
     const report = events.findLast((other) => {
       return other.type === 'agent-reported' && other.agent === event.agent
     })
-    const signAt = lastSignOfLife(event.agent)
-    const isSentOn =
-      report !== undefined && signAt !== undefined && Date.parse(signAt) - Date.parse(report.at) > RESUMED_AFTER_MS
+    const live = lastSignOfLife(event.agent)
     return [
       {
         id: event.agent,
         role: event.role,
         ...(event.what ? { what: event.what } : {}),
-        reported: report !== undefined && !isSentOn,
         joinedAt: event.at,
+        lastSignAt: live?.at ?? event.at,
+        ...(live?.worktree ? { worktree: live.worktree } : {}),
         ...(report?.type === 'agent-reported' ? { reportedAt: report.at, did: report.did } : {}),
       },
     ]
-  })
-}
-
-/**
- * The dispatches of agents with no piece of work that may still be at work: younger than a day, and not answered by a
- * report. A dispatch is recorded before its agent has an ID, so a report answers the oldest dispatch before it that
- * no other report answered and that is of its kind of agent, each agent once.
- *
- * @param now - Milliseconds since 1970.
- */
-export function openDispatchesWithNoPiece(events: readonly WorkEvent[], now: number): WorkEvent[] {
-  const dispatched = events.filter((event): event is Dispatch => {
-    return event.type === 'agent-dispatched' && !event.work
-  })
-  const answered = new Set<Dispatch>()
-  const reportedAgents = new Set<string>()
-  for (const report of events) {
-    if (report.type !== 'agent-reported' || report.work || !report.agent || reportedAgents.has(report.agent)) {
-      continue
-    }
-    reportedAgents.add(report.agent)
-    const dispatch = dispatched.find((one) => {
-      const isOfItsKind = !one.kind || !report.kind || one.kind === report.kind
-      return !answered.has(one) && one.at <= report.at && isOfItsKind
-    })
-    if (dispatch) {
-      answered.add(dispatch)
-    }
-  }
-  return dispatched.filter((event) => {
-    return !answered.has(event) && now - Date.parse(event.at) < NO_PIECE_DISPATCH_OPEN_MS
   })
 }
