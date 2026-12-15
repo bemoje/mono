@@ -1,5 +1,30 @@
 # @bemoje/monorepo
 
+## 6.0.0
+
+### Major Changes
+
+- 4a77483: `createLibIndexFiles` returns a problem for a default export in a file directly in `src/` or `src/types/`, also when it is of the name of the file and beside the named export. It also returns one for a file of any other folder of `src/` that exports more than its own name (a type or helper beside it, a default export, `export *`); an internal file exports its own name, or nothing. A file of a lib exports one name, the name of the file. The task `index-ts` of devkit reads every file of `src/` for it, and fails a repo whose internal files do not follow it.
+- 8b9c2b7: `checkLibsTsDoc` is now `getLibsExportsTsDoc`, which returns the exports with their summaries and checks nothing: `notDocumented`, `notInDedicatedFile`, its ignore comment, `LibExportTsDoc.hasOwnFile` and the type `LibsTsDocCheck` are gone. ESLint checks the TSDoc now.
+- 56dcf2a: `getWorkspaceSelfImports`, the type `WorkspaceSelfImport` and the fields `specifierStart` and `specifierEnd` of `FileImport` are gone: ESLint reports a self-import (`bemoje/no-self-imports` of `@bemoje/eslint`). `getMissingDependencyCommands` no longer adds a workspace to itself when it imports itself by its name.
+
+### Minor Changes
+
+- 1faa68e: repo.config.ts: `tools.typescript.checker` is `tsc` (the default) or `vue-tsc`, which typechecks `.vue` files too.
+
+### Patch Changes
+
+- c74c721: Internal files export by name and not as a default export. No API changed: the index and the `exports` are as they were.
+- Updated dependencies [0857881]
+- Updated dependencies [c74c721]
+- Updated dependencies [52a3307]
+- Updated dependencies [46039c1]
+  - @bemoje/tags@0.1.2
+  - @bemoje/run@0.2.2
+  - @bemoje/path@3.1.0
+  - @bemoje/queue@4.0.2
+  - @bemoje/types@4.0.1
+
 ## 5.0.4
 
 ### Patch Changes

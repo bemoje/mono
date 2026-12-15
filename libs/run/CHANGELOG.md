@@ -1,5 +1,12 @@
 # @bemoje/run
 
+## 0.2.2
+
+### Patch Changes
+
+- c74c721: Internal files export by name and not as a default export. No API changed: the index and the `exports` are as they were.
+- 46039c1: The README marks the exports list as generated and overwritten.
+
 ## 0.2.1
 
 ### Patch Changes

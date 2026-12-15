@@ -1,5 +1,11 @@
 # pkg-runner
 
+## 1.1.11
+
+### Patch Changes
+
+- c74c721: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.1.10
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @bemoje/stacktrace
 
+## 4.0.2
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [e28ff75]
+- Updated dependencies [46039c1]
+  - @bemoje/node@5.0.0
+
 ## 4.0.1
 
 ### Patch Changes

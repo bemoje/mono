@@ -1,5 +1,13 @@
 # @bemoje/tags
 
+## 0.1.2
+
+### Patch Changes
+
+- 0857881: An internal file exports one name, the name of the file: a type or helper that another file uses has a file of its own, and one that only its file uses is no longer exported. No API changed: the index and the `exports` are as they were.
+- c74c721: Internal files export by name and not as a default export. No API changed: the index and the `exports` are as they were.
+- 46039c1: The README marks the exports list as generated and overwritten.
+
 ## 0.1.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @bemoje/number
 
+## 4.0.4
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+
 ## 4.0.3
 
 ### Patch Changes

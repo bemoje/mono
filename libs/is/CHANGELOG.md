@@ -1,5 +1,18 @@
 # @bemoje/is
 
+## 4.1.0
+
+### Minor Changes
+
+- 6f5b70f: `isObject` narrows to `Record<string, unknown>` instead of `object`, so the keys of a value it accepts can be read without a cast.
+
+  The examples of `isObjectType` call it by its name.
+
+### Patch Changes
+
+- Updated dependencies [46039c1]
+  - @bemoje/types@4.0.1
+
 ## 4.0.2
 
 ### Patch Changes

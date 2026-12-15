@@ -1,5 +1,13 @@
 # @bemoje/array
 
+## 5.0.3
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [46039c1]
+  - @bemoje/types@4.0.1
+
 ## 5.0.2
 
 ### Patch Changes

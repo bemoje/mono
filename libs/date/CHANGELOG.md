@@ -1,5 +1,11 @@
 # @bemoje/date
 
+## 3.0.2
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+
 ## 3.0.1
 
 ### Patch Changes

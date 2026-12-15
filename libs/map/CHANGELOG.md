@@ -1,5 +1,18 @@
 # @bemoje/map
 
+## 3.0.3
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [0857881]
+- Updated dependencies [42a1b93]
+- Updated dependencies [46039c1]
+  - @bemoje/object@4.2.0
+  - @bemoje/fn@3.1.2
+  - @bemoje/iter@4.0.2
+  - @bemoje/types@4.0.1
+
 ## 3.0.2
 
 ### Patch Changes

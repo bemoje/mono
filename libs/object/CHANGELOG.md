@@ -1,5 +1,18 @@
 # @bemoje/object
 
+## 4.2.0
+
+### Minor Changes
+
+- 42a1b93: `toError`, from `@bemoje/node`: the thrown value as an Error. An Error as it is; any other value as the `cause` of a new Error with its text as the message, `'Unknown error occurred.'` for `null`, `undefined` and `''` (`0` is `'0'`). It has no type parameter. An Error of another realm is returned as it is where the runtime has `Error.isError` (not Safari or Bun), and it never throws itself (a value with no prototype, a revoked Proxy).
+
+### Patch Changes
+
+- 0857881: An internal file exports one name, the name of the file: a type or helper that another file uses has a file of its own, and one that only its file uses is no longer exported. No API changed: the index and the `exports` are as they were.
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [46039c1]
+  - @bemoje/types@4.0.1
+
 ## 4.1.1
 
 ### Patch Changes

@@ -1,5 +1,18 @@
 # @bemoje/cli-config
 
+## 0.0.4
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [0857881]
+- Updated dependencies [c74c721]
+- Updated dependencies [46039c1]
+  - @bemoje/cli@9.0.1
+  - @bemoje/run@0.2.2
+  - @bemoje/config@5.0.2
+  - @bemoje/os@3.0.4
+
 ## 0.0.3
 
 ### Patch Changes

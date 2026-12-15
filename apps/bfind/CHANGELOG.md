@@ -1,5 +1,12 @@
 # @bemoje/bfind
 
+## 4.0.1
+
+### Patch Changes
+
+- 7c3350e: What is thrown on after a failure is always an Error: any other thrown value is its `cause`.
+- c74c721: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 4.0.0
 
 ### Major Changes

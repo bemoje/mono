@@ -1,5 +1,42 @@
 # @bemoje/devkit
 
+## 8.0.0
+
+### Major Changes
+
+- e042c42: The tasks `precommit`, `prepush` and `prepublish` are gone, and so are `dk tasks precommit` and `dk tasks prepush` (and their aliases `prec`, `prep`). A gate is a `dk run` with its list of tasks, a script of the root package.json:
+
+  ```
+  dk run install empty-files dash-chars index-ts missing-dependencies readme eslint prettier typecheck --fix
+  dk run install empty-files dash-chars index-ts missing-dependencies readme eslint prettier typecheck knip platform-check test --fix
+  dk run install empty-files dash-chars index-ts missing-dependencies readme eslint prettier typecheck knip platform-check coverage --fix --force
+  dk run install eslint prettier typecheck knip platform-check coverage --force
+  ```
+
+  The first is the gate before a commit, with no test; the second adds the checks and the tests that a change affects; the third runs all the tests with coverage in place of those; the last only checks.
+
+  `missing-tsdoc-files` (`dk tasks missing-tsdoc-files`, `mtf`) is gone: ESLint checks that each value export of a lib has a TSDoc summary (`jsdoc/require-jsdoc`, `jsdoc/require-description`), and `bemoje/one-named-export` that it has a file of its own.
+
+  `workspace-imports` (`dk tasks workspace-imports`, `wsi`) is gone: ESLint reports an import of a workspace by its own name, a subpath too, and fixes it (`bemoje/no-self-imports`).
+
+  `coverage` stops at its first failing test (`--bail 1`). `test` prints with vitest's `agent` reporter, where it printed a dot for each test.
+
+- 4a77483: `createLibIndexFiles` returns a problem for a default export in a file directly in `src/` or `src/types/`, also when it is of the name of the file and beside the named export. It also returns one for a file of any other folder of `src/` that exports more than its own name (a type or helper beside it, a default export, `export *`); an internal file exports its own name, or nothing. A file of a lib exports one name, the name of the file. The task `index-ts` of devkit reads every file of `src/` for it, and fails a repo whose internal files do not follow it.
+- 6267039: The `readme` task writes the root README.md in place, between `<!-- NAME_START generated, overwritten -->` and `<!-- NAME_END -->` tags, as it does the exports of a lib: no template file, and the rest of the README stays as it is written. The README of a lib needs the new start tag.
+
+### Minor Changes
+
+- ae9f5bf: A run that passes leaves no task stale: a task that read a file a later task then rewrote (with `--fix`, a fixer after it) runs again at once, in a next round, with what comes after it; at most 3 such rounds, then the run fails and names the tasks and files that undo each other. The summary says `ran again (n): <tasks>, after <task> wrote <file>` in place of the notes "sees the change at its next run".
+- a7e701f: The gates are no longer refused for fixers that each write what the other reads: `dk run` orders them and prints a warning in yellow for each task that may have to come last. With `--fix`, `prettier` runs after the other fixers and `eslint`, and `knip` depends on `index-ts` and `missing-dependencies`.
+- 12fcfa0: The task `todo-tests` (`tt`) fails while a test file holds `it.todo`, `test.todo` or `describe.todo`, read from the syntax of the file. The gates `prepush`, `prepublish` and `ci` run it; `precommit` does not.
+- 1faa68e: `typecheck` starts `vue-tsc` where repo.config.ts names it as the checker (`tools.typescript.checker`), and runs again when a `.vue` file changes.
+
+### Patch Changes
+
+- dfcc6a5: The help says what the root README said of the commands: how a run is decided, what each gate holds, what `platform-check` fails on, `// @reads` for a test, where a build goes, and `yarn DK`.
+- 7c3350e: What is thrown on after a failure is always an Error: any other thrown value is its `cause`.
+- 4d0111e: `dk tasks todo-tests` is a command, as it is for every other task.
+
 ## 7.0.3
 
 ### Patch Changes

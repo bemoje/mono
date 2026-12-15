@@ -1,5 +1,17 @@
 # @bemoje/path
 
+## 3.1.0
+
+### Minor Changes
+
+- 52a3307: `filename(file)`: the name of a file without its extension. `suffixFilename` now puts the suffix before the last extension: `a.b.ext` becomes `a.b-old.ext`, where it was `a-old.b.ext`. A name with one extension gives what it gave.
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [46039c1]
+  - @bemoje/fn@3.1.2
+
 ## 3.0.1
 
 ### Patch Changes

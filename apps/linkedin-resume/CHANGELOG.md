@@ -1,5 +1,12 @@
 # linkedin-resume
 
+## 1.2.7
+
+### Patch Changes
+
+- 7c3350e: A failed login throws an Error: any other thrown value is its `cause`.
+- c74c721: Rebuilt with the current versions of the libraries that are bundled into it.
+
 ## 1.2.6
 
 ### Patch Changes

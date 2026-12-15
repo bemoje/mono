@@ -1,5 +1,11 @@
 # @bemoje/types
 
+## 4.0.1
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+
 ## 4.0.0
 
 ### Major Changes

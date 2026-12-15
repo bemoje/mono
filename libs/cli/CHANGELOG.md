@@ -1,5 +1,17 @@
 # @bemoje/cli
 
+## 9.0.1
+
+### Patch Changes
+
+- 0857881: An internal file exports one name, the name of the file: a type or helper that another file uses has a file of its own, and one that only its file uses is no longer exported. No API changed: the index and the `exports` are as they were.
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [0857881]
+- Updated dependencies [42a1b93]
+- Updated dependencies [46039c1]
+  - @bemoje/object@4.2.0
+  - @bemoje/fn@3.1.2
+
 ## 9.0.0
 
 ### Major Changes

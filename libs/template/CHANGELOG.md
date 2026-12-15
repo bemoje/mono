@@ -1,5 +1,13 @@
 # @bemoje/template
 
+## 3.1.2
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [46039c1]
+  - @bemoje/tschema@3.1.2
+
 ## 3.1.1
 
 ### Patch Changes

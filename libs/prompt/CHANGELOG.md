@@ -1,5 +1,11 @@
 # @bemoje/prompt
 
+## 4.2.2
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+
 ## 4.2.1
 
 ### Patch Changes

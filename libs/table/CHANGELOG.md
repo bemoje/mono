@@ -1,5 +1,14 @@
 # @bemoje/table
 
+## 3.1.2
+
+### Patch Changes
+
+- 0857881: An internal file exports one name, the name of the file: a type or helper that another file uses has a file of its own, and one that only its file uses is no longer exported. No API changed: the index and the `exports` are as they were.
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [46039c1]
+  - @bemoje/string@4.0.3
+
 ## 3.1.1
 
 ### Patch Changes

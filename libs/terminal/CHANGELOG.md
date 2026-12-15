@@ -1,5 +1,16 @@
 # @bemoje/terminal
 
+## 3.1.2
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [0857881]
+- Updated dependencies [c74c721]
+- Updated dependencies [46039c1]
+  - @bemoje/decorators@3.0.3
+  - @bemoje/number@4.0.4
+
 ## 3.1.1
 
 ### Patch Changes

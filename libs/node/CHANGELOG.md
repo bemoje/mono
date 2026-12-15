@@ -1,5 +1,21 @@
 # @bemoje/node
 
+## 5.0.0
+
+### Major Changes
+
+- e28ff75: `streamToString` rejects with the error of the stream when it fails, where it used to resolve to an empty string. A caller that relied on `''` must catch the rejection.
+
+  It also decodes the bytes once, so a character split across two chunks is kept.
+
+  `toError` moved to `@bemoje/object`: import it from `@bemoje/object/toError`.
+
+### Patch Changes
+
+- 46039c1: The README marks the exports list as generated and overwritten.
+- Updated dependencies [46039c1]
+  - @bemoje/number@4.0.4
+
 ## 4.0.2
 
 ### Patch Changes
