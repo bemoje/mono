@@ -4,7 +4,6 @@
  * frame names, and a field or kind without words shows under its own name. The server checks everything again.
  */
 import type { SiteEventField } from '../../../src/server/siteFacts'
-import type { SiteOrder } from '../../../src/server/siteFacts'
 import { DIGITS } from './keyTable'
 
 /** The fields of each type that the site records, as the site's data gives them. */
@@ -23,12 +22,11 @@ export type RecordField = {
 }
 
 const KIND_TITLES: Readonly<Record<string, string>> = {
-  'decision': 'Decision',
-  'note': 'Note',
-  'deferred': 'Put off',
-  'blocked': 'Blocked',
-  'found': 'Found',
-  'order-set': 'Order',
+  decision: 'Decision',
+  note: 'Note',
+  deferred: 'Put off',
+  blocked: 'Blocked',
+  found: 'Found',
 }
 
 const FIELD_LABELS: Readonly<Record<string, string>> = {
@@ -41,7 +39,6 @@ const FIELD_LABELS: Readonly<Record<string, string>> = {
   'blocked.on': 'What it is blocked on',
   'found.where': 'Where',
   'found.what': 'What was found',
-  'order-set.list': 'The order, one line each',
 }
 
 const VALUE_WORDS: Readonly<Record<string, string>> = {
@@ -77,24 +74,9 @@ export function recordFieldsOf(type: string, table: EventFieldTable): RecordFiel
   })
 }
 
-/**
- * What a field holds before the owner types in it: its first value when it is chosen from values, and for the order
- * the lines of Up next, which the new order is made from.
- *
- * @param order - The order of the site's data; none while no order is set.
- */
-export function startTextOf(type: string, field: RecordField, order: SiteOrder | undefined): string {
-  if (field.values.length > 0) {
-    return field.values[0]?.value ?? ''
-  }
-  if (type === 'order-set' && field.name === 'list') {
-    return (order?.upNext ?? [])
-      .map((line) => {
-        return line.text
-      })
-      .join('\n')
-  }
-  return ''
+/** What a field holds before the owner types in it: its first value when it is chosen from values. */
+export function startTextOf(field: RecordField): string {
+  return field.values[0]?.value ?? ''
 }
 
 function nonEmptyLines(text: string): string[] {

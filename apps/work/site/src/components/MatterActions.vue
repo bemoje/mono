@@ -20,7 +20,7 @@ import { settling } from '../stores/inboxState'
 import { useKeys } from '../composables/useKeys'
 
 /**
- * What the owner does with a put-off thing, a law in doubt and a law broken: a put-off thing is done or dropped,
+ * What the owner does with a thing left open, a law in doubt and a law broken: a thing left open is done or dropped,
  * a doubt still holds, a breach is done. A choice is put in front of the owner and only Ctrl Enter confirms it,
  * so a stray key writes nothing; Esc takes it back.
  */
@@ -36,9 +36,9 @@ type Offer = {
 }
 
 const OFFERS: Partial<Record<InboxThing['kind'], readonly Offer[]>> = {
-  putOff: [
-    { id: 'done', label: 'Done', keyAction: 'putOffDone', ask: 'Mark it done?', how: 'done' },
-    { id: 'dropped', label: 'Drop it', keyAction: 'putOffDropped', ask: 'Drop it?', how: 'dropped' },
+  leftOpen: [
+    { id: 'done', label: 'Done', keyAction: 'leftOpenDone', ask: 'Mark it done?', how: 'done' },
+    { id: 'dropped', label: 'Drop it', keyAction: 'leftOpenDropped', ask: 'Drop it?', how: 'dropped' },
   ],
   doubt: [
     {
@@ -132,10 +132,10 @@ useKeys('selectedThing', {
   stillHolds: () => {
     return chooseOffer('holds')
   },
-  putOffDone: () => {
+  leftOpenDone: () => {
     return chooseOffer('done')
   },
-  putOffDropped: () => {
+  leftOpenDropped: () => {
     return chooseOffer('dropped')
   },
 })

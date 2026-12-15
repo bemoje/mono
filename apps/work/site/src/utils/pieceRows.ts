@@ -165,9 +165,6 @@ const LOOK_OF_EVENT: {
   'decision': (event) => {
     return { pill: 'decision', title: event.what, note: event.who === 'owner' ? 'yours' : "Claude's" }
   },
-  'order-set': (event) => {
-    return { pill: 'order', title: event.list.join('; ') }
-  },
   'note': (event) => {
     return { pill: 'note', title: event.text }
   },

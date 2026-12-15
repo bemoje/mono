@@ -1,19 +1,18 @@
 /**
- * The status text, `.work/status.md`: short enough to print at every session's start. Its five sections: what comes
- * next; the laws proposed, doubted or broken (second, taken whole); what waits on the owner, then what is deferred;
- * the pieces of work (the open ones, and a count of those closed in the last week); what is blocked and what was
- * found. Each section has its share of `MAX_STATUS_CHARACTERS`, so the text is cut inside sections and never loses
+ * The status text, `.work/status.md`: short enough to print at every session's start. Its four sections: the laws
+ * proposed, doubted or broken (first, taken whole); what waits on the owner; the pieces of work (the open ones, and a
+ * count of those closed in the last week); what is left open, oldest first: put off, blocked and found, each with the
+ * id that `yarn work event settled --event` takes. Each section has its share of `MAX_STATUS_CHARACTERS`, so the text is cut inside sections and never loses
  * one, and a cut list says how many the site has.
  */
 import type { PieceStatus } from './gatherStatus'
-import type { RecordedOrder } from '../pieces/orderLines'
 import type { StatusFacts } from './gatherStatus'
 import type { WorkEvent } from '../events/workEvent'
+import { dayOf } from '../events/dayOf'
 import { openMatters } from '../events/openMatters'
 import { owedNext } from '../pieces/pieceStage'
 import { questionAsReworded } from '../events/questions'
 import { questionName } from '../events/questions'
-import { recordedOrder } from '../pieces/orderLines'
 import { shortenedText } from '../shortenedText'
 
 /** The longest a line may be (a law's line is never cut). */
@@ -26,8 +25,6 @@ const MAX_ITEMS_PER_LIST = 40
 const MAX_STATUS_CHARACTERS = 7500
 /** The laws section is taken first and whole, up to this many characters of lines; past it a line says how many more the site has. */
 const LAWS_ROOM = 2000
-/** Deferred items shown: the nearest; the count of the rest is one line. */
-const MAX_DEFERRED_SHOWN = 6
 /** Room kept for the notice of a text cut at its end. */
 const CUT_NOTICE_RESERVE = 150
 /** How far before `MAX_STATUS_CHARACTERS` a text too long is cut, for its notice. */
@@ -47,7 +44,7 @@ type Section = {
 }
 
 /**
- * The status text of what was gathered. The laws are second, so the session-start hook's own cut can only reach the
+ * The status text of what was gathered. The laws are first, so the session-start hook's own cut can only reach the
  * sections after them, and they are taken first and whole. The rest of `MAX_STATUS_CHARACTERS` is shared: a section
  * that needs less than an equal share gives the rest to the others.
  */
@@ -55,44 +52,10 @@ export function statusText(facts: StatusFacts): string {
   return fitSectionsToRoom(`# Work status (made ${facts.madeAt}; ${SITE})`, statusSections(facts))
 }
 
-/** The five sections, in the order they are written, each with all its items. */
+/** The four sections, in the order they are written, each with all its items. */
 function statusSections(facts: StatusFacts): Section[] {
   const open = openMatters(facts.events, facts.laws)
-  return [
-    nextSection(facts),
-    lawsSection(open),
-    waitingSection(facts, open),
-    piecesSection(facts),
-    blockedSection(open),
-  ]
-}
-
-function nextSection(facts: StatusFacts): Section {
-  const order = recordedOrder(facts.events, facts.pieces)
-  return {
-    heading: '## What comes next',
-    items: upNextLines(order),
-    after: inPlansLines(order),
-    none: order ? '(only tasks of a plan)' : '(no order set)',
-  }
-}
-
-/** The lines of the order that are Up next, each with its place in the order. */
-function upNextLines(order: RecordedOrder | undefined): string[] {
-  if (!order) {
-    return []
-  }
-  return order.upNext.map((line) => {
-    return `${order.lines.indexOf(line) + 1}. ${line.text}`
-  })
-}
-
-/** How many lines of the order are tasks of a plan: left out of what comes next, as the site's Up next leaves them. */
-function inPlansLines(order: RecordedOrder | undefined): string[] {
-  const count = order ? order.lines.length - order.upNext.length : 0
-  return count > 0
-    ? [`- ${count} more of the order are tasks of a plan, done or not: with their piece on ${SITE}`]
-    : []
+  return [lawsSection(open), waitingSection(facts, open), piecesSection(facts), leftOpenSection(open)]
 }
 
 function lawsSection(open: readonly WorkEvent[]): Section {
@@ -145,7 +108,7 @@ function waitingSection(facts: StatusFacts, open: readonly WorkEvent[]): Section
   return {
     heading: '## Waiting on the owner',
     items: questionsInOrder.map(questionLine),
-    after: deferredLines(open),
+    after: [],
     none: '(nothing)',
   }
 }
@@ -169,45 +132,6 @@ function questionLine(event: Asked): string {
     return shortenedText(`- ${name}: ${event.question} (pick: ${event.pick})`, SHORT_LINE_LENGTH)
   }
   return `- ${name}: ${event.question}${options}`
-}
-
-/** The deferred items, the nearest first: at most `MAX_DEFERRED_SHOWN`, then how many more there are. */
-function deferredLines(events: readonly WorkEvent[]): string[] {
-  const sorted = nearestDeferredFirst(events)
-  if (sorted.length === 0) {
-    return []
-  }
-  const more = sorted.length - MAX_DEFERRED_SHOWN
-  return [
-    '',
-    'Deferred:',
-    ...sorted.slice(0, MAX_DEFERRED_SHOWN).map((event) => {
-      return shortenedText(`- ${event.what} (until ${event.until})`, MAX_LINE_LENGTH)
-    }),
-    ...(more > 0 ? [`- and ${more} more deferred, listed on ${SITE}`] : []),
-  ]
-}
-
-/** The deferred items: those whose `until` begins with a date, soonest first; then those that wait on the owner; then the rest. */
-function nearestDeferredFirst(events: readonly WorkEvent[]): Extract<WorkEvent, { readonly type: 'deferred' }>[] {
-  return events
-    .flatMap((event) => {
-      return event.type === 'deferred' ? [event] : []
-    })
-    .sort((a, b) => {
-      const isBothDates = urgencyOfUntil(a.until) === 0 && urgencyOfUntil(b.until) === 0
-      return (
-        urgencyOfUntil(a.until) - urgencyOfUntil(b.until) || (isBothDates ? a.until.localeCompare(b.until) : 0)
-      )
-    })
-}
-
-/** How soon an `until` comes: 0 for a date, 1 for the owner's word, 2 for anything else. */
-function urgencyOfUntil(until: string): number {
-  if (/^\d{4}-\d{2}-\d{2}/.test(until)) {
-    return 0
-  }
-  return /owner|his word|Q\d+/i.test(until) ? 1 : 2
 }
 
 function piecesSection(facts: StatusFacts): Section {
@@ -246,18 +170,22 @@ function pieceLine(status: PieceStatus): string {
   return `- ${piece.handle}: ${piece.title}${said}. Next: ${owedNext(status.stage, piece.handle)}`
 }
 
-function blockedSection(open: readonly WorkEvent[]): Section {
-  return { heading: '## Blocked, and found', items: linesOf(open, blockedLine), after: [], none: '(none)' }
+function leftOpenSection(open: readonly WorkEvent[]): Section {
+  return { heading: '## Left open', items: linesOf(open, leftOpenLine), after: [], none: '(none)' }
 }
 
-/** The line of a thing blocked or found; none of another event. */
-function blockedLine(event: WorkEvent): string | undefined {
+/** The line of a thing put off, blocked or found: its date, the id `settled --event` takes, and what it is; none of another event. */
+function leftOpenLine(event: WorkEvent): string | undefined {
+  const head = `- ${dayOf(event.at)} ${event.id}`
   switch (event.type) {
+    case 'deferred': {
+      return `${head} put off${event.work ? ` (${event.work})` : ''}: ${event.what} (until ${event.until})`
+    }
     case 'blocked': {
-      return `- blocked${event.work ? ` (${event.work})` : ''}: on ${event.on}`
+      return `${head} blocked${event.work ? ` (${event.work})` : ''}: on ${event.on}`
     }
     case 'found': {
-      return `- found: ${event.where}: ${event.what}`
+      return `${head} found: ${event.where}: ${event.what}`
     }
     default: {
       return undefined

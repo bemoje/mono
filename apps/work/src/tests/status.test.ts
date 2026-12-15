@@ -116,23 +116,26 @@ describe(attentionOf.name, () => {
 })
 
 describe(statusText.name, () => {
-  it('gives Up next by its place, a question that holds something up first, a piece in one line, what is put off', () => {
+  it('gives a question that holds something up first, a piece in one line, what is left open with its date and id', () => {
     openPieceWithPlan()
     const options = ['a']
     writeEvents(
       repo.path,
       '2026-12-12T11:00:00Z',
-      newEvent('order-set', { list: ['w-3-site task 1: done', 'build the rest'] }),
       newEvent('awaiting-owner', { question: 'Quiet one?', options, pick: 'a' }),
       newEvent('awaiting-owner', { question: 'Loud one?', options, holdsUp: 'task 2' }),
       newEvent('deferred', { what: 'later thing', until: '2026-12-30' })
     )
     const text = statusText(gathered([COMMIT]))
     expect(text.indexOf('Loud one?')).toBeLessThan(text.indexOf('Quiet one?'))
-    expect(text).toContain('2. build the rest')
     expect(text).toContain('- w-3-site: site (tasks 1 of 2 done; commits 1)')
-    expect(text).toContain('- later thing (until 2026-12-30)')
+    expect(text).toMatch(/^- 2026-12-12 \d+-[0-9a-f]{8} put off: later thing \(until 2026-12-30\)$/m)
+    expect(text).not.toContain('What comes next')
   })
+
+  it.todo(
+    'should list a blocked and a found thing in Left open with their dates and ids, oldest first, and no What comes next section'
+  )
 
   it('stays under 7,500 characters and says how many more the site has', () => {
     const question = (n: number) => {
@@ -156,9 +159,15 @@ describe(statusText.name, () => {
     }
     const blocked = storedEvent('3', '2026-12-12T11:00:00Z', { type: 'blocked', on: 'a run' })
     const text = statusText({ ...gathered(), events: [doubt('1'), doubt('2'), blocked] })
-    expect(text).toContain('- blocked: on a run')
+    expect(text).toContain('- 2026-12-12 3 blocked: on a run')
     expect(text).not.toContain('and 0 more')
   })
+})
+
+describe('the line about what is left open', () => {
+  it.todo('should say nothing while the oldest thing left open is under 3 days old')
+
+  it.todo('should give one line however many are left open, with their count and the date of the oldest')
 })
 
 describe(shortenedText.name, () => {

@@ -6,7 +6,6 @@
 import type { InboxChip } from '../utils/inboxRows'
 import type { InboxRow } from '../utils/inboxRows'
 import { INBOX_CHIPS } from '../utils/inboxRows'
-import { isCountedRow } from '../utils/inboxRows'
 import { computed } from 'vue'
 import { filters } from './placeState'
 import { consumeLastWrite } from './writeState'
@@ -24,7 +23,7 @@ import { siteFacts } from './siteData'
 import { useCopy } from '../composables/useCopy'
 import { watch } from 'vue'
 
-/** What a thing put off or in doubt would be settled as, once confirmed. */
+/** What a thing left open or in doubt would be settled as, once confirmed. */
 export type Settling = 'done' | 'dropped' | 'holds'
 
 /** A thing that left the list while it was selected, and what became of it; whether it was a law proposal. */
@@ -101,12 +100,11 @@ export const shownRows = computed(() => {
   return allRows.value.filter(isShown)
 })
 
-/** How many rows each chip shows: of the whole, never of what is shown. A thing put off counts as none. */
+/** How many rows each chip shows: of the whole, never of what is shown. */
 export const chipCounts = computed(() => {
-  const counted = allRows.value.filter(isCountedRow)
   return new Map(
     INBOX_CHIPS.map(({ id }) => {
-      const ofChip = counted.filter((row) => {
+      const ofChip = allRows.value.filter((row) => {
         return !id || row.group === id
       })
       return [id, ofChip.length] as const

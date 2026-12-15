@@ -1,9 +1,10 @@
 /**
  * What the pane reads of a row of the Inbox that is no question: a law proposal, a doubt, a breach, a thing put off,
- * a line of the order. Pure.
+ * a thing left open. Pure.
  */
 import type { InboxRow } from './inboxRows'
 import type { InboxThing } from './inboxRows'
+import type { LeftOpenEvent } from './inboxRows'
 import type { SiteFacts } from '../../../src/server/siteFacts'
 import { clockTime } from './times'
 import { whoWords } from './settlements'
@@ -38,16 +39,24 @@ const DETAIL_OF_KIND: {
     const notes = [`What happened: ${event.what}`, `Done about it: ${event.done}`]
     return lawMatterDetail(row, { event, notes }, facts)
   },
-  putOff: ({ thing: { event } }) => {
-    return { headline: event.what, notes: [`Put off until ${event.until}.`], facts: [recordedFact(event)] }
+  leftOpen: ({ thing: { event } }) => {
+    return { ...leftOpenWords(event), facts: [recordedFact(event)] }
   },
-  line: ({ thing }) => {
-    return {
-      headline: thing.line.text,
-      notes: [`Line ${thing.n} of your order. No plan holds it yet.`],
-      facts: [['Order set', clockTime(thing.at)]],
+}
+
+/** What a thing left open says: its headline and its notes. */
+function leftOpenWords(event: LeftOpenEvent): Omit<MatterDetail, 'facts'> {
+  switch (event.type) {
+    case 'deferred': {
+      return { headline: event.what, notes: [`Put off until ${event.until}.`] }
     }
-  },
+    case 'blocked': {
+      return { headline: event.on, notes: ['The work waits on this.'] }
+    }
+    case 'found': {
+      return { headline: event.what, notes: [`Found in ${event.where}.`] }
+    }
+  }
 }
 
 /** What the pane reads of a row: by the kind of its thing; its title alone for a kind with no detail. */

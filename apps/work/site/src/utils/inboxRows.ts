@@ -1,12 +1,11 @@
 /**
- * The Inbox as rows: what waits on the owner, the open pieces, who is at work and what the order holds that no plan
- * does, each row one thing of the site's data with the words of its columns. Pure: the same facts and time give
+ * The Inbox as rows: what waits on the owner, the open pieces, who is at work and what is left open (put off, blocked,
+ * found), each row one thing of the site's data with the words of its columns. Pure: the same facts and time give
  * the same rows.
  */
 import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteEventOf } from '../../../src/server/siteFacts'
 import type { SiteFacts } from '../../../src/server/siteFacts'
-import type { SiteOrderLine } from '../../../src/server/siteFacts'
 import type { SitePiece } from '../../../src/server/siteFacts'
 import type { SiteQuestion } from '../../../src/server/siteFacts'
 import type { PiecePlace } from './pieceNames'
@@ -29,7 +28,7 @@ import { lineTotals } from './fileChanges'
 import { shortSpan } from './times'
 import { shortenedText } from '../../../src/shortenedText'
 
-export type InboxGroup = 'pieces' | 'work' | 'needs' | 'next'
+export type InboxGroup = 'pieces' | 'work' | 'needs' | 'left'
 
 /** The groups of the Inbox, in the order the list shows them and the keys move through them. */
 export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: string; readonly note?: string }[] =
@@ -37,33 +36,35 @@ export const INBOX_GROUPS: readonly { readonly id: InboxGroup; readonly title: s
     { id: 'needs', title: 'Needs you', note: 'what holds work up first' },
     { id: 'pieces', title: 'Pieces' },
     { id: 'work', title: 'At work' },
-    { id: 'next', title: 'Up next', note: 'your order, lines no plan holds' },
+    { id: 'left', title: 'Left open', note: 'put off, blocked, found: oldest first' },
   ]
 
-/** Which group a chip shows: none narrows nothing; Up next has no chip. */
-export type InboxChip = '' | Exclude<InboxGroup, 'next'>
+/** Which group a chip shows: none narrows nothing; Left open has no chip. */
+export type InboxChip = '' | Exclude<InboxGroup, 'left'>
 
 /** The chips of the Inbox, in the order of its groups: what each narrows to, and its words. */
 export const INBOX_CHIPS: readonly ListChip<InboxChip>[] = [
   { id: '', label: 'Everything' },
   ...INBOX_GROUPS.flatMap(({ id, title }) => {
-    return id === 'next' ? [] : [{ id, label: title }]
+    return id === 'left' ? [] : [{ id, label: title }]
   }),
 ]
 
 /** The one thing of the site's data a row stands for. */
+/** A thing that stays open until someone settles it, and that waits on nobody in particular. */
+export type LeftOpenEvent = SiteEventOf<'deferred'> | SiteEventOf<'blocked'> | SiteEventOf<'found'>
+
 export type InboxThing =
   | { readonly kind: 'question'; readonly question: SiteQuestion }
   | { readonly kind: 'proposal'; readonly event: SiteEventOf<'law-proposal'> }
   | { readonly kind: 'doubt'; readonly event: SiteEventOf<'law-doubted'> }
   | { readonly kind: 'breach'; readonly event: SiteEventOf<'law-broken'> }
-  | { readonly kind: 'putOff'; readonly event: SiteEventOf<'deferred'> }
+  | { readonly kind: 'leftOpen'; readonly event: LeftOpenEvent }
   | { readonly kind: 'agent'; readonly agent: SiteAgent; readonly work?: string; readonly isQuiet: boolean }
   | { readonly kind: 'piece'; readonly piece: SitePiece }
-  | { readonly kind: 'line'; readonly line: SiteOrderLine; readonly n: number; readonly at: string }
 
 export type InboxRow = {
-  /** What the address and the aria ids go by: `Q21`, an event's id, an agent's id, `w-12`, `order-3`. */
+  /** What the address and the aria ids go by: `Q21`, an event's id, an agent's id, `w-12`. */
   readonly name: string
   /** What the first column says, and `y` copies: `Q21`, `LAW-5`, `builder`, `w-12`, `1`. */
   readonly label: string
@@ -78,9 +79,9 @@ export type InboxRow = {
   readonly pieceHandle: string
   /** The time its last column counts from. */
   readonly at: string
-  /** Put off, or not begun: shown dim. */
+  /** Left open: shown dim. */
   readonly isDim: boolean
-  /** It waits on the owner: it counts in Needs you. */
+  /** It waits on the owner: it is in Needs you. */
   readonly needsYou: boolean
   /** An agent's files, as its activity counts them. */
   readonly changes?: { readonly files: number; readonly plus: number; readonly minus: number }
@@ -172,36 +173,60 @@ function lawMatterRow(event: SiteEventOf<'law-doubted'> | SiteEventOf<'law-broke
     : { ...base, thing: { kind: 'breach', event } }
 }
 
-/** The most of what was put off a row's label keeps: it names the row in its first column, the gone notice and a copy. */
-const PUT_OFF_LABEL_MAX_LENGTH = 40
+/** The most of what is left open a row's label keeps: it names the row in its first column, the gone notice and a copy. */
+const LEFT_OPEN_LABEL_MAX_LENGTH = 40
 
-function putOffRow(event: SiteEventOf<'deferred'>): RowDraft {
+/** What a thing left open says of itself, by its type: its pill, its title, and what its label is made from. */
+function leftOpenWords(event: LeftOpenEvent): {
+  readonly pill: string
+  readonly title: string
+  readonly label: string
+} {
+  switch (event.type) {
+    case 'deferred': {
+      return { pill: 'put off', title: `${event.what}, until ${event.until}`, label: event.what }
+    }
+    case 'blocked': {
+      return { pill: 'blocked', title: `Blocked on ${event.on}`, label: event.on }
+    }
+    case 'found': {
+      return { pill: 'found', title: `${event.where}: ${event.what}`, label: event.what }
+    }
+  }
+}
+
+function leftOpenRow(event: LeftOpenEvent): RowDraft {
+  const { pill, title, label } = leftOpenWords(event)
   return {
     name: event.id,
-    label: shortenedText(event.what.replace(/\s+/g, ' ').trim(), PUT_OFF_LABEL_MAX_LENGTH),
-    group: 'needs',
+    label: shortenedText(label.replace(/\s+/g, ' ').trim(), LEFT_OPEN_LABEL_MAX_LENGTH),
+    group: 'left',
     tone: 'idle',
     mark: 'ring',
-    pill: 'put off',
-    title: `${event.what}, until ${event.until}`,
+    pill,
+    title,
     ...pieceOfRow(event.work),
     at: event.at,
     isDim: true,
-    rank: 6,
-    thing: { kind: 'putOff', event },
+    thing: { kind: 'leftOpen', event },
   }
 }
 
 function needsRows(facts: SiteFacts): RowDraft[] {
-  const { questions, proposals, doubts, breaches, putOff } = facts.open
+  const { questions, proposals, doubts, breaches } = facts.open
   return [
     ...questions.map(questionRow),
     ...proposals.map(proposalRow),
     ...[...doubts, ...breaches].map((event) => {
       return lawMatterRow(event, facts)
     }),
-    ...putOff.map(putOffRow),
   ].sort(byRankThenAge)
+}
+
+/** Everything put off, blocked or found that is still open, the oldest first. */
+function leftOpenRows(facts: SiteFacts): RowDraft[] {
+  const { putOff, blocked, found } = facts.open
+  return [...putOff, ...blocked, ...found].map(leftOpenRow).sort(byRankThenAge)
 }
 
 function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
@@ -287,35 +312,11 @@ function pieceRow(piece: SitePiece, facts: SiteFacts, now: number): RowDraft {
   }
 }
 
-/** The lines of the order that no plan holds, each with its place in the whole order. */
-function upNextRows(facts: SiteFacts): RowDraft[] {
-  const order = facts.order
-  return (order?.lines ?? []).flatMap((line, index) => {
-    return line.task === undefined && !line.tasks && order
-      ? [
-          {
-            name: `order-${index + 1}`,
-            label: String(index + 1),
-            group: 'next',
-            tone: 'idle',
-            mark: 'ring',
-            pill: 'not begun',
-            title: line.text,
-            ...pieceOfRow(line.work),
-            at: order.set.at,
-            isDim: true,
-            thing: { kind: 'line', line, n: index + 1, at: order.set.at },
-          } as const,
-        ]
-      : []
-  })
-}
-
 const ROWS_OF_GROUP: Readonly<Record<InboxGroup, (facts: SiteFacts, now: number) => RowDraft[]>> = {
   pieces: openPieceRows,
   work: atWorkRows,
   needs: needsRows,
-  next: upNextRows,
+  left: leftOpenRows,
 }
 
 /**
@@ -327,13 +328,8 @@ export function inboxRows(facts: SiteFacts, now: number): InboxRow[] {
   return INBOX_GROUPS.flatMap((group) => {
     return ROWS_OF_GROUP[group.id](facts, now)
   }).map(({ rank: _rank, isDim, ...draft }) => {
-    return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' && !isDim }
+    return { ...draft, isDim: isDim ?? false, needsYou: draft.group === 'needs' }
   })
-}
-
-/** Whether a group's count counts the row: a thing put off waits on nobody. */
-export function isCountedRow(row: InboxRow): boolean {
-  return row.group !== 'needs' || row.needsYou
 }
 
 /** The names of every row of the Inbox: what the address may select. */

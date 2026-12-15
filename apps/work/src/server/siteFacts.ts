@@ -17,9 +17,7 @@ import { EVENT_FIELDS } from '../events/eventFields'
 import type { EventField } from '../events/eventFields'
 import type { Law } from '../laws/lawBook'
 import type { AgentActivity } from '../agents/agentActivity'
-import type { OrderLine } from '../pieces/orderLines'
 import type { PieceStatus } from '../status/gatherStatus'
-import type { RecordedOrder } from '../pieces/orderLines'
 import type { RunGit } from '../git/runGit'
 import type { Settlement } from '../events/settlement'
 import type { StatusFacts } from '../status/gatherStatus'
@@ -45,8 +43,7 @@ import { readAllAgentActivity } from '../database/liveTable'
 import { readAllAgentDids } from '../database/agentDidsTable'
 import type { AgentDid } from '../database/agentDidsTable'
 import { readLawBook } from '../laws/lawBookFile'
-import { recordedOrder } from '../pieces/orderLines'
-import { taskNamedIn } from '../pieces/orderLines'
+import { taskNamedIn } from '../pieces/taskNamedIn'
 
 /** An event as it was recorded, oldest first: Activity and a piece's story are made of them. */
 export type SiteEvent = WorkEvent
@@ -59,10 +56,6 @@ type SiteAgentActivity = AgentActivity
 export type SiteEventField = EventField
 /** A situation a law may hold in. */
 type SiteSituation = Situation
-/**
- * A line of the recorded order, matched to the piece and the task it names (../pieces/orderLines.ts).
- */
-export type SiteOrderLine = OrderLine
 /** What settled a thing: when, who, how, and the answer when there was one. */
 export type SiteSettlement = Settlement
 /** The body of a 409: a write refused because what it would settle is settled already, and by what. */
@@ -74,7 +67,7 @@ export type SiteQuestion = {
   readonly asked: SiteEventOf<'awaiting-owner'>
   /** When it was last said anew. */
   readonly rewordedAt?: string
-  /** The task of its piece's plan its `holdsUp` names, by the rule of the order's lines. */
+  /** The task of its piece's plan its `holdsUp` names, by the rule of ../pieces/taskNamedIn.ts. */
   readonly holdsUpTask?: number
 }
 
@@ -197,11 +190,8 @@ export type SiteLaw = Law & {
   readonly open: readonly (SiteEventOf<'law-doubted'> | SiteEventOf<'law-broken'> | SiteEventOf<'law-proposal'>)[]
 }
 
-/** The order last recorded, its lines matched, and Up next: its lines that name no task of a plan. */
-export type SiteOrder = RecordedOrder
-
 /** The types of event the owner records by hand on the site. */
-export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found', 'order-set'] as const
+export const SITE_EVENT_TYPES = ['decision', 'note', 'deferred', 'blocked', 'found'] as const
 
 const QUIET_MS = minutesToMs(30)
 
@@ -227,7 +217,6 @@ export type SiteFacts = {
   readonly laws: readonly SiteLaw[]
   /** The situations of the law book, by name. */
   readonly situations: Readonly<Record<string, SiteSituation>>
-  readonly order?: SiteOrder
   /** The fields of each type of event the owner records on the site. */
   readonly eventFields: Readonly<Record<string, Readonly<Record<string, SiteEventField>>>>
 }
@@ -390,7 +379,6 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
   const noPieceAgents = agentsWithNoPiece(facts.events, (agent) => {
     return live[agent]?.at
   })
-  const order = recordedOrder(facts.events, facts.pieces)
   return {
     madeAt: facts.madeAt,
     repoName: path.basename(path.resolve(mainCheckout)),
@@ -407,7 +395,6 @@ export function siteFacts(mainCheckout: string, how: { readonly run: RunGit; rea
     events: facts.events.map(siteEvent),
     laws: siteLaws(facts, open),
     situations: book.whens,
-    ...(order ? { order } : {}),
     eventFields: Object.fromEntries(
       SITE_EVENT_TYPES.map((type) => {
         return [type, EVENT_FIELDS[type]]

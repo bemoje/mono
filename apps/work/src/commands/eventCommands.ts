@@ -46,7 +46,6 @@ const SUMMARY_OF_TYPE: Readonly<Record<WorkEventType, string>> = {
   'found': 'Something outside the work at hand that someone should look at.',
   'settled': 'A thing to settle is over: a question answered, something deferred done or dropped.',
   'decision': 'What was decided for one piece of work at one time: a thought, not a rule.',
-  'order-set': 'The order of the work that remains. It replaces the one before.',
   'note': 'A fact from the conversation that no committed file holds.',
   'task-done':
     'A task of the plan of a piece (--work), or its review or tests (--step), finished with no commit that names it, and why.',
@@ -69,7 +68,6 @@ const HELP_OF_FIELD: Readonly<Record<string, string>> = {
   event: 'What is settled: a question by its number (Q12), or the id of an event.',
   answer: "The owner's answer, in their words.",
   until: 'Until what: a date first (2026-12-19), or what it waits on.',
-  list: 'The items, in order.',
   law: 'The number of the law.',
   missing: 'What could not be shown.',
   done: 'What was done about it.',

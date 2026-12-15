@@ -31,7 +31,7 @@ Claude starts each session with no memory of the ones before, so what is going o
 
 In the main checkout, which a worktree reaches too; git ignores `.work/`.
 
-- `.work/work.db`, SQLite: the events, never changed. Writing the status deletes those over for more than a week; what is open stays.
+- `.work/work.db`, SQLite: the events, never changed. Writing the status deletes those over for more than a week, and rows of a type of event that is gone; what is open stays.
 - `.work/status.md`: what a session gets at its start, made from the events (`yarn work views`, and after every command, hook and write).
 - `.work/<date>-<handle>/`: a piece's folder, moved to `.work/.done/` when the piece closes. Its papers are found in either place. It holds the log of each gate run for it, `gate-<role>.log`; `yarn gateLog` follows the newest live.
 
@@ -41,7 +41,7 @@ Their types and fields are one table, and every write is checked by it.
 
 - Sessions and sub agents, recorded by the hooks: `session-started`, `agent-dispatched`, `agent-joined`, `agent-reported`.
 - Pieces: `work-opened`, `work-closed`, `task-done`, `commit-placed`, and `gate-passed` of a gate.
-- The owner's: `awaiting-owner` (a question, numbered `Q<n>`), `question-reworded`, `deferred`, `settled`, `decision`, `order-set`.
+- The owner's: `awaiting-owner` (a question, numbered `Q<n>`), `question-reworded`, `deferred`, `settled`, `decision`.
 - Laws: `law-proposal`, `law-doubted`, `law-broken`. The rest: `blocked`, `found`, `note`.
 
 ## Pieces of work
@@ -95,7 +95,7 @@ Set in [`.claude/settings.json`](/.claude/settings.json). None fails the session
 
 `yarn work serve` runs the site: a Vue 3 page and its API on Vite's dev server, with no build step, and a narrow layout for a small window.
 
-- Places: Inbox (what needs the owner, the pieces), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
+- Places: Inbox (what needs the owner, the pieces, what is left open: put off, blocked, found, each done or dropped there), Activity, Laws, and a page for each piece (`#/w-12`). Search or do (Ctrl+K) goes anywhere, finds words in papers, records, opens a piece.
 - `?` shows the keys sheet. To start: Ctrl+Enter is the only key that sends; `g i`, `g a`, `g l` go to Inbox, Activity, Laws; Shift+Alt+Home clears filters and selection.
 
 ### Security

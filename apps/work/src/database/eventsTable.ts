@@ -2,6 +2,8 @@
  * The table `events`: one row an event, in the order written. An event is never changed: what is over is said by a
  * later event. Only what is long over is deleted (`deleteEventsClosedLongAgo`).
  *
+ * A row of a type of event that is gone is read as none, and deleted by `deleteEventsClosedLongAgo`.
+ *
  * A question to the owner (`awaiting-owner`, `law-proposal`) gets its number from a counter (./countersTable.ts),
  * above every number the events hold, and never one used before.
  */
@@ -12,8 +14,10 @@ import type { WorkEvent } from '../events/workEvent'
 import { checkedEvent } from '../events/eventFields'
 import { databaseExists } from './database'
 import { inWriteTransaction } from './database'
+import { isEventType } from '../events/eventFields'
 import { isUnnumberedQuestion } from '../events/questions'
 import { questionNumber } from '../events/questions'
+import { isObject } from '@bemoje/is/isObject'
 import { randomBytes } from 'node:crypto'
 import { takeCounterNumbers } from './countersTable'
 import { withDatabase } from './database'
@@ -30,7 +34,7 @@ export function readEvents(mainCheckout: string): WorkEvent[] {
 
 /** Every event the open database holds, oldest first. */
 export function selectEvents(db: DatabaseSync): WorkEvent[] {
-  return db.prepare('SELECT body FROM events ORDER BY seq').all().map(parseEventRow)
+  return db.prepare('SELECT body FROM events ORDER BY seq').all().flatMap(parseEventRow)
 }
 
 /** The events the owner wrote after the row `seq`, oldest first. */
@@ -38,7 +42,7 @@ export function selectOwnerEventsAfter(db: DatabaseSync, seq: number): WorkEvent
   return db
     .prepare("SELECT body FROM events WHERE seq > ? AND json_extract(body, '$.by') = 'owner' ORDER BY seq")
     .all(seq)
-    .map(parseEventRow)
+    .flatMap(parseEventRow)
 }
 
 /** The `seq` of the last row written, 0 when there is none. */
@@ -46,9 +50,25 @@ export function lastEventSeq(db: DatabaseSync): number {
   return Number(db.prepare('SELECT COALESCE(MAX(seq), 0) AS top FROM events').get()?.top ?? 0)
 }
 
-function parseEventRow(row: Record<string, unknown>): WorkEvent {
-  // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it
-  return JSON.parse(String(row.body)) as WorkEvent
+/** The event a row holds, or none when its type is gone. */
+function parseEventRow(row: Record<string, unknown>): WorkEvent[] {
+  const body: unknown = JSON.parse(String(row.body))
+  // The cast holds because `appendEvents` writes a body only after `checkedEvent` passed it, and its type is known
+  return isEventType(typeOfBody(body)) ? [body as WorkEvent] : []
+}
+
+function typeOfBody(body: unknown): unknown {
+  return isObject(body) ? body.type : undefined
+}
+
+/** The ids of the rows whose type of event is gone. */
+function idsOfGoneTypes(db: DatabaseSync): string[] {
+  return db
+    .prepare('SELECT id, body FROM events')
+    .all()
+    .flatMap((row) => {
+      return isEventType(typeOfBody(JSON.parse(String(row.body)))) ? [] : [String(row.id)]
+    })
 }
 
 /**
@@ -112,7 +132,8 @@ function numberNewQuestions(db: DatabaseSync, events: readonly WorkEvent[]): Wor
 }
 
 /**
- * Deletes what `withoutLongClosed` leaves out at `now`: only what is open is kept at hand. How many went.
+ * Deletes what `withoutLongClosed` leaves out at `now`: only what is open is kept at hand; and the rows of a type of
+ * event that is gone. How many went.
  *
  * @param now - Milliseconds since 1970.
  */
@@ -129,11 +150,14 @@ export function deleteEventsClosedLongAgo(mainCheckout: string, now = Date.now()
         })
       )
       const remove = db.prepare('DELETE FROM events WHERE id = ?')
-      const gone = held.filter((event) => {
-        return !kept.has(event.id)
-      })
-      for (const event of gone) {
-        remove.run(event.id)
+      const gone = [
+        ...idsOfGoneTypes(db),
+        ...held.flatMap((event) => {
+          return kept.has(event.id) ? [] : [event.id]
+        }),
+      ]
+      for (const id of gone) {
+        remove.run(id)
       }
       return gone.length
     })

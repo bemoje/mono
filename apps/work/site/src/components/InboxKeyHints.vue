@@ -25,7 +25,7 @@ const optionCount = computed(() => {
   return Math.min(answerable.value?.options.length ?? 0, DIGITS.length)
 })
 
-/** A put-off thing or a doubt, with the choice made and not yet confirmed. */
+/** A thing left open or a doubt, with the choice made and not yet confirmed. */
 const isConfirming = computed(() => {
   return Boolean(selectedRow.value && settling[selectedRow.value.name])
 })
@@ -49,9 +49,9 @@ const isConfirming = computed(() => {
     <span><KeyCap scope="selectedThing" action="done" /> confirm</span>
     <span><KeyCap scope="answering" action="unchoose" /> take it back</span>
   </template>
-  <template v-else-if="kind === 'putOff'">
-    <span><KeyCap scope="selectedThing" action="putOffDone" /> done</span>
-    <span><KeyCap scope="selectedThing" action="putOffDropped" /> drop</span>
+  <template v-else-if="kind === 'leftOpen'">
+    <span><KeyCap scope="selectedThing" action="leftOpenDone" /> done</span>
+    <span><KeyCap scope="selectedThing" action="leftOpenDropped" /> drop</span>
   </template>
   <span v-else-if="kind === 'doubt'"><KeyCap scope="selectedThing" action="stillHolds" /> still holds</span>
   <span v-else-if="kind === 'breach'"><KeyCap scope="selectedThing" action="done" /> done</span>

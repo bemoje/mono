@@ -18,5 +18,4 @@ The owner acted on the site and sends this so the session learns of it. The prom
    - An answer that goes against your pick: follow the answer, and say in one line what changes because of it.
    - An answer you cannot act on because it is unclear, or it contradicts an earlier decision of the owner: ask, as a new `Q<n>`.
    - Something lasting (a decision, a new way of working): a `decision` event when the owner's own event does not already say it. A rule is only made when the owner says so.
-   - Set the recorded order anew when the answers changed what comes next.
 4. Reply with one line per thing the owner did: what it was, and what you did with it. Nothing else, unless something needs the owner.

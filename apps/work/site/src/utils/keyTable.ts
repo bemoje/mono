@@ -282,10 +282,10 @@ export const KEY_ROWS = checkedKeyRows([
   { scope: 'selectedThing', words: 'On Laws: make a law', keys: [{ chord: 'm', action: 'makeLaw' }] },
   {
     scope: 'selectedThing',
-    words: 'Something put off: done, dropped',
+    words: 'Something left open: done, dropped',
     keys: [
-      { chord: 'Shift+D', action: 'putOffDone' },
-      { chord: 'Shift+X', action: 'putOffDropped' },
+      { chord: 'Shift+D', action: 'leftOpenDone' },
+      { chord: 'Shift+X', action: 'leftOpenDropped' },
     ],
   },
 

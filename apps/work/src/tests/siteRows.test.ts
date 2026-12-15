@@ -27,7 +27,7 @@ const repo = useTempRepo()
 const PLAN = '### Task 1: First (opus)\n### Task 2: Second (sonnet, split: scope)\n'
 const NOW_MS = Date.parse('2026-12-13T12:30:00Z')
 const TWO_HOURS_LATER_MS = NOW_MS + 2 * 60 * 60 * 1000
-/** A put-off row is named by the id of its event, which is new each run. */
+/** A left-open row is named by the id of its event, which is new each run. */
 const withoutId = (line: string) => {
   return line.replace(/:[^:]*-[0-9a-f]{8}:/, ':id:')
 }
@@ -36,22 +36,30 @@ const factsAt = (now = NOW_MS) => {
 }
 
 describe(inboxRows.name, () => {
-  it('lists the groups as INBOX_GROUPS orders them: Needs you by what holds work up first, Pieces, At work, Up next by place in the order', () => {
+  it('lists the groups as INBOX_GROUPS orders them: Needs you by what holds work up first, Pieces, At work, Left open oldest first', () => {
     writeScenario(repo.path)
     const rows = inboxRows(factsAt(), NOW_MS)
     const described = rows.map((row) => {
       return withoutId(`${row.group}:${row.name}:${row.pill}`)
     })
     expect(described.join()).toBe(
-      'needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,needs:id:put off,pieces:w-1:running,work:a1:at work,next:order-2:not begun'
+      'needs:Q1:holds up,needs:Q2:you do,needs:Q3:new law?,pieces:w-1:running,work:a1:at work,left:id:put off'
     )
-    expect(valuesOf(rows, 'needsYou')).toEqual([true, true, true, false, false, false, false])
+    expect(valuesOf(rows, 'needsYou')).toEqual([true, true, true, false, false, false])
     expect(
       rows.find((row) => {
         return row.group === 'pieces'
       })?.progress
     ).toEqual({ done: 0, all: 2 })
   })
+
+  it.todo(
+    'should list every open put-off, blocked and found thing in Left open, oldest first, and count none of them as waiting on the owner'
+  )
+
+  it.todo(
+    'should offer Done and Drop it for a blocked and a found row as for a put-off one, and settle each as done or dropped'
+  )
 
   it('names a put-off row by what was put off, on one line and cut short', () => {
     const what = `Rework   the\ncolours ${'x'.repeat(60)}`
@@ -199,7 +207,7 @@ describe(goneWords.name, () => {
     writeScenario(repo.path)
     const facts = factsAt()
     // there are both: the scenario asks the question and opens the piece
-    const [question, piece] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[4]!]
+    const [question, piece] = [inboxRows(facts, NOW_MS)[0]!, inboxRows(facts, NOW_MS)[3]!]
     const event = facts.open.questions[0]?.asked.id
     writeEvents(
       repo.path,
@@ -212,15 +220,16 @@ describe(goneWords.name, () => {
 })
 
 describe(matterDetailOf.name, () => {
-  it('reads a thing put off by when it is put off to, and a line of the order by its place', () => {
+  it('reads a thing put off by when it is put off to', () => {
     writeScenario(repo.path)
     const facts = factsAt()
     const details = inboxRows(facts, NOW_MS).map((row) => {
       return matterDetailOf(row, facts)
     })
-    expect(details[3]).toMatchObject({ headline: 'later', notes: ['Put off until 2026-12-30.'] })
-    expect(details.at(-1)?.notes).toEqual(['Line 2 of your order. No plan holds it yet.'])
+    expect(details.at(-1)).toMatchObject({ headline: 'later', notes: ['Put off until 2026-12-30.'] })
   })
+
+  it.todo('should read a blocked thing by what it waits on and a found thing by where it was found')
 })
 
 describe(answerableOf.name, () => {
@@ -233,7 +242,7 @@ describe(answerableOf.name, () => {
       })
     ).toEqual([2, 2, 2])
     expect(answerables[2]).toMatchObject({ number: 'Q3', isProposal: true })
-    expect(answerables.slice(3)).toEqual([undefined, undefined, undefined, undefined])
+    expect(answerables.slice(3)).toEqual([undefined, undefined, undefined])
   })
 
   it("marks Claude's pick by its word or its option before the reason that follows a colon", () => {

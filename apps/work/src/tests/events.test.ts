@@ -44,7 +44,8 @@ describe(checkedEvent.name, () => {
       [{ ...note, text: undefined }, 'note: text is missing'],
       [{ ...note, extra: 1 }, 'extra is not a field'],
       [{ ...note, by: 'nobody' }, 'by is "nobody"'],
-      [{ type: 'order-set', by: 'lead', list: ['a', ' '] }, 'not a list of texts'],
+      [{ type: 'awaiting-owner', by: 'lead', question: 'q', options: ['a', ' '] }, 'not a list of texts'],
+      [{ type: 'order-set', by: 'lead', list: ['a'] }, '"order-set" is no type'],
     ]
     for (const [input, message] of cases) {
       expect(messageOf(checkedEvent, input)).toContain(message)
@@ -198,7 +199,11 @@ describe(questionAsReworded.name, () => {
 describe(withoutLongClosed.name, () => {
   const now = Date.parse('2026-12-20T00:00:00Z')
 
-  it('drops a piece closed over a week ago, old sessions, settled things of no piece and an order a newer one replaced; keeps what is open', () => {
+  it.todo(
+    'should skip the old order-set rows when reading, and delete them when the status is written, whatever their age'
+  )
+
+  it('drops a piece closed over a week ago, old sessions, settled things of no piece; keeps what is open', () => {
     const closed = (id: string, work: string, at: string) => {
       return storedEvent(id, at, { type: 'work-closed', work })
     }
@@ -210,10 +215,8 @@ describe(withoutLongClosed.name, () => {
       storedEvent('5', WRITTEN_AT, { type: 'blocked', on: 'ci' }),
       storedEvent('6', WRITTEN_AT, { type: 'deferred', what: 'x', until: 'y' }),
       storedEvent('7', '2026-12-02T00:00:00Z', { type: 'settled', event: '5', how: 'done' }),
-      storedEvent('8', WRITTEN_AT, { type: 'order-set', list: ['a'] }),
-      storedEvent('9', '2026-12-02T00:00:00Z', { type: 'order-set', list: ['b'] }),
     ]
-    expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6', '9'])
+    expect(valuesOf(withoutLongClosed(events, now), 'id')).toEqual(['3', '6'])
   })
 })
 

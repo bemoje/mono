@@ -1,13 +1,12 @@
 <script setup lang="ts">
 /**
  * What the selected row of the Inbox shows, by its kind. A question and a law proposal are answered in the pane
- * (`AnswerForm`), a put-off thing, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
+ * (`AnswerForm`), a thing left open, a doubt and a breach are settled by `MatterActions`; an agent has its own pane,
  * `AgentPane`. When the selected thing went away, the pane says what became of it first, and keeps the owner's unsent
  * draft of it in sight.
  */
 import AgentPane from './AgentPane.vue'
 import AnswerForm from './AnswerForm.vue'
-import type { InboxRow } from '../utils/inboxRows'
 import MatterActions from './MatterActions.vue'
 import MatterPane from './MatterPane.vue'
 import PieceSummary from './PieceSummary.vue'
@@ -25,9 +24,7 @@ import { useCopy } from '../composables/useCopy'
 const { copied, failed: copyFailed, copy } = useCopy()
 
 const insteadWords = computed(() => {
-  return selectedRow.value
-    ? `The pane shows ${labelOfRow(selectedRow.value)} instead.`
-    : 'Nothing is left to show.'
+  return selectedRow.value ? `The pane shows ${selectedRow.value.label} instead.` : 'Nothing is left to show.'
 })
 
 /** What the owner had typed of an answer to the thing that went away. */
@@ -47,11 +44,6 @@ const copyGoneDraftWords = computed(() => {
 const answerable = computed(() => {
   return selectedRow.value ? answerableOf(selectedRow.value) : undefined
 })
-
-/** What the banner calls a row: a line of the order is `line 3`. */
-function labelOfRow(row: InboxRow): string {
-  return row.thing.kind === 'line' ? `line ${row.label}` : row.label
-}
 
 function dismissGoneNotice(): void {
   gone.value = undefined

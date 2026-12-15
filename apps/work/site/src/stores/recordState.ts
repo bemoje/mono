@@ -72,19 +72,14 @@ function draftKeyOf(field: RecordField): string {
   return `${recordFormName.value}/${chosenKind.value?.type}/${field.name}`
 }
 
-/** What a field holds before the owner types in it, for the chosen kind. */
-function startTextOfField(field: RecordField): string {
-  return startTextOf(chosenKind.value?.type ?? '', field, siteFacts.value?.order)
-}
-
 /** What a field holds: what the owner typed, else what it starts with. */
 export function fieldText(field: RecordField): string {
-  return drafts[draftKeyOf(field)] ?? startTextOfField(field)
+  return drafts[draftKeyOf(field)] ?? startTextOf(field)
 }
 
 /** Types into a field: a text that is what the field starts with is no draft. */
 export function typeInto(field: RecordField, typed: string): void {
-  if (typed === startTextOfField(field)) {
+  if (typed === startTextOf(field)) {
     delete drafts[draftKeyOf(field)]
   } else {
     drafts[draftKeyOf(field)] = typed
@@ -95,13 +90,6 @@ export function typeInto(field: RecordField, typed: string): void {
 export function chooseKind(type: string): void {
   drafts[`${recordFormName.value}/kind`] = type
 }
-
-/** Whether a field starts with something the owner did not type: the order starts with Up next. */
-export const startsFilled = computed(() => {
-  return recordFields.value.some((field) => {
-    return field.values.length === 0 && startTextOfField(field) !== ''
-  })
-})
 
 const fieldTexts = computed(() => {
   return Object.fromEntries(

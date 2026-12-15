@@ -44,9 +44,7 @@ export function goneWords(row: InboxRow, facts: SiteFacts): string {
   if (row.thing.kind === 'piece') {
     return `${row.label} was closed.`
   }
-  return row.thing.kind === 'line'
-    ? `Line ${row.label} left the order: it was set anew, or a plan holds it now.`
-    : `${row.label} is no longer open.`
+  return `${row.label} is no longer open.`
 }
 
 /** The event that stands for a row, when one does: what a `settled` names. */

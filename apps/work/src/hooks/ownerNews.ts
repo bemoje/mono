@@ -60,9 +60,6 @@ function recordedSummary(event: WorkEvent): string {
     case 'found': {
       return `${shortened(event.what)} (${shortened(event.where)})`
     }
-    case 'order-set': {
-      return shortened(event.list.join(', '))
-    }
     default: {
       return ''
     }

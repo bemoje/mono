@@ -262,9 +262,6 @@ function lookOfEvent(event: SiteEvent, facts: SiteFacts): ActivityLook {
       const text = `${pieceTitle(event.work, facts)}, ${event.outcome === 'done' ? 'done' : 'given up'}`
       return otherLook('closed', text, 'done')
     }
-    case 'order-set': {
-      return otherLook('order', `Up next: ${event.list.join(', ')}`)
-    }
     case 'task-done': {
       return otherLook('task', `Task ${event.task} done: ${event.why}`, 'done')
     }

@@ -123,7 +123,6 @@ const FIELDS_OF_TYPE = {
     who: { kind: 'text', required: true, values: ['owner', 'lead'] },
     why: REQUIRED_TEXT,
   },
-  'order-set': { list: REQUIRED_TEXTS },
   'note': { text: REQUIRED_TEXT },
   /** A task of the piece's plan, or a step after them, finished with no commit that names it: one of `task`, `step`. */
   'task-done': {
@@ -152,17 +151,21 @@ export type FieldsOfType = typeof FIELDS_OF_TYPE
 /** Each type's own fields, and which are required, as their readers take them: any field of any kind. */
 export const EVENT_FIELDS: Readonly<Record<WorkEventType, EventFields>> = FIELDS_OF_TYPE
 
+/** Whether `type` is a type of event this code knows: a stored event of a type that is gone is not. */
+export function isEventType(type: unknown): type is WorkEventType {
+  return typeof type === 'string' && Object.hasOwn(EVENT_FIELDS, type)
+}
+
 /** `input` as an event to write, or a throw that names the type and the field that is missing, unknown or of the wrong kind. */
 export function checkedEvent(input: unknown): NewWorkEvent {
   if (!isObject(input)) {
     throw new Error('an event is an object')
   }
   const type = input.type
-  if (typeof type !== 'string' || !Object.hasOwn(EVENT_FIELDS, type)) {
+  if (!isEventType(type)) {
     throw new Error(`"${String(type)}" is no type of event (${Object.keys(EVENT_FIELDS).join(', ')})`)
   }
-  // The cast holds because EVENT_FIELDS has the key
-  const fields: EventFields = { ...BASE_FIELDS, ...EVENT_FIELDS[type as WorkEventType] }
+  const fields: EventFields = { ...BASE_FIELDS, ...EVENT_FIELDS[type] }
   for (const key of Object.keys(input)) {
     if (key !== 'type' && !Object.hasOwn(fields, key)) {
       throw new Error(`${type}: ${key} is not a field of it (${Object.keys(fields).join(', ')})`)

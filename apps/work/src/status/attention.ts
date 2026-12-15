@@ -33,9 +33,13 @@ const RANK_OF_KIND = {
   commitWithNoTask: 2,
   staleCitation: 3,
   longOpen: 4,
+  leftOpen: 5,
 } as const
 /** A thing the owner has to settle is said once it is open this long. */
 const LONG_OPEN_AFTER_MS = daysToMs(1)
+/** What is put off, blocked or found is asked to be looked at again once it has been open this long. */
+const LEFT_OPEN_DAYS = 3
+const LEFT_OPEN_AFTER_MS = daysToMs(LEFT_OPEN_DAYS)
 /** The most lines one reader is given at a time. */
 const MAX_LINES_PER_READER = 10
 
@@ -46,6 +50,9 @@ const TYPES_THAT_DO_NOT_ANSWER_A_REPORT: ReadonlySet<WorkEvent['type']> = new Se
   'agent-joined',
   'session-started',
 ])
+
+/** The things left open until someone settles them. */
+const LEFT_OPEN_TYPES: ReadonlySet<WorkEvent['type']> = new Set(['deferred', 'blocked', 'found'])
 
 /** The commits of an open piece with a plan that name no task of it. */
 function commitsWithNoTaskItems(status: PieceStatus): AttentionItem[] {
@@ -184,6 +191,25 @@ function longOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
   })
 }
 
+/** What is left open (put off, blocked, found) for more than `LEFT_OPEN_AFTER_MS`: one line for all of it, its count and its oldest. */
+function leftOpenItems(facts: StatusFacts, now: number): AttentionItem[] {
+  const old = openMatters(facts.events, facts.laws).filter((matter) => {
+    return LEFT_OPEN_TYPES.has(matter.type) && now - Date.parse(matter.at) > LEFT_OPEN_AFTER_MS
+  })
+  const oldest = old[0]
+  if (!oldest) {
+    return []
+  }
+  return [
+    {
+      who: 'lead',
+      say: `${old.length} left open for over ${LEFT_OPEN_DAYS} days (put off, blocked, found), the oldest since ${dayOf(oldest.at)}: check each against the repo and settle what is over (yarn work event settled --event <id>; the ids are in .work/status.md)`,
+      key: 'left-open',
+      rank: RANK_OF_KIND.leftOpen,
+    },
+  ]
+}
+
 /** Everything that needs doing now, by whom, the most urgent first, each thing once. */
 export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
   const openPieces = facts.pieces.filter((status) => {
@@ -196,6 +222,7 @@ export function attentionOf(facts: StatusFacts, now: number): AttentionItem[] {
     ...unansweredReportItems(facts),
     ...staleCitationItems(facts),
     ...longOpenItems(facts, now),
+    ...leftOpenItems(facts, now),
   ]
   const said = new Set<string>()
   const uniqueItems = items.filter((item) => {

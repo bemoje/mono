@@ -16,7 +16,6 @@ import { nextTick } from 'vue'
 import { recordTarget } from '../stores/recordState'
 import { recordRefusal } from '../stores/recordState'
 import { isAnyWriteUnderWay } from '../stores/writeState'
-import { startsFilled } from '../stores/recordState'
 import { sendRecordForm } from '../stores/recordState'
 import { fieldText } from '../stores/recordState'
 import { typeInto } from '../stores/recordState'
@@ -24,7 +23,7 @@ import { useKeys } from '../composables/useKeys'
 import { useTemplateRef } from 'vue'
 
 /**
- * Recording an event, in the pane: a kind (`1` to `6`, while no field has the focus), the fields of that kind as
+ * Recording an event, in the pane: a kind (`1` to `5`, while no field has the focus), the fields of that kind as
  * the site's data gives them, and Ctrl Enter, which alone sends. What is typed is a draft of this piece and kind;
  * a refusal keeps it all. The focus starts on the chosen kind, so the number keys work from the first press.
  */
@@ -132,9 +131,6 @@ onMounted(focusChosenKind)
           :readonly="isAnyWriteUnderWay"
           @input="typeFromInput(field, $event)"></textarea>
       </label>
-    </template>
-    <template #note>
-      <template v-if="startsFilled">Starts from what is Up next</template>
     </template>
   </FormFrame>
 </template>

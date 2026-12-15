@@ -22,8 +22,8 @@ const HOOK_RECORD_TYPES: ReadonlySet<WorkEventType> = new Set([
  * settle that is still open stays, however old. Left out:
  *
  * - the events of a piece closed that long ago, and the settling of a thing of it;
- * - of the events that name no piece (nothing closes them): what the hooks record once it is that old, a thing settled
- *   that long ago with its settling, and an order a later one replaced that long ago.
+ * - of the events that name no piece (nothing closes them): what the hooks record once it is that old, and a thing
+ *   settled that long ago with its settling.
  *
  * @param now - Milliseconds since 1970.
  */
@@ -38,9 +38,6 @@ export function withoutLongClosed(events: readonly WorkEvent[], now: number): Wo
     })
   )
   const settledLongAgo = idsSettledLongAgo(events, { byId, isOlderThanAWeek })
-  const latestOrder = events.findLast((event) => {
-    return event.type === 'order-set'
-  })
   return events.filter((event) => {
     if (event.work) {
       return !closed.has(event.work)
@@ -50,9 +47,6 @@ export function withoutLongClosed(events: readonly WorkEvent[], now: number): Wo
     }
     if (event.type === 'settled' && closed.has(byId.get(event.event)?.work ?? '')) {
       return false
-    }
-    if (event.type === 'order-set') {
-      return event === latestOrder || !isOlderThanAWeek(event)
     }
     return !settledLongAgo.has(event.id)
   })

@@ -90,12 +90,14 @@ describe(timeText.name, () => {
 
 describe(fromOldAddress.name, () => {
   it('sends an old address to its place, drops the dialog, and gives a new address as it is', () => {
-    const old = ['#now/w-3-x', '#now/next-3', '#now/Q21', '#waiting', '#decisions/e1/dialog', '#laws/LAW-4']
-    expect(old.map(fromOldAddress).join()).toBe(
-      '#/w-3,#/inbox/order-3,#/inbox/Q21,#/inbox,#/activity/e1,#/laws/LAW-4'
-    )
+    const old = ['#now/w-3-x', '#now/Q21', '#waiting', '#decisions/e1/dialog', '#laws/LAW-4']
+    expect(old.map(fromOldAddress).join()).toBe('#/w-3,#/inbox/Q21,#/inbox,#/activity/e1,#/laws/LAW-4')
     expect(fromOldAddress('#/inbox/Q1')).toBe('#/inbox/Q1')
   })
+
+  it.todo(
+    'should give the plain Inbox, with no error, for the addresses of the order that is gone: #/inbox/order-4 and #now/next-3'
+  )
 })
 
 describe(shortPieceName.name, () => {

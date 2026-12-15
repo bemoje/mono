@@ -9,8 +9,8 @@ import { pieceOfPlace } from '../utils/pieceNames'
 import { siteFacts } from '../stores/siteData'
 
 /**
- * A thing other than a question that waits on the owner or is put off, a law proposal, a doubt, a breach, and a line
- * of the order, read. The slot `actions` is where what the owner can do about it goes.
+ * A thing other than a question that waits on the owner or is left open, a law proposal, a doubt, a breach, a thing put
+ * off, blocked or found, read. The slot `actions` is where what the owner can do about it goes.
  */
 const props = defineProps<{ row: InboxRow }>()
 

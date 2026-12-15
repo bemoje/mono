@@ -9,16 +9,11 @@ const PLACE_OF_TAB: Readonly<Record<string, string>> = {
   laws: 'laws',
   timeline: 'activity',
 }
-const ORDER_LINE = /^next-(\d+)$/
 
-/** A row of Now: a piece by its handle goes to its page, the order's `next-3` to `order-3`. */
+/** A row of Now: a piece by its handle goes to its page. */
 function nowAddress(row: string): string {
   const piece = shortPieceName(row)
-  if (piece) {
-    return `#/${piece}`
-  }
-  const order = ORDER_LINE.exec(row)?.[1]
-  return order ? `#/inbox/order-${order}` : `#/inbox/${row}`
+  return piece ? `#/${piece}` : `#/inbox/${row}`
 }
 
 function newAddress(tab: string, row: string): string {

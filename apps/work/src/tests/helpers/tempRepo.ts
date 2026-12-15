@@ -41,7 +41,7 @@ export function writeFileIn(mainCheckout: string, file: string, text: string): v
   fs.writeFileSync(path.join(mainCheckout, file), text)
 }
 
-/** A scenario for the site: an open piece with a plan, questions, a proposal, a put-off, two agents, an order. */
+/** A scenario for the site: an open piece with a plan, questions, a proposal, a put-off, two agents. */
 export function writeScenario(mainCheckout: string): void {
   const work = 'w-1-site'
   writeEvents(mainCheckout, '2026-12-13T12:00:00Z', newEvent('work-opened', { work, title: 'site' }))
@@ -56,7 +56,6 @@ export function writeScenario(mainCheckout: string): void {
     newEvent('deferred', { what: 'later', until: '2026-12-30' }),
     newEvent('agent-joined', { work, by: 'hook', agent: 'a1', role: 'builder' }),
     newEvent('agent-joined', { work, by: 'hook', agent: 'a2', role: 'reviewer' }),
-    newEvent('agent-reported', { work, by: 'hook', agent: 'a2', did: 'looked' }),
-    newEvent('order-set', { work, list: ['w-1-site task 1: first', 'free work'] })
+    newEvent('agent-reported', { work, by: 'hook', agent: 'a2', did: 'looked' })
   )
 }
