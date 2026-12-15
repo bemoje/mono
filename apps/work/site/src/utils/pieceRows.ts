@@ -338,7 +338,7 @@ function runRow(run: AgentOfRun, facts: SiteFacts, now: number): SortableRow {
     ...AGENT_LOOK[state],
     mark: 'dot',
     bold: agent.role,
-    title: oneLine(agentTitle(agent, facts, state)),
+    title: oneLine(agentTitle(agent, facts, now)),
     meta: isAtWork && files > 0 ? countOf(files, 'file') : '',
     at,
     ...(isAtWork ? { since: agent.joinedAt } : {}),

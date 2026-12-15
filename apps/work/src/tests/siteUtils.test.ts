@@ -6,7 +6,8 @@ import { agentTitle } from '../../site/src/utils/agentLook'
 import { DESCRIPTION_MAX_LENGTH } from '../agents/agentHookEvents'
 import { shownDids } from '../../site/src/utils/agentDids'
 import { age } from '../../site/src/utils/times'
-import { clockTime } from '../../site/src/utils/times'
+import { SILENT_END_MS } from '../agents/agentStatus'
+import { whenWords } from '../../site/src/utils/times'
 import { agentRunsOf } from '../../site/src/utils/agentRuns'
 import { storedEvent } from './helpers/fixtures'
 import { gitSaying } from './helpers/fixtures'
@@ -340,7 +341,7 @@ describe(agentTitle.name, () => {
       role: 'r',
       what: 'build it',
       joinedAt: '',
-      lastSignAt: '',
+      lastSignAt: '2026-12-13T11:00:00Z',
       did: 'built',
       hasBrief: false,
       hasReport: false,
@@ -349,11 +350,12 @@ describe(agentTitle.name, () => {
       // The cast holds because agentTitle reads only the activity of the agents
       return { live } as unknown as SiteFacts
     }
+    const now = Date.parse(agent.lastSignAt)
     const facts = factsWith({ a1: { doing: { what: 'test' }, did: { what: 'lint' } } })
-    expect(agentTitle(agent, facts, 'at-work')).toBe('test')
-    expect(agentTitle(agent, factsWith({ a1: { did: { what: 'lint' } } }), 'at-work')).toBe('Last: lint')
-    expect(agentTitle(agent, factsWith({}), 'at-work')).toBe('build it')
-    expect(agentTitle(agent, facts, 'reported')).toBe('built')
+    expect(agentTitle(agent, facts, now)).toBe('test')
+    expect(agentTitle(agent, factsWith({ a1: { did: { what: 'lint' } } }), now)).toBe('Last: lint')
+    expect(agentTitle(agent, factsWith({}), now)).toBe('build it')
+    expect(agentTitle({ ...agent, reportedAt: agent.lastSignAt }, facts, now)).toBe('built')
   })
 
   it('should say of an agent that ended that it ended without a report, its last sign and what it was doing', () => {
@@ -371,13 +373,16 @@ describe(agentTitle.name, () => {
       // The cast holds because agentTitle reads only the activity of the agents
       return { live } as unknown as SiteFacts
     }
-    const ended = `Ended without a report, its last sign ${clockTime(lastSignAt)}`
+    const now = Date.parse(lastSignAt) + SILENT_END_MS + 1
+    const ended = `Ended without a report, its last sign ${whenWords(now, lastSignAt)}`
     // interrupted by the owner in the middle of a call: its row still has `doing`
     const interrupted = factsWith({ a1: { doing: { what: 'test' }, did: { what: 'lint' } } })
-    expect(agentTitle(agent, interrupted, 'ended')).toBe(`${ended}: test`)
-    expect(agentTitle(agent, factsWith({ a1: { did: { what: 'lint' } } }), 'ended')).toBe(`${ended}: lint`)
-    expect(agentTitle(agent, factsWith({}), 'ended')).toBe(`${ended}: build it`)
-    expect(agentTitle({ ...agent, what: undefined }, factsWith({}), 'ended')).toBe(ended)
+    expect(agentTitle(agent, interrupted, now)).toBe(`${ended}: test`)
+    expect(agentTitle(agent, factsWith({ a1: { did: { what: 'lint' } } }), now)).toBe(`${ended}: lint`)
+    expect(agentTitle(agent, factsWith({}), now)).toBe(`${ended}: build it`)
+    expect(agentTitle({ ...agent, what: undefined }, factsWith({}), now)).toBe(ended)
+    const aDayLater = now + 24 * 60 * 60_000
+    expect(agentTitle(agent, interrupted, aDayLater)).toMatch(/ its last sign \d\d:\d\d yesterday: test$/)
   })
 })
 

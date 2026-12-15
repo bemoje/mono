@@ -16,7 +16,6 @@ import type { Tone } from './look'
 import { pieceLook } from './pieceLook'
 import { stageWords } from './pieceLook'
 import { taskProgress } from './pieceLook'
-import type { AgentState } from '../../../src/agents/agentStatus'
 import { AGENT_LOOK } from './agentLook'
 import { agentStateAt } from '../../../src/agents/agentStatus'
 import { agentTitle } from './agentLook'
@@ -244,8 +243,7 @@ function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
   })
   return [...ofPieces, ...alone]
     .flatMap((ofPiece) => {
-      const state = agentStateAt(ofPiece.agent, now)
-      return state === 'reported' ? [] : [agentRow(ofPiece, facts, state)]
+      return agentStateAt(ofPiece.agent, now) === 'reported' ? [] : [agentRow(ofPiece, facts, now)]
     })
     .sort(byRankThenNewest)
 }
@@ -253,8 +251,9 @@ function atWorkRows(facts: SiteFacts, now: number): RowDraft[] {
 /** An agent, and the handle of its piece, or none. */
 type AgentOfPiece = { readonly agent: SiteAgent; readonly work: string | undefined }
 
-function agentRow(ofPiece: AgentOfPiece, facts: SiteFacts, state: AgentState): RowDraft {
+function agentRow(ofPiece: AgentOfPiece, facts: SiteFacts, now: number): RowDraft {
   const { agent, work } = ofPiece
+  const state = agentStateAt(agent, now)
   const isAtWork = state === 'at-work'
   const changes = isAtWork ? agentChanges(facts, agent) : undefined
   return {
@@ -263,7 +262,7 @@ function agentRow(ofPiece: AgentOfPiece, facts: SiteFacts, state: AgentState): R
     group: 'work',
     ...AGENT_LOOK[state],
     mark: 'dot',
-    title: agentTitle(agent, facts, state),
+    title: agentTitle(agent, facts, now),
     ...pieceOfRow(work),
     at: agent.lastSignAt,
     ...(changes ? { changes } : {}),

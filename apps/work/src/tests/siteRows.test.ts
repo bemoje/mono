@@ -2,6 +2,7 @@ import { SILENT_END_MS } from '../agents/agentStatus'
 import type { SiteAgent } from '../server/siteFacts'
 import { activityRows } from '../../site/src/utils/activityRows'
 import { clockTime } from '../../site/src/utils/times'
+import { whenWords } from '../../site/src/utils/times'
 import { saveAgentActivityAndPrune } from '../database/liveTable'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
@@ -144,7 +145,7 @@ describe(inboxRows.name, () => {
     expect(valuesOf(rows, 'name')).toEqual(['a1', 'a3'])
     expect(rows[1]).toMatchObject({ pill: 'no report', tone: 'quiet', at: lastSignAt })
     expect(rows[1]?.title).toBe(
-      `Ended without a report, its last sign ${clockTime(lastSignAt)}: running the tests`
+      `Ended without a report, its last sign ${whenWords(NOW_MS, lastSignAt)}: running the tests`
     )
     expect(rows[1]?.title).not.toMatch(/now/i)
     expect(rows[1]).not.toHaveProperty('changes')

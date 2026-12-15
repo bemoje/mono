@@ -8,6 +8,7 @@ import type { SiteAgent } from '../../../src/server/siteFacts'
 import type { SiteAgentTexts } from '../../../src/server/siteFacts'
 import { ago } from '../utils/times'
 import { clockTime } from '../utils/times'
+import { whenWords } from '../utils/times'
 import { computed } from 'vue'
 import { ref } from 'vue'
 import { fetchAgentTexts } from '../api/workApi'
@@ -141,7 +142,7 @@ useKeys('list', { open: loadTexts })
   </div>
   <div class="pb">
     <div v-if="state === 'ended'" class="banner p-quiet" role="status">
-      <span><b>It ended without a report.</b> Its last sign was at {{ clockTime(agent.lastSignAt) }}.</span>
+      <span><b>It ended without a report.</b> Its last sign was at {{ whenWords(nowMs, agent.lastSignAt) }}.</span>
     </div>
     <div v-if="piece" class="col field">
       <span class="lbl">Piece</span>
