@@ -49,7 +49,8 @@ export interface RepoGlobs {
   configFiles: string[]
   /** What git ignores, as globs that exclude: the tag `ignored`, the patterns of the .gitignore of the root. */
   gitIgnored: string[]
-  eslint: ToolGlobs
+  /** The files ESLint may write (`--fix`); its own cache decides what it lints. */
+  eslint: Pick<ToolGlobs, 'files'>
   prettier: ToolGlobs
   /** What decides the result of tsc: the tasks that read the code of the repo read it too. */
   typescript: Pick<ToolGlobs, 'config'>
@@ -193,7 +194,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
       return !glob.startsWith('!')
     })
   )
-  const toolGlobs = ({ files, configuredBy }: RepoToolFiles): ToolGlobs => {
+  const prettierGlobs = ({ files, configuredBy }: RepoToolFiles): ToolGlobs => {
     return {
       files: globsOf(...files),
       config: [...decidedBy(configuredBy, files), ...notTests],
@@ -212,8 +213,8 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     globsOf,
     configFiles: globsOf('config', '!ignored'),
     gitIgnored,
-    eslint: toolGlobs(tools.eslint),
-    prettier: toolGlobs(tools.prettier),
+    eslint: { files: globsOf(...tools.eslint.files) },
+    prettier: prettierGlobs(tools.prettier),
     typescript: { config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects) },
     tests: {
       files: testFiles,

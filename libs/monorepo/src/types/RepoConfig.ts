@@ -25,9 +25,8 @@ export type RepoConfig<Tag extends string = string> = {
    */
   readonly tags: { readonly [Name in Tag]: TagDefinition<NoInfer<Tag> | RepoProvidedTag> }
   readonly tools: {
-    readonly eslint: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
+    readonly eslint: Pick<RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>, 'files'>
     readonly prettier: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
-    readonly knip: RepoToolFiles<NoInfer<Tag> | RepoProvidedTag>
     readonly typescript: {
       /**
        * The tsconfig files that tsc checks, each a program: what it takes in is read from each (its `include`, or

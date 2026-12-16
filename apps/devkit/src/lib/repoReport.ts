@@ -48,13 +48,18 @@ export interface ReportedProgram {
   isDeclared: boolean
 }
 
-/** The globs of a tool as the tasks have it (`RepoGlobs`), the query of its files, and the files they name. */
-export interface ReportedTool {
+/** The globs of the files of a tool as the tasks have it (`RepoGlobs`), the query of them, and the files they name. */
+export interface ReportedFiles {
   /** The query of its files in repo.config.ts. */
   query: readonly TagQuery[]
-  globs: ToolGlobs
+  globs: Pick<ToolGlobs, 'files'>
   /** The files it works on. */
   files: string[]
+}
+
+/** A tool with files that decide its result, with the globs of them and the files they name. */
+export interface ReportedTool extends ReportedFiles {
+  globs: ToolGlobs
   /** The files that decide its result. */
   config: string[]
 }
@@ -77,7 +82,7 @@ export interface RepoReport {
   /** The tests that say what they read without importing it, with the globs of that (`RepoGlobs`). */
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
-  tools: Record<'eslint' | 'prettier' | 'tests', ReportedTool>
+  tools: { eslint: ReportedFiles; prettier: ReportedTool; tests: ReportedTool }
   /** Every program that devkit starts, in the order of `BuiltInRepoPrograms`, with how it starts it. */
   programs: ReportedProgram[]
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
@@ -113,13 +118,11 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
   const globs = await loadRepoGlobs(root)
   const index = await loadRepoIndex(root)
   const { config } = globs
+  const filesOf = async (of: Pick<ToolGlobs, 'files'>, query: readonly TagQuery[]): Promise<ReportedFiles> => {
+    return { query, globs: of, files: await expandGlobs(of.files, { root }) }
+  }
   const toolOf = async (of: ToolGlobs, query: readonly TagQuery[]): Promise<ReportedTool> => {
-    return {
-      query,
-      globs: of,
-      files: await expandGlobs(of.files, { root }),
-      config: await expandGlobs(of.config, { root }),
-    }
+    return { ...(await filesOf(of, query)), globs: of, config: await expandGlobs(of.config, { root }) }
   }
   const tags = await getReportedTags(root)
   return {
@@ -135,7 +138,7 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
     workspaces: workspacesOf(root),
     testReads: globs.testReads,
     tools: {
-      eslint: await toolOf(globs.eslint, config.tools.eslint.files),
+      eslint: await filesOf(globs.eslint, config.tools.eslint.files),
       prettier: await toolOf(globs.prettier, config.tools.prettier.files),
       tests: await toolOf(globs.tests, config.tools.vitest.tests),
     },

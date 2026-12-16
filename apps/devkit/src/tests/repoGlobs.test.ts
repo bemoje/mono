@@ -34,13 +34,14 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
   })
 
   it('should give each tool the globs of its query, and as what decides its result its config, what the tags it reaches are read from, and what every tool depends on', async () => {
-    const { eslint, gitIgnored, notTests, problems, globsOf } = await loadRepoGlobs(root)
+    const { eslint, prettier, gitIgnored, notTests, problems, globsOf } = await loadRepoGlobs(root)
     expect(problems).toEqual([])
     expect(gitIgnored).toEqual(not(gitignore))
     expect(notTests).toEqual(['!**/*.{test,spec}.ts'])
     expect(eslint.files).toEqual(['**/*.{ts,tsx,mts,cts}', '**/*.{js,mjs,cjs,jsx}', '**/*.vue', ...not(gitignore)])
-    expect(eslint.config).toEqual([
-      ...globsOf({ or: ['eslint', 'typescript'] }),
+    expect(eslint).toEqual({ files: eslint.files })
+    expect(prettier.config).toEqual([
+      ...globsOf({ or: ['prettier', 'editorconfig'] }),
       '.gitignore',
       'repo.config.ts',
       'package.json',
@@ -91,9 +92,8 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
       'repo.config.ts': `export default ${JSON.stringify({
         tags: { ts: '**/*.ts', test: '**/*.test.ts' },
         tools: {
-          eslint: { files: ['ts', 'lib'], configuredBy: [] },
+          eslint: { files: ['ts', 'lib'] },
           prettier: { files: [], configuredBy: [] },
-          knip: { files: [], configuredBy: [] },
           typescript: { projects: [], configuredBy: [] },
           vitest: { tests: ['test'], coverage: [], configuredBy: [] },
         },

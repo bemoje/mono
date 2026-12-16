@@ -38,13 +38,19 @@ describe(createRepoReport.name, { timeout: 60_000 }, () => {
     for (const [name, tool] of Object.entries(tools)) {
       expect(tool.globs, name).toBe(globs[name as keyof typeof tools])
       expect(tool.files, name).toEqual(await expandGlobs(tool.globs.files, { root }))
+    }
+    for (const [name, tool] of [
+      ['prettier', tools.prettier],
+      ['tests', tools.tests],
+    ] as const) {
       expect(tool.config, name).toEqual(await expandGlobs(tool.globs.config, { root }))
     }
     expect(tools.eslint.files).toContain('apps/devkit/src/lib/repoReport.ts')
     expect(tools.tests.files).toContain('apps/devkit/src/tests/repoReport.test.ts')
     expect(tools.tests.files).not.toContain('apps/devkit/src/lib/repoReport.ts')
     expect(tools.prettier.files).not.toContain('yarn.lock')
-    expect(tools.eslint.config).toContain('repo.config.ts')
+    expect(tools.eslint).not.toHaveProperty('config')
+    expect(tools.prettier.config).toContain('prettier.config.ts')
   })
 })
 

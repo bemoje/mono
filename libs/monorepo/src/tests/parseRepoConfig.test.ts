@@ -5,6 +5,7 @@ import { parseRepoConfig } from '../parseRepoConfig'
 
 describe(parseRepoConfig.name, () => {
   const tool = { files: ['code', '!ignored'], configuredBy: ['eslint'] }
+  const eslint = { files: tool.files }
   const config = {
     tags: {
       ts: '**/*.ts',
@@ -15,9 +16,8 @@ describe(parseRepoConfig.name, () => {
       package: ['package.json', '<workspace>/package.json'],
     },
     tools: {
-      eslint: tool,
+      eslint,
       prettier: tool,
-      knip: { files: [{ or: ['code', 'package'] }, '!ignored'], configuredBy: ['package'] },
       typescript: { projects: ['tsconfig.json'], configuredBy: ['eslint'] },
       vitest: { configuredBy: ['vitest'], tests: ['test', { and: ['lib', '!private'] }], coverage: ['ts'] },
     },
@@ -78,7 +78,7 @@ describe(parseRepoConfig.name, () => {
         file: 'repo.config.ts',
         key: 'tools.oxlint',
         message:
-          'repo.config.ts: tools.oxlint is unknown to this version of devkit, which leaves it out. It knows: eslint, prettier, knip, typescript, vitest.',
+          'repo.config.ts: tools.oxlint is unknown to this version of devkit, which leaves it out. It knows: eslint, prettier, typescript, vitest.',
       },
     ])
   })
@@ -88,7 +88,7 @@ describe(parseRepoConfig.name, () => {
       ...config,
       configFiles: { root: {}, workspace: {} },
       semanticExtnamePrefixes: { test: 'tests' },
-      tools: { ...config.tools, eslint: { ...tool, ignoredBy: ['.gitignore'] } },
+      tools: { ...config.tools, eslint: { ...eslint, ignoredBy: ['.gitignore'] } },
       devkit: { templates: { files: { tsup: ['export default {}', ''] } } },
     })
     expect(parsed).toEqual(config)
@@ -109,9 +109,8 @@ describe(parseRepoConfig.name, () => {
     expect(parsed).toEqual({
       tags: {},
       tools: {
-        eslint: { files: [], configuredBy: [] },
+        eslint: { files: [] },
         prettier: { files: [], configuredBy: [] },
-        knip: { files: [], configuredBy: [] },
         typescript: { projects: [], configuredBy: [] },
         vitest: { configuredBy: [], tests: [], coverage: [] },
       },
@@ -123,12 +122,12 @@ describe(parseRepoConfig.name, () => {
     ).toContain('tools.vitest.coverage')
     expect(problems[0].message).toBe('repo.config.ts: tags has to be an object. devkit takes it as empty.')
     expect(keysOf([])).toContain('default export')
-    expect(keysOf({ ...config, tools: { ...config.tools, eslint: { ...tool, files: '**/*.ts' } } })).toEqual([
+    expect(keysOf({ ...config, tools: { ...config.tools, eslint: { ...eslint, files: '**/*.ts' } } })).toEqual([
       'tools.eslint.files',
     ])
-    expect(keysOf({ ...config, tools: { ...config.tools, eslint: { ...tool, dependsOn: ['libs/**'] } } })).toEqual(
-      ['tools.eslint.dependsOn']
-    )
+    expect(
+      keysOf({ ...config, tools: { ...config.tools, eslint: { ...eslint, dependsOn: ['libs/**'] } } })
+    ).toEqual(['tools.eslint.dependsOn'])
     // The vitest globs of an older repo.config.ts
     const old = { include: ['**/*.test.ts'], exclude: [] }
     expect(
@@ -136,6 +135,25 @@ describe(parseRepoConfig.name, () => {
     ).toEqual([
       "repo.config.ts: tools.vitest.tests has to be a list of tags to query (a name, '!name', { or: [...] }, { and: [...] }). devkit takes it as empty.",
     ])
+  })
+
+  it('should leave out the settings that devkit no longer reads (knip, the configuredBy of eslint), each with a problem', () => {
+    const { config: parsed, problems } = parseRepoConfig({
+      ...config,
+      tools: {
+        ...config.tools,
+        eslint: { ...tool },
+        knip: { files: ['code'], configuredBy: ['eslint'] },
+      },
+    })
+    expect(parsed).toEqual(config)
+    expect(parsed.tools).not.toHaveProperty('knip')
+    expect(parsed.tools.eslint).not.toHaveProperty('configuredBy')
+    expect(
+      problems.map(({ key }) => {
+        return key
+      })
+    ).toEqual(['tools.knip', 'tools.eslint.configuredBy'])
   })
 
   it('should leave out a tag of the name of one devkit provides, and say what is wrong with a definition', () => {

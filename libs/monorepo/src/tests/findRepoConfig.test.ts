@@ -26,9 +26,8 @@ describe(findRepoConfig.name, () => {
   const config = {
     tags: { ts: '**/*.ts', eslint: 'eslint.config.ts', test: { files: '**/*.test.ts', what: 'tests' } },
     tools: {
-      eslint: { files: ['ts', '!ignored'], configuredBy: ['eslint'] },
+      eslint: { files: ['ts', '!ignored'] },
       prettier: { files: [], configuredBy: [] },
-      knip: { files: [], configuredBy: [] },
       typescript: { projects: [], configuredBy: [] },
       vitest: { configuredBy: [], tests: ['test'], coverage: [] },
     },

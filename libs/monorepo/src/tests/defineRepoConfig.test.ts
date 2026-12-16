@@ -5,9 +5,8 @@ import { it } from 'vitest'
 
 describe(defineRepoConfig.name, () => {
   const tools = {
-    eslint: { files: [], configuredBy: [] },
+    eslint: { files: [] },
     prettier: { files: [], configuredBy: [] },
-    knip: { files: [], configuredBy: [] },
     typescript: { projects: [], configuredBy: [] },
     vitest: { configuredBy: [], tests: [], coverage: [] },
   }
@@ -15,7 +14,7 @@ describe(defineRepoConfig.name, () => {
   it('should give the config back as it is', () => {
     const config = {
       tags: { ts: '**/*.ts', test: { files: '**/*.test.ts', what: 'tests' }, eslint: 'eslint.config.ts' },
-      tools: { ...tools, eslint: { files: ['ts', '!ignored'], configuredBy: ['eslint'] } },
+      tools: { ...tools, eslint: { files: ['ts', '!ignored'] } },
     } as const
     expect(defineRepoConfig(config)).toBe(config)
   })
@@ -50,11 +49,14 @@ describe(defineRepoConfig.name, () => {
       },
       tools: {
         ...tools,
-        eslint: { files: ['ts', '!ignored', { or: ['mine', 'app'] }], configuredBy: ['mine', 'published'] },
+        eslint: { files: ['ts', '!ignored', { or: ['mine', 'app'] }] },
         // @ts-expect-error: nowhere is no tag
         prettier: { files: ['!nowhere'], configuredBy: [] },
-        // @ts-expect-error: nowhere is no tag
-        knip: { files: [], configuredBy: ['nowhere'] },
+        typescript: {
+          projects: [],
+          // @ts-expect-error: nowhere is no tag
+          configuredBy: ['nowhere'],
+        },
       },
     })
   })

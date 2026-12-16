@@ -38,6 +38,10 @@ const tool = (files: string[], config: string[]) => {
   }
 }
 
+const filesOf = (files: string[]) => {
+  return { query: ['ts'], globs: { files: ['**/*'] }, files }
+}
+
 const tag = (
   name: string,
   files: string[],
@@ -60,9 +64,8 @@ const REPORT = {
   config: {
     tags: { ts: '**/*.ts', test: { files: '**/*.test.ts', what: 'tests' } },
     tools: {
-      eslint: { files: ['ts', '!ignored'], configuredBy: ['eslint', 'typescript'] },
+      eslint: { files: ['ts', '!ignored'] },
       prettier: { files: [{ or: ['ts', 'md'] }], configuredBy: ['prettier'] },
-      knip: { files: [], configuredBy: [] },
       typescript: { projects: ['tsconfig.json'], configuredBy: ['typescript'] },
       vitest: { tests: ['test', '!ignored'], coverage: ['ts', '!test'], configuredBy: ['vitest'] },
     },
@@ -92,8 +95,8 @@ const REPORT = {
   ],
   testReads: { 'src/a.test.ts': ['**/*'] },
   tools: {
-    eslint: tool(['src/a.ts', 'src/a.test.ts'], ['eslint.config.ts']),
-    prettier: tool(['src/a.ts'], []),
+    eslint: filesOf(['src/a.ts', 'src/a.test.ts']),
+    prettier: tool(['src/a.ts'], ['prettier.config.ts']),
     tests: tool(['src/a.test.ts'], []),
   },
   problems: [],
@@ -135,7 +138,7 @@ describe(repoAction.name, () => {
       '  <lib>         1 folder',
       '  <app>         1 folder',
       'Tools: the query of their files, and the tags of their config',
-      '  eslint       ts !ignored              eslint typescript',
+      '  eslint       ts !ignored',
       '  prettier     ts+md                    prettier',
       '  typescript   projects tsconfig.json   typescript',
       '  vitest       test !ignored            vitest',
@@ -157,8 +160,8 @@ describe(repoAction.name, () => {
       '',
       'Files of each tool (--files lists them)',
       '  tool       files   decided by',
-      '  eslint         2            1',
-      '  prettier       1            0',
+      '  eslint         2',
+      '  prettier       1            1',
       '  tests          1            0',
     ])
     expect(logger.warn).not.toHaveBeenCalled()
@@ -203,11 +206,10 @@ describe(repoAction.name, () => {
       'eslint: 2 files, from **/*',
       '  src/a.ts',
       '  src/a.test.ts',
-      'eslint: 1 file decides its result, from x.json',
-      '  eslint.config.ts',
       'prettier: 1 file, from **/*',
       '  src/a.ts',
-      'prettier: 0 files decide its result, from x.json',
+      'prettier: 1 file decides its result, from x.json',
+      '  prettier.config.ts',
       'tests: 1 file, from **/*',
       '  src/a.test.ts',
       'tests: 0 files decide its result, from x.json',
@@ -220,7 +222,8 @@ describe(repoAction.name, () => {
     expect(json.config).toEqual(REPORT.config)
     expect(json.workspaces).toEqual(REPORT.workspaces)
     expect(json.tags[0]).toEqual({ ...REPORT.tags[0], files: 2 })
-    expect(json.tools.eslint).toEqual({ query: ['ts'], globs: REPORT.tools.eslint.globs, files: 2, config: 1 })
+    expect(json.tools.eslint).toEqual({ query: ['ts'], globs: REPORT.tools.eslint.globs, files: 2 })
+    expect(json.tools.prettier).toEqual({ query: ['ts'], globs: REPORT.tools.prettier.globs, files: 1, config: 1 })
     expect(json.programs).toEqual(REPORT.programs)
   })
 

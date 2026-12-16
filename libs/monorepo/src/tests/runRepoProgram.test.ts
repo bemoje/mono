@@ -47,9 +47,8 @@ vi.mock('@bemoje/run/runFile', () => {
 
 const base = upath.normalize(fs.mkdtempSync(upath.join(os.tmpdir(), 'run-repo-program-')))
 const tools = {
-  eslint: { files: [], configuredBy: [] },
+  eslint: { files: [] },
   prettier: { files: [], configuredBy: [] },
-  knip: { files: [], configuredBy: [] },
   typescript: { projects: [], configuredBy: [] },
   vitest: { configuredBy: [], tests: [], coverage: [] },
 }

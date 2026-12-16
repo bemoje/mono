@@ -20,11 +20,11 @@ const CONFIG_KEYS = keysOf<RepoConfig>({ tags: true, tools: true, programs: true
 const TOOLS_KEYS = keysOf<RepoConfig['tools']>({
   eslint: true,
   prettier: true,
-  knip: true,
   typescript: true,
   vitest: true,
 })
 const TOOL_FILES_KEYS = keysOf<RepoToolFiles>({ files: true, configuredBy: true })
+const ESLINT_KEYS = keysOf<RepoConfig['tools']['eslint']>({ files: true })
 const TYPESCRIPT_KEYS = keysOf<RepoConfig['tools']['typescript']>({
   projects: true,
   checker: true,
@@ -196,12 +196,15 @@ export function parseRepoConfig(
   }
 
   const toolsAt = objectAt(top.tools, 'tools', TOOLS_KEYS)
-  const toolFilesOf = (name: 'eslint' | 'prettier' | 'knip'): RepoToolFiles => {
-    const key = `tools.${name}`
-    const at = objectAt(toolsAt[name], key, TOOL_FILES_KEYS)
+  const eslintOf = (): RepoConfig['tools']['eslint'] => {
+    const at = objectAt(toolsAt.eslint, 'tools.eslint', ESLINT_KEYS)
+    return { files: queryAt(at.files, 'tools.eslint.files') }
+  }
+  const prettierOf = (): RepoToolFiles => {
+    const at = objectAt(toolsAt.prettier, 'tools.prettier', TOOL_FILES_KEYS)
     return {
-      files: queryAt(at.files, `${key}.files`),
-      configuredBy: configuredByAt(at.configuredBy, `${key}.configuredBy`),
+      files: queryAt(at.files, 'tools.prettier.files'),
+      configuredBy: configuredByAt(at.configuredBy, 'tools.prettier.configuredBy'),
     }
   }
   const typescriptAt = objectAt(toolsAt.typescript, 'tools.typescript', TYPESCRIPT_KEYS)
@@ -221,9 +224,8 @@ export function parseRepoConfig(
   }
   const vitestAt = objectAt(toolsAt.vitest, 'tools.vitest', VITEST_KEYS)
   const tools: RepoConfig['tools'] = {
-    eslint: toolFilesOf('eslint'),
-    prettier: toolFilesOf('prettier'),
-    knip: toolFilesOf('knip'),
+    eslint: eslintOf(),
+    prettier: prettierOf(),
     typescript: {
       projects: stringsAt(typescriptAt.projects, 'tools.typescript.projects'),
       ...checkerOf(typescriptAt.checker),

@@ -1,6 +1,7 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
 import type { RepoReport } from '../lib/repoReport'
+import type { ReportedTool } from '../lib/repoReport'
 import colors from 'ansi-colors'
 import { createRepoReport } from '../lib/repoReport'
 import { filesTagged } from '@bemoje/tags/filesTagged'
@@ -172,9 +173,8 @@ function declared({ root, config, tags, placeholders, programs }: RepoReport, is
     ),
     'Tools: the query of their files, and the tags of their config',
     ...columns([
-      ...(['eslint', 'prettier'] as const).map((name) => {
-        return [name, formatTagQuery(tools[name].files), tools[name].configuredBy.join(' ')]
-      }),
+      ['eslint', formatTagQuery(tools.eslint.files), ''],
+      ['prettier', formatTagQuery(tools.prettier.files), tools.prettier.configuredBy.join(' ')],
       ['typescript', `projects ${tools.typescript.projects.join(' ')}`, tools.typescript.configuredBy.join(' ')],
       ['vitest', formatTagQuery(tools.vitest.tests), tools.vitest.configuredBy.join(' ')],
       ['coverage', formatTagQuery(tools.vitest.coverage), ''],
@@ -233,7 +233,7 @@ function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
         [
           ['tool', 'files', 'decided by'],
           ...Object.entries(tools).map(([name, tool]) => {
-            return [name, String(tool.files.length), String(tool.config.length)]
+            return [name, String(tool.files.length), 'config' in tool ? String(tool.config.length) : '']
           }),
         ],
         { right: [1, 2] }
@@ -242,17 +242,24 @@ function ofTools({ tools }: RepoReport, isListed: boolean): string[] {
   }
   return [
     'Files of each tool',
-    ...Object.entries(tools).flatMap(([name, { globs, files, config }]) => {
+    ...Object.entries(tools).flatMap(([name, tool]) => {
       return [
-        `${name}: ${count(files.length, 'file')}, from ${globs.files.join(' ')}`,
-        ...files.map((file) => {
+        `${name}: ${count(tool.files.length, 'file')}, from ${tool.globs.files.join(' ')}`,
+        ...tool.files.map((file) => {
           return `  ${file}`
         }),
-        `${name}: ${count(config.length, 'file')} ${config.length === 1 ? 'decides' : 'decide'} its result, from ${globs.config.join(' ')}`,
-        ...config.map((file) => {
-          return `  ${file}`
-        }),
+        ...('config' in tool ? decidingFiles(name, tool) : []),
       ]
+    }),
+  ]
+}
+
+/** The files that decide the result of a tool: their number and the list. */
+function decidingFiles(name: string, { globs, config }: ReportedTool): string[] {
+  return [
+    `${name}: ${count(config.length, 'file')} ${config.length === 1 ? 'decides' : 'decide'} its result, from ${globs.config.join(' ')}`,
+    ...config.map((file) => {
+      return `  ${file}`
     }),
   ]
 }
@@ -268,7 +275,12 @@ function counted(report: RepoReport) {
       Object.entries(report.tools).map(([name, tool]) => {
         return [
           name,
-          { query: tool.query, globs: tool.globs, files: tool.files.length, config: tool.config.length },
+          {
+            query: tool.query,
+            globs: tool.globs,
+            files: tool.files.length,
+            ...('config' in tool && { config: tool.config.length }),
+          },
         ]
       })
     ),

@@ -95,9 +95,8 @@ export default defineRepoConfig({
     },
   },
   tools: {
-    eslint: { files: [{ or: ['code', 'vue'] }, '!ignored'], configuredBy: ['eslint', 'typescript'] },
+    eslint: { files: [{ or: ['code', 'vue'] }, '!ignored'] },
     prettier: { files: ['formatted', '!ignored'], configuredBy: ['prettier', 'editorconfig'] },
-    knip: { files: [{ or: ['code', 'package'] }, '!ignored'], configuredBy: ['knip', 'typescript', 'vitest'] },
     typescript: { projects: ['tsconfig.json'], checker: 'vue-tsc', configuredBy: ['typescript'] },
     vitest: {
       tests: ['test', '!playground', '!ignored'],
