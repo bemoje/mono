@@ -1,3 +1,4 @@
+import repo from '../../../repo.config.ts'
 import { Command } from '@bemoje/cli/Command'
 import { GATE_TASKS } from './lib/gateTasks'
 import colors from 'ansi-colors'
@@ -31,7 +32,7 @@ export const cli = new Command('devkit')
   .setSummary(pkg.description)
   .setDescription(
     'It works from the repo root, wherever in the repo it is started.',
-    'Devkit leaves out config it does not understand, with a warning, and goes on; `dk tasks platform-check` fails on it.'
+    'Devkit leaves out a setting of a package.json that it does not understand, with a warning, and goes on; `dk tasks platform-check` fails on it.'
   )
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })
@@ -97,7 +98,7 @@ export const cli = new Command('devkit')
         .setGroup('Task Commands')
         .setSummary('Run tasks, eg. eslint, test, ... or one.')
         .setDescription(
-          'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. The tests work on the changed files only, and those that import one. ESLint, Prettier, knip and typecheck always run on the whole repo, and the cache of each tool (in .cache) decides what there is to do; --force deletes that cache first. The others work on the whole repo, as --plan says.',
+          `A task is skipped when nothing it reads changed since it last passed, by the record in ${repo.paths.caches.taskRecord}; --force runs it in full. The tests work on the changed files only, and those that import one. ESLint, Prettier, knip and typecheck always run on the whole repo, and the cache of each tool (in ${repo.paths.cache}) decides what there is to do; --force deletes that cache first. The others work on the whole repo, as --plan says.`,
           'Tasks with no order between them run at the same time. A task that fails stops the run. The summary names what passed, was skipped, failed, was stopped and was not run, and what ran again; the next run does what failed or was stopped, and what changed since.',
           `The fixers (${FIXERS}) only check, at the same time, without --fix. With it they rewrite files, Prettier last; two that each rewrite what the other reads run one after the other, and --plan warns of the first, which may have to come last. A task that read a file which a task after it then rewrote runs again in the same run, so a run that passes leaves every task having seen the files as they end (--plan names those that may). Still rewriting after 3 such rounds, the fixers undo each other: the run fails, naming them.`
         )

@@ -1,18 +1,14 @@
-import type { RepoPrograms } from './RepoPrograms'
+import type { RepoProgram } from './RepoProgram'
 import type { RepoProvidedTag } from '../RepoProvidedTag'
 import type { RepoToolFiles } from './RepoToolFiles'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 
 /**
- * The structure of a repo, as the repo.config.ts in its root declares it: what each file is, by tags; for each tool the
- * files it works on and what decides its result, by tags; how each program is started; and devkit's own settings. It is the one place of the repo's
- * own config: the configs of the tools that are TypeScript import it, the tasks of devkit (`dk run`) take their globs
- * from it, and `dk report repo` prints it and what follows from it. What the files of a tool hold stays in them: what
- * .gitignore leaves out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what
- * tsc takes in (the tsconfig projects). What a single test reads while it runs is a dependency of that test, and is
- * declared in the test (`parseReadsComments`). devkit reads it with `findRepoConfig`, which checks it
- * (`parseRepoConfig`): what it cannot take is left out, with a problem.
+ * The parts of repo.config.ts that TypeScript checks against a type: what each file is, by tags; for each tool the
+ * files it works on and what decides its result, by tags; and how each program is started. A name of a tag in them has
+ * to be one it declares or one devkit provides. What the files of a tool hold stays in them: what .gitignore leaves
+ * out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what tsc takes in.
  *
  * @typeParam Tag - The names of the tags it declares.
  */
@@ -33,8 +29,8 @@ export type RepoConfig<Tag extends string = string> = {
        * TypeScript's own default, without its `exclude`).
        */
       readonly projects: readonly string[]
-      /** The program that checks them: `tsc`, or `vue-tsc` to check the `.vue` files too. Without it, `tsc`. */
-      readonly checker?: 'tsc' | 'vue-tsc'
+      /** The program that checks them: `tsc`, or `vue-tsc` to check the `.vue` files too. */
+      readonly checker: 'tsc' | 'vue-tsc'
       readonly configuredBy: readonly (NoInfer<Tag> | RepoProvidedTag)[]
     }
     readonly vitest: {
@@ -48,10 +44,6 @@ export type RepoConfig<Tag extends string = string> = {
       readonly coverage: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
     }
   }
-  /**
-   * How each program that devkit starts is started, by which launcher (`RepoProgram`), where it differs from the
-   * built-in way (`BuiltInRepoPrograms`): a program on the PATH, the bin of an installed package, a package fetched for
-   * the run, or a TypeScript file. A program is started by its name (`runRepoProgram`), never by a command line.
-   */
-  readonly programs?: RepoPrograms
+  /** How each program that devkit starts is started, by its name (`runRepoProgram`): never by a command line. */
+  readonly programs: Readonly<Record<string, RepoProgram>>
 }

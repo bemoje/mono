@@ -18,20 +18,20 @@ vi.mock('@bemoje/run/runNpmBin', () => {
     }),
   }
 })
-// The projects of repo.config.ts, and its checker, which is none unless a test sets it
-const repo = vi.hoisted(() => {
-  return { checker: undefined as string | undefined }
+// Two projects, and the checker tsc unless a test sets another
+const checker = vi.hoisted(() => {
+  return { name: 'tsc' }
 })
-vi.mock('../lib/repoGlobs', () => {
-  return {
-    repoGlobsOf: () => {
-      return {
-        config: {
-          tools: { typescript: { projects: ['tsconfig.json', 'tsconfig.other.json'], checker: repo.checker } },
-        },
-      }
+vi.mock('../../../../repo.config.ts', async (importOriginal) => {
+  const { default: repo } = await importOriginal<typeof import('../../../../repo.config.ts')>()
+  const typescript = {
+    ...repo.tools.typescript,
+    projects: ['tsconfig.json', 'tsconfig.other.json'],
+    get checker() {
+      return checker.name
     },
   }
+  return { default: { ...repo, tools: { ...repo.tools, typescript } } }
 })
 
 const lines: string[] = []
@@ -40,7 +40,7 @@ const nameOf = (task: Task) => {
 }
 
 const context = (toolArgs: string[] = [], more: Partial<TaskContext> = {}) => {
-  repo.checker = undefined
+  checker.name = 'tsc'
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
   const log = {
@@ -79,7 +79,7 @@ describe(typecheck.name, () => {
 
   it('should start vue-tsc, from its own package, where repo.config.ts names it the checker', async () => {
     const ctx = context()
-    repo.checker = 'vue-tsc'
+    checker.name = 'vue-tsc'
     await typecheck.run!(ctx)
     expect(vi.mocked(runNpmBin).mock.calls[0]).toEqual([
       'vue-tsc',

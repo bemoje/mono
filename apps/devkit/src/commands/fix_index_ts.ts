@@ -1,8 +1,8 @@
+import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { LIB_INDEX_TEST_FILE } from '../lib/LIB_INDEX_TEST_FILE'
-import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
 import { createLibIndexFiles } from '@bemoje/monorepo/createLibIndexFiles'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
@@ -47,7 +47,7 @@ export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logge
               isFix,
             }
           ),
-      await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, WorkspaceEntryFile.lib)), indexTs, {
+      await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, repo.workspace.entry.lib)), indexTs, {
         isFix,
       }),
       await outputFileIfChanged(workspace.absolute(upath.joinSafe(srcDir, LIB_INDEX_TEST_FILE)), indexTestTs, {
@@ -64,7 +64,7 @@ export async function fixIndexTs({ isFix }: { readonly isFix: boolean }, { logge
     changedFiles.push(...written)
 
     // The test of the index was beside it, where it would now be one of the exports of the lib
-    const oldIndexTest = upath.joinSafe(srcDir, testFileOf(WorkspaceEntryFile.lib))
+    const oldIndexTest = upath.joinSafe(srcDir, testFileOf(repo.workspace.entry.lib))
     const isOldIndexTestThere = fs.existsSync(workspace.absolute(oldIndexTest))
     if (isOldIndexTestThere) {
       removedFiles.push(oldIndexTest)

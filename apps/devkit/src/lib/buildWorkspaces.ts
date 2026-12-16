@@ -1,8 +1,8 @@
+import repo from '../../../../repo.config.ts'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
+import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import type { WorkspaceLog } from './workspaceLog'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
 import colors from 'ansi-colors'
@@ -48,8 +48,8 @@ export interface BuildWorkspacesOptions {
 
 // The command that builds each kind of workspace, and the word for more than one: the name of its folder
 const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
-  lib: { command: 'build-lib', plural: WorkspaceKind.lib },
-  app: { command: 'build-app', plural: WorkspaceKind.app },
+  lib: { command: 'build-lib', plural: repo.kinds.lib },
+  app: { command: 'build-app', plural: repo.kinds.app },
 }
 
 /**
@@ -153,7 +153,7 @@ export async function buildWorkspacesAction(
 
   const context: BuildContext = {
     rootDirpath,
-    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, RepoRootFile.packageJson)),
+    rootPackageJson: fs.readJsonSync(upath.join(rootDirpath, repo.paths.packageJson)),
     workspaces,
     sharedInputs: getBuildSharedInputs(rootDirpath),
     force: !!opts.force,

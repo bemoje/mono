@@ -1,4 +1,4 @@
-import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
+import repo from '../../../../repo.config.ts'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -15,7 +15,7 @@ export async function withBuildTsconfig<T>(
   build: (tsconfig: string) => Promise<T>
 ): Promise<T> {
   const tsconfig = upath.join(wsDirpath, 'tsconfig.build.temp.json')
-  fs.outputJsonSync(tsconfig, { extends: `./${WorkspaceBuildFile.tsconfig}`, compilerOptions })
+  fs.outputJsonSync(tsconfig, { extends: `./${repo.workspace.tsconfig}`, compilerOptions })
   try {
     return await build(tsconfig)
   } finally {

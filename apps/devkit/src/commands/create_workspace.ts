@@ -1,14 +1,10 @@
+import repo from '../../../../repo.config.ts'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import { Workspace } from '@bemoje/monorepo/Workspace'
-import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
-import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
-import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
 import { getPackageManager } from '@bemoje/monorepo/getPackageManager'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getTsconfigBasePathsJsonPath } from '../core/constants/paths'
 import { renderIndexTsOfNewLib } from '../lib/newLibFiles'
 import { renderPackageJsonOfNewLib } from '../lib/newLibFiles'
 import { renderReadmeOfNewLib } from '../lib/newLibFiles'
@@ -40,27 +36,24 @@ export async function createLibsWorkspaceAction(
 
   // The folder of the new lib, among the libs, and its files, by the names the build and the lib's index have
   const repoRootPath = getRepoRootDirpath()
-  const path = upath.join(WorkspaceKind.lib, workspaceName)
+  const path = upath.join(repo.kinds.lib, workspaceName)
   // A new lib is named as it is published: in the scope of the libs that are there
   const scopedLibraryName = `${scopeOfLibs()}/${workspaceName}`
   const lib = new Workspace({ path, root: repoRootPath, packageJson: { name: scopedLibraryName } })
-  const tsupConfigPath = upath.join(lib.path, WorkspaceBuildFile.tsupConfig)
+  const tsupConfigPath = upath.join(lib.path, repo.workspace.tsupConfig)
   const packageJsonPath = lib.packageJsonPath
-  const readmeMdPath = upath.join(lib.path, WorkspaceBuildFile.readme)
-  const tsconfigJsonPath = upath.join(lib.path, WorkspaceBuildFile.tsconfig)
-  const indexTsPath = upath.join(lib.srcDir, WorkspaceEntryFile.lib)
+  const readmeMdPath = upath.join(lib.path, repo.workspace.readme)
+  const tsconfigJsonPath = upath.join(lib.path, repo.workspace.tsconfig)
+  const indexTsPath = upath.join(lib.srcDir, repo.workspace.entry.lib)
 
-  const { packageManager } = fs.readJsonSync(upath.join(repoRootPath, RepoRootFile.packageJson))
+  const { packageManager } = fs.readJsonSync(upath.join(repoRootPath, repo.paths.packageJson))
 
   // The path of the lib in tsconfig.paths.json, and its files
-  const tsconfigBasePathsJsonPath = getTsconfigBasePathsJsonPath()
-  const tsconfigBasePathsJson = fs.readJsonSync(tsconfigBasePathsJsonPath)
+  const tsconfigPaths = repo.paths.tsconfigPaths
+  const tsconfigBasePathsJson = fs.readJsonSync(upath.join(repoRootPath, tsconfigPaths))
   tsconfigBasePathsJson.compilerOptions.paths[scopedLibraryName] = [`./${indexTsPath}`]
   const outputs: [string, string][] = [
-    [
-      upath.relative(repoRootPath, tsconfigBasePathsJsonPath),
-      `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`,
-    ],
+    [tsconfigPaths, `${JSON.stringify(tsconfigBasePathsJson, null, 2)}\n`],
     [tsupConfigPath, renderTsupConfigOfNewLib()],
     [packageJsonPath, renderPackageJsonOfNewLib(scopedLibraryName, packageManager)],
     [readmeMdPath, renderReadmeOfNewLib(scopedLibraryName)],

@@ -1,7 +1,8 @@
+import repo from '../../../repo.config.ts'
 import { AppBuiltFile } from './AppBuiltFile'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from './Workspace'
-import { WorkspaceKind } from './WorkspaceKind'
+import type { WorkspaceKind } from './types/WorkspaceKind'
 import { findImportedWorkspace } from './findImportedWorkspace'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 
@@ -37,7 +38,7 @@ export function createAppPublishedPackageJson(options: {
     return kept.length ? Object.fromEntries(kept) : undefined
   }
   return {
-    ...getPackageJsonPublishedFields(pkg, WorkspaceKind.app),
+    ...getPackageJsonPublishedFields(pkg, repo.kinds.app),
     bin: { [dirname]: `./${AppBuiltFile.bin(dirname)}` },
     main: `./${AppBuiltFile.bundle(dirname)}`,
     module: `./${AppBuiltFile.bin(dirname)}`,

@@ -1,4 +1,4 @@
-import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
+import repo from '../../../../repo.config.ts'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { eslint } from './eslint'
@@ -7,8 +7,6 @@ import { prettier } from './prettier'
 import { readme } from './readme'
 import { removeToolCache } from '../lib/removeToolCache'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
-
-const CACHE_DIRPATH = `${RepoFolder.cache}/knip`
 
 /**
  * knip, started as the program itself (its `bin`): unused files, exports and dependencies, and unlisted ones, in the
@@ -28,9 +26,9 @@ export const knip = defineTask({
   takesToolArgs: true,
   run: async ({ root, log, stopSignal, isForced, toolArgs }) => {
     if (isForced) {
-      await removeToolCache(root, CACHE_DIRPATH, log)
+      await removeToolCache(root, repo.paths.caches.knip, log)
     }
-    const args = ['--config', 'knip.config.ts', '--cache', '--cache-location', CACHE_DIRPATH, ...toolArgs]
+    const args = ['--config', 'knip.config.ts', '--cache', '--cache-location', repo.paths.caches.knip, ...toolArgs]
     log.log(`knip ${args.join(' ')}`)
 
     const result = await runNpmBin('knip', args, {

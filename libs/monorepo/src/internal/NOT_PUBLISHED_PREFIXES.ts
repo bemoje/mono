@@ -1,9 +1,8 @@
-import { SemanticExtnamePrefix } from '../SemanticExtnamePrefix'
+import repo from '../../../../repo.config.ts'
 
 /**
- * The semantic extname prefixes of the files in a lib's src that no build publishes: tests, example files, benchmarks,
- * configs and temp files. Every prefix but `d`: a declaration file in src is part of the types that are built.
+ * The extname prefixes of the files in a lib's src that no build publishes: every one but that of a declaration, which
+ * is part of the types that are built.
  */
-export const NOT_PUBLISHED_PREFIXES = Object.values(SemanticExtnamePrefix).filter((prefix) => {
-  return prefix !== SemanticExtnamePrefix.d
-})
+const { declaration, ...others } = repo.extnamePrefixes
+export const NOT_PUBLISHED_PREFIXES: readonly string[] = Object.values(others).flat()

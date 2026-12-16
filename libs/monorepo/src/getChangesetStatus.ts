@@ -1,14 +1,12 @@
-import { BuiltPackageFile } from './BuiltPackageFile'
+import repo from '../../../repo.config.ts'
 import type { ChangesetStatus } from './types/ChangesetStatus'
 import type { ChangesetStatusRow } from './types/ChangesetStatusRow'
 import type { ChangesetVerdict } from './types/ChangesetVerdict'
 import type { ConfigProblem } from './types/ConfigProblem'
 import { NOT_PUBLISHED_PREFIXES } from './internal/NOT_PUBLISHED_PREFIXES'
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import { RepoRootFile } from './RepoRootFile'
 import type { UnreleasedChanges } from './types/UnreleasedChanges'
 import type { Workspace } from './Workspace'
-import { WorkspaceBuildFile } from './WorkspaceBuildFile'
 import type { WorkspacePackageJson } from './types/WorkspacePackageJson'
 import fs from 'fs-extra'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
@@ -25,7 +23,7 @@ const EMPTY_TREE = '4b825dc642cb6eb9a060e54bf8d69288fbee4904'
 const VERSION_LINE = String.raw`^\s*"version":`
 // What a build reads of a workspace's folder besides src and package.json. An app's build settings can name more files,
 // which are published as they are (devkit.build.copy).
-const BUILD_FILES: string[] = Object.values(WorkspaceBuildFile)
+const BUILD_FILES = [repo.workspace.readme, repo.workspace.tsconfig, repo.workspace.tsupConfig]
 // The fields of the root package.json that the builds read. The node range of `engines` goes into the published
 // package.json of every lib.
 const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'author', 'license', 'engines']
@@ -36,7 +34,7 @@ const SHARED_ROOT_FIELDS = ['dependencies', 'devDependencies', 'repository', 'au
  *
  * Unreleased is what its build reads and that differs from the commit that last changed its version: the files of its
  * src folder that are published (not tests, example files, benchmarks and temp files), its README.md, tsconfig.json and
- * tsup.config.ts (`WorkspaceBuildFile`), the files its build settings publish as they are (`devkit.build.copy`), the
+ * tsup.config.ts, the files its build settings publish as they are (`devkit.build.copy`), the
  * fields of its package.json that reach the published one (`getPackageJsonPublishedFields`, the version apart) and its
  * build settings (`devkit.build`, `Workspace.buildOptions`). And of an app, of every lib it carries in its bundle, the src
  * files and the dependencies. A lib carries no other lib: a change in a lib that other libs depend on reaches them
@@ -71,7 +69,7 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
   }
   const packageJsonAt = (commit: string, dir: string): WorkspacePackageJson | undefined => {
     try {
-      return JSON.parse(git('show', `${commit}:${upath.join(dir, BuiltPackageFile.packageJson)}`))
+      return JSON.parse(git('show', `${commit}:${upath.join(dir, repo.workspace.packageJson)}`))
     } catch {
       return undefined
     }
@@ -239,12 +237,12 @@ export function getChangesetStatus(root: string, options: { sharedBuildFiles: st
       ? lines(git('diff', '--name-only', commit, '--', ...options.sharedBuildFiles))
       : []
     const before = packageJsonAt(commit, '.')
-    const now = fs.readJsonSync(upath.join(root, RepoRootFile.packageJson)) as PackageJson
+    const now = fs.readJsonSync(upath.join(root, repo.paths.packageJson)) as PackageJson
     const fields = SHARED_ROOT_FIELDS.filter((field) => {
       return comparable(before?.[field]) !== comparable(now[field])
     })
     if (fields.length) {
-      changed.push(`${RepoRootFile.packageJson} (${fields.join(', ')})`)
+      changed.push(`${repo.paths.packageJson} (${fields.join(', ')})`)
     }
     shared = changed.length ? { commit, changed } : undefined
   }

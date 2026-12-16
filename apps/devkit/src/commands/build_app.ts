@@ -1,12 +1,11 @@
+import repo from '../../../../repo.config.ts'
 import { AppBuiltFile } from '@bemoje/monorepo/AppBuiltFile'
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import { checkWithPublint } from '../lib/checkWithPublint'
@@ -167,10 +166,10 @@ export async function buildApp(
 
   const packageJson = createAppPublishedPackageJson({ workspace, rootPackageJson, workspaces, external, copy })
   await fs.outputFile(
-    workspace.absolute(upath.joinSafe(buildDir, BuiltPackageFile.packageJson)),
+    workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)),
     JSON.stringify(packageJson, null, 2)
   )
-  for (const file of [WorkspaceBuildFile.readme, ...copy]) {
+  for (const file of [repo.workspace.readme, ...copy]) {
     await fs.copyFile(
       workspace.absolute(upath.joinSafe(wsDir, file)),
       workspace.absolute(upath.joinSafe(buildDir, file))

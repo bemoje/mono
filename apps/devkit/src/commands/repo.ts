@@ -1,5 +1,6 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
+import repo from '../../../../repo.config.ts'
 import type { RepoReport } from '../lib/repoReport'
 import type { ReportedTool } from '../lib/repoReport'
 import colors from 'ansi-colors'
@@ -29,16 +30,10 @@ type Context = { logger: ConsoleLike }
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
  * the config of each tool, the programs devkit starts and how, the workspaces with their kind; and the files of each tool and those
  * that decide its result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
- * Each problem of the config it read is a warning first, and the report is printed all the same. A repo without a
- * repo.config.ts is told so, with exit code 1.
+ * Each problem of the config it read is a warning first, and the report is printed all the same.
  */
 export async function repoAction(opts: RepoOptions, { logger }: Context): Promise<void> {
-  const report = await orExit(() => {
-    return createRepoReport(getRepoRootDirpath())
-  }, logger)
-  if (!report) {
-    return
-  }
+  const report = await createRepoReport(getRepoRootDirpath())
   for (const { message } of report.problems) {
     logger.warn(message)
   }
@@ -60,12 +55,7 @@ export async function repoTagsAction(
   opts: Pick<RepoOptions, 'json'>,
   { logger }: Context
 ): Promise<void> {
-  const globs = await orExit(() => {
-    return loadRepoGlobs(getRepoRootDirpath())
-  }, logger)
-  if (!globs) {
-    return
-  }
+  const globs = await loadRepoGlobs(getRepoRootDirpath())
   for (const { message } of globs.problems) {
     logger.warn(message)
   }
@@ -105,12 +95,7 @@ export async function repoFilesAction(
   { logger }: Context
 ): Promise<void> {
   const root = getRepoRootDirpath()
-  const index = await orExit(() => {
-    return loadRepoIndex(root)
-  }, logger)
-  if (!index) {
-    return
-  }
+  const index = await loadRepoIndex(root)
   const { query, problems } = parseTagQuery(words, index.tags.names)
   for (const problem of [
     ...(await loadRepoGlobs(root)).problems.map(({ message }) => {
@@ -124,19 +109,8 @@ export async function repoFilesAction(
   logger.log(opts.json ? JSON.stringify(files, null, 2) : files.join('\n'))
 }
 
-/** What a step gives, or undefined after it has printed why it failed, with exit code 1 (no repo.config.ts). */
-async function orExit<T>(step: () => Promise<T>, logger: Context['logger']): Promise<T | undefined> {
-  try {
-    return await step()
-  } catch (error) {
-    logger.error(colors.red((error as Error).message))
-    process.exitCode = 1
-    return undefined
-  }
-}
-
 /** What repo.config.ts declares, and what devkit provides. */
-function declared({ root, config, tags, placeholders, programs }: RepoReport, isListed: boolean): string[] {
+function declared({ root, tags, placeholders, programs }: RepoReport, isListed: boolean): string[] {
   const tagRows = (isProvided: boolean) => {
     const of = tags.filter((tag) => {
       return tag.isProvided === isProvided
@@ -157,7 +131,7 @@ function declared({ root, config, tags, placeholders, programs }: RepoReport, is
           { right: [1] }
         )
   }
-  const { tools } = config
+  const { tools } = repo
   return [
     `repo.config.ts of ${root}`,
     '',
@@ -179,10 +153,10 @@ function declared({ root, config, tags, placeholders, programs }: RepoReport, is
       ['vitest', formatTagQuery(tools.vitest.tests), tools.vitest.configuredBy.join(' ')],
       ['coverage', formatTagQuery(tools.vitest.coverage), ''],
     ]),
-    'Programs that devkit starts, and how: as repo.config.ts declares it, or the built-in way',
+    'Programs that devkit starts, and how',
     ...columns(
-      programs.map(({ name, program, isDeclared }) => {
-        return [name, startedBy(name, program), isDeclared ? 'declared' : 'built-in']
+      programs.map(({ name, program }) => {
+        return [name, startedBy(name, program)]
       })
     ),
   ]
@@ -200,9 +174,6 @@ function startedBy(name: string, program: RepoProgram): string {
     }
     case 'package': {
       return `bin ${name} of ${program.package ?? name}, fetched${args}`
-    }
-    case 'ts': {
-      return `ts ${program.file}${args}`
     }
   }
 }

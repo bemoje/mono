@@ -1,6 +1,5 @@
-import { BuiltPackageFile } from './BuiltPackageFile'
+import repo from '../../../repo.config.ts'
 import type { PackageJson } from '@bemoje/types/PackageJson'
-import { RepoRootFile } from './RepoRootFile'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
@@ -18,7 +17,7 @@ import { workspacePatternsOf } from './internal/workspacePatternsOf'
  * @throws {Error} If the root package.json has no 'workspaces' field: then there is no repo to go on with.
  */
 export function getWorkspaceDirpaths(root: string = getRepoRootDirpath()): string[] {
-  const packageJsonPath = upath.join(root, RepoRootFile.packageJson)
+  const packageJsonPath = upath.join(root, repo.paths.packageJson)
   const packageJson = fs.readJsonSync(packageJsonPath) as PackageJson
   if (!packageJson.workspaces) {
     throw new Error(`Root package.json missing 'workspaces' field: ${packageJsonPath}`)
@@ -28,7 +27,7 @@ export function getWorkspaceDirpaths(root: string = getRepoRootDirpath()): strin
       return globSync(pattern, { cwd: root, posix: true })
     })
     .filter((dirpath) => {
-      return !isRepoRootPath(dirpath) && fs.existsSync(upath.join(root, dirpath, BuiltPackageFile.packageJson))
+      return !isRepoRootPath(dirpath) && fs.existsSync(upath.join(root, dirpath, repo.workspace.packageJson))
     })
     .sort()
 }

@@ -1,8 +1,5 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
 import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
-import type { RepoProgramName } from '@bemoje/monorepo/RepoProgramName'
-import type { RepoPrograms } from '@bemoje/monorepo/RepoPrograms'
 import { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagIndex } from '@bemoje/tags/TagIndex'
@@ -11,11 +8,11 @@ import type { ToolGlobs } from './repoGlobs'
 import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { formatTagDefinition } from '@bemoje/tags/formatTagDefinition'
-import { getRepoPrograms } from '@bemoje/monorepo/getRepoPrograms'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { indexTags } from '@bemoje/tags/indexTags'
 import { listRepoFiles } from '@bemoje/monorepo/listRepoFiles'
 import { loadRepoGlobs } from './repoGlobs'
+import repo from '../../../../repo.config.ts'
 import { untaggedFiles } from '@bemoje/tags/untaggedFiles'
 
 /** A workspace of the repo, by its path from the root, with its name and its kind (`Workspace.kind`). */
@@ -42,10 +39,8 @@ export interface ReportedTag {
 
 /** A program that devkit starts, and how it starts it (`runRepoProgram`). */
 export interface ReportedProgram {
-  name: RepoProgramName
+  name: string
   program: RepoProgram
-  /** Whether the programs of repo.config.ts declare it; else it is started the built-in way (`BuiltInRepoPrograms`). */
-  isDeclared: boolean
 }
 
 /** The globs of the files of a tool as the tasks have it (`RepoGlobs`), the query of them, and the files they name. */
@@ -70,8 +65,6 @@ export interface ReportedTool extends ReportedFiles {
  */
 export interface RepoReport {
   root: string
-  /** repo.config.ts as it is. */
-  config: RepoConfig
   /** Every tag, those of repo.config.ts first, with the files of the repo that have it (`listRepoFiles`). */
   tags: ReportedTag[]
   /** The files of the repo that git holds and that no tag of repo.config.ts takes (those of devkit explain nothing). */
@@ -83,7 +76,7 @@ export interface RepoReport {
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
   tools: { eslint: ReportedFiles; prettier: ReportedTool; tests: ReportedTool }
-  /** Every program that devkit starts, in the order of `BuiltInRepoPrograms`, with how it starts it. */
+  /** Every program that devkit starts, with how it starts it. */
   programs: ReportedProgram[]
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
   problems: ConfigProblem[]
@@ -95,8 +88,6 @@ const indexes = new Map<string, TagIndex>()
 /**
  * The files of the repo as git sees them, each tagged with the tags of the repo (`getRepoTags`, `indexTags`), once for
  * a root: what `dk report repo`, `tags` and `files` ask.
- *
- * @throws {Error} When the root has no repo.config.ts, with what it is for.
  */
 export async function loadRepoIndex(root: string): Promise<TagIndex> {
   const done = indexes.get(root)
@@ -111,13 +102,10 @@ export async function loadRepoIndex(root: string): Promise<TagIndex> {
 /**
  * Makes the report of a repo: its tags and their files (`loadRepoIndex`), the globs of `loadRepoGlobs`, and the files
  * they name, found as a run of the tasks finds them (`expandGlobs`).
- *
- * @throws {Error} When the root has no repo.config.ts, with what it is for.
  */
 export async function createRepoReport(root: string): Promise<RepoReport> {
   const globs = await loadRepoGlobs(root)
   const index = await loadRepoIndex(root)
-  const { config } = globs
   const filesOf = async (of: Pick<ToolGlobs, 'files'>, query: readonly TagQuery[]): Promise<ReportedFiles> => {
     return { query, globs: of, files: await expandGlobs(of.files, { root }) }
   }
@@ -127,7 +115,6 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
   const tags = await getReportedTags(root)
   return {
     root,
-    config,
     tags,
     // Whether git holds a file is a question of its list: the files it holds, tagged
     untagged: untaggedFiles(
@@ -138,39 +125,23 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
     workspaces: workspacesOf(root),
     testReads: globs.testReads,
     tools: {
-      eslint: await filesOf(globs.eslint, config.tools.eslint.files),
-      prettier: await toolOf(globs.prettier, config.tools.prettier.files),
-      tests: await toolOf(globs.tests, config.tools.vitest.tests),
+      eslint: await filesOf(globs.eslint, repo.tools.eslint.files),
+      prettier: await toolOf(globs.prettier, repo.tools.prettier.files),
+      tests: await toolOf(globs.tests, repo.tools.vitest.tests),
     },
-    programs: getReportedPrograms(config.programs),
+    programs: Object.entries(repo.programs).map(([name, program]) => {
+      return { name, program }
+    }),
     problems: globs.problems,
   }
 }
 
 /**
- * Every program that devkit starts, in the order of `BuiltInRepoPrograms`, each with how it is started
- * (`getRepoPrograms`) and whether the programs of repo.config.ts declare it.
- *
- * @param programs - The programs of repo.config.ts, as devkit takes them (`parseRepoConfig`).
- */
-export function getReportedPrograms(programs: RepoPrograms = {}): ReportedProgram[] {
-  return Object.entries(getRepoPrograms(programs)).map(([name, program]) => {
-    return {
-      name: name as RepoProgramName,
-      program,
-      isDeclared: programs[name as RepoProgramName] !== undefined,
-    }
-  })
-}
-
-/**
  * Every tag of a repo, those of its repo.config.ts first, then those devkit provides, each with what it means, its
  * definition as written (or where devkit reads it from) and the files of the repo that have it (`loadRepoIndex`).
- *
- * @throws {Error} When the root has no repo.config.ts, with what it is for.
  */
 export async function getReportedTags(root: string): Promise<ReportedTag[]> {
-  const { config, tags } = await loadRepoGlobs(root)
+  const { tags } = await loadRepoGlobs(root)
   const index = await loadRepoIndex(root)
   const readFromOf = (name: string) => {
     const from = tags.readFrom[name] ?? []
@@ -179,7 +150,9 @@ export async function getReportedTags(root: string): Promise<ReportedTag[]> {
   return index.tags.names.map((name): ReportedTag => {
     const isProvided = Object.hasOwn(RepoProvidedTag, name)
     // One of devkit by the globs it made, one of repo.config.ts as written, with its placeholders
-    const definition = (isProvided ? tags.tags.definitions : config.tags)[name] as TagDefinition
+    const definition: TagDefinition = isProvided
+      ? tags.tags.definitions[name]
+      : repo.tags[name as keyof typeof repo.tags]
     const isLong = typeof definition === 'object' && !Array.isArray(definition)
     return {
       name,

@@ -1,6 +1,5 @@
-import { RepoRootFile } from './RepoRootFile'
+import repo from '../../../repo.config.ts'
 import type { Workspace } from './Workspace'
-import { WorkspaceEntryFile } from './WorkspaceEntryFile'
 import type { WorkspaceExport } from './types/WorkspaceExport'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
@@ -33,13 +32,13 @@ export function getWorkspaceExports(
   root: string = getRepoRootDirpath()
 ): WorkspaceExport[] {
   const entryOf = (workspace: Workspace) => {
-    return upath.join(workspace.srcDir, WorkspaceEntryFile.lib)
+    return upath.join(workspace.srcDir, repo.workspace.entry.lib)
   }
   const withEntry = workspaces.filter((workspace) => {
     return fs.existsSync(workspace.absolute(entryOf(workspace)))
   })
 
-  const tsConfigPath = upath.join(upath.resolve(root), RepoRootFile.tsconfig)
+  const tsConfigPath = upath.join(upath.resolve(root), repo.paths.tsconfig)
   const options = fs.existsSync(tsConfigPath)
     ? ts.getParsedCommandLineOfConfigFile(
         tsConfigPath,

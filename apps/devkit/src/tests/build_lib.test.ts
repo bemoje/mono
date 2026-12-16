@@ -1,8 +1,4 @@
-// The tsup config that every lib of the repo spreads, which says where the built code goes
-// @reads tsup.config.base.ts
-
 import type { BuildContext } from '../lib/buildWorkspaces'
-import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { beforeEach } from 'vitest'
@@ -12,7 +8,6 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
-import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
@@ -89,25 +84,6 @@ vi.mock('@bemoje/monorepo/removeWorkspaceBuild', async (importOriginal) => {
 vi.mock('@bemoje/monorepo/moveWorkspaceBuild', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@bemoje/monorepo/moveWorkspaceBuild')>()
   return { moveWorkspaceBuild: vi.fn(actual.moveWorkspaceBuild) }
-})
-
-describe('the outDir of the tsup configs', () => {
-  // tsup writes the code where the config says, and the build looks for it where LibBuiltFile says. tsup loads its
-  // config without the paths of the repo, so the config cannot import that constant: the two are held together here.
-  const lib = new Workspace({ path: 'libs/a', root: '/repo', packageJson: { name: '@fix/a' } })
-  const workspaceRelativeOutDir = upath.relative(
-    lib.path,
-    upath.join(lib.buildDir, upath.dirname(LibBuiltFile.code))
-  )
-  const outDirOf = (config: string) => {
-    return /^\s*outDir: '([^']*)',$/m.exec(config)?.[1]
-  }
-
-  it('should be the folder of LibBuiltFile in the base that every lib of the repo spreads (tsup.config.base.ts)', () => {
-    expect(outDirOf(fs.readFileSync(upath.join(getRepoRootDirpath(), 'tsup.config.base.ts'), 'utf8'))).toBe(
-      workspaceRelativeOutDir
-    )
-  })
 })
 
 describe(buildLib.name, () => {

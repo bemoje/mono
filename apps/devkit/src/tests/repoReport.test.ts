@@ -1,14 +1,13 @@
 // What the repo says and what follows from it, against the repo as it is
 // @reads **/*
 
-import { BuiltInRepoPrograms } from '@bemoje/monorepo/BuiltInRepoPrograms'
+import repo from '../../../../repo.config.ts'
 import { createRepoReport } from '../lib/repoReport'
 import { describe } from 'vitest'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { expect } from 'vitest'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
-import { getReportedPrograms } from '../lib/repoReport'
 import { getReportedTags } from '../lib/repoReport'
 import { it } from 'vitest'
 import { loadRepoGlobs } from '../lib/repoGlobs'
@@ -22,7 +21,6 @@ describe(createRepoReport.name, { timeout: 60_000 }, () => {
     const globs = await loadRepoGlobs(root)
     const report = await createRepoReport(root)
     expect(report.root).toBe(root)
-    expect(report.config).toBe(globs.config)
     expect(report.placeholders).toBe(globs.tags.placeholders)
     expect(report.testReads).toBe(globs.testReads)
     expect(report.problems).toBe(globs.problems)
@@ -93,46 +91,14 @@ describe(getReportedTags.name, { timeout: 60_000 }, () => {
   })
 })
 
-describe(getReportedPrograms.name, () => {
-  it('should give every program devkit starts, the built-in way where repo.config.ts declares none', () => {
-    const programs = getReportedPrograms({ editor: { run: 'program', command: 'idea' } })
-    expect(
-      programs.map(({ name }) => {
-        return name
+describe('the programs of the report', () => {
+  it('should be every program of repo.config.ts, with how it is started', { timeout: 60_000 }, async () => {
+    const { programs } = await createRepoReport(getRepoRootDirpath())
+    expect(programs).toEqual(
+      Object.entries(repo.programs).map(([name, program]) => {
+        return { name, program }
       })
-    ).toEqual(Object.keys(BuiltInRepoPrograms))
-    expect(
-      programs.find(({ name }) => {
-        return name === 'editor'
-      })
-    ).toEqual({
-      name: 'editor',
-      program: { run: 'program', command: 'idea' },
-      isDeclared: true,
-    })
-    expect(
-      programs.find(({ name }) => {
-        return name === 'attw'
-      })
-    ).toEqual({
-      name: 'attw',
-      program: BuiltInRepoPrograms.attw,
-      isDeclared: false,
-    })
-  })
-
-  it('should give the built-in way of each without programs', () => {
-    expect(
-      getReportedPrograms().every(({ isDeclared }) => {
-        return !isDeclared
-      })
-    ).toBe(true)
-  })
-
-  it('should be in the report, from the programs of repo.config.ts', { timeout: 60_000 }, async () => {
-    const root = getRepoRootDirpath()
-    const { config, programs } = await createRepoReport(root)
-    expect(programs).toEqual(getReportedPrograms(config.programs))
+    )
   })
 })
 

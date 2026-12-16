@@ -1,5 +1,4 @@
-import { NODE_MODULES } from './internal/NODE_MODULES'
-import { WorkspaceFolder } from './WorkspaceFolder'
+import repo from '../../../repo.config.ts'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { getWorkspaces } from './getWorkspaces'
 import { globSync } from 'glob'
@@ -19,7 +18,7 @@ export function getEmptyWorkspaceFiles(root: string = getRepoRootDirpath()): str
         dot: true,
         withFileTypes: true,
         stat: true,
-        ignore: [`**/${NODE_MODULES}**`, `**/${WorkspaceFolder.build}/**`],
+        ignore: [`**/${repo.paths.nodeModules}/**`, `**/${repo.workspace.build}/**`],
       })
     })
     .filter((entry) => {

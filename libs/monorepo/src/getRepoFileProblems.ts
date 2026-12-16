@@ -1,8 +1,8 @@
+import repo from '../../../repo.config.ts'
 import type { ConfigProblem } from './types/ConfigProblem'
 import { Minimatch } from 'minimatch'
 import type { RepoConfig } from './types/RepoConfig'
 import { RepoProvidedTag } from './RepoProvidedTag'
-import { RepoRootFile } from './RepoRootFile'
 import type { RepoTags } from './types/RepoTags'
 import { braceExpand } from 'minimatch'
 import { expandTagGlob } from './internal/expandTagGlob'
@@ -53,7 +53,7 @@ export function getRepoFileProblems(
     problems.push({
       file,
       key: 'tags',
-      message: `${file}: git holds it, and no tag of ${RepoRootFile.repoConfig} takes it: add it to a tag that says what it is.`,
+      message: `${file}: git holds it, and no tag of ${repo.paths.repoConfig} takes it: add it to a tag that says what it is.`,
     })
   }
   for (const [tag, definition] of Object.entries(config.tags)) {
@@ -75,9 +75,9 @@ export function getRepoFileProblems(
     for (const path of named) {
       if (!fs.existsSync(upath.join(root, path)) && !isTagged(tags, path, 'ignored')) {
         problems.push({
-          file: RepoRootFile.repoConfig,
+          file: repo.paths.repoConfig,
           key: `tags.${tag}`,
-          message: `${RepoRootFile.repoConfig}: tags.${tag} names ${path}, which is not there, and .gitignore does not leave it out.`,
+          message: `${repo.paths.repoConfig}: tags.${tag} names ${path}, which is not there, and .gitignore does not leave it out.`,
         })
       }
     }
@@ -93,9 +93,9 @@ export function getRepoFileProblems(
           })
         ) {
           problems.push({
-            file: RepoRootFile.repoConfig,
+            file: repo.paths.repoConfig,
             key: `tags.${tag}`,
-            message: `${RepoRootFile.repoConfig}: tags.${tag}: ${glob} is a glob of a place, and takes no file there that git holds or does not ignore.`,
+            message: `${repo.paths.repoConfig}: tags.${tag}: ${glob} is a glob of a place, and takes no file there that git holds or does not ignore.`,
           })
         }
       }

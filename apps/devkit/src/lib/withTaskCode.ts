@@ -1,9 +1,6 @@
 import type { GlobScope } from '@bemoje/tasks/GlobScope'
-import { TS_EXTENSIONS } from '@bemoje/monorepo/TS_EXTENSIONS'
 import { fileURLToPath } from 'node:url'
-import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
-import upath from 'upath'
 
 /** The code of each task, by its module and root: found once in a process, which is one run. */
 const codeFiles = new Map<string, readonly string[]>()
@@ -16,8 +13,7 @@ const codeFiles = new Map<string, readonly string[]>()
  * runs the task again on everything.
  *
  * "Its own code" is the file that `moduleUrl` names and every repo file which that file imports, directly or through
- * other files (an import of types only does not count). The built devkit has no source files: there the .cjs and
- * .mjs files of the bundle are its code.
+ * other files (an import of types only does not count).
  *
  * @example
  * // .yarnrc.yml, plus this file and every file it imports
@@ -28,31 +24,16 @@ const codeFiles = new Map<string, readonly string[]>()
  * them.
  */
 export function withTaskCode(
-  moduleUrl: string | undefined,
+  moduleUrl: string,
   globs: readonly string[] | ((root: string) => readonly string[])
 ): (scope: GlobScope) => string[] {
   return ({ root }) => {
-    const isSource = moduleUrl?.startsWith('file:') && TS_EXTENSIONS.includes(upath.extname(moduleUrl))
-    const key = JSON.stringify([isSource ? moduleUrl : process.argv[1], root])
+    const key = JSON.stringify([moduleUrl, root])
     let code = codeFiles.get(key)
     if (code === undefined) {
-      code = isSource ? getLocalImportClosure([fileURLToPath(moduleUrl!)], root) : bundleFilesOf(process.argv[1])
+      code = getLocalImportClosure([fileURLToPath(moduleUrl)], root)
       codeFiles.set(key, code)
     }
     return [...(typeof globs === 'function' ? globs(root) : globs), ...code]
   }
-}
-
-/** The code files of the bundle that node was started with: the .cjs and .mjs files of its folder, absolute. */
-function bundleFilesOf(entry: string): string[] {
-  const dir = upath.dirname(upath.resolve(entry))
-  return fs
-    .readdirSync(dir)
-    .filter((file) => {
-      return /\.[cm]js$/.test(file)
-    })
-    .sort()
-    .map((file) => {
-      return upath.join(dir, file)
-    })
 }

@@ -1,10 +1,8 @@
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
-import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
-import { WorkspaceFolder } from '@bemoje/monorepo/WorkspaceFolder'
+import repo from '../../../../repo.config.ts'
 import { readmePartTags } from './spliceReadmePart'
 
 /** The index of a lib, as a path from its folder. */
-const INDEX = `${WorkspaceFolder.src}/${WorkspaceEntryFile.lib}`
+const INDEX = `${repo.workspace.src}/${repo.workspace.entry.lib}`
 
 /**
  * The package.json of a new lib. It is private: nothing builds or publishes it until "private" is taken out, and then
@@ -48,7 +46,7 @@ export function renderReadmeOfNewLib(libraryName: string): string {
 
 /** The tsconfig.json of a new lib. */
 export function renderTsconfigJsonOfNewLib(): string {
-  return renderJson({ extends: `../../${RepoRootFile.tsconfig}` })
+  return renderJson({ extends: `../../${repo.paths.tsconfig}` })
 }
 
 /**

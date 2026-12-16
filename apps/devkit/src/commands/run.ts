@@ -1,3 +1,4 @@
+import repo from '../../../../repo.config.ts'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { Plan } from '@bemoje/tasks/Plan'
 import { GATE_TASKS } from '../lib/gateTasks'
@@ -103,6 +104,7 @@ export async function runAction(
       isForced,
       isFix,
       toolArgs,
+      recordFile: repo.paths.caches.taskRecord,
       importGraph: await createImportGraph(root),
     })
     printLines(planLines(plan), logger)
@@ -130,6 +132,7 @@ export async function runAction(
       isForced,
       isFix,
       toolArgs,
+      recordFile: repo.paths.caches.taskRecord,
       concurrency,
       stopSignal: controller.signal,
       getImportGraph: () => {

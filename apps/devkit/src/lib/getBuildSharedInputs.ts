@@ -1,6 +1,5 @@
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
+import repo from '../../../../repo.config.ts'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import { findWorkspaceContaining } from '@bemoje/monorepo/findWorkspaceContaining'
 import fs from 'fs-extra'
 import { getLocalImportClosure } from '@bemoje/monorepo/getLocalImportClosure'
@@ -24,8 +23,8 @@ export function getBuildCommandFiles(root: string): string[] {
 
 /**
  * The config files outside the workspaces that the builds read, as paths from the repo root, sorted: what the
- * tsconfig.json of each lib and app extends, however deep, and what the tsup config of each lib imports
- * (`WorkspaceBuildFile`). It follows from those files, so it is what they say: in this repo the tsconfig.json and
+ * tsconfig.json of each lib and app extends, however deep, and what the tsup config of each lib imports.
+ * It follows from those files, so it is what they say: in this repo the tsconfig.json and
  * tsconfig.paths.json of the root, and the tsup.config.base.ts that every lib spreads. A config that is extended by
  * the name of a package is not followed: which version of it is installed is decided by the lockfile.
  *
@@ -50,11 +49,11 @@ export function getBuildRootConfigs(root: string, workspaces: Workspace[] = getW
     }
   }
   for (const ws of built) {
-    followExtends(ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsconfig)))
+    followExtends(ws.absolute(upath.join(ws.path, repo.workspace.tsconfig)))
   }
   const tsupConfigs = getLocalImportClosure(
     built.map((ws) => {
-      return ws.absolute(upath.join(ws.path, WorkspaceBuildFile.tsupConfig))
+      return ws.absolute(upath.join(ws.path, repo.workspace.tsupConfig))
     }),
     root,
     workspaces
@@ -84,8 +83,8 @@ export function getBuildSharedInputs(root: string): string[] {
   return [
     ...getBuildCommandFiles(root),
     ...getBuildRootConfigs(root),
-    RepoRootFile.packageJson,
-    RepoRootFile.lockfile,
-    RepoRootFile.yarnrc,
+    repo.paths.packageJson,
+    repo.paths.lockfile,
+    repo.paths.yarnrc,
   ]
 }

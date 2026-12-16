@@ -12,10 +12,10 @@ export interface CreateDependencyGraphOptions {
    * workspace (`getWorkspaceSrcDirpaths`).
    */
   entries?: string[]
-  /** Whether to include test files (*.test.* and *.spec.*, `TestExtnamePrefixes`). Defaults to false. */
+  /** Whether to include test files (`extnamePrefixes.tests` of repo.config.ts). Defaults to false. */
   includeTests?: boolean
   /**
-   * Whether to include the files named as config (*.config.*, `SemanticExtnamePrefix.config`), which a config of code
+   * Whether to include the files named as config (*.config.*), which a config of code
    * is (eslint.config.ts), with what they import: give them in `entries` too, as they are in no src folder. Defaults
    * to false.
    */

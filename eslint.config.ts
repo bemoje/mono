@@ -72,11 +72,14 @@ const RELAXED_CODE_FILES = RELAXED_FILES.flatMap((glob) => {
   })
 })
 
+/** The src folder of every lib. */
+const LIB_SRC = `${repo.kinds.lib}/*/${repo.workspace.src}`
+
 /** The files that are a lib's exports: those of its src/ and src/types/, one export a file, named as the file. */
-const LIB_EXPORT_FILES = ['libs/*/src/*.ts', 'libs/*/src/types/*.ts']
+const LIB_EXPORT_FILES = [`${LIB_SRC}/*.ts`, `${LIB_SRC}/${repo.workspace.types}/*.ts`]
 
 /** Every file of a lib's src/, at any depth. */
-const LIB_SOURCE_FILES = ['libs/*/src/**/*.ts']
+const LIB_SOURCE_FILES = [`${LIB_SRC}/**/*.ts`]
 
 /**
  * An export statement of a value, a re-export included; an interface or a type alias is none. Its TSDoc sits right
@@ -85,8 +88,15 @@ const LIB_SOURCE_FILES = ['libs/*/src/**/*.ts']
 const VALUE_EXPORT =
   'ExportNamedDeclaration[exportKind="value"]:not([declaration.type=/^TS(Interface|TypeAlias)Declaration$/])'
 
-/** The files that no build publishes, with a semantic extname prefix: no export of a lib. */
-const NOT_EXPORT_FILES = ['**/*.{test,spec,example,benchmark,temp,wip,d}.*']
+/** The files with an extname prefix (`x.test.ts`): no export of a lib. */
+const NOT_EXPORT_FILES = [`**/*.{${Object.values(repo.extnamePrefixes).flat().join(',')}}.*`]
+
+/** The code of the workspaces, as ESLint's `files` takes it: an array in it is globs that all have to match. */
+const WORKSPACE_CODE_FILES = filesOf('workspace').flatMap((glob) => {
+  return [...TS_FILES, ...VUE_FILES].map((code) => {
+    return [glob, code]
+  })
+})
 
 const NO_DEFAULT_EXPORT =
   'A file of a lib exports by name, the name of the file, and has no default export: write `export function foo` or `export const foo` in foo.ts, and import it as `import { foo } from ./foo`.'
@@ -236,6 +246,27 @@ export default defineConfig([
     ignores: PLAYGROUND_FILES,
     rules: {
       'no-restricted-syntax': ['error', COMPUTED_IMPORT],
+    },
+  },
+
+  {
+    // repo.config.ts is the config of this repo: a workspace that is published, or stands on its own, is given what it
+    // needs of it by devkit.
+    name: 'mono/repo-config',
+    files: WORKSPACE_CODE_FILES,
+    ignores: filesOf('devkit'),
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: String.raw`(^|/)repo\.config(\.ts)?$`,
+              message: 'Only devkit, libs/monorepo and the configs of the root import repo.config.ts.',
+            },
+          ],
+        },
+      ],
     },
   },
 

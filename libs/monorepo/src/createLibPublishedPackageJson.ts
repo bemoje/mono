@@ -1,8 +1,8 @@
-import { LibBuiltFile } from './LibBuiltFile'
+import repo from '../../../repo.config.ts'
 import type { LibPublishedPackageJson } from './types/LibPublishedPackageJson'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from './Workspace'
-import { WorkspaceKind } from './WorkspaceKind'
+import type { WorkspaceKind } from './types/WorkspaceKind'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 import { getPublishedDependencyRange } from './getPublishedDependencyRange'
 import { getTypesPackageName } from './getTypesPackageName'
@@ -32,7 +32,7 @@ export function createLibPublishedPackageJson(options: {
   imported: string[]
 }): LibPublishedPackageJson {
   const { workspace, rootPackageJson: root, workspaces, imported } = options
-  const pkg = getPackageJsonPublishedFields(workspace.packageJson, WorkspaceKind.lib) as PackageJson
+  const pkg = getPackageJsonPublishedFields(workspace.packageJson, repo.kinds.lib) as PackageJson
   const devDependencies = workspace.packageJson.devDependencies
   const peerDependencies = pkg.peerDependencies ?? {}
 
@@ -63,7 +63,7 @@ export function createLibPublishedPackageJson(options: {
 
   // `default` and not `import`: on node 22.12 and later, require() loads an ES module, but only one that it reaches
   // under the `require` condition, which `default` matches and `import` does not
-  const exportDef = { types: `./${LibBuiltFile.types}`, default: `./${LibBuiltFile.code}` }
+  const exportDef = { types: `./${repo.libBuild.types}`, default: `./${repo.libBuild.code}` }
   const node = root.engines?.node
 
   return {
@@ -82,7 +82,7 @@ export function createLibPublishedPackageJson(options: {
       ...(node ? { engines: { node } } : {}),
       main: exportDef.default,
       types: exportDef.types,
-      files: Object.values(LibBuiltFile).map((file) => {
+      files: Object.values(repo.libBuild).map((file) => {
         return `./${file}`
       }),
       exports: Object.fromEntries(

@@ -1,4 +1,4 @@
-import { RepoRootFile } from './RepoRootFile'
+import repo from '../../../repo.config.ts'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import upath from 'upath'
 
@@ -6,5 +6,5 @@ import upath from 'upath'
  * Gets the absolute path to the repository's package.json file.
  */
 export function getRootPackageJsonPath(): string {
-  return upath.joinSafe(getRepoRootDirpath(), RepoRootFile.packageJson)
+  return upath.joinSafe(getRepoRootDirpath(), repo.paths.packageJson)
 }

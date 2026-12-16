@@ -1,6 +1,5 @@
-import { BuiltPackageFile } from './BuiltPackageFile'
+import repo from '../../../repo.config.ts'
 import type { ChangesetNaming } from './types/ChangesetNaming'
-import { RepoFolder } from './RepoFolder'
 import fs from 'fs-extra'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
@@ -11,10 +10,10 @@ import upath from 'upath'
  * @param root - The repo root.
  */
 export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
-  const dir = upath.join(root, RepoFolder.changesets)
+  const dir = upath.join(root, repo.paths.changesets)
   const changesets = new Map<string, ChangesetNaming[]>()
   const files = (fs.existsSync(dir) ? fs.readdirSync(dir).sort() : []).filter((file) => {
-    return file.endsWith('.md') && file !== BuiltPackageFile.readme
+    return file.endsWith('.md') && file !== repo.workspace.readme
   })
   if (!files.length) {
     return changesets
@@ -25,7 +24,7 @@ export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
   let commit = ''
   const { stdout: log } = runProgramSync(
     'git',
-    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', RepoFolder.changesets],
+    ['log', '--diff-filter=A', '--format=commit %H', '--name-only', '--', repo.paths.changesets],
     { cwd: root }
   )
   for (const line of log.split(/\r?\n/).filter(Boolean)) {
@@ -38,7 +37,7 @@ export function readChangesets(root: string): Map<string, ChangesetNaming[]> {
 
   for (const file of files) {
     const header = fs.readFileSync(upath.join(dir, file), 'utf8').match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? ''
-    const added = addedBy.get(`${RepoFolder.changesets}/${file}`) ?? ''
+    const added = addedBy.get(`${repo.paths.changesets}/${file}`) ?? ''
     for (const [, name, bump] of header.matchAll(/^['"]?([^'":\s]+)['"]?\s*:\s*(patch|minor|major)\s*$/gm)) {
       changesets.set(name, [
         ...(changesets.get(name) ?? []),

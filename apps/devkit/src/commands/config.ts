@@ -1,34 +1,18 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { exitCodeOfRun } from '../lib/exitCodeOfRun'
-import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
-import fs from 'node:fs'
-import { getRepoConfigFilepath } from '@bemoje/monorepo/getRepoConfigFilepath'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
+import repo from '../../../../repo.config.ts'
 import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import upath from 'upath'
 
 /**
- * `dk config`: opens the repo.config.ts of the repo in the editor: the
- * program `editor` as the repo declares it (`runRepoProgram`), given the file last, on the terminal of this process.
- * Each problem of the config is a warning first. A repo without one is told so, with exit code 1, and an editor that
- * fails sets its exit code.
+ * `dk config`: opens repo.config.ts in the editor, the program `editor` of its `programs` (`runRepoProgram`), given the
+ * file last, on the terminal of this process. An editor that fails sets its exit code.
  */
-export async function configAction(
-  _opts: unknown,
-  { logger }: { logger: Pick<ConsoleLike, 'log' | 'warn' | 'error'> }
-) {
+export async function configAction(_opts: unknown, { logger }: { logger: Pick<ConsoleLike, 'log' | 'error'> }) {
   const root = getRepoRootDirpath()
-  const filepath = getRepoConfigFilepath(root)
-  if (!fs.existsSync(filepath)) {
-    logger.error(
-      `There is no repo.config.ts in ${root}: it is the config of the repo (defineRepoConfig of @bemoje/monorepo).`
-    )
-    process.exitCode = 1
-    return
-  }
-  for (const { message } of (await findRepoConfig(root))?.problems ?? []) {
-    logger.warn(message)
-  }
+  const filepath = upath.join(root, repo.paths.repoConfig)
   const result = await runRepoProgram('editor', [filepath], { cwd: root, stdio: 'inherit', reject: false })
   if (result.failed) {
     logger.error(`The editor could not open ${filepath}: it ${describeFailedRun(result)}.`)

@@ -69,7 +69,7 @@ describe(readTestReads.name, () => {
     })
 
     it('should find the tests that read the repo', () => {
-      expect(Object.keys(repoGlobsOf(root).testReads).length).toBeGreaterThan(20)
+      expect(Object.keys(repoGlobsOf(root).testReads).length).toBeGreaterThan(15)
     })
 
     it('should name no test file but in a declaration of the whole repo: an edge to a test carries on to what it reads', async () => {

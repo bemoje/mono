@@ -1,8 +1,7 @@
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
+import repo from '../../../../repo.config.ts'
 import type { ReportedTag } from './repoReport'
 import type { ReportedWorkspace } from './repoReport'
-import { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
+import type { WorkspaceKind } from '@bemoje/monorepo/WorkspaceKind'
 import { arrTableToMarkdown } from '@bemoje/array/arrTableToMarkdown'
 import fs from 'fs-extra'
 import { getLibWorkspaces } from '@bemoje/monorepo/getLibWorkspaces'
@@ -27,9 +26,9 @@ import { workspacesOf } from './repoReport'
  * @returns Each README, by its path from the root, the root's first.
  */
 export async function renderReadmes(warn: (line: string) => void): Promise<Map<string, string>> {
-  let md = await fs.readFile(upath.join(getRepoRootDirpath(), RepoRootFile.readme), 'utf8')
+  let md = await fs.readFile(upath.join(getRepoRootDirpath(), repo.paths.readme), 'utf8')
   const putPart = (name: string, content: string) => {
-    md = spliceReadmePart(md, name, content, RepoRootFile.readme)
+    md = spliceReadmePart(md, name, content, repo.paths.readme)
   }
   const rootPackageJson = await getRootPackageJson()
 
@@ -49,7 +48,7 @@ export async function renderReadmes(warn: (line: string) => void): Promise<Map<s
   // Last: it is made from the headings, the name of the repo in the first of them
   putPart('TOC', renderTOC(md))
 
-  return new Map([[RepoRootFile.readme, md], ...libReadmes])
+  return new Map([[repo.paths.readme, md], ...libReadmes])
 }
 
 /** The table of contents, from the headings of the README, each without the tags of a part in it. */
@@ -83,7 +82,7 @@ async function renderLibsExportedModules(libReadmes: Map<string, string>): Promi
   const lines: string[] = []
   for (const workspace of getLibWorkspaces()) {
     const lib = upath.basename(workspace.path)
-    const readmePath = upath.join(workspace.path, BuiltPackageFile.readme)
+    const readmePath = upath.join(workspace.path, repo.workspace.readme)
     const libExports = exports.filter((exported) => {
       return exported.lib === lib
     })
@@ -135,7 +134,7 @@ function byDevkit({ isProvided, readFrom }: ReportedTag): string {
 
 /** The table of the workspaces by their kind, with the folder of each kind, and those of no kind last. */
 function renderWorkspaces(workspaces: ReportedWorkspace[]): string {
-  const kinds = [...(Object.keys(WorkspaceKind) as WorkspaceKind[]), null]
+  const kinds = [...(Object.keys(repo.kinds) as WorkspaceKind[]), null]
   return arrTableToMarkdown([
     ['Kind', 'Workspaces'],
     ...kinds
@@ -170,7 +169,7 @@ function renderApps(): string {
       return workspace.kind === 'app'
     })
     .map(({ path, packageJson }) => {
-      return `- [${upath.basename(path)}](/${upath.join(path, BuiltPackageFile.readme)}) - ${packageJson.description}`
+      return `- [${upath.basename(path)}](/${upath.join(path, repo.workspace.readme)}) - ${packageJson.description}`
     })
     .join('\n')
 }

@@ -1,12 +1,11 @@
-import { BuiltPackageFile } from './BuiltPackageFile'
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { RepoConfig } from './types/RepoConfig'
 import { RepoProvidedTag } from './RepoProvidedTag'
-import { RepoRootFile } from './RepoRootFile'
+import repo from '../../../repo.config.ts'
 import type { RepoTags } from './types/RepoTags'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { Tags } from '@bemoje/tags/Tags'
-import { WorkspaceKind } from './WorkspaceKind'
+import type { WorkspaceKind } from './types/WorkspaceKind'
 import { braceOfFolders as braceOf } from './internal/braceOfFolders'
 import { defineTags } from '@bemoje/tags/defineTags'
 import { escapeOfPath as escapeOf } from './internal/escapeOfPath'
@@ -17,7 +16,7 @@ import { readIgnoreFileGlobs } from './readIgnoreFileGlobs'
 /**
  * The tags of a repo, from its repo.config.ts (`RepoConfig`) and what devkit knows of the repo, as `@bemoje/tags` asks
  * them. In a glob of a tag, `<workspace>` is made the folders of the workspaces (the `workspaces` of the root
- * package.json, `getWorkspaces`), and `<lib>` and `<app>` (a placeholder for each `WorkspaceKind`) those of that
+ * package.json, `getWorkspaces`), and `<lib>` and `<app>` (a placeholder for each of `kinds`) those of that
  * kind, as one glob: `{libs/a,libs/b}/src/**`. A `<` and a `>` are in no file name on Windows, so a placeholder is
  * never a real path. A placeholder that is not known is a problem, and the glob is left out.
  *
@@ -32,7 +31,7 @@ export function getRepoTags<Tag extends string>(
   config: Pick<RepoConfig<Tag>, 'tags'>
 ): RepoTags<Tag | RepoProvidedTag> {
   const problems: ConfigProblem[] = []
-  const file = RepoRootFile.repoConfig
+  const file = repo.paths.repoConfig
   const workspaces = getWorkspaces(root)
   const folders = (filter: (ws: (typeof workspaces)[number]) => boolean) => {
     return workspaces.filter(filter).map((ws) => {
@@ -44,7 +43,7 @@ export function getRepoTags<Tag extends string>(
       return true
     }),
     ...Object.fromEntries(
-      (Object.keys(WorkspaceKind) as WorkspaceKind[]).map((kind) => {
+      (Object.keys(repo.kinds) as WorkspaceKind[]).map((kind) => {
         return [
           kind,
           folders((ws) => {
@@ -96,7 +95,7 @@ export function getRepoTags<Tag extends string>(
     })
   )
 
-  const ignored = readIgnoreFileGlobs(root, RepoRootFile.gitignore)
+  const ignored = readIgnoreFileGlobs(root, repo.paths.gitignore)
   problems.push(...ignored.problems)
   // What is in the folders, as one glob: none for no folder
   const under = (dirs: readonly string[]) => {
@@ -129,17 +128,17 @@ export function getRepoTags<Tag extends string>(
     },
   }
   const packageJsons = [
-    RepoRootFile.packageJson,
+    repo.paths.packageJson,
     ...placeholders.workspace.map((dir) => {
-      return `${escapeOf(dir)}/${BuiltPackageFile.packageJson}`
+      return `${escapeOf(dir)}/${repo.workspace.packageJson}`
     }),
   ]
   const readFrom: Partial<Record<RepoProvidedTag, string[]>> = {
-    ignored: [RepoRootFile.gitignore],
-    workspace: [RepoRootFile.packageJson],
-    root: [RepoRootFile.packageJson],
-    lib: [RepoRootFile.packageJson],
-    app: [RepoRootFile.packageJson],
+    ignored: [repo.paths.gitignore],
+    workspace: [repo.paths.packageJson],
+    root: [repo.paths.packageJson],
+    lib: [repo.paths.packageJson],
+    app: [repo.paths.packageJson],
     private: packageJsons,
     published: packageJsons,
   }

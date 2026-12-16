@@ -1,4 +1,4 @@
-import { RepoFolder } from './RepoFolder'
+import repo from '../../../repo.config.ts'
 import fs from 'fs-extra'
 import upath from 'upath'
 
@@ -19,7 +19,7 @@ export function writeChangeset(
   now: Date = new Date()
 ): string {
   const time = now.toISOString().slice(0, 19).replaceAll(/[-:T]/g, '')
-  const file = `${RepoFolder.changesets}/${prefix}-${time}.md`
+  const file = `${repo.paths.changesets}/${prefix}-${time}.md`
   fs.outputFileSync(
     upath.join(root, file),
     `---\n${names

@@ -1,4 +1,4 @@
-import { RepoRootFile } from './RepoRootFile'
+import repo from '../../../repo.config.ts'
 import fs from 'fs-extra'
 import { memoize } from 'es-toolkit/function/memoize'
 import upath from 'upath'
@@ -18,7 +18,7 @@ export const getRepoRootDirpath = memoize(
   (fspath: string = process.cwd()) => {
     return (function recurse(dirpath: string): string {
       dirpath = upath.normalizeSafe(dirpath)
-      const pkgpath = upath.joinSafe(dirpath, RepoRootFile.packageJson)
+      const pkgpath = upath.joinSafe(dirpath, repo.paths.packageJson)
       if (fs.existsSync(pkgpath) && workspacePatternsOf(fs.readJsonSync(pkgpath, { throws: false })).length) {
         return dirpath
       }

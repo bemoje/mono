@@ -11,7 +11,7 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
 import { it } from 'vitest'
-import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
+import repo from '../../../../repo.config.ts'
 import os from 'node:os'
 import upath from 'upath'
 
@@ -32,8 +32,9 @@ describe(getBuildSharedInputs.name, () => {
 })
 
 describe(getBuildRootConfigs.name, () => {
-  it('should be, in this repo, the root tsconfig files and the base that every lib spreads (tsup.config.base.ts)', () => {
+  it('should be, in this repo, the root tsconfig files, the base that every lib spreads (tsup.config.base.ts) and the config it imports', () => {
     expect(getBuildRootConfigs(getRepoRootDirpath())).toEqual([
+      'repo.config.ts',
       'tsconfig.json',
       'tsconfig.paths.json',
       'tsup.config.base.ts',
@@ -42,7 +43,7 @@ describe(getBuildRootConfigs.name, () => {
 
   it('should give only config files that the repo.config.ts of this repo declares: the tag config', async () => {
     const root = getRepoRootDirpath()
-    const { tags } = getRepoTags(root, (await loadRepoConfig(root)).config)
+    const { tags } = getRepoTags(root, repo)
     const files = getBuildRootConfigs(root)
     expect(files.length).toBeGreaterThan(0)
     expect(

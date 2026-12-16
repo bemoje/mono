@@ -1,17 +1,19 @@
+import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { LibPlatform } from '@bemoje/monorepo/LibPlatform'
 import type { NodeTie } from '@bemoje/monorepo/NodeTie'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import { getAppBundleExternals } from '@bemoje/monorepo/getAppBundleExternals'
+import { getCopiedNameProblems } from '@bemoje/monorepo/getCopiedNameProblems'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getRepoFileProblems } from '@bemoje/monorepo/getRepoFileProblems'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import { loadRepoGlobs } from '../lib/repoGlobs'
+import { tagProblems } from '@bemoje/tags/tagProblems'
 
 /**
  * Checks the platform each lib declares in its package.json (`"devkit": { "platform": "node" | "neutral" }`) against
@@ -147,20 +149,24 @@ export async function checkPlatforms(log: ConsoleLike): Promise<void> {
 
 /**
  * Every problem in the config that devkit reads, which its commands leave out with a warning: what the tasks read when
- * a run starts (`loadRepoGlobs`: repo.config.ts, the ignore files, the `@reads` lines of the tests), and a repo without
- * a repo.config.ts, where no run can start; the workspaces as the root package.json lists them
- * (`getWorkspaceProblems`), the `devkit` field of every workspace (`Workspace.devkitSettings`), and the externals of every
- * app (`getAppBundleExternals`).
+ * a run starts (`loadRepoGlobs`: the ignore files, the `@reads` lines of the tests), what TypeScript cannot check of the
+ * tags (`tagProblems`: a cycle, a tag that says nothing), a name of repo.config.ts that a file which cannot import it
+ * writes otherwise (`getCopiedNameProblems`), the workspaces as the root package.json lists them
+ * (`getWorkspaceProblems`), the `devkit` field of every workspace (`Workspace.devkitSettings`), and the externals of
+ * every app (`getAppBundleExternals`).
  */
 async function getConfigProblems(root: string, workspaces: Workspace[]): Promise<ConfigProblem[]> {
-  let ofRun: ConfigProblem[]
-  try {
-    ofRun = (await loadRepoGlobs(root)).problems
-  } catch (error) {
-    ofRun = [{ file: RepoRootFile.repoConfig, key: 'default', message: (error as Error).message }]
-  }
+  const { problems, tags } = await loadRepoGlobs(root)
   return [
-    ...ofRun,
+    ...problems,
+    ...tagProblems(tags.tags).map(({ tag, message }) => {
+      return {
+        file: repo.paths.repoConfig,
+        key: `tags.${tag}`,
+        message: `${repo.paths.repoConfig}: tags.${tag}: ${message}`,
+      }
+    }),
+    ...getCopiedNameProblems(root, tags.tags),
     ...getWorkspaceProblems(root),
     ...workspaces.flatMap((ws) => {
       return ws.devkitSettings.problems
@@ -176,17 +182,9 @@ async function getConfigProblems(root: string, workspaces: Workspace[]): Promise
   ]
 }
 
-/**
- * What is wrong with the files of the repo by its tags (`getRepoFileProblems`). None for a repo without a
- * repo.config.ts, which is a problem of its config already.
- */
+/** What is wrong with the files of the repo by its tags (`getRepoFileProblems`). */
 async function getFileProblems(root: string) {
-  try {
-    const { config, tags } = await loadRepoGlobs(root)
-    return getRepoFileProblems(root, config, tags)
-  } catch {
-    return []
-  }
+  return getRepoFileProblems(root, repo, (await loadRepoGlobs(root)).tags)
 }
 
 /** The ties of a lib as lines to read: grouped by built-in, package and lib, one example chain for each package. */

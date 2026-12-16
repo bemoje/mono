@@ -1,15 +1,10 @@
+import repo from '../../../repo.config.ts'
 import type { AppBuildOptions } from './types/AppBuildOptions'
-import { BuiltPackageFile } from './BuiltPackageFile'
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { DevkitSettings } from './types/DevkitSettings'
 import type { LibPlatform } from './types/LibPlatform'
-import { RepoFolder } from './RepoFolder'
-import { TS_EXTENSIONS } from './TS_EXTENSIONS'
-import { WorkspaceEntryFile } from './WorkspaceEntryFile'
-import { WorkspaceFolder } from './WorkspaceFolder'
-import { WorkspaceKind } from './WorkspaceKind'
+import type { WorkspaceKind } from './types/WorkspaceKind'
 import type { WorkspacePackageJson } from './types/WorkspacePackageJson'
-import { braceOfExtnames } from './braceOfExtnames'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
 import { globSync } from 'glob'
@@ -51,10 +46,10 @@ export class Workspace {
   /** The workspace folder, e.g. 'libs/string'. */
   readonly path: string
   /**
-   * The folder the workspace is in: 'libs' or 'apps' in this repo, or whatever folder a `workspaces` pattern of the
-   * root package.json names; for a workspace directly in the repo root, the name of the root's own folder.
+   * The folder the workspace is in: that of its kind (`kinds` of repo.config.ts), or whatever folder a `workspaces`
+   * pattern of the root package.json names; for a workspace directly in the repo root, the name of the root's own folder.
    */
-  readonly origin: (typeof WorkspaceKind)[WorkspaceKind] | (string & {})
+  readonly origin: string
   /** The parsed package.json of the workspace, with the settings of devkit (`WorkspacePackageJson`). */
   readonly packageJson: WorkspacePackageJson
   /** The repo root, absolute, with forward slashes. */
@@ -70,7 +65,7 @@ export class Workspace {
     const path = upath.relative(absoluteRoot, upath.resolve(absoluteRoot, dirpath))
     // Its devkit settings are checked where they are read (`devkitSettings`)
     const packageJson = fs.readJsonSync(
-      upath.join(absoluteRoot, path, BuiltPackageFile.packageJson)
+      upath.join(absoluteRoot, path, repo.workspace.packageJson)
     ) as WorkspacePackageJson
     return packageJson.name ? new Workspace({ path, root: absoluteRoot, packageJson }) : undefined
   }
@@ -94,13 +89,13 @@ export class Workspace {
   }
 
   /**
-   * Lib or app (`WorkspaceKind`): directly in libs/ or apps/ of the repo root, else undefined. Not by `origin`, which
+   * Lib or app: directly in the folder of its kind (`kinds` of repo.config.ts), else undefined. Not by `origin`, which
    * for a workspace in the root is the root's own folder name.
    */
   get kind(): WorkspaceKind | undefined {
     const folder = upath.dirname(this.path)
-    return (Object.keys(WorkspaceKind) as WorkspaceKind[]).find((kind) => {
-      return WorkspaceKind[kind] === folder
+    return (Object.keys(repo.kinds) as WorkspaceKind[]).find((kind) => {
+      return repo.kinds[kind] === folder
     })
   }
 
@@ -111,32 +106,32 @@ export class Workspace {
 
   /** The folder that holds its source: 'libs/string/src'. */
   get srcDir(): string {
-    return upath.join(this.path, WorkspaceFolder.src)
+    return upath.join(this.path, repo.workspace.src)
   }
 
   /** The examples folder beside src. Its files are run by hand. */
   get examplesDir(): string {
-    return upath.join(this.path, WorkspaceFolder.examples)
+    return upath.join(this.path, repo.workspace.examples)
   }
 
   /** Its package.json. */
   get packageJsonPath(): string {
-    return upath.join(this.path, BuiltPackageFile.packageJson)
+    return upath.join(this.path, repo.workspace.packageJson)
   }
 
   /** The dist folder in its own folder: where a build is made and checked before it moves to `distDir`. */
   get buildDir(): string {
-    return upath.join(this.path, WorkspaceFolder.build)
+    return upath.join(this.path, repo.workspace.build)
   }
 
   /** The folder of its finished build: `.dist/<path>`. */
   get distDir(): string {
-    return upath.join(RepoFolder.dist, this.path)
+    return upath.join(repo.paths.dist, this.path)
   }
 
-  /** Its entry file: src/main.ts of an app, src/index.ts of any other (`WorkspaceEntryFile`). */
+  /** Its entry file: src/main.ts of an app, src/index.ts of any other (`workspace.entry` of repo.config.ts). */
   get entryPoint(): string {
-    return upath.join(this.srcDir, this.kind === 'app' ? WorkspaceEntryFile.app : WorkspaceEntryFile.lib)
+    return upath.join(this.srcDir, this.kind === 'app' ? repo.workspace.entry.app : repo.workspace.entry.lib)
   }
 
   /** A path from the repo root (one of the members), as an absolute path, for what touches the disk. */
@@ -251,9 +246,9 @@ export class Workspace {
 
   /** Reads all TypeScript files in `srcDir`, test files included, sorted; none in node_modules. */
   files(): string[] {
-    return globSync(`${this.srcDir}/**/*.${braceOfExtnames(TS_EXTENSIONS)}`, {
+    return globSync(`${this.srcDir}/**/*.{${repo.extnames.ts.join(',')}}`, {
       cwd: this.root,
-      ignore: `**/${RepoFolder.nodeModules}/**`,
+      ignore: `**/${repo.paths.nodeModules}/**`,
       posix: true,
     }).sort()
   }

@@ -13,10 +13,8 @@ import upath from 'upath'
 import { withTaskCode } from '../lib/withTaskCode'
 
 describe(withTaskCode.name, () => {
-  const argv1 = process.argv[1]
   const dirs: string[] = []
   afterEach(() => {
-    process.argv[1] = argv1
     dirs.splice(0).forEach((dir) => {
       return fs.removeSync(dir)
     })
@@ -48,16 +46,6 @@ describe(withTaskCode.name, () => {
     const files = withTaskCode(url, [])({ root })
     expect(files).toContain('apps/devkit/src/lib/withTaskCode.ts')
     expect(files).toContain('libs/monorepo/src/getLocalImportClosure.ts')
-  })
-
-  it('should give the files of the bundle, run as the built bundle (no module url)', () => {
-    const dist = tempDir()
-    for (const file of ['devkit.cjs', 'devkit.mjs', 'devkit.cjs.map', 'package.json', 'README.md']) {
-      fs.outputFileSync(upath.join(dist, file), '')
-    }
-    process.argv[1] = upath.join(dist, 'devkit.mjs')
-    const files = withTaskCode(undefined, ['yarn.lock'])({ root: tempDir() })
-    expect(files).toEqual(['yarn.lock', upath.join(dist, 'devkit.cjs'), upath.join(dist, 'devkit.mjs')])
   })
 
   it('should take the other config files from a function of the root', () => {

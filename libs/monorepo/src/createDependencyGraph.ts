@@ -1,15 +1,10 @@
+import repo from '../../../repo.config.ts'
 import type { CreateDependencyGraphOptions } from './types/CreateDependencyGraphOptions'
 import type { DependencyGraph } from './types/DependencyGraph'
 import type { GraphDependency } from './types/GraphDependency'
 import type { GraphModule } from './types/GraphModule'
 import type { IDependency } from 'dependency-cruiser'
-import { NODE_MODULES } from './internal/NODE_MODULES'
-import { RepoFolder } from './RepoFolder'
-import { RepoRootFile } from './RepoRootFile'
-import { SemanticExtnamePrefix } from './SemanticExtnamePrefix'
-import { TestExtnamePrefixes } from './TestExtnamePrefixes'
 import type { Workspace } from './Workspace'
-import { WorkspaceFolder } from './WorkspaceFolder'
 import { enhancedResolveOptionsFor } from './internal/enhancedResolveOptionsFor'
 import { findWorkspaceContaining } from './findWorkspaceContaining'
 import fs from 'fs-extra'
@@ -20,6 +15,8 @@ import { getWorkspaces } from './getWorkspaces'
 import { loadDependencyCruiser } from './internal/loadDependencyCruiser'
 import { splitNodeModulesPath } from './internal/splitNodeModulesPath'
 import upath from 'upath'
+
+const NODE_MODULES = `${repo.paths.nodeModules}/`
 
 /**
  * Analyzes which files import what, using dependency-cruiser, and returns it as a graph of plain data.
@@ -45,13 +42,13 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
     return graph
   }
 
-  const excludedPrefixes = Object.values(SemanticExtnamePrefix).filter((prefix) => {
-    return (
-      !(options.includeTests && (TestExtnamePrefixes as readonly string[]).includes(prefix)) &&
-      !(options.includeConfigs && prefix === SemanticExtnamePrefix.config)
-    )
-  })
-  const tsConfigPath = upath.join(root, RepoRootFile.tsconfig)
+  const { tests, config, ...others } = repo.extnamePrefixes
+  const excludedPrefixes = [
+    ...Object.values(others),
+    ...(options.includeTests ? [] : tests),
+    ...(options.includeConfigs ? [] : [config]),
+  ]
+  const tsConfigPath = upath.join(root, repo.paths.tsconfig)
   const hasTsConfig = fs.existsSync(tsConfigPath)
 
   const { cruise } = await loadDependencyCruiser()
@@ -67,7 +64,7 @@ export async function createDependencyGraph(options: CreateDependencyGraphOption
       exclude: {
         path: [
           `^(?!.*${NODE_MODULES}).*[.](${excludedPrefixes.join('|')})[.][^/]+$`,
-          `^(?!.*${NODE_MODULES}).*(^|/)(${WorkspaceFolder.build}|${RepoFolder.dist})/`,
+          `^(?!.*${NODE_MODULES}).*(^|/)(${repo.workspace.build}|${repo.paths.dist})/`,
         ],
       },
       ...(hasTsConfig && { tsConfig: { fileName: tsConfigPath } }),

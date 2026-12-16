@@ -1,4 +1,4 @@
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
+import repo from '../../../../repo.config.ts'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { taskLogger } from '../lib/taskLogger'
@@ -21,7 +21,7 @@ export const missingDependencies = defineTask({
     return [
       ...repoGlobsOf(root).sourceFiles,
       ...repoGlobsOf(root).packageJsons,
-      RepoRootFile.lockfile,
+      repo.paths.lockfile,
       ...repoGlobsOf(root).notTests,
       ...repoGlobsOf(root).gitIgnored,
     ]
@@ -34,7 +34,7 @@ export const missingDependencies = defineTask({
   fixable: {
     // What `yarn add` writes
     outputFiles: ({ root }) => {
-      return [...repoGlobsOf(root).packageJsons, RepoRootFile.lockfile]
+      return [...repoGlobsOf(root).packageJsons, repo.paths.lockfile]
     },
   },
   timeoutMs: 10 * 60_000,

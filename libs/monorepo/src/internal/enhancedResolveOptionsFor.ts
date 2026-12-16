@@ -1,5 +1,5 @@
-import { JS_EXTENSIONS } from '../JS_EXTENSIONS'
-import { TS_EXTENSIONS } from '../TS_EXTENSIONS'
+import repo from '../../../../repo.config.ts'
+
 // The conditions of `exports` and the main fields of package.json, by whom the imports are resolved for
 const RESOLVE_FOR = {
   node: {
@@ -20,7 +20,9 @@ const RESOLVE_FOR = {
  */
 export function enhancedResolveOptionsFor(resolveFor: 'node' | 'browser') {
   return {
-    extensions: [...TS_EXTENSIONS, ...JS_EXTENSIONS, '.json'],
+    extensions: [...repo.extnames.ts, ...repo.extnames.js, 'json'].map((extname) => {
+      return `.${extname}`
+    }),
     ...RESOLVE_FOR[resolveFor],
     exportsFields: ['exports'],
   }

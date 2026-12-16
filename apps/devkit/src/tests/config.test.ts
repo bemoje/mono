@@ -43,10 +43,10 @@ describe('config', () => {
     vi.mocked(getRepoRootDirpath).mockReturnValue(root)
     return root
   }
-  const logger = { log: vi.fn(), warn: vi.fn(), error: vi.fn() } as unknown as Logger
+  const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
 
   describe(configAction.name, () => {
-    it('should open repo.config.ts in the editor, as the repo declares it, given the file, in the root', async () => {
+    it('should open repo.config.ts in the editor, the editor of its programs, given the file, in the root', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
       await configAction({}, { logger })
       expect(runRepoProgram).toHaveBeenCalledExactlyOnceWith('editor', [upath.join(root, 'repo.config.ts')], {
@@ -58,15 +58,6 @@ describe('config', () => {
       expect(process.exitCode).toBeUndefined()
     })
 
-    it('should warn of each problem of repo.config.ts before it opens it', async () => {
-      repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
-      await configAction({}, { logger })
-      expect(logger.warn).toHaveBeenCalledWith(
-        'repo.config.ts: tags has to be an object. devkit takes it as empty.'
-      )
-      expect(runRepoProgram).toHaveBeenCalledOnce()
-    })
-
     it('should say so, and exit with the exit code of the editor, when it fails', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
       vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: true, exitCode: 2 } as never)
@@ -75,16 +66,6 @@ describe('config', () => {
         `The editor could not open ${upath.join(root, 'repo.config.ts')}: it failed with exit code 2.`
       )
       expect(process.exitCode).toBe(2)
-    })
-
-    it('should say what is missing, open nothing and exit with 1 in a repo without a repo.config.ts', async () => {
-      const root = repoWith({})
-      await configAction({}, { logger })
-      expect(runRepoProgram).not.toHaveBeenCalled()
-      expect(logger.error).toHaveBeenCalledWith(
-        `There is no repo.config.ts in ${root}: it is the config of the repo (defineRepoConfig of @bemoje/monorepo).`
-      )
-      expect(process.exitCode).toBe(1)
     })
   })
 })

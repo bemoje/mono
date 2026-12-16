@@ -1,5 +1,4 @@
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
+import repo from '../../../../repo.config.ts'
 import fs from 'node:fs'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import upath from 'upath'
@@ -13,10 +12,10 @@ import upath from 'upath'
  */
 export function getReadmeFiles(root: string): string[] {
   return [
-    RepoRootFile.readme,
+    repo.paths.readme,
     ...getWorkspaces(root)
       .map((workspace) => {
-        return upath.join(workspace.path, BuiltPackageFile.readme)
+        return upath.join(workspace.path, repo.workspace.readme)
       })
       .filter((file) => {
         return fs.existsSync(upath.join(root, file))

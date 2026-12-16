@@ -1,3 +1,5 @@
+import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
+import repo from '../../../../repo.config.ts'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { eslint } from './eslint'
@@ -6,8 +8,13 @@ import { missingDependencies } from './missingDependencies'
 import { prettier } from './prettier'
 import { readme } from './readme'
 import { removeToolCache } from '../lib/removeToolCache'
-import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
+
+/** The package of each checker. */
+const PACKAGE_OF: Record<RepoConfig['tools']['typescript']['checker'], string> = {
+  'tsc': 'typescript',
+  'vue-tsc': 'vue-tsc',
+}
 
 /**
  * tsc, started as the program itself (the `bin` of typescript), or vue-tsc where repo.config.ts says it
@@ -28,7 +35,7 @@ export const typecheck = defineTask({
   timeoutMs: 5 * 60_000,
   takesToolArgs: true,
   run: async ({ root, log, stopSignal, isForced, toolArgs }) => {
-    const { projects, checker = 'tsc' } = repoGlobsOf(root).config.tools.typescript
+    const { projects, checker } = repo.tools.typescript
     if (isForced) {
       for (const buildInfoFile of await findBuildInfoFiles(root, projects)) {
         await removeToolCache(root, buildInfoFile, log)
@@ -39,7 +46,7 @@ export const typecheck = defineTask({
       log.log(`${checker} ${args.join(' ')}`)
 
       const result = await runNpmBin(checker, args, {
-        of: checker === 'tsc' ? 'typescript' : checker,
+        of: PACKAGE_OF[checker],
         cwd: root,
         cancelSignal: stopSignal,
         reject: false,

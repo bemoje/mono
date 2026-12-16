@@ -1,4 +1,4 @@
-import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
+import repo from '../../../../repo.config.ts'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { eslint } from './eslint'
@@ -7,9 +7,6 @@ import { removeToolCache } from '../lib/removeToolCache'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { splitSelection } from '../lib/splitSelection'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
-
-const CACHE_DIRPATH = `${RepoFolder.cache}/prettier`
 
 /**
  * Prettier, started as the program itself (its `bin`: node runs its bin file, with no package manager, shell or script
@@ -35,7 +32,7 @@ export const prettier = defineTask({
   takesToolArgs: true,
   run: async ({ root, log, stopSignal, isFix, isForced, selection, toolArgs }) => {
     if (isForced) {
-      await removeToolCache(root, CACHE_DIRPATH, log)
+      await removeToolCache(root, repo.paths.caches.prettier, log)
     }
     // Given no path, Prettier formats nothing: `.` is every file
     const { include, exclude } = splitSelection(selection)
@@ -52,12 +49,12 @@ export const prettier = defineTask({
       'prettier',
       [
         '--config',
-        RepoRootFile.prettier,
+        repo.paths.prettierConfig,
         '--cache',
         '--cache-strategy',
         'content',
         '--cache-location',
-        `${CACHE_DIRPATH}/.prettier-cache`,
+        `${repo.paths.caches.prettier}/.prettier-cache`,
         // A file it has no parser for is no failure
         '--ignore-unknown',
         '--no-error-on-unmatched-pattern',

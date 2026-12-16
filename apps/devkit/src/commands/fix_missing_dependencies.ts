@@ -1,4 +1,4 @@
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
+import repo from '../../../../repo.config.ts'
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import type { ProgramCall } from '@bemoje/monorepo/ProgramCall'
@@ -6,7 +6,6 @@ import { RUN_FUNCTION_OF_PACKAGE_MANAGER } from '@bemoje/monorepo/RUN_FUNCTION_O
 import type { RunPackageManagerOptions } from '@bemoje/run/RunPackageManagerOptions'
 import { createDependencyGraph } from '@bemoje/monorepo/createDependencyGraph'
 import { describeFailedRun } from '../lib/describeFailedRun'
-import { findRepoConfig } from '@bemoje/monorepo/findRepoConfig'
 import fs from 'fs-extra'
 import { getImportsRecursively } from '@bemoje/monorepo/getImportsRecursively'
 import { getMissingDependencyCommands } from '@bemoje/monorepo/getMissingDependencyCommands'
@@ -43,7 +42,7 @@ export async function fixMissingDependencies(
   const graph = await createDependencyGraph()
   const packageManager = getPackageManager(graph.root)
 
-  const isPlayground = await playgroundOf(graph.root)
+  const isPlayground = playgroundOf(graph.root)
 
   for (const ws of graph.workspaces) {
     if (!ws.kind || isPlayground(ws)) {
@@ -113,19 +112,10 @@ async function runCommands(
   }
 }
 
-/**
- * Whether a workspace is the playground, tried out by hand: its package.json has the tag `playground` of the repo's
- * repo.config.ts. None is, in a repo without one.
- */
-async function playgroundOf(root: string): Promise<(ws: { path: string }) => boolean> {
-  const found = await findRepoConfig(root)
-  if (!found) {
-    return () => {
-      return false
-    }
-  }
-  const { tags } = getRepoTags(root, found.config)
+/** Whether a workspace is the playground, tried out by hand: its package.json has the tag `playground`. */
+function playgroundOf(root: string): (ws: { path: string }) => boolean {
+  const { tags } = getRepoTags(root, repo)
   return (ws) => {
-    return isTagged(tags, `${ws.path}/${BuiltPackageFile.packageJson}`, 'playground')
+    return isTagged(tags, `${ws.path}/${repo.workspace.packageJson}`, 'playground')
   }
 }

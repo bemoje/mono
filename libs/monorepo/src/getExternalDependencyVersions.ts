@@ -1,6 +1,5 @@
-import { BuiltPackageFile } from './BuiltPackageFile'
+import repo from '../../../repo.config.ts'
 import type { GraphModule } from './types/GraphModule'
-import { NODE_MODULES } from './internal/NODE_MODULES'
 import fs from 'fs-extra'
 import { getTypesPackageName } from './getTypesPackageName'
 import { isTypesPackageName } from './isTypesPackageName'
@@ -28,7 +27,7 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
     const { name, resolved } = dependency
     // An external dependency is resolved to a file in node_modules: the package is in the same one
     const [installedFor] = splitNodeModulesPath(resolved)!
-    const packageDir = upath.join(root, installedFor, NODE_MODULES, name)
+    const packageDir = upath.join(root, installedFor, repo.paths.nodeModules, name)
     const pkg = readPackageJson(packageDir)
     versions[name] = toCaretRange(pkg?.version)
 
@@ -36,7 +35,7 @@ export function getExternalDependencyVersions(modules: GraphModule[], root: stri
     const typesPkg =
       isTypesPackageName(name) || hasOwnTypes(packageDir, pkg)
         ? undefined
-        : readPackageJson(upath.join(root, NODE_MODULES, typesName))
+        : readPackageJson(upath.join(root, repo.paths.nodeModules, typesName))
     if (typesPkg) {
       versions[typesName] = toCaretRange(typesPkg.version)
     }
@@ -57,7 +56,7 @@ interface InstalledPackageJson {
 }
 
 function readPackageJson(dirpath: string): InstalledPackageJson | undefined {
-  return fs.readJsonSync(upath.join(dirpath, BuiltPackageFile.packageJson), { throws: false }) ?? undefined
+  return fs.readJsonSync(upath.join(dirpath, repo.workspace.packageJson), { throws: false }) ?? undefined
 }
 
 function hasOwnTypes(packageDir: string, pkg: InstalledPackageJson | undefined): boolean {

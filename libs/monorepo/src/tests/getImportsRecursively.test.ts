@@ -86,9 +86,9 @@ describe(getImportsRecursively.name, () => {
 
   it('should default to the repo that contains the current working directory', async () => {
     // A file of this repo that imports nothing.
-    const result = await getImportsRecursively(['libs/monorepo/src/SemanticExtnamePrefix.ts'])
+    const result = await getImportsRecursively(['libs/monorepo/src/AppBuiltFile.ts'])
     expect(result).toEqual({
-      filepaths: ['libs/monorepo/src/SemanticExtnamePrefix.ts'],
+      filepaths: ['libs/monorepo/src/AppBuiltFile.ts'],
       local: { external: {}, typeOnly: [], builtin: [], internal: [] },
       recursive: { external: {}, typeOnly: [], builtin: [], internal: [] },
     })

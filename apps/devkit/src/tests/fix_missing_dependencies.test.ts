@@ -30,13 +30,6 @@ vi.mock('@bemoje/run/findPackageManagerOfFolder', () => {
   }
 })
 // The playground is a tag of repo.config.ts
-vi.mock('@bemoje/monorepo/findRepoConfig', () => {
-  return {
-    findRepoConfig: vi.fn(async () => {
-      return { config: {}, problems: [] }
-    }),
-  }
-})
 vi.mock('@bemoje/monorepo/getRepoTags', () => {
   return {
     getRepoTags: vi.fn(() => {

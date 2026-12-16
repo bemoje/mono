@@ -44,6 +44,7 @@
     "prettier-plugin-powershell": "^2.2.1",
     "tsup": "^8.5.1",
     "tsx": "^4.23.15",
+    "type-fest": "^6.0.3",
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.74.0",
     "upath": "^3.0.8",

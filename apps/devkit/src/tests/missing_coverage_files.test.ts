@@ -1,5 +1,3 @@
-// @reads vitest.config.ts
-
 import { CheckFailedError } from '../lib/CheckFailedError'
 import type { Logger } from '@bemoje/node/Logger'
 import { afterAll } from 'vitest'
@@ -38,7 +36,6 @@ describe(checkCoverage.name, () => {
   beforeEach(() => {
     vi.mocked(getRepoRootDirpath).mockReturnValue(root)
     fs.emptyDirSync(root)
-    fs.outputFileSync(upath.join(root, 'vitest.config.ts'), 'reportsDirectory: `.dist/coverage`,\n')
     fs.outputJsonSync(summary, {
       total: entry(50),
       [upath.join(root, 'libs/a/src/half.ts')]: entry(50),
@@ -77,26 +74,10 @@ describe(checkCoverage.name, () => {
     expect(vi.mocked(logger.log).mock.calls).toEqual([['libs/a/src/half.ts']])
   })
 
-  it("should read the folder of the report from the repo's own vitest.config.ts", async () => {
-    const repoVitestConfig = upath.join(import.meta.dirname, '../../../../vitest.config.ts')
-    fs.copyFileSync(repoVitestConfig, upath.join(root, 'vitest.config.ts'))
-    await expect(checkCoverage(logger)).rejects.toThrow('1 files with missing coverage found.')
-    expect(logger.log).toHaveBeenCalledWith('libs/a/src/half.ts')
-  })
-
   it('should resolve when every file is covered in full', async () => {
     fs.outputJsonSync(summary, { total: entry(100), [upath.join(root, 'libs/a/src/whole.ts')]: entry(100) })
     await expect(checkCoverage(logger)).resolves.toBeUndefined()
     expect(logger.log).not.toHaveBeenCalled()
-  })
-
-  it('should throw when the config is missing, or names no folder, and print the reason', async () => {
-    fs.removeSync(upath.join(root, 'vitest.config.ts'))
-    await expect(checkCoverage(logger)).rejects.toThrow(CheckFailedError)
-    await expect(checkCoverage(logger)).rejects.toThrow(/Vitest config file not found at /)
-    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('Vitest config file not found at '))
-    fs.outputFileSync(upath.join(root, 'vitest.config.ts'), 'no directory here\n')
-    await expect(checkCoverage(logger)).rejects.toThrow(/Could not find reportsDirectory/)
   })
 
   it('should throw when the summary is missing, and print the reason', async () => {

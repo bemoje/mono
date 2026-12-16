@@ -6,8 +6,10 @@ import type { NodeTie } from '@bemoje/monorepo/NodeTie'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
 import { checkPlatforms } from '../commands/platform_check'
+import { defineTags } from '@bemoje/tags/defineTags'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
+import { getCopiedNameProblems } from '@bemoje/monorepo/getCopiedNameProblems'
 import { getLibNodeTies } from '@bemoje/monorepo/getLibNodeTies'
 import { getWorkspaceProblems } from '@bemoje/monorepo/getWorkspaceProblems'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
@@ -38,7 +40,21 @@ vi.mock('@bemoje/monorepo/getWorkspaceProblems', () => {
 vi.mock('../lib/repoGlobs', () => {
   return {
     loadRepoGlobs: vi.fn(async () => {
-      return { problems: [] }
+      return { problems: [], tags: { tags: defineTags({ a: 'a' }) } }
+    }),
+  }
+})
+vi.mock('@bemoje/monorepo/getRepoFileProblems', () => {
+  return {
+    getRepoFileProblems: vi.fn(() => {
+      return []
+    }),
+  }
+})
+vi.mock('@bemoje/monorepo/getCopiedNameProblems', () => {
+  return {
+    getCopiedNameProblems: vi.fn(() => {
+      return []
     }),
   }
 })
@@ -300,37 +316,30 @@ describe(checkPlatforms.name, () => {
     ])
   })
 
-  it('should fail on each problem of repo.config.ts and of what the tasks read, and on a repo.config.ts that is not there', async () => {
+  it('should fail on each problem of what the tasks read, of the tags, and of a name that a JSON file copies', async () => {
     vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
-      problems: [
-        { file: 'repo.config.ts', key: 'ignoreFiles', message: 'repo.config.ts: ignoreFiles is unknown' },
-        { file: 'a.test.ts', key: 'line 1', message: 'a.test.ts: line 1: an @reads line names no glob' },
-      ],
+      problems: [{ file: 'a.test.ts', key: 'line 1', message: 'a.test.ts: line 1: an @reads line names no glob' }],
+      tags: { tags: defineTags({ a: { any: ['b'] }, b: { any: ['a'] } }) },
     } as never)
-    await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
-      '2 problems in the config that devkit reads'
-    )
-    expect(
-      lines
-        .filter((line) => {
-          return line.startsWith('ERROR')
-        })
-        .slice(0, 2)
-    ).toEqual([
-      'ERROR repo.config.ts: ignoreFiles is unknown',
-      'ERROR a.test.ts: line 1: an @reads line names no glob',
+    vi.mocked(getCopiedNameProblems).mockReturnValueOnce([
+      { file: 'tsconfig.json', key: 'extends', message: 'tsconfig.json: extends is "x"' },
     ])
-    lines.length = 0
-    vi.mocked(loadRepoGlobs).mockRejectedValueOnce(new Error('There is no repo.config.ts in the root of the repo'))
     await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
-      '1 problem in the config that devkit reads'
+      'problems in the config that devkit reads'
     )
+    const errors = lines.filter((line) => {
+      return line.startsWith('ERROR')
+    })
+    expect(errors[0]).toBe('ERROR a.test.ts: line 1: an @reads line names no glob')
     expect(
-      lines.filter((line) => {
-        return line.startsWith('ERROR')
-      })[0]
-    ).toBe('ERROR There is no repo.config.ts in the root of the repo')
+      errors.some((line) => {
+        return line.startsWith('ERROR repo.config.ts: tags.a: ')
+      })
+    ).toBe(true)
+    expect(errors).toContain('ERROR tsconfig.json: extends is "x"')
   })
+
+  it.todo('should fail on a tag that says nothing, as on a cycle of tags, naming repo.config.ts and the tag')
 
   it('should only warn for libs that declare no platform, and not throw', async () => {
     await expect(

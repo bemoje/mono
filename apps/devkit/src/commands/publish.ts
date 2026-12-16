@@ -1,6 +1,5 @@
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
+import repo from '../../../../repo.config.ts'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
 import type { WorkspaceTaskReport } from '@bemoje/monorepo/WorkspaceTaskReport'
 import colors from 'ansi-colors'
@@ -81,7 +80,7 @@ export async function publishAction(
       if (workspace.isPrivate) {
         return { status: 'private' }
       }
-      const distPackageJson = upath.join(workspace.distDir, BuiltPackageFile.packageJson)
+      const distPackageJson = upath.join(workspace.distDir, repo.workspace.packageJson)
       if (!fs.existsSync(workspace.absolute(distPackageJson))) {
         throw new Error(`${distPackageJson} is not there: build it first`)
       }
@@ -200,7 +199,7 @@ export async function publishAction(
   }
   if (pending.length) {
     fail(
-      `Not publishing: version bumps are pending in ${RepoFolder.changesets}.\n${pending.join('\n')}\nRun \`yarn dk changeset version\` first, then build and publish.`
+      `Not publishing: version bumps are pending in ${repo.paths.changesets}.\n${pending.join('\n')}\nRun \`yarn dk changeset version\` first, then build and publish.`
     )
     return summarize([], 'version bumps are pending')
   }
@@ -258,7 +257,7 @@ export async function publishAction(
  * changeset at all: nothing is pending then.
  */
 async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
-  const statusFile = upath.join(root, RepoFolder.cache, `changeset-status.${process.pid}.json`)
+  const statusFile = upath.join(root, repo.paths.cache, `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
   // The changesets CLI, as the repo declares it: the bin of @changesets/cli, not the `changeset` script of the root
   const { failed, all } = await runRepoProgram(

@@ -61,26 +61,12 @@ const tag = (
 
 const REPORT = {
   root: 'C:/repo',
-  config: {
-    tags: { ts: '**/*.ts', test: { files: '**/*.test.ts', what: 'tests' } },
-    tools: {
-      eslint: { files: ['ts', '!ignored'] },
-      prettier: { files: [{ or: ['ts', 'md'] }], configuredBy: ['prettier'] },
-      typescript: { projects: ['tsconfig.json'], configuredBy: ['typescript'] },
-      vitest: { tests: ['test', '!ignored'], coverage: ['ts', '!test'], configuredBy: ['vitest'] },
-    },
-    programs: {
-      editor: { run: 'program', command: 'idea', args: ['--wait'] },
-      npm: { run: 'ts', file: 'npm.ts' },
-    },
-  },
   programs: [
-    { name: 'npm', program: { run: 'ts', file: 'npm.ts', args: ['-q'] }, isDeclared: true },
-    { name: 'prettier', program: { run: 'bin' }, isDeclared: false },
-    { name: 'changeset', program: { run: 'bin', package: '@changesets/cli' }, isDeclared: false },
-    { name: 'publint', program: { run: 'package' }, isDeclared: false },
-    { name: 'editor', program: { run: 'program', command: 'idea', args: ['--wait'] }, isDeclared: true },
-    { name: 'tsup', program: { run: 'program' }, isDeclared: true },
+    { name: 'prettier', program: { run: 'bin' } },
+    { name: 'changeset', program: { run: 'bin', package: '@changesets/cli' } },
+    { name: 'publint', program: { run: 'package' } },
+    { name: 'editor', program: { run: 'program', command: 'idea', args: ['--wait'] } },
+    { name: 'tsup', program: { run: 'program' } },
   ],
   tags: [
     tag('ts', ['src/a.ts', 'src/a.test.ts'], '**/*.ts'),
@@ -138,18 +124,17 @@ describe(repoAction.name, () => {
       '  <lib>         1 folder',
       '  <app>         1 folder',
       'Tools: the query of their files, and the tags of their config',
-      '  eslint       ts !ignored',
-      '  prettier     ts+md                    prettier',
-      '  typescript   projects tsconfig.json   typescript',
-      '  vitest       test !ignored            vitest',
-      '  coverage     ts !test',
-      'Programs that devkit starts, and how: as repo.config.ts declares it, or the built-in way',
-      '  npm         ts npm.ts -q                       declared',
-      '  prettier    bin prettier of prettier           built-in',
-      '  changeset   bin changeset of @changesets/cli   built-in',
-      '  publint     bin publint of publint, fetched    built-in',
-      '  editor      program idea --wait                declared',
-      '  tsup        program tsup                       declared',
+      '  eslint       code+vue !ignored',
+      '  prettier     formatted !ignored             prettier editorconfig',
+      '  typescript   projects tsconfig.json         typescript',
+      '  vitest       test !playground !ignored      vitest typescript',
+      '  coverage     libSourceTs !temp !benchmark',
+      'Programs that devkit starts, and how',
+      '  prettier    bin prettier of prettier',
+      '  changeset   bin changeset of @changesets/cli',
+      '  publint     bin publint of publint, fetched',
+      '  editor      program idea --wait',
+      '  tsup        program tsup',
       '',
       'Files that git holds and no tag takes: 1',
       '  LICENSE',
@@ -169,11 +154,11 @@ describe(repoAction.name, () => {
 
   it('should warn of each problem of the config it read, in one line each, and print the report all the same', async () => {
     const problems = [
-      { file: 'repo.config.ts', key: 'configFiles', message: 'repo.config.ts: configFiles is replaced' },
+      { file: 'libs/a/package.json', key: 'devkit.x', message: 'libs/a/package.json: devkit.x is unknown' },
     ]
     vi.mocked(createRepoReport).mockResolvedValue({ ...REPORT, problems })
     await repoAction({}, { logger })
-    expect(vi.mocked(logger.warn).mock.calls).toEqual([['repo.config.ts: configFiles is replaced']])
+    expect(vi.mocked(logger.warn).mock.calls).toEqual([['libs/a/package.json: devkit.x is unknown']])
     expect(printed[0]).toBe('repo.config.ts of C:/repo')
     expect(process.exitCode).toBeUndefined()
   })
@@ -219,7 +204,6 @@ describe(repoAction.name, () => {
   it('should print the report as JSON, with the number of files in place of the lists', async () => {
     await repoAction({ json: true }, { logger })
     const json = JSON.parse(printed.join('\n'))
-    expect(json.config).toEqual(REPORT.config)
     expect(json.workspaces).toEqual(REPORT.workspaces)
     expect(json.tags[0]).toEqual({ ...REPORT.tags[0], files: 2 })
     expect(json.tools.eslint).toEqual({ query: ['ts'], globs: REPORT.tools.eslint.globs, files: 2 })
@@ -230,14 +214,6 @@ describe(repoAction.name, () => {
   it('should print the report as JSON with every list, with --files', async () => {
     await repoAction({ json: true, files: true }, { logger })
     expect(JSON.parse(printed.join('\n'))).toEqual(REPORT)
-  })
-
-  it('should say what is missing and exit with 1 when the report cannot be made', async () => {
-    vi.mocked(createRepoReport).mockRejectedValue(new Error('There is no repo.config.ts in the root of the repo'))
-    await repoAction({}, { logger })
-    expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('There is no repo.config.ts in the root'))
-    expect(printed).toEqual([])
-    expect(process.exitCode).toBe(1)
   })
 })
 
@@ -262,13 +238,6 @@ describe('the tags of a repo, asked', () => {
       await repoTagsAction(['b.ts'], { json: true }, { logger })
       expect(JSON.parse(printed.join('\n'))).toEqual({ 'b.ts': ['ts'] })
     })
-
-    it('should say what is missing and exit with 1 without a repo.config.ts', async () => {
-      vi.mocked(loadRepoGlobs).mockRejectedValue(new Error('There is no repo.config.ts'))
-      await repoTagsAction(['b.ts'], {}, { logger })
-      expect(logger.error).toHaveBeenCalledWith(expect.stringContaining('There is no repo.config.ts'))
-      expect(process.exitCode).toBe(1)
-    })
   })
 
   describe(repoFilesAction.name, () => {
@@ -279,13 +248,6 @@ describe('the tags of a repo, asked', () => {
       await repoFilesAction(['test+lib', '!nowhere'], { json: true }, { logger })
       expect(JSON.parse(printed.join('\n'))).toEqual(['libs/a.ts', 'libs/a.test.ts'])
       expect(vi.mocked(logger.warn).mock.calls).toContainEqual(['nowhere is no tag, so it selects nothing.'])
-    })
-
-    it('should say what is missing and exit with 1 without a repo.config.ts', async () => {
-      vi.mocked(loadRepoIndex).mockRejectedValue(new Error('There is no repo.config.ts'))
-      await repoFilesAction(['ts'], {}, { logger })
-      expect(process.exitCode).toBe(1)
-      expect(printed).toEqual([])
     })
   })
 })

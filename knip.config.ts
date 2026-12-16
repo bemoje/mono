@@ -1,4 +1,3 @@
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { KnipConfig } from 'knip'
 import { getRepoTags } from '@bemoje/monorepo/getRepoTags'
 import { isTagged } from '@bemoje/tags/isTagged'
@@ -15,7 +14,7 @@ export default {
 
   // The workspaces of the playground (the tag playground of repo.config.ts), tried out by hand
   ignoreWorkspaces: placeholders.workspace.filter((dir) => {
-    return isTagged(tags, `${dir}/${BuiltPackageFile.packageJson}`, 'playground')
+    return isTagged(tags, `${dir}/${repo.workspace.packageJson}`, 'playground')
   }),
 
   // Each lib's entry files are the `exports` of its package.json, which knip reads by itself. A workspace named
@@ -29,19 +28,8 @@ export default {
       ignoreBinaries: ['pwsh'],
     },
 
-    'apps/*': {
-      entry: ['src/*.ts'],
-    },
-
-    'apps/devkit': {
-      // enablePrettyStackTrace.ts, no part of devkit's build, is an entry too: knip finds it by itself in the `dk` and
-      // `ts` scripts of the root package.json, which load it (`--import`).
-      entry: ['src/*.ts'],
-      // Imported by @bemoje/monorepo, which the app bundles. Its build settings keep them out of the bundle ("devkit":
-      // { "build": { "external": [...] } } in its package.json), so the published package has to list them.
-      // dependency-cruiser cannot be bundled, and it loads typescript from where it is installed itself: without
-      // typescript beside it, it reads no TypeScript file.
-      ignoreDependencies: ['dependency-cruiser'],
+    [`${repo.kinds.app}/*`]: {
+      entry: [`${repo.workspace.src}/*.ts`],
     },
 
     'apps/work': {
@@ -51,8 +39,8 @@ export default {
     },
 
     // The examples of a lib are run by hand.
-    'libs/*': {
-      entry: ['examples/*.ts'],
+    [`${repo.kinds.lib}/*`]: {
+      entry: [`${repo.workspace.examples}/*.ts`],
     },
   },
 

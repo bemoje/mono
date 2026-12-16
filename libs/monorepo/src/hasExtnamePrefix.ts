@@ -1,13 +1,12 @@
-import type { Arrayable } from 'type-fest'
-import type { SemanticExtnamePrefix } from './SemanticExtnamePrefix'
-import { SemanticExtnamePrefixes } from './extname/SemanticExtnamePrefixes'
+import repo from '../../../repo.config.ts'
 
 /**
- * Checks if a file path has any of the specified semantic extension prefixes (e.g., .test.ts).
+ * Checks if a file path has any of the given extname prefixes (`x.test.ts`), by default any of `extnamePrefixes` of
+ * repo.config.ts.
  */
 export function hasExtnamePrefix(
   tsFilepath: string,
-  prefixes: Arrayable<SemanticExtnamePrefix> = SemanticExtnamePrefixes as unknown as SemanticExtnamePrefix[]
+  prefixes: string | readonly string[] = Object.values(repo.extnamePrefixes).flat()
 ) {
-  return new RegExp(`[.](${[prefixes].flat(2).join('|')})[.][^/\\\\]+$`).test(tsFilepath)
+  return new RegExp(`[.](${[prefixes].flat().join('|')})[.][^/\\\\]+$`).test(tsFilepath)
 }

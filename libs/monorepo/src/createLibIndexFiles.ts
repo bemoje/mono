@@ -1,9 +1,8 @@
+import repo from '../../../repo.config.ts'
 import type { ConfigProblem } from './types/ConfigProblem'
 import type { LibIndexFiles } from './types/LibIndexFiles'
 import { NOT_PUBLISHED_PREFIXES } from './internal/NOT_PUBLISHED_PREFIXES'
 import type { Workspace } from './Workspace'
-import { WorkspaceEntryFile } from './WorkspaceEntryFile'
-import { WorkspaceFolder } from './WorkspaceFolder'
 import fs from 'fs-extra'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
 import { readTopLevelExports } from './internal/readTopLevelExports'
@@ -12,7 +11,7 @@ import upath from 'upath'
 // The two folders of a lib whose files are its exports, from its src folder, each with what its files export
 const FOLDERS = [
   { folder: '', kind: 'value' },
-  { folder: 'types/', kind: 'type' },
+  { folder: `${repo.workspace.types}/`, kind: 'type' },
 ] as const
 
 // What to do with an export beside the name of the file, for a problem to say
@@ -20,7 +19,10 @@ const ONE_NAME_FIX =
   'A thing that only this file uses stays in it, without export; one that another file uses has a file of its own, named after it.'
 
 // Where each kind of export goes, for a problem to say
-const FOLDER_OF = { value: `${WorkspaceFolder.src}/`, type: `${WorkspaceFolder.src}/types/` } as const
+const FOLDER_OF = {
+  value: `${repo.workspace.src}/`,
+  type: `${repo.workspace.src}/${repo.workspace.types}/`,
+} as const
 
 const INDEX_TEST_TS = [
   `import * as EXPORTS from '../index'`,
@@ -74,7 +76,7 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
             return entry.name
           })
           .filter((name) => {
-            return name !== WorkspaceEntryFile.lib && !hasExtnamePrefix(name, NOT_PUBLISHED_PREFIXES)
+            return name !== repo.workspace.entry.lib && !hasExtnamePrefix(name, NOT_PUBLISHED_PREFIXES)
           })
           .map((basename) => {
             return basename.slice(0, -'.ts'.length)
@@ -152,10 +154,10 @@ export function createLibIndexFiles(workspace: Workspace): LibIndexFiles {
     indexTs: [...indexLines, ''].join('\n'),
     indexTestTs: INDEX_TEST_TS,
     exports: {
-      '.': `./${WorkspaceFolder.src}/${WorkspaceEntryFile.lib}`,
+      '.': `./${repo.workspace.src}/${repo.workspace.entry.lib}`,
       ...Object.fromEntries(
         files.map((file) => {
-          return [`./${file.name}`, `./${WorkspaceFolder.src}/${file.path}.ts`]
+          return [`./${file.name}`, `./${repo.workspace.src}/${file.path}.ts`]
         })
       ),
     },

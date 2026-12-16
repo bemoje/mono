@@ -32,7 +32,7 @@ describe('getLibsExports', () => {
         return exported.name
       })
     expect(names).toContain('getWorkspaces')
-    expect(names).toContain('SemanticExtnamePrefix')
+    expect(names).toContain('AppBuiltFile')
     expect(names).toEqual(names.toSorted())
   })
 

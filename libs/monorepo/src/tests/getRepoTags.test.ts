@@ -1,9 +1,9 @@
 // The tags of this repo against the functions of the lib that decide by a name or a folder, over every file of it
 // @reads **/*
 
+import type { RepoProvidedTag } from '../RepoProvidedTag'
+import repo from '../../../../repo.config.ts'
 import { NOT_PUBLISHED_PREFIXES } from '../internal/NOT_PUBLISHED_PREFIXES'
-import { SemanticExtnamePrefix } from '../SemanticExtnamePrefix'
-import { WorkspaceEntryFile } from '../WorkspaceEntryFile'
 import { afterAll } from 'vitest'
 import { createLibIndexFiles } from '../createLibIndexFiles'
 import { describe } from 'vitest'
@@ -21,10 +21,11 @@ import { isTagged } from '@bemoje/tags/isTagged'
 import { isTestFile } from '../isTestFile'
 import { it } from 'vitest'
 import { listRepoFiles } from '../listRepoFiles'
-import { loadRepoConfig } from '../loadRepoConfig'
 import os from 'node:os'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
+
+type RepoTag = keyof typeof repo.tags | RepoProvidedTag
 
 describe(getRepoTags.name, () => {
   const dirs: string[] = []
@@ -170,7 +171,7 @@ describe(getRepoTags.name, () => {
 })
 
 /**
- * The lib decides some things by a name part or a folder, in code that has no config at hand: what a build publishes
+ * The lib decides some things by a name part or a folder of repo.config.ts, without the tags: what a build publishes
  * and the changeset status (`NOT_PUBLISHED_PREFIXES`), what a test is (`isTestFile`), a source file (`isSourceFile`),
  * the index of a lib (`createLibIndexFiles`), the files of a workspace (`Workspace.files`), an example
  * (`Workspace.examplesDir`), the kind of a workspace (`Workspace.kind`). Each has to agree with the tags of
@@ -178,11 +179,10 @@ describe(getRepoTags.name, () => {
  */
 describe('the tags of this repo and the lib that decides by name', { timeout: 60_000 }, async () => {
   const root = getRepoRootDirpath()
-  const { config } = await loadRepoConfig(root)
   // Every file git sees, tagged: those it holds, and those not yet added that it does not ignore
-  const index = indexTags(getRepoTags(root, config).tags, listRepoFiles(root))
+  const index = indexTags(getRepoTags(root, repo).tags, listRepoFiles(root))
   const files = index.paths
-  const has = (file: string, ...names: string[]) => {
+  const has = (file: string, ...names: RepoTag[]) => {
     return names.some((name) => {
       return index.byTag.get(name)?.has(file)
     })
@@ -192,7 +192,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
       return decides(file) !== byTags(file)
     })
   }
-  const prefix = (name: SemanticExtnamePrefix) => {
+  const prefix = (name: string) => {
     return (file: string) => {
       return hasExtnamePrefix(file, name)
     }
@@ -213,17 +213,17 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
 
   it('should make a temp file, a benchmark and a declaration what their name part makes them', () => {
     expect(
-      disagreeing(prefix(SemanticExtnamePrefix.temp), (file) => {
+      disagreeing(prefix(repo.extnamePrefixes.temp), (file) => {
         return has(file, 'temp')
       })
     ).toEqual([])
     expect(
-      disagreeing(prefix(SemanticExtnamePrefix.benchmark), (file) => {
+      disagreeing(prefix(repo.extnamePrefixes.benchmark), (file) => {
         return has(file, 'benchmark')
       })
     ).toEqual([])
     expect(
-      disagreeing(prefix(SemanticExtnamePrefix.d), (file) => {
+      disagreeing(prefix(repo.extnamePrefixes.declaration), (file) => {
         return has(file, 'declaration')
       })
     ).toEqual([])
@@ -235,7 +235,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
     })
     const isExample = (file: string) => {
       return (
-        hasExtnamePrefix(file, SemanticExtnamePrefix.example) ||
+        hasExtnamePrefix(file, repo.extnamePrefixes.example) ||
         folders.some((folder) => {
           return file.startsWith(folder)
         })
@@ -249,7 +249,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   })
 
   it('should make a source file what isSourceFile makes one: in a src folder, with no name part', () => {
-    const notSource = ['test', 'example', 'benchmark', 'temp', 'config', 'declaration']
+    const notSource = ['test', 'example', 'benchmark', 'temp', 'config', 'declaration'] as const
     // The site of a workspace is a Vue app with a src folder of its own, which is not the src of the workspace
     const notSites = files.filter((file) => {
       return !/^(apps|libs)\/[^/]+\/site\//.test(file)
@@ -282,12 +282,12 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   })
 
   it('should give the index of a lib the files of its libSourceTs that are neither left out nor internal', () => {
-    const leftOut = ['test', 'example', 'benchmark', 'temp', 'config', 'internal']
+    const leftOut = ['test', 'example', 'benchmark', 'temp', 'config', 'internal'] as const
     for (const ws of getLibWorkspaces(root)) {
       const { exports } = createLibIndexFiles(ws)
       // The index itself, of src/ and of src/types/, is no export
       const indexes = ['', 'types/'].map((folder) => {
-        return `${ws.path}/src/${folder}${WorkspaceEntryFile.lib}`
+        return `${ws.path}/src/${folder}${repo.workspace.entry.lib}`
       })
       const byTags = filesTagged(index, 'libSourceTs').filter((file) => {
         return file.startsWith(`${ws.path}/`) && !has(file, ...leftOut) && !indexes.includes(file)
@@ -360,7 +360,7 @@ describe('the tags of this repo and the lib that decides by name', { timeout: 60
   })
 
   it('should give the tags that say with one glob what other tags say together the same files', () => {
-    const same = (tag: string, ...query: string[]) => {
+    const same = (tag: RepoTag, ...query: RepoTag[]) => {
       return expect(filesTagged(index, tag), tag).toEqual(filesTagged(index, ...query))
     }
     same('sourceTs', 'source', 'ts')

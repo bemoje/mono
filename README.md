@@ -62,6 +62,18 @@ The gates are scripts of the root `package.json`, each a `yarn dk run` with its 
 
 `package.json` has the exact lists.
 
+## Config
+
+[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool and how each program is started. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
+
+What a file writes that cannot import it, `yarn dk tasks platform-check` holds against it, and names both:
+
+- `package.json`: `workspaces`, the folders of `kinds`.
+- `tsconfig.json`: what it extends, its `tsBuildInfoFile` in the cache, and the builds in `exclude`.
+- `tsconfig.paths.json`: the entry file of each lib.
+- The `tsconfig.json` of each workspace: it extends that of the root.
+- `.gitignore`: the builds, the cache and the installed packages.
+
 ## Tags
 
 A file is rarely one thing: `Command.example.test.ts` is an example and a test, and the `tsconfig.json` of a lib is a config file, TypeScript's, in a workspace that is a lib. [`repo.config.ts`](/repo.config.ts) says what each file is by tags, and a file has every tag that takes it, so a question is a combination of them: `ts !test lib`.
@@ -89,6 +101,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `temp` | can be deleted at any time with no harm; never in git | `**/*.temp.*` |
 | `internal` | internal to a lib: in a folder of its src/ other than types/, so no export of it | `<lib>/src/*/** !<lib>/src/types/*` |
 | `engine` | the engine that starts child processes: the only code that imports child_process, cross-spawn or execa | `libs/run/src/**` |
+| `devkit` | the tools of this repo: with the configs of the root, the only code that imports repo.config.ts | `apps/devkit/** libs/monorepo/**` |
 | `source` |  | `<workspace>/src/**` |
 | `sourceTs` | the TypeScript of the src folder of a workspace | `<workspace>/src/**/*.{ts,tsx,mts,cts}` |
 | `libSourceTs` | the TypeScript of the src folder of a lib | `<lib>/src/**/*.{ts,tsx,mts,cts}` |
@@ -130,7 +143,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 
 - `yarn dk report tags <file...>` prints the tags of each file (a path from the root; it need not be there).
 - `yarn dk report files <query...>` prints the files of a query: each word a tag, or `!tag` for the files without it, and tags joined by `+` for the files of any of them: `yarn dk report files ts !test lib`, `yarn dk report files source+config`. No word needs quotes.
-- In code, `@bemoje/tags` asks them: `getRepoTags(root, config)` of `@bemoje/monorepo` gives the tags of a repo, `indexTags(tags, files)` tags the files once, and `filesTagged(index, 'ts', '!test', or('source', 'config'))`, `tagsOf(index, file)` and `untaggedFiles(index)` answer from it, and `isTagged(tags, file, 'test')` for any one file. `globsOf(tags, 'code', '!ignored')` gives the globs of a query as the tags write them, for a tool's config that takes globs only; for the files of two tags at once (`all`, `and`) there are none, and a tag that says them with one glob is declared (`libSourceTs`).
+- In code, `@bemoje/tags` asks them: `getRepoTags(root, repo)` of `@bemoje/monorepo` gives the tags of the repo, `indexTags(tags, files)` tags the files once, and `filesTagged(index, 'ts', '!test', or('source', 'config'))`, `tagsOf(index, file)` and `untaggedFiles(index)` answer from it, and `isTagged(tags, file, 'test')` for any one file. `globsOf(tags, 'code', '!ignored')` gives the globs of a query as the tags write them, for a tool's config that takes globs only; for the files of two tags at once (`all`, `and`) there are none, and a tag that says them with one glob is declared (`libSourceTs`).
 
 ## Workspaces
 

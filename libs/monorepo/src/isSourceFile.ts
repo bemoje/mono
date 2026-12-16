@@ -1,4 +1,4 @@
-import { WorkspaceFolder } from './WorkspaceFolder'
+import repo from '../../../repo.config.ts'
 import { hasExtnamePrefix } from './hasExtnamePrefix'
 import { hasParentDirname } from '@bemoje/path/hasParentDirname'
 
@@ -7,5 +7,5 @@ import { hasParentDirname } from '@bemoje/path/hasParentDirname'
  * So not a test file, example file, declaration file etc.
  */
 export function isSourceFile(filepath: string): boolean {
-  return hasParentDirname(filepath, WorkspaceFolder.src) && !hasExtnamePrefix(filepath)
+  return hasParentDirname(filepath, repo.workspace.src) && !hasExtnamePrefix(filepath)
 }

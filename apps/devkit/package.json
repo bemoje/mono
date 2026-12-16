@@ -8,22 +8,9 @@
   "publishConfig": {
     "access": "public"
   },
-  "devkit": {
-    "build": {
-      "bundleDependencies": true,
-      "external": [
-        "dependency-cruiser",
-        "typescript"
-      ],
-      "optionalImport": [
-        "tsup"
-      ]
-    }
-  },
   "dependencies": {
     "@inquirer/prompts": "^9.0.0",
     "ansi-colors": "^4.1.3",
-    "dependency-cruiser": "^18.9.0",
     "es-toolkit": "^1.53.2",
     "fs-extra": "^11.4.1",
     "glob": "^15.0.0",

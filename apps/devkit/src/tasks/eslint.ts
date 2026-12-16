@@ -1,4 +1,4 @@
-import { RepoFolder } from '@bemoje/monorepo/RepoFolder'
+import repo from '../../../../repo.config.ts'
 import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { missingDependencies } from './missingDependencies'
@@ -7,8 +7,6 @@ import { removeToolCache } from '../lib/removeToolCache'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { splitSelection } from '../lib/splitSelection'
-
-const CACHE_DIRPATH = `${RepoFolder.cache}/eslint`
 
 /**
  * ESLint, started as the program itself (its `bin`): lints the whole repo, errors only, every time, with its own cache,
@@ -35,7 +33,7 @@ export const eslint = defineTask({
   takesToolArgs: true,
   run: async ({ root, log, stopSignal, isFix, isForced, selection, toolArgs }) => {
     if (isForced) {
-      await removeToolCache(root, CACHE_DIRPATH, log)
+      await removeToolCache(root, repo.paths.caches.eslint, log)
     }
     // Given no path, ESLint lints every file
     const { include, exclude } = splitSelection(selection)
@@ -45,7 +43,7 @@ export const eslint = defineTask({
       '--cache-strategy',
       'content',
       '--cache-location',
-      `${CACHE_DIRPATH}/.eslintcache`,
+      `${repo.paths.caches.eslint}/.eslintcache`,
       '--no-error-on-unmatched-pattern',
       ...exclude.flatMap((glob) => {
         return ['--ignore-pattern', glob]

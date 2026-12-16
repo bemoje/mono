@@ -1,5 +1,5 @@
+import repo from '../../../repo.config.ts'
 import type { ConfigProblem } from './types/ConfigProblem'
-import { RepoRootFile } from './RepoRootFile'
 import { Workspace } from './Workspace'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from './getRepoRootDirpath'
@@ -18,7 +18,7 @@ import { workspacePatternsOf } from './internal/workspacePatternsOf'
  * @param root - The repo root. Defaults to the root of the repo that contains the current working directory.
  */
 export function getWorkspaceProblems(root: string = getRepoRootDirpath()): ConfigProblem[] {
-  const file = RepoRootFile.packageJson
+  const file = repo.paths.packageJson
   const patterns = workspacePatternsOf(fs.readJsonSync(upath.join(root, file)) as { workspaces?: unknown })
   const rootPatterns = patterns
     .filter((pattern) => {

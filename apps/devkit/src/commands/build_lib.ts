@@ -1,12 +1,9 @@
+import repo from '../../../../repo.config.ts'
 import type { BuildContext } from '../lib/buildWorkspaces'
 import type { BuildOutcome } from '../lib/buildWorkspaces'
 import type { BuildWorkspacesOptions } from '../lib/buildWorkspaces'
-import { BuiltPackageFile } from '@bemoje/monorepo/BuiltPackageFile'
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import { LibBuiltFile } from '@bemoje/monorepo/LibBuiltFile'
-import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { Workspace } from '@bemoje/monorepo/Workspace'
-import { WorkspaceBuildFile } from '@bemoje/monorepo/WorkspaceBuildFile'
 import type { WorkspaceLog } from '../lib/workspaceLog'
 import { buildWorkspacesAction } from '../lib/buildWorkspaces'
 import { builtinModules } from 'node:module'
@@ -114,7 +111,7 @@ export async function buildLib(
           '--sourcemap',
           '--silent',
           '--config',
-          WorkspaceBuildFile.tsupConfig,
+          repo.workspace.tsupConfig,
           '--tsconfig',
           tsconfig,
           ...externalArgs,
@@ -130,14 +127,14 @@ export async function buildLib(
   // A program that bundles the lib leaves out what it does not use (the package.json says `sideEffects: false`), but
   // not a function or class whose name is set by a call, and esbuild's keepNames writes such a call after each of
   // them. tsup turns it on by itself when the tsconfig has emitDecoratorMetadata.
-  const codeFilepath = upath.joinSafe(buildDir, LibBuiltFile.code)
+  const codeFilepath = upath.joinSafe(buildDir, repo.libBuild.code)
   if ((await fs.readFile(workspace.absolute(codeFilepath), 'utf8')).includes('__name(')) {
     return fail(
       'The built file sets the name of each function and class with a call (`__name(...)`) that a bundler cannot remove, so nothing of the lib can be tree-shaken. tsup writes those calls when `emitDecoratorMetadata` is on in the tsconfig, or `keepNames` in the tsup config: turn it off.'
     )
   }
 
-  const codeFiles = [LibBuiltFile.code, LibBuiltFile.types]
+  const codeFiles = [repo.libBuild.code, repo.libBuild.types]
   const { packageJson, unlisted } = createLibPublishedPackageJson({
     workspace,
     rootPackageJson,
@@ -154,14 +151,12 @@ export async function buildLib(
       `The built files import ${unlisted.join(', ')}, which ${unlisted.length > 1 ? 'are' : 'is'} not bundled and not among the dependencies of ${workspace.path}/package.json: add ${unlisted.length > 1 ? 'them' : 'it'} there.`
     )
   }
-  await fs.outputJson(workspace.absolute(upath.joinSafe(buildDir, BuiltPackageFile.packageJson)), packageJson, {
+  await fs.outputJson(workspace.absolute(upath.joinSafe(buildDir, repo.workspace.packageJson)), packageJson, {
     spaces: 2,
   })
   await fs.outputFile(
-    workspace.absolute(upath.joinSafe(buildDir, BuiltPackageFile.readme)),
-    stripReadmeLinks(
-      await fs.readFile(workspace.absolute(upath.joinSafe(wsDir, WorkspaceBuildFile.readme)), 'utf8')
-    )
+    workspace.absolute(upath.joinSafe(buildDir, repo.workspace.readme)),
+    stripReadmeLinks(await fs.readFile(workspace.absolute(upath.joinSafe(wsDir, repo.workspace.readme)), 'utf8'))
   )
   log.log(colors.green('✓ Build files created'))
 
@@ -205,7 +200,7 @@ export async function buildLib(
     const { failed, stdout } = await runProgram(process.execPath, args, {
       cwd: workspace.absolute(wsDir),
       // The source of the libs is read with the settings of the repo (decorators), not only of this lib's folder
-      env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, RepoRootFile.tsconfig) },
+      env: { TSX_TSCONFIG_PATH: upath.join(rootDirpath, repo.paths.tsconfig) },
       reject: false,
       // What it writes to stdout is the answer, not something to print
       onLine: (line, stream) => {
