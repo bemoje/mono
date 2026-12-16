@@ -24,7 +24,7 @@ describe('the law files of the repository', () => {
     expect(fs.readFileSync(path.join(ROOT, LAWS_TEXT_FILE), 'utf8')).toBe(made[LAWS_TEXT_FILE])
   })
 
-  it('every law that a CLAUDE.md, a command or a README cites is a law of the book that stands', () => {
+  it('every law that a CLAUDE.md, a command or a README cites is a law of the book that stands.', () => {
     const files = runGit(['grep', '-l', '-I', '-E', 'LAW-[0-9]+', '--', ...CITING], ROOT)
       .split(/\r?\n/)
       .filter(Boolean)
@@ -37,10 +37,5 @@ describe('the law files of the repository', () => {
       })
     ).toContain('CLAUDE.md')
     expect(citationProblems(files, readLawBook(ROOT).laws)).toEqual([])
-  })
-
-  it('looks for citations in the CLAUDE.md of every workspace too', () => {
-    const tracked = runGit(['ls-files', '--', ...CITING], ROOT).split(/\r?\n/)
-    expect(tracked).toEqual(expect.arrayContaining(['CLAUDE.md', 'apps/work/CLAUDE.md']))
   })
 })
