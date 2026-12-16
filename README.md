@@ -58,8 +58,8 @@ The [devkit](/apps/devkit) CLI is the one tool for repo management: builds, publ
 The gates are scripts of the root `package.json`, each a `yarn dk run` with its list of tasks (`yarn dk run <tasks> --plan` says what each would do):
 
 - `yarn precommit`, before a commit, with `--fix`: the install, the cleanup, ESLint, Prettier and the typecheck. It rewrites files, so commit after it, and runs no test.
-- `yarn prepush`, before a push, with `--fix`: `precommit` and knip, the platform check and the tests that a change affects.
-- `yarn prepublish`, before a release, once `prepush` passes, with `--fix --force`: `prepush` with all the tests with coverage in place of those that a change affects, every task in full. It rewrites files too.
+- `yarn prepush`, before a push, with `--fix`: `precommit` and the READMEs, the search for tests that are not written yet (`it.todo`) and the tests that a change affects.
+- `yarn prepublish`, before a release, once `prepush` passes, with `--fix --force`: `prepush` and knip and the platform check, with all the tests with coverage in place of those that a change affects, every task in full. It rewrites files too.
 
 `package.json` has the exact lists.
 
