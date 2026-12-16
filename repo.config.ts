@@ -35,6 +35,9 @@ const paths = {
   /** The `paths` of the libs, which tsconfig.json extends. */
   tsconfigPaths: 'tsconfig.paths.json',
   prettierConfig: 'prettier.config.ts',
+  knipConfig: 'knip.config.ts',
+  /** What the tsup.config.ts of every lib spreads. */
+  tsupBase: 'tsup.config.base.ts',
   repoConfig: 'repo.config.ts',
   gitignore: '.gitignore',
   yarnrc: '.yarnrc.yml',
@@ -159,8 +162,8 @@ const tags = {
   prettier: paths.prettierConfig,
   editorconfig: '.editorconfig',
   vitest: 'vitest.config.ts',
-  knip: 'knip.config.ts',
-  tsup: ['tsup.config.base.ts', `<workspace>/${workspace.tsupConfig}`],
+  knip: paths.knipConfig,
+  tsup: [paths.tsupBase, `<workspace>/${workspace.tsupConfig}`],
   changesets: `${paths.changesets}/config.json`,
   vscode: ['.vscode/settings.json', '.vscode/extensions.json', '.vscode/tasks.json'],
   claude: ['.claude/settings.json', '.claude/settings.local.json'],

@@ -18,8 +18,8 @@ type CoverageEntry = {
  * task `coverage`.
  *
  * @param log - Where it prints: its `log` and `error`.
- * @throws {CheckFailedError} When the config (vitest.config.ts) or the coverage summary is missing, or a file is not
- * covered in full. It has printed the reason by then.
+ * @throws {CheckFailedError} When the coverage summary is missing, or a file is not covered in full. It has printed
+ * the reason by then.
  */
 export async function checkCoverage(log: ConsoleLike): Promise<void> {
   const fail = (message: string, error = message): never => {
@@ -27,12 +27,7 @@ export async function checkCoverage(log: ConsoleLike): Promise<void> {
     throw new CheckFailedError(error)
   }
   const repoRoot = getRepoRootDirpath()
-  let coverageSummaryJsonFilepath: string
-  try {
-    coverageSummaryJsonFilepath = getCoverageSummaryFilepath(repoRoot)
-  } catch (error) {
-    return fail((error as Error).message)
-  }
+  const coverageSummaryJsonFilepath = getCoverageSummaryFilepath(repoRoot)
   if (!fs.existsSync(coverageSummaryJsonFilepath)) {
     return fail(`Coverage summary file not found at ${coverageSummaryJsonFilepath}`)
   }

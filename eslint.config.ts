@@ -128,7 +128,7 @@ export default defineConfig([
     languageOptions: {
       globals: { ...globals.node },
       // The .vue files too: one program of tsconfig.json serves every file, whichever is parsed first
-      parserOptions: { project: './tsconfig.json', extraFileExtensions: ['.vue'] },
+      parserOptions: { project: `./${repo.paths.tsconfig}`, extraFileExtensions: ['.vue'] },
     },
   },
 

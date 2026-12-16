@@ -28,7 +28,14 @@ export const knip = defineTask({
     if (isForced) {
       await removeToolCache(root, repo.paths.caches.knip, log)
     }
-    const args = ['--config', 'knip.config.ts', '--cache', '--cache-location', repo.paths.caches.knip, ...toolArgs]
+    const args = [
+      '--config',
+      repo.paths.knipConfig,
+      '--cache',
+      '--cache-location',
+      repo.paths.caches.knip,
+      ...toolArgs,
+    ]
     log.log(`knip ${args.join(' ')}`)
 
     const result = await runNpmBin('knip', args, {

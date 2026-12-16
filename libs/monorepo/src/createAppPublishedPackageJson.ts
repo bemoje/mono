@@ -2,7 +2,6 @@ import repo from '../../../repo.config.ts'
 import { AppBuiltFile } from './AppBuiltFile'
 import type { PackageJson } from '@bemoje/types/PackageJson'
 import type { Workspace } from './Workspace'
-import type { WorkspaceKind } from './types/WorkspaceKind'
 import { findImportedWorkspace } from './findImportedWorkspace'
 import { getPackageJsonPublishedFields } from './getPackageJsonPublishedFields'
 
