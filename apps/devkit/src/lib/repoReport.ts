@@ -1,5 +1,4 @@
 import type { ConfigProblem } from '@bemoje/monorepo/ConfigProblem'
-import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
 import { RepoProvidedTag } from '@bemoje/monorepo/RepoProvidedTag'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
 import type { TagIndex } from '@bemoje/tags/TagIndex'
@@ -37,12 +36,6 @@ export interface ReportedTag {
   files: string[]
 }
 
-/** A program that devkit starts, and how it starts it (`runRepoProgram`). */
-export interface ReportedProgram {
-  name: string
-  program: RepoProgram
-}
-
 /** The globs of the files of a tool as the tasks have it (`RepoGlobs`), the query of them, and the files they name. */
 export interface ReportedFiles {
   /** The query of its files in repo.config.ts. */
@@ -76,8 +69,6 @@ export interface RepoReport {
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
   tools: { eslint: ReportedFiles; prettier: ReportedTool; tests: ReportedTool }
-  /** Every program that devkit starts, with how it starts it. */
-  programs: ReportedProgram[]
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
   problems: ConfigProblem[]
 }
@@ -129,9 +120,6 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
       prettier: await toolOf(globs.prettier, repo.tools.prettier.files),
       tests: await toolOf(globs.tests, repo.tools.vitest.tests),
     },
-    programs: Object.entries(repo.programs).map(([name, program]) => {
-      return { name, program }
-    }),
     problems: globs.problems,
   }
 }

@@ -93,7 +93,7 @@ const tags = {
   ts: `**/*.${TS}`,
   js: `**/*.${brace(extnames.js)}`,
   vue: { files: '**/*.vue', what: 'Vue single-file components' },
-  code: { any: ['ts', 'js'] },
+  code: { any: ['ts', 'js', 'vue'] },
   declaration: { files: `**/*.${extnamePrefixes.declaration}.{ts,mts,cts}`, what: 'declarations' },
   test: { files: `**/*.${brace(extnamePrefixes.tests)}.ts`, what: 'vitest test suite (`.test.` or `.spec.`)' },
   example: {
@@ -199,7 +199,7 @@ export default {
   libBuild,
   tags: tags satisfies RepoConfig<Tag>['tags'],
   tools: {
-    eslint: { files: [{ or: ['code', 'vue'] }, '!ignored'] },
+    eslint: { files: ['code', '!ignored'] },
     prettier: { files: ['formatted', '!ignored'], configuredBy: ['prettier', 'editorconfig'] },
     typescript: { projects: [TSCONFIG], checker: 'vue-tsc', configuredBy: ['typescript'] },
     vitest: {
@@ -208,18 +208,4 @@ export default {
       configuredBy: ['vitest', 'typescript'],
     },
   } as const satisfies RepoConfig<Tag>['tools'],
-  /** How each program that devkit starts is started (`runRepoProgram`). */
-  programs: {
-    /** The client of the npm registry: what is published, and publishing. */
-    npm: { run: 'program' },
-    prettier: { run: 'bin' },
-    tsup: { run: 'bin' },
-    changeset: { run: 'bin', package: '@changesets/cli' },
-    /** Checks the package of a build, as npm packs it. */
-    publint: { run: 'package' },
-    /** Checks the types of the package of a lib's build. */
-    attw: { run: 'package', package: '@arethetypeswrong/cli' },
-    /** Opens a file and waits until it is closed (`dk config`). */
-    editor: { run: 'program', command: 'code', args: ['-w'] },
-  } as const satisfies RepoConfig['programs'],
 } as const

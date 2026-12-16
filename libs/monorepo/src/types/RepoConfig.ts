@@ -1,4 +1,3 @@
-import type { RepoProgram } from './RepoProgram'
 import type { RepoProvidedTag } from '../RepoProvidedTag'
 import type { RepoToolFiles } from './RepoToolFiles'
 import type { TagDefinition } from '@bemoje/tags/TagDefinition'
@@ -6,8 +5,8 @@ import type { TagQuery } from '@bemoje/tags/TagQuery'
 
 /**
  * The parts of repo.config.ts that TypeScript checks against a type: what each file is, by tags; for each tool the
- * files it works on and what decides its result, by tags; and how each program is started. A name of a tag in them has
- * to be one it declares or one devkit provides. What the files of a tool hold stays in them: what .gitignore leaves
+ * files it works on and what decides its result, by tags. A name of a tag in them has to be one it declares or one
+ * devkit provides. What the files of a tool hold stays in them: what .gitignore leaves
  * out (the tag `ignored`), where the workspaces are (the `workspaces` of the root package.json), what tsc takes in.
  *
  * @typeParam Tag - The names of the tags it declares.
@@ -44,6 +43,4 @@ export type RepoConfig<Tag extends string = string> = {
       readonly coverage: readonly TagQuery<NoInfer<Tag> | RepoProvidedTag>[]
     }
   }
-  /** How each program that devkit starts is started, by its name (`runRepoProgram`): never by a command line. */
-  readonly programs: Readonly<Record<string, RepoProgram>>
 }

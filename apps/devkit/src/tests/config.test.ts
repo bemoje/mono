@@ -8,16 +8,16 @@ import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
   return { getRepoRootDirpath: vi.fn() }
 })
-vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+vi.mock('@bemoje/run/runProgram', () => {
   return {
-    runRepoProgram: vi.fn(async () => {
+    runProgram: vi.fn(async () => {
       return { failed: false, exitCode: 0 }
     }),
   }
@@ -46,10 +46,10 @@ describe('config', () => {
   const logger = { log: vi.fn(), error: vi.fn() } as unknown as Logger
 
   describe(configAction.name, () => {
-    it('should open repo.config.ts in the editor, the editor of its programs, given the file, in the root', async () => {
+    it('should open repo.config.ts in code, which waits until it is closed, given the file, in the root', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
       await configAction({}, { logger })
-      expect(runRepoProgram).toHaveBeenCalledExactlyOnceWith('editor', [upath.join(root, 'repo.config.ts')], {
+      expect(runProgram).toHaveBeenCalledExactlyOnceWith('code', ['-w', upath.join(root, 'repo.config.ts')], {
         cwd: root,
         stdio: 'inherit',
         reject: false,
@@ -60,7 +60,7 @@ describe('config', () => {
 
     it('should say so, and exit with the exit code of the editor, when it fails', async () => {
       const root = repoWith({ 'repo.config.ts': 'export default { tools: {} }\n' })
-      vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: true, exitCode: 2 } as never)
+      vi.mocked(runProgram).mockResolvedValueOnce({ failed: true, exitCode: 2 } as never)
       await configAction({}, { logger })
       expect(logger.error).toHaveBeenCalledWith(
         `The editor could not open ${upath.join(root, 'repo.config.ts')}: it failed with exit code 2.`

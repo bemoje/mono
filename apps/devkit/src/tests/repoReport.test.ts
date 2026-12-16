@@ -1,7 +1,6 @@
 // What the repo says and what follows from it, against the repo as it is
 // @reads **/*
 
-import repo from '../../../../repo.config.ts'
 import { createRepoReport } from '../lib/repoReport'
 import { describe } from 'vitest'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
@@ -88,17 +87,6 @@ describe(getReportedTags.name, { timeout: 60_000 }, () => {
 
   it('should make the index once for a root', async () => {
     expect(await loadRepoIndex(root)).toBe(await loadRepoIndex(root))
-  })
-})
-
-describe('the programs of the report', () => {
-  it('should be every program of repo.config.ts, with how it is started', { timeout: 60_000 }, async () => {
-    const { programs } = await createRepoReport(getRepoRootDirpath())
-    expect(programs).toEqual(
-      Object.entries(repo.programs).map(([name, program]) => {
-        return { name, program }
-      })
-    )
   })
 })
 

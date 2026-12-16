@@ -9,7 +9,7 @@ import fs from 'fs-extra'
 import { it } from 'vitest'
 import os from 'node:os'
 import { renderReadmes } from '../lib/renderReadmes'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -22,8 +22,8 @@ vi.mock('@bemoje/monorepo/getRepoRootDirpath', () => {
     },
   }
 })
-vi.mock('@bemoje/monorepo/runRepoProgram', () => {
-  return { runRepoProgram: vi.fn() }
+vi.mock('@bemoje/run/runNpmBin', () => {
+  return { runNpmBin: vi.fn() }
 })
 vi.mock('../lib/renderReadmes', () => {
   return { renderReadmes: vi.fn() }
@@ -34,7 +34,7 @@ const formatted = (text: string) => {
   return `${text}\n`
 }
 const prettierFormats = () => {
-  return vi.mocked(runRepoProgram).mockImplementation((async (
+  return vi.mocked(runNpmBin).mockImplementation((async (
     _name: string,
     _args: string[],
     { input }: { input: string }
@@ -72,7 +72,7 @@ describe(buildReadme.name, () => {
 
   it('should give Prettier each README as rendered, by its path from the root, in the root, and read what it gives', async () => {
     await buildReadme(logger as unknown as Logger, { isFix: true })
-    expect(runRepoProgram).toHaveBeenCalledWith('prettier', ['--stdin-filepath', 'README.md'], {
+    expect(runNpmBin).toHaveBeenCalledWith('prettier', ['--stdin-filepath', 'README.md'], {
       cwd: root,
       input: '# mono',
       stripFinalNewline: false,
@@ -102,7 +102,7 @@ describe(buildReadme.name, () => {
 
   it('should fail with the exit code of Prettier when Prettier cannot format a README, and print its error', async () => {
     write({ 'README.md': '# old' })
-    vi.mocked(runRepoProgram).mockResolvedValue({
+    vi.mocked(runNpmBin).mockResolvedValue({
       failed: true,
       exitCode: 2,
       stdout: '',

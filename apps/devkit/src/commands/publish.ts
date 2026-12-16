@@ -13,7 +13,8 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { getWorkspaces } from '@bemoje/monorepo/getWorkspaces'
 import os from 'node:os'
 import { parseConcurrency } from '../lib/buildWorkspaces'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runChangesetCli } from '../lib/runChangesetCli'
+import { runProgram } from '@bemoje/run/runProgram'
 import { runWorkspaceTasks } from '@bemoje/monorepo/runWorkspaceTasks'
 import { selectWorkspaces } from '@bemoje/monorepo/selectWorkspaces'
 import upath from 'upath'
@@ -220,7 +221,7 @@ export async function publishAction(
         const log = createWorkspaceLog(workspace.name, logger)
         const spec = (planOf(workspace) as { spec: string }).spec
         log.log(`Publishing ${spec}${opts.dryRun ? ' (dry run)' : ''}`)
-        const result = await runRepoProgram(
+        const result = await runProgram(
           'npm',
           ['publish', '--access', 'public', '--userconfig', userconfig, ...(opts.dryRun ? ['--dry-run'] : [])],
           {
@@ -259,12 +260,11 @@ export async function publishAction(
 async function getPendingVersionBumps(root: string): Promise<string[] | undefined> {
   const statusFile = upath.join(root, repo.paths.cache, `changeset-status.${process.pid}.json`)
   fs.ensureDirSync(upath.dirname(statusFile))
-  // The changesets CLI, as the repo declares it: the bin of @changesets/cli, not the `changeset` script of the root
-  const { failed, all } = await runRepoProgram(
-    'changeset',
-    ['status', `--output=${upath.relative(root, statusFile)}`],
-    { cwd: root, reject: false, all: true }
-  )
+  const { failed, all } = await runChangesetCli(['status', `--output=${upath.relative(root, statusFile)}`], {
+    cwd: root,
+    reject: false,
+    all: true,
+  })
   if (failed) {
     return all.includes('no changesets were found') ? [] : undefined
   }

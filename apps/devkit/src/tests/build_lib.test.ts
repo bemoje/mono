@@ -12,22 +12,17 @@ import { it } from 'vitest'
 import { moveWorkspaceBuild } from '@bemoje/monorepo/moveWorkspaceBuild'
 import os from 'node:os'
 import { removeWorkspaceBuild } from '@bemoje/monorepo/removeWorkspaceBuild'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
 // Every check passes unless a test says otherwise: tsup writes each built file, publint and attw find nothing, and the
 // built file loads by import and by require()
 const checks = { tsup: 0, package: 0, require: 0 }
-vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+vi.mock('@bemoje/run/runNpmBin', () => {
   return {
-    runRepoProgram: vi.fn(async (name: string, args: string[], { cwd }: { cwd: string }) => {
-      if (name === 'npm') {
-        // npm pack, of the check with publint
-        fs.outputFileSync(upath.join(args[args.indexOf('--pack-destination') + 1], 'packed.tgz'), '')
-        return { failed: false, exitCode: 0, stdout: '' }
-      }
+    runNpmBin: vi.fn(async (name: string, _args: string[], { cwd }: { cwd: string }) => {
       if (name === 'tsup') {
         for (const file of getLibBuiltFiles().filter((f) => {
           return f.startsWith('lib/')
@@ -43,7 +38,12 @@ vi.mock('@bemoje/monorepo/runRepoProgram', () => {
 })
 vi.mock('@bemoje/run/runProgram', () => {
   return {
-    runProgram: vi.fn(async (_program: string, args: string[]) => {
+    runProgram: vi.fn(async (program: string, args: string[]) => {
+      if (program === 'npm') {
+        // npm pack, of the check with publint
+        fs.outputFileSync(upath.join(args[args.indexOf('--pack-destination') + 1], 'packed.tgz'), '')
+        return { failed: false, exitCode: 0, stdout: '' }
+      }
       return checks.require &&
         args.some((arg) => {
           return arg.includes('require(')
@@ -139,7 +139,7 @@ describe(buildLib.name, () => {
     expect(fs.readJsonSync(upath.join(finished(), 'package.json')).version).toBe('2.0.0')
     expect(fs.existsSync(built())).toBe(false)
     // The checks ran on the files in the lib's own folder
-    for (const [, , options] of [...vi.mocked(runRepoProgram).mock.calls, ...vi.mocked(runProgram).mock.calls]) {
+    for (const [, , options] of [...vi.mocked(runNpmBin).mock.calls, ...vi.mocked(runProgram).mock.calls]) {
       expect([workspace.absolute(workspace.path), built()]).toContain(options?.cwd)
     }
     expect(createBuildRecord).toHaveBeenCalledWith(root, workspace, getLibBuiltFiles(), [])
@@ -147,11 +147,15 @@ describe(buildLib.name, () => {
 
   it('should check the types with attw as those of a package that is ESM only', async () => {
     await buildLib(workspace, context, log)
-    const attw = vi.mocked(runRepoProgram).mock.calls.find(([name]) => {
+    const attw = vi.mocked(runNpmBin).mock.calls.find(([name]) => {
       return name === 'attw'
     })
     expect(attw?.[1]).toEqual(expect.arrayContaining(['--profile', 'esm-only']))
   })
+
+  it.todo(
+    'should start publint and attw as the bins of the packages that node_modules holds, and fetch no package'
+  )
 
   it('should load the built ESM file by import, and by require() from CommonJS without the CommonJS hooks of tsx', async () => {
     await buildLib(workspace, context, log)
@@ -187,7 +191,7 @@ describe(buildLib.name, () => {
     // tsup's declaration build knows `util` as a module of node but not `node:util`: it looks for that one among the
     // installed packages, and fails on a type that a lib imports from it
     await buildLib(workspace, context, log)
-    const tsupArgs = vi.mocked(runRepoProgram).mock.calls.find(([name]) => {
+    const tsupArgs = vi.mocked(runNpmBin).mock.calls.find(([name]) => {
       return name === 'tsup'
     })![1]
     for (const name of ['node:util', 'node:fs', 'node:fs/promises', 'node:test']) {

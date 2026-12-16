@@ -26,7 +26,7 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { input } from '@inquirer/prompts'
 import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runProgram } from '@bemoje/run/runProgram'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runChangesetCli } from '../lib/runChangesetCli'
 import { unlessCancelled } from '../lib/unlessCancelled'
 import { writeChangeset } from '@bemoje/monorepo/writeChangeset'
 
@@ -36,11 +36,10 @@ type Bump = 'patch' | 'minor' | 'major'
 const BUMPS: Bump[] = ['patch', 'minor', 'major']
 const REBUNDLE_SUMMARY = 'Rebuilt with the current versions of the libraries that are bundled into it.'
 /**
- * Runs the changesets CLI in the root, as the repo declares it (the bin of @changesets/cli, not the `changeset` script of
- * the root package.json, which is devkit's command), on the terminal of this process, and gives its exit code.
+ * Runs the changesets CLI in the root (`runChangesetCli`) on the terminal of this process, and gives its exit code.
  */
 async function changesetCli(root: string, args: string[] = []): Promise<number> {
-  return exitCodeOfRun(await runRepoProgram('changeset', args, { cwd: root, stdio: 'inherit', reject: false }))
+  return exitCodeOfRun(await runChangesetCli(args, { cwd: root, stdio: 'inherit', reject: false }))
 }
 
 /** The status of the repo: what every build reads is what the build commands load, and the configs they read. */

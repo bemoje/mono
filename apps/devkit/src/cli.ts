@@ -57,7 +57,7 @@ export const cli = new Command('devkit')
     return cmd
       .addAliases('cfg')
       .setSummary('Open repo.config.ts in the editor.')
-      .setDescription('It holds the config of the repo, and names the editor (programs.editor).')
+      .setDescription('It holds the config of the repo.')
       .setAction(async (opts, ctx) => {
         return await (await import('./commands/config')).configAction(opts, ctx)
       })
@@ -171,7 +171,7 @@ export const cli = new Command('devkit')
           .addAliases(['repo'])
           .setSummary('Print what repo.config.ts declares and what follows from it.')
           .setDescription(
-            'As the tasks have it: every tag with its files, the files no tag takes, the programs devkit starts and how, the workspaces with their kind, and the files of each tool.'
+            'As the tasks have it: every tag with its files, the files no tag takes, the workspaces with their kind, and the files of each tool.'
           )
           .addOption('-f, --files', {
             description: 'List the files, where only their number is printed without it.',

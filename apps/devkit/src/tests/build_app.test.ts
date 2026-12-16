@@ -28,14 +28,18 @@ vi.mock('tsup', () => {
     }),
   }
 })
-vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+vi.mock('@bemoje/run/runProgram', () => {
   return {
-    runRepoProgram: vi.fn(async (name: string, args: string[]) => {
-      if (name === 'npm') {
-        // npm pack, of the check with publint
-        fs.outputFileSync(upath.join(args[args.indexOf('--pack-destination') + 1], 'packed.tgz'), '')
-        return { failed: false, exitCode: 0, stdout: '' }
-      }
+    // npm pack, of the check with publint
+    runProgram: vi.fn(async (_program: string, args: string[]) => {
+      fs.outputFileSync(upath.join(args[args.indexOf('--pack-destination') + 1], 'packed.tgz'), '')
+      return { failed: false, exitCode: 0, stdout: '' }
+    }),
+  }
+})
+vi.mock('@bemoje/run/runNpmBin', () => {
+  return {
+    runNpmBin: vi.fn(async () => {
       return { failed: checks.publint !== 0, exitCode: checks.publint, stdout: '' }
     }),
   }

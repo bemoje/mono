@@ -9,7 +9,8 @@ import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { it } from 'vitest'
 import os from 'node:os'
 import { publishAction } from '../commands/publish'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runChangesetCli } from '../lib/runChangesetCli'
+import { runProgram } from '@bemoje/run/runProgram'
 import upath from 'upath'
 import { vi } from 'vitest'
 
@@ -20,12 +21,17 @@ vi.mock('@bemoje/monorepo/getPublishedVersion', () => {
   return { getPublishedVersion: vi.fn() }
 })
 // `changeset status` finds no changesets, and npm publishes
-vi.mock('@bemoje/monorepo/runRepoProgram', () => {
+vi.mock('../lib/runChangesetCli', () => {
   return {
-    runRepoProgram: vi.fn(async (name: string) => {
-      return name === 'changeset'
-        ? { failed: true, exitCode: 1, all: 'no changesets were found' }
-        : { failed: false, exitCode: 0, all: '', stdout: '', stderr: '' }
+    runChangesetCli: vi.fn(async () => {
+      return { failed: true, exitCode: 1, all: 'no changesets were found' }
+    }),
+  }
+})
+vi.mock('@bemoje/run/runProgram', () => {
+  return {
+    runProgram: vi.fn(async () => {
+      return { failed: false, exitCode: 0, all: '', stdout: '', stderr: '' }
     }),
   }
 })
@@ -57,7 +63,7 @@ describe(publishAction.name, () => {
     await publishAction(['a'], { dryRun: true }, { logger })
     vi.unstubAllEnvs()
     expect(getPublishedVersion).toHaveBeenCalledWith('@fix/a', '2.0.0')
-    const npm = vi.mocked(runRepoProgram).mock.calls.find(([command]) => {
+    const npm = vi.mocked(runProgram).mock.calls.find(([command]) => {
       return command === 'npm'
     })
     expect(npm?.[2]?.cwd).toBe(upath.join(root, '.dist/libs/a'))
@@ -69,7 +75,7 @@ describe(publishAction.name, () => {
     vi.mocked(getPublishedVersion).mockResolvedValue('1.0.0')
     await publishAction(['a'], {}, { logger })
     expect(logger.log).toHaveBeenCalledWith('already on npm (1): @fix/a')
-    expect(runRepoProgram).not.toHaveBeenCalled()
+    expect(runProgram).not.toHaveBeenCalled()
   })
 
   describe('NPM_TOKEN from the .env file in the repo root, when the environment has none', () => {
@@ -89,7 +95,7 @@ describe(publishAction.name, () => {
         vi.unstubAllEnvs()
         fs.removeSync(envFile)
       }
-      const npm = vi.mocked(runRepoProgram).mock.calls.find(([command]) => {
+      const npm = vi.mocked(runProgram).mock.calls.find(([command]) => {
         return command === 'npm'
       })
       return npm?.[2]?.env?.NPM_TOKEN
@@ -116,6 +122,12 @@ describe(publishAction.name, () => {
     })
   })
 
+  it.todo('should give the token to npm alone: the changesets CLI and every other program that it starts get none')
+
+  it.todo(
+    'should leave the `dk` script of the root package.json with no env file, so no child process of it inherits the token'
+  )
+
   it('should not publish a build that depends on a workspace that is private, which npm does not have', async () => {
     fs.outputJsonSync(upath.join(root, 'libs/held/package.json'), { name: '@fix/held', private: true })
     fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), {
@@ -128,7 +140,8 @@ describe(publishAction.name, () => {
     expect(errors()).toContain(
       '@fix/a@2.0.0 depends on what is private, and so not on npm: @fix/held. @fix/a could not be installed. Take "private" out of the package.json of each so that it is published too, or take the dependency out.'
     )
-    expect(runRepoProgram).not.toHaveBeenCalled()
+    expect(runProgram).not.toHaveBeenCalled()
+    expect(runChangesetCli).not.toHaveBeenCalled()
     expect(process.exitCode).toBe(1)
   })
 

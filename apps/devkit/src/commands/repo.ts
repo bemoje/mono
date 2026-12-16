@@ -1,5 +1,4 @@
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
-import type { RepoProgram } from '@bemoje/monorepo/RepoProgram'
 import repo from '../../../../repo.config.ts'
 import type { RepoReport } from '../lib/repoReport'
 import type { ReportedTool } from '../lib/repoReport'
@@ -27,8 +26,8 @@ type Context = { logger: ConsoleLike }
  * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as the tasks of
  * `dk run` have it (`createRepoReport`): every tag with what it means, its definition and the number of files of the
  * repo that have it, the tags devkit provides, the placeholders, the files git holds that no tag takes, the query and
- * the config of each tool, the programs devkit starts and how, the workspaces with their kind; and the files of each tool and those
- * that decide its result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
+ * the config of each tool, the workspaces with their kind; and the files of each tool and those that decide its
+ * result. The lists of files are counted, and listed with `files`. With `json`, the report as JSON.
  * Each problem of the config it read is a warning first, and the report is printed all the same.
  */
 export async function repoAction(opts: RepoOptions, { logger }: Context): Promise<void> {
@@ -109,7 +108,7 @@ export async function repoFilesAction(
 }
 
 /** What repo.config.ts declares, and what devkit provides. */
-function declared({ root, tags, placeholders, programs }: RepoReport, isListed: boolean): string[] {
+function declared({ root, tags, placeholders }: RepoReport, isListed: boolean): string[] {
   const tagRows = (isProvided: boolean) => {
     const of = tags.filter((tag) => {
       return tag.isProvided === isProvided
@@ -152,29 +151,7 @@ function declared({ root, tags, placeholders, programs }: RepoReport, isListed: 
       ['vitest', formatTagQuery(tools.vitest.tests), tools.vitest.configuredBy.join(' ')],
       ['coverage', formatTagQuery(tools.vitest.coverage), ''],
     ]),
-    'Programs that devkit starts, and how',
-    ...columns(
-      programs.map(({ name, program }) => {
-        return [name, startedBy(name, program)]
-      })
-    ),
   ]
-}
-
-/** How a program is started, in words: its launcher, what it names, and the arguments given before those of a run. */
-function startedBy(name: string, program: RepoProgram): string {
-  const args = program.args?.length ? ` ${program.args.join(' ')}` : ''
-  switch (program.run) {
-    case 'program': {
-      return `program ${program.command ?? name}${args}`
-    }
-    case 'bin': {
-      return `bin ${name} of ${program.package ?? name}${args}`
-    }
-    case 'package': {
-      return `bin ${name} of ${program.package ?? name}, fetched${args}`
-    }
-  }
 }
 
 /** What follows from what repo.config.ts declares. */

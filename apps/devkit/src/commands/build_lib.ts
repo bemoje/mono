@@ -19,8 +19,8 @@ import fs from 'fs-extra'
 import { getImportedPackageNames } from '@bemoje/monorepo/getImportedPackageNames'
 import { getLibBuiltFiles } from '@bemoje/monorepo/getLibBuiltFiles'
 import { getLibBundleExternals } from '@bemoje/monorepo/getLibBundleExternals'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import { runProgram } from '@bemoje/run/runProgram'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
 import { skipPrivateBuild } from '../lib/startBuild'
 import { skipUnneededBuild } from '../lib/startBuild'
 import { stripReadmeLinks } from '@bemoje/monorepo/stripReadmeLinks'
@@ -104,7 +104,7 @@ export async function buildLib(
   const tsup = await withBuildTsconfig(workspace.absolute(wsDir), { baseUrl: null, paths: {} }, async (tsconfig) =>
     // Each line it prints with the lib's name in front
     {
-      return await runRepoProgram(
+      return await runNpmBin(
         'tsup',
         [
           '--dts-resolve',
@@ -168,7 +168,8 @@ export async function buildLib(
   // The package is ESM only: without the profile, attw counts it a problem that require() resolves to ESM, which node
   // 22.12 and later load
   const attwArgs = ['--pack', upath.relative(wsDir, buildDir), '--profile', 'esm-only', '--quiet']
-  const attw = await runRepoProgram('attw', attwArgs, {
+  const attw = await runNpmBin('attw', attwArgs, {
+    of: '@arethetypeswrong/cli',
     cwd: workspace.absolute(wsDir),
     reject: false,
     onLine: log.line,

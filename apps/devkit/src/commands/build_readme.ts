@@ -4,7 +4,7 @@ import { exitCodeOfRun } from '../lib/exitCodeOfRun'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { renderReadmes } from '../lib/renderReadmes'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import upath from 'upath'
 
 /**
@@ -46,12 +46,12 @@ export async function buildReadme(log: ConsoleLike, { isFix }: { readonly isFix:
 
 /**
  * A README as Prettier formats it at its path, with the config of the repo, without writing it: given on stdin
- * (`--stdin-filepath`). Prettier is started as the repo declares it (`runRepoProgram`).
+ * (`--stdin-filepath`).
  *
  * @throws {CheckFailedError} When prettier fails, with its exit code, after printing what it wrote to stderr.
  */
 async function formatAsPrettierDoes(root: string, file: string, text: string, log: ConsoleLike): Promise<string> {
-  const result = await runRepoProgram('prettier', ['--stdin-filepath', file], {
+  const result = await runNpmBin('prettier', ['--stdin-filepath', file], {
     cwd: root,
     input: text,
     stripFinalNewline: false,

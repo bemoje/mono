@@ -64,7 +64,7 @@ The gates are scripts of the root `package.json`, each a `yarn dk run` with its 
 
 ## Config
 
-[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool and how each program is started. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
+[`repo.config.ts`](/repo.config.ts) is the one place of the config of the repo: its layout (folders, files, extnames, the files of a build), the caches, the tags, the files of each tool. It is data that imports nothing at run time, so the code of devkit, `libs/monorepo` and the configs of the root import it (`import repo from '../../../repo.config.ts'`), and TypeScript checks it: a wrong name is an error, not a warning. No other workspace imports it (ESLint, `mono/repo-config`): where a lib that stands on its own has a default that this repo names too, devkit hands it the name of the config.
 
 What a file writes that cannot import it, `yarn dk tasks platform-check` holds against it, and names both:
 
@@ -93,7 +93,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `ts` |  | `**/*.{ts,tsx,mts,cts}` |
 | `js` |  | `**/*.{js,mjs,cjs,jsx}` |
 | `vue` | Vue single-file components | `**/*.vue` |
-| `code` |  | `any: ts js` |
+| `code` |  | `any: ts js vue` |
 | `declaration` | declarations | `**/*.d.{ts,mts,cts}` |
 | `test` | vitest test suite (`.test.` or `.spec.`) | `**/*.{test,spec}.ts` |
 | `example` | working, tested example usage: an example file anywhere, and the examples folder of a workspace | `**/*.example.* <workspace>/examples/**` |

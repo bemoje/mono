@@ -61,13 +61,6 @@ const tag = (
 
 const REPORT = {
   root: 'C:/repo',
-  programs: [
-    { name: 'prettier', program: { run: 'bin' } },
-    { name: 'changeset', program: { run: 'bin', package: '@changesets/cli' } },
-    { name: 'publint', program: { run: 'package' } },
-    { name: 'editor', program: { run: 'program', command: 'idea', args: ['--wait'] } },
-    { name: 'tsup', program: { run: 'program' } },
-  ],
   tags: [
     tag('ts', ['src/a.ts', 'src/a.test.ts'], '**/*.ts'),
     tag('test', ['src/a.test.ts'], '**/*.test.ts', 'tests'),
@@ -124,17 +117,11 @@ describe(repoAction.name, () => {
       '  <lib>         1 folder',
       '  <app>         1 folder',
       'Tools: the query of their files, and the tags of their config',
-      '  eslint       code+vue !ignored',
+      '  eslint       code !ignored',
       '  prettier     formatted !ignored             prettier editorconfig',
       '  typescript   projects tsconfig.json         typescript',
       '  vitest       test !playground !ignored      vitest typescript',
       '  coverage     libSourceTs !temp !benchmark',
-      'Programs that devkit starts, and how',
-      '  prettier    bin prettier of prettier',
-      '  changeset   bin changeset of @changesets/cli',
-      '  publint     bin publint of publint, fetched',
-      '  editor      program idea --wait',
-      '  tsup        program tsup',
       '',
       'Files that git holds and no tag takes: 1',
       '  LICENSE',
@@ -208,7 +195,6 @@ describe(repoAction.name, () => {
     expect(json.tags[0]).toEqual({ ...REPORT.tags[0], files: 2 })
     expect(json.tools.eslint).toEqual({ query: ['ts'], globs: REPORT.tools.eslint.globs, files: 2 })
     expect(json.tools.prettier).toEqual({ query: ['ts'], globs: REPORT.tools.prettier.globs, files: 1, config: 1 })
-    expect(json.programs).toEqual(REPORT.programs)
   })
 
   it('should print the report as JSON with every list, with --files', async () => {

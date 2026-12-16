@@ -11,7 +11,7 @@ import { renderReadmeOfNewLib } from '../lib/newLibFiles'
 import { renderTsconfigJsonOfNewLib } from '../lib/newLibFiles'
 import { renderTsupConfigOfNewLib } from '../lib/newLibFiles'
 import { runInstall } from '@bemoje/monorepo/runInstall'
-import { runRepoProgram } from '@bemoje/monorepo/runRepoProgram'
+import { runNpmBin } from '@bemoje/run/runNpmBin'
 import upath from 'upath'
 
 export interface CreateWorkspaceOptions {
@@ -99,12 +99,12 @@ export async function createLibsWorkspaceAction(
 
 /**
  * Formats the files with prettier, in place, as prettier-check checks them: run in the repo root, whose ignore files
- * prettier reads from there. prettier is started as the repo declares it (`runRepoProgram`).
+ * prettier reads from there.
  *
  * @throws {Error} If prettier fails.
  */
 async function formatWithPrettier(filepaths: string[], repoRootPath: string) {
-  const { failed, all } = await runRepoProgram(
+  const { failed, all } = await runNpmBin(
     'prettier',
     ['--write', '--ignore-unknown', '--log-level', 'warn', ...filepaths],
     { cwd: repoRootPath, reject: false, all: true }

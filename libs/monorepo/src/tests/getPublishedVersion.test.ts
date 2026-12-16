@@ -3,28 +3,26 @@ import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { getPublishedVersion } from '../getPublishedVersion'
 import { it } from 'vitest'
-import { runRepoProgram } from '../runRepoProgram'
+import { runProgram } from '@bemoje/run/runProgram'
 import { vi } from 'vitest'
 
-vi.mock('../runRepoProgram', () => {
-  return { runRepoProgram: vi.fn() }
+vi.mock('@bemoje/run/runProgram', () => {
+  return { runProgram: vi.fn() }
 })
 
 const npmSays = (stdout: string, exitCode = 0, stderr = '') => {
-  return vi
-    .mocked(runRepoProgram)
-    .mockResolvedValueOnce({ failed: exitCode !== 0, exitCode, stdout, stderr } as never)
+  return vi.mocked(runProgram).mockResolvedValueOnce({ failed: exitCode !== 0, exitCode, stdout, stderr } as never)
 }
 
 describe(getPublishedVersion.name, () => {
   afterEach(() => {
-    return vi.mocked(runRepoProgram).mockReset()
+    return vi.mocked(runProgram).mockReset()
   })
 
   it('should ask npm for the latest version of a package', async () => {
     npmSays('1.2.3\n')
     expect(await getPublishedVersion('@fix/a')).toBe('1.2.3')
-    expect(vi.mocked(runRepoProgram).mock.calls[0]).toEqual([
+    expect(vi.mocked(runProgram).mock.calls[0]).toEqual([
       'npm',
       ['view', '@fix/a', 'version', '--workspaces=false'],
       { reject: false },
@@ -36,7 +34,7 @@ describe(getPublishedVersion.name, () => {
     npmSays('')
     expect(await getPublishedVersion('@fix/a', '1.0.0')).toBe('1.0.0')
     expect(await getPublishedVersion('@fix/a', '9.9.9')).toBeUndefined()
-    expect(vi.mocked(runRepoProgram).mock.calls[1][1]).toEqual([
+    expect(vi.mocked(runProgram).mock.calls[1][1]).toEqual([
       'view',
       '@fix/a@9.9.9',
       'version',
@@ -57,12 +55,12 @@ describe(getPublishedVersion.name, () => {
   })
 
   it('should throw when npm was ended before it answered', async () => {
-    vi.mocked(runRepoProgram).mockResolvedValueOnce({ failed: true, stdout: '', stderr: 'ended' } as never)
+    vi.mocked(runProgram).mockResolvedValueOnce({ failed: true, stdout: '', stderr: 'ended' } as never)
     await expect(getPublishedVersion('@fix/a')).rejects.toThrow('Could not ask npm')
   })
 
   it('should throw when npm cannot be started', async () => {
-    vi.mocked(runRepoProgram).mockRejectedValueOnce(new Error('spawn npm ENOENT'))
+    vi.mocked(runProgram).mockRejectedValueOnce(new Error('spawn npm ENOENT'))
     await expect(getPublishedVersion('@fix/a')).rejects.toThrow('Could not ask npm')
   })
 })
