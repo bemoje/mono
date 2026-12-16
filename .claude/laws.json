@@ -5,7 +5,7 @@
       "seenBy": "the reader"
     },
     "PUBLISHING": {
-      "what": "Running `yarn publish`, `npm publish` or anything else that puts a package on npm.",
+      "what": "Running `yarn dk publish`, `npm publish` or anything else that puts a package on npm.",
       "seenBy": "the reader"
     },
     "TOUCHING_SECRETS": {
@@ -44,7 +44,7 @@
         {
           "when": "PUBLISHING",
           "reason": "A published version cannot be taken back, one built from a working tree that is not pushed can never be built again, and a release from another branch puts on npm what `main` does not hold.",
-          "check": "`.claude/commands/release.md` still stops on any branch but `main` at its start (its step 1) and again right before the builds (its step 13), still pushes (its step 12) before it builds and publishes (its step 13), and npm still refuses to publish a version twice."
+          "check": "`.claude/commands/release.md` still stops on any branch but `main` at its start and again right before the builds, still pushes before it builds and publishes, and npm still refuses to publish a version twice."
         }
       ],
       "unless": [],
@@ -62,7 +62,7 @@
         {
           "when": "TOUCHING_SECRETS",
           "reason": "What is read lands in the transcript, and the transcript leaves this machine.",
-          "check": "Git still ignores `.env` and `.env.*` (`.gitignore`, under \"private\"), the npm token is still kept there (`/release`, step 3), and transcripts still leave the machine."
+          "check": "Git still ignores `.env` and `.env.*` (`.gitignore`, under \"private\"), the npm token is still kept there (`/release` looks for it there), and transcripts still leave the machine."
         }
       ],
       "unless": [],
