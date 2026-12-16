@@ -15,7 +15,7 @@ In the repo, devkit runs from its source with `yarn dk <command>`, from any fold
   ```
 
 - `for ws`, `for wsp` and `for wss` run a yarn command in one or in the selected workspaces. Every word after the workspace goes to yarn as it is.
-- Each task is a command of `tasks`: `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, and `dk run` runs several at once: the gates are the scripts `precommit`, `prepush`, `prepublish` and `ci` of the root package.json, each a `dk run` with its list of tasks. A task that starts a tool (tsc, knip, prettier, eslint, vitest) gives it the first option that is none of devkit's, and every word after it: `dk tasks test libs/array -t 'a name'`. Such a run always runs, and leaves the record of what passed as it was. `eslint`, `prettier`, `knip` and `typecheck` work on the whole repo every time, and the cache of each tool decides what there is to do; a glob narrows `eslint` and `prettier`, and `--force` deletes the caches first.
+- Each task is a command of `tasks`: `dk tasks <task> [globs...]` is `dk run <task> [globs...]`, and `dk run` runs several at once: the gates are the scripts `precommit`, `prepush` and `prepublish` of the root package.json, each a `dk run` with its list of tasks. A task that starts a tool (tsc, knip, prettier, eslint, vitest) gives it the first option that is none of devkit's, and every word after it: `dk tasks test libs/array -t 'a name'`. Such a run always runs, and leaves the record of what passed as it was. `eslint`, `prettier`, `knip` and `typecheck` work on the whole repo every time, and the cache of each tool decides what there is to do; a glob narrows `eslint` and `prettier`, and `--force` deletes the caches first.
 
 ## License
 

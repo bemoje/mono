@@ -3,7 +3,6 @@ import { defineTask } from '@bemoje/tasks/defineTask'
 import { describeFailedRun } from '../lib/describeFailedRun'
 import { eslint } from './eslint'
 import { missingDependencies } from './missingDependencies'
-import { readme } from './readme'
 import { removeToolCache } from '../lib/removeToolCache'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
@@ -29,7 +28,7 @@ export const prettier = defineTask({
     outputFiles: ({ root }) => {
       return repoGlobsOf(root).prettier.files
     },
-    after: [missingDependencies, readme, eslint],
+    after: [missingDependencies, eslint],
   },
   isSafeToKill: true,
   timeoutMs: 10 * 60_000,

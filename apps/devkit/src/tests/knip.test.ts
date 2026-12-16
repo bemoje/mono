@@ -1,9 +1,12 @@
+import type { Task } from '@bemoje/tasks/Task'
 import type { TaskContext } from '@bemoje/tasks/TaskContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { knip } from '../tasks/knip'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
+import upath from 'upath'
+import { useTempRootWithCaches } from './helpers/useTempRootWithCaches'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/run/runNpmBin', () => {
@@ -15,7 +18,11 @@ vi.mock('@bemoje/run/runNpmBin', () => {
 })
 
 const lines: string[] = []
-const context = (toolArgs: string[] = []) => {
+const nameOf = (task: Task) => {
+  return task.name
+}
+
+const context = (toolArgs: string[] = [], more: Partial<TaskContext> = {}) => {
   lines.length = 0
   vi.mocked(runNpmBin).mockClear()
   const log = {
@@ -30,6 +37,7 @@ const context = (toolArgs: string[] = []) => {
     toolArgs,
     stopSignal: new AbortController().signal,
     log,
+    ...more,
   } as unknown as TaskContext
 }
 
@@ -60,15 +68,53 @@ describe(knip.name, () => {
     expect(lines).toEqual(['knip --config knip.config.ts --cache --cache-location .cache/knip --include files'])
   })
 
-  it.todo('should declare no input or config files')
+  it('should declare no input or config files, so that the record skips it never and its cache decides', () => {
+    expect(knip.inputFiles).toBeUndefined()
+    expect(knip.configFiles).toBeUndefined()
+  })
 
-  it.todo('should start after the fixers of the run')
+  it('should start after every fixer of the run, with fix or without, and depend on missing-dependencies', () => {
+    expect(knip.after.map(nameOf)).toEqual(['readme', 'eslint', 'prettier'])
+    expect(knip.dependsOn.map(nameOf)).toEqual(['missing-dependencies'])
+  })
 
   it('should fail as knip does', async () => {
     vi.mocked(runNpmBin).mockResolvedValueOnce({ failed: true, exitCode: 1 } as never)
     await expect(knip.run!(context())).rejects.toThrow('knip failed with exit code 1')
   })
 
-  it.todo('should delete .cache/knip first when the run is forced, and with it only')
-  it.todo('should not delete the cache when the run is not forced')
+  describe('the cache', () => {
+    const temp = useTempRootWithCaches()
+
+    it('should delete .cache/knip before knip starts when the run is forced, and with it only', async () => {
+      let leftWhenStarted: string[] = []
+      vi.mocked(runNpmBin).mockImplementationOnce(() => {
+        leftWhenStarted = temp.cachesLeft()
+        return { failed: false } as never
+      })
+      await knip.run!(context([], { root: temp.path, isForced: true }))
+      expect(leftWhenStarted).toEqual(['eslint', 'prettier', 'tsc', 'tasks', 'vitest'])
+      expect(temp.cachesLeft()).toEqual(['eslint', 'prettier', 'tsc', 'tasks', 'vitest'])
+      expect(lines[0]).toBe('Forced: deleting the cache .cache/knip')
+      expect(runNpmBin).toHaveBeenCalledOnce()
+    })
+
+    it('should run with the same arguments forced as not forced', async () => {
+      await knip.run!(context(['--include', 'files'], { root: temp.path }))
+      const unforced = vi.mocked(runNpmBin).mock.calls[0][1]
+      await knip.run!(context(['--include', 'files'], { root: temp.path, isForced: true }))
+      expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(unforced)
+    })
+
+    it('should not delete the cache when the run is not forced', async () => {
+      await knip.run!(context([], { root: temp.path }))
+      expect(temp.cachesLeft()).toEqual(['eslint', 'prettier', 'knip', 'tsc', 'tasks', 'vitest'])
+    })
+
+    it('should find no cache to delete in a forced run of a root that has none', async () => {
+      await expect(
+        knip.run!(context([], { root: upath.join(temp.path, 'bare'), isForced: true }))
+      ).resolves.toBeUndefined()
+    })
+  })
 })

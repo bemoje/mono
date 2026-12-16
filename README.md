@@ -59,7 +59,6 @@ The gates are scripts of the root `package.json`, each a `yarn dk run` with its 
 - `yarn precommit`, before a commit, with `--fix`: the install, the cleanup, ESLint, Prettier and the typecheck. It rewrites files, so commit after it, and runs no test.
 - `yarn prepush`, before a push, with `--fix`: `precommit` and knip, the platform check and the tests that a change affects.
 - `yarn prepublish`, before a release, once `prepush` passes, with `--fix --force`: `prepush` with all the tests with coverage in place of those that a change affects, every task in full. It rewrites files too.
-- `yarn ci`, for an automated run, with `--force` and no `--fix`: the install, the checks and all the tests with coverage. It rewrites nothing.
 
 `package.json` has the exact lists.
 

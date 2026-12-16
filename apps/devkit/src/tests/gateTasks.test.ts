@@ -3,6 +3,7 @@
 
 import { GATE_TASKS } from '../lib/gateTasks'
 import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
+import type { Plan } from '@bemoje/tasks/Plan'
 import type { Task } from '@bemoje/tasks/Task'
 import { beforeAll } from 'vitest'
 import { createImportGraph } from '../lib/createImportGraph'
@@ -18,6 +19,50 @@ import { planRun } from '@bemoje/tasks/planRun'
 import { repoGlobsOf } from '../lib/repoGlobs'
 import { runProgramSync } from '@bemoje/run/runProgramSync'
 import upath from 'upath'
+
+const GATES = ['precommit', 'prepush', 'prepublish'] as const
+type Gate = (typeof GATES)[number]
+const FOUR_TOOLS = ['eslint', 'prettier', 'knip', 'typecheck'] as const
+// The tasks that write files when the run has fix, in the order they run
+const FIXERS_IN_ORDER = ['missing-dependencies', 'readme', 'eslint', 'prettier']
+
+const taskName = (task: Task) => {
+  return task.name
+}
+
+const gateScripts = () => {
+  const { scripts } = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'package.json')) as {
+    scripts: Record<string, string>
+  }
+  return scripts
+}
+
+/** The words of `yarn dk run ...` of a gate that name a task. */
+const gateTaskNames = (gate: Gate): string[] => {
+  const run = /yarn dk run ([^&]*)/.exec(gateScripts()[gate])![1]
+  return run.split(/\s+/).filter((word) => {
+    return word !== '' && !word.startsWith('--')
+  })
+}
+
+/** Every task that a task of the plan comes after, however far back. */
+const comesAfterAll = (plan: Plan, name: string): string[] => {
+  const found = new Set<string>()
+  const queue = [name]
+  while (queue.length > 0) {
+    const current = queue.pop()
+    const planned = plan.tasks.find(({ task }) => {
+      return task.name === current
+    })
+    for (const { before } of planned?.runsAfter ?? []) {
+      if (!found.has(before)) {
+        found.add(before)
+        queue.push(before)
+      }
+    }
+  }
+  return [...found]
+}
 
 /**
  * The tasks folder as a whole, against the repo as it is: this test reads the files of the repo while it runs, so it
@@ -142,26 +187,143 @@ describe('GATE_TASKS', () => {
       }
     }, 60_000)
 
-    it.todo('should order each gate as its plan says, with fix and without')
-    it.todo('should run eslint, prettier, knip and typecheck on the whole repo when nothing changed')
+    const plannedGate = async (gate: Gate, isFix: boolean) => {
+      const names = gateTaskNames(gate)
+      const tasks = GATE_TASKS.filter((task) => {
+        return names.includes(task.name)
+      })
+      expect(tasks.map(taskName).sort(), gate).toEqual([...names].sort())
+      return planRun({ root, tasks, importGraph, isForced: true, isFix })
+    }
+
+    it.each(GATES)(
+      'should start no task that reads source files before every fixer of %s is done, with fix',
+      async (gate) => {
+        const plan = await plannedGate(gate, true)
+        expect(plan.refusals).toEqual([])
+        const inRun = plan.tasks.map(({ task }) => {
+          return task.name
+        })
+        const fixers = FIXERS_IN_ORDER.filter((name) => {
+          return inRun.includes(name)
+        })
+        const readers = inRun.filter((name) => {
+          return !FIXERS_IN_ORDER.includes(name)
+        })
+        for (const reader of readers) {
+          const before = comesAfterAll(plan, reader)
+          for (const fixer of fixers) {
+            expect(before, `${reader} after ${fixer}`).toContain(fixer)
+            expect(inRun.indexOf(fixer), `${reader} after ${fixer}`).toBeLessThan(inRun.indexOf(reader))
+          }
+        }
+      },
+      60_000
+    )
+
+    it.each(GATES)(
+      'should run the fixers of %s one after the other, in their order, with fix',
+      async (gate) => {
+        const plan = await plannedGate(gate, true)
+        const fixers = FIXERS_IN_ORDER.filter((name) => {
+          return plan.tasks.some(({ task }) => {
+            return task.name === name
+          })
+        })
+        for (const [index, fixer] of fixers.entries()) {
+          expect(comesAfterAll(plan, fixer), fixer).toEqual(expect.arrayContaining(fixers.slice(0, index)))
+        }
+      },
+      60_000
+    )
+
+    it.each(GATES)(
+      'should run typecheck and knip after eslint and prettier in %s, also without fix',
+      async (gate) => {
+        const plan = await plannedGate(gate, false)
+        expect(plan.refusals).toEqual([])
+        for (const reader of ['typecheck', 'knip'].filter((name) => {
+          return gateTaskNames(gate).includes(name)
+        })) {
+          const before = comesAfterAll(plan, reader)
+          for (const name of ['eslint', 'prettier'].filter((one) => {
+            return gateTaskNames(gate).includes(one)
+          })) {
+            expect(before, `${reader} after ${name}`).toContain(name)
+          }
+        }
+      },
+      60_000
+    )
+
+    it('should keep the output files of eslint and prettier, so that test and coverage wait for what they write with fix', async () => {
+      const plan = await planRun({ root, tasks: [...GATE_TASKS], importGraph, isForced: true, isFix: true })
+      for (const reader of ['test', 'coverage']) {
+        expect(comesAfterAll(plan, reader), reader).toEqual(expect.arrayContaining(['eslint', 'prettier']))
+      }
+      for (const name of ['eslint', 'prettier']) {
+        const outputFiles = byName(name).fixable!.outputFiles as (context: { root: string }) => string[]
+        expect(outputFiles({ root }).length, name).toBeGreaterThan(0)
+      }
+    }, 60_000)
+
+    it.each(FOUR_TOOLS)(
+      'should run %s on the whole repo when nothing changed',
+      async (name) => {
+        const plan = await planRun({ root, tasks: [byName(name)], importGraph, isFix: false })
+        const planned = plan.tasks.find(({ task }) => {
+          return task.name === name
+        })
+        expect(planned!.decision).toMatchObject({ kind: 'run', scope: 'everything' })
+      },
+      60_000
+    )
   })
 
-  it.todo('should have no task named install')
+  it.each(FOUR_TOOLS)('should leave the files that %s works on to the tool and its cache', (name) => {
+    const task = byName(name)
+    expect(task.inputFiles).toBeUndefined()
+    expect(task.configFiles).toBeUndefined()
+  })
+
+  it('should have no task named install, and none that comes after one', () => {
+    const names = GATE_TASKS.map(taskName)
+    expect(names).not.toContain('install')
+    expect(fs.existsSync(upath.join(root, 'apps/devkit/src/tasks/install.ts'))).toBe(false)
+    for (const task of GATE_TASKS) {
+      for (const other of [...(task.dependsOn ?? []), ...(task.after ?? []), ...(task.fixable?.after ?? [])]) {
+        expect(other.name, task.name).not.toBe('install')
+      }
+    }
+    for (const gate of GATES) {
+      expect(gateTaskNames(gate), gate).not.toContain('install')
+    }
+  })
 })
 
 describe('the gates of the root package.json', () => {
-  it('should run todo-tests in prepush, prepublish and ci and not in precommit, and record the pass of each gate but ci after its run', () => {
-    const { scripts } = fs.readJsonSync(upath.join(getRepoRootDirpath(), 'package.json')) as {
-      scripts: Record<string, string>
-    }
-    const gates = ['precommit', 'prepush', 'prepublish', 'ci']
-    const withTodoTests = gates.filter((gate) => {
-      return scripts[gate].split(/\s+/).includes('todo-tests')
+  it('should be precommit, prepush and prepublish, run todo-tests in the last two, and record the pass of each after its run', () => {
+    const scripts = gateScripts()
+    expect(
+      Object.keys(scripts).filter((name) => {
+        return ['precommit', 'prepush', 'prepublish', 'ci'].includes(name)
+      })
+    ).toEqual(['precommit', 'prepush', 'prepublish'])
+    const withTodoTests = GATES.filter((gate) => {
+      return gateTaskNames(gate).includes('todo-tests')
     })
-    expect(withTodoTests).toEqual(['prepush', 'prepublish', 'ci'])
-    for (const gate of ['precommit', 'prepush', 'prepublish']) {
+    expect(withTodoTests).toEqual(['prepush', 'prepublish'])
+    for (const gate of GATES) {
       expect(scripts[gate].endsWith(`&& yarn work gate-passed ${gate}`), gate).toBe(true)
     }
-    expect(scripts.ci).not.toContain('gate-passed')
+  })
+
+  it('should call no task that GATE_TASKS does not hold', () => {
+    const known = GATE_TASKS.map(taskName)
+    for (const gate of GATES) {
+      for (const name of gateTaskNames(gate)) {
+        expect(known, `${gate} ${name}`).toContain(name)
+      }
+    }
   })
 })

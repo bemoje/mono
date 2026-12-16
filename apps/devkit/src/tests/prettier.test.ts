@@ -1,9 +1,12 @@
+import type { Task } from '@bemoje/tasks/Task'
 import type { TaskContext } from '@bemoje/tasks/TaskContext'
 import { describe } from 'vitest'
 import { expect } from 'vitest'
 import { it } from 'vitest'
 import { prettier } from '../tasks/prettier'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
+import upath from 'upath'
+import { useTempRootWithCaches } from './helpers/useTempRootWithCaches'
 import { vi } from 'vitest'
 
 vi.mock('@bemoje/run/runNpmBin', () => {
@@ -36,6 +39,10 @@ const context = (more: Partial<TaskContext> = {}) => {
     ...more,
   } as TaskContext
 }
+const nameOf = (task: Task) => {
+  return task.name
+}
+
 const cache = [
   '--config',
   'prettier.config.ts',
@@ -73,11 +80,33 @@ describe(prettier.name, () => {
     expect(lines).toEqual(['prettier --check --log-level warn a.ts'])
   })
 
-  it.todo('should narrow the run to the globs of the person, and leave out those with a ! in front')
+  it('should narrow the run to the globs of the person, and leave out those with a ! in front', async () => {
+    await prettier.run!(context({ selection: ['libs/string/**', '!libs/string/src/old/', '!libs/string/a.ts'] }))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([
+      ...own,
+      '--check',
+      'libs/string/**',
+      '!libs/string/src/old',
+      '!libs/string/src/old/**',
+      '!libs/string/a.ts',
+      '!libs/string/a.ts/**',
+    ])
+  })
 
-  it.todo('should declare no input or config files')
+  it('should check the whole repo but what the person leaves out, when they give only globs with a !', async () => {
+    await prettier.run!(context({ selection: ['!libs/a/**'] }))
+    expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual([...own, '--check', '.', '!libs/a/**'])
+  })
 
-  it.todo('should start after the fixers and ESLint')
+  it('should declare no input or config files, so that the record skips it never and its cache decides', () => {
+    expect(prettier.inputFiles).toBeUndefined()
+    expect(prettier.configFiles).toBeUndefined()
+  })
+
+  it('should start after the fixers and ESLint, with fix on', () => {
+    expect(prettier.fixable?.after?.map(nameOf)).toEqual(['missing-dependencies', 'eslint'])
+    expect(prettier.after).toEqual([])
+  })
 
   it('should fail as prettier does', async () => {
     const ctx = context()
@@ -85,6 +114,37 @@ describe(prettier.name, () => {
     await expect(prettier.run!(ctx)).rejects.toThrow('prettier failed with exit code 2')
   })
 
-  it.todo('should delete .cache/prettier first when the run is forced, and with it only')
-  it.todo('should not delete the cache when the run is not forced')
+  describe('the cache', () => {
+    const temp = useTempRootWithCaches()
+
+    it('should delete .cache/prettier before prettier starts when the run is forced, and with it only', async () => {
+      let leftWhenStarted: string[] = []
+      vi.mocked(runNpmBin).mockImplementationOnce(() => {
+        leftWhenStarted = temp.cachesLeft()
+        return { failed: false } as never
+      })
+      await prettier.run!(context({ root: temp.path, isForced: true }))
+      expect(leftWhenStarted).toEqual(['eslint', 'knip', 'tsc', 'tasks', 'vitest'])
+      expect(temp.cachesLeft()).toEqual(['eslint', 'knip', 'tsc', 'tasks', 'vitest'])
+      expect(lines[0]).toBe('Forced: deleting the cache .cache/prettier')
+      expect(runNpmBin).toHaveBeenCalledOnce()
+    })
+
+    it('should run with the same arguments forced as not forced', async () => {
+      await prettier.run!(context({ root: temp.path, selection: ['libs/a'] }))
+      const unforced = vi.mocked(runNpmBin).mock.calls[0][1]
+      await prettier.run!(context({ root: temp.path, selection: ['libs/a'], isForced: true }))
+      expect(vi.mocked(runNpmBin).mock.calls[0][1]).toEqual(unforced)
+    })
+
+    it('should not delete the cache when the run is not forced', async () => {
+      await prettier.run!(context({ root: temp.path }))
+      expect(temp.cachesLeft()).toEqual(['eslint', 'prettier', 'knip', 'tsc', 'tasks', 'vitest'])
+    })
+
+    it('should find no cache to delete in a forced run of a root that has none', async () => {
+      const bare = context({ root: upath.join(temp.path, 'bare'), isForced: true })
+      await expect(prettier.run!(bare)).resolves.toBeUndefined()
+    })
+  })
 })

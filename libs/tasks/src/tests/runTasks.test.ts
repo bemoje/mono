@@ -180,7 +180,40 @@ describe(runTasks.name, () => {
       expect(isFixOf).toEqual({ fixer: false, other: false })
     })
 
-    it.todo('should give isForced to the tasks of a forced run, in its first round only')
+    it('should give isForced to the tasks of a forced run, in its first round only, and false to those of a run that is not', async () => {
+      let forcedOf: Record<string, boolean[]> = {}
+      let writes = 0
+      const pair = () => {
+        const record = (name: string) => {
+          return ({ isForced }: TaskContext) => {
+            return void (forcedOf[name] ??= []).push(isForced)
+          }
+        }
+        const reader = defineTask({
+          name: 'reader',
+          inputFiles: ['src/a.ts'],
+          outputFiles: ['src/b.ts'],
+          run: record('reader'),
+        })
+        const writer = defineTask({
+          name: 'writer',
+          inputFiles: ['src/b.ts', 'src/c.ts'],
+          outputFiles: ['src/a.ts'],
+          run: (context) => {
+            record('writer')(context)
+            write('src/a.ts', `rewritten ${++writes}`)
+          },
+        })
+        return [reader, writer]
+      }
+      const notForced = await run({ tasks: pair() })
+      expect(notForced.reruns).toHaveLength(1)
+      expect(forcedOf).toEqual({ reader: [false, false], writer: [false] })
+      forcedOf = {}
+      const forced = await run({ tasks: pair(), isForced: true })
+      expect(forced.reruns).toHaveLength(1)
+      expect(forcedOf).toEqual({ reader: [true, false], writer: [true] })
+    })
 
     it('should decide from the files as they are at its turn, after what ran before it wrote them', async () => {
       const seen: Seen[] = []
