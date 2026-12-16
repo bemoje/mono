@@ -16,6 +16,7 @@ This mono-repo also uses various custom repo management CLI tools, scripts and a
   - [Table of Contents](#table-of-contents)
   - [Apps](#apps)
   - [Scripts](#scripts)
+  - [Config](#config)
   - [Tags](#tags)
     - [Asking the tags](#asking-the-tags)
   - [Workspaces](#workspaces)

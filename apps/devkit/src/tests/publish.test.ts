@@ -1,3 +1,5 @@
+// @reads package.json
+
 import type { ConsoleLike } from '@bemoje/cli/ConsoleLike'
 import { afterAll } from 'vitest'
 import { afterEach } from 'vitest'
@@ -122,11 +124,74 @@ describe(publishAction.name, () => {
     })
   })
 
-  it.todo('should give the token to npm alone: the changesets CLI and every other program that it starts get none')
+  it('should give the token to npm alone: the changesets CLI and every other program that it starts get none', async () => {
+    const token = 'fake-token-for-the-test'
+    const envFile = upath.join(root, '.env')
+    fs.outputFileSync(envFile, `NPM_TOKEN=${token}\n`)
+    fs.outputJsonSync(upath.join(root, '.dist/libs/a/package.json'), { name: '@fix/a', version: '2.0.0' })
+    vi.stubEnv('NPM_TOKEN', '')
+    // What the config file of npm holds while it runs, and what the environment of this process holds at each start
+    const configFiles: string[] = []
+    const environments: (string | undefined)[] = []
+    vi.mocked(runProgram).mockImplementationOnce((async (_program: string, args: string[]) => {
+      configFiles.push(fs.readFileSync(args[args.indexOf('--userconfig') + 1], 'utf8'))
+      environments.push(process.env.NPM_TOKEN)
+      return { failed: false, exitCode: 0, all: '', stdout: '', stderr: '' }
+    }) as never)
+    vi.mocked(runChangesetCli).mockImplementationOnce((async () => {
+      environments.push(process.env.NPM_TOKEN)
+      return { failed: true, exitCode: 1, all: 'no changesets were found' }
+    }) as never)
+    try {
+      await publishAction(['a'], {}, { logger })
+    } finally {
+      vi.unstubAllEnvs()
+      fs.removeSync(envFile)
+    }
+    const starts = [...vi.mocked(runChangesetCli).mock.calls, ...vi.mocked(runProgram).mock.calls]
+    const withToken = starts.filter(([, , options]) => {
+      return JSON.stringify(options?.env ?? {}).includes(token)
+    })
+    expect(vi.mocked(runChangesetCli)).toHaveBeenCalled()
+    expect(withToken).toHaveLength(1)
+    expect(vi.mocked(runProgram).mock.calls.at(-1)?.[0]).toBe('npm')
+    expect(vi.mocked(runProgram).mock.calls.at(-1)?.[2]?.env).toEqual({ NPM_TOKEN: token })
+    expect(
+      JSON.stringify(
+        starts.map(([, args]) => {
+          return args
+        })
+      )
+    ).not.toContain(token)
+    expect(environments).toEqual(['', ''])
+    expect(configFiles).toEqual(['//registry.npmjs.org/:_authToken=${NPM_TOKEN}\n'])
+    expect(
+      JSON.stringify(
+        [logger.log, logger.error].map((fn) => {
+          return vi.mocked(fn).mock.calls
+        })
+      )
+    ).not.toContain(token)
+  })
 
-  it.todo(
-    'should leave the `dk` script of the root package.json with no env file, so no child process of it inherits the token'
-  )
+  it('should leave the `dk` script of the root package.json with no env file, so no child process of it inherits the token', async () => {
+    const actual = await vi.importActual<typeof import('@bemoje/monorepo/getRepoRootDirpath')>(
+      '@bemoje/monorepo/getRepoRootDirpath'
+    )
+    const { scripts } = fs.readJsonSync(upath.join(actual.getRepoRootDirpath(), 'package.json')) as {
+      scripts: Record<string, string>
+    }
+    const loadingAnEnvFile = Object.entries(scripts)
+      .filter(([, command]) => {
+        return command.includes('--env-file')
+      })
+      .map(([name]) => {
+        return name
+      })
+    // `ts` loads it, which the owner keeps (2026-12-16): the gates and `dk` do not
+    expect(loadingAnEnvFile).toEqual(['ts'])
+    expect(scripts.dk).toContain('apps/devkit/src/main.ts')
+  })
 
   it('should not publish a build that depends on a workspace that is private, which npm does not have', async () => {
     fs.outputJsonSync(upath.join(root, 'libs/held/package.json'), { name: '@fix/held', private: true })

@@ -1,3 +1,5 @@
+// @reads package.json
+
 import type { BuildContext } from '../lib/buildWorkspaces'
 import { Workspace } from '@bemoje/monorepo/Workspace'
 import { afterEach } from 'vitest'
@@ -153,9 +155,27 @@ describe(buildLib.name, () => {
     expect(attw?.[1]).toEqual(expect.arrayContaining(['--profile', 'esm-only']))
   })
 
-  it.todo(
-    'should start publint and attw as the bins of the packages that node_modules holds, and fetch no package'
-  )
+  it('should start publint and attw as the bins of the packages that node_modules holds, and fetch no package', async () => {
+    await buildLib(workspace, context, log)
+    const bins = vi.mocked(runNpmBin).mock.calls.map(([name, , options]) => {
+      return [name, options?.of]
+    })
+    expect(bins).toContainEqual(['publint', undefined])
+    expect(bins).toContainEqual(['attw', '@arethetypeswrong/cli'])
+    // What runs besides them: npm packs, and node loads the built file. No program that fetches a package to run it.
+    const programs = vi.mocked(runProgram).mock.calls.map(([program, args]) => {
+      return [program, program === 'npm' ? args?.[0] : undefined]
+    })
+    expect(programs).toEqual([
+      ['npm', 'pack'],
+      [process.execPath, undefined],
+      [process.execPath, undefined],
+    ])
+    // yarn.lock decides what runs: both are devDependencies of the root
+    const { devDependencies } = fs.readJsonSync(upath.join(import.meta.dirname, '../../../../package.json'))
+    expect(devDependencies).toHaveProperty(['publint'])
+    expect(devDependencies).toHaveProperty(['@arethetypeswrong/cli'])
+  })
 
   it('should load the built ESM file by import, and by require() from CommonJS without the CommonJS hooks of tsx', async () => {
     await buildLib(workspace, context, log)

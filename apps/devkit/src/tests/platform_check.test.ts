@@ -339,7 +339,20 @@ describe(checkPlatforms.name, () => {
     expect(errors).toContain('ERROR tsconfig.json: extends is "x"')
   })
 
-  it.todo('should fail on a tag that says nothing, as on a cycle of tags, naming repo.config.ts and the tag')
+  it('should fail on a tag that says nothing, as on a cycle of tags, naming repo.config.ts and the tag', async () => {
+    vi.mocked(loadRepoGlobs).mockResolvedValueOnce({
+      problems: [],
+      tags: { tags: defineTags({ a: 'a', lonely: { what: 'says nothing' } }) },
+    } as never)
+    await expect(check([lib('array', 'node')], { '@fix/array': [] })).rejects.toThrow(
+      '1 problem in the config that devkit reads'
+    )
+    const errors = lines.filter((line) => {
+      return line.startsWith('ERROR')
+    })
+    expect(errors).toHaveLength(1)
+    expect(errors[0]).toMatch(/^ERROR repo\.config\.ts: tags\.lonely: /)
+  })
 
   it('should only warn for libs that declare no platform, and not throw', async () => {
     await expect(
