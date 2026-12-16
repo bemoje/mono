@@ -180,6 +180,8 @@ describe(runTasks.name, () => {
       expect(isFixOf).toEqual({ fixer: false, other: false })
     })
 
+    it.todo('should give isForced to the tasks of a forced run, in its first round only')
+
     it('should decide from the files as they are at its turn, after what ran before it wrote them', async () => {
       const seen: Seen[] = []
       const lint = defineTask({

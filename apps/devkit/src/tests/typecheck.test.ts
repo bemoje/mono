@@ -40,7 +40,13 @@ const context = (toolArgs: string[] = []) => {
     },
     line: vi.fn(),
   }
-  return { root: '/repo', toolArgs, stopSignal: new AbortController().signal, log } as unknown as TaskContext
+  return {
+    root: '/repo',
+    isForced: false,
+    toolArgs,
+    stopSignal: new AbortController().signal,
+    log,
+  } as unknown as TaskContext
 }
 
 describe(typecheck.name, () => {
@@ -98,4 +104,13 @@ describe(typecheck.name, () => {
     await expect(typecheck.run!(ctx)).rejects.toThrow('tsc -p tsconfig.json failed with exit code 2')
     expect(runNpmBin).toHaveBeenCalledOnce()
   })
+
+  it.todo('should declare no input or config files')
+
+  it.todo('should start after the fixers of the run')
+
+  it.todo(
+    'should delete the build info file that tsBuildInfoFile of each project names first when the run is forced, and it only'
+  )
+  it.todo('should not delete the build info file when the run is not forced')
 })

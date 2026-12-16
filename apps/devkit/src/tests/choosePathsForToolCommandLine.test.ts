@@ -16,9 +16,9 @@ describe(choosePathsForToolCommandLine.name, () => {
     expect(choosePathsForToolCommandLine(['a.ts'], false)).toEqual({ paths: ['a.ts'], said: ' <1 file>' })
   })
 
-  it('should give what works on every file when everything is to be run: by default no path', () => {
+  it('should give what works on every file when everything is to be run: no path', () => {
     expect(choosePathsForToolCommandLine(['a.ts'], true)).toEqual({ paths: [], said: '' })
-    expect(choosePathsForToolCommandLine([], true, ['.'])).toEqual({ paths: ['.'], said: ' .' })
+    expect(choosePathsForToolCommandLine([], true)).toEqual({ paths: [], said: '' })
   })
 
   it('should give folders in place of files when the list is longer than 30,000 characters', () => {
@@ -36,12 +36,9 @@ describe(choosePathsForToolCommandLine.name, () => {
     const files = Array.from({ length: 1000 }, (_, index) => {
       return `${'x'.repeat(30)}${index}/file.ts`
     })
-    expect(choosePathsForToolCommandLine(files, false, ['.'])).toEqual({
-      paths: ['.'],
-      said: ' . (1000 files do not fit on a command line, even as folders: all of them)',
+    expect(choosePathsForToolCommandLine(files, false)).toEqual({
+      paths: [],
+      said: ' (1000 files do not fit on a command line, even as folders: all of them)',
     })
-    expect(choosePathsForToolCommandLine(files, false)!.said).toBe(
-      ' (1000 files do not fit on a command line, even as folders: all of them)'
-    )
   })
 })

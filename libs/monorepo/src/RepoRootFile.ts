@@ -14,6 +14,8 @@ export const RepoRootFile = {
   packageJson: BuiltPackageFile.packageJson,
   /** The README of the repo (the task `readme`). */
   readme: BuiltPackageFile.readme,
+  /** The Prettier config that Prettier reads in the root by that name. */
+  prettier: 'prettier.config.ts',
   /** The tsconfig.json that TypeScript reads in the root by default, with the `paths` of the workspaces. */
   tsconfig: 'tsconfig.json',
   /** The structure of the repo (`defineRepoConfig`). */

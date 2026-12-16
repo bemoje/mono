@@ -34,7 +34,7 @@ describe(createRepoReport.name, { timeout: 60_000 }, () => {
   it('should give the files of each tool, and what decides its result, as a run of the tasks finds them', async () => {
     const globs = await loadRepoGlobs(root)
     const { tools } = await createRepoReport(root)
-    expect(Object.keys(tools)).toEqual(['eslint', 'prettier', 'knip', 'typescript', 'tests'])
+    expect(Object.keys(tools)).toEqual(['eslint', 'prettier', 'tests'])
     for (const [name, tool] of Object.entries(tools)) {
       expect(tool.globs, name).toBe(globs[name as keyof typeof tools])
       expect(tool.files, name).toEqual(await expandGlobs(tool.globs.files, { root }))
@@ -44,7 +44,7 @@ describe(createRepoReport.name, { timeout: 60_000 }, () => {
     expect(tools.tests.files).toContain('apps/devkit/src/tests/repoReport.test.ts')
     expect(tools.tests.files).not.toContain('apps/devkit/src/lib/repoReport.ts')
     expect(tools.prettier.files).not.toContain('yarn.lock')
-    expect(tools.typescript.config).toContain('repo.config.ts')
+    expect(tools.eslint.config).toContain('repo.config.ts')
   })
 })
 

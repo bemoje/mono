@@ -28,7 +28,8 @@ export function commandOfTask(task: Task) {
       })
       .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
       .addOption('-f, --force', {
-        description: 'Run in full: the record of what passed is not looked at.',
+        description:
+          'Run in full: the record of what passed is not looked at, and eslint, prettier, knip and typecheck delete their caches first.',
       })
     if (task.alias !== undefined) {
       withRunOptions.setAliases(task.alias)

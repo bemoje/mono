@@ -22,6 +22,8 @@ export type TaskContext = {
   readonly root: string
   /** The run has fix on and the task is fixable: it repairs instead of checking. */
   readonly isFix: boolean
+  /** The run is forced, and this is its first round: a task that keeps a cache of its own may leave it out. */
+  readonly isForced: boolean
   /** The arguments for its tool that the run gives it (`toolArgs`), after its own and before the paths; else empty. */
   readonly toolArgs: readonly string[]
   /** Aborted when the run stops, or the task takes longer than its `timeoutMs`. */

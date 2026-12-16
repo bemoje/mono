@@ -172,7 +172,7 @@ function declared({ root, config, tags, placeholders, programs }: RepoReport, is
     ),
     'Tools: the query of their files, and the tags of their config',
     ...columns([
-      ...(['eslint', 'prettier', 'knip'] as const).map((name) => {
+      ...(['eslint', 'prettier'] as const).map((name) => {
         return [name, formatTagQuery(tools[name].files), tools[name].configuredBy.join(' ')]
       }),
       ['typescript', `projects ${tools.typescript.projects.join(' ')}`, tools.typescript.configuredBy.join(' ')],

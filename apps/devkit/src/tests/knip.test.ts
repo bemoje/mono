@@ -24,7 +24,13 @@ const context = (toolArgs: string[] = []) => {
     },
     line: vi.fn(),
   }
-  return { root: '/repo', toolArgs, stopSignal: new AbortController().signal, log } as unknown as TaskContext
+  return {
+    root: '/repo',
+    isForced: false,
+    toolArgs,
+    stopSignal: new AbortController().signal,
+    log,
+  } as unknown as TaskContext
 }
 
 describe(knip.name, () => {
@@ -54,8 +60,15 @@ describe(knip.name, () => {
     expect(lines).toEqual(['knip --config knip.config.ts --cache --cache-location .cache/knip --include files'])
   })
 
+  it.todo('should declare no input or config files')
+
+  it.todo('should start after the fixers of the run')
+
   it('should fail as knip does', async () => {
     vi.mocked(runNpmBin).mockResolvedValueOnce({ failed: true, exitCode: 1 } as never)
     await expect(knip.run!(context())).rejects.toThrow('knip failed with exit code 1')
   })
+
+  it.todo('should delete .cache/knip first when the run is forced, and with it only')
+  it.todo('should not delete the cache when the run is not forced')
 })

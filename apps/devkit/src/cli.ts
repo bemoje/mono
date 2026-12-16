@@ -4,7 +4,6 @@ import colors from 'ansi-colors'
 import { commandOfTask } from './lib/commandOfTask'
 import { coverage } from './tasks/coverage'
 import { eslint } from './tasks/eslint'
-import { install } from './tasks/install'
 import { knip } from './tasks/knip'
 import { missingDependencies } from './tasks/missingDependencies'
 import pkg from '../package.json' with { type: 'json' }
@@ -96,9 +95,9 @@ export const cli = new Command('devkit')
       cmd
         .addAliases('r')
         .setGroup('Task Commands')
-        .setSummary('Run tasks, eg. install, eslint, test, ... or one.')
+        .setSummary('Run tasks, eg. eslint, test, ... or one.')
         .setDescription(
-          'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. Where its tool can, a task works on the changed files only: Prettier on them, ESLint and the tests also on the files that import one. The others work on the whole repo, as --plan says.',
+          'A task is skipped when nothing it reads changed since it last passed, by the record in .cache/tasks/record.json; --force runs it in full. The tests work on the changed files only, and those that import one. ESLint, Prettier, knip and typecheck always run on the whole repo, and the cache of each tool (in .cache) decides what there is to do; --force deletes that cache first. The others work on the whole repo, as --plan says.',
           'Tasks with no order between them run at the same time. A task that fails stops the run. The summary names what passed, was skipped, failed, was stopped and was not run, and what ran again; the next run does what failed or was stopped, and what changed since.',
           `The fixers (${FIXERS}) only check, at the same time, without --fix. With it they rewrite files, Prettier last; two that each rewrite what the other reads run one after the other, and --plan warns of the first, which may have to come last. A task that read a file which a task after it then rewrote runs again in the same run, so a run that passes leaves every task having seen the files as they end (--plan names those that may). Still rewriting after 3 such rounds, the fixers undo each other: the run fails, naming them.`
         )
@@ -110,7 +109,8 @@ export const cli = new Command('devkit')
         })
         .addOption('-p, --plan', { description: 'Print what would run and why, and run nothing.' })
         .addOption('-f, --force', {
-          description: 'Run every task in full: the record of what passed is not looked at.',
+          description:
+            'Run every task in full: the record of what passed is not looked at, and eslint, prettier, knip and typecheck delete their caches first.',
         })
         .addOption('-x, --fix', {
           description: 'Let each task that can repair what it checks do so. Without it, every task only checks.',
@@ -135,7 +135,6 @@ export const cli = new Command('devkit')
       .setDescription(
         'A command for each task: dk tasks <task> [globs...] is dk run <task> [globs...], with the options of dk run (see its help for how a run is decided).'
       )
-      .addCommand(install.name, commandOfTask(install))
       .addCommand(prettier.name, commandOfTask(prettier))
       .addCommand(missingDependencies.name, commandOfTask(missingDependencies))
       .addCommand(eslint.name, commandOfTask(eslint))

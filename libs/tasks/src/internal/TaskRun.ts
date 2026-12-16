@@ -341,6 +341,7 @@ export class TaskRun {
           selection: plan.selection,
           root: plan.root,
           isFix: inMode.isFix,
+          isForced: plan.isForced,
           toolArgs: this.hasToolArgs(name) ? plan.toolArgs : [],
           log,
         },

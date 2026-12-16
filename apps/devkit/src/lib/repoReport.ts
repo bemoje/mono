@@ -50,7 +50,7 @@ export interface ReportedProgram {
 
 /** The globs of a tool as the tasks have it (`RepoGlobs`), the query of its files, and the files they name. */
 export interface ReportedTool {
-  /** The query of its files in repo.config.ts. Empty for tsc, whose files are those of its projects. */
+  /** The query of its files in repo.config.ts. */
   query: readonly TagQuery[]
   globs: ToolGlobs
   /** The files it works on. */
@@ -77,7 +77,7 @@ export interface RepoReport {
   /** The tests that say what they read without importing it, with the globs of that (`RepoGlobs`). */
   testReads: Record<string, string[]>
   /** The files of each tool, as a run of the tasks finds them. */
-  tools: Record<'eslint' | 'prettier' | 'knip' | 'typescript' | 'tests', ReportedTool>
+  tools: Record<'eslint' | 'prettier' | 'tests', ReportedTool>
   /** Every program that devkit starts, in the order of `BuiltInRepoPrograms`, with how it starts it. */
   programs: ReportedProgram[]
   /** What devkit could not take of the config it read, and left out (`RepoGlobs`). */
@@ -137,8 +137,6 @@ export async function createRepoReport(root: string): Promise<RepoReport> {
     tools: {
       eslint: await toolOf(globs.eslint, config.tools.eslint.files),
       prettier: await toolOf(globs.prettier, config.tools.prettier.files),
-      knip: await toolOf(globs.knip, config.tools.knip.files),
-      typescript: await toolOf(globs.typescript, []),
       tests: await toolOf(globs.tests, config.tools.vitest.tests),
     },
     programs: getReportedPrograms(config.programs),

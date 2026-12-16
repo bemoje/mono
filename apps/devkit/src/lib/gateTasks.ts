@@ -1,7 +1,6 @@
 import type { Task } from '@bemoje/tasks/Task'
 import { coverage } from '../tasks/coverage'
 import { eslint } from '../tasks/eslint'
-import { install } from '../tasks/install'
 import { knip } from '../tasks/knip'
 import { missingDependencies } from '../tasks/missingDependencies'
 import { platformCheck } from '../tasks/platformCheck'
@@ -12,12 +11,11 @@ import { todoTests } from '../tasks/todoTests'
 import { typecheck } from '../tasks/typecheck'
 
 /**
- * Every task that `dk run` knows, one for each file of src/tasks: the install, the fixers in
+ * Every task that `dk run` knows, one for each file of src/tasks: the fixers in
  * their order (each checks, and repairs with fix), the checks (todo-tests among them, of the gates but precommit), the coverage run with its check, and the READMEs (checked, and
  * written with fix).
  */
 export const GATE_TASKS: readonly Task[] = Object.freeze([
-  install,
   prettier,
   missingDependencies,
   eslint,

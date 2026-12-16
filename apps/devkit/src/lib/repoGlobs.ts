@@ -4,10 +4,8 @@ import type { RepoConfig } from '@bemoje/monorepo/RepoConfig'
 import { RepoRootFile } from '@bemoje/monorepo/RepoRootFile'
 import type { RepoTags } from '@bemoje/monorepo/RepoTags'
 import type { RepoToolFiles } from '@bemoje/monorepo/RepoToolFiles'
-import { TS_EXTENSIONS } from '@bemoje/monorepo/TS_EXTENSIONS'
 import type { TagQuery } from '@bemoje/tags/TagQuery'
 import { WorkspaceEntryFile } from '@bemoje/monorepo/WorkspaceEntryFile'
-import { braceOfExtnames } from '@bemoje/monorepo/braceOfExtnames'
 import { filesTagged } from '@bemoje/tags/filesTagged'
 import { formatTagQuery } from '@bemoje/tags/formatTagQuery'
 import { getCoverageSummaryFilepath } from './getCoverageSummaryFilepath'
@@ -21,7 +19,6 @@ import { loadRepoConfig } from '@bemoje/monorepo/loadRepoConfig'
 import { readTestReads } from './testReads'
 import { tagsReachedBy } from '@bemoje/tags/tagsReachedBy'
 import { testFileOf } from './testFileOf'
-import type ts from 'typescript'
 import upath from 'upath'
 
 /** The files a tool works on, and the files that decide its result: globs from the root. */
@@ -34,8 +31,8 @@ export interface ToolGlobs {
  * The globs that the tasks of devkit share, all from the root, made when a run starts: the files of each tool as the
  * tags of the repo.config.ts of the repo select them (`globsOf`), with what is true of any repo devkit serves added:
  * the lock file (the versions installed decide every tool's result), the files that a tag devkit provides is read from
- * (.gitignore for `ignored`), what tsc takes in by default, where vitest's config writes the coverage report, and the
- * files that each test declares it reads.
+ * (.gitignore for `ignored`), where vitest's config writes the coverage report, and the files that each test declares
+ * it reads.
  */
 export interface RepoGlobs {
   /** The repo.config.ts of the root (`defineRepoConfig`). */
@@ -54,9 +51,8 @@ export interface RepoGlobs {
   gitIgnored: string[]
   eslint: ToolGlobs
   prettier: ToolGlobs
-  knip: ToolGlobs
-  /** What tsc takes in for each project of repo.config.ts, and what decides its result. */
-  typescript: ToolGlobs
+  /** What decides the result of tsc: the tasks that read the code of the repo read it too. */
+  typescript: Pick<ToolGlobs, 'config'>
   /**
    * The test files, and what decides the result of every test beside them and what they import. What a single test
    * reads while it runs is declared in the test (`testReads`), so that a change there runs that test and not all.
@@ -94,8 +90,8 @@ export interface RepoGlobs {
   /** Its summary, which the check of the coverage and the READMEs read. */
   coverageSummary: string
   /**
-   * Files that a task writes and that are not in the repo before it runs: the coverage report, and the state of an
-   * install. A glob of a task that names only such files may name no file of a fresh checkout.
+   * Files that a task writes and that are not in the repo before it runs: the coverage report. A glob of a task that
+   * names only such files may name no file of a fresh checkout.
    */
   createdByTasks: string[]
   /**
@@ -210,8 +206,6 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
   const libs = getLibWorkspaces(root)
   const testReads = await readTestReads(root, testFiles, notTests, gitIgnored)
   problems.push(...testReads.problems)
-  // Loaded here, when a run starts: it is slow to load, and devkit loads this file for every task command
-  const typescript = (await import('typescript')).default
   const globs: RepoGlobs = {
     config,
     tags,
@@ -220,13 +214,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     gitIgnored,
     eslint: toolGlobs(tools.eslint),
     prettier: toolGlobs(tools.prettier),
-    knip: toolGlobs(tools.knip),
-    typescript: {
-      files: tools.typescript.projects.flatMap((project) => {
-        return projectFiles(root, project, typescript, tools.typescript.checker === 'vue-tsc')
-      }),
-      config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects),
-    },
+    typescript: { config: decidedBy(tools.typescript.configuredBy, [], tools.typescript.projects) },
     tests: {
       files: testFiles,
       config: decidedBy(tools.vitest.configuredBy, [...tools.vitest.tests, ...tools.vitest.coverage]),
@@ -249,7 +237,7 @@ export async function loadRepoGlobs(root: string): Promise<RepoGlobs> {
     readmes: getReadmeFiles(root),
     coverageReport,
     coverageSummary,
-    createdByTasks: [`${coverageReport}/**`, coverageSummary, RepoRootFile.installState],
+    createdByTasks: [`${coverageReport}/**`, coverageSummary],
     problems,
   }
   loaded.set(root, globs)
@@ -281,17 +269,4 @@ function not(globs: readonly string[]): string[] {
   return globs.map((glob) => {
     return `!${glob}`
   })
-}
-
-/**
- * What tsc takes in for a project, read as TypeScript reads a tsconfig file (with comments): its `include`, or without
- * one TypeScript's default, whose `**` enters no folder and takes no file whose name begins with a dot; without its
- * `exclude`. An `include` or `exclude` that it only inherits by `extends` is not looked at. The `.vue` files too, where
- * vue-tsc is the checker: it takes them in by default.
- */
-function projectFiles(root: string, project: string, typescript: typeof ts, withVue: boolean): string[] {
-  const { config } = typescript.readConfigFile(upath.join(root, project), typescript.sys.readFile)
-  const { include, exclude } = (config ?? {}) as { include?: string[]; exclude?: string[] }
-  const extnames = withVue ? [...TS_EXTENSIONS, '.vue'] : TS_EXTENSIONS
-  return [...(include ?? [`**/*.${braceOfExtnames(extnames)}`, '!**/.*', '!**/.*/**']), ...not(exclude ?? [])]
 }

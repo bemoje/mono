@@ -34,7 +34,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
   })
 
   it('should give each tool the globs of its query, and as what decides its result its config, what the tags it reaches are read from, and what every tool depends on', async () => {
-    const { eslint, knip, gitIgnored, notTests, problems, globsOf } = await loadRepoGlobs(root)
+    const { eslint, gitIgnored, notTests, problems, globsOf } = await loadRepoGlobs(root)
     expect(problems).toEqual([])
     expect(gitIgnored).toEqual(not(gitignore))
     expect(notTests).toEqual(['!**/*.{test,spec}.ts'])
@@ -47,19 +47,10 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
       'yarn.lock',
       ...notTests,
     ])
-    expect(knip.files).toEqual([...globsOf('code'), ...globsOf('package'), ...not(gitignore)])
   })
 
-  it('should take what the checker takes in from each project: its include, or the default (the .vue files too for vue-tsc), without its exclude', async () => {
+  it('should give what decides the result of the checker: the config of typescript, the projects, and what every tool depends on', async () => {
     const { typescript } = await loadRepoGlobs(root)
-    expect(typescript.files).toEqual([
-      '**/*.{ts,tsx,mts,cts,vue}',
-      '!**/.*',
-      '!**/.*/**',
-      '!**/dist/',
-      '!**/.dist/',
-      '!**/apps/playground/',
-    ])
     expect(typescript.config).toEqual(expect.arrayContaining(['tsconfig.json', 'repo.config.ts', 'yarn.lock']))
   })
 
@@ -82,11 +73,7 @@ describe(loadRepoGlobs.name, { timeout: 60_000 }, () => {
       '.dist/coverage',
       '.dist/coverage/coverage-summary.json',
     ])
-    expect(globs.createdByTasks).toEqual([
-      '.dist/coverage/**',
-      '.dist/coverage/coverage-summary.json',
-      '.yarn/install-state.gz',
-    ])
+    expect(globs.createdByTasks).toEqual(['.dist/coverage/**', '.dist/coverage/coverage-summary.json'])
   })
 
   describe('a query that has no globs, or names a tag the repo does not declare', () => {

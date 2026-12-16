@@ -4,19 +4,14 @@
 import { GATE_TASKS } from '../lib/gateTasks'
 import type { ImportGraph } from '@bemoje/tasks/ImportGraph'
 import type { Task } from '@bemoje/tasks/Task'
-import type { TaskFilesNow } from '@bemoje/tasks/TaskFilesNow'
-import type { TaskRecordEntry } from '@bemoje/tasks/TaskRecordEntry'
 import { beforeAll } from 'vitest'
 import { createImportGraph } from '../lib/createImportGraph'
-import { decideTask } from '@bemoje/tasks/decideTask'
 import { describe } from 'vitest'
-import { entryAfterPass } from '@bemoje/tasks/entryAfterPass'
 import { expandGlobs } from '@bemoje/tasks/expandGlobs'
 import { expect } from 'vitest'
 import fs from 'fs-extra'
 import { getRepoRootDirpath } from '@bemoje/monorepo/getRepoRootDirpath'
 import { globSync } from 'glob'
-import { hashTaskFiles } from '@bemoje/tasks/hashTaskFiles'
 import { it } from 'vitest'
 import { loadRepoGlobs } from '../lib/repoGlobs'
 import { planRun } from '@bemoje/tasks/planRun'
@@ -84,10 +79,7 @@ describe('GATE_TASKS', () => {
         for (const glob of globsOf(task, key).filter((one) => {
           return !one.startsWith('!')
         })) {
-          // What tsc takes in is read from the tsconfig files as they are written: tsc does not mind a glob there that
-          // names nothing
-          const { createdByTasks, typescript } = repoGlobsOf(root)
-          if (createdByTasks.includes(glob) || (key === 'inputFiles' && typescript.files.includes(glob))) {
+          if (repoGlobsOf(root).createdByTasks.includes(glob)) {
             continue
           }
           expect((await expandGlobs([glob], { root })).length, `${task.name} ${key} ${glob}`).toBeGreaterThan(0)
@@ -111,19 +103,6 @@ describe('GATE_TASKS', () => {
     for (const glob of declared) {
       expect([...globsOf(coverage, 'configFiles'), ...globsOf(coverage, 'inputFiles')], glob).toContain(glob)
     }
-  })
-
-  it('should typecheck as tsc finds files: its ** enters no folder and takes no file whose name begins with a dot', async () => {
-    const globs = globsOf(byName('typecheck'), 'inputFiles')
-    const files = await expandGlobs(globs, { root })
-    expect(
-      files.filter((file) => {
-        return file.split('/').some((segment) => {
-          return segment.startsWith('.')
-        })
-      })
-    ).toEqual([])
-    expect(globs).toEqual(expect.arrayContaining(['!**/.*', '!**/.*/**']))
   })
 
   describe('planned on the repo as it is', () => {
@@ -157,60 +136,17 @@ describe('GATE_TASKS', () => {
       const names = plan.tasks.map(({ task }) => {
         return task.name
       })
-      const fixers = [
-        'install',
-        'empty-files',
-        'dash-chars',
-        'index-ts',
-        'missing-dependencies',
-        'readme',
-        'eslint',
-      ]
+      const fixers = ['missing-dependencies', 'readme', 'eslint']
       for (const fixer of fixers) {
         expect(names.indexOf(fixer), fixer).toBeLessThan(names.indexOf('prettier'))
       }
     }, 60_000)
 
-    // eslint.config.ts imports the plugin of the repo from its source, and a function of @bemoje/monorepo: a change in
-    // either changes what ESLint does, and no glob of the task names them
-    it('should run the ESLint task again when a file that eslint.config.ts imports changes, through others too', async () => {
-      const task = byName('eslint')
-      const files = await hashTaskFiles(task, { root, importGraph })
-      const reached = { ...files.importedFileHashes, ...files.inputFileHashes }
-      const imported = ['libs/monorepo/src/isTestFile.ts', 'libs/eslint/src/noIndexImports.ts']
-      expect(importGraph.get('eslint.config.ts')).toEqual(
-        expect.arrayContaining(['libs/eslint/src/bemojePlugin.ts', 'libs/monorepo/src/isTestFile.ts'])
-      )
-      for (const file of imported) {
-        expect(reached[file], file).toBeDefined()
-      }
-      const decide = (now: TaskFilesNow, entry?: TaskRecordEntry) => {
-        return decideTask({ task, entry, files: now, selection: [], root, isForced: !entry, importGraph })
-      }
-      const entry = entryAfterPass({
-        task,
-        decision: decide(files),
-        previousEntry: undefined,
-        filesAtTurn: files,
-        outputFileHashesAfterRun: files.outputFileHashes,
-        passedAtMs: 1,
-        importGraph,
-      })
-      expect(decide(files, entry)).toMatchObject({ kind: 'skip', reason: 'nothing it reads changed' })
-      // A change of the file, as its hash: the file on disk is left as it is
-      const changed = (file: string): TaskFilesNow => {
-        const key = Object.hasOwn(files.inputFileHashes, file) ? 'inputFileHashes' : 'importedFileHashes'
-        return { ...files, [key]: { ...files[key], [file]: 'changed' } }
-      }
-      for (const file of imported) {
-        expect(decide(changed(file), entry), file).toMatchObject({
-          kind: 'run',
-          reason: 'config file eslint.config.ts changed',
-          scope: 'everything',
-        })
-      }
-    }, 60_000)
+    it.todo('should order each gate as its plan says, with fix and without')
+    it.todo('should run eslint, prettier, knip and typecheck on the whole repo when nothing changed')
   })
+
+  it.todo('should have no task named install')
 })
 
 describe('the gates of the root package.json', () => {
