@@ -152,5 +152,5 @@ function copiesOfGitignore(tags: Tags<string>): Copy[] {
 /** A JSON file of the repo, comments allowed as TypeScript allows them; empty when it is not there. */
 function readJson(root: string, file: string): JsonConfig {
   const ts = loadTypescript()
-  return (ts.readConfigFile(upath.join(root, file), ts.sys.readFile).config as JsonConfig | undefined) ?? {}
+  return ts.readConfigFile(upath.join(root, file), ts.sys.readFile).config as JsonConfig
 }

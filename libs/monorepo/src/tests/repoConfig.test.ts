@@ -1,11 +1,11 @@
-// repo.config.ts is read as text, and eslint.config.ts is loaded by ESLint, which resolves the config of a file
-// @reads repo.config.ts eslint.config.ts
+// repo.config.ts is read as text
+// @reads repo.config.ts
 
 import type { Node } from 'typescript'
 import type { RepoConfig } from '../types/RepoConfig'
 import { ESLint } from 'eslint'
-import { beforeAll } from 'vitest'
 import { describe } from 'vitest'
+import eslintConfig from '../../../../eslint.config.ts'
 import { expect } from 'vitest'
 import { expectTypeOf } from 'vitest'
 import fs from 'fs-extra'
@@ -83,19 +83,17 @@ describe('repo.config.ts', () => {
 
   describe('only the workspaces of the tag devkit import it (ESLint, mono/repo-config)', () => {
     const IMPORT = "import repo from '../../../repo.config.ts'\nexport default repo\n"
-    let eslint: ESLint
-    beforeAll(() => {
-      const root = getRepoRootDirpath()
-      // The config is the real one, and the one rule runs: the rules that need type information would make a program of
-      // the whole repo
-      eslint = new ESLint({
-        cwd: root,
-        overrideConfig: { languageOptions: { parserOptions: { project: false } } },
-        ruleFilter: ({ ruleId }) => {
-          return ruleId === 'no-restricted-imports'
-        },
-      })
-    }, 60_000)
+    // The config is the real one, and the one rule runs: the rules that need type information would make a program of
+    // the whole repo. It is imported here: ESLint would load the code of the libs a second time, past vitest, and the
+    // coverage of those files would be wrong
+    const eslint = new ESLint({
+      cwd: getRepoRootDirpath(),
+      overrideConfigFile: true,
+      overrideConfig: [...eslintConfig, { languageOptions: { parserOptions: { project: false } } }],
+      ruleFilter: ({ ruleId }) => {
+        return ruleId === 'no-restricted-imports'
+      },
+    })
 
     const messagesOf = async (file: string) => {
       const [result] = await eslint.lintText(IMPORT, { filePath: upath.join(getRepoRootDirpath(), file) })
