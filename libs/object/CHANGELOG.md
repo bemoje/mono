@@ -1,5 +1,17 @@
 # @bemoje/object
 
+## 4.3.0
+
+### Minor Changes
+
+- 61ea7d5: `omitValues(obj, values)` returns a copy of an object without the properties whose value is one of the given values; a key whose type may hold such a value is optional in the type. `omitUndefined(obj)` does the same for `undefined`.
+
+### Patch Changes
+
+- 61ea7d5: The signatures say `any` where they said the type `Any` of `@bemoje/types`, which is removed. The types are the same.
+- Updated dependencies [61ea7d5]
+  - @bemoje/types@5.0.0
+
 ## 4.2.0
 
 ### Minor Changes

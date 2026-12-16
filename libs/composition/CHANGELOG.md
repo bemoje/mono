@@ -1,5 +1,17 @@
 # @bemoje/composition
 
+## 5.0.3
+
+### Patch Changes
+
+- 61ea7d5: The signatures say `any` where they said the type `Any` of `@bemoje/types`, which is removed. The types are the same.
+- Updated dependencies [61ea7d5]
+- Updated dependencies [61ea7d5]
+- Updated dependencies [61ea7d5]
+  - @bemoje/object@4.3.0
+  - @bemoje/types@5.0.0
+  - @bemoje/is@4.1.1
+
 ## 5.0.2
 
 ### Patch Changes

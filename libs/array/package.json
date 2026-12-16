@@ -1,6 +1,6 @@
 {
   "name": "@bemoje/array",
-  "version": "5.0.3",
+  "version": "5.0.4",
   "description": "Array manipulation and table processing utilities for TypeScript.",
   "packageManager": "yarn@4.19.0",
   "type": "module",

@@ -1,5 +1,14 @@
 # @bemoje/eslint
 
+## 5.0.1
+
+### Patch Changes
+
+- 61ea7d5: The README example of `no-index-imports` imports `ValueOf`, as `Any` of `@bemoje/types` is removed.
+- Updated dependencies [61ea7d5]
+- Updated dependencies [61ea7d5]
+  - @bemoje/object@4.3.0
+
 ## 5.0.0
 
 ### Major Changes
