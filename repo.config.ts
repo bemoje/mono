@@ -37,7 +37,7 @@ const paths = {
   prettierConfig: 'prettier.config.ts',
   knipConfig: 'knip.config.ts',
   /** What the tsup.config.ts of every lib spreads. */
-  tsupBase: 'tsup.config.base.ts',
+  tsupBase: 'tsup.config.ts',
   repoConfig: 'repo.config.ts',
   gitignore: '.gitignore',
   yarnrc: '.yarnrc.yml',

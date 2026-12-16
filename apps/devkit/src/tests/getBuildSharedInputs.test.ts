@@ -32,12 +32,12 @@ describe(getBuildSharedInputs.name, () => {
 })
 
 describe(getBuildRootConfigs.name, () => {
-  it('should be, in this repo, the root tsconfig files, the base that every lib spreads (tsup.config.base.ts) and the config it imports', () => {
+  it('should be, in this repo, the root tsconfig files, the base that every lib spreads (tsup.config.ts) and the config it imports', () => {
     expect(getBuildRootConfigs(getRepoRootDirpath())).toEqual([
       'repo.config.ts',
       'tsconfig.json',
       'tsconfig.paths.json',
-      'tsup.config.base.ts',
+      'tsup.config.ts',
     ])
   })
 
@@ -62,10 +62,10 @@ describe(getBuildRootConfigs.name, () => {
         'configs/strict.json': { extends: './base.json' },
         'configs/base.json': {},
         'tsconfig.unread.json': {},
-        'tsup.config.base.ts': 'export default {}\n',
+        'tsup.config.ts': 'export default {}\n',
         'libs/a/package.json': { name: '@fix/a' },
         'libs/a/tsconfig.json': { extends: '../../tsconfig.json' },
-        'libs/a/tsup.config.ts': "import base from '../../tsup.config.base.ts'\nexport default base\n",
+        'libs/a/tsup.config.ts': "import base from '../../tsup.config.ts'\nexport default base\n",
         'apps/b/package.json': { name: 'b' },
         'apps/b/tsconfig.json': { extends: './tsconfig.own.json' },
         'apps/b/tsconfig.own.json': { extends: '../../configs/base.json' },
@@ -85,7 +85,7 @@ describe(getBuildRootConfigs.name, () => {
         'configs/base.json',
         'configs/strict.json',
         'tsconfig.json',
-        'tsup.config.base.ts',
+        'tsup.config.ts',
       ])
     } finally {
       fs.removeSync(root)

@@ -125,7 +125,7 @@ The tags. Those marked (devkit) are not written in `repo.config.ts`: devkit make
 | `editorconfig` |  | `.editorconfig` |
 | `vitest` |  | `vitest.config.ts` |
 | `knip` |  | `knip.config.ts` |
-| `tsup` |  | `tsup.config.base.ts <workspace>/tsup.config.ts` |
+| `tsup` |  | `tsup.config.ts <workspace>/tsup.config.ts` |
 | `changesets` |  | `.changeset/config.json` |
 | `vscode` |  | `.vscode/settings.json .vscode/extensions.json .vscode/tasks.json` |
 | `claude` |  | `.claude/settings.json .claude/settings.local.json` |
@@ -191,7 +191,7 @@ libs/<package-name>/
 ├── package.json          # Package metadata, without scripts: devkit builds and publishes it
 ├── README.md             # Package documentation
 ├── tsconfig.json         # Extends ../../tsconfig.json
-├── tsup.config.ts        # Spreads ../../tsup.config.base.ts, and adds only what the lib builds differently
+├── tsup.config.ts        # Spreads ../../tsup.config.ts, and adds only what the lib builds differently
 ├── examples/             # Optional: files of example usage, run by hand (a single example file anywhere is *.example.*)
 └── src/
     ├── index.ts          # Barrel export file (auto-generated)
