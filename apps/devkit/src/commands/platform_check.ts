@@ -20,8 +20,7 @@ import { loadRepoGlobs } from '../lib/repoGlobs'
  * it can be declared neutral today, or what ties it to node.
  *
  * It is also where the config that devkit reads is checked strictly (`getConfigProblems`), repo.config.ts too: the commands that read it
- * leave out what they cannot take, with a warning, and go on, so that a devkit older than the repo still works (the
- * backup, `yarn DK`). Here every such problem in the repo is printed, and fails the check. So do the files of the repo
+ * leave out what they cannot take, with a warning, and go on. Here every such problem in the repo is printed, and fails the check. So do the files of the repo
  * by their tags (`getRepoFileProblems`): a file git holds that is tagged `temp` or that no tag takes, and a file or a
  * place a tag names where nothing is.
  *

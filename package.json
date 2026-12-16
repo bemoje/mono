@@ -14,7 +14,6 @@
     "bfind": "yarn ts apps/bfind/src/main.ts",
     "work": "node --import tsx apps/work/src/main.ts",
     "dk": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts apps/devkit/src/main.ts",
-    "DK": "yarn dlx -q @bemoje/devkit@8.0.0",
     "ts": "node --env-file-if-exists=.env --import tsx --import ./apps/devkit/enablePrettyStackTrace.ts",
     "precommit": "yarn install && yarn dk cleanup && yarn dk run missing-dependencies eslint prettier typecheck --fix && yarn work gate-passed precommit",
     "prepush": "yarn install && yarn dk cleanup && yarn dk run missing-dependencies readme eslint prettier typecheck todo-tests test --fix && yarn work gate-passed prepush",

@@ -31,7 +31,7 @@ export const cli = new Command('devkit')
   .setSummary(pkg.description)
   .setDescription(
     'It works from the repo root, wherever in the repo it is started.',
-    '`yarn DK` runs the published @bemoje/devkit of an older version instead, as a backup for when this one is broken. So that it can serve, devkit leaves out config it does not understand, with a warning, and goes on; `dk tasks platform-check` fails on it.'
+    'Devkit leaves out config it does not understand, with a warning, and goes on; `dk tasks platform-check` fails on it.'
   )
   .setHelpSettings({ recursive: true })
   .addOption('-D, --debug', { description: 'Say when each command starts and how long it took.' })

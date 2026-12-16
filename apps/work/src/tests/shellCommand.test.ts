@@ -25,10 +25,9 @@ describe(checkRunAlone.name, () => {
     }
   })
 
-  it('should name yarn dk run, yarn dk tasks of a check, yarn DK, the devkit entry run by node or yarn ts', () => {
+  it('should name yarn dk run, yarn dk tasks of a check, the devkit entry run by node or yarn ts', () => {
     const named: [string, string][] = [
       ['yarn dk run eslint', 'yarn dk run'],
-      ['yarn DK run --fix', 'yarn dk run'],
       ['yarn dk tasks eslint', 'yarn dk tasks eslint'],
       ['yarn dk tasks --force typecheck', 'yarn dk tasks typecheck'],
       ['node apps/devkit/src/main.ts run', 'yarn dk run'],

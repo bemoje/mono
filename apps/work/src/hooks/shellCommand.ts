@@ -43,8 +43,8 @@ const NODE_OPTIONS_WITH_VALUE: ReadonlySet<string> = new Set([
   '--env-file',
 ])
 const DEVKIT_ENTRY = 'apps/devkit/src/main.ts'
-/** devkit by a script of the root (`dk`, `DK`) or as the package that `yarn dlx` runs. */
-const DEVKIT_NAME_PATTERN = /^(?:dk|devkit(?:@.*)?)$/i
+/** devkit by the script of the root. */
+const DEVKIT_SCRIPT = 'dk'
 /** The options of devkit that run nothing: they say what would run. */
 const OPTIONS_THAT_RUN_NOTHING: ReadonlySet<string> = new Set(['--help', '-h', '--plan'])
 const PARTS_PATTERN = /&&|\|\||[;|\n(){}`]|\$\(/
@@ -119,7 +119,7 @@ function checkOfWords(words: readonly string[]): string | undefined {
   if (CHECK_PROGRAMS.has(name)) {
     return name
   }
-  const isDevkit = DEVKIT_NAME_PATTERN.test(name) || program.replaceAll('\\', '/').endsWith(DEVKIT_ENTRY)
+  const isDevkit = name === DEVKIT_SCRIPT || program.replaceAll('\\', '/').endsWith(DEVKIT_ENTRY)
   return isDevkit ? devkitCheck(words.slice(at + 1)) : undefined
 }
 
