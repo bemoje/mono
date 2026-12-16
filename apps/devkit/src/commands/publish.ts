@@ -205,9 +205,10 @@ export async function publishAction(
     return summarize([], 'version bumps are pending')
   }
 
-  const token = process.env.NPM_TOKEN || readEnvFileValue(upath.join(root, '.env'), 'NPM_TOKEN')
+  const envFile = upath.join(root, repo.paths.env)
+  const token = process.env.NPM_TOKEN || readEnvFileValue(envFile, 'NPM_TOKEN')
   if (!token) {
-    fail(`NPM_TOKEN is not set and was not found in ${upath.join(root, '.env')}`)
+    fail(`NPM_TOKEN is not set and was not found in ${envFile}`)
     return summarize([], 'no NPM_TOKEN')
   }
 

@@ -42,6 +42,8 @@ const paths = {
   gitignore: '.gitignore',
   yarnrc: '.yarnrc.yml',
   lockfile: 'yarn.lock',
+  /** The secrets of this machine, as the npm token: never in git. */
+  env: '.env',
   nodeModules: 'node_modules',
   changesets: '.changeset',
   /** The finished builds, each in `.dist/<workspace>`. */
