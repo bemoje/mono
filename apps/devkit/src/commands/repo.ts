@@ -12,14 +12,6 @@ import { loadRepoIndex } from '../lib/repoReport'
 import { parseTagQuery } from '@bemoje/tags/parseTagQuery'
 import upath from 'upath'
 
-/** The options of `dk report repo`. */
-export interface RepoOptions {
-  /** List the files, where only their number is printed without it. */
-  files?: boolean
-  /** Print it as JSON. */
-  json?: boolean
-}
-
 /**
  * `dk report repo`: prints what the repo says of itself in its repo.config.ts and what follows from it, as devkit has it
  * (`createRepoReport`): every tag with what it means, its definition and the number of files of the

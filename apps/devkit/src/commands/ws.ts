@@ -31,14 +31,14 @@ export async function wsAction({
  * package manager.
  *
  * @param ctx - Its logger prints a selection that is not valid.
- * @param parallel - Up to 10 workspaces at a time. One at a time without.
+ * @param options.parallel - Up to 10 workspaces at a time. One at a time without.
  */
 export async function wsForeachAction(
   {
     args: [selectors, command],
     logger,
   }: RunContextOf<DevkitCommands['for']['commands']['workspaces-parallel' | 'workspaces-sequential']>,
-  parallel: boolean
+  { parallel }: { parallel: boolean }
 ) {
   let names: string[]
   try {

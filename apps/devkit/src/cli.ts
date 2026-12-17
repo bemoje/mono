@@ -502,7 +502,7 @@ export const cli = new Command('devkit')
           .setFirstArgumentEndsOptions()
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/ws')).wsForeachAction(ctx, true)
+              return await (await import('./commands/ws')).wsForeachAction(ctx, { parallel: true })
             },
             { onlyCtx: true }
           )
@@ -522,7 +522,7 @@ export const cli = new Command('devkit')
           .setFirstArgumentEndsOptions()
           .setAction(
             async (ctx): Promise<void> => {
-              return await (await import('./commands/ws')).wsForeachAction(ctx, false)
+              return await (await import('./commands/ws')).wsForeachAction(ctx, { parallel: false })
             },
             { onlyCtx: true }
           )

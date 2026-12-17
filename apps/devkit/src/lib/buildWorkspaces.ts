@@ -37,12 +37,6 @@ export type BuildWorkspace = (
   log: WorkspaceLog
 ) => Promise<BuildOutcome>
 
-/** The options of `build-lib` and `build-app`. */
-export interface BuildWorkspacesOptions {
-  force?: boolean
-  concurrency?: string
-}
-
 // The command that builds each kind of workspace, and the word for more than one: the name of its folder
 const KINDS: Record<WorkspaceKind, { command: string; plural: string }> = {
   lib: { command: 'build-lib', plural: repo.kinds.lib },

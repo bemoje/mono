@@ -26,10 +26,12 @@ describe('cli', () => {
     await cli.parseArgv(['for', 'wsp', 'string,array', 'run', 'test', '--version']).execute()
     expect(wsForeachAction).toHaveBeenLastCalledWith(
       expect.objectContaining({ args: ['string,array', ['run', 'test', '--version']] }),
-      true
+      { parallel: true }
     )
     await cli.parseArgv(['for', 'wss', 'libs/*']).execute()
-    expect(wsForeachAction).toHaveBeenLastCalledWith(expect.objectContaining({ args: ['libs/*', []] }), false)
+    expect(wsForeachAction).toHaveBeenLastCalledWith(expect.objectContaining({ args: ['libs/*', []] }), {
+      parallel: false,
+    })
     vi.restoreAllMocks()
   })
 

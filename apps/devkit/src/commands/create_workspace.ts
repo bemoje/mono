@@ -15,14 +15,6 @@ import { runInstall } from '@bemoje/monorepo/runInstall'
 import { runNpmBin } from '@bemoje/run/runNpmBin'
 import upath from 'upath'
 
-export interface CreateWorkspaceOptions {
-  yes?: boolean
-  dryRun?: boolean
-  quiet?: boolean
-  silent?: boolean
-  debug?: boolean
-}
-
 /** Create a new library in the libs folder, named by the argument. */
 export async function createLibsWorkspaceAction(ctx: RunContextOf<DevkitCommands['create-libs-workspace']>) {
   const [workspaceName] = ctx.args

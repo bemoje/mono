@@ -1,7 +1,7 @@
 import { describe } from 'vitest'
-import { getWorkspaces } from '../getWorkspaces'
 import { it } from 'vitest'
 
-describe(getWorkspaces.name, () => {
+// Not `getWorkspaces.name`: the memoized function is named `memoizedFn`
+describe('getWorkspaces', () => {
   it.todo('should read the workspaces once for each repo root')
 })
